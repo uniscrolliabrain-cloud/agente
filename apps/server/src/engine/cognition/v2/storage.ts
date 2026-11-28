@@ -192,7 +192,7 @@ export class CognitiveProjectionStore {
     const rows = await this.db.rawQuery<{ data: CognitiveRecord }>(`SELECT latest.data FROM (
       SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 ORDER BY id,revision DESC
     ) latest WHERE NOT EXISTS (SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=$1
-      AND (r.source=latest.data->>'sourceEventId' OR r.source=latest.id))
+      AND (r.source=latest.data->>'sourceEventId' OR r.source=latest.id OR EXISTS (SELECT 1 FROM jsonb_array_elements((latest.data->'evidence') || COALESCE(latest.data->'inferenceDependencies','[]'::jsonb)) dependency WHERE dependency->>'id'=r.source)))
     AND ($3::text IS NULL OR (latest.data->'visibility'->>'scope'='tenant' OR latest.data->'visibility'->>'ownerActorId'=$3))
     AND ($4::text IS NULL OR latest.data->>'memoryKind'=$4)
     AND ($5::text IS NULL OR latest.data->'visibility'->>'policyRevision'=$5)
