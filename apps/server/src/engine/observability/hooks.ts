@@ -49,14 +49,24 @@ export function registerKernelTelemetrySink(sink: KernelTelemetrySink): () => vo
 
 /**
  * KERNEL_TELEMETRY_NONBLOCKING_V1 - publica una observacion sin esperar al
- * sink. Un sink caido o lento no puede retrasar el runtime ni cambiar su
- * resultado; el error se descarta a proposito.
+ * sink. Un sink asincrono no se espera; el trabajo sincrono del sink debe
+ * ser barato. Los errores se descartan para preservar el resultado.
  */
 export function observeKernel(observation: KernelObservation): void {
   if (sinks.size === 0) return;
   for (const sink of sinks) {
     try {
-      const pending = sink.record({ ...observation });
+      // TypeScript structural typing does not remove extra runtime fields.
+      // Project the contract explicitly before crossing the sink boundary.
+      const entry: KernelObservation = {
+        stage: observation.stage,
+        status: observation.status,
+        durationMs: observation.durationMs,
+      };
+      if (observation.correlationId !== undefined) entry.correlationId = observation.correlationId;
+      if (observation.capabilityId !== undefined) entry.capabilityId = observation.capabilityId;
+      if (observation.errorClass !== undefined) entry.errorClass = observation.errorClass;
+      const pending = sink.record(entry);
       if (pending && typeof (pending as Promise<void>).catch === "function") {
         void (pending as Promise<void>).catch(() => {});
       }
