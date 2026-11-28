@@ -31,6 +31,7 @@ export class CyberSdkBridge {
     // A delegation POST may consume a one-use token. Never blindly retry a timeout.
     const result = await grant.client.governedRead({ token: grant.oneUseToken, capability: request.capability, resource_id: grant.resourceId });
     if (!await this.authorization.current(identity)) throw Error("SECURITY_PARENT_REVOKED");
+    if (!Array.isArray(result.data) || result.data.length > 1000) throw Error("SECURITY_RESULT_BUDGET");
     if (result.security_guarantee !== false) throw Error("SECURITY_INVALID_GUARANTEE");
     const items = result.data.map((raw) => {
       if (raw.tenant_id !== undefined && raw.tenant_id !== identity.tenantId) throw Error("SECURITY_TENANT_MISMATCH");
