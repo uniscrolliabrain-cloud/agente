@@ -67,9 +67,8 @@ if (process.env.AGENTE_KERNEL_STORE !== "memory") {
 }
 const { app, agent, bus } = await createApp(db, config);
 // One process lifecycle sink; createApp may be instantiated repeatedly by tests.
-const { startKernelMetricsSink } = await import("./engine/observability/hooks.ts");
-const { globalMetrics: kernelMetrics } = await import("./metrics/registry.ts");
-const kernelTelemetry = startKernelMetricsSink(kernelMetrics);
+const { startProcessTelemetry } = await import("./engine/observability/lifecycle.ts");
+const kernelTelemetry = startProcessTelemetry(process.env.AGENTE_PROCESS_ROLE === "worker" ? "task-worker" : "api");
 
 // C07_EMBEDDED_COGNITION_V2: opt-in development lifecycle; no process starts on import.
 const cognitionWorkerAbort = new AbortController();
