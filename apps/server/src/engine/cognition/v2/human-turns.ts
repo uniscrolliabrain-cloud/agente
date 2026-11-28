@@ -115,6 +115,23 @@ export class HumanTurnJournal {
     return event;
   }
 
+  /** Metadata of the exact durable server receipt; never claims browser delivery. */
+  async readReceipt(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+    const human = await this.resolve(identity, threadId, eventId);
+    if (!human || human.payload.runId !== runId) return null;
+    const key = digest([identity.tenantId, identity.actorId, threadId, runId]);
+    const [row] = await this.db.rawQuery<{ state: string; response: unknown; receipt_id: unknown }>(
+      `SELECT state,response,receipt_id FROM cognition_v2_chat_runs
+       WHERE tenant=$1 AND id=$2 AND actor=$3 AND input_event_id=$4`,
+      [identity.tenantId, key, identity.actorId, eventId],
+    );
+    if (!row || row.state !== "completed" || typeof row.response !== "string" ||
+        typeof row.receipt_id !== "string" || !row.receipt_id) return null;
+    if (!await this.resolve(identity, threadId, eventId)) return null;
+    await this.context.assertAuthorized(identity);
+    return { id: row.receipt_id, responseDigest: digest(row.response), kind: "server_consumer" as const };
+  }
+
   /** Bounded keyset read, scoped to the currently authorized actor and exact thread. */
   async thread(
     identity: CognitiveIdentity,
