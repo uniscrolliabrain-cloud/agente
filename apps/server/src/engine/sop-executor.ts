@@ -177,7 +177,6 @@ export class SOPExecutor {
     // SOP_EXECUTOR_APPROVAL_RESULT_V1
     // SOP_EXECUTOR_THOUGHT_NONFATAL_V1
     // SOP_THOUGHTS_V1 - abrir turno del SOP para que el kernel vea la ejecucion.
-    const kernelTurn = await this.openSopTurn(owner, sop, task);
     // Enforcement: un usuario solo puede ejecutar SOPs asignados en su setup.sopIds.
     // Admin bypassa. Lista vacia = sin restriccion (compat con sample y system).
     const __userRecord = await this.service.db.get<{
@@ -241,6 +240,12 @@ export class SOPExecutor {
       );
     }
 
+    const pinnedRevision = task.state.sopRevision;
+    if (pinnedRevision !== undefined && pinnedRevision !== sop.version)
+      throw new AppError("SOP revision changed during execution", 409);
+    // Only open the cognitive turn after admission and procedure validation.
+    const kernelTurn = await this.openSopTurn(owner, sop, task);
+
     // First run: synthesize the real plan from sop.steps. Resumes keep whatever they had.
     const plan =
       task.plan.length === 0
@@ -253,6 +258,7 @@ export class SOPExecutor {
         ...task.state,
         sopId: sop.id,
         sopVersion: storedVersion ?? sop.updatedAt,
+        sopRevision: pinnedRevision ?? sop.version,
         sopStepIndex: Number(task.state.sopStepIndex ?? 0),
         sopResults: results,
         sopStack: stack,
