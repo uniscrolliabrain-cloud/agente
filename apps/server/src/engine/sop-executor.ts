@@ -240,6 +240,18 @@ export class SOPExecutor {
       );
     }
 
+    // Bind the complete parsed procedure, not only its editable revision metadata.
+    const procedureDigest = createHash("sha256").update(JSON.stringify(sop)).digest("hex");
+    const pinnedDigest = task.state.sopDefinitionDigest;
+    if (pinnedDigest !== undefined && pinnedDigest !== procedureDigest)
+      throw new AppError("SOP definition changed during execution", 409);
+    const stepIndex = Number(task.state.sopStepIndex ?? 0);
+    if (!Number.isSafeInteger(stepIndex) || stepIndex < 0 || stepIndex > sop.steps.length)
+      throw new AppError("Invalid SOP checkpoint index", 409);
+    if (task.plan.length && (task.plan.length !== sop.steps.length ||
+        task.plan.some((entry, index) => entry.id !== sop.steps[index].id)))
+      throw new AppError("SOP checkpoint plan does not match procedure", 409);
+
     const pinnedRevision = task.state.sopRevision;
     if (pinnedRevision !== undefined && pinnedRevision !== sop.version)
       throw new AppError("SOP revision changed during execution", 409);
@@ -259,6 +271,7 @@ export class SOPExecutor {
         sopId: sop.id,
         sopVersion: storedVersion ?? sop.updatedAt,
         sopRevision: pinnedRevision ?? sop.version,
+        sopDefinitionDigest: procedureDigest,
         sopStepIndex: Number(task.state.sopStepIndex ?? 0),
         sopResults: results,
         sopStack: stack,
