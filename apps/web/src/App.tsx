@@ -8,6 +8,7 @@ import { useNotifications } from "./hooks/useNotifications";
 import { useViewResolver } from "./hooks/useViewResolver";
 import { usePanel } from "./hooks/usePanel";
 import { useMediaQuery } from "./hooks/useMediaQuery";
+import { useRailSwipe } from "./ux/useRailSwipe";
 import SidebarV2, { type AppView } from "./components/SidebarV2";
 // DOCK_RAIL_V1 - barra de accesos independiente, solo en el clon de demostración.
 import DockRail from "./components/DockRail";
@@ -148,6 +149,13 @@ export default function App({
   const isMobile = useMediaQuery("(max-width: 900px)");
   const [collapsed, setCollapsed] = usePanel("ui.left.collapsed", false);
   const [mobileNav, setMobileNav] = useState(false);
+  useRailSwipe({
+    open: mobileNav,
+    onOpen: () => setMobileNav(true),
+    onClose: () => setMobileNav(false),
+    enabled: isMobile,
+    panelWidth: 280,
+  });
   // SIDEBAR_CHAT_V1 - el chat ocupa la columna izquierda sin cambiar de vista.
   const [chatDock, setChatDock] = useState(false);
   const [mobileChat, setMobileChat] = useState(false);

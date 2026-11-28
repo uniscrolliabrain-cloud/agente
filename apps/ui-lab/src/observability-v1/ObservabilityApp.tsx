@@ -40,6 +40,7 @@ import "../design-system/agntia-tokens.css";
 import MetaChats from "../smart-ux/MetaChats";
 import MetaDock from "../smart-ux/MetaDock";
 import { OrderAnnounce, OrderGhost } from "../../../web/src/ux/OrderGhost";
+import { useRailSwipe } from "../../../web/src/ux/useRailSwipe";
 import SplitPane, { SplitDropHint } from "../../../web/src/ux/SplitPane";
 import {
   SmartCommandPalette,
@@ -200,6 +201,8 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
   const [splitId, setSplitId] = useState<ObservabilitySectionId | null>(null);
   const splitSection = splitId ? (SECTIONS.find((entry) => entry.id === splitId) ?? null) : null;
   const [drawer, setDrawer] = useState(false);
+  // RAIL_SWIPE_V1 - el mismo gesto de borde que en Conocimiento.
+  useRailSwipe({ open: drawer, onOpen: () => setDrawer(true), onClose: () => setDrawer(false) });
   const [notice, setNotice] = useState<string | null>(null);
   const [chats, setChats] = useState<ObsChat[]>(SEED_CHATS);
   const [chatId, setChatId] = useState<string | null>(null);

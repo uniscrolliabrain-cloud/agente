@@ -39,3 +39,16 @@
 
 .kw-grip{background:var(--v2-purple,#6550dd)!important;width:8px!important;border-radius:999px}
 @container(max-width:700px){.kw-grip{display:none!important}}
+
+/* KW_NAV_SURFACE_V2 - el menú toma la superficie exacta de la barra de la app
+   (#F2EFF5, medido en .shell__left), no el crema del lienzo: los dos menús se
+   leen como la misma pieza. */
+.kw-nav{background:#F2EFF5!important}
+/* KW_NAV_SCROLL_V1 - la barra de desplazamiento fina y callada de los chats de
+   la app: invisible hasta que el puntero entra en el panel. */
+.kw-nav{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.kw-nav:hover{scrollbar-color:var(--border-strong,#d7d1c7) transparent}
+.kw-nav::-webkit-scrollbar{width:8px}
+.kw-nav::-webkit-scrollbar-track{background:transparent}
+.kw-nav::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}
+.kw-nav:hover::-webkit-scrollbar-thumb{background:var(--border-strong,#d7d1c7)}

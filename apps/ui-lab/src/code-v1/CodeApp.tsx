@@ -1,6 +1,7 @@
 import MetaChats from "../smart-ux/MetaChats";
 import MetaDock from "../smart-ux/MetaDock";
 import { OrderAnnounce, OrderGhost } from "../../../web/src/ux/OrderGhost";
+import { useRailSwipe } from "../../../web/src/ux/useRailSwipe";
 import SplitPane, { SplitDropHint } from "../../../web/src/ux/SplitPane";
 // AGNTIA_CODE_V1 - tercer clon del demo.
 // Plataforma de IA coding y bitácora conectada a GitHub, Vercel y Cloudflare.
@@ -1406,6 +1407,8 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
     }
   });
   const [drawer, setDrawer] = useState(false);
+  // RAIL_SWIPE_V1 - el mismo gesto de borde que en Conocimiento.
+  useRailSwipe({ open: drawer, onOpen: () => setDrawer(true), onClose: () => setDrawer(false) });
   const [notice, setNotice] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const section = SECTIONS.find((s) => s.id === sectionId) ?? SECTIONS[0];

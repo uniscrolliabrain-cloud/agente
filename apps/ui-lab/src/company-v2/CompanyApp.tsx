@@ -1,6 +1,7 @@
 import MetaChats from "../smart-ux/MetaChats";
 import MetaDock from "../smart-ux/MetaDock";
 import { OrderAnnounce, OrderGhost } from "../../../web/src/ux/OrderGhost";
+import { useRailSwipe } from "../../../web/src/ux/useRailSwipe";
 import SplitPane, { SplitDropHint } from "../../../web/src/ux/SplitPane";
 // TU_EMPRESA_V1 - andamio de la meta-app.
 // Clon del shell de AgntiaPro abierto desde Ajustes → Tu Empresa. Todo el
@@ -466,6 +467,8 @@ export default function CompanyApp({ onClose }: { onClose: () => void }) {
   });
   const [versionOpen, setVersionOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  // RAIL_SWIPE_V1 - el mismo gesto de borde que en Conocimiento.
+  useRailSwipe({ open: drawer, onOpen: () => setDrawer(true), onClose: () => setDrawer(false) });
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<string[] | null>(null);
   const [chats, setChats] = useState<Chat[]>(SEED_CHATS);
