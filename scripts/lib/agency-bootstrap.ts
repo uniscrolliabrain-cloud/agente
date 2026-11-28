@@ -63,6 +63,7 @@ export interface BootstrapAction {
 }
 
 export interface BootstrapOptions {
+  preservePrimaryMembership?: boolean;
   /** SOPs de la agencia. Sin esto el tenant queda con perfil pero sin operativa. */
   sops?: SOP[];
   /** Reescribe las SOPs existentes (por defecto se saltan: pueden estar editadas a mano). */
@@ -217,7 +218,7 @@ export async function bootstrapAgency(
   actions.push({ kind: "tenant-registry", id: registryId, action: registry ? "updated" : "created" });
 
   // 2) Membership del owner: la unica (id="default") y la lista de empresas.
-  await tenants.setMembership(owner, tenantId);
+  if (!options.preservePrimaryMembership) await tenants.setMembership(owner, tenantId);
   await tenants.addMembership(owner, tenantId, "owner");
   actions.push({ kind: "membership", id: `${tenantId}:${owner}`, action: "updated" });
 
