@@ -7,6 +7,7 @@ const evidenceSchema = z.strictObject({
   prompts: z.array(z.strictObject({ id, lane: z.enum(["fast","slow"]),
     digest: z.string().regex(/^[a-f0-9]{64}$/), snapshotId: id,
     snapshotStatus: z.enum(["verified","unavailable"]) })).max(100),
+  receipt: z.strictObject({ id, responseDigest: z.string().regex(/^[a-f0-9]{64}$/), kind: z.literal("server_consumer") }).nullable().optional(),
   coverage: z.literal("partial"),
 });
 export type DiagnosticEvidence = z.infer<typeof evidenceSchema>;
@@ -35,6 +36,7 @@ export class DiagnosticSession {
     const answer = await this.ports.inferAuthorized({ identity, instructions: OBSERVER_INSTRUCTIONS, question, evidence }, signal);
     signal.throwIfAborted();
     await this.ports.authorize(identity);
+    signal.throwIfAborted();
     return { answer: z.string().min(1).max(24000).parse(answer), evidence, authority: "none" as const };
   }
 }
