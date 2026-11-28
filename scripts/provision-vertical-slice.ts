@@ -29,6 +29,7 @@ import { pathToFileURL } from "node:url";
 import type { Config } from "../apps/server/src/config.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
+import { preflightExistingOwner } from "./lib/viva-owner-preflight.ts";
 import { UserService } from "../apps/server/src/users.ts";
 import type { SOP } from "../packages/domain/src/sop.ts";
 import { bootstrapAgency } from "./lib/agency-bootstrap.ts";
@@ -78,6 +79,7 @@ export interface InstallationRecord {
 export interface ProvisionOptions {
   /** Usuario existente que sera owner de la empresa. */
   owner: string;
+  existingOwnerEmail?: string;
   sops?: SOP[];
   /** Inyeccion de fallo para probar la reanudacion (no se usa en produccion). */
   failAt?: ProvisionStep;
@@ -166,6 +168,7 @@ async function ensureActors(
   bundle: VerticalSliceBundle,
   owner: string,
   previous: InstallationActor[],
+  preservePrimary = false,
 ): Promise<{ actors: InstallationActor[]; created: number }> {
   const users = new UserService(db);
   const tenants = new TenantService(db, config);
@@ -176,15 +179,15 @@ async function ensureActors(
 
   // El owner de la cuenta es el primer actor de la empresa.
   const ownerUser = await db
-    .get<{ id: string; email?: string; name?: string }>("system", "users", owner)
+    .get<{ id: string; data: { email?: string; name?: string; active?: boolean } }>("system", "users", owner)
     ;
   if (!ownerUser) throw new Error(`ACTOR_OWNER_AUSENTE: no existe el usuario ${owner}`);
-  await tenants.setMembership(owner, tenantId);
+  if (!preservePrimary) await tenants.setMembership(owner, tenantId);
   await tenants.addMembership(owner, tenantId, "owner");
   actors.push({
     personId: "owner",
-    name: ownerUser.name ?? ownerUser.email ?? owner,
-    email: ownerUser.email ?? "",
+    name: ownerUser.data?.name ?? ownerUser.data?.email ?? owner,
+    email: ownerUser.data?.email ?? "",
     userId: owner,
     role: "owner",
   });
@@ -278,6 +281,11 @@ export async function applyProvision(
   const bundle = parsed.bundle;
   if (!options.owner?.trim()) throw new Error("owner vacio: no hay usuario donde escribir la empresa");
 
+  if (options.existingOwnerEmail) {
+    await preflightExistingOwner(db, { email: options.existingOwnerEmail, expectedUserId: options.owner, tenantId: bundle.template.slug });
+    const registry = await db.get<{operationKey?: string; templateId?: string}>("system", "tenant-membership", bundle.template.slug);
+    if (registry && (registry.operationKey !== bundle.operationKey || registry.templateId !== bundle.template.id)) throw Error("VIVA_TENANT_PROVENANCE_CONFLICT");
+  }
   const existing = await readInstallation(db, bundle.operationKey);
   if (existing && existing.slug !== bundle.template.slug) {
     throw new Error(
@@ -330,6 +338,7 @@ export async function applyProvision(
 
   // 1) Reserva: primero la clave, despues cualquier dato de empresa. Reaplicar
   //    una instalacion ya cerrada no la vuelve a dejar incompleta.
+  if (!existing && !await db.insertIfAbsent("system", PROVISION_COLLECTION, record)) throw Error("RESERVA_CONFLICTO");
   await save({
     status: versionChanged || !existing || existing.status !== "complete" ? "incomplete" : "complete",
     reservationId,
@@ -374,7 +383,7 @@ export async function applyProvision(
   // 3) Actores: owner de la cuenta + una cuenta por persona.
   let actorsCreated = 0;
   if (!record.steps.actors) {
-    const ensured = await ensureActors(db, config, bundle, options.owner, record.actors);
+    const ensured = await ensureActors(db, config, bundle, options.owner, record.actors, Boolean(options.existingOwnerEmail));
     actorsCreated = ensured.created;
     await markDone("actors", { actors: ensured.actors });
   }
