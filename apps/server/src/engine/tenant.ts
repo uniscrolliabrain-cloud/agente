@@ -54,7 +54,7 @@ const TENANT_CACHE_TTL_MS = (() => {
 
 export class TenantService {
   // TENANT_SERVICE_TTL_V1 - cache con TTL de 5 min.
-  private readonly cache = new Map<string, { tenantId: string; at: number }>();
+  private readonly cache = new Map<string, { tenantId: string; source: TenantResolution["source"]; at: number }>();
 
   /**
    * TENANT_RESOLVE_STRICT_V1 - lectura de membership sin tragarse el fallo del
@@ -79,11 +79,11 @@ export class TenantService {
   /** Membership durable con el cache del servicio; propaga el fallo del store. */
   async resolveStrict(owner: string): Promise<TenantResolution> {
     const cached = this.cache.get(owner);
-    if (cached && Date.now() - cached.at < TENANT_CACHE_TTL_MS) {
-      return { tenantId: cached.tenantId, source: "database" };
+    if (cached && cached.source === "database" && Date.now() - cached.at < TENANT_CACHE_TTL_MS) {
+      return { tenantId: cached.tenantId, source: cached.source };
     }
     const resolution = await this.readMembershipStrict(owner);
-    this.cache.set(owner, { tenantId: resolution.tenantId, at: Date.now() });
+    this.cache.set(owner, { ...resolution, at: Date.now() });
     return resolution;
   }
 
@@ -99,13 +99,13 @@ export class TenantService {
   async resolve(owner: string): Promise<TenantResolution> {
     const cached = this.cache.get(owner);
     if (cached && Date.now() - cached.at < TENANT_CACHE_TTL_MS) {
-      return { tenantId: cached.tenantId, source: "database" };
+      return { tenantId: cached.tenantId, source: cached.source };
     }
     const row = await this.db
       .get<{ tenantId: string }>(owner, MEMBERSHIP_KIND, MEMBERSHIP_ID)
       .catch(() => null);
     if (row?.tenantId) {
-      this.cache.set(owner, { tenantId: row.tenantId, at: Date.now() });
+      this.cache.set(owner, { tenantId: row.tenantId, source: "database", at: Date.now() });
       return { tenantId: row.tenantId, source: "database" };
     }
     // TENANT_MEMBERSHIP_LEGACY_MIGRATE_V1 - si existe una fila con id=owner
@@ -131,11 +131,11 @@ export class TenantService {
         migratedAt: new Date().toISOString(),
       });
       await this.db.remove(owner, MEMBERSHIP_KIND, legacyRow.id);
-      this.cache.set(owner, { tenantId: legacyRow.tenantId, at: Date.now() });
+      this.cache.set(owner, { tenantId: legacyRow.tenantId, source: "database", at: Date.now() });
       return { tenantId: legacyRow.tenantId, source: "database" };
     }
     // TENANT_CACHE_FALLBACK_V1 - cachear el fallback.
-    this.cache.set(owner, { tenantId: DEFAULT_TENANT_ID, at: Date.now() });
+    this.cache.set(owner, { tenantId: DEFAULT_TENANT_ID, source: "default", at: Date.now() });
     return { tenantId: DEFAULT_TENANT_ID, source: "default" };
   }
 
@@ -243,7 +243,7 @@ export class TenantService {
       tenantId,
       updatedAt: new Date().toISOString(),
     });
-    this.cache.set(owner, { tenantId, at: Date.now() });
+    this.cache.set(owner, { tenantId, source: "database", at: Date.now() });
     // MEMBERSHIP_CACHE_INVALIDATE_V1 — invalidar TODA la caché tras un
     // cambio administrativo. Un admin puede estar moviendo un owner entre
     // tenants y otros owners pueden verse afectados si el admin también
