@@ -8,7 +8,7 @@ import { digest } from "./storage.ts";
 export class TurnEvidenceReader {
   constructor(
     private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "readSnapshot">,
-    private readonly journal: Pick<HumanTurnJournal, "resolve">,
+    private readonly journal: Pick<HumanTurnJournal, "resolve"> & Partial<Pick<HumanTurnJournal, "readReceipt">>,
     private readonly prompts: Pick<PromptRegistry, "list">,
   ) {}
   async read(identity: CognitiveIdentity, input: { threadId: string; runId: string; inputEventId: string }) {
@@ -32,10 +32,11 @@ export class TurnEvidenceReader {
         snapshotStatus: snapshot && snapshot.digest === envelope.snapshotDigest ? "verified" as const : "unavailable" as const,
       });
     }
+    const receipt = await this.journal.readReceipt?.(identity, input.threadId, input.runId, human.id) ?? null;
     const currentHuman = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!currentHuman || currentHuman.id !== human.id || currentHuman.payload.runId !== input.runId) return null;
     await this.context.assertAuthorized(identity);
     return { schemaVersion: "1.0" as const, runKey, inputEventId: human.id,
-      prompts, coverage: "partial" as const };
+      prompts, receipt, coverage: "partial" as const };
   }
 }
