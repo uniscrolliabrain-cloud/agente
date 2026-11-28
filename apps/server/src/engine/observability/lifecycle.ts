@@ -24,5 +24,29 @@ export function startProcessTelemetry(role: "api" | "task-worker" | "cognition-w
       console.warn("[telemetry] external exporter configuration rejected");
     }
   }
-  return { status, stats: () => exporter?.stats(), stop() { exporter?.stop(); local.stop(); } };
+  // Process-local health only. No tenant, actor or endpoint labels.
+  const fields = ["received","accepted","exported","rejected","discarded","uncertain","queued","inFlight"] as const;
+  for (const field of fields) globalMetrics.gauge("agente_otel_" + field.toLowerCase(), "Process-local OTLP " + field);
+  globalMetrics.gauge("agente_otel_enabled", "External telemetry configured");
+  globalMetrics.gauge("agente_otel_config_invalid", "External telemetry configuration rejected");
+  globalMetrics.gauge("agente_otel_stalled", "External telemetry transport stalled");
+  function publishHealth() {
+    const stats = exporter?.stats();
+    for (const field of fields) globalMetrics.set("agente_otel_" + field.toLowerCase(), stats?.[field] ?? 0);
+    globalMetrics.set("agente_otel_enabled", status === "enabled" && !stats?.stopped ? 1 : 0);
+    globalMetrics.set("agente_otel_config_invalid", status === "invalid_configuration" ? 1 : 0);
+    globalMetrics.set("agente_otel_stalled", stats?.stalled ? 1 : 0);
+  }
+  publishHealth();
+  const timer = setInterval(publishHealth, 1000);
+  timer.unref();
+  let stopped = false;
+  return { status, stats: () => exporter?.stats(), stop() {
+    if (stopped) return;
+    stopped = true;
+    clearInterval(timer);
+    exporter?.stop();
+    local.stop();
+    publishHealth();
+  } };
 }
