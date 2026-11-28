@@ -22,7 +22,9 @@ export class TurnEvidenceReader {
     const envelopes = await this.prompts.list(identity, runKey, 100);
     const prompts = [];
     for (const envelope of envelopes) {
-      if (envelope.threadId !== input.threadId || envelope.runId !== input.runId) continue;
+      if (envelope.tenantId !== identity.tenantId || envelope.actorId !== identity.actorId ||
+          envelope.runKey !== runKey || envelope.threadId !== input.threadId ||
+          envelope.runId !== input.runId) continue;
       const snapshot = await this.context.readSnapshot(identity, envelope.snapshotId);
       prompts.push({
         id: envelope.id, lane: envelope.lane, digest: envelope.digest,
@@ -30,8 +32,9 @@ export class TurnEvidenceReader {
         snapshotStatus: snapshot && snapshot.digest === envelope.snapshotDigest ? "verified" as const : "unavailable" as const,
       });
     }
+    const currentHuman = await this.journal.resolve(identity, input.threadId, input.inputEventId);
+    if (!currentHuman || currentHuman.id !== human.id || currentHuman.payload.runId !== input.runId) return null;
     await this.context.assertAuthorized(identity);
-    if (!await this.journal.resolve(identity, input.threadId, input.inputEventId)) return null;
     return { schemaVersion: "1.0" as const, runKey, inputEventId: human.id,
       prompts, coverage: "partial" as const };
   }
