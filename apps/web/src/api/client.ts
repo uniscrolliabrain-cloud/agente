@@ -69,9 +69,8 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
 
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
-  if (isDemoSession()) return demoRequest<T>(path, options);
-
   const session = getSession();
+  if (session?.token === DEMO_TOKEN) return demoRequest<T>(path, options);
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) ?? {}),
@@ -107,8 +106,11 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     throw new ApiError(res.status, detail, fields);
   }
 
-  if (res.status === 204) return undefined as T;
   const contentType = res.headers.get("content-type") ?? "";
-  if (contentType.includes("application/json")) return (await res.json()) as T;
-  return (await res.text()) as unknown as T;
+  const result = res.status === 204 ? undefined : contentType.includes("application/json") ? await res.json() : await res.text();
+  const current = getSession();
+  if (current?.token !== session?.token || current?.mode !== session?.mode) {
+    throw new ApiError(409, "La sesión cambió durante la consulta");
+  }
+  return result as T;
 }
