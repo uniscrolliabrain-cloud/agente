@@ -1,3 +1,4 @@
+import { resolveTenantCapabilityBundle } from "../../../../packages/domain/src/capability.ts";
 import type {
   GoalConstraint,
   GoalPriority,
@@ -281,18 +282,8 @@ export class AgentService {
       resolve: async (tenantId: string) => {
         const global = await globalCapabilities.list();
         if (process.env.TENANT_CAPABILITY_BUNDLES !== "required") return { capabilities: global, version: 1 };
-        const bundle = await this.db.get<{ id: string; tenantId: string; version: number; capabilityIds: string[] }>(
-          tenantId, "capability-bundles", "active");
-        if (!bundle || bundle.id !== "active" || bundle.tenantId !== tenantId ||
-            !Number.isSafeInteger(bundle.version) || bundle.version < 1 ||
-            !Array.isArray(bundle.capabilityIds) || new Set(bundle.capabilityIds).size !== bundle.capabilityIds.length)
-          throw Error("TENANT_CAPABILITY_BUNDLE_INVALID");
-        const registered = new Map(global.map(capability => [capability.id, capability]));
-        return { version: bundle.version, capabilities: bundle.capabilityIds.map(id => {
-          const capability = registered.get(id);
-          if (!capability) throw Error("TENANT_CAPABILITY_UNKNOWN");
-          return capability;
-        }) };
+        const bundle = await this.db.get<unknown>(tenantId, "capability-bundles", "active");
+        return resolveTenantCapabilityBundle(bundle, tenantId, global);
       },
     };
     this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, process.env.TENANT_CAPABILITY_BUNDLES === "required" ? 0 : undefined);
