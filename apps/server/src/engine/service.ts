@@ -278,12 +278,24 @@ export class AgentService {
     // TENANT_SCOPED_CAPABILITY_WIRE_V1
     const globalCapabilities = this.capabilities;
     const bundleResolver: CapabilityBundleResolver = {
-      resolve: async (_tenantId: string) => ({
-        capabilities: await globalCapabilities.list(),
-        version: 1,
-      }),
+      resolve: async (tenantId: string) => {
+        const global = await globalCapabilities.list();
+        if (process.env.TENANT_CAPABILITY_BUNDLES !== "required") return { capabilities: global, version: 1 };
+        const bundle = await this.db.get<{ id: string; tenantId: string; version: number; capabilityIds: string[] }>(
+          tenantId, "capability-bundles", "active");
+        if (!bundle || bundle.id !== "active" || bundle.tenantId !== tenantId ||
+            !Number.isSafeInteger(bundle.version) || bundle.version < 1 ||
+            !Array.isArray(bundle.capabilityIds) || new Set(bundle.capabilityIds).size !== bundle.capabilityIds.length)
+          throw Error("TENANT_CAPABILITY_BUNDLE_INVALID");
+        const registered = new Map(global.map(capability => [capability.id, capability]));
+        return { version: bundle.version, capabilities: bundle.capabilityIds.map(id => {
+          const capability = registered.get(id);
+          if (!capability) throw Error("TENANT_CAPABILITY_UNKNOWN");
+          return capability;
+        }) };
+      },
     };
-    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver);
+    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, process.env.TENANT_CAPABILITY_BUNDLES === "required" ? 0 : undefined);
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.
     // PLANNER_VERIFIER_TYPES_FIX_V1 - sin cast. Los tipos declarados ya son
     // las interfaces, asi que las instancias concretas encajan sin `as unknown as`.
