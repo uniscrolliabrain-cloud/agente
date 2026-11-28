@@ -48,6 +48,7 @@ Verificado en el código, no supuesto.
 | Chats: reordenar y triple clic arriba | **Hecho**: `useOrderedList` en `SidebarThreads` | **Hecho**: `useOrderedList` en `MetaChats` | Una sola implementación |
 | Sacar una fila y duplicar pantalla | `App` + `SidebarV2` + `SidebarThreads` (`SPLIT_PANE_V1`), con su marcado `v2-*` | **Hecho**: soltar fuera de la barra abre `SplitPane` en las tres | El gesto es el mismo hook; el panel de la app conserva su capa visual |
 | Plegar menú, paleta ⌘K, atajos, recientes | Sí | **Sí**: `useSmartNav`, `SmartCommandPalette`, `SmartShortcuts` | Ya compartido |
+| Abrir y cerrar el menú lateral deslizando desde el borde | **Hecho**: `useRailSwipe` en `App` (menú móvil) | **Hecho**: `useRailSwipe` en las tres meta-apps y en Conocimiento del lab | Una sola implementación (`RAIL_SWIPE_V1`) |
 
 ## 5. Protocolo por paso
 
