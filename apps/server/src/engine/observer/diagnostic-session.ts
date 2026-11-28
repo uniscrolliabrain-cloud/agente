@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { digest } from "../cognition/v2/storage.ts";
 import type { CognitiveIdentity } from "../../../../../packages/domain/src/cognition-v2.ts";
 
 const id = z.string().min(1).max(200);
@@ -30,7 +31,9 @@ export class DiagnosticSession {
     const raw = await this.ports.read(identity, query);
     if (!raw) throw Error("OBSERVER_EVIDENCE_UNAVAILABLE");
     const evidence = evidenceSchema.parse(raw);
-    if (evidence.inputEventId !== query.inputEventId) throw Error("OBSERVER_EVIDENCE_MISMATCH");
+    const expectedRunKey = digest([identity.tenantId, identity.actorId, query.threadId, query.runId]);
+    if (evidence.inputEventId !== query.inputEventId || evidence.runKey !== expectedRunKey)
+      throw Error("OBSERVER_EVIDENCE_MISMATCH");
     await this.ports.authorize(identity);
     signal.throwIfAborted();
     const answer = await this.ports.inferAuthorized({ identity, instructions: OBSERVER_INSTRUCTIONS, question, evidence }, signal);
