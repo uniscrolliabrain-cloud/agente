@@ -50,8 +50,8 @@ function tableColumns(rows: Row[]) {
 
 function queueStatus(value: unknown): "pending" | "running" | "done" | "error" {
   const status = String(value ?? "").toLowerCase();
-  if (/done|complete|closed|success|sent|paid/.test(status)) return "done";
   if (/error|fail|reject|blocked/.test(status)) return "error";
+  if (["done", "complete", "completed", "closed", "success", "succeeded", "sent", "paid"].includes(status)) return "done";
   if (/run|active|working|progress|open/.test(status)) return "running";
   return "pending";
 }
