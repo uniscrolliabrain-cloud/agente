@@ -282,6 +282,7 @@ export async function applyProvision(
   if (!options.owner?.trim()) throw new Error("owner vacio: no hay usuario donde escribir la empresa");
 
   if (options.existingOwnerEmail) {
+    if (bundle.persons.some(person => person.email?.trim().toLowerCase() === options.existingOwnerEmail!.trim().toLowerCase())) throw Error("VIVA_OWNER_DUPLICATED_IN_PERSONS");
     await preflightExistingOwner(db, { email: options.existingOwnerEmail, expectedUserId: options.owner, tenantId: bundle.template.slug });
     const registry = await db.get<{operationKey?: string; templateId?: string}>("system", "tenant-membership", bundle.template.slug);
     if (registry && (registry.operationKey !== bundle.operationKey || registry.templateId !== bundle.template.id)) throw Error("VIVA_TENANT_PROVENANCE_CONFLICT");
@@ -373,6 +374,7 @@ export async function applyProvision(
   if (!record.steps.tenant) {
     const profile = { ...bundleToAgencyProfile(bundle), displayName };
     await bootstrapAgency(db, config, options.owner, profile, {
+      preservePrimaryMembership: Boolean(options.existingOwnerEmail),
       ...(options.sops ? { sops: options.sops } : {}),
       bundle,
       status: "incomplete",
@@ -554,7 +556,10 @@ async function main(): Promise<void> {
       console.error(`No existe el usuario ${ownerEmail}: crea el owner antes de aplicar.`);
       process.exit(1);
     }
-    const result = await applyProvision(db, config, input, { owner: owner.id });
+    const expectedOwnerId = arg("existing-owner-id");
+    if (expectedOwnerId !== undefined && expectedOwnerId !== owner.id) throw Error("VIVA_OWNER_IDENTITY_MISMATCH");
+    const result = await applyProvision(db, config, input, { owner: owner.id,
+      ...(expectedOwnerId ? { existingOwnerEmail: ownerEmail } : {}) });
     console.log(JSON.stringify({ ...result, record: { ...result.record, actors: result.record.actors } }, null, 2));
     console.log(
       `${result.resumed ? "Reanudada" : "Instalada"} ${result.record.slug} v${result.record.version}: ` +
