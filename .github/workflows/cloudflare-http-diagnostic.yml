@@ -1,0 +1,27 @@
+name: Cloudflare public HTTP diagnostic
+on:
+  push:
+    branches: [diagnostics/cloudflare-http-20261128]
+    paths: ['.github/workflows/cloudflare-http-diagnostic.yml']
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Public HTTPS only (no secrets, no deployment)
+        shell: bash
+        run: |
+          set +e
+          for url in https://agente.uniscrolliabrain.workers.dev/agente/ https://lab.agntiapro.com/agente/ https://uniscrolliabrain-cloud.github.io/agente/; do
+            echo "=== $url ==="
+            getent ahostsv4 "$(echo "$url" | cut -d/ -f3)" | head -6
+            curl -4 -sS -L --max-redirs 5 --connect-timeout 8 --max-time 20 -o /tmp/probe-body -w 'HTTP=%{http_code} IP=%{remote_ip} TLS=%{time_appconnect} FINAL=%{url_effective}\n' "$url"
+            rc=$?
+            echo "CURL_EXIT=$rc"
+            if [ "$rc" = 0 ]; then
+              grep -oE '<title>[^<]*</title>' /tmp/probe-body | head -1
+            fi
+            rm -f /tmp/probe-body
+          done
+          exit 0
