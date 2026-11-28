@@ -13,6 +13,8 @@ const db = await createStore({ databaseUrl: config.databaseUrl });
 // que quedaron en "executing" por un crash previo.
 await db.recoverInterruptedActions();
 const { agent } = await createApp(db, config);
+const { startProcessTelemetry } = await import("./engine/observability/lifecycle.ts");
+const telemetry = startProcessTelemetry("task-worker");
 // WORKER_ENTRY_RECOVER_V1 - recupera tareas huerfanas.
 const recoveredCount = await agent.recoverInterruptedTasks().catch(() => 0);
 if (recoveredCount > 0) console.log(`[worker] ${recoveredCount} tareas recuperadas`);
@@ -22,8 +24,7 @@ let stopping = false;
 const stop = async () => {
   if (stopping) return;
   stopping = true;
-  await agent.stop();
-  await db.close();
+  try { await agent.stop(); } finally { telemetry.stop(); await db.close(); }
   process.exit(0);
 };
 process.on("SIGINT", () => {
