@@ -80,6 +80,7 @@ export interface ProvisionOptions {
   /** Usuario existente que sera owner de la empresa. */
   owner: string;
   existingOwnerEmail?: string;
+  personaAssignments?: Readonly<Record<string, readonly string[]>>;
   sops?: SOP[];
   /** Inyeccion de fallo para probar la reanudacion (no se usa en produccion). */
   failAt?: ProvisionStep;
@@ -240,16 +241,25 @@ async function ensureActors(
 async function attachPersonaOwners(
   db: Store,
   tenantId: string,
-  actors: Array<{ userId: string }>,
+  actors: InstallationActor[],
+  assignments?: Readonly<Record<string, readonly string[]>>,
 ): Promise<void> {
-  const owners = actors.map((actor) => actor.userId);
   const rows = await db.list<{
     id: string;
     activation?: { enabled?: boolean; sopIds?: string[]; owners?: string[] };
   }>("system", "persona-instances");
-  for (const row of rows) {
-    if (!row.id.startsWith(`${tenantId}:`)) continue;
+  const scoped = rows.filter(row => row.id.startsWith(`${tenantId}:`));
+  const byPerson = new Map(actors.map(actor => [actor.personId, actor.userId]));
+  if (assignments) {
+    const ids = new Set(scoped.map(row => row.id.slice(tenantId.length + 1)));
+    for (const [personaId, people] of Object.entries(assignments)) {
+      if (!ids.has(personaId) || !Array.isArray(people) || people.some(id => !byPerson.has(id))) throw Error("VIVA_PERSONA_ASSIGNMENT_INVALID");
+    }
+  }
+  for (const row of scoped) {
     const activation = row.activation ?? {};
+    const personaId = row.id.slice(tenantId.length + 1);
+    const owners = assignments ? [...new Set((Object.hasOwn(assignments, personaId) ? assignments[personaId]! : []).map(id => byPerson.get(id)!))].sort() : actors.map(actor => actor.userId);
     if (
       Array.isArray(activation.owners) &&
       activation.owners.length === owners.length &&
@@ -391,7 +401,7 @@ export async function applyProvision(
   }
   // PERSONA_OWNERS_V1 (campana 09): una persona instalada solo puede iniciar
   // trabajo si detras hay un humano de la empresa. El alta acaba de crearlos.
-  await attachPersonaOwners(db, tenantId, record.actors);
+  await attachPersonaOwners(db, tenantId, record.actors, options.existingOwnerEmail ? options.personaAssignments ?? {} : options.personaAssignments);
 
   // 4) Cierre: el registro del tenant y la instalacion dejan de estar incompletos.
   if (!record.steps.complete) {
