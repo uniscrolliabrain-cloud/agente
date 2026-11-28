@@ -38,7 +38,7 @@ const interpolate = (value: unknown, task: AgentTask, results: Record<string, un
         if (Array.isArray(current) && /^\d+$/.test(part)) {
           current = current[Number(part)];
         } else {
-          current = (current as Record<string, unknown>)[part];
+          current = Object.hasOwn(current, part) ? (current as Record<string, unknown>)[part] : undefined;
         }
       } else {
         current = undefined;
@@ -280,7 +280,7 @@ export class SOPExecutor {
           index,
           title: step.title.slice(0, 200),
         },
-        { dedupeKey: `sop.step_started:${sop.id}:${step.id}:${index}` },
+        { dedupeKey: `sop.step_started:${task.id}:${sop.id}:${step.id}:${index}` },
       );
 
       // Laia when: skip step if condition is falsy
