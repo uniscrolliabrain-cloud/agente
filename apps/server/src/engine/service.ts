@@ -361,6 +361,7 @@ export class AgentService {
           return (connection as { generation?: string | null }).generation ?? null;
         },
       },
+      process.env.TENANT_CAPABILITY_BUNDLES === "required" ? this.tenantCapabilities : undefined,
     );
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
