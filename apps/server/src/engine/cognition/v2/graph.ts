@@ -41,6 +41,7 @@ export class CognitiveGraphQuery {
     if (!record) return null;
     const refs = [];
     for (const ref of record.evidence) {
+      if (ref.tenantId !== identity.tenantId || await this.context.projections.revoked(identity.tenantId, ref.id)) continue;
       if (ref.kind === "memory" || ref.kind === "card") {
         if (await this.context.resolve(identity, ref.id, ref.revision)) refs.push({ ...ref, available: true });
       } else if (ref.kind === "thought") {
@@ -53,6 +54,12 @@ export class CognitiveGraphQuery {
       } else if (ref.kind === "receipt" && record.runtimeOutcome && await new RuntimeOutcomeProjector(this.context.projections.db).validates(record)) {
         refs.push({ ...ref, available: true });
       }
+    }
+    await this.context.assertAuthorized(identity);
+    if (!await this.context.resolve(identity, record.id, record.revision)) throw Error("GRAPH_CHANGED_RETRY");
+    for (const ref of refs) {
+      if (await this.context.projections.revoked(identity.tenantId, ref.id)) throw Error("GRAPH_CHANGED_RETRY");
+      if ((ref.kind === "memory" || ref.kind === "card") && !await this.context.resolve(identity, ref.id, ref.revision)) throw Error("GRAPH_CHANGED_RETRY");
     }
     await this.context.assertAuthorized(identity);
     return { refs, complete: refs.length === record.evidence.length };
