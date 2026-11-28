@@ -100,6 +100,17 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     assert.equal(await runtime.prompts.resolve(bob, run.prompt_id), null, "otro actor del mismo tenant no lo lee");
     assert.deepEqual(await runtime.prompts.list(bob, envelope.runKey), []);
 
+    assert.deepEqual(await runtime.prompts.list(identity, envelope.runKey), [envelope]);
+    await db.rawQuery(
+      "UPDATE cognition_v2_prompts SET data=jsonb_set(data,'{expiresAt}',to_jsonb('2000-01-01T00:00:00.000Z'::text)) WHERE tenant='A' AND id=$1",
+      [run.prompt_id],
+    );
+    assert.equal(await runtime.prompts.resolve(identity, run.prompt_id), null);
+    assert.deepEqual(await runtime.prompts.list(identity, envelope.runKey), []);
+    await db.rawQuery(
+      "UPDATE cognition_v2_prompts SET data=$2::jsonb WHERE tenant='A' AND id=$1",
+      [run.prompt_id, JSON.stringify(envelope)],
+    );
     await db.rawQuery(
       "UPDATE cognition_v2_prompts SET data=jsonb_set(data,'{text}',to_jsonb('Eres LAIA. manipulado'::text)) WHERE tenant='A' AND id=$1",
       [run.prompt_id],
@@ -109,6 +120,7 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
       null,
       "un sobre manipulado no se sirve como el prompt que corrio",
     );
+    assert.deepEqual(await runtime.prompts.list(identity, envelope.runKey), []);
   } finally {
     await db.close();
   }
