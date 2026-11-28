@@ -259,6 +259,7 @@ async function attachPersonaOwners(
   for (const row of scoped) {
     const activation = row.activation ?? {};
     const personaId = row.id.slice(tenantId.length + 1);
+    if (assignments && !Object.hasOwn(assignments, personaId)) continue;
     const owners = assignments ? [...new Set((Object.hasOwn(assignments, personaId) ? assignments[personaId]! : []).map(id => byPerson.get(id)!))].sort() : actors.map(actor => actor.userId);
     if (
       Array.isArray(activation.owners) &&
@@ -401,7 +402,7 @@ export async function applyProvision(
   }
   // PERSONA_OWNERS_V1 (campana 09): una persona instalada solo puede iniciar
   // trabajo si detras hay un humano de la empresa. El alta acaba de crearlos.
-  await attachPersonaOwners(db, tenantId, record.actors, options.existingOwnerEmail ? options.personaAssignments ?? {} : options.personaAssignments);
+  await attachPersonaOwners(db, tenantId, record.actors, options.existingOwnerEmail ? options.personaAssignments ?? bundle.personaAssignments ?? {} : options.personaAssignments ?? bundle.personaAssignments);
 
   // 4) Cierre: el registro del tenant y la instalacion dejan de estar incompletos.
   if (!record.steps.complete) {
