@@ -91,10 +91,33 @@
         "worker route",
         "plan and limits"
       ],
-      "evidence": "credential names reported; scope unverified",
+      "evidence": "Operator terminal 2026-11-28: Workers scripts list HTTP 200 success=true (no resource names returned), Pages projects HTTP 403, D1 list HTTP 401. Read-only; write scope, inventory completeness and plan unverified. Historical audit documents earlier broad token in Fly apps, subsequently removed; current token identity/rotation unknown.",
       "probe": "Token verification, account/zone/project inventory; no DNS or route edits.",
       "resourceIds": {},
-      "status": "discovery_required"
+      "status": "partial_read_verified",
+      "observations": [
+        {
+          "date": "2026-11-28",
+          "source": "operator terminal",
+          "operation": "GET /accounts/{account}/workers/scripts",
+          "httpStatus": 200,
+          "apiSuccess": true,
+          "resourceNamesReturned": 0
+        },
+        {
+          "date": "2026-11-28",
+          "source": "operator terminal",
+          "operation": "GET /accounts/{account}/pages/projects",
+          "httpStatus": 403
+        },
+        {
+          "date": "2026-11-28",
+          "source": "operator terminal",
+          "operation": "GET /accounts/{account}/d1/database",
+          "httpStatus": 401
+        }
+      ],
+      "deployCredentialProposal": "CLOUDFLARE_WORKERS_DEV_API_TOKEN (not provisioned; dedicated operator credential only; canonical wiring pending)"
     },
     {
       "id": "fly",
@@ -147,7 +170,7 @@
         "AUTH_PROVIDER",
         "RLS policy"
       ],
-      "evidence": "operator identifies Supabase; historical docs cite Neon runtime",
+      "evidence": "Operator identifies Supabase. Historical deployment doc reports Neon; later .github/workflows/configure-prod-db.yml searches candidate DSNs including Supabase and can write production DATABASE_URL. Actual current DB and DEV isolation unverified; do not dispatch this workflow.",
       "probe": "Verify DB target/role in read-only transaction, JWKS; no migration.",
       "resourceIds": {},
       "status": "discovery_required"
@@ -461,5 +484,7 @@
       "resourceIds": {},
       "status": "discovery_required"
     }
-  ]
+  ],
+  "lastObservationDate": "2026-11-28",
+  "lastRepoAuditCommit": "7048c9b8d699c589c808e9a8c2daf5d1e09f6320"
 }
