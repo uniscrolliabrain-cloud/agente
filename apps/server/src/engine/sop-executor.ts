@@ -214,6 +214,8 @@ export class SOPExecutor {
       }
     } catch (error) {
       if (error instanceof AppError) throw error;
+      // Registry failure is not evidence of capability availability.
+      throw new AppError("SOP capability registry unavailable", 503);
     }
     // Fail-closed: an empty allowlist is a configuration error, not "everything is allowed".
     if (!sop.allowedTools.length)
