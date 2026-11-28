@@ -15,7 +15,8 @@ export function startBatchTelemetrySink(
   const queue: Sample[] = [];
   let stopped = false, active = false, scheduled: ReturnType<typeof setImmediate> | undefined;
   let controller: AbortController | undefined;
-  let accepted = 0, exported = 0, dropped = 0, uncertain = 0, inFlight = 0;
+  let accepted = 0, exported = 0, rejected = 0, discarded = 0, uncertain = 0, inFlight = 0;
+  let timedOut = false;
   function schedule() {
     if (stopped || active || scheduled || !queue.length) return;
     scheduled = setImmediate(() => { scheduled = undefined; void drain(); });
@@ -26,9 +27,10 @@ export function startBatchTelemetrySink(
     active = true;
     const batch = queue.splice(0, batchSize);
     inFlight = batch.length;
+    timedOut = false;
     controller = new AbortController();
     const signal = controller.signal;
-    const timer = setTimeout(() => controller?.abort(), timeoutMs);
+    const timer = setTimeout(() => { timedOut = true; controller?.abort(); }, timeoutMs);
     timer.unref();
     try {
       // Transport must honor cancellation. Keep single flight even if it does not.
@@ -43,16 +45,16 @@ export function startBatchTelemetrySink(
   const unregister = registerKernelTelemetrySink({ record(o) {
     if (stopped) return;
     if (!stages.has(o.stage) || !statuses.has(o.status) || !Number.isFinite(o.durationMs) ||
-        o.durationMs < 0 || queue.length + inFlight >= capacity) { dropped++; return; }
+        o.durationMs < 0 || queue.length + inFlight >= capacity) { rejected++; return; }
     queue.push({ stage:o.stage,status:o.status,durationMs:o.durationMs }); accepted++; schedule();
   } });
   return {
-    stats: () => ({ accepted, exported, dropped, uncertain, queued: queue.length, inFlight, stopped }),
+    stats: () => ({ received: accepted + rejected, accepted, exported, dropped: rejected + discarded, rejected, discarded, uncertain, queued: queue.length, inFlight, stopped, stalled: active && timedOut }),
     stop() {
       if (stopped) return;
       stopped = true; unregister();
       if (scheduled) clearImmediate(scheduled);
-      scheduled = undefined; dropped += queue.length; queue.length = 0; controller?.abort();
+      scheduled = undefined; discarded += queue.length; queue.length = 0; controller?.abort();
     },
   };
 }
