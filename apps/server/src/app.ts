@@ -721,6 +721,7 @@ app.get("/api/health", async (c) => {
   });
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
+    cognitionV2.personaRegistry = personaRegistry;
     app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2));
     cognitionV2.slow.capture = (identity, input) => kernel.captureAsyncResult({
       tenantId: identity.tenantId, owner: identity.owner, actorId: identity.actorId, role: "system", requestId: input.operationId,
