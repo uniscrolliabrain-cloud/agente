@@ -146,7 +146,15 @@ export class CognitionV2Runtime {
             if (!lease || !await this.ledger.rendered(identity, lease.id, lease.fence)) throw Error("DELIVERY_RESERVATION_UNAVAILABLE");
             deliveries.push(lease);
           }
-          const personaId = prepared?.personaId;
+          const requestedPersona = (request.state as { personaId?: unknown } | undefined)?.personaId;
+          if (requestedPersona !== undefined && (typeof requestedPersona !== "string" || !requestedPersona.trim() || requestedPersona.length > 200)) throw Error("PERSONA_CONVERSATION_DENIED");
+          if (prepared?.personaId && requestedPersona !== undefined && prepared.personaId !== requestedPersona) throw Error("PERSONA_CONVERSATION_DENIED");
+          const personaId = prepared?.personaId ?? requestedPersona;
+          const assertPersonaCurrent = () => {
+            if (!personaId) return;
+            const current = this.personaRegistry && authorizedConversationProfile(this.personaRegistry, identity, personaId);
+            if (!current || digest(current) !== digest(profile)) throw Error("PERSONA_CONVERSATION_REVOKED");
+          };
           const profile = personaId && this.personaRegistry ? authorizedConversationProfile(this.personaRegistry, identity, personaId) : null;
           if (personaId && !profile) throw Error("PERSONA_CONVERSATION_DENIED");
           const profileText = profile ? renderConversationProfile(profile) : "Eres LAIA. Conversa en español.";
@@ -176,7 +184,9 @@ export class CognitionV2Runtime {
             [identity.tenantId, key, snapshot.id, prompt.id]);
           let streamedResponse = "";
           const response = await this.fast.run(identity.tenantId, async (signal) => {
+            assertPersonaCurrent();
             if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
+            assertPersonaCurrent();
             signal.throwIfAborted();
             return this.provider.stream({ ...request,
             messages: dispatched,
@@ -191,7 +201,9 @@ export class CognitionV2Runtime {
           }, controller.signal);
           controller.signal.throwIfAborted();
           if (streamedResponse !== response) throw Error("STREAM_RECEIPT_MISMATCH");
+          assertPersonaCurrent();
           if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_RECEIPT");
+          assertPersonaCurrent();
           controller.signal.throwIfAborted();
           const receiptId = randomUUID();
           // A durable server-consumer receipt and its card ACKs commit together.
