@@ -1,3 +1,4 @@
+import { digest } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DiagnosticSession, type DiagnosticEvidence, type DiagnosticPorts } from "../apps/server/src/engine/observer/diagnostic-session.ts";
@@ -5,7 +6,7 @@ import type { CognitiveIdentity } from "../packages/domain/src/cognition-v2.ts";
 
 const identity: CognitiveIdentity = {tenantId:"tenant",actorId:"actor",owner:"actor",purpose:"chat",policyRevision:"revision"};
 const query = {threadId:"thread",runId:"run",inputEventId:"event",question:"Qué ocurrió?"};
-const evidence: DiagnosticEvidence = {schemaVersion:"1.0",runKey:"run-key",inputEventId:"event",prompts:[],coverage:"partial",receipt:{id:"receipt",responseDigest:"a".repeat(64),kind:"server_consumer"}};
+const evidence: DiagnosticEvidence = {schemaVersion:"1.0",runKey:digest([identity.tenantId,identity.actorId,query.threadId,query.runId]),inputEventId:"event",prompts:[],coverage:"partial",receipt:{id:"receipt",responseDigest:"a".repeat(64),kind:"server_consumer"}};
 function ports(overrides: Partial<DiagnosticPorts> = {}): DiagnosticPorts {
   return {authorize:async()=>{},read:async()=>evidence,inferAuthorized:async()=>"Recorded receipt",...overrides};
 }
@@ -22,4 +23,9 @@ test("revocation after inference prevents answer release",async()=>{
   let checks=0;
   const session=new DiagnosticSession(ports({authorize:async()=>{if(++checks===3)throw Error("DENIED");}}));
   await assert.rejects(session.ask(identity,query,new AbortController().signal),/DENIED/);
+});
+
+test("mismatched run is rejected before inference",async()=>{
+  const session=new DiagnosticSession(ports({read:async()=>({...evidence,runKey:"other"}),inferAuthorized:async()=>assert.fail("inference must not run")}));
+  await assert.rejects(session.ask(identity,query,new AbortController().signal),/OBSERVER_EVIDENCE_MISMATCH/);
 });
