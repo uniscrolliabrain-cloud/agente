@@ -7,6 +7,9 @@ import {join} from "node:path";
 const keep=new Set(["PATH","HOME","TMPDIR","TMP","TEMP","SYSTEMROOT","WINDIR","LANG","LC_ALL","TZ"]);
 for(const key of Object.keys(process.env))if(!keep.has(key))delete process.env[key];
 const directory=await mkdtemp(join(tmpdir(),"agente-dist-smoke-"));
+const originalCwd=process.cwd();
+// config.ts loads .env from cwd at module evaluation. Isolate before imports.
+process.chdir(directory);
 Object.assign(process.env,{WORKSPACE_MODE:"sample",HOST:"127.0.0.1",TASK_WORKER_ENABLED:"false",ALLOW_NETWORK:"0",DATA_DIR:directory});
 const root=new URL("../dist/apps/server/src/",import.meta.url);
 const load=name=>import(new URL(name,root).href);
@@ -43,5 +46,5 @@ try{
   assert.equal(await db.get("dist-smoke","actor-publications","a".repeat(64)),null);
   console.log("compiled server smoke: health, anonymous denial, authenticated activation rejection OK");
 }finally{
-  try{await server?.agent.stop();}finally{try{await db?.close();}finally{await rm(directory,{recursive:true,force:true});}}
+  try{await server?.agent.stop();}finally{try{await db?.close();}finally{process.chdir(originalCwd);await rm(directory,{recursive:true,force:true});}}
 }
