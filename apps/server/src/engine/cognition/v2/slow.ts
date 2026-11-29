@@ -33,7 +33,7 @@ export class RulesClassifier implements SemanticClassifier {
   }
 }
 export class SlowCognitionQueue {
-  capture?: (identity: CognitiveIdentity, input: { operationId: string; content: string; createdAt: string; epistemic: string }) => Promise<{ id: string }>;
+  capture?: (identity: CognitiveIdentity, input: { operationId: string; content: string; createdAt: string; epistemic: string; correlationId?: string }) => Promise<{ id: string }>;
   verifyOrigin?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) => Promise<boolean>;
   readonly lane: InferenceLane;
   readonly ontology: CardOntologyService;
@@ -248,7 +248,7 @@ export class SlowCognitionQueue {
         for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity, ref.id, ref.revision)) throw Error("EVIDENCE_REVOKED");
         if (!this.capture) throw Error("KERNEL_CAPTURE_UNCONFIGURED");
         const createdAt = new Date(this.clock()).toISOString();
-        const thought = await this.capture(job.data.identity, { operationId: job.id, content: output.body, createdAt, epistemic: output.epistemic });
+        const thought = await this.capture(job.data.identity, { operationId: job.id, content: output.body, createdAt, epistemic: output.epistemic, ...(job.data.origin ? { correlationId: job.data.origin.inputEventId } : {}) });
         const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id: `slow:${job.id}`, tenantId: tenant, revision: 1,
           kind: "card", title: output.title, body: output.body, epistemic: output.epistemic, evidence: [...output.evidence, { tenantId: tenant, kind: "thought", id: thought.id, revision: 1 }],
           inferenceDependencies: job.data.evidence,
