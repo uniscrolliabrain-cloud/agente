@@ -1,6 +1,9 @@
 import { cognitiveEdgeSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { ContextServingFacade } from "./context.ts";
+import { representationOntologySchema, discoverRepresentations } from "../../../../../../packages/domain/src/representation-ontology.ts";
+import { semanticIdentitySchema } from "../../../../../../packages/domain/src/semantic-lexicon.ts";
+import { digest } from "./storage.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 /** Bounded read projection. Relations never trigger business execution. */
 export class CognitiveGraphQuery {
@@ -49,6 +52,32 @@ export class CognitiveGraphQuery {
     }
     await this.context.assertAuthorized(identity);
     return { nodes, edges, truncated: truncated || nodes.length >= 50 };
+  }
+  /** Read-only semantic layer; never materializes cognitive facts or grants actions. */
+  async representations(identity: CognitiveIdentity, target: unknown) {
+    await this.context.assertAuthorized(identity);
+    const semantic = semanticIdentitySchema.parse(target);
+    const load = async () => {
+      const rows = await this.context.projections.db.rawQuery<{data:unknown}>(
+        "SELECT data FROM records WHERE owner=$1 AND kind='representation-ontologies' AND id='active'",
+        [identity.tenantId]);
+      if (rows.length !== 1) return null;
+      const record = rows[0]!.data as {tenantId?:unknown; ontology?:unknown; digest?:unknown};
+      if (record.tenantId !== identity.tenantId) throw Error("REPRESENTATION_SCOPE_INVALID");
+      const ontology = representationOntologySchema.parse(record.ontology);
+      if (record.digest !== digest(ontology)) throw Error("REPRESENTATION_DIGEST_INVALID");
+      return {ontology, digest:record.digest};
+    };
+    const active = await load();
+    if (!active) { await this.context.assertAuthorized(identity); return null; }
+    const found = discoverRepresentations(active.ontology, semantic);
+    const current = await load();
+    if (!current || current.digest !== active.digest) throw Error("REPRESENTATION_CHANGED_RETRY");
+    await this.context.assertAuthorized(identity);
+    return {layer:"representation" as const, tenantId:identity.tenantId,
+      manifestDigest:active.digest, lexiconRevision:active.ontology.lexicon.revision,
+      revision:found.revision, surfaces:found.surfaces.slice(0,50),
+      truncated:found.surfaces.length>50, authority:"none" as const};
   }
   async evidence(identity: CognitiveIdentity, id: string) {
     const record = await this.context.resolve(identity, id);
