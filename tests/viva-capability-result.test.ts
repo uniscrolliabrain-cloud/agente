@@ -45,3 +45,34 @@ test("pre-dispatch fencing failure never calls adapter",async()=>{
   assert.equal(calls,0);
  }finally{await db.close();}
 });
+
+
+test("expired reserved claim is fenced before a replacement worker dispatches",async()=>{
+ const db=await createStore();
+ try{
+  const contract=capabilityContractSchema.parse({id:"save_artifact",name:"Save",kind:"tool",sideEffects:[{kind:"write",target:"artifacts",reversible:true}]});
+  const registry=new CapabilityRegistry();registry.register(contract);
+  let calls=0;
+  const runner=new CapabilityRunner(registry,new Map([[contract.id,{run:async()=>{calls++;return confirmed({id:"artifact"});}}]]),
+    {canExecuteTool:async()=>({allowed:true}),canExecuteAction:async()=>({allowed:true})},async()=>({id:"role",name:"Role"} as never),db,"governed_v2");
+  const ctx:ExecutionContext={tenantId:"receipt-reservation",owner:"owner",actorId:"actor",roleId:"role",role:"agent",requestId:"request",taskId:"task"};
+  const step:PlanStep={id:"save",title:"Save",capabilityId:contract.id,inputs:{title:"Report"},dependsOn:[],status:"pending"};
+  let release!:()=>void,entered!:()=>void;
+  const waiting=new Promise<void>(resolve=>{release=resolve;});
+  const barrier=new Promise<void>(resolve=>{entered=resolve;});
+  const options={expectedContractDigest:digest(contract),beforeDispatch:async()=>{}};
+  const first=runner.runWithResult(ctx,step,{...options,beforeDispatch:async()=>{entered();await waiting;}});
+  const stopped=assert.rejects(first,/CLAIM_FENCE_LOST/);
+  try{
+    await Promise.race([barrier,first.then(()=>{throw Error("worker bypassed barrier");})]);
+    const claims=await db.list<{id:string;dispatchPhase:string}>(ctx.tenantId,"idempotency-claims");
+    assert.equal(claims.length,1);assert.equal(claims[0]?.dispatchPhase,"reserved");
+    await db.compareAndSwap(ctx.tenantId,"idempotency-claims",claims[0]!.id,{status:"claimed",dispatchPhase:"reserved"},{claimedAt:"2000-01-01T00:00:00.000Z"});
+    await assert.rejects(runner.runWithResult(ctx,step,options),/CLAIM_RESERVATION_RECOVERED/);
+    assert.equal(calls,0);
+    const receipt=await runner.runWithResult(ctx,step,options);
+    assert.equal(receipt.outcome,"confirmed");assert.equal(calls,1);
+  }finally{release();await stopped;}
+  assert.equal(calls,1);
+ }finally{await db.close();}
+});
