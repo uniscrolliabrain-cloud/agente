@@ -19,6 +19,7 @@ import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
 import { isDemoSession, isSyntheticWorkspace } from "./api/client";
+import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
@@ -221,7 +222,7 @@ export default function App() {
   // etiqueta propia porque su tenant sintetico no existe en el backend.
   const demoSession = isDemoSession();
   const sessionTenant = demoSession ? null : (auth.user?.tenantId ?? null);
-  const contextLabel = demoSession ? "Interfaz" : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
+  const contextLabel = demoSession ? DEMO_TENANT_NAME : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
   const chatDockActive = chatDock && !isMobile;
   const mobileSheetOpen = isMobile && mobileChat;
   const chatOpen = chatDockActive || mobileSheetOpen;
@@ -474,7 +475,7 @@ export default function App() {
         userName={auth.user?.name ?? "Usuario"}
         userEmail={auth.user?.email ?? null}
         userRole={auth.user?.role ?? "user"}
-        tenantLabel={demoSession ? "Interfaz · demo" : contextLabel}
+        tenantLabel={demoSession ? `${DEMO_TENANT_NAME} · demo` : contextLabel}
         demo={demoSession}
         onOpenProfile={() => setProfileOpen(true)}
         onOpenCompany={() => setCompanyOpen(true)}

@@ -23,7 +23,7 @@ import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 // ACME_OWNER_BINDING_V1 - el owner del demo acme se reconoce por su login de
 // GitHub y queda atado a ese tenant al entrar desde cualquier dispositivo.
-import { bindAcmeOwner, isAcmeOwnerLogin } from "./acme-owner.ts";
+import { bindCanonicalOwner, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import { TenantService } from "./engine/tenant.ts";
@@ -366,10 +366,10 @@ export function oauthLoginRoutes(
       return c.html(page("Cuenta desactivada", "Contacta con el administrador."), 403);
     }
 
-    // ACME_OWNER_BINDING_V1 - entrar con la cuenta del owner deja `acme` como
-    // tenant activo, tanto desde el movil como desde el portatil.
-    if (provider === "github" && isAcmeOwnerLogin(identity.login)) {
-      await bindAcmeOwner(db, tenants, { id: user.id, email: user.email, name: user.name });
+    // The verified canonical GitHub email binds the existing owner to Agntia.
+    // ACME is no longer a login destination; its historical data stays isolated.
+    if (provider === "github" && isCanonicalOwnerEmail(identity.email)) {
+      await bindCanonicalOwner(db, tenants, { id: user.id, email: user.email });
     }
 
     const token = randomBytes(32).toString("base64url");

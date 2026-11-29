@@ -9,7 +9,7 @@
 // los componentes, y asi no se crea un ciclo de imports.
 
 export const DEMO_TENANT_ID = "interfaz";
-export const DEMO_TENANT_NAME = "Interfaz";
+export const DEMO_TENANT_NAME = "Agntia-demo";
 export const DEMO_TOKEN = "demo:interfaz";
 
 /** Mismas claves que usa api/client.ts y api/auth.ts. */
