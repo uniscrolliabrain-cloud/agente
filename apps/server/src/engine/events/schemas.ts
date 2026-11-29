@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cognitiveRecordSchema, cognitiveHumanTurnPayloadSchema } from "../../../../../packages/domain/src/cognition-v2.ts";
-import type { SystemEventType } from "./types.ts";
+import { SYSTEM_EVENT_TYPES,type SystemEventType } from "./types.ts";
 
 /**
  * Payloads cerrados por tipo de evento.
@@ -1144,3 +1144,27 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
     actor: z.string().max(200).optional(),
   }),
 };
+
+// Envelope identity is opaque and never normalized into another principal.
+const envelopeId=z.string().min(1).max(200).refine(v=>v===v.trim()&&!/[\u0000-\u001f\u007f]/.test(v));
+export const causalLinkSchema=z.discriminatedUnion("kind",[
+  z.strictObject({kind:z.literal("root")}),
+  z.strictObject({kind:z.literal("derived"),causationId:envelopeId}),
+]);
+export const eventSourceSchema=z.strictObject({
+  kind:z.enum(["task","sop","action","monitor","system","auth","entity","relation","policy","state","agent","context","persona","kernel"]),
+  id:envelopeId,personaId:envelopeId.optional(),
+});
+export const eventTypeSchema=z.enum(SYSTEM_EVENT_TYPES);
+export const eventEnvelopeSchema=z.strictObject({
+  id:envelopeId,schemaVersion:z.literal("1.0"),tenantId:envelopeId.refine(v=>!v.includes(":")),
+  owner:envelopeId,type:eventTypeSchema,emittedAt:z.iso.datetime({offset:true}),source:eventSourceSchema,
+  correlationId:envelopeId.optional(),causationId:envelopeId.optional(),actorId:envelopeId.optional(),
+  actorKind:z.enum(["human","service"]).optional(),causalKind:z.enum(["root","derived"]).optional(),
+  seq:z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+  payload:z.record(z.string(),z.unknown()),
+}).superRefine((event,ctx)=>{
+  if(event.causalKind!==undefined&&(!event.actorId||!event.actorKind||!event.correlationId||
+    (event.causalKind==="root"?event.causationId!==undefined:!event.causationId)||event.causationId===event.id))
+    ctx.addIssue({code:"custom",message:"EVENT_CAUSAL_ENVELOPE_INVALID"});
+});

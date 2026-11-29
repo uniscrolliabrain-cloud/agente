@@ -19,6 +19,7 @@ const HARD_LIMIT = 200;
  */
 export class StoreSink implements EventSink {
   constructor(private readonly db: Store | TenantScopedStore) {}
+  sharesTransactionWith(db:Store|TenantScopedStore){return this.db===db;}
 
   async write(event: SystemEvent): Promise<void> {
     // El aislamiento por tenant lo compone el db que se inyecta (TenantScopedStore).
@@ -31,11 +32,11 @@ export class StoreSink implements EventSink {
     const canSequence =
       typeof (this.db as { nextSequence?: unknown }).nextSequence === "function";
     if (!canSequence) {
-      await this.db.insertIfAbsent(
+      if(!await this.db.insertIfAbsent(
         event.owner,
         KIND,
         event as unknown as { id: string },
-      );
+      ))throw Error("EVENT_ID_CONFLICT");
       return;
     }
     const append = async () => {
@@ -44,11 +45,11 @@ export class StoreSink implements EventSink {
       // juntos: por eso el append sin transaccion propia abre una.
       const seq = await this.db.nextSequence(event.tenantId, KIND);
       event.seq = seq;
-      await this.db.insertIfAbsent(
+      if(!await this.db.insertIfAbsent(
         event.owner,
         KIND,
         event as unknown as { id: string },
-      );
+      ))throw Error("EVENT_ID_CONFLICT");
     };
     // EVENTS_APPEND_ATOMIC_V1 - dentro de una transaccion del llamador el lock
     // del contador llega hasta su commit, que es justo la garantia que el

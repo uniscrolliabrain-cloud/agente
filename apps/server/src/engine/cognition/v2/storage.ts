@@ -4,6 +4,7 @@ import { currentTenantScope, runInTenantScope } from "../../../tenant-scope.ts";
 import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
 import type { EventSink, SystemEvent } from "../../events/types.ts";
+import { StoreSink } from "../../events/sinks/store.ts";
 import { cognitiveRecordSchema, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -71,15 +72,18 @@ export class DurableEventSink implements EventSink {
   usesTransactionStore(db: Store): boolean {
     return this.db === db && (this.records === db || (this.records instanceof TenantScopedStore && this.records.usesTransactionStore(db)));
   }
+  sharesTransactionWith(db:Store|TenantScopedStore):boolean {
+    return (db===this.db||db===this.records||(db instanceof TenantScopedStore&&db.usesTransactionStore(this.db)))&&this.usesTransactionStore(this.db);
+  }
   constructor(private readonly db: Store, private readonly records: Store | TenantScopedStore,
     private readonly tenants: ReadonlySet<string>) {}
   async write(event: SystemEvent): Promise<void> {
-    if (!this.tenants.has(event.tenantId)) {
-      await this.records.insertIfAbsent(event.owner, "system-events", event);
-      return;
-    }
+    if(!this.usesTransactionStore(this.db))throw Error("EVENT_SINK_TRANSACTION_MISMATCH");
     const scoped = currentTenantScope();
     if (scoped && scoped.tenantId !== event.tenantId) throw Error("EVENT_TENANT_SCOPE_MISMATCH");
+    if(!this.tenants.has(event.tenantId)){
+      return new StoreSink(this.records).write(event);
+    }
     await runInTenantScope({ tenantId: event.tenantId, actorId: event.owner }, () => this.db.transaction(async () => {
       // Row lock serializes commit order per tenant. A sequence allocated by a
       // different uncommitted transaction can never be skipped by the reader.
@@ -87,10 +91,17 @@ export class DurableEventSink implements EventSink {
       await this.db.rawQuery(`SELECT sequence FROM cognition_v2_sequences WHERE tenant=$1 FOR UPDATE`, [event.tenantId]);
       const existing = await this.db.rawQuery<{ event: SystemEvent }>(`SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2`, [event.tenantId, event.id]);
       if (existing.length) {
-        if (digest(existing[0].event) !== digest(event)) throw Error("EVENT_ID_CONFLICT");
+        const saved=existing[0]!.event;
+        const primary=await this.records.get<SystemEvent>(event.owner,"system-events",event.id);
+        const candidate=event.seq===undefined&&saved.seq!==undefined?{...event,seq:saved.seq}:event;
+        if(!primary||digest(saved)!==digest(primary)||digest(saved)!==digest(candidate))throw Error("EVENT_ID_CONFLICT");
+        if(saved.seq!==undefined)event.seq=saved.seq;
         return;
       }
-      await this.records.insertIfAbsent(event.owner, "system-events", event);
+      // Primary log receives its real sequence under the same transaction.
+      // A pre-existing row without journal counterpart is a conflict, not
+      // evidence of a successful dual append.
+      await new StoreSink(this.records).write(event);
       const [counter] = await this.db.rawQuery<{ sequence: string }>(`UPDATE cognition_v2_sequences SET sequence=sequence+1 WHERE tenant=$1 RETURNING sequence`, [event.tenantId]);
       await this.db.rawQuery(`INSERT INTO cognition_v2_events(tenant,sequence,event_id,event) VALUES($1,$2,$3,$4::jsonb)`, [event.tenantId, counter.sequence, event.id, JSON.stringify(event)]);
     }));

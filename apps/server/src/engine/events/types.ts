@@ -195,6 +195,8 @@ export interface EventAggregate {
 }
 
 export interface EventSink {
+  /** Optional trusted in-process port: proves the sink joins this store transaction. */
+  sharesTransactionWith?(db:import("../../db.ts").Store|import("../../db-tenant.ts").TenantScopedStore):boolean;
   write(event: SystemEvent): Promise<void>;
 }
 

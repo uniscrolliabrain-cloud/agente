@@ -98,7 +98,9 @@ export class EventSubscriberRegistry {
       seen.add(sub.id);
       if (sub.types && !sub.types.has(event.type)) return;
       try {
-        sub.onEvent(event);
+        // Subscriber mutation must not corrupt another subscriber or the
+        // post-commit representation of the durable event.
+        sub.onEvent(structuredClone(event));
         delivered += 1;
       } catch {
         // Un subscriber que rompe no puede tumbar el bus.
