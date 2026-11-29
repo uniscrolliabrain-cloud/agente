@@ -8,6 +8,7 @@ import { agentPersonaSchema } from "../../packages/domain/src/agent-persona.ts";
 
 const inputSchema=z.object({tenantId:z.string().min(1),publicationId:z.string().regex(/^[a-f0-9]{64}$/),approvalId:z.string().min(1),enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
 type Scope={tenantId:string;approvalId:string;digest:string};
+const activationStateSchema=z.object({enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
 
 /** Durable membership checks never use routing caches or legacy tenant fallback. */
 async function assertActiveOwners(tx:Store,tenantId:string,owners:string[]) {
@@ -53,8 +54,15 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     if(persona.id!==instance.personaId||persona.metadata.digest!==pub.manifestDigest)throw Error("ACTOR_INSTANCE_DRIFT");
     const context=await tx.get<{id:string;tenantId:string;personaId:string;identityId:string;revision:number;manifestDigest:string;publicationId:string;enabled:boolean}>(input.tenantId,"actor-professional-contexts",persona.id);
     if(!context||context.tenantId!==input.tenantId||context.personaId!==persona.id||context.publicationId!==pub.id||context.manifestDigest!==pub.manifestDigest||context.identityId!==persona.metadata.identityId||context.revision!==persona.metadata.revision)throw Error("ACTOR_CONTEXT_DRIFT");
+    const previous=activationStateSchema.parse(instance.activation);
+    if(context.enabled!==previous.enabled) throw Error("ACTOR_ACTIVATION_CONTEXT_DRIFT");
     const activation={enabled:input.enabled,owners,sopIds};
-    const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,activation}))};
+    const head=await tx.get<{id:string;revision:number;stateDigest:string}>(input.tenantId,"actor-activation-heads",pub.id);
+    const previousDigest=sha256(canonical(previous));
+    if(head && (head.id!==pub.id||!Number.isSafeInteger(head.revision)||head.revision<1||head.stateDigest!==previousDigest)) throw Error("ACTOR_ACTIVATION_HEAD_DRIFT");
+    const revision=head?.revision??0;
+    if(revision>=Number.MAX_SAFE_INTEGER) throw Error("ACTOR_ACTIVATION_REVISION_LIMIT");
+    const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest,revision,activation}))};
     await ports.assertApproved(scope);
     if(input.enabled) {
       await assertActiveOwners(tx,input.tenantId,owners);
@@ -69,6 +77,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     }
     await ports.assertAssignments(input.tenantId,owners,sopIds);
     await ports.assertApproved(scope);
-    return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest};
+    await tx.put(input.tenantId,"actor-activation-heads",{id:pub.id,revision:revision+1,stateDigest:sha256(canonical(activation))});
+    return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest,revision:revision+1};
   });
 }
