@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { CompanyOverview } from "../../../web/src/api/company";
+import type { CompanyOverview } from "../../api/company";
 import { presentationDeadlines, presentationSnapshot, type PresentationSnapshot } from "./presentation-diff";
 
 const EMPTY: ReadonlySet<string> = new Set<string>();

@@ -1,4 +1,4 @@
-import { statusTone } from "../../../../web/src/components/command-center/labels";
+import { statusTone } from "../../../components/command-center/labels";
 
 /** Traducir la semántica que ya publica el producto. Nunca decidir urgencia. */
 const TONE_CLASS: Record<ReturnType<typeof statusTone>, string> = {

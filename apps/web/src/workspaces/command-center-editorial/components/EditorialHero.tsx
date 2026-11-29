@@ -2,9 +2,9 @@
 // actualización. Los permisos vienen resueltos en `canManageMembers` (servidor),
 // igual que en la vista original; aquí no se decide ningún permiso nuevo.
 import { Bot, RefreshCw, UserPlus } from "lucide-react";
-import { BrandLockup } from "../../../../web/src/components/BrandMark";
-import type { CompanyRole } from "../../../../web/src/api/company";
-import { ROLE_LABEL, todayLabel } from "../../../../web/src/components/command-center/labels";
+import { BrandLockup } from "../../../components/BrandMark";
+import type { CompanyRole } from "../../../api/company";
+import { ROLE_LABEL, todayLabel } from "../../../components/command-center/labels";
 
 interface Props {
   tenantName: string;

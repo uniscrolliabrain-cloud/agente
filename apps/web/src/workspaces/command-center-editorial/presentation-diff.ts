@@ -1,4 +1,4 @@
-import type { CompanyOverview } from "../../../web/src/api/company";
+import type { CompanyOverview } from "../../api/company";
 
 /** Observaciones presentacionales, no eventos de dominio ni prioridades nuevas. */
 export interface PresentationSnapshot {

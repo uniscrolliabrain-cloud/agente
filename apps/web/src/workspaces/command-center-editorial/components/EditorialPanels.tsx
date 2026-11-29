@@ -2,8 +2,8 @@
 // que la vista original. El alta solo aparece cuando `canManageMembers`.
 import { ChangeMark } from "../PresentationChanges";
 import { ArrowUpRight, Bot, Users } from "lucide-react";
-import type { CompanyAgent, CompanyMember } from "../../../../web/src/api/company";
-import { ROLE_LABEL } from "../../../../web/src/components/command-center/labels";
+import type { CompanyAgent, CompanyMember } from "../../../api/company";
+import { ROLE_LABEL } from "../../../components/command-center/labels";
 
 export function EditorialPanels({
   members,

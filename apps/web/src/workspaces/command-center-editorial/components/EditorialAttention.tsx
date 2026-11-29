@@ -4,9 +4,9 @@
 // tiene y no se inventan acciones de negocio.
 import { ChangeMark } from "../PresentationChanges";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import type { CompanyTask } from "../../../../web/src/api/company";
-import { relativeTime } from "../../../../web/src/lib/format";
-import { humanKind, isWaiting, statusLabel } from "../../../../web/src/components/command-center/labels";
+import type { CompanyTask } from "../../../api/company";
+import { relativeTime } from "../../../lib/format";
+import { humanKind, isWaiting, statusLabel } from "../../../components/command-center/labels";
 import { SectionHeader } from "./EditorialStates";
 import { taskToneClass } from "./task-presentation";
 

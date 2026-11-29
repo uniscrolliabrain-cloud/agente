@@ -1,6 +1,6 @@
 // Perspectivas del día. Mismos cinco filtros que la vista original, con el
 // mismo estado y las mismas etiquetas: solo cambia la lectura visual.
-import type { CommandFilter } from "../../../../web/src/components/command-center/labels";
+import type { CommandFilter } from "../../../components/command-center/labels";
 
 const FILTERS: { id: CommandFilter; label: string }[] = [
   { id: "todo", label: "Todo" },

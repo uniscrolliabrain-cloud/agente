@@ -3,9 +3,9 @@
 // no hay registros, la sección no se pinta.
 import { ChangeMark } from "../PresentationChanges";
 import { Clock } from "lucide-react";
-import type { CompanyTask } from "../../../../web/src/api/company";
-import { relativeTime } from "../../../../web/src/lib/format";
-import { humanKind, statusLabel } from "../../../../web/src/components/command-center/labels";
+import type { CompanyTask } from "../../../api/company";
+import { relativeTime } from "../../../lib/format";
+import { humanKind, statusLabel } from "../../../components/command-center/labels";
 import { SectionHeader } from "./EditorialStates";
 import { taskToneClass } from "./task-presentation";
 

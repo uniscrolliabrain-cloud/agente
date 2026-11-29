@@ -5,7 +5,7 @@
 import { ChangeMark } from "../PresentationChanges";
 import { useEffect, useState, type ReactNode } from "react";
 import { Activity, AlertTriangle, Bot, CheckCircle2, Play, Users } from "lucide-react";
-import type { CompanyOverview } from "../../../../web/src/api/company";
+import type { CompanyOverview } from "../../../api/company";
 import { EditorialSheet } from "./EditorialSheet";
 import { SectionHeader } from "./EditorialStates";
 

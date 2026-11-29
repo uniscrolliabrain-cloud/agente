@@ -1,7 +1,7 @@
 // Cifras abiertas con separadores. Cada KPI escribe el mismo estado de filtro
 // que la vista original: no hay dos verdades sobre qué se está mirando.
 import { ChangeMark } from "../PresentationChanges";
-import type { CommandFilter } from "../../../../web/src/components/command-center/labels";
+import type { CommandFilter } from "../../../components/command-center/labels";
 
 interface Props {
   waiting: number;

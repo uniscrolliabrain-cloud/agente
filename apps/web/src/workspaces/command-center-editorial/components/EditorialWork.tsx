@@ -3,9 +3,9 @@
 // acción de "Ver prueba" solo cuando existe callback real.
 import { ChangeMark } from "../PresentationChanges";
 import { ArrowUpRight, CheckCircle2, Clock, Play } from "lucide-react";
-import type { CompanyTask } from "../../../../web/src/api/company";
-import { relativeTime } from "../../../../web/src/lib/format";
-import { humanKind } from "../../../../web/src/components/command-center/labels";
+import type { CompanyTask } from "../../../api/company";
+import { relativeTime } from "../../../lib/format";
+import { humanKind } from "../../../components/command-center/labels";
 import { SectionHeader } from "./EditorialStates";
 
 export function EditorialRunning({
