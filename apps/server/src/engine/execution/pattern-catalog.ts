@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { semanticLexiconSchema, resolveSemanticBinding } from "../../../../../packages/domain/src/semantic-lexicon.ts";
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 import { sopStepSchema } from "../../../../../packages/domain/src/sop.ts";
 import type { CapabilityProvider } from "../capabilities/registry.ts";
@@ -5,6 +7,27 @@ import type { CapabilityProvider } from "../capabilities/registry.ts";
 /** A discovery projection, never an execution grant or a registration API. */
 export class PatternCatalog {
   constructor(private readonly provider: CapabilityProvider) {}
+  async reconcileCandidates(tenantId:string, raw:unknown, rawLexicon:unknown) {
+    const id=z.string().min(1).max(200);
+    const input=z.strictObject({sourceRevision:z.string().regex(/^[a-f0-9]{40}$/),status:z.literal("design-only"),
+      candidates:z.array(z.strictObject({documentKey:id,title:id,actors:z.array(id),references:z.array(z.strictObject({nativeId:id,sources:z.array(id).min(1)})),
+        status:z.literal("design-only"),ordered:z.literal(false),authority:z.literal("none"),requiredDesign:z.array(id)})).max(1000)}).parse(raw);
+    const lexicon=semanticLexiconSchema.parse(rawLexicon);
+    const catalog=new Map((await this.list(tenantId)).map(c=>[c.capabilityId,c]));
+    const keys=new Set<string>();
+    return input.candidates.map(candidate=>{
+      if(keys.has(candidate.documentKey))throw Error("PATTERN_CANDIDATE_DUPLICATE");
+      keys.add(candidate.documentKey);
+      return {...candidate,sourceRevision:input.sourceRevision,lexiconRevision:lexicon.revision,
+        reconciliation:candidate.references.flatMap(ref=>ref.sources.map(source=>{
+          const binding=lexicon.bindings.find(b=>b.source===source&&b.nativeId===ref.nativeId&&b.semantic.family==="capability");
+          const nativeId=binding?resolveSemanticBinding(lexicon,"capability-registry",binding.semantic):null;
+          const contract=nativeId?catalog.get(nativeId):undefined;
+          return {source,nativeId:ref.nativeId,semantic:binding?.semantic??null,capabilityId:nativeId,
+            version:contract?.version??null,status:!binding?"unmapped":!contract?"unavailable":contract.sopCompatible?"catalog-match":"not-sop-compatible"};
+        })),authority:"none" as const};
+    });
+  }
   async list(tenantId: string) {
     if (!tenantId.trim()) throw Error("PATTERN_TENANT_REQUIRED");
     const contracts = (await this.provider.list(tenantId)).map(raw => capabilityContractSchema.parse(raw));
