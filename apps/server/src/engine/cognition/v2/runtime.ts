@@ -81,7 +81,26 @@ export class CognitionV2Runtime {
     this.slow = new SlowCognitionQueue(db, this.sink, this.context, { infer: (input, signal) => provider.infer ? provider.infer(input, signal) : Promise.reject(Error("SLOW_PROVIDER_UNCONFIGURED")) }, typeof classifier === "function" ? classifier(this.context) : classifier);
     this.slow.verifyOrigin = async (identity, origin) => {
       const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
-      return human?.payload.runId === origin.runId;
+      if (!human || human.payload.runId !== origin.runId) return false;
+      // Slow must not resume a persona-bound turn after the approved profile
+      // or activation revision changes, even when the human still belongs to
+      // the same company. An old human journal event is not authorization.
+      const key = digest([identity.tenantId,identity.actorId,origin.threadId,origin.runId]);
+      const [run] = await db.rawQuery<{persona_id:string|null;persona_digest:string|null}>(
+        `SELECT persona_id,persona_digest FROM cognition_v2_chat_runs
+          WHERE tenant=$1 AND id=$2 AND actor=$3 AND input_event_id=$4`,
+        [identity.tenantId,key,identity.actorId,origin.inputEventId]);
+      if (!run) return false;
+      if (run.persona_id===null) return run.persona_digest===null;
+      if (!run.persona_id || !run.persona_digest || !this.personaRegistry) return false;
+      try {
+        await this.reconcilePersonaActivation?.(identity.tenantId);
+        const profile=authorizedConversationProfile(this.personaRegistry,identity,run.persona_id);
+        if(!profile) return false;
+        const professionalContext=await readPublishedActorProfessionalContext(db,this.personaRegistry,identity,run.persona_id);
+        await this.context.assertAuthorized(identity);
+        return digest({profile,professionalContext})===run.persona_digest;
+      } catch { return false; }
     };
     this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context), async (identity, origin) => {
       await this.context.assertAuthorized(identity);

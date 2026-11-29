@@ -125,3 +125,35 @@ test("Fast reconciles a persona before admission and suppresses output after rev
     await db.close();
   }
 });
+
+
+test("Slow origin refuses a persona-bound human turn after its profile changes", async () => {
+  const db=await createStore();
+  try {
+    await installCognitionV2(db);
+    const memberships=new TenantService(db,testConfig());
+    await memberships.addMembership("alice","A","member");
+    await db.put("system","users",{id:"alice",data:{active:true}});
+    const registry=new PersonaRegistry();
+    const persona=agentPersonaSchema.parse({id:"laia",displayName:"Laia",role:"Asistente",personality:{tone:"Claro"},capabilities:{scope:"descriptive-only",domains:[]}});
+    const stats=agentStatsSchema.parse({archetype:"assistant"});
+    registry.register("A",persona,stats,{enabled:true,owners:["alice"],sopIds:[]});
+    const runtime=new CognitionV2Runtime(db,db,new Set(["A"]),memberships,{stream:async(_request,_prompt,_lane,_signal,emit)=>{
+      emit({type:EventType.TEXT_MESSAGE_CONTENT,messageId:"response",delta:"Hola"});
+      return "Hola";
+    }});
+    runtime.personaRegistry=registry;
+    const identity=await runtime.identity("A","alice","alice","chat");
+    const req={...input(),state:{personaId:"laia"}};
+    const events=await collect(runInTenantScope({tenantId:"A",actorId:"alice"},()=>runtime.chat("alice",req)));
+    assert.equal(events.at(-1)?.type,EventType.RUN_FINISHED);
+    const [run]=await db.rawQuery<{input_event_id:string}>("SELECT input_event_id FROM cognition_v2_chat_runs WHERE tenant='A'");
+    assert.ok(run?.input_event_id);
+    const origin={threadId:req.threadId,runId:req.runId,inputEventId:run!.input_event_id};
+    assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),true);
+    registry.register("A",{...persona,displayName:"Otra revisión"},stats,{enabled:true,owners:["alice"],sopIds:[]});
+    assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),false);
+    registry.register("A",persona,stats,{enabled:false,owners:[],sopIds:[]});
+    assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),false);
+  }finally{await db.close();}
+});

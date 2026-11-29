@@ -12,6 +12,9 @@ import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { CognitiveGraphQuery } from "./graph.ts";
 import { InferenceLane } from "./inference.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
+function boundSlowContextDigest(input: SlowInput, context: NonNullable<SlowInferenceInput["context"]>) {
+  return digest({ input, context });
+}
 const jobInput = z.strictObject({ identity: cognitiveIdentitySchema, prompt: z.string().min(1).max(4000),
   origin: z.strictObject({ threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200), inputEventId: z.string().min(1).max(200) }).optional(),
   evidence: z.array(cognitiveRefSchema).min(1).max(30) }).refine((j) => j.evidence.every((e) => e.tenantId === j.identity.tenantId), "cross-tenant evidence");
@@ -73,8 +76,8 @@ export class SlowCognitionQueue {
   async readOrigin(identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) {
     await this.context.assertAuthorized(identity);
     if (!this.verifyOrigin || !await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
-    const rows = await this.db.rawQuery<{ id: string; state: string; data: SlowInput; output: unknown; output_digest:string|null }>(
-      `SELECT id,state,data,output,output_digest FROM cognition_v2_slow_jobs
+    const rows = await this.db.rawQuery<{ id: string; state: string; data: SlowInput; output: unknown; output_digest:string|null; output_context_digest:string|null }>(
+      `SELECT id,state,data,output,output_digest,output_context_digest FROM cognition_v2_slow_jobs
         WHERE tenant=$1 AND actor=$2 AND data->'origin'=$3::jsonb ORDER BY id LIMIT 21`,
       [identity.tenantId, identity.actorId, JSON.stringify(origin)]);
     const jobs = [];
@@ -85,12 +88,16 @@ export class SlowCognitionQueue {
           digest(parsed.data.origin) !== digest(origin) ||
           parsed.data.identity.policyRevision !== identity.policyRevision) continue;
       if (!["queued","running","completed","failed","cancelled"].includes(row.state)) continue;
+      const context: NonNullable<SlowInferenceInput["context"]> = [];
       let available = true;
       for (const ref of parsed.data.evidence) {
-        if (!await this.context.resolve(identity, ref.id, ref.revision)) { available = false; break; }
+        const source=await this.context.resolve(identity, ref.id, ref.revision);
+        if (!source) { available = false; break; }
+        context.push({id:source.id,body:source.body,epistemic:source.epistemic});
       }
       if (!available) continue;
-      const output = row.state === "completed" && row.output_digest && digest(row.output) === row.output_digest ? slowOutputSchema.safeParse(row.output) : null;
+      const output = row.state === "completed" && row.output_digest && digest(row.output) === row.output_digest &&
+        row.output_context_digest===boundSlowContextDigest(parsed.data,context) ? slowOutputSchema.safeParse(row.output) : null;
       const eventId = digest([row.id, "record"]);
       const [published] = await this.db.rawQuery<{ event: SystemEvent }>(
         `SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2
@@ -211,7 +218,7 @@ export class SlowCognitionQueue {
         preparedContext.push({ id: record.id, body: record.body, epistemic: record.epistemic });
       }
       if (Buffer.byteLength(JSON.stringify(preparedContext), "utf8") > 32000) throw Error("SLOW_CONTEXT_BUDGET");
-      const contextDigest = digest({ context: preparedContext, prompt: job.data.prompt, identity: job.data.identity });
+      const contextDigest = boundSlowContextDigest(job.data,preparedContext);
       if (job.output !== null && job.output !== undefined &&
           (job.output_context_digest !== contextDigest || job.output_digest !== digest(job.output)))
         throw Error("SLOW_OUTPUT_BINDING_CHANGED");
