@@ -23,7 +23,8 @@ export class RepresentationSelection {
     const readCapability=async()=>{
       if(request.target.family!=="capability")return null;
       if(!this.capabilities)throw Error("REPRESENTATION_CAPABILITY_PROVIDER_REQUIRED");
-      const raw=await this.capabilities.get(identity.tenantId,request.target.key);
+      if(!this.capabilities.getFresh)throw Error("REPRESENTATION_FRESH_CAPABILITY_PROVIDER_REQUIRED");
+      const raw=await this.capabilities.getFresh(identity.tenantId,request.target.key);
       if(!raw)return null;
       const contract=capabilityContractSchema.parse(raw);
       if(contract.id!==request.target.key)throw Error("REPRESENTATION_CAPABILITY_ID_MISMATCH");
