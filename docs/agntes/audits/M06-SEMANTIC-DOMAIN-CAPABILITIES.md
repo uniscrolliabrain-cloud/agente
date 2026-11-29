@@ -1,0 +1,10 @@
+# M06 — Ontología, taxonomía y capacidades
+Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f. Siete archivos leídos completos; revisión estática.
+- semantic-lexicon.ts b25d0ab6407376b9001787c64e25db10858ef526: 20 familias, bindings source/nativeId, resolución directa/inversa/revisionada. IDs nativos opacos. Reutilizar, no catálogo paralelo.
+- representation-ontology.ts 467823b00c9a731e98e5f30ce4110d673b4ee5c3: contains/represents/supports-intent/offers-interaction, validación de ciclos, discovery sin autoridad. represents admite actor, no event. No ampliar enum sin caso real.
+- capability.ts 238e8416f26d55483eb42e9a0133f198c26f5145: tool/skill/sop/composite, inputs/outputs, efectos, riesgo, permisos, coste, idempotencia, retry, compensación, aprobación; bundle tenant no otorga autoridad. actionType/family opcionales.
+- ontology.ts 55fc178198b2b242edba071991b50d08562d6353: bundle frozen versionado, vocabulario, isCanonicalSlug admite puntos y underscores. CognitiveSpec declarado no equivale a wiring.
+- taxonomy.ts 66d7eb71bd62aa79f70c69296bf3ca7c147e72a9: 15 familias activas y 16 futuras. No confundir con 18 taxonomías profesionales FRACTAL.
+- ontology-instance-validation.ts dc7eba3c06048f8cac51cb8c880825bd1e81f212: validación lote cerrado, scope, kinds, IDs, endpoints; sin persistencia ni autoridad.
+- scripts/lib/viva-domain-plan.ts e658506a893a77f2e45969c230d64dcfb203cf94: compileTenantDomain valida instancias, vocabulario y contratos registrados; genera bundle, lexicon de capabilities con key=nativeId, revisiones/digests. No asumir lexicon completo de empresa. Contrastar refs actorIdSchema (solo kebab-case) con IDs nativos antes de cambiar; binding explícito existente es candidato, no solución ya cableada.
+Decisión P05/06/09/11/25: reutilizar contratos; inventariar consumidores y datos, completar bindings mínimos. Clasificación profesional, taxonomía universal y ontología tenant son dimensiones distintas. No obligar toda lectura convencional a pasar por capability runner. Pendientes publicación y dispatch VIVA, registry/bootstrap, inventario demo y FRACTAL, Trans07. No cambios funcionales ni tests.
