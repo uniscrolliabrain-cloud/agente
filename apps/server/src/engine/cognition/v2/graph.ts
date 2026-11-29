@@ -1,3 +1,4 @@
+import { cognitiveEdgeSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { ContextServingFacade } from "./context.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
@@ -5,6 +6,8 @@ import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 export class CognitiveGraphQuery {
   constructor(readonly context: ContextServingFacade) {}
   async neighbors(identity: CognitiveIdentity, id: string, depth = 1) {
+    if (!Number.isInteger(depth) || depth < 0 || depth > 3) throw Error("GRAPH_DEPTH_INVALID");
+    await this.context.assertAuthorized(identity);
     const root = await this.context.resolve(identity, id);
     if (!root) return null;
     const visited = new Set<string>([id]), nodes = [root], edges: unknown[] = [];
@@ -17,7 +20,12 @@ export class CognitiveGraphQuery {
         const rows = await this.context.projections.db.rawQuery<{ data: { id: string; from: { id: string; revision: number; kind: string }; to: { id: string; revision: number; kind: string }; relation: string } }>(
           `SELECT data FROM cognition_v2_edges WHERE tenant=$1 AND (data->'from'->>'id'=$2 OR data->'to'->>'id'=$2) ORDER BY id LIMIT 51`, [identity.tenantId, nodeId]);
         if (rows.length > 50) truncated = true;
-        for (const { data } of rows.slice(0, 50)) {
+        for (const row of rows.slice(0, 50)) {
+          const parsed = cognitiveEdgeSchema.safeParse(row.data);
+          if (!parsed.success) throw Error("GRAPH_EDGE_INVALID");
+          const data = parsed.data;
+          if (data.tenantId !== identity.tenantId || data.from.tenantId !== identity.tenantId || data.to.tenantId !== identity.tenantId || (data.from.id !== nodeId && data.to.id !== nodeId)) throw Error("GRAPH_EDGE_SCOPE_INVALID");
+          if (await this.context.projections.revoked(identity.tenantId, data.id)) continue;
           if (edgeIds.has(data.id)) continue;
           const from = await this.context.resolve(identity, data.from.id, data.from.revision);
           const to = await this.context.resolve(identity, data.to.id, data.to.revision);
@@ -35,6 +43,11 @@ export class CognitiveGraphQuery {
     }
     await this.context.assertAuthorized(identity);
     for (const node of nodes) if (!await this.context.resolve(identity, node.id, node.revision)) throw Error("GRAPH_CHANGED_RETRY");
+    for (const edge of edges) {
+      const data = cognitiveEdgeSchema.parse(edge);
+      if (await this.context.projections.revoked(identity.tenantId, data.id) || !await this.context.resolve(identity, data.from.id, data.from.revision) || !await this.context.resolve(identity, data.to.id, data.to.revision)) throw Error("GRAPH_CHANGED_RETRY");
+    }
+    await this.context.assertAuthorized(identity);
     return { nodes, edges, truncated: truncated || nodes.length >= 50 };
   }
   async evidence(identity: CognitiveIdentity, id: string) {
