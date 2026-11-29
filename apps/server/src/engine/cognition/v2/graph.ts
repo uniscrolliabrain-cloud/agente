@@ -67,11 +67,11 @@ export class CognitiveGraphQuery {
       const ontology = representationOntologySchema.parse(record.ontology);
       if (record.digest !== digest(ontology)) throw Error("REPRESENTATION_DIGEST_INVALID");
       if(typeof record.eventId!=="string" || typeof record.approvalId!=="string") throw Error("REPRESENTATION_PROVENANCE_MISSING");
-      const events=await this.context.projections.db.rawQuery<{data:{id:string;tenantId:string;type:string;payload:{manifestDigest:string;revision:number;lexiconRevision:number;approvalId:string}}}>(
-        "SELECT data FROM records WHERE kind='system-events' AND id=$1 AND data->>'tenantId'=$2 LIMIT 2",
+      const events=await this.context.projections.db.rawQuery<{event:{id:string;tenantId:string;type:string;payload:{manifestDigest:string;revision:number;lexiconRevision:number;approvalId:string}}}>(
+        "SELECT event FROM cognition_v2_events WHERE event_id=$1 AND tenant=$2 LIMIT 2",
         [record.eventId,identity.tenantId]);
-      const event=events[0]?.data;
-      if(events.length!==1 || event?.type!=="ui.representation.published" ||
+      const event=events[0]?.event;
+      if(events.length!==1 || event?.id!==record.eventId || event.tenantId!==identity.tenantId || event.type!=="ui.representation.published" ||
         event.payload?.manifestDigest!==record.digest || event.payload.revision!==ontology.revision ||
         event.payload.lexiconRevision!==ontology.lexicon.revision || event.payload.approvalId!==record.approvalId ||
         await this.context.projections.revoked(identity.tenantId,record.eventId))
