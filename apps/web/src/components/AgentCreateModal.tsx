@@ -19,9 +19,11 @@ const TONES: { id: AgentTone; label: string }[] = [
 export default function AgentCreateModal({
   onClose,
   onCreated,
+  createRole = createAgent,
 }: {
   onClose: () => void;
   onCreated: (agent: AgentRole) => void | Promise<void>;
+  createRole?: typeof createAgent;
 }) {
   const [name, setName] = useState("");
   const [tone, setTone] = useState<AgentTone>("warm");
@@ -39,7 +41,7 @@ export default function AgentCreateModal({
     setBusy(true);
     setError(null);
     try {
-      const created = await createAgent({
+      const created = await createRole({
         id: `agent-${Date.now().toString(36)}`,
         name: name.trim(),
         tone,

@@ -1,4 +1,4 @@
-import {STATUS_LABEL,initialsOf,type TeamMember} from "../../../web/src/components/team/data";
+import {STATUS_LABEL,initialsOf,type TeamMember} from "../../components/team/data";
 const portraits:Record<string,string>={laia:"laia",antonio:"antonio",pedro:"pedro"};
 export function Portrait({member}:{member:TeamMember}){const p=member.kind==="ai"?portraits[member.name.toLowerCase()]:undefined;return <div className="tev-portrait" data-kind={member.kind}>{p?<img src={import.meta.env.BASE_URL+"landing/"+p+".png"} alt={member.name}/>:<span>{initialsOf(member.name)}</span>}</div>}
 export function Status({member}:{member:TeamMember}){return <span className="tev-status" data-status={member.status}><i/>{STATUS_LABEL[member.status]}</span>}
