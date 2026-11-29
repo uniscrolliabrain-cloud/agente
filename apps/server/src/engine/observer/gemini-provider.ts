@@ -12,7 +12,7 @@ export function createObserverGeminiTransport(env: NodeJS.ProcessEnv = process.e
   const client = languageModelForProfile({ provider: "google", model, apiKey }, transport);
   return async (input: Input, signal: AbortSignal): Promise<string> => {
     signal.throwIfAborted();
-    const data = JSON.stringify({ question: input.question, evidence: input.evidence });
+    const data = JSON.stringify({ question: input.question, evidence: input.evidence, history: input.history ?? [] });
     if (Buffer.byteLength(data, "utf8") > 64000) throw Error("OBSERVER_INPUT_BUDGET");
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(30000)]);
     try {
