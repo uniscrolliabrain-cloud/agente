@@ -1,0 +1,2 @@
+# F04 recuperación editorial
+18 especialistas, siete módulos cada uno, 126 fichas iniciales. Fuente F01/F02/F03. No se modifican originales ni se crean persona.json. Resúmenes, no transcripción exacta; recuperar bytes y comprobar IDs existentes antes de compilación. Juan Martín Robles aislado, seis responsables conservados. G1 fuentes referenciadas; G2 IDs candidatos; G3 padres F03; G4 sin activación; G5 tests pendientes; G6 diff/CAS. F05 ampliar conocimiento profesional.
