@@ -1,3 +1,4 @@
+import { projectActor } from "../../packages/domain/src/actors/projections.ts";
 import type { Store } from "../../apps/server/src/db.ts";
 import { compileActor, canonical, sha256, type ReadComponent } from "../../packages/domain/src/actors/compiler.ts";
 import { actorImportRequestSchema } from "../../packages/domain/src/actors/manifest.ts";
@@ -38,6 +39,13 @@ export async function publishActorIdentity(db: Store, input: {
       if(!await tx.insertIfAbsent("system","persona-instances",instance))throw Error("ACTOR_INSTANCE_CONFLICT");
       if(!await tx.insertIfAbsent(request.tenantId,"actor-publications",publication))throw Error("ACTOR_PUBLICATION_CONFLICT");
     }
+    const projection=projectActor(input.manifest,{cognition:current.cognition,relationships:current.relationships,representation:current.representation});
+    const context={id:request.personaId,tenantId:request.tenantId,personaId:request.personaId,
+      identityId:request.identityId,revision:request.revision,manifestDigest:request.digest,
+      enabled:false,projection,publicationId:id};
+    await tx.insertIfAbsent(request.tenantId,"actor-professional-contexts",context);
+    const saved=await tx.get(request.tenantId,"actor-professional-contexts",request.personaId);
+    if(!saved||canonical(saved)!==canonical(context))throw Error("ACTOR_PROFESSIONAL_CONTEXT_CONFLICT");
     await assertApproved(approval);
     return publication;
   });
