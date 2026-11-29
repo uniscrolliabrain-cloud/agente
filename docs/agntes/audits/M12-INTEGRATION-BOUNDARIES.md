@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Elegir verticales hijos por necesidades profesionales y comerciales; origen de datos es secundario al contrato y destino. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M12 — Integraciones y repos hijos
 Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f.
 Inventario árbol packages/integrations: google, google-maps, meta-whatsapp, pdf, resend, vapi, vault; stubs stripe/whatsapp/gmb/social. packages/backends: openbot.

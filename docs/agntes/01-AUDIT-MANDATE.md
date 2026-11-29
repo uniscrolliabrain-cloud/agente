@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](README.md).** Plan histórico de auditoría; no ejecutar como secuencia obligatoria. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # Auditoría previa AGNTES
 Estado: plan de auditoría, no resultados certificados.
 A01: fijar SHA de main, VIVA, FRACTAL y SCREEN; leer README/readme_actual, docs/viva/consolidation y handoffs de actores. Recuperar conceptos del chat original; separar mandato, propuestas y código.

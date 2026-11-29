@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** LEGACY: conservar solo procedencia histórica y corrección de alcance; apps/web es única UX activa. No usar este informe para diseñar interfaces. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M13 — Corrección canónica: cuatro megaapps y 34 workspaces empresariales
 
 Mandato explícito del fundador: cuatro megaapps de 18 workspaces cada una, más 34 workspaces adicionales de capacidad empresarial. La arquitectura de producto prevalece sobre el inventario histórico de previews de UI Lab.

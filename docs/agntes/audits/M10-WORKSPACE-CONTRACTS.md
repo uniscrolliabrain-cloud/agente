@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** 34 módulos empresariales más cuatro megaapps de 18; no inferir cobertura UX de módulos ni convertir inventario en backlog. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M10 — Workspaces y contratos
 Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f.
 - packages/workspaces/src/index.ts de3d77cd06b38a1218b9c2f655fcfc443f752a4c: ALL_WORKSPACES exporta 34 generales y tres ACME (obras, clientes, suministros). 37 módulos no equivalen a 108 superficies UX.

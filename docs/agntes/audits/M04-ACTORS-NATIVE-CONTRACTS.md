@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Completar actores reales, no limitar sus perfiles al schema actual; distinguir identidad, profesión y autoridad. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M04 — Actores y contexto profesional nativos
 Fuente fijada: integration/viva-codex @ 956f5ed54faf5a16d0162181bc015eb57cbdcb9f. Lectura estática, no tests.
 - packages/domain/src/actor.ts (f19cb21989b1560c8c1a6137576d0459d9e91d05): HumanActor derivado de User/JWT, AgentActor runtimeId, roleId, personaId. No nuevo ActorRegistry. Perfil empresarial descriptivo no sustituye principal.

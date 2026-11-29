@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Elegir patrones por utilidad profesional; no convertir todos los candidatos en SOPs ni imponer el compilador a todo trabajo. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M08 — Pattern Factory y skills
 Fuente VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f. Revisión estática.
 - pattern-catalog.ts 83608bb5573040e216b193a4b0ff64bd54c77d99: snapshot fresh, digest, sopCompatible por enum, reconcileInventory/reconcileCandidates, sin autoridad.

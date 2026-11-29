@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](README.md).** Borrador de composición técnica, no arquitectura nueva ni descripción exhaustiva del producto. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # Arquitectura transversal
 AGNTES cierra la composición empresarial sobre VIVA. No crea otro kernel, bus, grafo, motor SOP ni runtime. Infraestructura holística inicialmente semideterminista: inferencia propone, contratos y políticas restringen, ejecución gobernada produce evidencia.
 Dos circuitos: (1) turno humano→Cognition→Slow→propuesta→kernel→runtime→adaptador→resultado→Fast; (2) UX/API/webhook→servicio autorizado→adaptador/persistencia→proyección UX, sin LLM obligatorio. Ambos comparten aislamiento, identidad, contratos y evidencia.

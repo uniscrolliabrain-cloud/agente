@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Hacer posible la organización humana y agéntica compilada; el compilador existente es un recurso, no el diseño completo. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M05 — Compilador y empleados humanos
 Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f. Lectura estática; sin tests.
 - packages/domain/src/agent-persona.ts 28b7468e2447a214c259e6400a93645bbad6266a: AgentPersona estática, no prompt; personalidad, dominios descriptivos, relaciones, avatar, valores, stats separados. No convertir defaults all/crossTenant ni stats en autoridad o evidencia.

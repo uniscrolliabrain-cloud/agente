@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Partir de la realidad empresarial deseada y taxonomizarla; extender contratos nativos solo cuando falte expresión. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M06 — Ontología, taxonomía y capacidades
 Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f. Siete archivos leídos completos; revisión estática.
 - semantic-lexicon.ts b25d0ab6407376b9001787c64e25db10858ef526: 20 familias, bindings source/nativeId, resolución directa/inversa/revisionada. IDs nativos opacos. Reutilizar, no catálogo paralelo.

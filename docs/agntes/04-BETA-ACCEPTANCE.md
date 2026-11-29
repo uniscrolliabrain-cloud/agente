@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](README.md).** Criterios preliminares de transición; no reducir AGNTES a un solo vertical ni confundir cierre estructural con beta certificada. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # Cierre estructural y transición beta
 No exigir 16 repos instalados, 24 perfiles exhaustivos, 144 composiciones ni miles de registros. Exigir mecanismo de incorporación repetible y al menos un vertical representativo elegido por utilidad comercial.
 Aceptación: empresa compilada con humanos/agentes y tenant aislado; capacidad instalada versionada; petición interpretada y autorizada; ejecución y resultado con evidencia; datos API convencionales visibles en UX real; eventos nutren grafo/memoria/proyecciones; revocación, errores, duplicados y reinicio comprobados. Pruebas mínimas sintéticas, después dogfooding real autorizado.

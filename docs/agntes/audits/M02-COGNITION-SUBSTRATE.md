@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Cognition sostiene el trabajo profesional; no reducir la campaña a cognición ni ampliar sus motores sin necesidad. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M02 — Cognition V2: sustrato existente
 Lectura estática de main; no certificación ni ejecución de tests. Snapshot main observado en M01 2832c60c, archivos consultados por ref main (no se garantiza snapshot atómico).
 Fuentes: docs/implementation/cognition-v2/README.md, IMPLEMENTATION-MAP.md; packages/domain/src/cognition-v2.ts; apps/server/src/engine/cognition/v2/{runtime,storage,graph,attention,memory,projector}.ts. Runtime y storage leídos parcialmente; completar antes de editar.

@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Usar conceptos empresariales de Demo sin importar su simulación ni su UX histórica; validar compilación real. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M09 — Compilación empresarial
 Fuente fijada VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f.
 - apps/ui-lab/docs/agntia-demo/03-compilacion-y-dataset/BLUEPRINT-ONTOLOGICO-OPERACIONAL.md 47f23d31700abe9110294512458e18e0d8d3c051: 18 taxonomías conceptuales, seis ejes transversales, perfil de compilación. Atributos conceptuales no contratos backend. No crear 18 módulos ni imponer atributos universales.

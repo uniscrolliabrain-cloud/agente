@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Diseñar procedimientos útiles de extremo a extremo; preservar gobierno y ejecución, no confundir catálogo con capacidad operativa. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M07 — Runtime, SOP y capacidades
 Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f. Lectura estática parcial de archivos largos y búsqueda de símbolos; sin tests.
 - engine/capabilities/registry.ts c42a5bc379b21982d5d7cf298faae11bc75f6904: capabilityScopeMode published/tenant/legacy y dispatchCapabilityProvider centralizan selección; TenantScopedCapabilityRegistry fresh/version/publicationDigest. Verificar montaje real, no dar por cerrado C03.

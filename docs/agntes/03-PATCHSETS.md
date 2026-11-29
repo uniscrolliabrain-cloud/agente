@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](README.md).** Los 33 patchsets son hipótesis: eliminar, fusionar, reformular o marcar satisfechos según resultados holísticos; no ejecutar mecánicamente. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # Patchsets ejecutables
 Estado inicial: todos pendientes de reconciliación con HEAD; no ejecutar cambios duplicados de VIVA. Cada patchset exige audit asociado, diff mínimo, tests focales, ledger y evidencia.
 G01 Identidad: P01 reconciliar IDs legacy y cuarentena; P02 arquetipo/instancia/membership humano y agente; P03 asignaciones y revocación; P04 compilación empresarial idempotente. Gates: no colisiones, no escalada por jerarquía, aislamiento.

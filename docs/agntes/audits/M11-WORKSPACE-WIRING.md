@@ -1,3 +1,5 @@
+> **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Conectar productores y consumidores reales; una lectura no exige bus, LLM o adaptador universal. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
 # M11 — Wiring de workspaces
 Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f. Cinco archivos completos.
 - engine/workspaces/bridge.ts 03a628f93404336b7651b9d9abbc560878484b82: bridgeWorkspaceCapabilities registra ID nativo, riesgo, efectos write/at-most-once, aprobación; inputs/outputs/permissions vacíos, kind tool fijo, cast never. Registro no demuestra ejecutor. Verificar colisiones y montaje antes de corregir.
