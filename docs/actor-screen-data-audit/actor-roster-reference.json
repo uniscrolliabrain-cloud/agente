@@ -1,0 +1,457 @@
+{
+  "sourceBranch": "campaign/actors-fractal-consolidation",
+  "sourceBlob": "5f89b96004131906905fb9840277739919b4d684",
+  "authority": "none",
+  "nodes": [
+    {
+      "identityId": "generic-direccion",
+      "displayName": "Alex",
+      "primaryParent": "agntia-laia",
+      "focus": "Estrategia y objetivos",
+      "taxonomyCandidates": [
+        18,
+        2
+      ],
+      "workspaceOrdinalCandidates": [
+        "10",
+        "13"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-comercial",
+      "displayName": "Leo",
+      "primaryParent": "agntia-laia",
+      "focus": "Prospección y cualificación",
+      "taxonomyCandidates": [
+        6
+      ],
+      "workspaceOrdinalCandidates": [
+        "03",
+        "01"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-atencion",
+      "displayName": "Sofia",
+      "primaryParent": "agntia-laia",
+      "focus": "Atención y resolución",
+      "taxonomyCandidates": [
+        7,
+        13
+      ],
+      "workspaceOrdinalCandidates": [
+        "14",
+        "25",
+        "02"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-operaciones",
+      "displayName": "Omar",
+      "primaryParent": "agntia-marcos",
+      "focus": "Procesos y capacidad productiva",
+      "taxonomyCandidates": [
+        8,
+        11
+      ],
+      "workspaceOrdinalCandidates": [
+        "07",
+        "17",
+        "28"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-compras",
+      "displayName": "Raul",
+      "primaryParent": "agntia-marcos",
+      "focus": "Proveedores y aprovisionamiento",
+      "taxonomyCandidates": [
+        8,
+        9
+      ],
+      "workspaceOrdinalCandidates": [
+        "12",
+        "26"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-finanzas",
+      "displayName": "Victor",
+      "primaryParent": "agntia-antonio",
+      "focus": "Tesorería y conciliación",
+      "taxonomyCandidates": [
+        9
+      ],
+      "workspaceOrdinalCandidates": [
+        "11",
+        "13",
+        "21"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-legal",
+      "displayName": "Martin",
+      "primaryParent": "agntia-juan-gestoria",
+      "focus": "Contratos y vencimientos",
+      "taxonomyCandidates": [
+        7,
+        17
+      ],
+      "workspaceOrdinalCandidates": [
+        "15",
+        "29"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-administrativo",
+      "displayName": "Carmen",
+      "primaryParent": "agntia-juan-gestoria",
+      "focus": "Expedientes y justificantes",
+      "taxonomyCandidates": [
+        5,
+        9
+      ],
+      "workspaceOrdinalCandidates": [
+        "04",
+        "05",
+        "20"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-rrhh",
+      "displayName": "Elena",
+      "primaryParent": "agntia-ana",
+      "focus": "Incorporación y turnos",
+      "taxonomyCandidates": [
+        10
+      ],
+      "workspaceOrdinalCandidates": [
+        "18",
+        "19",
+        "06"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-marketing",
+      "displayName": "Bruno",
+      "primaryParent": "agntia-pedro",
+      "focus": "Campañas y captación",
+      "taxonomyCandidates": [
+        6
+      ],
+      "workspaceOrdinalCandidates": [
+        "22",
+        "23",
+        "03"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-contenido",
+      "displayName": "Lola",
+      "primaryParent": "agntia-pedro",
+      "focus": "Producción editorial",
+      "taxonomyCandidates": [
+        6
+      ],
+      "workspaceOrdinalCandidates": [
+        "22",
+        "23"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "generic-compliance",
+      "displayName": "Clara",
+      "primaryParent": "agntia-pedro",
+      "focus": "Controles y evidencias",
+      "taxonomyCandidates": [
+        17,
+        16
+      ],
+      "workspaceOrdinalCandidates": [
+        "29",
+        "33"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "historical-openmuse",
+      "displayName": "OpenMuse",
+      "primaryParent": "agntia-laia",
+      "focus": "Explicación sistémica",
+      "taxonomyCandidates": [
+        12,
+        15,
+        16
+      ],
+      "workspaceOrdinalCandidates": [
+        "08",
+        "33"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "agntia-laia",
+      "displayName": "LAIA",
+      "primaryParent": null,
+      "focus": "Supervisión transversal",
+      "taxonomyCandidates": [
+        12,
+        13,
+        18
+      ],
+      "workspaceOrdinalCandidates": [
+        "08"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "historical-lorenzo",
+      "displayName": "Lorenzo",
+      "primaryParent": "agntia-pedro",
+      "focus": "Accesos y vigilancia",
+      "taxonomyCandidates": [
+        17
+      ],
+      "workspaceOrdinalCandidates": [
+        "30",
+        "33"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "historical-juan",
+      "displayName": "Juan",
+      "primaryParent": "agntia-antonio",
+      "focus": "Facturación y cobros",
+      "taxonomyCandidates": [
+        9
+      ],
+      "workspaceOrdinalCandidates": [
+        "04",
+        "21"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "historical-manu",
+      "displayName": "Manu",
+      "primaryParent": "agntia-marcos",
+      "focus": "Logística y mantenimiento",
+      "taxonomyCandidates": [
+        8
+      ],
+      "workspaceOrdinalCandidates": [
+        "26",
+        "27",
+        "28"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "historical-marta",
+      "displayName": "Marta",
+      "primaryParent": "agntia-ana",
+      "focus": "Cultura y organización",
+      "taxonomyCandidates": [
+        3,
+        10
+      ],
+      "workspaceOrdinalCandidates": [
+        "18",
+        "10"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "historical-ana",
+      "displayName": "Ana",
+      "primaryParent": "agntia-laia",
+      "focus": "Ventas y cierre",
+      "taxonomyCandidates": [
+        6
+      ],
+      "workspaceOrdinalCandidates": [
+        "03",
+        "15"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "agntia-marcos",
+      "displayName": "marcos",
+      "primaryParent": "agntia-laia",
+      "focus": "Operaciones",
+      "taxonomyCandidates": [
+        8,
+        11
+      ],
+      "workspaceOrdinalCandidates": [
+        "07",
+        "17"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "agntia-antonio",
+      "displayName": "antonio",
+      "primaryParent": "agntia-laia",
+      "focus": "Economía",
+      "taxonomyCandidates": [
+        9,
+        18
+      ],
+      "workspaceOrdinalCandidates": [
+        "11",
+        "13"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "agntia-juan-gestoria",
+      "displayName": "juan",
+      "primaryParent": "agntia-laia",
+      "focus": "Gestoría",
+      "taxonomyCandidates": [
+        9,
+        5
+      ],
+      "workspaceOrdinalCandidates": [
+        "04",
+        "05"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "agntia-ana",
+      "displayName": "ana",
+      "primaryParent": "agntia-laia",
+      "focus": "Personas",
+      "taxonomyCandidates": [
+        3,
+        10
+      ],
+      "workspaceOrdinalCandidates": [
+        "18",
+        "19"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "agntia-pedro",
+      "displayName": "pedro",
+      "primaryParent": "agntia-laia",
+      "focus": "Tecnología y creatividad",
+      "taxonomyCandidates": [
+        17,
+        15,
+        6
+      ],
+      "workspaceOrdinalCandidates": [
+        "16",
+        "22",
+        "33"
+      ],
+      "status": "proposed",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": true
+    },
+    {
+      "identityId": "agntia-juan-finanzas",
+      "displayName": "Juan Martín Robles",
+      "primaryParent": null,
+      "focus": "Dirección financiera narrativa",
+      "taxonomyCandidates": [
+        9,
+        18
+      ],
+      "workspaceOrdinalCandidates": [
+        "13"
+      ],
+      "status": "quarantined-conflict",
+      "authority": "none",
+      "activation": false,
+      "simulationEligible": false
+    }
+  ]
+}

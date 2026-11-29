@@ -135,6 +135,20 @@
       "kind": "role DTO",
       "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
       "productionVerified": false
+    },
+    {
+      "path": "apps/server/src/engine/events/schemas.ts",
+      "blob": "412536c2cad3cbf7b59ca74ecadfebdd82110c8c",
+      "revision": "8793f7a94d60e2a2f682d874c35ca19d8c0229ab",
+      "kind": "payload excerpts",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/web/src/demo/team.ts",
+      "blob": "c7685a60240ee6b2628a084509660dbc3d7dfc0e",
+      "revision": "8793f7a94d60e2a2f682d874c35ca19d8c0229ab",
+      "kind": "separate Interfaz demo",
+      "productionVerified": false
     }
   ]
 }
