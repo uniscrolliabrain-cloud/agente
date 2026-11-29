@@ -15,8 +15,9 @@ export class CognitiveGraphQuery {
       const next: string[] = [];
       for (const nodeId of frontier) {
         const rows = await this.context.projections.db.rawQuery<{ data: { id: string; from: { id: string; revision: number; kind: string }; to: { id: string; revision: number; kind: string }; relation: string } }>(
-          `SELECT data FROM cognition_v2_edges WHERE tenant=$1 AND (data->'from'->>'id'=$2 OR data->'to'->>'id'=$2) ORDER BY id LIMIT 50`, [identity.tenantId, nodeId]);
-        for (const { data } of rows) {
+          `SELECT data FROM cognition_v2_edges WHERE tenant=$1 AND (data->'from'->>'id'=$2 OR data->'to'->>'id'=$2) ORDER BY id LIMIT 51`, [identity.tenantId, nodeId]);
+        if (rows.length > 50) truncated = true;
+        for (const { data } of rows.slice(0, 50)) {
           if (edgeIds.has(data.id)) continue;
           const from = await this.context.resolve(identity, data.from.id, data.from.revision);
           const to = await this.context.resolve(identity, data.to.id, data.to.revision);
