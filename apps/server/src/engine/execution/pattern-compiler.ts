@@ -42,6 +42,7 @@ export class PatternCompiler {
       }
     };
     expand(spec.root, []);
+    if (revisions.size !== definitions.size) throw Error("PATTERN_UNUSED_DEFINITION");
     const sop = sopSchema.parse({ id: spec.id, name: spec.name, steps,
       allowedTools: [...new Set(steps.map(s => s.tool))], active: false,
       version: 1, createdAt: spec.timestamp, updatedAt: spec.timestamp });
