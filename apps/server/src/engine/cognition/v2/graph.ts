@@ -79,7 +79,9 @@ export class CognitiveGraphQuery {
       const data = cognitiveEdgeSchema.parse(edge);
       const from=await this.context.resolve(identity,data.from.id,data.from.revision);
       const to=await this.context.resolve(identity,data.to.id,data.to.revision);
-      if(await this.context.projections.revoked(identity.tenantId,data.id)||!from||!to||digest((await this.verifyEdge(identity,data.id,from))?.edge??null)!==digest(data)||(await this.verifyEdge(identity,data.id,from))?.proofDigest!==proofs.get(data.id))throw Error("GRAPH_CHANGED_RETRY");
+      if(await this.context.projections.revoked(identity.tenantId,data.id)||!from||!to)throw Error("GRAPH_CHANGED_RETRY");
+      const currentProof=await this.verifyEdge(identity,data.id,from);
+      if(!currentProof||digest(currentProof.edge)!==digest(data)||currentProof.proofDigest!==proofs.get(data.id))throw Error("GRAPH_CHANGED_RETRY");
     }
     await this.context.assertAuthorized(identity);
     return { nodes, edges, truncated: truncated || nodes.length >= 50, authority:"none" as const };

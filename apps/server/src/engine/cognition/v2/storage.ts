@@ -45,6 +45,7 @@ export async function installCognitionV2(db: Store): Promise<void> {
       attempts integer NOT NULL DEFAULT 0, status text NOT NULL, digest text, next_at timestamptz, PRIMARY KEY(tenant,consumer,event_id))`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_objects (tenant text NOT NULL, id text NOT NULL, revision integer NOT NULL,
       kind text NOT NULL, data jsonb NOT NULL, sequence bigint NOT NULL, PRIMARY KEY(tenant,id,revision))`,
+    `ALTER TABLE cognition_v2_objects ADD COLUMN IF NOT EXISTS projection_event_id text`,
     `CREATE INDEX IF NOT EXISTS cognition_v2_objects_kind ON cognition_v2_objects(tenant,kind,id,revision DESC)`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_edges (tenant text NOT NULL,id text NOT NULL,data jsonb NOT NULL,PRIMARY KEY(tenant,id))`,
     `ALTER TABLE cognition_v2_edges ADD COLUMN IF NOT EXISTS source_event_id text`,
@@ -173,25 +174,40 @@ export class DurableProjector {
 }
 export class CognitiveProjectionStore {
   constructor(readonly db: Store) {}
-  async apply(raw: unknown, sequence: string): Promise<void> {
+  async apply(raw: unknown, sequence: string, projectionEventId?:string): Promise<void> {
     const record = cognitiveRecordSchema.parse(raw);
     return this.db.transaction(async()=>{
     await this.lock(record.tenantId);
-    const dependencies = [record.id, record.sourceEventId, ...[...record.evidence, ...(record.inferenceDependencies ?? [])].map((e) => e.id)];
+    const dependencies = [record.id, record.sourceEventId, ...(projectionEventId?[projectionEventId]:[]), ...[...record.evidence, ...(record.inferenceDependencies ?? [])].map((e) => e.id)];
     for (const source of dependencies) {
       if (await this.revoked(record.tenantId, source)) {
         await this.revoke(record.tenantId, record.id);
         return;
       }
     }
-    const [existing] = await this.db.rawQuery<{ data: CognitiveRecord }>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`, [record.tenantId, record.id, record.revision]);
+    const [existing] = await this.db.rawQuery<{ data: CognitiveRecord;projection_event_id:string|null }>(`SELECT data,projection_event_id FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`, [record.tenantId, record.id, record.revision]);
     if (existing) {
-      if (digest(existing.data) !== digest(record)) throw Error("REVISION_CONFLICT");
+      if (digest(existing.data) !== digest(record)|| (projectionEventId&&existing.projection_event_id!==null&&existing.projection_event_id!==projectionEventId)) throw Error("REVISION_CONFLICT");
       return;
     }
-    if([...record.evidence,...(record.inferenceDependencies??[])].some(e=>(e.kind==="card"||e.kind==="memory")&&e.id===record.id))
-      throw Error("COGNITIVE_DEPENDENCY_CYCLE");
-    await this.db.rawQuery(`INSERT INTO cognition_v2_objects(tenant,id,revision,kind,data,sequence) VALUES($1,$2,$3,$4,$5::jsonb,$6)`, [record.tenantId, record.id, record.revision, record.kind, JSON.stringify(record), sequence]);
+    // Bounded traversal of exact existing dependencies. Forward references
+    // are not evidence until resolvable; closing a cycle is never allowed.
+    const queue=[...record.evidence,...(record.inferenceDependencies??[])].filter(e=>e.kind==="card"||e.kind==="memory");
+    const seen=new Set<string>();
+    for(let i=0;i<queue.length;i++){
+      const ref=queue[i]!;
+      if(ref.id===record.id)throw Error("COGNITIVE_DEPENDENCY_CYCLE");
+      const key=JSON.stringify([ref.kind,ref.id,ref.revision]);
+      if(seen.has(key))continue;
+      if(seen.size>=100||queue.length>10000)throw Error("COGNITIVE_DEPENDENCY_BUDGET");
+      seen.add(key);
+      const [parent]=await this.db.rawQuery<{data:unknown}>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`,[record.tenantId,ref.id,ref.revision]);
+      if(!parent)continue;
+      const parsed=cognitiveRecordSchema.parse(parent.data);
+      if(parsed.id!==ref.id||parsed.tenantId!==record.tenantId||parsed.revision!==ref.revision||parsed.kind!==ref.kind)throw Error("COGNITIVE_DEPENDENCY_BINDING_INVALID");
+      queue.push(...[...parsed.evidence,...(parsed.inferenceDependencies??[])].filter(e=>e.kind==="card"||e.kind==="memory"));
+    }
+    await this.db.rawQuery(`INSERT INTO cognition_v2_objects(tenant,id,revision,kind,data,sequence,projection_event_id) VALUES($1,$2,$3,$4,$5::jsonb,$6,$7)`, [record.tenantId, record.id, record.revision, record.kind, JSON.stringify(record), sequence,projectionEventId??null]);
     });
   }
   private async lock(tenant:string){
@@ -236,7 +252,7 @@ export class CognitiveProjectionStore {
       await this.db.rawQuery(`WITH RECURSIVE invalid(id) AS (
         SELECT $2::text UNION
         SELECT o.id FROM cognition_v2_objects o JOIN invalid i ON
-          (o.data->>'sourceEventId'=i.id OR EXISTS(SELECT 1 FROM jsonb_array_elements((o.data->'evidence') || COALESCE(o.data->'inferenceDependencies','[]'::jsonb)) e WHERE e->>'id'=i.id))
+          (o.projection_event_id=i.id OR o.data->>'sourceEventId'=i.id OR EXISTS(SELECT 1 FROM jsonb_array_elements((o.data->'evidence') || COALESCE(o.data->'inferenceDependencies','[]'::jsonb)) e WHERE e->>'id'=i.id))
           WHERE o.tenant=$1
       ) INSERT INTO cognition_v2_revocations(tenant,source) SELECT $1,id FROM invalid ON CONFLICT DO NOTHING`, [tenant, source]);
     });

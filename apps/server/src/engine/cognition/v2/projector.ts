@@ -13,7 +13,7 @@ export class CognitiveProjector {
       if (record.tenantId !== event.tenantId || record.visibility.ownerActorId !== event.owner || record.epistemic === "verified_fact" || record.runtimeOutcome) throw Error("INVALID_PROPOSAL_AUTHORITY");
       if (record.evidence.some(evidence => evidence.tenantId !== record.tenantId)) throw Error("CROSS_TENANT_PROPOSAL_EVIDENCE");
       await this.store.db.transaction(async()=>{
-        await this.store.apply(record,sequence);
+        await this.store.apply(record,sequence,event.id);
         await this.store.projectEvidenceEdges(record,event,sequence);
       });
     } else if (event.type === "cognition.v2.slow.status" && (event.payload.state === "completed" || event.payload.state === "failed" || event.payload.state === "cancelled")) {

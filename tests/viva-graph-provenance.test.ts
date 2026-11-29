@@ -15,9 +15,14 @@ test("dependency cycles and wrong endpoint kind cannot become available context"
  try{
   await installCognitionV2(db);const store=new CognitiveProjectionStore(db);
   await store.apply({...record("A","alice","a"),evidence:[ref("b")]},"1");
-  await store.apply({...record("A","alice","b"),evidence:[ref("a")]},"2");
+  await assert.rejects(store.apply({...record("A","alice","b"),evidence:[ref("a")]},"2"),/COGNITIVE_DEPENDENCY_CYCLE/);
+  // Old rows may predate this writer: the serving boundary independently denies cycles.
+  const old={...record("A","alice","b"),evidence:[ref("a")]};
+  await db.rawQuery("INSERT INTO cognition_v2_objects(tenant,id,revision,kind,data,sequence) VALUES($1,$2,$3,$4,$5::jsonb,$6)",["A","b",1,"card",JSON.stringify(old),"2"]);
   const context=new ContextServingFacade(store,{authorize:async()=>true});
   assert.equal(await context.resolve(identity,"a"),null);
+  await store.apply(record("A","alice","parent"),"3");
+  await assert.rejects(store.apply({...record("A","alice","bad-kind"),evidence:[{...ref("parent"),kind:"memory"}]},"4"),/COGNITIVE_DEPENDENCY_BINDING_INVALID/);
   await assert.rejects(store.apply({...record("A","alice","self"),evidence:[ref("self")]},"3"),/COGNITIVE_DEPENDENCY_CYCLE/);
   assert.equal(cognitiveEdgeSchema.safeParse({id:"self",tenantId:"A",from:ref("a"),to:ref("a"),relation:"derived_from"}).success,false);
   assert.equal(cognitiveEdgeSchema.safeParse({id:"history",tenantId:"A",from:ref("a",2),to:ref("a"),relation:"supersedes"}).success,true);
@@ -38,7 +43,8 @@ test("graph uses exact proposal provenance and hides revoked dependencies",async
   assert.equal(first?.edges.length,1);assert.equal(first?.authority,"none");
   await db.rawQuery("UPDATE cognition_v2_edges SET edge_digest=$2 WHERE tenant=$1",["A","0".repeat(64)]);
   await assert.rejects(graph.neighbors(identity,"parent"),/GRAPH_EDGE_PROVENANCE_INVALID/);
-  await store.revoke("A","parent");
+  await store.revoke("A","proposal");
   assert.equal(await graph.neighbors(identity,"child"),null);
+  assert.ok(await graph.neighbors(identity,"parent"));
  }finally{await db.close();}
 });
