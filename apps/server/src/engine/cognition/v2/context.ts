@@ -4,6 +4,7 @@ import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packa
 import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { CognitiveProjectionStore, digest, canonicalJson } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
+import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
 export function contextScorer(query: string): (record: CognitiveRecord) => number {
   const words = query.toLocaleLowerCase().split(/\W+/u).filter(Boolean);
@@ -63,6 +64,55 @@ export class ContextServingFacade {
     // LONGITUDINAL_CONTEXT_V1 - memoria longitudinal montada. Opcional: sin ella
     // la atencion no inventa contexto narrativo, falla cerrado.
     private readonly longitudinal?: Pick<LongitudinalMemory, "context">) {}
+  /** A journal-bound projection is not evidence if its source was lost.
+   * Legacy/direct imports without a projection event remain descriptive;
+   * their separate provenance contracts are not upgraded by this check. */
+  private async assertProjectionSource(identity: CognitiveIdentity, record: CognitiveRecord): Promise<void> {
+    const db = this.projections.db;
+    const [row] = await db.rawQuery<{ data: unknown; projection_event_id: string | null; sequence: string }>(
+      "SELECT data,projection_event_id,sequence::text AS sequence FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3",
+      [identity.tenantId, record.id, record.revision]);
+    if (!row || digest(row.data) !== digest(record)) throw Error("PROJECTION_SOURCE_CHANGED");
+    if (record.runtimeOutcome && !await new RuntimeOutcomeProjector(db).validates(record))
+      throw Error("PROJECTION_RECEIPT_UNAVAILABLE");
+    if (!row.projection_event_id) return;
+    const [source] = await db.rawQuery<{ event_id: string; event: { id: string; tenantId: string; type: string; payload: { record?: unknown } }; sequence: string }>(
+      "SELECT event_id,event,sequence::text AS sequence FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2",
+      [identity.tenantId, row.projection_event_id]);
+    if (!source || source.event_id !== row.projection_event_id || source.event?.id !== source.event_id ||
+        source.event.tenantId !== identity.tenantId || source.sequence !== row.sequence ||
+        await this.projections.revoked(identity.tenantId, source.event_id))
+      throw Error("PROJECTION_SOURCE_UNAVAILABLE");
+    if (source.event.type === "cognition.v2.record.proposed") {
+      if (digest(cognitiveRecordSchema.parse(source.event.payload.record)) !== digest(record))
+        throw Error("PROJECTION_SOURCE_CHANGED");
+    } else if (source.event.type !== "cognition.v2.slow.status" || record.sourceEventId !== source.event_id) {
+      throw Error("PROJECTION_SOURCE_CHANGED");
+    }
+    for (const ref of [...record.evidence, ...(record.inferenceDependencies ?? [])]) {
+      if (ref.kind !== "event") continue;
+      const [event] = await db.rawQuery<{ event_id: string; event: { id: string; tenantId: string; owner: string } }>(
+        "SELECT event_id,event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2", [identity.tenantId, ref.id]);
+      if (ref.revision !== 1 || !event || event.event_id !== ref.id || event.event?.id !== ref.id ||
+          event.event.tenantId !== identity.tenantId || event.event.owner !== identity.actorId)
+        throw Error("PROJECTION_EVIDENCE_UNAVAILABLE");
+    }
+  }
+  /** A snapshot watermark is a cursor receipt, not merely a number. */
+  private async validWatermark(tenant: string, watermark: unknown): Promise<boolean> {
+    if (typeof watermark !== "string" || !/^(0|[1-9][0-9]{0,18})$/.test(watermark) ||
+        BigInt(watermark) > 9223372036854775807n) return false;
+    const [row] = await this.projections.db.rawQuery<{ head: string; cursor: string; event_id: string | null; event: { id: string; tenantId: string } | null; status: string | null; digest: string | null }>(
+      `SELECT COALESCE((SELECT sequence FROM cognition_v2_sequences WHERE tenant=$1),0)::text AS head,
+        COALESCE((SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'),0)::text AS cursor,
+        e.event_id,e.event,i.status,i.digest FROM (SELECT 1) AS base
+        LEFT JOIN cognition_v2_events e ON e.tenant=$1 AND e.sequence=$2::bigint
+        LEFT JOIN cognition_v2_inbox i ON i.tenant=e.tenant AND i.event_id=e.event_id AND i.consumer='cognitive-v2.1'`,
+      [tenant, watermark]);
+    if (!row || BigInt(row.cursor) > BigInt(row.head) || BigInt(row.cursor) < BigInt(watermark)) return false;
+    return watermark === "0" || Boolean(row.event && row.event.id === row.event_id &&
+      row.event.tenantId === tenant && row.status === "committed" && row.digest === digest(row.event));
+  }
   async assertAuthorized(identity: CognitiveIdentity, record?: CognitiveRecord, seen = new Set<string>(), visiting = new Set<string>()): Promise<void> {
     cognitiveIdentitySchema.parse(identity);
     if(record)record=cognitiveRecordSchema.parse(record);
@@ -80,6 +130,7 @@ export class ContextServingFacade {
         (v.allowedActorIds.length > 0 && !v.allowedActorIds.includes(identity.actorId))) throw Error("DENIED");
       if (record.lifecycle !== "active" || (record.expiresAt && Date.parse(record.expiresAt) <= this.clock()) ||
         await this.projections.revoked(record.tenantId, record.sourceEventId) || await this.projections.revoked(record.tenantId, record.id)) throw Error("REVOKED");
+      await this.assertProjectionSource(identity, record);
       for (const evidence of [...record.evidence, ...(record.inferenceDependencies ?? [])]) {
         if (await this.projections.revoked(identity.tenantId, evidence.id)) throw Error("EVIDENCE_REVOKED");
         if (evidence.kind === "card" || evidence.kind === "memory") {
@@ -149,7 +200,8 @@ export class ContextServingFacade {
     // Revalidation catches a membership/policy change during preparation.
     await this.assertAuthorized(identity);
     const [counter] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
-    if (sourceGeneration !== await this.sourceGeneration(identity.tenantId)) throw Error("CONTEXT_CHANGED_RETRY");
+    if (!await this.validWatermark(identity.tenantId, String(counter?.sequence ?? "0")) ||
+        sourceGeneration !== await this.sourceGeneration(identity.tenantId)) throw Error("CONTEXT_CHANGED_RETRY");
     const content = { sourceGeneration, maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
@@ -182,7 +234,7 @@ export class ContextServingFacade {
         !Array.isArray(s.refs) || !Array.isArray(s.segments) || s.refs.length !== s.segments.length ||
         !Number.isSafeInteger(s.maxTokens) || s.maxTokens < 64 || s.maxTokens > 16000) return null;
     const { id: snapshotId, schemaVersion, createdAt, expiresAt, digest: expectedDigest, truncated, ...content } = s;
-    if (digest(content) !== expectedDigest) return null;
+    if (digest(content) !== expectedDigest || !await this.validWatermark(identity.tenantId, s.watermark)) return null;
     let tokens = 0;
     const seen = new Set<string>();
     for (let i = 0; i < s.refs.length; i++) {
