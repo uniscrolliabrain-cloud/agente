@@ -13,13 +13,13 @@ type Scope=ActorActivationApprovalScope;
 
 /** Read-only adapter for a formal approval issued by the trusted governance path. */
 export function createActorActivationApprovalVerifier(db:Store,owner:string,now:()=>number=Date.now){
-  return async(scope:Scope):Promise<void>=>{
-    const scoped=new TenantScopedStore(db,async()=>scope.tenantId);
+  return async(scope:Scope,transaction:Store=db):Promise<void>=>{
+    const scoped=new TenantScopedStore(transaction,async()=>scope.tenantId);
     const approval=approvalRequestSchema.parse(await scoped.get(owner,"approval-requests",scope.approvalId));
     const time=now();
-    if(approval.id!==scope.approvalId||approval.owner!==owner||approval.tenantId!==scope.tenantId||approval.capabilityId!=="actor:activation"||approval.status!=="approved"||approval.payload.digest!==scope.digest||!approval.decidedBy||!approval.decidedAt||!Number.isFinite(time)||Date.parse(approval.requestedAt)>Date.parse(approval.decidedAt)||Date.parse(approval.decidedAt)>time||Date.parse(approval.expiresAt)<=time) throw Error("ACTOR_ACTIVATION_APPROVAL_DENIED");
-    const membership=await db.get<{id:string;tenantId:string;userId:string;role:string}>(approval.decidedBy,"user-tenants",scope.tenantId);
-    const user=await db.get<{id:string;data:{id:string;active:boolean}}>("system","users",approval.decidedBy);
+    if(approval.id!==scope.approvalId||approval.owner!==owner||approval.tenantId!==scope.tenantId||approval.capabilityId!=="actor:activation"||approval.status!=="approved"||approval.payload.digest!==scope.digest||!approval.decidedBy||!approval.decidedAt||!Number.isFinite(time)||Date.parse(approval.requestedAt)>Date.parse(approval.decidedAt)||Date.parse(approval.decidedAt)>time||Date.parse(approval.decidedAt)>=Date.parse(approval.expiresAt)||Date.parse(approval.expiresAt)<=time) throw Error("ACTOR_ACTIVATION_APPROVAL_DENIED");
+    const membership=await transaction.get<{id:string;tenantId:string;userId:string;role:string}>(approval.decidedBy,"user-tenants",scope.tenantId);
+    const user=await transaction.get<{id:string;data:{id:string;active:boolean}}>("system","users",approval.decidedBy);
     if(!membership||membership.id!==scope.tenantId||membership.tenantId!==scope.tenantId||membership.userId!==approval.decidedBy||!["owner","admin"].includes(membership.role)||!user||user.id!==approval.decidedBy||user.data?.id!==approval.decidedBy||user.data.active!==true) throw Error("ACTOR_ACTIVATION_APPROVER_REVOKED");
   };
 }
@@ -53,7 +53,7 @@ async function assertAssignableSops(tx:Store,tenantId:string,owners:string[],sop
 }
 
 export async function activatePublishedActor(db:Store,raw:unknown,ports:{
-  assertApproved(scope:Scope):Promise<void>;
+  assertApproved(scope:Scope,transaction:Store):Promise<void>;
   assertAssignments(tenantId:string,owners:string[],sopIds:string[]):Promise<void>;
 }){
   const input=inputSchema.parse(raw);
@@ -81,7 +81,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     const receipt=await tx.get<{id:string;tenantId:string;publicationId:string;personaId:string;approvalId:string;approvalDigest:string;revision:number;activation:z.infer<typeof activationStateSchema>;manifestDigest:string;previousDigest:string}>(input.tenantId,"actor-activation-receipts",receiptId);
     if(receipt){
       if(receipt.id!==receiptId||receipt.tenantId!==input.tenantId||receipt.publicationId!==pub.id||receipt.personaId!==persona.id||receipt.approvalId!==input.approvalId||receipt.manifestDigest!==pub.manifestDigest||receipt.revision!==revision||canonical(receipt.activation)!==canonical(activation)||canonical(previous)!==canonical(activation)||receipt.approvalDigest!==sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest:receipt.previousDigest,revision:revision-1,activation}))) throw Error("ACTOR_ACTIVATION_REPLAY_CONFLICT");
-      await ports.assertApproved({tenantId:input.tenantId,approvalId:input.approvalId,digest:receipt.approvalDigest});
+      await ports.assertApproved({tenantId:input.tenantId,approvalId:input.approvalId,digest:receipt.approvalDigest},tx);
       if(input.enabled){
         await assertActiveOwners(tx,input.tenantId,owners);
         await assertAssignableSops(tx,input.tenantId,owners,sopIds);
@@ -90,7 +90,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
       return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:receipt.approvalDigest,revision};
     }
     const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest,revision,activation}))};
-    await ports.assertApproved(scope);
+    await ports.assertApproved(scope,tx);
     if(input.enabled) {
       await assertActiveOwners(tx,input.tenantId,owners);
       await assertAssignableSops(tx,input.tenantId,owners,sopIds);
@@ -103,9 +103,14 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
       await assertAssignableSops(tx,input.tenantId,owners,sopIds);
     }
     await ports.assertAssignments(input.tenantId,owners,sopIds);
-    await ports.assertApproved(scope);
+    await ports.assertApproved(scope,tx);
     await tx.put(input.tenantId,"actor-activation-heads",{id:pub.id,revision:revision+1,stateDigest:sha256(canonical(activation))});
     if(!await tx.insertIfAbsent(input.tenantId,"actor-activation-receipts",{id:receiptId,tenantId:input.tenantId,publicationId:pub.id,personaId:persona.id,approvalId:input.approvalId,approvalDigest:scope.digest,manifestDigest:pub.manifestDigest,previousDigest,activation,revision:revision+1})) throw Error("ACTOR_ACTIVATION_RECEIPT_CONFLICT");
     return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest,revision:revision+1};
   });
+}
+
+/** Governed entrypoint: callers cannot substitute an approval callback. */
+export function activateActorWithApproval(db:Store,raw:unknown,approvalOwner:string,assertAssignments:(tenantId:string,owners:string[],sopIds:string[])=>Promise<void>){
+  return activatePublishedActor(db,raw,{assertApproved:createActorActivationApprovalVerifier(db,approvalOwner),assertAssignments});
 }
