@@ -8,6 +8,38 @@ import type { readRepresentationReceipts } from "./representation-receipts.ts";
 import { digest } from "./storage.ts";
 
 type TurnEvidenceQuery = { threadId: string; runId: string; inputEventId: string };
+type Stage = "unavailable" | "absent" | "partial" | "confirmed" | "uncertain";
+type StageInput = {
+  fastEvent: boolean; fastBound: boolean; receipt: boolean;
+  slow?: Awaited<ReturnType<SlowCognitionQueue["readOrigin"]>>;
+  business?: Awaited<ReturnType<BusinessReceiptReader["readTurn"]>>;
+  representations?: Awaited<ReturnType<typeof readRepresentationReceipts>>;
+};
+/** Confirmed is local to a stage; no claim of full turn or provider execution. */
+export function classifyTurnStages(input: StageInput) {
+  const {slow,business,representations}=input;
+  const fast = !input.fastEvent && !input.fastBound && !input.receipt ? "absent" :
+    input.fastEvent && input.fastBound && input.receipt ? "confirmed" : "partial";
+  let slowStage: Stage = "unavailable";
+  if (slow) {
+    if (slow.jobs.some(j=>["failed","cancelled","completed"].includes(j.state) && !j.runtimeReceipt)) slowStage="uncertain";
+    else if (slow.truncated || slow.jobs.some(j=>!j.runtimeReceipt?.projected || (j.state==="completed" && (!j.capture || !j.projection || j.projection.truncated)))) slowStage="partial";
+    else slowStage=slow.jobs.length ? "confirmed" : "absent";
+  }
+  const kernel = !slow ? "unavailable" : slow.kernelEventsTruncated ? "partial" :
+    slow.kernelEvents?.length ? "confirmed" : "absent";
+  let businessStage: Stage = "unavailable";
+  if (business) {
+    const receipts=business.tasks.flatMap(t=>t.receipts);
+    if (receipts.some(r=>r.effectState==="uncertain" || r.effectState==="accepted_unconfirmed")) businessStage="uncertain";
+    else if (business.truncated || business.tasks.some(t=>t.truncated || !t.receipts.length) || receipts.some(r=>r.effectState==="pending")) businessStage="partial";
+    else businessStage=receipts.length ? "confirmed" : "absent";
+  }
+  const representation = !representations ? "unavailable" : representations.truncated ? "partial" :
+    representations.receipts.length ? "confirmed" : "absent";
+  return {human:"confirmed" as const,fast,slow:slowStage,kernel,business:businessStage,representation};
+}
+
 
 /** Metadata-only evidence. No provider dispatch, raw SQL or operational authority. */
 export class TurnEvidenceReader {
@@ -27,31 +59,54 @@ export class TurnEvidenceReader {
     const human = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!human || human.payload.runId !== input.runId) return null;
     const runKey = digest([identity.tenantId, identity.actorId, input.threadId, input.runId]);
-    const envelopes = await this.prompts.list(identity, runKey, 100);
-    const prompts = [];
-    for (const envelope of envelopes) {
-      if (envelope.tenantId !== identity.tenantId || envelope.actorId !== identity.actorId ||
-          envelope.runKey !== runKey || envelope.threadId !== input.threadId ||
-          envelope.runId !== input.runId) continue;
-      const snapshot = await this.context.readSnapshot(identity, envelope.snapshotId);
-      prompts.push({
-        id: envelope.id, lane: envelope.lane, digest: envelope.digest,
-        snapshotId: envelope.snapshotId,
-        snapshotStatus: snapshot && snapshot.digest === envelope.snapshotDigest ? "verified" as const : "unavailable" as const,
-      });
-    }
-    const receipt = await this.journal.readReceipt(identity, input.threadId, input.runId, human.id) ?? null;
     const origin = { threadId: input.threadId, runId: input.runId, inputEventId: input.inputEventId };
-    const slow = await this.slow?.readOrigin(identity, origin);
-    const business = await this.business?.readTurn(identity, origin);
-    const representations = await this.representations?.(identity,origin);
-    const currentReceipt = await this.journal.readReceipt(identity,input.threadId,input.runId,human.id) ?? null;
-    if(digest(currentReceipt)!==digest(receipt)) throw Error("TURN_EVIDENCE_CHANGED_RETRY");
-    const currentHuman = await this.journal.resolve(identity, input.threadId, input.inputEventId);
-    if (!currentHuman || currentHuman.id !== human.id || currentHuman.payload.runId !== input.runId) return null;
+    const readStages = async () => {
+      const envelopes = await this.prompts.list(identity, runKey, 100);
+      const prompts = [];
+      for (const envelope of envelopes) {
+        if (envelope.tenantId !== identity.tenantId || envelope.actorId !== identity.actorId ||
+            envelope.runKey !== runKey || envelope.threadId !== input.threadId ||
+            envelope.runId !== input.runId || envelope.identity.tenantId !== identity.tenantId ||
+            envelope.identity.actorId !== identity.actorId || envelope.identity.owner !== identity.owner ||
+            envelope.identity.policyRevision !== identity.policyRevision) continue;
+        const snapshot = await this.context.readSnapshot(identity, envelope.snapshotId);
+        prompts.push({
+          id: envelope.id, lane: envelope.lane, digest: envelope.digest,
+          snapshotId: envelope.snapshotId,
+          snapshotStatus: snapshot && snapshot.digest === envelope.snapshotDigest ? "verified" as const : "unavailable" as const,
+        });
+      }
+      prompts.sort((a,b)=>a.id.localeCompare(b.id));
+      const published = await this.prompts.readFastPromptEvent(identity, runKey, human.id);
+      const retained = prompts.filter(p=>p.lane==="fast");
+      const bound = retained.length===1 && published && retained[0]!.id===published.promptId &&
+        retained[0]!.snapshotId===published.snapshotId && retained[0]!.digest===published.promptDigest;
+      if (published && retained.length && !bound) throw Error("TURN_EVIDENCE_FAST_BINDING_INVALID");
+      const receipt = await this.journal.readReceipt(identity,input.threadId,input.runId,human.id) ?? null;
+      let slow: Awaited<ReturnType<SlowCognitionQueue["readOrigin"]>> | undefined;
+      try { slow=await this.slow?.readOrigin(identity,origin); }
+      catch (error) {
+        // Historical persona/policy drift can make Slow unreadable. Do not
+        // conflate that with an empty result; other errors still fail closed.
+        if (!(error instanceof Error) || error.message!=="SLOW_ORIGIN_DENIED") throw error;
+      }
+      const business=await this.business?.readTurn(identity,origin);
+      const representations=await this.representations?.(identity,origin);
+      return {prompts,published,receipt,slow:slow??null,business:business??null,representations:representations??null,
+        stages:classifyTurnStages({fastEvent:Boolean(published),fastBound:Boolean(bound),receipt:Boolean(receipt),slow,business,representations})};
+    };
+    const evidence=await readStages();
+    const currentHuman=await this.journal.resolve(identity,input.threadId,input.inputEventId);
+    if (!currentHuman || digest(currentHuman)!==digest(human)) return null;
+    const current=await readStages();
+    if (digest(current)!==digest(evidence)) throw Error("TURN_EVIDENCE_CHANGED_RETRY");
+    const finalHuman=await this.journal.resolve(identity,input.threadId,input.inputEventId);
+    if (!finalHuman || digest(finalHuman)!==digest(human)) return null;
     await this.context.assertAuthorized(identity);
-    return { schemaVersion: "1.0" as const, runKey, inputEventId: human.id,
-      prompts, receipt, ...(slow ? { slow } : {}), ...(business ? { business } : {}), ...(representations ? { representations } : {}), coverage: "partial" as const, authority:"none" as const };
+    const {prompts,receipt,slow,business,representations,stages}=evidence;
+    return { schemaVersion:"1.0" as const,runKey,inputEventId:human.id,prompts,receipt,
+      ...(slow ? {slow} : {}), ...(business ? {business} : {}), ...(representations ? {representations} : {}),
+      stages,coverage:"partial" as const,authority:"none" as const };
   }
 
   /** Private self-read. Observer egress continues to use the metadata-only read. */
@@ -68,6 +123,8 @@ export class TurnEvidenceReader {
     const human = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!human || human.payload.runId !== input.runId || digest(completed?.receipt ?? null) !== digest(evidence.receipt))
       return null;
+    const current=await this.read(identity,input);
+    if (!current || digest(current)!==digest(evidence)) throw Error("TURN_EVIDENCE_CHANGED_RETRY");
     await this.context.assertAuthorized(identity);
     return { ...evidence, fastPromptEvent, humanText: human.payload.text, assistantText: completed?.response ?? null };
   }
