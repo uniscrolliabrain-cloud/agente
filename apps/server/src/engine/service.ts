@@ -94,7 +94,7 @@ import { RateLimiter } from "../rate-limit.ts";
 import { planForKind } from "./task-plans.ts";
 import { globalMetrics } from "../metrics/registry.ts";
 // CAPABILITY_REGISTRY_V1 - capacidades del sistema.
-import { CapabilityRegistry, TenantScopedCapabilityRegistry, capabilityScopeMode, type CapabilityBundleResolver } from "./capabilities/registry.ts";
+import { CapabilityRegistry, TenantScopedCapabilityRegistry, capabilityScopeMode, dispatchCapabilityProvider, type CapabilityBundleResolver } from "./capabilities/registry.ts";
 import { bootstrapCapabilities } from "./capabilities/bootstrap.ts";
 // PLANNER_V1 - genera planes.
 import { StubPlanner } from "./planner/planner.ts";
@@ -372,7 +372,7 @@ export class AgentService {
           return (connection as { generation?: string | null }).generation ?? null;
         },
       },
-      capabilityMode !== "legacy" ? this.tenantCapabilities : undefined,
+      dispatchCapabilityProvider(capabilityMode,this.tenantCapabilities),
     );
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);

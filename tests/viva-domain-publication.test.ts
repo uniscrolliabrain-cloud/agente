@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createStore } from "../apps/server/src/db.ts";
 import { digest } from "../apps/server/src/engine/cognition/v2/storage.ts";
-import { CapabilityRegistry, TenantScopedCapabilityRegistry, capabilityScopeMode } from "../apps/server/src/engine/capabilities/registry.ts";
+import { CapabilityRegistry, TenantScopedCapabilityRegistry, capabilityScopeMode, dispatchCapabilityProvider } from "../apps/server/src/engine/capabilities/registry.ts";
 import { CapabilityRunner } from "../apps/server/src/engine/execution/capability-runner.ts";
 import type { ExecutionContext, PlanStep } from "../packages/domain/src/index.ts";
 import { compileTenantDomain } from "../scripts/lib/viva-domain-plan.ts";
@@ -91,7 +91,7 @@ test("publication-required alone selects tenant scope and excludes global-only c
     let calls=0;
     const executors=new Map([[contract.id,{run:async()=>{calls++;}}]]);
     const runner=new CapabilityRunner(global,executors as never,undefined,undefined,undefined,"legacy_v1",undefined,
-      mode==="legacy"?undefined:scoped);
+      dispatchCapabilityProvider(mode,scoped));
     await assert.rejects(runner.run(ctx,step),/Capability read-record not found/);
     assert.equal(calls,0);
   } finally {await db.close();}

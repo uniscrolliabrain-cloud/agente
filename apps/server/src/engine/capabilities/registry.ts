@@ -8,6 +8,10 @@ export function capabilityScopeMode(env: Readonly<Record<string,string|undefined
     env.TENANT_CAPABILITY_BUNDLES === "required" ? "tenant" : "legacy";
 }
 
+export function dispatchCapabilityProvider(mode: ReturnType<typeof capabilityScopeMode>, provider: CapabilityProvider): CapabilityProvider | undefined {
+  return mode === "legacy" ? undefined : provider;
+}
+
 export interface CapabilityProvider {
   list(tenantId: string): Promise<CapabilityContract[]>;
   get(tenantId: string, id: string): Promise<CapabilityContract | undefined>;
