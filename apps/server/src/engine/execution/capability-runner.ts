@@ -9,7 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { ExecutionContext, PlanStep } from "../../../../../packages/domain/src/index.ts";
-import type { CapabilityRegistry } from "../capabilities/registry.ts";
+import type { CapabilityRegistry, CapabilityProvider } from "../capabilities/registry.ts";
 import type { StepRunner } from "./executor.ts";
 import type { ToolExecutor } from "./tool-executors.ts";
 import { agentActor } from "../../../../../packages/domain/src/actor.ts";
@@ -90,6 +90,7 @@ export class CapabilityRunner implements StepRunner {
         approval: { id: string; connectionId: string },
       ) => Promise<string | null>;
     },
+    private readonly tenantRegistry?: CapabilityProvider,
   ) {}
 
   async run(ctx: ExecutionContext, step: PlanStep): Promise<void> {
@@ -97,7 +98,7 @@ export class CapabilityRunner implements StepRunner {
     step = { ...step, inputs: structuredClone(step.inputs) };
     const startedAt = Date.now();
     if (!step.capabilityId) throw new Error(`Step ${step.id} has no capabilityId`);
-    const capability = structuredClone(await this.registry.get(step.capabilityId));
+    const capability = structuredClone(await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
     const isExternalWrite = capability.sideEffects.some((s) => s.kind === "external_write");
     // KERNEL_AUTHORITY_MATRIX_V1 - una operacion con efecto o con aprobacion

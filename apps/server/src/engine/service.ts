@@ -1,3 +1,4 @@
+import { resolveTenantCapabilityBundle } from "../../../../packages/domain/src/capability.ts";
 import type {
   GoalConstraint,
   GoalPriority,
@@ -278,12 +279,14 @@ export class AgentService {
     // TENANT_SCOPED_CAPABILITY_WIRE_V1
     const globalCapabilities = this.capabilities;
     const bundleResolver: CapabilityBundleResolver = {
-      resolve: async (_tenantId: string) => ({
-        capabilities: await globalCapabilities.list(),
-        version: 1,
-      }),
+      resolve: async (tenantId: string) => {
+        const global = await globalCapabilities.list();
+        if (process.env.TENANT_CAPABILITY_BUNDLES !== "required") return { capabilities: global, version: 1 };
+        const bundle = await this.db.get<unknown>(tenantId, "capability-bundles", "active");
+        return resolveTenantCapabilityBundle(bundle, tenantId, global);
+      },
     };
-    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver);
+    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, process.env.TENANT_CAPABILITY_BUNDLES === "required" ? 0 : undefined);
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.
     // PLANNER_VERIFIER_TYPES_FIX_V1 - sin cast. Los tipos declarados ya son
     // las interfaces, asi que las instancias concretas encajan sin `as unknown as`.
@@ -358,6 +361,7 @@ export class AgentService {
           return (connection as { generation?: string | null }).generation ?? null;
         },
       },
+      process.env.TENANT_CAPABILITY_BUNDLES === "required" ? this.tenantCapabilities : undefined,
     );
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
