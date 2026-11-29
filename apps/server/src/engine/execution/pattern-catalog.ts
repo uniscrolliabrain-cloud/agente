@@ -3,15 +3,21 @@ import { semanticLexiconSchema, resolveSemanticBinding } from "../../../../../pa
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 import { sopStepSchema } from "../../../../../packages/domain/src/sop.ts";
 import type { CapabilityProvider } from "../capabilities/registry.ts";
+import { reconcileCapabilityInventory, residualSchema } from "./capability-inventory.ts";
+import type { WorkspaceModule } from "../../../../../packages/workspaces/src/contracts/index.ts";
 
 /** A discovery projection, never an execution grant or a registration API. */
 export class PatternCatalog {
   constructor(private readonly provider: CapabilityProvider) {}
+  async reconcileInventory(tenantId:string, inventory:unknown, candidates:unknown, workspaces:readonly WorkspaceModule[], lexicon:unknown) {
+    const report=reconcileCapabilityInventory(inventory,candidates,workspaces,await this.list(tenantId),lexicon);
+    return {tenantId,report,authority:"none" as const};
+  }
   async reconcileCandidates(tenantId:string, raw:unknown, rawLexicon:unknown) {
     const id=z.string().min(1).max(200);
     const input=z.strictObject({sourceRevision:z.string().regex(/^[a-f0-9]{40}$/),status:z.literal("design-only"),
       candidates:z.array(z.strictObject({documentKey:id,title:id,actors:z.array(id),references:z.array(z.strictObject({nativeId:id,sources:z.array(id).min(1)})),
-        status:z.literal("design-only"),ordered:z.literal(false),authority:z.literal("none"),requiredDesign:z.array(id)})).max(1000)}).parse(raw);
+        status:z.literal("design-only"),ordered:z.literal(false),authority:z.literal("none"),requiredDesign:z.array(id)})).max(1000),residual:z.array(residualSchema).max(10000).optional()}).parse(raw);
     const lexicon=semanticLexiconSchema.parse(rawLexicon);
     const catalog=new Map((await this.list(tenantId)).map(c=>[c.capabilityId,c]));
     const keys=new Set<string>();
