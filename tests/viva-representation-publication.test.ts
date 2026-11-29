@@ -96,3 +96,60 @@ test("mismatched transaction store is denied before the bus stages an event",asy
     assert.equal((await db.rawQuery("SELECT event_id FROM cognition_v2_events WHERE tenant='A'")).length,0);
   }finally{await separate.close();await db.close();}
 });
+
+import {HumanTurnJournal} from "../apps/server/src/engine/cognition/v2/human-turns.ts";
+import {RepresentationSelection} from "../apps/server/src/engine/cognition/v2/representation-selection.ts";
+import {RepresentationReceipts,readRepresentationReceipts} from "../apps/server/src/engine/cognition/v2/representation-receipts.ts";
+async function receiptFixture(){
+  const {db,publish}=await fixture();
+  const context=new ContextServingFacade(new CognitiveProjectionStore(db),{authorize:async()=>true});
+  const journal=new HumanTurnJournal(db,new DurableEventSink(db,db,new Set(["A","B"])),context);
+  const threadId="thread",runId="run";
+  const inputEventId=await runInTenantScope(scope,()=>db.transaction(async()=>{
+    await db.rawQuery("INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state) VALUES($1,$2,$3,'accepted')",
+      ["A",digest(["A","alice",threadId,runId]),"alice"]);
+    return journal.admit(identity,{threadId,runId,messageId:"message",text:"Read",inputDigest:digest("Read")});
+  }));
+  const origin={threadId,runId,inputEventId},request={target,modes:["static"]};
+  return {db,publish,journal,origin,request,graph:new CognitiveGraphQuery(context)};
+}
+test("receipt is idempotent for an exact decision and historic after successor publication",async()=>{
+  const {db,publish,journal,origin,request,graph}=await receiptFixture();
+  try{
+    await publish();
+    const service=new RepresentationReceipts(db,new RepresentationSelection(graph,async()=>true),journal);
+    const select=()=>runInTenantScope(scope,()=>service.selectAndRecord(identity,origin,request));
+    const first=await select();assert.ok(first);
+    assert.deepEqual(await select(),first);
+    let read=await readRepresentationReceipts(db,identity,origin,journal);
+    assert.equal(read.receipts[0]?.publicationState,"current-revision");
+    assert.equal(read.receipts[0]?.authorization,"not-revalidated");
+    await publish(manifest(2,2),"approval-2");
+    read=await readRepresentationReceipts(db,identity,origin,journal);
+    assert.equal(read.receipts[0]?.publicationState,"historical-revision");
+    await db.rawQuery("INSERT INTO cognition_v2_revocations(tenant,source) VALUES($1,$2)",["A",first.receiptId]);
+    assert.deepEqual(await readRepresentationReceipts(db,identity,origin,journal),{receipts:[],truncated:true});
+    await assert.rejects(readRepresentationReceipts(db,{...identity,tenantId:"B"},origin,journal),/REPRESENTATION_ORIGIN_DENIED/);
+  }finally{await db.close();}
+});
+test("invalid origin and policy drift during write leave no selection receipt",async()=>{
+  const {db,publish,journal,origin,request,graph}=await receiptFixture();
+  try{
+    await publish();
+    let calls=0;
+    const service=new RepresentationReceipts(db,new RepresentationSelection(graph,async()=>++calls<=3),journal);
+    await assert.rejects(runInTenantScope(scope,()=>service.selectAndRecord(identity,{...origin,runId:"other"},request)),/REPRESENTATION_ORIGIN_DENIED/);
+    await assert.rejects(runInTenantScope(scope,()=>service.selectAndRecord(identity,origin,request)),/REPRESENTATION_RECEIPT_CHANGED_RETRY|REPRESENTATION_POLICY_CHANGED_RETRY/);
+    assert.equal((await db.rawQuery("SELECT id FROM records WHERE owner='A' AND kind='representation-receipts'")).length,0);
+  }finally{await db.close();}
+});
+test("rewritten receipt request is denied even when its row exists",async()=>{
+  const {db,publish,journal,origin,request,graph}=await receiptFixture();
+  try{
+    await publish();
+    const service=new RepresentationReceipts(db,new RepresentationSelection(graph,async()=>true),journal);
+    const first=await runInTenantScope(scope,()=>service.selectAndRecord(identity,origin,request));assert.ok(first);
+    await db.rawQuery("UPDATE records SET data=jsonb_set(data,'{request,modes}','[\"adaptive\"]'::jsonb) WHERE owner='A' AND kind='representation-receipts' AND id=$1",[first.receiptId]);
+    await assert.rejects(readRepresentationReceipts(db,identity,origin,journal),/REPRESENTATION_RECEIPT_INVALID/);
+  }finally{await db.close();}
+});
