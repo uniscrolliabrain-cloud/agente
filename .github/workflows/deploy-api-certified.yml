@@ -1,0 +1,74 @@
+name: Deploy certified Fly API
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "SHA completo de main certificado por CI"
+        required: true
+        default: "b8f9ea3adc0982e8056145ffec93471fb66904e8"
+        type: string
+      ci_run:
+        description: "ID del CI exitoso para ese SHA"
+        required: true
+        default: "46303295839"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: agntiapro-api-certified-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.verify.outputs.sha }}
+    steps:
+      - name: Verify certified main commit
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          CI_RUN: ${{ inputs.ci_run }}
+        run: |
+          set -euo pipefail
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$CI_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN" |
+            jq -e --arg sha "$COMMIT" '
+              .head_sha == $sha and .head_branch == "main"
+              and .event == "push" and .path == ".github/workflows/ci.yml"
+              and .status == "completed" and .conclusion == "success"
+            ' >/dev/null
+          # Never deploy a commit outside the ancestry of main.
+          gh api "repos/$GITHUB_REPOSITORY/compare/$COMMIT...main" |
+            jq -e '.status == "ahead" or .status == "identical"' >/dev/null
+          echo "sha=$COMMIT" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Deploy API only, preserve existing Fly secrets
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          CERTIFIED_SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CERTIFIED_SHA"
+          : "${FLY_API_TOKEN:?Missing FLY_API_TOKEN}"
+          flyctl status -a agntiapro-api
+          flyctl deploy --remote-only --image-label "${CERTIFIED_SHA:0:7}" -a agntiapro-api
+          flyctl status -a agntiapro-api
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --max-time 20 https://agntiapro-api.fly.dev/api/health
