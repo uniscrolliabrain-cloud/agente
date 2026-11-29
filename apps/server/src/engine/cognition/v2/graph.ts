@@ -2,10 +2,11 @@ import { z } from "zod";
 import { cognitiveEdgeSchema,cognitiveRecordSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { CognitiveIdentity,CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { ContextServingFacade } from "./context.ts";
-import { representationOntologySchema, discoverRepresentations } from "../../../../../../packages/domain/src/representation-ontology.ts";
+import { discoverRepresentations } from "../../../../../../packages/domain/src/representation-ontology.ts";
 import { semanticIdentitySchema } from "../../../../../../packages/domain/src/semantic-lexicon.ts";
 import { digest } from "./storage.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
+import { readActiveRepresentation } from "./representation-publication.ts";
 /** Bounded read projection. Relations never trigger business execution. */
 export class CognitiveGraphQuery {
   constructor(readonly context: ContextServingFacade) {}
@@ -90,32 +91,12 @@ export class CognitiveGraphQuery {
   async representations(identity: CognitiveIdentity, target: unknown) {
     await this.context.assertAuthorized(identity);
     const semantic = semanticIdentitySchema.parse(target);
-    const load = async () => {
-      const rows = await this.context.projections.db.rawQuery<{data:unknown}>(
-        "SELECT data FROM records WHERE owner=$1 AND kind='representation-ontologies' AND id='active'",
-        [identity.tenantId]);
-      if (rows.length !== 1) return null;
-      const record = rows[0]!.data as {tenantId?:unknown; ontology?:unknown; digest?:unknown; eventId?:unknown; approvalId?:unknown};
-      if (record.tenantId !== identity.tenantId) throw Error("REPRESENTATION_SCOPE_INVALID");
-      const ontology = representationOntologySchema.parse(record.ontology);
-      if (record.digest !== digest(ontology)) throw Error("REPRESENTATION_DIGEST_INVALID");
-      if(typeof record.eventId!=="string" || typeof record.approvalId!=="string") throw Error("REPRESENTATION_PROVENANCE_MISSING");
-      const events=await this.context.projections.db.rawQuery<{event:{id:string;tenantId:string;type:string;payload:{manifestDigest:string;revision:number;lexiconRevision:number;approvalId:string}}}>(
-        "SELECT event FROM cognition_v2_events WHERE event_id=$1 AND tenant=$2 LIMIT 2",
-        [record.eventId,identity.tenantId]);
-      const event=events[0]?.event;
-      if(events.length!==1 || event?.id!==record.eventId || event.tenantId!==identity.tenantId || event.type!=="ui.representation.published" ||
-        event.payload?.manifestDigest!==record.digest || event.payload.revision!==ontology.revision ||
-        event.payload.lexiconRevision!==ontology.lexicon.revision || event.payload.approvalId!==record.approvalId ||
-        await this.context.projections.revoked(identity.tenantId,record.eventId))
-        throw Error("REPRESENTATION_PUBLICATION_UNVERIFIED");
-      return {ontology, digest:record.digest, eventId:record.eventId};
-    };
+    const load = () => readActiveRepresentation(this.context.projections.db,identity.tenantId);
     const active = await load();
     if (!active) { await this.context.assertAuthorized(identity); return null; }
     const found = discoverRepresentations(active.ontology, semantic);
     const current = await load();
-    if (!current || current.digest !== active.digest || current.eventId !== active.eventId) throw Error("REPRESENTATION_CHANGED_RETRY");
+    if (!current || digest(current)!==digest(active)) throw Error("REPRESENTATION_CHANGED_RETRY");
     await this.context.assertAuthorized(identity);
     return {layer:"representation" as const, tenantId:identity.tenantId,
       publicationEventId:active.eventId, manifestDigest:active.digest, lexiconRevision:active.ontology.lexicon.revision,
