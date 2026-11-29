@@ -1,4 +1,4 @@
-> **Invariante canónica obligatoria (README raíz, Arquitectura y Roles e interacción).** Slow propone; kernel valida y autoriza; runtime ejecuta; Fast comunica. LAIA, Marcos y demás roles son representaciones profesionales del sistema común, no ejecutores autónomos. Los repos hijos aportan operaciones de software al runtime del padre, no agentes ni SOPs empresariales. El padre compone procedimientos y gobierna sus efectos. Toda expresión de "agente ejecuta", "agente usa herramientas" o "repos colaboran profesionalmente" debe interpretarse exclusivamente como representación de trabajo del runtime, nunca como arquitectura de ejecución. No implementar diseños contrarios.
+> **Regla rectora:** los llamados agentes son personajes representativos, no entidades computacionales autónomas. Slow propone; kernel valida y autoriza; runtime ejecuta; Fast comunica. Los humanos realizan trabajo humano. Los hijos aportan operaciones de software al runtime del padre. Actor/AgentActor/persona son nombres nativos, no ejecutores independientes.
 
 # AGNTES — patchsets preliminares orientados a resultados
 
@@ -10,8 +10,8 @@ Cada unidad define resultado, conexiones y aceptación. Antes de implementar: re
 ## A. Empresa, personas y organización
 - A01 Empresa compilable: definir composición empresarial desde objetivos, departamentos, entidades y actividad; reutilizar compilación/publicación nativa. Aceptación: una definición produce una instancia aislada y repetible sin duplicados.
 - A02 Empleados humanos: identidad, membresía, profesión, competencias, responsabilidades, jornada y relaciones; separar User/JWT/rol de acceso de perfil laboral. Aceptación: un empleado pertenece a su empresa y puede ejercer funciones autorizadas.
-- A03 Agentes profesionales: reconciliar material FRACTAL, perfiles y arquetipos con instancias por empresa; identidad, personalidad, responsabilidades, objetivos y representación. Aceptación: perfil revisado, activación explícita y referencias válidas; sin fusionar homónimos.
-- A04 Organización mixta: departamentos, managers, especialistas, colaboración y delegación humano-agente; relaciones no equivalen a autorización. Aceptación: trabajo asignable a actor competente, con supervisión y escalado.
+- A03 Personajes profesionales: reconciliar material FRACTAL, perfiles y arquetipos con instancias por empresa; identidad, personalidad, responsabilidades, objetivos y representación. Aceptación: perfil revisado, activación explícita y referencias válidas; sin fusionar homónimos.
+- A04 Organización mixta: departamentos, managers, especialistas, colaboración humana y representación de la coordinación del runtime; relaciones no equivalen a autorización. Aceptación: trabajo humano asignable a persona competente; trabajo informático ejecutado por el runtime, con supervisión y perspectiva representativa.
 - A05 Ciclo de vida: incorporación, cambio de puesto, sustitución, desactivación y revocación. Aceptación: cambios se reflejan en contexto, asignaciones y vistas sin borrar historia ni conservar acceso revocado.
 
 ## B. Realidad empresarial y conocimiento
@@ -25,8 +25,8 @@ Cada unidad define resultado, conexiones y aceptación. Antes de implementar: re
 
 ## C. Capacidades y procedimientos
 - A13 Competencias humanas: representar qué sabe hacer una persona, qué puede asumir y cómo aporta resultados; no exigir handler automático. Aceptación: tarea humana asignable, completada y evidenciada.
-- A14 Capacidades agénticas: vincular conocimiento, herramientas, operaciones y resultados a responsabilidades; diferenciar declarada, disponible, autorizada y ejecutada. Aceptación: selección gobernada de capacidad real por el sistema y rechazo explícito de no disponible.
-- A15 Asignación profesional: relacionar capacidades humanas/agénticas, dominios, actores y empresa con autorización independiente. Aceptación: asignación, sustitución y revocación efectivas.
+- A14 Capacidades del runtime: vincular operaciones del runtime y resultados a responsabilidades empresariales y perspectivas representativas; diferenciar declarada, disponible, autorizada y ejecutada. Aceptación: selección gobernada de capacidad real por el sistema y rechazo explícito de no disponible.
+- A15 Asignación profesional: relacionar competencias humanas y capacidades del runtime, dominios, actores y empresa con autorización independiente. Aceptación: asignación, sustitución y revocación efectivas.
 - A16 SOPs profesionales: seleccionar procedimientos útiles, entradas/salidas, pasos humanos y automáticos, aprobaciones, errores y resultados; reutilizar compilador y executor. Aceptación: procedimiento versionado ejecutable o explícitamente no disponible.
 - A17 Skills y boilerplates: preparar recursos reutilizables de ejecución y documentación operativa, con dependencias reales. Aceptación: un procedimiento usa recursos registrados y versionados, sin instalar por descripción.
 - A18 Pipelines y composición: encadenar operaciones y entregables con referencias y estados; distinguir patrón, SOP y pipeline sin inventar motor paralelo. Aceptación: resultado de un paso alimenta el siguiente y un fallo no se oculta.
@@ -42,8 +42,8 @@ Cada unidad define resultado, conexiones y aceptación. Antes de implementar: re
 - A26 Evolución profesional: representar feedback, resultados, competencias y propuestas de mejora; separar propuesta de activación y aprendizaje de hecho. Aceptación: mejora revisable y revocable, sin autoescalada de permisos.
 
 ## E. Repositorios hijos y verticales
-- A27 Mapa de verticales: decidir por cada uno de los 16 repos hijos qué resultados profesionales necesita ofrecer, qué entradas/salidas, dependencias, APIs/librerías y consumidores tiene; clasificar disponible, parcial, futuro o innecesario. Aceptación: mapa de decisiones, no obligación de implementar los 16.
-- A28 Primeros verticales: priorizar por ROI, necesidad del dogfooding y dependencias; candidatos no aprobados: atención WhatsApp/agenda, leads y seguimiento, administración/facturación. Aceptación: selección explícita con actor, SOP, datos, destino y prueba; no ejecutar proveedores reales sin autorización.
+- A27 Mapa de verticales: decidir por cada uno de los 16 repos hijos qué operaciones de software aporta al runtime, qué entradas/salidas, dependencias, APIs/librerías y consumidores tiene; clasificar disponible, parcial, futuro o innecesario. Aceptación: mapa de decisiones, no obligación de implementar los 16.
+- A28 Primeros verticales: priorizar por ROI, necesidad del dogfooding y dependencias; candidatos no aprobados: atención WhatsApp/agenda, leads y seguimiento, administración/facturación. Aceptación: selección explícita con operación del runtime, SOP del padre, datos, destino y prueba; no ejecutar proveedores reales sin autorización.
 - A29 Desarrollo hijo: completar vertical elegido en rama del repo propietario, con contrato nativo, fixtures, tests y revisión; no duplicar kernel del repo agente. Aceptación: paquete o servicio consumible con revisión fijada.
 - A30 Incorporación y wiring: integrar versión revisada por mecanismo adecuado (dependencia, API, MCP o función); configuración tenant, health y errores según necesidad. Aceptación: recorrido real de entrada a salida, sin instalador universal obligatorio.
 - A31 Estrategia de ramas: fijar base de integración VIVA vigente, conservar AGNTES como rama de composición, separar ramas de verticales hijos y superficies disjuntas; reconciliar contratos antes de merge, pin de versiones, pruebas y rollback. Aceptación: cambios trazables, sin main/deploy no autorizado. Nombres concretos y orden de merges se deciden al conocer HEAD y dependencias.
@@ -57,7 +57,7 @@ Cada unidad define resultado, conexiones y aceptación. Antes de implementar: re
 - A37 Coherencia transversal: misma entidad/resultado visible en espacios autorizados, frescura, invalidación, navegación y acciones; reutilizar ViewEnvelope y servicios pertinentes. Aceptación: no duplicar estado ni filtrar entre tenants.
 
 ## G. Composición y transición
-- A38 Empresa de prueba mínima: compilar organización mixta, conocimiento, dominios, capacidades y SOPs suficientes para recorrer un vertical representativo con proveedores controlados. Aceptación: trabajo completo humano/agente, evidencia y representación, sin dataset masivo.
+- A38 Empresa de prueba mínima: compilar organización mixta, conocimiento, dominios, capacidades y SOPs suficientes para recorrer un vertical representativo con proveedores controlados. Aceptación: trabajo completo humano/runtime representado mediante personajes, evidencia y representación, sin dataset masivo.
 - A39 Pruebas y observabilidad: validar recorridos positivos/negativos, aislamiento, revocación, fallos y efectos inciertos; reutilizar observabilidad VIVA/Trans. Aceptación: resultados reproducibles, incidentes visibles, no afirmar certificación sin pruebas.
 - A40 Cierre estructural: matriz global de resultados satisfechos, parciales y pendientes; preparar empresas dogfooding y backlog de verticales, debugging, refactor y hardening. Aceptación: camino repetible de compilación y ampliación; distinguir cierre AGNTES de GO beta. No exigir todas las capacidades hipotéticas ni todos los perfiles exhaustivos.
 
