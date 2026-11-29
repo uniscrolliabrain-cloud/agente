@@ -4,6 +4,8 @@ import type { CognitiveIdentity } from "../../../../../../packages/domain/src/co
 import type { CognitiveGraphQuery } from "./graph.ts";
 import { capabilityContractSchema } from "../../../../../../packages/domain/src/capability.ts";
 import type { CapabilityProvider } from "../../capabilities/registry.ts";
+import { authorizedConversationProfile } from "../../agents/personas/conversation-profile.ts";
+import type { PersonaRegistry } from "../../agents/personas/registry.ts";
 import { digest } from "./storage.ts";
 
 export const representationRequestSchema=z.strictObject({
@@ -16,7 +18,8 @@ type Surface=Discovery["surfaces"][number];
 export class RepresentationSelection {
   constructor(private readonly graph:CognitiveGraphQuery,
     private readonly canRepresent:(identity:CognitiveIdentity,surface:Surface)=>Promise<boolean>,
-    private readonly capabilities?:CapabilityProvider) {}
+    private readonly capabilities?:CapabilityProvider,
+    private readonly actors?: { registry:Pick<PersonaRegistry,"get">; resolvePersona:(identity:CognitiveIdentity,key:string)=>Promise<string|null> }) {}
   async select(identity:CognitiveIdentity,raw:unknown){
     const request=representationRequestSchema.parse(raw);
     await this.graph.context.assertAuthorized(identity);
@@ -30,6 +33,16 @@ export class RepresentationSelection {
       if(contract.id!==request.target.key)throw Error("REPRESENTATION_CAPABILITY_ID_MISMATCH");
       return {id:contract.id,version:contract.version,digest:digest(contract)};
     };
+    const readActor=async()=>{
+      if(request.target.family!=="actor")return null;
+      if(!this.actors)throw Error("REPRESENTATION_ACTOR_PROVIDER_REQUIRED");
+      const personaId=await this.actors.resolvePersona(identity,request.target.key);
+      if(!personaId)return null;
+      const profile=authorizedConversationProfile(this.actors.registry,identity,personaId);
+      return profile?{personaId,profileDigest:digest(profile)}:null;
+    };
+    const actor=await readActor();
+    if(request.target.family==="actor"&&!actor)return null;
     const capability=await readCapability();
     if(request.target.family==="capability"&&!capability)return null;
     const discovered=await this.graph.representations(identity,request.target);
@@ -45,12 +58,13 @@ export class RepresentationSelection {
         !current.surfaces.some(s=>digest(s)===digest(surface)))throw Error("REPRESENTATION_CHANGED_RETRY");
       if(!await this.canRepresent(identity,surface))throw Error("REPRESENTATION_DENIED");
       if(digest(await readCapability())!==digest(capability))throw Error("REPRESENTATION_CAPABILITY_CHANGED_RETRY");
+      if(digest(await readActor())!==digest(actor))throw Error("REPRESENTATION_ACTOR_CHANGED_RETRY");
       await this.graph.context.assertAuthorized(identity);
       const provenance={tenantId:identity.tenantId,actorId:identity.actorId,
         publicationEventId:current.publicationEventId,manifestDigest:current.manifestDigest,lexiconRevision:current.lexiconRevision,
         ontologyRevision:current.revision,target:request.target,surface:surface.identity,
         surfaceRevision:surface.revision,mode:surface.mode,selectionRule:"ordered-mode-semantic-key-v1" as const,
-        capability,requestDigest:digest(request),truncated:current.truncated};
+        capability,actor,requestDigest:digest(request),truncated:current.truncated};
       return {surface,provenance,decisionDigest:digest(provenance),authority:"none" as const};
     }
     return null;
