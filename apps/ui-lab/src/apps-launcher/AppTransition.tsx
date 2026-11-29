@@ -1,6 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { ArrowLeft, Layers, Star, X } from "lucide-react";
 import { DEMO_SURFACES, type LauncherApp } from "./launcher-catalog";
+import { WorkspaceDemo, type DemoWorkspaceState } from "./workspaces/WorkspaceDemo";
+import { WORKSPACES_BY_ID, type DemoRecord } from "./workspaces/scenarios";
 import type { OriginRect } from "./launcher-state";
 
 type SurfaceProps = {
@@ -12,16 +14,18 @@ type SurfaceProps = {
   onHome: () => void;
   onRecents: () => void;
   onToggleFavorite: () => void;
+  workspaceState: DemoWorkspaceState;
+  initialRecordId?: string;
+  onAdvance: (record: DemoRecord, stage: number) => void;
+  onSaveNote: (record: DemoRecord, note: string) => void;
+  onOpenWorkspace: (id: string, subject: string) => void;
 };
 
-/**
- * Superficie provisional de aplicación.
- *
- * No pretende sustituir a los 35 workspaces reales: es una demostración
- * identificada como tal, con contenido sintético por categoría. Al abrirse
- * conserva la continuidad espacial del icono pulsado mediante `transform-origin`.
- */
-export function AppTransition({ app, origin, closing, isFavorite, onClose, onHome, onRecents, onToggleFavorite }: SurfaceProps) {
+export function AppTransition({
+  app, origin, closing, isFavorite, onClose, onHome, onRecents, onToggleFavorite,
+  workspaceState, initialRecordId, onAdvance, onSaveNote, onOpenWorkspace,
+}: SurfaceProps) {
+  const workspace = WORKSPACES_BY_ID.get(app.id);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const surface = DEMO_SURFACES[app.category];
 
@@ -50,7 +54,7 @@ export function AppTransition({ app, origin, closing, isFavorite, onClose, onHom
 
   return (
     <div
-      className={`alp-surface${closing ? " is-closing" : ""}`}
+      className={`alp-surface${workspace ? " alp-workspace-surface" : ""}${closing ? " is-closing" : ""}`}
       style={style}
       role="dialog"
       aria-modal="true"
@@ -65,7 +69,7 @@ export function AppTransition({ app, origin, closing, isFavorite, onClose, onHom
         <img className="alp-surface-icon" src={app.icon} alt="" width={96} height={96} />
         <div className="alp-surface-title">
           <h2>{app.name}</h2>
-          <p>{app.tagline}</p>
+          {!workspace && <p>{app.tagline}</p>}
         </div>
         <span className="alp-demo-badge">Demostración</span>
         <div className="alp-surface-tools">
@@ -79,6 +83,11 @@ export function AppTransition({ app, origin, closing, isFavorite, onClose, onHom
       </header>
 
       <div className="alp-surface-body">
+        {workspace ? (
+          <WorkspaceDemo key={workspace.id} workspace={workspace} state={workspaceState}
+            initialRecordId={initialRecordId} onAdvance={onAdvance} onSaveNote={onSaveNote}
+            onOpenWorkspace={onOpenWorkspace} />
+        ) : <>
         <p className="alp-surface-summary">{surface.summary}</p>
         <div className="alp-surface-columns">
           {surface.columns.map((column) => (
@@ -102,6 +111,7 @@ export function AppTransition({ app, origin, closing, isFavorite, onClose, onHom
           Simulación de interfaz dentro del launcher. Los datos son sintéticos y el workspace real conserva su propia
           experiencia; no se ha conectado ninguna API, MCP ni servicio externo.
         </p>
+        </>}
       </div>
 
       <footer className="alp-surface-foot">
@@ -109,10 +119,10 @@ export function AppTransition({ app, origin, closing, isFavorite, onClose, onHom
           <Star size={14} aria-hidden="true" fill={isFavorite ? "currentColor" : "none"} />
           {isFavorite ? "Quitar de favoritas" : "Añadir a favoritas"}
         </button>
-        <button type="button" className="alp-text-button" onClick={onHome}>Escritorio</button>
-        <button type="button" className="alp-text-button alp-text-button--primary" onClick={onClose}>
-          Cerrar aplicación
-        </button>
+        {!workspace && <>
+          <button type="button" className="alp-text-button" onClick={onHome}>Escritorio</button>
+          <button type="button" className="alp-text-button alp-text-button--primary" onClick={onClose}>Cerrar aplicación</button>
+        </>}
       </footer>
     </div>
   );

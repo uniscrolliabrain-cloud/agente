@@ -1,6 +1,6 @@
-import { Lock, Sparkles } from "lucide-react";
+import { Lock, Search, Sparkles } from "lucide-react";
 import { APP_BY_ID, COMPANY, FOLDERS, type LauncherApp } from "./launcher-catalog";
-import { AppIcon } from "./AppIcon";
+import { DesktopIcons } from "./DesktopIcons";
 import { LauncherDock } from "./LauncherDock";
 import { LauncherWidgets } from "./LauncherWidgets";
 
@@ -18,6 +18,8 @@ type HomeProps = {
   onOpenRecents: () => void;
   onOpenLaia: () => void;
   onLock: () => void;
+  onMoveFavorite: (id: string, targetId: string) => void;
+  onRemoveFavorite: (id: string) => void;
 };
 
 const hour = (date: Date) => date.getHours();
@@ -38,6 +40,8 @@ export function LauncherHome({
   onOpenRecents,
   onOpenLaia,
   onLock,
+  onMoveFavorite,
+  onRemoveFavorite,
 }: HomeProps) {
   const favoriteApps = favorites.map((id) => APP_BY_ID.get(id)).filter((app): app is LauncherApp => Boolean(app));
   const recentApps = recents.map((id) => APP_BY_ID.get(id)).filter((app): app is LauncherApp => Boolean(app)).slice(0, 3);
@@ -75,13 +79,12 @@ export function LauncherHome({
             </p>
           </div>
 
-          <section className="alp-favorites" aria-label="Aplicaciones favoritas">
-            <div className="alp-fav-grid">
-              {favoriteApps.map((app) => (
-                <AppIcon key={app.id} app={app} selected={selectedId === app.id} onActivate={onActivate} onHoverChange={onHover} />
-              ))}
-            </div>
-          </section>
+          <button type="button" className="alp-home-search" onClick={onOpenDrawer}>
+            <Search size={18} aria-hidden="true" />
+            Buscar una app o tarea
+          </button>
+          <DesktopIcons apps={favoriteApps} selectedId={selectedId} onActivate={onActivate}
+            onHover={onHover} onMove={onMoveFavorite} onRemove={onRemoveFavorite} />
 
           <section className="alp-folder-row" aria-label="Carpetas">
             {FOLDERS.map((folder) => {

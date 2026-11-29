@@ -20,7 +20,7 @@ function readStore(): Persisted {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<Persisted>;
     return {
-      favorites: Array.isArray(parsed.favorites) && parsed.favorites.length ? parsed.favorites : fallback.favorites,
+      favorites: Array.isArray(parsed.favorites) ? [...new Set(parsed.favorites.filter(id => APP_BY_ID.has(id)))] : fallback.favorites,
       recents: Array.isArray(parsed.recents) ? parsed.recents : fallback.recents,
     };
   } catch {
@@ -159,6 +159,18 @@ export function useLauncher() {
     setFavorites((prev) => (prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id]));
   }, []);
 
+  const moveFavorite = useCallback((id: string, targetId: string) => {
+    setFavorites(previous => {
+      const from = previous.indexOf(id);
+      const to = previous.indexOf(targetId);
+      if (from < 0 || to < 0 || from === to) return previous;
+      const next = [...previous];
+      next.splice(from, 1);
+      next.splice(to, 0, id);
+      return next;
+    });
+  }, []);
+
   const isFavorite = useCallback((id: string) => favorites.includes(id), [favorites]);
 
   const clearRecents = useCallback(() => setRecents([]), []);
@@ -181,6 +193,7 @@ export function useLauncher() {
     openDrawer,
     openRecents,
     toggleFavorite,
+    moveFavorite,
     isFavorite,
     clearRecents,
     select: setSelectedId,

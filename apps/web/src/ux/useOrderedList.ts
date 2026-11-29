@@ -142,7 +142,17 @@ export function useOrderedList({
     press.current = null;
   }, []);
 
-  useEffect(() => clearHold, [clearHold]);
+  useEffect(() => {
+    if (!enabled) return;
+    // A normal click must release the pending hold even if the pointer left the row.
+    window.addEventListener("pointerup", clearHold);
+    window.addEventListener("pointercancel", clearHold);
+    return () => {
+      window.removeEventListener("pointerup", clearHold);
+      window.removeEventListener("pointercancel", clearHold);
+      clearHold();
+    };
+  }, [clearHold, enabled]);
 
   const beginDrag = useCallback(
     (id: string, label: string, el: HTMLElement, clientY: number) => {
