@@ -138,6 +138,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     const receipt=await tx.get<{id:string;tenantId:string;publicationId:string;personaId:string;approvalId:string;approvalDigest:string;revision:number;activation:z.infer<typeof activationStateSchema>;manifestDigest:string;previousDigest:string;eventId?:string}>(input.tenantId,"actor-activation-receipts",receiptId);
     if(receipt){
       if(head?.receiptId!==receiptId||receipt.id!==receiptId||receipt.tenantId!==input.tenantId||receipt.publicationId!==pub.id||receipt.personaId!==persona.id||receipt.approvalId!==input.approvalId||receipt.manifestDigest!==pub.manifestDigest||receipt.revision!==revision||canonical(receipt.activation)!==canonical(activation)||canonical(previous)!==canonical(activation)||receipt.approvalDigest!==sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest:receipt.previousDigest,revision:revision-1,activation}))) throw Error("ACTOR_ACTIVATION_REPLAY_CONFLICT");
+      if(ports.recordChange && (typeof receipt.eventId!=="string" || !receipt.eventId.trim())) throw Error("ACTOR_ACTIVATION_EVENT_NOT_STAGED");
       await ports.assertApproved({tenantId:input.tenantId,approvalId:input.approvalId,digest:receipt.approvalDigest},tx);
       if(input.enabled){
         await assertActiveOwners(tx,input.tenantId,owners);
@@ -165,6 +166,15 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     const eventId = await ports.recordChange?.({
       publicationId: pub.id, personaId: persona.id, receiptId, revision: revision + 1, enabled: activation.enabled,
     }, tx);
+    if (ports.recordChange && (typeof eventId !== "string" || !eventId.trim()))
+      throw Error("ACTOR_ACTIVATION_EVENT_NOT_STAGED");
+    // Recheck authority after the event adapter returns, before committing evidence.
+    await ports.assertApproved(scope,tx);
+    if(input.enabled){
+      await assertActiveOwners(tx,input.tenantId,owners);
+      await assertAssignableSops(tx,input.tenantId,owners,sopIds);
+    }
+    await ports.assertAssignments(input.tenantId,owners,sopIds,tx);
     const evidence = { receiptId, ...(eventId ? { eventId } : {}) };
     const inserted = await tx.insertIfAbsent(input.tenantId, "actor-activation-receipts", {
       id: receiptId, tenantId: input.tenantId, publicationId: pub.id, personaId: persona.id,
