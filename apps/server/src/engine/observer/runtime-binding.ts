@@ -3,6 +3,7 @@ import { currentTenantScope } from "../../tenant-scope.ts";
 import { composeObserver } from "./composition.ts";
 import { createObserverAdmission } from "./admission.ts";
 import { createObserverEgressPolicy } from "./egress-policy.ts";
+import { digest } from "../cognition/v2/storage.ts";
 import type { DiagnosticPorts } from "./diagnostic-session.ts";
 
 export function bindObserver(runtime: CognitionV2Runtime,
@@ -28,7 +29,24 @@ export function bindObserver(runtime: CognitionV2Runtime,
     return { ...metadata, conversation: { humanText, assistantText } };
   },
     admission: createObserverAdmission(runtime.db, policy, limits), env, transport });
+  const purpose = semantic ? "observer-semantic" : "observer";
   return {
+    async consent(enabled: boolean, expiresAt?: string) {
+      const scope = currentTenantScope();
+      if (!scope) throw Error("OBSERVER_SCOPE_DENIED");
+      const identity = await runtime.identity(scope.tenantId, scope.actorId, scope.actorId, "chat");
+      await authorize(identity);
+      const expiry = enabled ? Date.parse(expiresAt ?? "") : Date.now();
+      if (!Number.isFinite(expiry) || (enabled && (expiry <= Date.now() || expiry > Date.now() + 30 * 86400000)))
+        throw Error("OBSERVER_CONSENT_INVALID");
+      const id = digest(semantic ? [scope.tenantId, scope.actorId, purpose] : [scope.tenantId, scope.actorId]);
+      await runtime.db.transaction(async tx => {
+        await authorize(identity);
+        await tx.put(scope.tenantId, "observer-egress-consent", { id, tenantId: scope.tenantId, actorId: scope.actorId,
+          policyRevision: identity.policyRevision, provider: "google", purpose, enabled, expiresAt: new Date(expiry).toISOString() });
+      });
+      return { purpose, enabled, expiresAt: new Date(expiry).toISOString() };
+    },
     async ask(input: unknown, signal: AbortSignal) {
       const scope = currentTenantScope();
       if (!scope) throw Error("OBSERVER_SCOPE_DENIED");
