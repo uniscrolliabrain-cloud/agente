@@ -33,6 +33,7 @@ async function main() {
     maxBuffer: LIMIT, timeout: 10000, stdio: ["ignore", "pipe", "pipe"],
   });
   const readSource: ReadActorSource = async source => {
+    if (decode(git("cat-file", "-t", source.commit)).trim() !== "commit") throw new Error("ACTOR_PROVENANCE_COMMIT");
     const entry = decode(git("ls-tree", "--full-tree", "-z", source.commit, "--", source.path));
     const match = /^(100644|100755) blob ([a-f0-9]{40})\t([^\0]+)\0$/.exec(entry);
     if (!match || match[3] !== source.path || match[2] !== source.blob) throw new Error("ACTOR_PROVENANCE_PATH");
