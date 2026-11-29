@@ -9,9 +9,8 @@ import { WORKSPACE_SCENARIOS } from "./workspaces/scenarios";
 
 const iconModules = import.meta.glob("./icons/*.webp", {
   eager: true,
-  import: "default",
   query: "?url",
-}) as Record<string, string>;
+}) as Record<string, { default: string }>;
 
 export type AppCategory =
   | "Comunicación"
@@ -30,7 +29,7 @@ export type LauncherApp = {
 };
 
 const icon = (id: string): string => {
-  const url = iconModules[`./icons/${id}.webp`];
+  const url = iconModules[`./icons/${id}.webp`]?.default;
   if (!url) throw new Error(`Falta el icono de ${id}`);
   return url;
 };

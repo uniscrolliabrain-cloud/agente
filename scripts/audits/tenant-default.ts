@@ -138,7 +138,10 @@ async function main(): Promise<void> {
       "   PROHIBIDAS: " +
       forbidden.length,
   );
-  if (forbidden.length > 0) process.exit(1);
+  if (forbidden.length > 0) {
+    for (const hit of forbidden) console.error(`[audit:tenant-default] ${hit.file}:${hit.line}: ${hit.snippet}`);
+    process.exit(1);
+  }
 }
 
 void main().catch((error) => {
