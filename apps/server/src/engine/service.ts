@@ -605,28 +605,8 @@ export class AgentService {
       const purgeTarget = purgeTargets[this.lastPurgeIndex % purgeTargets.length];
       this.lastPurgeIndex += 1;
       await this.db.purgeOlderThan(purgeTarget.kind, purgeTarget.days);
-// EVENTS_RETENTION_WIRE_V1n por tipo para system-events.
-// Ver: docs/audits/08-bus-de-eventos/miniaudit.md ("Retenci
-      if (purgeTarget.kind === "system-events") {
-        try {
-          const { groupTypesByRetention } = await import("./events/retention.ts");
-          const { SYSTEM_EVENT_TYPES } = await import("./events/types.ts");
-          const grouped = groupTypesByRetention(SYSTEM_EVENT_TYPES);
-          for (const [days, types] of grouped) {
-            if (days >= purgeTarget.days) continue;
-            for (const type of types) {
-              await this.db
-                .select(
-                  "DELETE FROM records WHERE kind = 'system-events' AND data->>'type' = $1 AND updated_at < now() - ($2 || ' days')::interval",
-                  [type, String(days)],
-                )
-                .catch(() => {});
-            }
-          }
-        } catch {
-          /* EVENTS_RETENTION_WIRE_V1 best-effort */
-        }
-      }
+      // VIVA_C07_RETENTION_HOLD_V1: Store owns event-retention policy.
+      // Never issue a second raw DELETE here; it bypasses the journal hold.
 
       // MAINTAIN_EMBEDDINGS_V1 - retry de embeddings. Antes escaneaba 5000
       // chunks cada minuto. Ahora escanea 500 por pasada y rota el cursor,
