@@ -64,7 +64,6 @@ export class CognitionV2Runtime {
     } });
     this.prompts = new PromptRegistry(db, this.sink, this.context);
     this.humanTurns = new HumanTurnJournal(db, this.sink, this.context);
-    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts);
     this.memories = new FiveMemories(this.context, this.sink);
     this.legacyBackfill = new LegacyCardBackfill(db, this.context, this.sink, legacyEvidenceResolver(this.context));
     this.attention = new GlobalAttentionWorkspace(this.context);
@@ -80,6 +79,7 @@ export class CognitionV2Runtime {
       const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
       return human?.payload.runId === origin.runId;
     };
+    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow);
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
   }
   static async create(db: Store, records: Store | TenantScopedStore, tenants: ReadonlySet<string>, memberships: TenantService, rag?: PreparedRagPort, classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
