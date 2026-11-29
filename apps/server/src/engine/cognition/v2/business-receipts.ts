@@ -27,23 +27,24 @@ export class BusinessReceiptReader {
     await this.context.assertAuthorized(identity);
     if (identity.actorId !== identity.owner) throw Error("BUSINESS_RECEIPT_DENIED");
     const exact = originSchema.parse(origin);
-    const rows = await this.db.select<{ id: string; data: { tenantId: string; assignedBy: string; state: { humanOrigin?: unknown } } }>(
+    const rows = await this.db.select<{ id: string; data: { id: string; tenantId: string; assignedBy: string; state: { humanOrigin?: unknown } } }>(
       `SELECT id,data FROM records WHERE owner=$1 AND kind='tasks'
        AND data->>'tenantId'=$2 AND data->>'assignedBy'=$3
        AND data->'state'->'humanOrigin'=$4::jsonb ORDER BY id LIMIT 11`,
       [identity.owner, identity.tenantId, identity.actorId, JSON.stringify(exact)]);
     const tasks = [];
+    let incomplete = false;
     for (const row of rows.slice(0,10)) {
-      if (!id.safeParse(row.id).success || await this.context.projections.revoked(identity.tenantId,row.id)) continue;
+      if (!id.safeParse(row.id).success || row.data.id!==row.id || await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
       const result = await this.read(identity, { kind: "task", id: row.id });
       const current = await this.db.get<typeof row.data>(identity.owner,"tasks",row.id);
-      if (!current || current.tenantId !== identity.tenantId || current.assignedBy !== identity.actorId ||
+      if (!current || current.id!==row.id || current.tenantId !== identity.tenantId || current.assignedBy !== identity.actorId ||
           !originSchema.safeParse(current.state?.humanOrigin).success || digest(current.state.humanOrigin) !== digest(exact) ||
-          await this.context.projections.revoked(identity.tenantId,row.id)) continue;
+          await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
       tasks.push({ taskId: row.id, receipts: result.receipts.slice(0,10), truncated: result.truncated || result.receipts.length > 10 });
     }
     await this.context.assertAuthorized(identity);
-    return { tasks, truncated: rows.length > 10 };
+    return { tasks, truncated: rows.length > 10 || incomplete };
   }
 
   async read(identity: CognitiveIdentity, input: BusinessOperation) {
@@ -56,14 +57,15 @@ export class BusinessReceiptReader {
        ORDER BY id LIMIT 101`,
       [identity.tenantId, identity.owner, JSON.stringify(operation)]);
     const receipts = [];
+    let incomplete = false;
     for (const row of rows.slice(0,100)) {
       const parsed = receiptSchema.safeParse(row.data);
       if (!parsed.success || parsed.data.id !== row.id ||
           parsed.data.tenantId !== identity.tenantId || parsed.data.owner !== identity.owner ||
           parsed.data.operation.kind !== operation.kind || parsed.data.operation.id !== operation.id ||
-          await this.context.projections.revoked(identity.tenantId,row.id)) continue;
+          await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
       const current=await this.db.get<unknown>(identity.tenantId,"idempotency-claims",row.id);
-      if(digest(current)!==digest(row.data) || await this.context.projections.revoked(identity.tenantId,row.id)) continue;
+      if(digest(current)!==digest(row.data) || await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
       const { id, stepId, capabilityId, status, fence, attemptId, outcome } = parsed.data;
       receipts.push({ id, stepId, capabilityId, status, fence, attemptId,
         dispatch: outcome === "not_dispatched" && status === "failed" ? "not_dispatched" as const : "not_established" as const,
@@ -71,7 +73,7 @@ export class BusinessReceiptReader {
         effectState: businessEffectState(status,outcome) });
     }
     await this.context.assertAuthorized(identity);
-    return { operation, receipts, truncated: rows.length > 100, authority: "none" as const };
+    return { operation, receipts, truncated: rows.length > 100 || incomplete, authority: "none" as const };
   }
 }
 
