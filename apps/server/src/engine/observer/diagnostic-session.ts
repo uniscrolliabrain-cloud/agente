@@ -9,6 +9,7 @@ const evidenceSchema = z.strictObject({
     digest: z.string().regex(/^[a-f0-9]{64}$/), snapshotId: id,
     snapshotStatus: z.enum(["verified","unavailable"]) })).max(100),
   receipt: z.strictObject({ id, responseDigest: z.string().regex(/^[a-f0-9]{64}$/), kind: z.literal("server_consumer") }).nullable().optional(),
+  conversation: z.strictObject({ humanText: z.string().max(24000), assistantText: z.string().max(24000).nullable() }).optional(),
   coverage: z.literal("partial"),
 });
 export type DiagnosticEvidence = z.infer<typeof evidenceSchema>;
