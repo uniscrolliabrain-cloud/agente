@@ -7,7 +7,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { useMediaQuery } from "../../../web/src/hooks/useMediaQuery";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 
 import type { LucideIcon } from "lucide-react";
 import "./meta-dock.css";
