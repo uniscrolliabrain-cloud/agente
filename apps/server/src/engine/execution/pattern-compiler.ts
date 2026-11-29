@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { sopSchema, sopStepSchema, type SOPStep } from "../../../../../packages/domain/src/sop.ts";
 import { PatternCatalog } from "./pattern-catalog.ts";
@@ -46,8 +47,9 @@ export class PatternCompiler {
     const sop = sopSchema.parse({ id: spec.id, name: spec.name, steps,
       allowedTools: [...new Set(steps.map(s => s.tool))], active: false,
       version: 1, createdAt: spec.timestamp, updatedAt: spec.timestamp });
-    return { tenantId, sop, patternRevisions: [...revisions].sort(),
+    const draft = { tenantId, sop, patternRevisions: [...revisions].sort(),
       capabilityRevisions: [...dependencies].sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0),
       authority: "none" as const };
+    return { ...draft, digest: createHash("sha256").update(JSON.stringify(draft)).digest("hex") };
   }
 }
