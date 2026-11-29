@@ -8,7 +8,7 @@ import type {
   WorkspaceViewDeclaration,
 } from "../../../../packages/workspaces/src/contracts/index.ts";
 import type { WorkspaceModuleRegistry } from "../engine/workspaces/registry.ts";
-import type { WorkspaceDispatcher } from "../engine/workspaces/dispatcher.ts";
+import type { WorkspaceDispatcher, WorkspacePrincipal } from "../engine/workspaces/dispatcher.ts";
 import { workspaceCommandEnvelopeSchema, workspaceQueryEnvelopeSchema } from "../../../../packages/workspaces/src/contracts/index.ts";
 import { adaptWorkspaceView } from "../engine/views/workspace-adapter.ts";
 
@@ -31,13 +31,25 @@ export function findWorkspaceView(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+export type WorkspaceRouteVariables={owner:string;tenantId?:string;ctx?:{tenantId?:string;actorId?:string;actor?:{kind:string}};workspacePrincipal:WorkspacePrincipal};
+export function workspacePrincipal(owner:string|undefined,ctx:WorkspaceRouteVariables["ctx"],alternateTenant?:string):WorkspacePrincipal|null {
+  if(!owner||!ctx?.tenantId||ctx.actorId!==owner||(ctx.actor&&ctx.actor.kind!=="human")||
+     (alternateTenant!==undefined&&alternateTenant!==ctx.tenantId))return null;
+  return {owner,actorId:ctx.actorId,tenantId:ctx.tenantId};
+}
 export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: WorkspaceDispatcher) {
   // WS_TENANT_FROM_CTX_V1 (E17) - `ctx` es lo que deja el middleware de auth
   // en app.ts para toda petición /api/*. `tenantId` solo lo ponen las rutas
   // que resuelven su propio scope (leads, voz).
-  const app = new Hono<{
-    Variables: { owner: string; tenantId?: string; ctx?: { tenantId?: string } };
-  }>();
+  const app = new Hono<{Variables:WorkspaceRouteVariables}>();
+  app.use("*",async(c,next)=>{
+    c.header("Cache-Control","no-store");
+    const principal=workspacePrincipal(c.get("owner"),c.get("ctx"),c.get("tenantId"));
+    if(!principal)return c.json({error:"Sesion sin empresa o actor resuelto",code:"TENANT_REQUIRED"},403);
+    if(!await dispatcher.authorizeRead(principal))return c.json({error:"Acceso denegado",code:"WORKSPACE_SCOPE_DENIED"},403);
+    c.set("workspacePrincipal",principal);
+    await next();
+  });
 
   app.get("/", async (c) => {
     return c.json(registry.list().map((m) => ({
@@ -64,19 +76,16 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
 
   // WS_VIEW_EXEC_V1 - ejecuta una declaracion real y devuelve ViewEnvelope.
   app.post("/:id/view", async (c) => {
-    const owner = c.get("owner");
-    const tenantId = c.get("tenantId") ?? c.get("ctx")?.tenantId;
-    // Caer a `owner` producía un envelope con tenantId = uuid del usuario (H11).
-    if (!tenantId) return c.json({ error: "Sesion sin empresa resuelta", code: "TENANT_REQUIRED" }, 403);
+    const {owner,tenantId,actorId}=c.get("workspacePrincipal");
     const m = registry.get(c.req.param("id"));
     if (!m) return c.json({ error: "workspace not found" }, 404);
     const body = z
-      .object({
+      .strictObject({
         viewId: z.string().min(1).max(200).optional(),
         intent: z.string().max(500).optional(),
         entityId: z.string().max(200).optional(),
       })
-      .parse(await c.req.json().catch(() => ({})));
+      .parse(await c.req.json());
     const declaration = body.viewId
       ? m.views.find((view) => view.id === body.viewId)
       : findWorkspaceView(m.views, body.intent);
@@ -86,7 +95,7 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
       workspaceId: m.manifest.id,
       tenantId,
       owner,
-      actorId: owner,
+      actorId,
       actorKind: "user",
       permissions: [],
       correlationId: randomUUID(),
@@ -116,14 +125,12 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
   });
 
   app.post("/:id/command", async (c) => {
-    const owner = c.get("owner");
-    const tenantId = c.get("tenantId") ?? c.get("ctx")?.tenantId;
-    // Caer a `owner` producía un envelope con tenantId = uuid del usuario (H11).
-    if (!tenantId) return c.json({ error: "Sesion sin empresa resuelta", code: "TENANT_REQUIRED" }, 403);
+    const {owner,tenantId,actorId}=c.get("workspacePrincipal");
     const m = registry.get(c.req.param("id"));
     if (!m) return c.json({ error: "workspace not found" }, 404);
-    const body = await c.req.json();
-    const envelope = workspaceCommandEnvelopeSchema.parse({
+    const body = z.record(z.string(),z.unknown()).parse(await c.req.json());
+    if(body.workspaceId!==undefined&&body.workspaceId!==m.manifest.id)return c.json({error:"Workspace incompatible",code:"WORKSPACE_SCOPE_DENIED"},403);
+    const envelope = workspaceCommandEnvelopeSchema.strict().parse({
       ...body,
       workspaceId: m.manifest.id,
     });
@@ -131,24 +138,26 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
       workspaceId: m.manifest.id,
       tenantId,
       owner,
-      actorId: owner,
+      actorId,
       actorKind: "user" as const,
       permissions: [],
       correlationId: envelope.id,
     };
     const result = await dispatcher.dispatchCommand(m, ctx, envelope);
+    if(result.status==="rejected"){
+      const status=result.reason==="WORKSPACE_GOVERNED_COMMAND_REQUIRED"?503:result.reason==="WORKSPACE_SCOPE_DENIED"?403:409;
+      return c.json(result,status);
+    }
     return c.json(result);
   });
 
   app.post("/:id/query", async (c) => {
-    const owner = c.get("owner");
-    const tenantId = c.get("tenantId") ?? c.get("ctx")?.tenantId;
-    // Caer a `owner` producía un envelope con tenantId = uuid del usuario (H11).
-    if (!tenantId) return c.json({ error: "Sesion sin empresa resuelta", code: "TENANT_REQUIRED" }, 403);
+    const {owner,tenantId,actorId}=c.get("workspacePrincipal");
     const m = registry.get(c.req.param("id"));
     if (!m) return c.json({ error: "workspace not found" }, 404);
-    const body = await c.req.json();
-    const envelope = workspaceQueryEnvelopeSchema.parse({
+    const body = z.record(z.string(),z.unknown()).parse(await c.req.json());
+    if(body.workspaceId!==undefined&&body.workspaceId!==m.manifest.id)return c.json({error:"Workspace incompatible",code:"WORKSPACE_SCOPE_DENIED"},403);
+    const envelope = workspaceQueryEnvelopeSchema.strict().parse({
       ...body,
       workspaceId: m.manifest.id,
     });
@@ -156,13 +165,14 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
       workspaceId: m.manifest.id,
       tenantId,
       owner,
-      actorId: owner,
+      actorId,
       actorKind: "user" as const,
       permissions: [],
       correlationId: envelope.id,
     };
+    if(!Object.hasOwn(m.queries,envelope.query))return c.json({error:"Consulta no disponible",code:"WORKSPACE_QUERY_UNKNOWN"},404);
     const result = await dispatcher.dispatchQuery(m, ctx, envelope);
-    return c.json(result);
+    return c.json(result,result.status==="forbidden"?403:200);
   });
 
   app.get("/:id/capabilities", async (c) => {
