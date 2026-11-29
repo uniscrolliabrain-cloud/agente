@@ -4,6 +4,7 @@ import type { HumanTurnJournal } from "./human-turns.ts";
 import type { PromptRegistry } from "./prompts.ts";
 import type { SlowCognitionQueue } from "./slow.ts";
 import type { BusinessReceiptReader } from "./business-receipts.ts";
+import type { readRepresentationReceipts } from "./representation-receipts.ts";
 import { digest } from "./storage.ts";
 
 type TurnEvidenceQuery = { threadId: string; runId: string; inputEventId: string };
@@ -16,6 +17,7 @@ export class TurnEvidenceReader {
     private readonly prompts: Pick<PromptRegistry, "list" | "readFastPromptEvent">,
     private readonly slow?: Pick<SlowCognitionQueue, "readOrigin">,
     private readonly business?: Pick<BusinessReceiptReader, "readTurn">,
+    private readonly representations?: (identity:CognitiveIdentity,origin:TurnEvidenceQuery)=>ReturnType<typeof readRepresentationReceipts>,
   ) {}
   async read(identity: CognitiveIdentity, input: TurnEvidenceQuery) {
     for (const value of [input.threadId, input.runId, input.inputEventId]) {
@@ -42,11 +44,12 @@ export class TurnEvidenceReader {
     const origin = { threadId: input.threadId, runId: input.runId, inputEventId: input.inputEventId };
     const slow = await this.slow?.readOrigin(identity, origin);
     const business = await this.business?.readTurn(identity, origin);
+    const representations = await this.representations?.(identity,origin);
     const currentHuman = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!currentHuman || currentHuman.id !== human.id || currentHuman.payload.runId !== input.runId) return null;
     await this.context.assertAuthorized(identity);
     return { schemaVersion: "1.0" as const, runKey, inputEventId: human.id,
-      prompts, receipt, ...(slow ? { slow } : {}), ...(business ? { business } : {}), coverage: "partial" as const };
+      prompts, receipt, ...(slow ? { slow } : {}), ...(business ? { business } : {}), ...(representations ? { representations } : {}), coverage: "partial" as const };
   }
 
   /** Private self-read. Observer egress continues to use the metadata-only read. */
