@@ -1,0 +1,10 @@
+# M13 — UI Lab y superficies
+Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f.
+- apps/ui-lab/README.md f84b5a3116ad40fdae095396d2d932b24b7688a3: laboratorio separado, 27 previews declaradas, demoViews opcional, Pages y Vercel separados de producción. Legacy Usuarios/Centro de control/Operaciones/Workspaces ocultos en demo, no eliminados de producción. Formación V4 12 lecciones demo.
+- docs/README.md c0a856140f020385f4c88fac8122d20906b77ce1: 20 carpetas documentales, código src, guía branding única, legacy histórico.
+- docs/dashboards/19-general/NOMENCLATURA-UI-FINAL.md 751d517a03ec0eec68b6b0e8690fb8e9cebe41c8: 19 secciones históricas + Formación, 34 Apps comerciales, 35-centro-mando transversal. No renombrar IDs/rutas por copy.
+- docs/dashboards/11-apps/00-general/README.md e3c1634a49834f5b0a96c16678f8583a910c5eb6: launcher no runtime, miniapps futuras, preservar IDs.
+- docs/dashboards/06-settings/mi-empresa/README.md 1d8da8f2fd190414053e5bb0145efdbc30b9e949 (5500/6140): 18 superficies, 224 capacidades prospectivas, estado local React. CompanyApp.tsx cbd275f226aab50f95670178a5cf7df6415a42c4 (5000/44418) confirma IDs y grupos, scaffold sin backend según comentario.
+- docs/dashboards/06-settings/agntia-code/README.md 2747f06d8cf892b0e515e53242529c976ad35a09: 18 superficies, snapshot 17 repos del 26 nov, sin operaciones reales. CodeApp.tsx 46c42d3318a7751c9854ef3aa07564b054e14db1 (5000/67036) confirma IDs/grupos.
+- src/registry.tsx 2ae62fc08084547211a6f893bc9c01c2aa4b232d (5000/7889): lazy previews fixture/demo/api, mezcla componentes web y lab; no prueba de wiring productivo.
+Reconciliación: 18 principales +34 Apps +18 empresa +18 code +18 observabilidad =106 nominales del inventario histórico; 108 objetivo fundador aún no reconciliado. No sumar previews, general documental ni centro mando dos veces. Observabilidad y FRACTAL pendientes de lectura específica. P24–28: preservar componentes, IDs y branding; mapear contratos/queries/evidencia y distinguir fixture de real. Cinco archivos completos, cuatro parciales. Sin cambios funcionales, tests ni deploy.
