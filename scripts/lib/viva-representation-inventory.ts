@@ -68,7 +68,7 @@ export async function validateRepresentationInventory(raw:unknown,read:PinnedSou
     if(row===root)continue;
     assert(row.parent!==null && byKey.has(row.parent),"REPRESENTATION_ORPHAN");
     const seen=new Set([semanticKey(row.semantic)]);
-    let parent=row.parent;
+    let parent: string|null=row.parent;
     while(parent!==null){
       assert(!seen.has(parent),"REPRESENTATION_NAVIGATION_CYCLE");
       seen.add(parent);
@@ -84,6 +84,15 @@ export async function validateRepresentationInventory(raw:unknown,read:PinnedSou
   exact(inventory.aliases.map(x=>x.nativeId+":"+x.target),aliases,"REPRESENTATION_ALIAS_DRIFT");
   const mainIds=ids("app:agntia");
   exact(mainIds,appViews.filter(id=>!inventory.aliases.some(a=>a.nativeId===id)),"REPRESENTATION_PRINCIPAL_DRIFT");
+  for(const row of surfaces.filter(r=>r.parent==="app:agntia"&&r.semantic.family==="workspace")){
+    const inApp=["today","chat","command-studio","whatsapp"].includes(row.nativeId);
+    const sourceName=inApp?"app":"composition";
+    const locator=(inApp?"renderViewContent:":"demoViews:")+row.nativeId;
+    assert(row.semantic.key==="principal-"+row.nativeId&&row.source===sourceName&&row.locator===locator,
+      "REPRESENTATION_PRINCIPAL_BINDING");
+    if(inApp)assert(source("app").includes('current === "'+row.nativeId+'"'),"REPRESENTATION_PRINCIPAL_RENDER");
+    else assert(new RegExp('(?:^|\\n)\\s*"?'+row.nativeId+'"?\\s*:').test(source("composition")),"REPRESENTATION_PRINCIPAL_RENDER");
+  }
   for(const alias of inventory.aliases)assert(alias.source==="app"&&mainIds.includes(alias.target)&&
     alias.kind===(appViews.includes(alias.nativeId)?"legacy-app-view":"intent-navigation"),"REPRESENTATION_ALIAS_BINDING");
   const meta=[["mi-empresa","company","CompanyApp"],["agntia-code","code","CodeApp"],["observabilidad","observability","ObservabilityApp"]] as const;
@@ -92,9 +101,12 @@ export async function validateRepresentationInventory(raw:unknown,read:PinnedSou
     const row=byKey.get("metaapp:"+key);
     assert(row?.nativeId===component&&row.source===name&&row.parent==="app:agntia","REPRESENTATION_METAAPP_BINDING");
     exact(ids("metaapp:"+key),sectionIds(source(name)),"REPRESENTATION_SECTION_DRIFT");
+    for(const child of surfaces.filter(r=>r.parent==="metaapp:"+key))assert(child.semantic.family==="workspace"&&child.semantic.key===key+"-"+child.nativeId&&child.source===name&&child.locator==="SECTIONS:"+child.nativeId,"REPRESENTATION_SECTION_BINDING");
   }
   const additional=[...source("scenarios").matchAll(/workspace\("([0-9]{2}-[^"]+)"/g)].map(x=>x[1]!);
   exact(ids("workspace:principal-apps"),additional,"REPRESENTATION_LAUNCHER_DRIFT");
+  for(const row of surfaces.filter(r=>r.parent==="workspace:principal-apps"))assert(row.semantic.family==="workspace"&&row.semantic.key==="empresarial-"+row.nativeId&&row.source==="scenarios"&&row.locator==="WORKSPACE_SCENARIOS:"+row.nativeId&&row.dataMode==="synthetic","REPRESENTATION_LAUNCHER_BINDING");
+  assert(surfaces.length===4+counts.observedWorkspaces,"REPRESENTATION_SURFACE_SET");
   assert(source("launcher").includes('define("35-centro-mando"')&&inventory.launcherExtra.source==="launcher","REPRESENTATION_LAUNCHER_EXTRA");
   const packages=[...source("contracts").matchAll(/import \{ workspace as (ws_\w+) \} from "\.\.\/([^"]+)\/src\/index\.ts";/g)].map(x=>x[1]+":"+x[2]);
   exact(inventory.contracts.map(x=>x.symbol+":"+x.directory),packages,"REPRESENTATION_PACKAGE_DRIFT");
