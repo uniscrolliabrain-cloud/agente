@@ -11,7 +11,7 @@ export class TurnEvidenceReader {
   constructor(
     private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "readSnapshot">,
     private readonly journal: Pick<HumanTurnJournal, "resolve" | "readReceipt" | "readCompletedResponse">,
-    private readonly prompts: Pick<PromptRegistry, "list">,
+    private readonly prompts: Pick<PromptRegistry, "list" | "readFastPromptEvent">,
   ) {}
   async read(identity: CognitiveIdentity, input: TurnEvidenceQuery) {
     for (const value of [input.threadId, input.runId, input.inputEventId]) {
@@ -47,11 +47,17 @@ export class TurnEvidenceReader {
     const evidence = await this.read(identity, input);
     if (!evidence) return null;
     const completed = await this.journal.readCompletedResponse(identity, input.threadId, input.runId, input.inputEventId);
+    const published = await this.prompts.readFastPromptEvent(identity, evidence.runKey, input.inputEventId);
+    const retained = evidence.prompts.find(prompt => prompt.lane === "fast");
+    const fastPromptEvent = published && (!retained || (retained.id === published.promptId &&
+      retained.snapshotId === published.snapshotId && retained.digest === published.promptDigest))
+      ? { ...published, digestStatus: retained ? "verified" as const : "event_only" as const }
+      : null;
     const human = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!human || human.payload.runId !== input.runId || digest(completed?.receipt ?? null) !== digest(evidence.receipt))
       return null;
     await this.context.assertAuthorized(identity);
-    return { ...evidence, humanText: human.payload.text, assistantText: completed?.response ?? null };
+    return { ...evidence, fastPromptEvent, humanText: human.payload.text, assistantText: completed?.response ?? null };
   }
 
 }

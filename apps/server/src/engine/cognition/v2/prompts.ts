@@ -21,7 +21,7 @@ import {
   cognitiveIdentitySchema,
   type CognitiveIdentity,
 } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { payloadSchemas } from "../../events/schemas.ts";
+import { promptRenderedPayloadSchema } from "../../events/schemas.ts";
 import type { SystemEvent } from "../../events/types.ts";
 import type { ContextServingFacade, ContextSnapshotV2 } from "./context.ts";
 import { digest, type DurableEventSink, type SqlStore } from "./storage.ts";
@@ -162,7 +162,7 @@ export class PromptRegistry {
         segmentCount: envelope.segments.length,
       },
     };
-    payloadSchemas[event.type].parse(event.payload);
+    promptRenderedPayloadSchema.parse(event.payload);
     await this.db.transaction(async () => {
       const inserted = await this.db.rawQuery<{ id: string }>(
         `INSERT INTO cognition_v2_prompts(tenant,id,actor,lane,snapshot_id,digest,data,created_at,expires_at)
@@ -201,6 +201,32 @@ export class PromptRegistry {
     // manipulado en la base no se puede presentar como el prompt que corrio.
     if (envelope.digest !== digest({ text: envelope.text, messages: envelope.messages })) return null;
     return envelope;
+  }
+
+  /** Verify that the admitted Fast run points to the matching durable bus event. */
+  async readFastPromptEvent(identity: CognitiveIdentity, runKey: string, inputEventId: string) {
+    await this.context.assertAuthorized(identity);
+    const promptId = this.idFor(identity, "fast", runKey);
+    const eventId = digest([promptId, "rendered"]);
+    const [binding] = await this.db.rawQuery<{ snapshot_id: string; event: SystemEvent }>(
+      `SELECT run.snapshot_id, published.event FROM cognition_v2_chat_runs run
+       JOIN cognition_v2_events published ON published.tenant=run.tenant AND published.event_id=$6
+       WHERE run.tenant=$1 AND run.actor=$2 AND run.id=$3 AND run.input_event_id=$4 AND run.prompt_id=$5
+       AND NOT EXISTS (SELECT 1 FROM cognition_v2_revocations revoked
+         WHERE revoked.tenant=run.tenant AND revoked.source IN ($4,$5,$6,run.snapshot_id))`,
+      [identity.tenantId, identity.actorId, runKey, inputEventId, promptId, eventId],
+    );
+    const event = binding?.event;
+    if (!event || event.id !== eventId || event.type !== "cognition.v2.prompt.rendered" ||
+        event.tenantId !== identity.tenantId || event.owner !== identity.actorId ||
+        event.correlationId !== runKey || event.source?.kind !== "system" || event.source.id !== "prompt-v2")
+      return null;
+    const payload = promptRenderedPayloadSchema.safeParse(event.payload);
+    if (!payload.success || payload.data.promptId !== promptId || payload.data.lane !== "fast" ||
+        payload.data.runKey !== runKey || payload.data.snapshotId !== binding.snapshot_id)
+      return null;
+    await this.context.assertAuthorized(identity);
+    return { eventId, promptId, snapshotId: binding.snapshot_id, promptDigest: payload.data.digest };
   }
 
   /** Historial de prompts de un run/turno, para la traza completa. */

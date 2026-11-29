@@ -74,10 +74,36 @@ test("Fast admission captures a scoped human root before inference without opera
     assert.equal(evidence?.humanText, request.messages[0].content);
     assert.equal(evidence?.assistantText, "Respuesta");
     assert.equal(evidence?.receipt?.kind, "server_consumer");
+    assert.ok(evidence?.fastPromptEvent);
+    assert.equal(evidence.fastPromptEvent.digestStatus, "verified");
+    const promptEvent = evidence.fastPromptEvent;
+    assert.equal(promptEvent.promptDigest, evidence.prompts[0]?.digest);
+    assert.equal(promptEvent.snapshotId, evidence.prompts[0]?.snapshotId);
+    assert.equal(await f.runtime.prompts.readFastPromptEvent(identity, evidence.runKey, "unbound"), null);
+    await f.db.rawQuery(
+      `UPDATE cognition_v2_events SET event=jsonb_set(event, '{payload,digest}', to_jsonb($3::text))
+       WHERE tenant=$1 AND event_id=$2`,
+      ["A", promptEvent.eventId, "0".repeat(64)],
+    );
+    assert.equal((await f.runtime.turnEvidence.readConversation(identity, query))?.fastPromptEvent, null);
+    await f.db.rawQuery(
+      `UPDATE cognition_v2_events SET event=jsonb_set(event, '{payload,digest}', to_jsonb($3::text))
+       WHERE tenant=$1 AND event_id=$2`,
+      ["A", promptEvent.eventId, promptEvent.promptDigest],
+    );
+    await f.db.rawQuery(
+      `UPDATE cognition_v2_prompts SET data=jsonb_set(data, '{expiresAt}', to_jsonb($3::text))
+       WHERE tenant=$1 AND id=$2`,
+      ["A", promptEvent.promptId, "2000-01-01T00:00:00.000Z"],
+    );
+    assert.equal((await f.runtime.turnEvidence.readConversation(identity, query))?.fastPromptEvent?.digestStatus, "event_only");
+    await f.runtime.context.projections.revoke("A", promptEvent.eventId);
+    assert.equal(await f.runtime.prompts.readFastPromptEvent(identity, evidence.runKey, query.inputEventId), null);
     const observer = await f.runtime.turnEvidence.read(identity, query);
     assert.ok(observer);
     assert.equal(Object.hasOwn(observer, "humanText"), false);
     assert.equal(Object.hasOwn(observer, "assistantText"), false);
+    assert.equal(Object.hasOwn(observer, "fastPromptEvent"), false);
     const bob = await f.runtime.identity("A", "bob", "bob", "chat");
     assert.equal(await f.runtime.turnEvidence.readConversation(bob, query), null);
 
