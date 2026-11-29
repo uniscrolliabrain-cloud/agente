@@ -20,14 +20,15 @@ export function findWorkspaceView(
   views: readonly WorkspaceViewDeclaration[],
   intent: string | undefined,
 ): WorkspaceViewDeclaration | undefined {
-  if (!intent) return views[0];
-  const needle = normalize(intent);
-  return (
-    views.find((view) => {
-      const haystack = normalize(`${view.id} ${view.title} ${view.intent}`);
-      return haystack.includes(needle) || needle.includes(normalize(view.title));
-    })
-  );
+  if (intent === undefined) return views[0];
+  const needle = normalize(intent).trim();
+  if (!needle) return undefined;
+  const matches = views.filter(view => {
+    const title = normalize(view.title);
+    const haystack = normalize(`${view.id} ${view.title} ${view.intent}`);
+    return haystack.includes(needle) || (title.length > 0 && needle.includes(title));
+  });
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: WorkspaceDispatcher) {

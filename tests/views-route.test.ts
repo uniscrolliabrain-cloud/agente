@@ -5,6 +5,7 @@ import { ALL_WORKSPACES } from "../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry } from "../apps/server/src/engine/workspaces/registry.ts";
 import { WorkspaceDispatcher } from "../apps/server/src/engine/workspaces/dispatcher.ts";
 import { viewsRoutes } from "../apps/server/src/routes/views.ts";
+import { findWorkspaceView } from "../apps/server/src/routes/workspaces.ts";
 
 const store = {
   get: async () => null,
@@ -62,4 +63,15 @@ test("a workspace view request with unknown intent does not serve the default da
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { view: null });
+});
+
+test("workspace view matching abstains on ambiguity and whitespace", () => {
+  const view = { kind: "table", query: "invoices.list" } as const;
+  const first = { ...view, actions: [], id: "issued", title: "Facturas emitidas", intent: "facturas emitidas" };
+  const second = { ...view, actions: [], id: "pending", title: "Facturas pendientes", intent: "facturas pendientes" };
+  const views = [first, second];
+  assert.equal(findWorkspaceView(views, "facturas"), undefined);
+  assert.equal(findWorkspaceView(views, "  "), undefined);
+  assert.equal(findWorkspaceView(views, "  Ver facturas pendientes  "), second);
+  assert.equal(findWorkspaceView(views, undefined), first);
 });

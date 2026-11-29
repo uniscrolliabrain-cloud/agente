@@ -2,6 +2,7 @@
 // sus vistas declaradas. No usa el resolver del chat: la vista del workspace
 // tiene su propio workspaceId y su propia query.
 import { useEffect, useState } from "react";
+import { captureSession, subscribeToSessionChanges } from "../api/client";
 import type { ViewEnvelope } from "@agente/domain/view-envelope";
 import {
   getWorkspaceDetail,
@@ -24,12 +25,21 @@ export function useWorkspaceView(workspaceId: string | null, viewId: string | nu
       return;
     }
     let cancelled = false;
+    const { isCurrent } = captureSession();
+    const isActive = () => !cancelled && isCurrent();
+    const unsubscribe = subscribeToSessionChanges(() => {
+      cancelled = true;
+      setDetail(null);
+      setView(null);
+      setError(null);
+      setLoading(false);
+    });
     setLoading(true);
     setError(null);
     void (async () => {
       try {
         const nextDetail = await getWorkspaceDetail(workspaceId);
-        if (cancelled) return;
+        if (!isActive()) return;
         setDetail(nextDetail);
         const target = viewId ?? nextDetail.viewDefinitions[0]?.id;
         if (!target) {
@@ -37,18 +47,19 @@ export function useWorkspaceView(workspaceId: string | null, viewId: string | nu
           return;
         }
         const nextView = await getWorkspaceView(workspaceId, target);
-        if (!cancelled) setView(nextView);
+        if (isActive()) setView(nextView);
       } catch (err) {
-        if (!cancelled) {
+        if (isActive()) {
           setError(err instanceof Error ? err.message : "No se pudo cargar el workspace");
           setView(null);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (isActive()) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [workspaceId, viewId]);
 

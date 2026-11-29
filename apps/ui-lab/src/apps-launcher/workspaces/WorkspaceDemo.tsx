@@ -53,6 +53,8 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
   const [intentText, setIntentText] = useState("");
   const [intent, setIntent] = useState<ReturnType<typeof resolveDemoWorkspaceIntent>>(null);
   const [intentError, setIntentError] = useState(false);
+  const [preparedStage, setPreparedStage] = useState<number | null>(null);
+  const [cancelled, setCancelled] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const detailRef = useRef<HTMLElement>(null);
   const stageOf = (record: DemoRecord) => state.stages[record.id] ?? record.stage;
@@ -109,6 +111,7 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
     setIntent(null);
     setIntentError(false);
     setConfirmed(false);
+    setCancelled(false);
     if (window.matchMedia("(max-width: 850px)").matches) detailRef.current?.focus();
   }
 
@@ -161,6 +164,8 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
         event.preventDefault();
         const resolved = resolveDemoWorkspaceIntent(intentText);
         setIntent(resolved);
+        setPreparedStage(resolved?.verb === "avanzar" ? stageOf(resolved.record) : null);
+        setCancelled(false);
         setIntentError(!resolved);
         setConfirmed(false);
         setPreviewOpen(Boolean(resolved));
@@ -175,12 +180,14 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
           onChange={event => {
             setIntentText(event.target.value);
             setIntent(null);
+            setCancelled(false);
             setIntentError(false);
             setConfirmed(false);
             setPreviewOpen(false);
           }} />
         <small>Usa Ver, Abrir o Avanzar, seguido del nombre del workspace y la cuenta o el registro.</small>
         <div className="awd-actions"><button type="submit" disabled={!intentText.trim()}>Preparar solicitud</button></div>
+        {cancelled && <p role="status">Solicitud cancelada.</p>}
         {intentError && <p role="status">Indica un workspace y un registro o cuenta que identifiquen un único resultado.</p>}
       </form>}
 
@@ -234,11 +241,19 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
                   </button>
                   {intent?.verb === "avanzar" && targetRecord && (
                     confirmed ? <p role="status">Cambio registrado en la actividad de la demo.</p>
-                      : nextTargetStage ? <button type="button" className="awd-preview-toggle" onClick={() => {
+                      : preparedStage !== targetStage ? <p role="status">El estado cambió. Prepara la solicitud de nuevo.</p>
+                        : nextTargetStage ? <button type="button" className="awd-preview-toggle" onClick={() => {
                         onConfirmAdvance(target.id, targetRecord, targetStage);
                         setConfirmed(true);
                       }}>Confirmar en demo · {nextTargetStage}</button>
                         : <p role="status">El registro ya está en su etapa final.</p>
+                  )}
+                  {intent?.verb === "avanzar" && !confirmed && (
+                    <button type="button" className="awd-preview-toggle" onClick={() => {
+                      setIntent(null);
+                      setPreviewOpen(false);
+                      setCancelled(true);
+                    }}>Cancelar avance</button>
                   )}
                 </div>}
               </div>}
