@@ -102,7 +102,8 @@ export class CapabilityRunner implements StepRunner {
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
     const assertCapabilityCurrent = async () => {
       if (!this.tenantRegistry) return;
-      const current = await this.tenantRegistry.get(ctx.tenantId, capability.id);
+      if (!this.tenantRegistry.getFresh) throw Error("CAPABILITY_FRESH_PROVIDER_REQUIRED");
+      const current = await this.tenantRegistry.getFresh(ctx.tenantId, capability.id);
       if (!current || JSON.stringify(current) !== JSON.stringify(capability))
         throw new Error("TENANT_CAPABILITY_CHANGED");
     };
