@@ -55,20 +55,22 @@ async function assertAssignableSops(tx:Store,tenantId:string,owners:string[],sop
 }
 
 async function readActivationTransition(tx:Store,input:z.infer<typeof inputSchema>,owners:string[],sopIds:string[]){
-    const pub=await tx.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string}>(input.tenantId,"actor-publications",input.publicationId);
-    if(!pub||pub.id!==input.publicationId||pub.tenantId!==input.tenantId||!pub.instanceId.startsWith(input.tenantId+":"))throw Error("ACTOR_PUBLICATION_SCOPE");
+    const pub=await tx.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string;authority:string;state:string;approvalId:string;approvalDigest:string}>(input.tenantId,"actor-publications",input.publicationId);
+    if(!pub||pub.id!==input.publicationId||pub.tenantId!==input.tenantId||!pub.instanceId.startsWith(input.tenantId+":")||pub.authority!=="none"||pub.state!=="disabled"||typeof pub.approvalId!=="string"||!pub.approvalId.trim()||!/^[a-f0-9]{64}$/.test(pub.approvalDigest)||!/^[a-f0-9]{64}$/.test(pub.manifestDigest))throw Error("ACTOR_PUBLICATION_SCOPE");
     const instance=await tx.get<{id:string;tenantId:string;personaId:string;persona:unknown;activation:unknown}>("system","persona-instances",pub.instanceId);
-    if(!instance||instance.tenantId!==input.tenantId||instance.id!==input.tenantId+":"+instance.personaId)throw Error("ACTOR_INSTANCE_SCOPE");
+    if(!instance||instance.tenantId!==input.tenantId||instance.id!==pub.instanceId||instance.id!==input.tenantId+":"+instance.personaId)throw Error("ACTOR_INSTANCE_SCOPE");
     const persona=agentPersonaSchema.parse(instance.persona);
-    if(persona.id!==instance.personaId||persona.metadata.digest!==pub.manifestDigest)throw Error("ACTOR_INSTANCE_DRIFT");
+    if(persona.id!==instance.personaId||persona.metadata.digest!==pub.manifestDigest||sha256(canonical([persona.metadata.identityId,persona.metadata.revision,pub.manifestDigest,persona.id]))!==pub.id)throw Error("ACTOR_INSTANCE_DRIFT");
     const context=await tx.get<{id:string;tenantId:string;personaId:string;identityId:string;revision:number;manifestDigest:string;publicationId:string;enabled:boolean}>(input.tenantId,"actor-professional-contexts",persona.id);
-    if(!context||context.tenantId!==input.tenantId||context.personaId!==persona.id||context.publicationId!==pub.id||context.manifestDigest!==pub.manifestDigest||context.identityId!==persona.metadata.identityId||context.revision!==persona.metadata.revision)throw Error("ACTOR_CONTEXT_DRIFT");
+    if(!context||context.id!==persona.id||context.tenantId!==input.tenantId||context.personaId!==persona.id||context.publicationId!==pub.id||context.manifestDigest!==pub.manifestDigest||context.identityId!==persona.metadata.identityId||context.revision!==persona.metadata.revision)throw Error("ACTOR_CONTEXT_DRIFT");
     const previous=activationStateSchema.parse(instance.activation);
+    if((previous.enabled?!previous.owners.length:previous.owners.length>0||previous.sopIds.length>0)||new Set(previous.owners).size!==previous.owners.length||new Set(previous.sopIds).size!==previous.sopIds.length) throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
     if(context.enabled!==previous.enabled) throw Error("ACTOR_ACTIVATION_CONTEXT_DRIFT");
     const activation={enabled:input.enabled,owners,sopIds};
     const head=await tx.get<{id:string;revision:number;stateDigest:string}>(input.tenantId,"actor-activation-heads",pub.id);
     const previousDigest=sha256(canonical(previous));
     if(head && (head.id!==pub.id||!Number.isSafeInteger(head.revision)||head.revision<1||head.stateDigest!==previousDigest)) throw Error("ACTOR_ACTIVATION_HEAD_DRIFT");
+    if(!head&&previous.enabled) throw Error("ACTOR_ACTIVATION_HEAD_DRIFT");
     const revision=head?.revision??0;
     if(revision>=Number.MAX_SAFE_INTEGER) throw Error("ACTOR_ACTIVATION_REVISION_LIMIT");
     return {pub,instance,persona,context,previous,activation,previousDigest,revision};
