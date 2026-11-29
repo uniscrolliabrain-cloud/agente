@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { semanticLexiconSchema } from "../../packages/domain/src/semantic-lexicon.ts";
 import type { Store } from "../../apps/server/src/db.ts";
 import { compileTenantDomain } from "./viva-domain-plan.ts";
 import { tenantCapabilityBundleSchema } from "../../packages/domain/src/capability.ts";
@@ -24,6 +26,15 @@ export async function publishTenantDomain(db:Store,input:unknown,approvedDigest:
     const current = await tx.get<Published>(tenant,"domain-publications","active");
     const active = await tx.get<unknown>(tenant,"capability-bundles","active");
     if (current) {
+      const {digest:storedDigest,...storedPlan}=current.plan;
+      if (storedDigest!==current.digest || createHash("sha256").update(JSON.stringify(storedPlan)).digest("hex")!==storedDigest ||
+          current.plan.tenantId!==tenant || current.plan.ontology.version!==current.version)
+        throw Error("VIVA_DOMAIN_PLAN_INTEGRITY");
+      const lexicon=semanticLexiconSchema.parse(current.plan.semanticLexicon);
+      if(lexicon.revision!==current.version ||
+         JSON.stringify(lexicon.bindings.map(b=>b.nativeId).sort())!==JSON.stringify(current.plan.capabilityBundle.capabilityIds) ||
+         lexicon.bindings.some(b=>b.source!=="capability-registry"||b.semantic.family!=="capability"||b.semantic.key!==b.nativeId))
+        throw Error("VIVA_DOMAIN_LEXICON_DRIFT");
       if (current.tenantId !== tenant || current.version > version) throw Error("VIVA_DOMAIN_VERSION_CONFLICT");
       const existing = tenantCapabilityBundleSchema.parse(active);
       if (existing.tenantId !== tenant || existing.version !== current.version ||
@@ -31,6 +42,7 @@ export async function publishTenantDomain(db:Store,input:unknown,approvedDigest:
         throw Error("VIVA_DOMAIN_PUBLICATION_DRIFT");
       if (current.version === version) {
         if (current.digest !== plan.digest) throw Error("VIVA_DOMAIN_REVISION_CONFLICT");
+        await ports.authorize(tenant,plan.digest);
         return {tenantId:tenant,version,digest:plan.digest,changed:false,authority:"none" as const};
       }
     } else if (active !== null) throw Error("VIVA_DOMAIN_EXISTING_BUNDLE_UNMANAGED");
