@@ -721,6 +721,7 @@ app.get("/api/health", async (c) => {
   });
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
+    cognitionV2.personaRegistry = personaRegistry;
     app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2));
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
       // VIVA03 owns the reader; never substitute synthetic evidence.
