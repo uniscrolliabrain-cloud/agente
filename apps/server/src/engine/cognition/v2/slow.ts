@@ -140,7 +140,21 @@ export class SlowCognitionQueue {
     }
     if (!await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
     await this.context.assertAuthorized(identity);
-    return { jobs, truncated: rows.length > 20 };
+    const auditTypes = ["kernel.thought.action","kernel.thought.critic","kernel.turn.opened","verification.disagreement","policy.denied","state.transition_denied"];
+    const auditRows = await this.db.rawQuery<{ event: SystemEvent; sequence: string }>(
+      `SELECT event,sequence FROM cognition_v2_events WHERE tenant=$1 AND event->>'owner'=$2
+        AND event->>'correlationId'=$3 AND event->>'type'=ANY($4::text[])
+        ORDER BY sequence LIMIT 101`, [identity.tenantId, identity.actorId, origin.inputEventId, auditTypes]);
+    const kernelEvents = [];
+    for (const { event, sequence } of auditRows.slice(0,100)) {
+      if (event.tenantId !== identity.tenantId || event.owner !== identity.actorId ||
+          event.correlationId !== origin.inputEventId || !auditTypes.includes(event.type) ||
+          await this.context.projections.revoked(identity.tenantId,event.id)) continue;
+      kernelEvents.push({ id: event.id, type: event.type, sequence: String(sequence), emittedAt: event.emittedAt });
+    }
+    if (!await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
+    await this.context.assertAuthorized(identity);
+    return { jobs, truncated: rows.length > 20, kernelEvents, kernelEventsTruncated: auditRows.length > 100 };
   }
   async cancel(identity: CognitiveIdentity, id: string): Promise<boolean> {
     await this.context.assertAuthorized(identity);
