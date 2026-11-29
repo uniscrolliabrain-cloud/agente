@@ -9,7 +9,7 @@ const evidenceSchema = z.strictObject({
     digest: z.string().regex(/^[a-f0-9]{64}$/), snapshotId: id,
     snapshotStatus: z.enum(["verified","unavailable"]) })).max(100),
   receipt: z.strictObject({ id, responseDigest: z.string().regex(/^[a-f0-9]{64}$/), kind: z.literal("server_consumer") }).nullable().optional(),
-  slow: z.strictObject({ jobs: z.array(z.strictObject({ id, state: z.enum(["queued","running","completed","failed","cancelled"]), proposalDigest: z.string().regex(/^[a-f0-9]{64}$/).nullable() })).max(20), truncated: z.boolean() }).optional(),
+  slow: z.strictObject({ jobs: z.array(z.strictObject({ id, state: z.enum(["queued","running","completed","failed","cancelled"]), proposalDigest: z.string().regex(/^[a-f0-9]{64}$/).nullable(), capture: z.strictObject({ proposalEventId: id, cardId: id, thoughtId: id }).nullable().optional() })).max(20), truncated: z.boolean() }).optional(),
   conversation: z.strictObject({ humanText: z.string().max(24000), assistantText: z.string().max(24000).nullable() }).optional(),
   coverage: z.literal("partial"),
 });
