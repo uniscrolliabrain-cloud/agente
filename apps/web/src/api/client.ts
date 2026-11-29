@@ -96,7 +96,8 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     // Un 401 sin Authorization no es una sesión caducada: es una llamada que se adelantó al
     // login (los hooks de arranque corren en paralelo con useAuth). Borrar el token ahí dejaba
     // la app rota hasta recargar.
-    if (session?.token && getSession()?.token === session.token && getSession()?.mode === session.mode) handleUnauthorized();
+    assertSessionCurrent();
+    if (session?.token) handleUnauthorized();
     throw new ApiError(401, "Sesión expirada");
   }
 
@@ -112,6 +113,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     } catch {
       /* ignore body parse errors */
     }
+    assertSessionCurrent();
     throw new ApiError(res.status, detail, fields);
   }
 
