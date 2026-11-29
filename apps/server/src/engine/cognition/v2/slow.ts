@@ -68,6 +68,33 @@ export class SlowCognitionQueue {
       return { id, state: job.state };
     });
   }
+  async readOrigin(identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) {
+    await this.context.assertAuthorized(identity);
+    if (!this.verifyOrigin || !await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
+    const rows = await this.db.rawQuery<{ id: string; state: string; data: SlowInput; output: unknown }>(
+      `SELECT id,state,data,output FROM cognition_v2_slow_jobs
+        WHERE tenant=$1 AND actor=$2 AND data->'origin'=$3::jsonb ORDER BY id LIMIT 21`,
+      [identity.tenantId, identity.actorId, JSON.stringify(origin)]);
+    const jobs = [];
+    for (const row of rows.slice(0, 20)) {
+      const parsed = jobInput.safeParse(row.data);
+      if (!parsed.success || parsed.data.identity.tenantId !== identity.tenantId ||
+          parsed.data.identity.actorId !== identity.actorId ||
+          parsed.data.identity.policyRevision !== identity.policyRevision) continue;
+      if (!["queued","running","completed","failed","cancelled"].includes(row.state)) continue;
+      let available = true;
+      for (const ref of parsed.data.evidence) {
+        if (!await this.context.resolve(identity, ref.id, ref.revision)) { available = false; break; }
+      }
+      if (!available) continue;
+      const output = row.state === "completed" ? slowOutputSchema.safeParse(row.output) : null;
+      jobs.push({ id: row.id, state: row.state as "queued" | "running" | "completed" | "failed" | "cancelled",
+        proposalDigest: output?.success ? digest(output.data) : null });
+    }
+    if (!await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
+    await this.context.assertAuthorized(identity);
+    return { jobs, truncated: rows.length > 20 };
+  }
   async cancel(identity: CognitiveIdentity, id: string): Promise<boolean> {
     await this.context.assertAuthorized(identity);
     return this.db.transaction(async () => {
@@ -109,6 +136,7 @@ export class SlowCognitionQueue {
     }, 100);
     try {
       await this.context.assertAuthorized(job.data.identity);
+      if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
       const preparedContext: NonNullable<SlowInferenceInput["context"]> = [];
       for (const ref of job.data.evidence) {
         const record = await this.context.resolve(job.data.identity, ref.id, ref.revision);
@@ -120,6 +148,7 @@ export class SlowCognitionQueue {
       const raw = job.output ?? await this.lane.run(tenant, async (signal) => {
         await this.context.assertAuthorized(job.data.identity);
         for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity, ref.id, ref.revision)) throw Error("EVIDENCE_REVOKED");
+        if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         signal.throwIfAborted();
         return this.provider.infer({ ...job.data, context: preparedContext, contextDigest }, signal);
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
@@ -176,7 +205,7 @@ export class SlowCognitionQueue {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      const terminal = error instanceof z.ZodError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "EVIDENCE_REVOKED", "DENIED"].includes(message);
+      const terminal = error instanceof z.ZodError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED"].includes(message);
       const code = error instanceof z.ZodError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
       await this.db.transaction(async () => {
         const rows = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state=$4,next_at=$5,lease_until=NULL,failure_code=$6
