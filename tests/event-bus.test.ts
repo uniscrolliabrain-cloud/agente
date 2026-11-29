@@ -19,6 +19,7 @@ const minimalPayload: Record<string, Record<string, unknown>> = {
     threadId: "thread", runId: "run", messageId: "message", text: "Synthetic input", inputDigest: "a".repeat(64),
   },
   "ui.representation.published": { revision: 1, lexiconRevision: 1, manifestDigest: "a".repeat(64), approvalId: "approval" },
+  "sop.pattern.activated": { sopId: "sop", sopVersion: 1, draftDigest: "a".repeat(64), activationDigest: "b".repeat(64), approvalId: "approval" },
   "cognition.v2.record.proposed": { record: record() },
   "cognition.v2.source.revoked": { sourceId: "source" },
   "cognition.v2.slow.status": { jobId: "job", state: "queued", receiptId: "receipt" },
