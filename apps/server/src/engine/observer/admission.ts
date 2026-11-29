@@ -3,9 +3,11 @@ import { InferenceLane } from "../cognition/v2/inference.ts";
 import type { ObserverAdmission } from "./composition.ts";
 
 type Request = Parameters<ObserverAdmission["run"]>[0];
+export type ObserverAdmissionState = "provider_completed" | "not_dispatched" | "outcome_unknown" | "response_withheld";
+type FinalizeAdmission = (state: ObserverAdmissionState) => Promise<void>;
 export interface ObserverEgressPolicy {
   /** Trusted policy must check current consent and persist admission for the exact digest. */
-  admit(request: Request): Promise<void>;
+  admit(request: Request): Promise<FinalizeAdmission>;
   assertCurrent(request: Request): Promise<void>;
 }
 
@@ -19,16 +21,36 @@ export function createObserverAdmission(db: Store, policy: ObserverEgressPolicy,
       const bound = Object.freeze({ ...request });
       signal.throwIfAborted();
       await policy.assertCurrent(bound);
-      return lane.run(bound.tenantId, async admittedSignal => {
-        admittedSignal.throwIfAborted();
-        await policy.admit(bound);
-        await policy.assertCurrent(bound);
-        admittedSignal.throwIfAborted();
-        const answer = await operation(admittedSignal);
-        await policy.assertCurrent(bound);
-        admittedSignal.throwIfAborted();
-        return answer;
-      }, signal);
+      let finalize: FinalizeAdmission | undefined;
+      let dispatched = false;
+      let received = false;
+      const terminalState = () => received ? "response_withheld" : dispatched ? "outcome_unknown" : "not_dispatched";
+      try {
+        return await lane.run(bound.tenantId, async admittedSignal => {
+          admittedSignal.throwIfAborted();
+          finalize = await policy.admit(bound);
+          try {
+            await policy.assertCurrent(bound);
+            admittedSignal.throwIfAborted();
+            dispatched = true;
+            const answer = await operation(admittedSignal);
+            received = true;
+            await policy.assertCurrent(bound);
+            admittedSignal.throwIfAborted();
+            await finalize("provider_completed");
+            admittedSignal.throwIfAborted();
+            return answer;
+          } catch (error) {
+            await finalize(terminalState());
+            throw error;
+          }
+        }, signal);
+      } catch (error) {
+        // The lane may time out while the transport is still pending. Persist a
+        // conservative terminal state before returning the error to the caller.
+        await finalize?.(terminalState());
+        throw error;
+      }
     },
   };
 }

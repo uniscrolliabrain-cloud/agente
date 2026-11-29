@@ -23,15 +23,22 @@ export function createObserverEgressPolicy(db: Store,
   return {
     async assertCurrent(request) { await current(request); },
     async admit(request) {
+      const id = randomUUID();
       await db.transaction(async tx => {
         const consent = await current(request, tx);
-        const record = { id: randomUUID(), tenantId: request.tenantId, actorId: request.actorId,
+        const record = { id, tenantId: request.tenantId, actorId: request.actorId,
           policyRevision: request.policyRevision, payloadDigest: request.payloadDigest,
           consentDigest: digest(consent), provider: "google", state: "admitted",
           createdAt: new Date().toISOString() };
         if (!await tx.insertIfAbsent(request.tenantId, "observer-egress-admission", record))
           throw Error("OBSERVER_ADMISSION_CONFLICT");
       });
+      return async state => {
+        const saved = await db.compareAndSwap(request.tenantId, "observer-egress-admission", id,
+          { state: "admitted", payloadDigest: request.payloadDigest },
+          { state, finishedAt: new Date().toISOString() });
+        if (!saved && state === "provider_completed") throw Error("OBSERVER_ADMISSION_NOT_ACTIVE");
+      };
     },
   };
 }
