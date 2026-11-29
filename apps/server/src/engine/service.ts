@@ -1,3 +1,5 @@
+import { PatternCatalog } from "./execution/pattern-catalog.ts";
+import { PatternCompiler } from "./execution/pattern-compiler.ts";
 import type {
   GoalConstraint,
   GoalPriority,
@@ -214,6 +216,8 @@ export class AgentService {
   // El resolver lee del CapabilityRegistry global (bootstrap) y devuelve
   // el mismo bundle para cualquier tenant hasta que haya bundles por tenant.
   readonly tenantCapabilities: TenantScopedCapabilityRegistry;
+  readonly patternCatalog: PatternCatalog;
+  readonly patternCompiler: PatternCompiler;
   // PLANNER_V1 - genera planes.
   // PLANNER_VERIFIER_TYPES_FIX_V1 - antes eran StubPlanner/DeterministicVerifier
   // con cast, pero la instancia real es LlmPlanner/LlmVerifier. Declaramos la
@@ -284,6 +288,8 @@ export class AgentService {
       }),
     };
     this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver);
+    this.patternCatalog = new PatternCatalog(this.tenantCapabilities);
+    this.patternCompiler = new PatternCompiler(this.patternCatalog);
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.
     // PLANNER_VERIFIER_TYPES_FIX_V1 - sin cast. Los tipos declarados ya son
     // las interfaces, asi que las instancias concretas encajan sin `as unknown as`.
