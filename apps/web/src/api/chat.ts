@@ -1,6 +1,6 @@
 // CHAT_RUN_ROLE_STATE_V1 - roleId viaja en state.
 import { streamDemoChat } from "../demo/chat";
-import { captureSession, handleUnauthorized, isDemoSession, subscribeToSessionChanges } from "./client";
+import { ApiError, captureSession, handleUnauthorized, isDemoSession, subscribeToSessionChanges } from "./client";
 
 export interface RunInput {
   threadId: string;
@@ -37,8 +37,8 @@ export async function streamChat(
   try {
     await streamForSession(input, onEvent, AbortSignal.any([signal, sessionAbort.signal]), session, assertCurrent);
   } catch (error) {
-    if (!sessionAbort.signal.aborted) throw error;
-    assertCurrent();
+    if (!(error instanceof ApiError && error.status === 401)) assertCurrent();
+    throw error;
   } finally {
     unsubscribe();
   }
@@ -83,7 +83,7 @@ async function streamForSession(
   assertCurrent();
   if (res.status === 401) {
     handleUnauthorized();
-    throw new Error("Sesión expirada");
+    throw new ApiError(401, "Sesión expirada");
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
