@@ -104,11 +104,9 @@ export class CognitionV2Runtime {
     };
     this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context), async (identity, origin) => {
       await this.context.assertAuthorized(identity);
-      const result = await readRepresentationReceipts(db, identity, origin);
-      const receipts = [];
-      for (const receipt of result.receipts) if (!await this.context.projections.revoked(identity.tenantId, receipt.id)) receipts.push(receipt);
+      const result = await readRepresentationReceipts(db, identity, origin, this.humanTurns);
       await this.context.assertAuthorized(identity);
-      return { ...result, receipts, truncated: result.truncated || receipts.length !== result.receipts.length };
+      return result;
     });
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
   }
