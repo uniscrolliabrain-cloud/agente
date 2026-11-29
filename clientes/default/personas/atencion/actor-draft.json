@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "draft-1",
+  "identityId": "generic-atencion",
+  "legacyPersonaId": "atencion",
+  "family": "generic",
+  "status": "draft",
+  "source": {
+    "path": "clientes/default/personas/atencion/persona.json",
+    "commit": "d56da2c68d17c0fcbd8951c1c2bc08d3499b5809",
+    "blob": "06e8ef8e7f6157ce768554868f6c66dedeb719e0"
+  },
+  "canonicalFields": {
+    "displayName": "persona.json#/displayName",
+    "personality": "persona.json#/personality",
+    "role": "persona.json#/role"
+  },
+  "pending": [
+    "editorial-review",
+    "component-digests",
+    "professional-reference-resolution"
+  ],
+  "authority": "none"
+}

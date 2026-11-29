@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "draft-1",
+  "identityId": "generic-operaciones",
+  "legacyPersonaId": "operaciones",
+  "family": "generic",
+  "status": "draft",
+  "source": {
+    "path": "clientes/default/personas/operaciones/persona.json",
+    "commit": "d56da2c68d17c0fcbd8951c1c2bc08d3499b5809",
+    "blob": "b475cdb816120f77d8e908787b41e16b9904cedc"
+  },
+  "canonicalFields": {
+    "displayName": "persona.json#/displayName",
+    "personality": "persona.json#/personality",
+    "role": "persona.json#/role"
+  },
+  "pending": [
+    "editorial-review",
+    "component-digests",
+    "professional-reference-resolution"
+  ],
+  "authority": "none"
+}

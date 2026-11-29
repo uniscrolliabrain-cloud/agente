@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "draft-1",
+  "identityId": "agntia-juan-gestoria",
+  "family": "agntia",
+  "status": "draft",
+  "displayName": "Juan",
+  "role": "Gestoría",
+  "source": {
+    "path": "apps/web/src/landing/Landing.jsx",
+    "commit": "d56da2c68d17c0fcbd8951c1c2bc08d3499b5809",
+    "blob": "45485aae561f1311e3e3c5b8c9fca36325a557d8"
+  },
+  "pending": [
+    "editorial-review",
+    "component-digests",
+    "professional-reference-resolution"
+  ],
+  "authority": "none"
+}
