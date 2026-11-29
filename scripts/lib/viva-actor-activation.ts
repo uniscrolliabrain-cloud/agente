@@ -101,7 +101,7 @@ export async function prepareActorActivationApproval(db:Store,raw:unknown,owner:
 
 export async function activatePublishedActor(db:Store,raw:unknown,ports:{
   assertApproved(scope:Scope,transaction:Store):Promise<void>;
-  assertAssignments(tenantId:string,owners:string[],sopIds:string[]):Promise<void>;
+  assertAssignments(tenantId:string,owners:string[],sopIds:string[],transaction:Store):Promise<void>;
 }){
   const input=inputSchema.parse(raw);
   const owners=[...new Set(input.owners)].sort(),sopIds=[...new Set(input.sopIds)].sort();
@@ -118,7 +118,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
         await assertActiveOwners(tx,input.tenantId,owners);
         await assertAssignableSops(tx,input.tenantId,owners,sopIds);
       }
-      await ports.assertAssignments(input.tenantId,owners,sopIds);
+      await ports.assertAssignments(input.tenantId,owners,sopIds,tx);
       return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:receipt.approvalDigest,revision};
     }
     const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest,revision,activation}))};
@@ -127,14 +127,14 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
       await assertActiveOwners(tx,input.tenantId,owners);
       await assertAssignableSops(tx,input.tenantId,owners,sopIds);
     }
-    await ports.assertAssignments(input.tenantId,owners,sopIds);
+    await ports.assertAssignments(input.tenantId,owners,sopIds,tx);
     await tx.put("system","persona-instances",{...instance,activation});
     await tx.put(input.tenantId,"actor-professional-contexts",{...context,enabled:input.enabled});
     if(input.enabled) {
       await assertActiveOwners(tx,input.tenantId,owners);
       await assertAssignableSops(tx,input.tenantId,owners,sopIds);
     }
-    await ports.assertAssignments(input.tenantId,owners,sopIds);
+    await ports.assertAssignments(input.tenantId,owners,sopIds,tx);
     await ports.assertApproved(scope,tx);
     await tx.put(input.tenantId,"actor-activation-heads",{id:pub.id,revision:revision+1,stateDigest:sha256(canonical(activation))});
     if(!await tx.insertIfAbsent(input.tenantId,"actor-activation-receipts",{id:receiptId,tenantId:input.tenantId,publicationId:pub.id,personaId:persona.id,approvalId:input.approvalId,approvalDigest:scope.digest,manifestDigest:pub.manifestDigest,previousDigest,activation,revision:revision+1})) throw Error("ACTOR_ACTIVATION_RECEIPT_CONFLICT");
@@ -143,7 +143,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
 }
 
 /** Governed entrypoint: callers cannot substitute an approval callback. */
-export function activateActorWithApproval(db:Store,raw:unknown,approvalOwner:string,assertAssignments:(tenantId:string,owners:string[],sopIds:string[])=>Promise<void>){
+export function activateActorWithApproval(db:Store,raw:unknown,approvalOwner:string,assertAssignments:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>){
   return activatePublishedActor(db,raw,{assertApproved:createActorActivationApprovalVerifier(db,approvalOwner),assertAssignments});
 }
 
@@ -169,7 +169,7 @@ export async function decideActorActivationApproval(db:Store,principal:{userId:s
 }
 
 /** Server-facing facade: identity and tenant are derived from authenticated request scope. */
-export function createScopedActorActivationService(db:Store,assertAssignments:(tenantId:string,owners:string[],sopIds:string[])=>Promise<void>){
+export function createScopedActorActivationService(db:Store,assertAssignments:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>){
   function requireScope(){
     const scope=currentTenantScope();
     if(!scope?.tenantId||!scope.actorId)throw Error("ACTOR_AUTHENTICATED_SCOPE_REQUIRED");
@@ -187,7 +187,12 @@ export function createScopedActorActivationService(db:Store,assertAssignments:(t
     },
     async activate(raw:unknown){
       const scope=requireScope();
-      return activateActorWithApproval(db,{...requestSchema.parse(raw),tenantId:scope.tenantId},scope.actorId,assertAssignments);
+      const input=requestSchema.parse(raw);
+      await assertActiveOwners(db,scope.tenantId,[scope.actorId]);
+      return activateActorWithApproval(db,{...input,tenantId:scope.tenantId},scope.actorId,async(tenantId,owners,sopIds,transaction)=>{
+        await assertActiveOwners(transaction,tenantId,[scope.actorId]);
+        await assertAssignments(tenantId,owners,sopIds,transaction);
+      });
     }
   };
 }
