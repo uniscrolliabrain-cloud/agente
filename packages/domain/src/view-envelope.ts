@@ -15,11 +15,11 @@ export const viewProvenanceSchema = z.object({
 export const viewFreshnessSchema = z.object({
   generatedAt: z.iso.datetime({ offset: true }),
   sourceAsOf: z.iso.datetime({ offset: true }).optional(),
-  stale: z.boolean().default(false),
+  stale: z.boolean().default(true),
 });
 
 export const viewPermissionsSchema = z.object({
-  canView: z.boolean().default(true),
+  canView: z.boolean().default(false),
   canAct: z.array(z.string().max(200)).max(50).default([]),
 });
 
@@ -40,6 +40,13 @@ export const viewEnvelopeSchema = z.object({
   permissions: viewPermissionsSchema,
   source: viewSourceSchema,
   generatedAt: z.iso.datetime({ offset: true }),
+}).superRefine((value,ctx)=>{
+  const fail=(message:string)=>ctx.addIssue({code:"custom",message});
+  if(value.workspaceId!==value.source.workspaceId)fail("VIEW_WORKSPACE_SOURCE_MISMATCH");
+  if(value.generatedAt!==value.freshness.generatedAt)fail("VIEW_GENERATED_AT_MISMATCH");
+  if(!value.freshness.stale&&(!value.freshness.sourceAsOf||Date.parse(value.freshness.sourceAsOf)>Date.parse(value.generatedAt)))fail("VIEW_FRESHNESS_UNVERIFIED");
+  if(!value.permissions.canView&&value.permissions.canAct.length)fail("VIEW_PERMISSION_CONFLICT");
+  if(value.permissions.canView&&value.provenance.length===0)fail("VIEW_PROVENANCE_REQUIRED");
 });
 
 export type ViewEnvelope = Omit<z.infer<typeof viewEnvelopeSchema>, "provenance"> & {
