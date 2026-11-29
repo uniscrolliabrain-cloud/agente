@@ -26,7 +26,7 @@ function findView(
     views.find((view) => {
       const haystack = normalize(`${view.id} ${view.title} ${view.intent}`);
       return haystack.includes(needle) || needle.includes(normalize(view.title));
-    }) ?? views[0]
+    })
   );
 }
 
@@ -98,6 +98,7 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
       parameters: body.entityId ? { entityId: body.entityId } : {},
       limit: 50,
     };
+    if (!Object.hasOwn(m.queries, declaration.query)) return c.json({ error: "Consulta no disponible", code: "WORKSPACE_QUERY_UNAVAILABLE" }, 503);
     const result = await dispatcher.dispatchQuery(m, context, envelope);
     if (result.status === "forbidden") {
       return c.json({ error: "No tienes permiso para ver esta vista" }, 403);
