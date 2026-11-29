@@ -9,7 +9,6 @@ import { z } from "zod";
 import type {
   WorkspaceContext,
   WorkspaceQueryEnvelope,
-  WorkspaceViewDeclaration,
 } from "@agente/workspaces";
 import type { RuntimeViewSpec } from "../../../../packages/domain/src/views.ts";
 import type { ViewEnvelope } from "../../../../packages/domain/src/view-envelope.ts";
@@ -18,26 +17,7 @@ import { resolveView } from "../engine/views/resolver.ts";
 import type { WorkspaceModuleRegistry } from "../engine/workspaces/registry.ts";
 import type { WorkspaceDispatcher } from "../engine/workspaces/dispatcher.ts";
 
-function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
-function findDeclaration(
-  views: readonly WorkspaceViewDeclaration[],
-  intent: string | undefined,
-): WorkspaceViewDeclaration | undefined {
-  if (!intent) return views[0];
-  const needle = normalize(intent);
-  return (
-    views.find((view) => {
-      const haystack = normalize(`${view.id} ${view.title} ${view.intent}`);
-      return haystack.includes(needle) || needle.includes(normalize(view.title));
-    }) ?? views[0]
-  );
-}
+import { findWorkspaceView } from "./workspaces.ts";
 
 function legacyView(tenantId: string, spec: RuntimeViewSpec): ViewEnvelope {
   const generatedAt = new Date().toISOString();
@@ -92,7 +72,7 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
       if (!module) return c.json({ error: "workspace not found" }, 404);
       const declaration = body.viewId
         ? module.views.find((view) => view.id === body.viewId)
-        : findDeclaration(module.views, body.intent);
+        : findWorkspaceView(module.views, body.intent);
       if (!declaration) return c.json({ error: "view not found" }, 404);
 
       const context: WorkspaceContext = {
@@ -112,6 +92,8 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
         parameters: body.entityId ? { entityId: body.entityId } : {},
         limit: 50,
       };
+      if (!Object.hasOwn(module.queries, declaration.query))
+        return c.json({ error: "Consulta no disponible", code: "WORKSPACE_QUERY_UNAVAILABLE" }, 503);
       const result = await dispatcher.dispatchQuery(module, context, envelope);
       if (result.status === "forbidden") {
         return c.json({ error: "No tienes permiso para ver esta vista" }, 403);

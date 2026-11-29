@@ -16,7 +16,7 @@ function normalize(text: string): string {
   return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-function findView(
+export function findWorkspaceView(
   views: readonly WorkspaceViewDeclaration[],
   intent: string | undefined,
 ): WorkspaceViewDeclaration | undefined {
@@ -78,7 +78,7 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
       .parse(await c.req.json().catch(() => ({})));
     const declaration = body.viewId
       ? m.views.find((view) => view.id === body.viewId)
-      : findView(m.views, body.intent);
+      : findWorkspaceView(m.views, body.intent);
     if (!declaration) return c.json({ error: "view not found" }, 404);
 
     const context: WorkspaceContext = {

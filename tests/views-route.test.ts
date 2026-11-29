@@ -41,3 +41,24 @@ test("POST /api/views/resolve returns a workspace envelope", async () => {
   assert.equal(body.view.source.workspaceId, "hubspot");
   assert.equal(body.view.spec.kind, "table");
 });
+
+test("a workspace view request with unknown intent does not serve the default data", async () => {
+  const hubspot = ALL_WORKSPACES.find((workspace) => workspace.manifest.id === "hubspot");
+  assert.ok(hubspot);
+  const registry = new WorkspaceModuleRegistry();
+  registry.register(hubspot);
+  const dispatcher = new WorkspaceDispatcher({ db: store as never });
+  const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string } } }>();
+  app.use("*", async (c, next) => {
+    c.set("owner", "owner-1");
+    c.set("ctx", { tenantId: "tenant-1" });
+    await next();
+  });
+  app.route("/api/views", viewsRoutes(registry, dispatcher));
+  const response = await app.request("/api/views/resolve", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ workspaceId: "hubspot", intent: "una vista que no existe" }),
+  });
+  assert.equal(response.status, 404);
+});
