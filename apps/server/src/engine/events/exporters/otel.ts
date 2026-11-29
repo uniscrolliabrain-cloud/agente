@@ -55,7 +55,25 @@ export function startOtelExporter(config: {
           histogram:{aggregationTemporality:1,dataPoints:points}}]}]}]}),
     });
     if (!response.ok) throw Error("OTEL_EXPORT_FAILED");
-    const raw = await response.text();
+    const reader = response.body?.getReader();
+    if (!reader) return;
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let raw = "", bytes = 0;
+    try {
+      for (;;) {
+        signal.throwIfAborted();
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        bytes += chunk.value.byteLength;
+        if (bytes > 16384) throw Error("OTEL_RESPONSE_TOO_LARGE");
+        raw += decoder.decode(chunk.value, { stream: true });
+      }
+      raw += decoder.decode();
+    } catch (error) {
+      void reader.cancel().catch(() => {});
+      throw error;
+    } finally { reader.releaseLock(); }
+    signal.throwIfAborted();
     if (!raw.trim()) return;
     const body = JSON.parse(raw) as {partialSuccess?:{rejectedDataPoints?:string|number}};
     if (Number(body.partialSuccess?.rejectedDataPoints ?? 0) !== 0) throw Error("OTEL_PARTIAL_EXPORT");
