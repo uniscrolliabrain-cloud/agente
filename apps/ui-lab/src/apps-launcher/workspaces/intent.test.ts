@@ -1,6 +1,8 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { resolveDemoWorkspaceIntent } from "./intent";
+import { discoverRepresentations } from "../../../../../packages/domain/src/representation-ontology.ts";
+import { demoRepresentation, demoWorkspaceIdentity } from "./representation";
 import { WORKSPACE_SCENARIOS } from "./scenarios";
 
 test("LAIA selects the exact record in each demo workspace", () => {
@@ -20,4 +22,14 @@ test("LAIA supports accents and rejects incomplete or unsupported mutations", ()
   for (const input of ["avanzar Facturas", "borrar Facturas Casa Botánica", "ver Facturas inexistente"]) {
     assert.equal(resolveDemoWorkspaceIntent(input), null);
   }
+});
+
+test("the canonical representation discovers all demo targets without authority", () => {
+  const result = discoverRepresentations(demoRepresentation, { family: "intent", key: "demo-avanzar" });
+  assert.equal(result.authority, "none");
+  assert.equal(result.surfaces.length, 34);
+  assert.deepEqual(
+    result.surfaces.map(surface => surface.identity),
+    WORKSPACE_SCENARIOS.map(workspace => demoWorkspaceIdentity(workspace.id)),
+  );
 });
