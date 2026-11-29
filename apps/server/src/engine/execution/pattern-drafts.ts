@@ -1,3 +1,4 @@
+import { digest as canonicalDigest } from "../cognition/v2/storage.ts";
 import type { Store } from "../../db.ts";
 import type { PatternCompiler } from "./pattern-compiler.ts";
 
@@ -19,7 +20,7 @@ export class PatternDraftStore {
       const saved = inserted ?? await tx.get<DraftRecord>(tenantId,"pattern-drafts",id);
       if (!saved || saved.tenantId !== tenantId || saved.actorId !== actorId ||
           saved.draft.digest !== id || saved.draft.sop.active !== false ||
-          JSON.stringify(saved.draft) !== JSON.stringify(draft)) throw Error("PATTERN_DRAFT_CONFLICT");
+          canonicalDigest(saved.draft) !== canonicalDigest(draft)) throw Error("PATTERN_DRAFT_CONFLICT");
       await this.authorize(tenantId,actorId);
       return {id,draft,authority:"none" as const};
     });
