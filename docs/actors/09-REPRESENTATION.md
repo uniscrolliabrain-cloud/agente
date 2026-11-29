@@ -1,0 +1,2 @@
+# Representación multimodal
+La identidad referencia retrato, avatar, voz y motion sin SDK ni credenciales. IAMotion es consumidor futuro de referencias aprobadas. Proyección declara presence unknown y providerConnected false; no confundir disponibilidad narrativa con telemetría. Preservar retratos de landing y UX actual. Las referencias a assets y proveedores requieren resolución y comprobación de integridad antes de servirlas. No enviar información empresarial al proveedor desde este módulo.
