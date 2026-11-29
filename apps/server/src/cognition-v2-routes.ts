@@ -51,13 +51,13 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens));
   });
   app.post("/representation/discover", async (c) => {
-    const actor = await identity(c);
+    await identity(c);
     const { semanticIdentitySchema } = await import("../../../packages/domain/src/semantic-lexicon.ts");
-    const target = semanticIdentitySchema.parse(await c.req.json());
-    const { CognitiveGraphQuery } = await import("./engine/cognition/v2/graph.ts");
-    const result = await new CognitiveGraphQuery(runtime.context).representations(actor, target);
+    semanticIdentitySchema.parse(await c.req.json());
     c.header("Cache-Control", "no-store");
-    return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
+    // The graph's internal discovery is descriptive, not a per-surface PDP.
+    // Do not expose candidates until the authorized selection port is wired.
+    return c.json({error:"Representacion autorizada no disponible",code:"REPRESENTATION_POLICY_REQUIRED"},503);
   });
   app.get("/graph/:id", async (c) => {
     const { CognitiveGraphQuery } = await import("./engine/cognition/v2/graph.ts");
