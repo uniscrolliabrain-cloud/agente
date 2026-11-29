@@ -36,6 +36,7 @@ export const promptRenderedPayloadSchema = z.strictObject({
   segmentCount: z.number().int().nonnegative().max(100),
 });
 export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
+  "sop.pattern.activated": z.strictObject({ sopId: z.string().min(1).max(200), sopVersion: z.number().int().positive(), draftDigest: z.string().regex(/^[a-f0-9]{64}$/), activationDigest: z.string().regex(/^[a-f0-9]{64}$/), approvalId: z.string().min(1).max(200) }),
   "ui.representation.published": z.strictObject({ revision: z.number().int().positive(), lexiconRevision: z.number().int().positive(), manifestDigest: z.string().regex(/^[a-f0-9]{64}$/), approvalId: z.string().min(1).max(200) }),
   "cognition.v2.turn.admitted": cognitiveHumanTurnPayloadSchema,
   "cognition.v2.record.proposed": z.strictObject({ record: cognitiveRecordSchema }),
