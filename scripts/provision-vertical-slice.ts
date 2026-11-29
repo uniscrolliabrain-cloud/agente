@@ -304,6 +304,7 @@ async function applyProvisionLocked(
 ): Promise<ProvisionResult> {
   if (!options.owner?.trim()) throw new Error("owner vacio: no hay usuario donde escribir la empresa");
 
+  if (bundle.installationMode === "existing-owner" && !options.existingOwnerEmail) throw Error("VIVA_EXISTING_OWNER_REQUIRED");
   if (options.existingOwnerEmail) {
     if (bundle.persons.some(person => person.email?.trim().toLowerCase() === options.existingOwnerEmail!.trim().toLowerCase())) throw Error("VIVA_OWNER_DUPLICATED_IN_PERSONS");
     await preflightExistingOwner(db, { email: options.existingOwnerEmail, expectedUserId: options.owner, tenantId: bundle.template.slug });
