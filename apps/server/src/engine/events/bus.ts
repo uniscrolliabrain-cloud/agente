@@ -102,6 +102,13 @@ export class EventBus {
     } = {},
   ) {}
 
+  /** Verify a caller's transaction store before a governed publication
+   * stages any event. A sink on another connection is not atomic with it. */
+  usesTransactionStore(db:Store):boolean {
+    return (this.db===db || ("usesTransactionStore" in this.db && this.db.usesTransactionStore(db))) &&
+      this.sink.sharesTransactionWith?.(this.db)===true;
+  }
+
   async emit<T extends Record<string, unknown>>(
     owner: string,
     type: SystemEventType,
