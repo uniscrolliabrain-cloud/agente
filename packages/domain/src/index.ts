@@ -261,3 +261,4 @@ export * from "./conflict.ts";
 export * from "./cognition-card.ts";
 
 export * from "./semantic-lexicon.ts";
+export * from "./representation-ontology.ts";
