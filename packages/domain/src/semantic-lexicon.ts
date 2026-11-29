@@ -44,7 +44,7 @@ export const semanticLexiconSchema = z.strictObject({
   const native = new Set<string>(), semantic = new Set<string>();
   lexicon.bindings.forEach((binding,index)=>{
     const n = JSON.stringify([binding.source,binding.semantic.family,binding.nativeId]);
-    const s = JSON.stringify([binding.source,semanticKey(binding.semantic)]);
+    const s = JSON.stringify([binding.source,binding.semantic.family,binding.semantic.key]);
     if(native.has(n)||semantic.has(s)) ctx.addIssue({code:"custom",path:["bindings",index],message:"Ambiguous semantic binding"});
     native.add(n); semantic.add(s);
   });
