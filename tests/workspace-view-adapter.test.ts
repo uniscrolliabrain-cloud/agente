@@ -32,7 +32,9 @@ test("adapter builds a table from query rows", () => {
   assert.equal(view.spec.rows.length, 1);
   assert.ok(view.spec.columns.some((column) => column.key === "name"));
   assert.equal(view.source.workspaceId, "hubspot");
-  assert.equal(view.freshness.stale, false);
+  assert.equal(view.freshness.generatedAt, now.toISOString());
+  assert.equal(view.freshness.sourceAsOf, undefined);
+  assert.equal(view.freshness.stale, true);
 });
 
 test("adapter maps queue statuses and keeps empty results empty", () => {
