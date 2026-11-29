@@ -21,6 +21,29 @@ export class BusinessReceiptReader {
   constructor(private readonly db: Store,
     private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections">) {}
 
+  async readTurn(identity: CognitiveIdentity, origin: { threadId: string; runId: string; inputEventId: string }) {
+    await this.context.assertAuthorized(identity);
+    if (identity.actorId !== identity.owner) throw Error("BUSINESS_RECEIPT_DENIED");
+    const exact = z.strictObject({ threadId: id, runId: id, inputEventId: id }).parse(origin);
+    const rows = await this.db.select<{ id: string; data: { tenantId: string; assignedBy: string; state: { humanOrigin?: unknown } } }>(
+      `SELECT id,data FROM records WHERE owner=$1 AND kind='tasks'
+       AND data->>'tenantId'=$2 AND data->>'assignedBy'=$3
+       AND data->'state'->'humanOrigin'=$4::jsonb ORDER BY id LIMIT 11`,
+      [identity.owner, identity.tenantId, identity.actorId, JSON.stringify(exact)]);
+    const tasks = [];
+    for (const row of rows.slice(0,10)) {
+      if (!id.safeParse(row.id).success || await this.context.projections.revoked(identity.tenantId,row.id)) continue;
+      const result = await this.read(identity, { kind: "task", id: row.id });
+      const current = await this.db.get<typeof row.data>(identity.owner,"tasks",row.id);
+      if (!current || current.tenantId !== identity.tenantId || current.assignedBy !== identity.actorId ||
+          !current.state?.humanOrigin || JSON.stringify(current.state.humanOrigin, ["inputEventId","runId","threadId"]) !== JSON.stringify(exact, ["inputEventId","runId","threadId"]) ||
+          await this.context.projections.revoked(identity.tenantId,row.id)) continue;
+      tasks.push({ taskId: row.id, receipts: result.receipts.slice(0,10), truncated: result.truncated || result.receipts.length > 10 });
+    }
+    await this.context.assertAuthorized(identity);
+    return { tasks, truncated: rows.length > 10 };
+  }
+
   async read(identity: CognitiveIdentity, input: BusinessOperation) {
     const operation = operationSchema.parse(input);
     await this.context.assertAuthorized(identity);
