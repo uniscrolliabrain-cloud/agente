@@ -45,11 +45,13 @@ export class TurnEvidenceReader {
     const slow = await this.slow?.readOrigin(identity, origin);
     const business = await this.business?.readTurn(identity, origin);
     const representations = await this.representations?.(identity,origin);
+    const currentReceipt = await this.journal.readReceipt(identity,input.threadId,input.runId,human.id) ?? null;
+    if(digest(currentReceipt)!==digest(receipt)) throw Error("TURN_EVIDENCE_CHANGED_RETRY");
     const currentHuman = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!currentHuman || currentHuman.id !== human.id || currentHuman.payload.runId !== input.runId) return null;
     await this.context.assertAuthorized(identity);
     return { schemaVersion: "1.0" as const, runKey, inputEventId: human.id,
-      prompts, receipt, ...(slow ? { slow } : {}), ...(business ? { business } : {}), ...(representations ? { representations } : {}), coverage: "partial" as const };
+      prompts, receipt, ...(slow ? { slow } : {}), ...(business ? { business } : {}), ...(representations ? { representations } : {}), coverage: "partial" as const, authority:"none" as const };
   }
 
   /** Private self-read. Observer egress continues to use the metadata-only read. */

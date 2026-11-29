@@ -73,15 +73,16 @@ export class SlowCognitionQueue {
   async readOrigin(identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) {
     await this.context.assertAuthorized(identity);
     if (!this.verifyOrigin || !await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
-    const rows = await this.db.rawQuery<{ id: string; state: string; data: SlowInput; output: unknown }>(
-      `SELECT id,state,data,output FROM cognition_v2_slow_jobs
+    const rows = await this.db.rawQuery<{ id: string; state: string; data: SlowInput; output: unknown; output_digest:string|null }>(
+      `SELECT id,state,data,output,output_digest FROM cognition_v2_slow_jobs
         WHERE tenant=$1 AND actor=$2 AND data->'origin'=$3::jsonb ORDER BY id LIMIT 21`,
       [identity.tenantId, identity.actorId, JSON.stringify(origin)]);
     const jobs = [];
     for (const row of rows.slice(0, 20)) {
       const parsed = jobInput.safeParse(row.data);
       if (!parsed.success || parsed.data.identity.tenantId !== identity.tenantId ||
-          parsed.data.identity.actorId !== identity.actorId ||
+          parsed.data.identity.actorId !== identity.actorId || parsed.data.identity.owner !== identity.owner ||
+          digest(parsed.data.origin) !== digest(origin) ||
           parsed.data.identity.policyRevision !== identity.policyRevision) continue;
       if (!["queued","running","completed","failed","cancelled"].includes(row.state)) continue;
       let available = true;
@@ -89,7 +90,7 @@ export class SlowCognitionQueue {
         if (!await this.context.resolve(identity, ref.id, ref.revision)) { available = false; break; }
       }
       if (!available) continue;
-      const output = row.state === "completed" ? slowOutputSchema.safeParse(row.output) : null;
+      const output = row.state === "completed" && row.output_digest && digest(row.output) === row.output_digest ? slowOutputSchema.safeParse(row.output) : null;
       const eventId = digest([row.id, "record"]);
       const [published] = await this.db.rawQuery<{ event: SystemEvent }>(
         `SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2
@@ -98,8 +99,11 @@ export class SlowCognitionQueue {
         [identity.tenantId, eventId, identity.actorId, origin.inputEventId]);
       const record = cognitiveRecordSchema.safeParse(published?.event.payload && (published.event.payload as { record?: unknown }).record);
       let capture: { proposalEventId: string; cardId: string; thoughtId: string } | null = null;
-      if (row.state === "completed" && record.success && record.data.tenantId === identity.tenantId &&
+      if (row.state === "completed" && output?.success && record.success && record.data.tenantId === identity.tenantId &&
           record.data.id === `slow:${row.id}` && record.data.sourceEventId === row.id &&
+          published?.event.id === eventId && published.event.tenantId === identity.tenantId && published.event.source?.kind === "system" && published.event.source.id === "slow-v2" &&
+          record.data.title === output.data.title && record.data.body === output.data.body && record.data.epistemic === output.data.epistemic &&
+          digest(record.data.inferenceDependencies) === digest(parsed.data.evidence) &&
           record.data.visibility.ownerActorId === identity.actorId &&
           record.data.visibility.policyRevision === identity.policyRevision &&
           !await this.context.projections.revoked(identity.tenantId, eventId) &&
@@ -171,11 +175,11 @@ export class SlowCognitionQueue {
       // Exhausted abandoned jobs must reach an auditable terminal state.
       const exhausted = await this.db.rawQuery<{ id: string; data: SlowInput }>(`UPDATE cognition_v2_slow_jobs SET state='failed',failure_code='LEASE_ATTEMPTS_EXHAUSTED' WHERE tenant=$1 AND attempts>=5 AND lease_until<=$2 AND state='running' RETURNING id,data`, [tenant, new Date(this.clock()).toISOString()]);
       for (const failed of exhausted) await this.emit(failed.data, failed.id, "failed", "failed");
-      const [claimed] = await this.db.rawQuery<{ id: string; data: SlowInput; fence: string; attempts: number; output: unknown }>(
+      const [claimed] = await this.db.rawQuery<{ id: string; data: SlowInput; fence: string; attempts: number; output: unknown; output_context_digest:string|null; output_digest:string|null }>(
         `UPDATE cognition_v2_slow_jobs SET state='running',fence=fence+1,attempts=attempts+1,lease_until=$3
         WHERE tenant=$1 AND id=(SELECT id FROM cognition_v2_slow_jobs WHERE tenant=$1 AND attempts<5
           AND ((state='queued' AND next_at<=$2) OR (state='running' AND lease_until<=$2)) ORDER BY next_at,id FOR UPDATE SKIP LOCKED LIMIT 1)
-        RETURNING id,data,fence,attempts,output`, [tenant, new Date(this.clock()).toISOString(), new Date(this.clock() + 60000).toISOString()]);
+        RETURNING id,data,fence,attempts,output,output_context_digest,output_digest`, [tenant, new Date(this.clock()).toISOString(), new Date(this.clock() + 60000).toISOString()]);
       if (claimed) await this.emit(claimed.data, claimed.id, "running", `running:${claimed.fence}`);
       return claimed;
     });
@@ -191,6 +195,7 @@ export class SlowCognitionQueue {
           if (this.clock() - lastAuthorization >= 1000) {
             lastAuthorization = this.clock();
             await this.context.assertAuthorized(job.data.identity);
+            if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity,job.data.origin))) cancellation.abort();
             for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity, ref.id, ref.revision)) cancellation.abort();
           }
         })
@@ -207,6 +212,9 @@ export class SlowCognitionQueue {
       }
       if (Buffer.byteLength(JSON.stringify(preparedContext), "utf8") > 32000) throw Error("SLOW_CONTEXT_BUDGET");
       const contextDigest = digest({ context: preparedContext, prompt: job.data.prompt, identity: job.data.identity });
+      if (job.output !== null && job.output !== undefined &&
+          (job.output_context_digest !== contextDigest || job.output_digest !== digest(job.output)))
+        throw Error("SLOW_OUTPUT_BINDING_CHANGED");
       const raw = job.output ?? await this.lane.run(tenant, async (signal) => {
         await this.context.assertAuthorized(job.data.identity);
         for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity, ref.id, ref.revision)) throw Error("EVIDENCE_REVOKED");
@@ -216,8 +224,14 @@ export class SlowCognitionQueue {
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
       const output = slowOutputSchema.parse(raw);
       if (Buffer.byteLength(JSON.stringify(raw), "utf8") > 32000) throw Error("SLOW_OUTPUT_BUDGET");
-      const saved = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET output=$4::jsonb WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' AND lease_until>$5 RETURNING id`,
-        [tenant, job.id, job.fence, JSON.stringify(raw), new Date(this.clock()).toISOString()]);
+      // Persist validated output and its exact input binding together. No replay
+      // of a legacy/unbound output, even when a worker lease expires.
+      await this.context.assertAuthorized(job.data.identity);
+      if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity,job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
+      for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity,ref.id,ref.revision)) throw Error("EVIDENCE_REVOKED");
+      const outputDigest=digest(output);
+      const saved = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET output=$4::jsonb,output_context_digest=$6,output_digest=$7 WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' AND lease_until>$5 RETURNING id`,
+        [tenant, job.id, job.fence, JSON.stringify(output), new Date(this.clock()).toISOString(),contextDigest,outputDigest]);
       if (!saved.length) throw Error("STALE_SLOW_FENCE");
       // Durable raw output receipt precedes structured extraction/verification.
       if (output.evidence.some((r) => !job.data.evidence.some((e) => digest(e) === digest(r)))) throw Error("FABRICATED_EVIDENCE");
@@ -247,6 +261,7 @@ export class SlowCognitionQueue {
         if (!current || current.state !== "running" || current.fence !== job.fence || !current.valid) throw Error("STALE_SLOW_FENCE");
         await this.context.assertAuthorized(job.data.identity);
         for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity, ref.id, ref.revision)) throw Error("EVIDENCE_REVOKED");
+        if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity,job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         if (!this.capture) throw Error("KERNEL_CAPTURE_UNCONFIGURED");
         const createdAt = new Date(this.clock()).toISOString();
         const thought = await this.capture(job.data.identity, { operationId: job.id, content: output.body, createdAt, epistemic: output.epistemic, ...(job.data.origin ? { correlationId: job.data.origin.inputEventId } : {}) });
@@ -267,8 +282,8 @@ export class SlowCognitionQueue {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      const terminal = error instanceof z.ZodError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED"].includes(message);
-      const code = error instanceof z.ZodError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
+      const terminal = error instanceof z.ZodError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED", "SLOW_OUTPUT_BINDING_CHANGED"].includes(message);
+      const code = error instanceof z.ZodError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_ORIGIN_DENIED"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
       await this.db.transaction(async () => {
         const rows = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state=$4,next_at=$5,lease_until=NULL,failure_code=$6
           WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' RETURNING id`, [tenant, job.id, job.fence,

@@ -31,6 +31,8 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `CREATE TABLE IF NOT EXISTS cognition_v2_slow_jobs (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,data jsonb NOT NULL,state text NOT NULL,
       fence bigint NOT NULL DEFAULT 0,attempts integer NOT NULL DEFAULT 0,lease_until timestamptz,next_at timestamptz NOT NULL,output jsonb,classification jsonb,failure_code text,PRIMARY KEY(tenant,id))`,
     `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS failure_code text`,
+    `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS output_context_digest text`,
+    `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS output_digest text`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_sequences (tenant text PRIMARY KEY, sequence bigint NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_events (tenant text NOT NULL, sequence bigint NOT NULL, event_id text NOT NULL,
       event jsonb NOT NULL, PRIMARY KEY(tenant,sequence), UNIQUE(tenant,event_id))`,
@@ -62,6 +64,7 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS prompt_id text`,
     `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS persona_id text`,
     `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS persona_digest text`,
+    `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS response_digest text`,
   ]) await db.rawQuery(sql);
 }
 export class DurableEventSink implements EventSink {

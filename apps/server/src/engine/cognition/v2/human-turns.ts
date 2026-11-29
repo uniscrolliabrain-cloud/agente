@@ -120,16 +120,17 @@ export class HumanTurnJournal {
     const human = await this.resolve(identity, threadId, eventId);
     if (!human || human.payload.runId !== runId) return null;
     const key = digest([identity.tenantId, identity.actorId, threadId, runId]);
-    const [row] = await this.db.rawQuery<{ state: string; response: unknown; receipt_id: unknown }>(
-      `SELECT state,response,receipt_id FROM cognition_v2_chat_runs
+    const [row] = await this.db.rawQuery<{ state: string; response: unknown; receipt_id: unknown; response_digest:unknown }>(
+      `SELECT state,response,receipt_id,response_digest FROM cognition_v2_chat_runs
        WHERE tenant=$1 AND id=$2 AND actor=$3 AND input_event_id=$4`,
       [identity.tenantId, key, identity.actorId, eventId],
     );
     if (!row || row.state !== "completed" || typeof row.response !== "string" ||
         typeof row.receipt_id !== "string" || !row.receipt_id) return null;
+    if (row.response_digest !== digest(row.response) || await this.context.projections.revoked(identity.tenantId,row.receipt_id)) return null;
     if (!await this.resolve(identity, threadId, eventId)) return null;
     await this.context.assertAuthorized(identity);
-    return { response: row.response, receipt: { id: row.receipt_id, responseDigest: digest(row.response), kind: "server_consumer" as const } };
+    return { response: row.response, receipt: { id: row.receipt_id, responseDigest: row.response_digest as string, kind: "server_consumer" as const } };
   }
 
   async readReceipt(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {

@@ -262,7 +262,11 @@ export class CognitionV2Runtime {
           // A durable server-consumer receipt and its card ACKs commit together.
           // This does not claim browser reception or media playback.
           await this.db.transaction(async () => {
-            await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET state='completed',response=$3,receipt_id=$4 WHERE tenant=$1 AND id=$2`, [identity.tenantId, key, response, receiptId]);
+            await assertPersonaCurrent();
+            const completed = await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET state='completed',response=$3,receipt_id=$4,response_digest=$5
+              WHERE tenant=$1 AND id=$2 AND actor=$6 AND state='accepted' AND snapshot_id=$7 AND prompt_id=$8 AND input_event_id IS NOT NULL RETURNING id`,
+              [identity.tenantId,key,response,receiptId,digest(response),identity.actorId,snapshot.id,prompt.id]);
+            if(!completed.length) throw Error("CHAT_RECEIPT_BINDING_CHANGED");
             for (const lease of deliveries) {
               if (!await this.ledger.ack(identity, lease.id, lease.fence, receiptId)) throw Error("DELIVERY_ACK_UNAVAILABLE");
             }

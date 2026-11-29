@@ -2,8 +2,10 @@ import { z } from "zod";
 import type { Store } from "../../../db.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { ContextServingFacade } from "./context.ts";
+import { digest } from "./storage.ts";
 
 const id = z.string().min(1).max(200);
+const originSchema=z.strictObject({threadId:id,runId:id,inputEventId:id});
 const operationSchema = z.strictObject({ kind: z.enum(["task", "turn", "request"]), id });
 const receiptSchema = z.object({
   id, tenantId: id, owner: id, operation: operationSchema, stepId: id, capabilityId: id,
@@ -24,7 +26,7 @@ export class BusinessReceiptReader {
   async readTurn(identity: CognitiveIdentity, origin: { threadId: string; runId: string; inputEventId: string }) {
     await this.context.assertAuthorized(identity);
     if (identity.actorId !== identity.owner) throw Error("BUSINESS_RECEIPT_DENIED");
-    const exact = z.strictObject({ threadId: id, runId: id, inputEventId: id }).parse(origin);
+    const exact = originSchema.parse(origin);
     const rows = await this.db.select<{ id: string; data: { tenantId: string; assignedBy: string; state: { humanOrigin?: unknown } } }>(
       `SELECT id,data FROM records WHERE owner=$1 AND kind='tasks'
        AND data->>'tenantId'=$2 AND data->>'assignedBy'=$3
@@ -36,7 +38,7 @@ export class BusinessReceiptReader {
       const result = await this.read(identity, { kind: "task", id: row.id });
       const current = await this.db.get<typeof row.data>(identity.owner,"tasks",row.id);
       if (!current || current.tenantId !== identity.tenantId || current.assignedBy !== identity.actorId ||
-          !current.state?.humanOrigin || JSON.stringify(current.state.humanOrigin, ["inputEventId","runId","threadId"]) !== JSON.stringify(exact, ["inputEventId","runId","threadId"]) ||
+          !originSchema.safeParse(current.state?.humanOrigin).success || digest(current.state.humanOrigin) !== digest(exact) ||
           await this.context.projections.revoked(identity.tenantId,row.id)) continue;
       tasks.push({ taskId: row.id, receipts: result.receipts.slice(0,10), truncated: result.truncated || result.receipts.length > 10 });
     }
@@ -60,12 +62,25 @@ export class BusinessReceiptReader {
           parsed.data.tenantId !== identity.tenantId || parsed.data.owner !== identity.owner ||
           parsed.data.operation.kind !== operation.kind || parsed.data.operation.id !== operation.id ||
           await this.context.projections.revoked(identity.tenantId,row.id)) continue;
+      const current=await this.db.get<unknown>(identity.tenantId,"idempotency-claims",row.id);
+      if(digest(current)!==digest(row.data) || await this.context.projections.revoked(identity.tenantId,row.id)) continue;
       const { id, stepId, capabilityId, status, fence, attemptId, outcome } = parsed.data;
       receipts.push({ id, stepId, capabilityId, status, fence, attemptId,
         dispatch: outcome === "not_dispatched" && status === "failed" ? "not_dispatched" as const : "not_established" as const,
-        confirmation: status === "done" && outcome === "confirmed" ? "adapter_confirmed" as const : "unconfirmed" as const });
+        confirmation: status === "done" && outcome === "confirmed" ? "adapter_confirmed" as const : "unconfirmed" as const,
+        effectState: businessEffectState(status,outcome) });
     }
     await this.context.assertAuthorized(identity);
     return { operation, receipts, truncated: rows.length > 100, authority: "none" as const };
   }
+}
+
+/** A claim is not authorization, and adapter acceptance is not confirmation. */
+export function businessEffectState(status:string,outcome?:string) {
+  if(status==="done" && outcome==="confirmed") return "adapter_confirmed" as const;
+  if(status==="accepted" && outcome==="accepted") return "accepted_unconfirmed" as const;
+  if(status==="failed" && ["not_dispatched","rejected_before_dispatch","failed_without_effect"].includes(outcome??""))
+    return "no_effect_declared" as const;
+  if(status==="claimed" && outcome===undefined) return "pending" as const;
+  return "uncertain" as const;
 }
