@@ -76,6 +76,10 @@ export class CognitionV2Runtime {
     this.projector = new CognitiveProjector(this.context.projections);
     this.kernelReceipts = new KernelReceiptProjector(db, records, tenants);
     this.slow = new SlowCognitionQueue(db, this.sink, this.context, { infer: (input, signal) => provider.infer ? provider.infer(input, signal) : Promise.reject(Error("SLOW_PROVIDER_UNCONFIGURED")) }, typeof classifier === "function" ? classifier(this.context) : classifier);
+    this.slow.verifyOrigin = async (identity, origin) => {
+      const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
+      return human?.payload.runId === origin.runId;
+    };
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
   }
   static async create(db: Store, records: Store | TenantScopedStore, tenants: ReadonlySet<string>, memberships: TenantService, rag?: PreparedRagPort, classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
