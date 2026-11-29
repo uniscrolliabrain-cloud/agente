@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { currentTenantScope } from "../../apps/server/src/tenant-scope.ts";
 import { approvalRequestSchema } from "../../packages/domain/src/messaging.ts";
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
 import { sopSchema } from "../../packages/domain/src/sop.ts";
@@ -165,4 +166,28 @@ export async function decideActorActivationApproval(db:Store,principal:{userId:s
     if(!decided)throw Error("ACTOR_APPROVAL_DECISION_RACE");
     return approvalRequestSchema.parse(decided);
   });
+}
+
+/** Server-facing facade: identity and tenant are derived from authenticated request scope. */
+export function createScopedActorActivationService(db:Store,assertAssignments:(tenantId:string,owners:string[],sopIds:string[])=>Promise<void>){
+  function requireScope(){
+    const scope=currentTenantScope();
+    if(!scope?.tenantId||!scope.actorId)throw Error("ACTOR_AUTHENTICATED_SCOPE_REQUIRED");
+    return scope;
+  }
+  const requestSchema=inputSchema.omit({tenantId:true});
+  return {
+    async request(raw:unknown,reason:string){
+      const scope=requireScope();
+      return prepareActorActivationApproval(db,{...requestSchema.parse(raw),tenantId:scope.tenantId},scope.actorId,reason);
+    },
+    async decide(raw:unknown){
+      const scope=requireScope();
+      return decideActorActivationApproval(db,{tenantId:scope.tenantId,userId:scope.actorId},raw);
+    },
+    async activate(raw:unknown){
+      const scope=requireScope();
+      return activateActorWithApproval(db,{...requestSchema.parse(raw),tenantId:scope.tenantId},scope.actorId,assertAssignments);
+    }
+  };
 }
