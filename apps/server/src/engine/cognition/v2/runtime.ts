@@ -1,3 +1,4 @@
+import { readRepresentationReceipts } from "./representation-receipts.ts";
 import { BusinessReceiptReader } from "./business-receipts.ts";
 import { TurnEvidenceReader } from "./turn-evidence.ts";
 import { HumanTurnJournal } from "./human-turns.ts";
@@ -81,7 +82,14 @@ export class CognitionV2Runtime {
       const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
       return human?.payload.runId === origin.runId;
     };
-    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context));
+    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context), async (identity, origin) => {
+      await this.context.assertAuthorized(identity);
+      const result = await readRepresentationReceipts(db, identity, origin);
+      const receipts = [];
+      for (const receipt of result.receipts) if (!await this.context.projections.revoked(identity.tenantId, receipt.id)) receipts.push(receipt);
+      await this.context.assertAuthorized(identity);
+      return { ...result, receipts };
+    });
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
   }
   static async create(db: Store, records: Store | TenantScopedStore, tenants: ReadonlySet<string>, memberships: TenantService, rag?: PreparedRagPort, classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
