@@ -70,7 +70,16 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
   const session = getSession();
-  if (session?.token === DEMO_TOKEN) return demoRequest<T>(path, options);
+  const assertSessionCurrent = () => {
+    const current = getSession();
+    if (current?.token !== session?.token || current?.mode !== session?.mode)
+      throw new ApiError(409, "La sesión cambió durante la consulta");
+  };
+  if (session?.token === DEMO_TOKEN) {
+    const result = await demoRequest<T>(path, options);
+    assertSessionCurrent();
+    return result;
+  }
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) ?? {}),
@@ -87,7 +96,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     // Un 401 sin Authorization no es una sesión caducada: es una llamada que se adelantó al
     // login (los hooks de arranque corren en paralelo con useAuth). Borrar el token ahí dejaba
     // la app rota hasta recargar.
-    if (session?.token && getSession()?.token === session.token) handleUnauthorized();
+    if (session?.token && getSession()?.token === session.token && getSession()?.mode === session.mode) handleUnauthorized();
     throw new ApiError(401, "Sesión expirada");
   }
 
@@ -108,9 +117,6 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
 
   const contentType = res.headers.get("content-type") ?? "";
   const result = res.status === 204 ? undefined : contentType.includes("application/json") ? await res.json() : await res.text();
-  const current = getSession();
-  if (current?.token !== session?.token || current?.mode !== session?.mode) {
-    throw new ApiError(409, "La sesión cambió durante la consulta");
-  }
+  assertSessionCurrent();
   return result as T;
 }
