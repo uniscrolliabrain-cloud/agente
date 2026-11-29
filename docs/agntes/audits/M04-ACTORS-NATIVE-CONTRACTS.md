@@ -1,3 +1,5 @@
+> **Evidencia histórica, no mandato de implementación.** Los nombres nativos Actor, AgentActor, persona y actorId describen contratos observados, no entidades autónomas. El runtime común ejecuta el trabajo informático; los personajes representan y comunican. Las referencias P01–P33 y los pendientes de auditoría son históricos, no obligaciones. UI Lab no es referencia activa. Consultar [misión vigente](../README.md).
+
 > **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Completar actores reales, no limitar sus perfiles al schema actual; distinguir identidad, profesión y autoridad. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
 
 # M04 — Actores y contexto profesional nativos

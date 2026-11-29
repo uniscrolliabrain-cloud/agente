@@ -1,3 +1,5 @@
+> **ARCHIVO HISTÓRICO RETIRADO — NO IMPLEMENTAR.** Contiene formulaciones anteriores incompatibles o superadas. La [misión vigente](../README.md) gobierna el diseño.
+
 > HISTÓRICO: acumulación anterior de instrucciones y propuestas, sustituida por ../README.md. No usar como mandato activo.
 
 # AGNTES — Macrocampaña canónica

@@ -1,3 +1,5 @@
+> **Evidencia histórica, no mandato de implementación.** Los nombres nativos Actor, AgentActor, persona y actorId describen contratos observados, no entidades autónomas. El runtime común ejecuta el trabajo informático; los personajes representan y comunican. Las referencias P01–P33 y los pendientes de auditoría son históricos, no obligaciones. UI Lab no es referencia activa. Consultar [misión vigente](../README.md).
+
 > **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Cognition sostiene el trabajo profesional; no reducir la campaña a cognición ni ampliar sus motores sin necesidad. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
 
 # M02 — Cognition V2: sustrato existente

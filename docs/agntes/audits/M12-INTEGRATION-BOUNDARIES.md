@@ -1,3 +1,5 @@
+> **Evidencia histórica, no mandato de implementación.** Los nombres nativos Actor, AgentActor, persona y actorId describen contratos observados, no entidades autónomas. El runtime común ejecuta el trabajo informático; los personajes representan y comunican. Las referencias P01–P33 y los pendientes de auditoría son históricos, no obligaciones. UI Lab no es referencia activa. Consultar [misión vigente](../README.md).
+
 > **Nota de lectura posterior — subordinado a [misión AGNTES](../README.md).** Elegir verticales hijos por necesidades profesionales y comerciales; origen de datos es secundario al contrato y destino. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
 
 # M12 — Integraciones y repos hijos
