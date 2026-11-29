@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { digest as canonicalDigest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
 import { z } from "zod";
 import { ontologyBundleSchema, isCanonicalSlug } from "../../packages/domain/src/ontology.ts";
 import { validateOntologyInstances } from "../../packages/domain/src/ontology-instance-validation.ts";
@@ -39,5 +39,5 @@ export function compileTenantDomain(input:unknown, registered:readonly unknown[]
     relations:[...data.relations].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),
     semanticLexicon,capabilityBundle,capabilityRevisions:resolved.capabilities.map(c=>({id:c.id,version:c.version})),
     validation,authority:"none" as const};
-  return {...plan,digest:createHash("sha256").update(JSON.stringify(plan)).digest("hex")};
+  return {...plan,digest:canonicalDigest(plan)};
 }
