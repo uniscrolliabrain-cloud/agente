@@ -11,7 +11,11 @@ export class CognitiveProjector {
       const record = cognitiveRecordSchema.parse(event.payload.record);
       if (record.ontology) await new CardOntologyService(this.store.db).assertApproved();
       if (record.tenantId !== event.tenantId || record.visibility.ownerActorId !== event.owner || record.epistemic === "verified_fact" || record.runtimeOutcome) throw Error("INVALID_PROPOSAL_AUTHORITY");
+      if (record.evidence.some(evidence => evidence.tenantId !== record.tenantId)) throw Error("CROSS_TENANT_PROPOSAL_EVIDENCE");
       await this.store.apply(record, sequence);
+      // A revoked dependency can make apply tombstone the record instead of inserting it.
+      // Do not materialize derived edges for that rejected projection.
+      if (await this.store.revoked(record.tenantId, record.id)) return;
       for (const evidence of record.evidence) {
         const edge = cognitiveEdgeSchema.parse({ id: digest([record.id, record.revision, evidence]), tenantId: record.tenantId,
           from: { tenantId: record.tenantId, kind: record.kind === "memory" ? "memory" : "card", id: record.id, revision: record.revision },
