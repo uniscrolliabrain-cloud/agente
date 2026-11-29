@@ -32,6 +32,8 @@ export class LostLeaseError extends Error {
 export interface TaskContext {
   signal: AbortSignal;
   guard(): Promise<void>;
+  /** Fresh lease and authorization at an effect boundary, no TTL. */
+  guardEffect?():Promise<void>;
   checkpoint(patch: Partial<AgentTask>): Promise<AgentTask>;
   event(kind: RunEvent["kind"], title: string, detail?: string): Promise<void>;
   busEvent(type: SystemEventType, payload: Record<string, unknown>): Promise<void>;
@@ -46,6 +48,7 @@ export class TaskWorker {
   private ticking = false;
   private stopping = false;
   private active = new Map<string, AbortController>();
+  private activeKey(tenantId:string|null|undefined,owner:string,id:string){return JSON.stringify([tenantId??null,owner,id]);}
   // WORKER_MAX_ACTIVE_V1
   // sin l
   // Ver: docs/audits/05-motor-tareas-durable/miniaudit.md.
@@ -83,6 +86,7 @@ export class TaskWorker {
        * siguiente guard.
        */
       assigneeActive?: (owner: string, task: AgentTask) => Promise<boolean>;
+      requireDurableScope?:boolean;
     } = {},
   ) {
     // Default 50: suficiente para 10 clientes simult
@@ -181,10 +185,16 @@ export class TaskWorker {
 
 
 
-  abort(taskId: string) {
-    const controller = this.active.get(taskId);
-    if (!controller) return;
-    controller.abort();
+  abort(taskId:string,owner?:string,tenantId?:string) {
+    const scope=currentTenantScope();
+    if(scope&&tenantId&&tenantId!==scope.tenantId)return;
+    const effective=scope?.tenantId??tenantId;
+    // Unscoped legacy callers can cancel only an unambiguous active entry.
+    const matches=[...this.active].filter(([key])=>{
+      const [tenant,o,id]=JSON.parse(key);
+      return id===taskId&&(!owner||owner===o)&&(effective===undefined||tenant===effective);
+    });
+    if(matches.length===1)matches[0]![1].abort();
   }
   async tick() {
     if (this.stopping) return;
@@ -207,8 +217,10 @@ export class TaskWorker {
     // Ver: docs/audits/05-motor-tareas-durable/miniaudit.md.
           const records = await this.dueTasks();
       const scanned = records.filter(
-        ({ value: t }) =>
-          !this.active.has(t.id) &&
+        ({ value: t,tenantId,owner }) =>
+          !this.active.has(this.activeKey(tenantId,owner,t.id)) &&
+          (!tenantId||tenantId===t.tenantId) &&
+          (!this.options.requireDurableScope||Boolean(tenantId&&t.assignedBy)) &&
           (t.status === "queued" ||
             (t.status === "scheduled" && Date.parse(t.nextRunAt ?? "") <= this.now()) ||
             (t.status === "running" && Date.parse(t.leaseUntil ?? "") <= this.now()) ||
@@ -328,7 +340,11 @@ export class TaskWorker {
     row: { tenantId?: string | null; owner: string; value: AgentTask },
     fn: () => Promise<T>,
   ): Promise<T> {
-    if (!row.tenantId) return fn();
+    if (!row.tenantId) {
+      if(this.options.requireDurableScope)throw Error("WORKER_DURABLE_SCOPE_REQUIRED");
+      return fn();
+    }
+    if(row.value.tenantId!==row.tenantId)throw Error("WORKER_TASK_TENANT_MISMATCH");
     // assignedBy is the durable requesting actor used in task events.
     const actorId = row.value.assignedBy ?? row.owner;
     return runInTenantScope({ tenantId: row.tenantId, actorId }, fn);
@@ -343,6 +359,7 @@ export class TaskWorker {
     const expected: Record<string, unknown> = {
       status: previous.status,
       leaseId: previous.leaseId ?? null,
+      ...(currentTenantScope()?{tenantId:previous.tenantId,...(previous.assignedBy?{assignedBy:previous.assignedBy}:{}),...(previous.assignedTo?{assignedTo:previous.assignedTo}:{})}:{}),
     };
     if (previous.status === "running") expected.leaseUntil = previous.leaseUntil;
 
@@ -359,7 +376,11 @@ export class TaskWorker {
     // verlo como AgentTask | null en cada uso (TS18047).
     let task: AgentTask = swapped;
     const controller = new AbortController();
-    this.active.set(task.id, controller);
+    const scopeAtAdmission=currentTenantScope();
+    const activeKey=this.activeKey(scopeAtAdmission?.tenantId,owner,task.id);
+    this.active.set(activeKey, controller);
+    const binding=(t:AgentTask)=>JSON.stringify([t.id,t.tenantId,t.assignedBy??null,t.assignedTo??null,t.state.roleId??null,t.state.humanOrigin??null]);
+    const admittedBinding=binding(task);
     const taskId = task.id;
     // WORKER_GUARD_CACHE_V1 - cache del ultimo guard. Antes cada ctx.guard()
     // leia la tarea entera de DB, y ctx.guard() se llama antes de cada tool y
@@ -387,28 +408,29 @@ export class TaskWorker {
     let authzCacheAt = 0;
     // Las mismas comprobaciones del tick, con la fila ya en el scope de su
     // empresa. Un fallo de lectura se trata como no autorizado (fail-closed).
-    const stillAuthorized = async (): Promise<boolean> => {
+    const stillAuthorized = async (current:AgentTask=task): Promise<boolean> => {
       const tenantId = currentTenantScope()?.tenantId;
       if (tenantId && this.options.tenantActive) {
         if (!(await this.options.tenantActive(tenantId).catch(() => false))) return false;
       }
       if (this.options.assigneeActive) {
-        if (!(await this.options.assigneeActive(owner, task).catch(() => false))) return false;
+        if (!(await this.options.assigneeActive(owner, current).catch(() => false))) return false;
       }
       return true;
     };
     // WORKER_STEP_SIGNAL_V1 - expone el signal a los handlers.
-    const guard = async () => {
+    const guard = async (fresh=false) => {
       const now = Date.now();
       if (controller.signal.aborted) throw new LostLeaseError();
-      if (now - guardCacheAt < GUARD_CACHE_MS) return;
+      if (!fresh&&!this.options.requireDurableScope&&now - guardCacheAt < GUARD_CACHE_MS) return;
       const latest = await this.db.get<AgentTask>(owner, "tasks", taskId);
       guardCacheAt = now;
-      if (controller.signal.aborted || latest?.leaseId !== leaseId || latest.status !== "running")
+      if (controller.signal.aborted || latest?.leaseId !== leaseId || latest.status !== "running" ||
+          (scopeAtAdmission&&binding(latest)!==admittedBinding) || (fresh&&Date.parse(latest.leaseUntil??"")<=this.now()))
         throw new LostLeaseError();
-      if (now - authzCacheAt >= AUTHZ_CACHE_MS) {
+      if (fresh||this.options.requireDurableScope||now - authzCacheAt >= AUTHZ_CACHE_MS) {
         authzCacheAt = now;
-        authzAllowed = await stillAuthorized();
+        authzAllowed = await stillAuthorized(latest);
       }
       if (!authzAllowed) {
         // Abortar antes de lanzar deja la tarea en `queued` (no `failed`): parar
@@ -425,6 +447,10 @@ export class TaskWorker {
     };
     const checkpoint = async (patch: Partial<AgentTask>) => {
       if (controller.signal.aborted) throw new LostLeaseError();
+      if(this.options.requireDurableScope){
+        if(binding({...task,...patch})!==admittedBinding)throw Error("WORKER_DELEGATION_BINDING_CHANGED");
+        await guard(true);
+      }
       const next = await this.db.compareAndSwap<AgentTask>(
         owner,
         "tasks",
@@ -554,7 +580,8 @@ export class TaskWorker {
       try {
         result = await this.execute(owner, task, {
           signal: controller.signal,
-          guard,
+          guard:()=>guard(),
+          guardEffect:()=>guard(true),
           checkpoint,
           event,
           busEvent,
@@ -680,7 +707,7 @@ export class TaskWorker {
       );
     } finally {
       clearInterval(heartbeat);
-      this.active.delete(taskId);
+      this.active.delete(activeKey);
     }
     // WORKER_SETTLED_CHECK_V2 - llamamos a settled si la tarea llego a un
     // estado que el usuario debe conocer: terminales (succeeded, failed,

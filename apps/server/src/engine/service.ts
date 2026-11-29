@@ -379,6 +379,7 @@ export class AgentService {
     this.learning = new LearningService(this.memory);
     this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
+      requireDurableScope:capabilityMode!=="legacy",
       settled: (owner, task) => this.publishOutcome(owner, task),
       bus: this.bus,
       // WORKER_TENANT_SUSPENSION_V1 - kill switch antes de reclamar.
@@ -394,6 +395,14 @@ export class AgentService {
       // sin fila de rol (asignada al owner o a un rol ya borrado) conserva el
       // curso previo: aqui solo se corta un rol que existe y esta inactivo.
       assigneeActive: async (owner: string, task: AgentTask) => {
+        if(capabilityMode!=="legacy"){
+          const scope=currentTenantScope(),roleId=task.state.roleId;
+          if(!scope||scope.tenantId!==task.tenantId||!task.assignedBy||scope.actorId!==task.assignedBy||
+            !this.tenantService||typeof roleId!=="string"||task.assignedTo!==roleId)return false;
+          if(!await this.tenantService.findMembership(task.assignedBy,task.tenantId)||!await this.tenantService.findMembership(owner,task.tenantId))return false;
+          const role=await this.db.get<AgentRole>(task.tenantId,"agent-roles",roleId);
+          return Boolean(role&&role.id===roleId&&role.active!==false&&task.kind==="sop"&&typeof task.input.sopId==="string"&&role.sops.includes(task.input.sopId));
+        }
         const roleId =
           task.assignedTo ??
           (typeof task.state.roleId === "string" ? task.state.roleId : undefined);
@@ -1350,6 +1359,10 @@ export class AgentService {
       return task;
     };
     const input: CreateTaskInput = createTaskSchema.parse(raw);
+    if(this.capabilityMode!=="legacy"){
+      if(!scope||!this.tenantService||!await this.tenantService.findMembership(scope.actorId,scope.tenantId)||!await this.tenantService.findMembership(owner,scope.tenantId))throw new AppError("TASK_PRINCIPAL_DENIED",403);
+      if(input.kind!=="sop")throw new AppError("TASK_GOVERNED_ADAPTER_REQUIRED",409);
+    }
     if (input.goalId && !(await this.db.get(owner, "goals", input.goalId)))
       throw new AppError("Goal not found", 404);
     if (input.kind === "sop" && typeof input.input.sopId !== "string")
@@ -1430,6 +1443,11 @@ export class AgentService {
         );
       }
     }
+    if(this.capabilityMode!=="legacy"){
+      if(!resolvedRoleId||!scope|| (input.assignedTo&&input.assignedTo!==resolvedRoleId))throw new AppError("TASK_DELEGATION_DENIED",403);
+      const role=await this.db.get<AgentRole>(scope.tenantId,"agent-roles",resolvedRoleId);
+      if(!role||role.id!==resolvedRoleId||role.active===false||!role.sops.includes(String(input.input.sopId)))throw new AppError("TASK_DELEGATION_DENIED",403);
+    }
     const task: AgentTask = {
       id,
       // SERVICE_TASK_TENANT_V1 - tenantId obligatorio.
@@ -1442,8 +1460,8 @@ export class AgentService {
       // owner. assignedBy conserva al solicitante en la tarea y en el resultado.
       assignedTo: typedLeadWork
         ? (input.roleId ?? input.assignedTo ?? LEAD_INVESTIGATION_AGENT)
-        : (input.assignedTo ?? owner),
-      assignedBy: owner,
+        : (this.capabilityMode!=="legacy"?resolvedRoleId!:input.assignedTo ?? owner),
+      assignedBy: scope?.actorId ?? owner,
       status: held ? "paused" : "queued",
       plan: titles.map((title, i) => ({ id: String(i), title, status: "pending" })),
       evidence: [],
@@ -1535,7 +1553,7 @@ export class AgentService {
     // mataba la ejecucion del otro sin motivo. Ahora abortamos solo tras
     // confirmar el cambio. El abort es best-effort: si el worker esta en otro
     // proceso, no llega, pero el lease queda limpio por el CAS.
-    this.worker.abort(taskId);
+    this.worker.abort(taskId,owner,task.tenantId);
     await this.db.put(owner, "run-events", {
       id: randomUUID(),
       taskId,
@@ -1613,7 +1631,7 @@ export class AgentService {
       },
     );
     if (!updated) throw new AppError("Task changed; refresh and try again", 409);
-    this.worker.abort(id);
+    this.worker.abort(id,owner,task.tenantId);
     if (task.kind === "monitor")
       await this.db.compareAndSwap(
         owner,
@@ -1882,7 +1900,7 @@ export class AgentService {
     if (action === "pause" || action === "stop")
       await this.control(owner, task.id, action === "pause" ? "pause" : "cancel");
     else {
-      this.worker.abort(task.id);
+      this.worker.abort(task.id,owner,task.tenantId);
       await this.db.compareAndSwap(
         owner,
         "tasks",
@@ -2339,6 +2357,9 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     correlationId?: string;
   }): Promise<{ runtimeId: string } | undefined> {
     if (!this.runtime) return undefined;
+    const scope=currentTenantScope();
+    if(scope&&scope.tenantId!==input.tenantId)throw new AppError("RUNTIME_TENANT_MISMATCH",403);
+    if(this.capabilityMode!=="legacy")throw new AppError("RUNTIME_DELEGATION_ADAPTER_REQUIRED",409);
     const r = await this.runtime.spawn({
       // SERVICE_SPAWN_TENANT_V1
       tenantId: input.tenantId,

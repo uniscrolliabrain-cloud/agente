@@ -420,7 +420,7 @@ export class SOPExecutor {
               title:String(params.title??step.title),summary:String(params.summary??(prompt||step.title)),
               data:params.data&&typeof params.data==="object"?params.data:{result:results}}},
             {expectedContractDigest:fence.capabilityDigests.find(([id])=>id===step.tool)![1]!,
-              beforeDispatch:async()=>{await ctx.guard();await assertCurrent(step);}});
+              beforeDispatch:async()=>{await (ctx.guardEffect?ctx.guardEffect():ctx.guard());await assertCurrent(step);}});
           // No fabricated success; retain a link to the durable claim.
           outcome={...z.object({id:z.string().min(1)}).parse(receipt.value),claimId:receipt.claimId,receiptDigest:canonicalDigest(receipt)};
         }else outcome = consumingApproval
