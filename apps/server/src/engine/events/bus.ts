@@ -314,6 +314,7 @@ export class EventBus {
         });
       })) return result;
       if(result.pendingCommit){
+        result.pendingCommit=false;
         result.error="EVENT_COMMIT_HOOK_UNAVAILABLE";
         return result;
       }
