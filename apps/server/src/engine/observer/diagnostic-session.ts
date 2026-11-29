@@ -40,6 +40,11 @@ export class DiagnosticSession {
     signal.throwIfAborted();
     await this.ports.authorize(identity);
     signal.throwIfAborted();
+    const current = await this.ports.read(identity, query);
+    if (!current || digest(evidenceSchema.parse(current)) !== digest(evidence))
+      throw Error("OBSERVER_EVIDENCE_CHANGED");
+    await this.ports.authorize(identity);
+    signal.throwIfAborted();
     return { answer: z.string().min(1).max(24000).parse(answer), evidence, authority: "none" as const };
   }
 }
