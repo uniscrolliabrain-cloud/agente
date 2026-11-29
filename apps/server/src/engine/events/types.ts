@@ -128,6 +128,7 @@ export const SYSTEM_EVENT_TYPES = [
   "message.edited",
   // COGNITION_CARD_EVENTS_V1 - tarjeta del slow creada e inyectada en contexto.
   "ui.representation.published",
+  "sop.pattern.activated",
   "cognition.v2.turn.admitted",
   "cognition.v2.record.proposed",
   "cognition.v2.source.revoked",
