@@ -13,7 +13,7 @@ import type { CapabilityRegistry, CapabilityProvider } from "../capabilities/reg
 import type { StepRunner } from "./executor.ts";
 import type { ToolExecutor } from "./tool-executors.ts";
 import { agentActor } from "../../../../../packages/domain/src/actor.ts";
-import { classifyAdapterFailure, classifyAdapterResult } from "./outcome.ts";
+import { classifyAdapterFailure, classifyAdapterResult,RuntimeStepFailure } from "./outcome.ts";
 import { observeKernel } from "../observability/hooks.ts";
 import { digest } from "../cognition/v2/storage.ts";
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
@@ -44,6 +44,8 @@ interface ClaimRecord {
   fence?: number;
   attemptId?: string;
   retrySafe?: boolean;
+  dispatchPhase?: "reserved" | "dispatching";
+  dispatchStartedAt?: string;
   outcome?: string;
   bindingDigest?: string;
   structuredResult?: CapabilityStepReceipt;
@@ -281,6 +283,8 @@ export class CapabilityRunner implements StepRunner {
               attemptId,
               claimedAt,
               retrySafe: false,
+              dispatchPhase:"reserved",
+              dispatchStartedAt:null,
               error: null,
             },
           );
@@ -291,6 +295,15 @@ export class CapabilityRunner implements StepRunner {
           const ageMs = Date.now() - Date.parse(existing.claimedAt ?? "1970-01-01");
           if (ageMs < 5 * 60 * 1000) {
             throw new Error(`idempotent: in progress ${claimId}`);
+          }
+          // A reservation can be recovered only if the durable dispatch
+          // marker has never been acquired. CAS invalidates the old worker.
+          if(existing.dispatchPhase==="reserved"&&Number.isSafeInteger(existing.fence)&&previousFence>0&&existing.attemptId){
+            const recovered=await this.transition(ctx.tenantId,claimId,
+              {status:"claimed",fence:previousFence,attemptId:existing.attemptId,dispatchPhase:"reserved"},
+              {status:"failed",retrySafe:true,outcome:"not_dispatched",failedAt:new Date().toISOString(),error:"stale_reservation"});
+            if(!recovered)throw Error("CLAIM_FENCE_LOST "+claimId);
+            throw new RuntimeStepFailure("CLAIM_RESERVATION_RECOVERED "+claimId,"retry_safe");
           }
           // CAPABILITY_RUNNER_STALE_CAS_V1 - solo el intento que posee el claim
           // puede declararlo ambiguo; nunca se pisa un done concurrente.
@@ -329,6 +342,7 @@ export class CapabilityRunner implements StepRunner {
           status: "claimed",
           keyVersion: 2,
           bindingDigest: operationBindingDigest,
+          dispatchPhase:"reserved",
           fence: 1,
           attemptId,
           claimedAt,
@@ -349,15 +363,20 @@ export class CapabilityRunner implements StepRunner {
         // No adapter invocation has occurred. Only the current fenced attempt
         // may record this fact; retry still traverses every authorization gate.
         const settled = await this.transition(ctx.tenantId, claimId,
-          { status: "claimed", fence: activeFence, attemptId },
+          { status: "claimed", fence: activeFence, attemptId,dispatchPhase:"reserved" },
           { status: "failed", retrySafe: true, outcome: "not_dispatched",
             error: "pre_dispatch_check_failed", failedAt: new Date().toISOString() });
         if (!settled) throw new Error(`CLAIM_FENCE_LOST ${claimId}`);
         observeKernel({ stage: "runtime.result", status: "failed",
           durationMs: Date.now() - startedAt, capabilityId: capability.id,
           errorClass: "pre_dispatch_check_failed" });
+        // Authorization denial is not an instruction to auto-retry.
         throw error;
       }
+      const dispatchOwned=await this.transition(ctx.tenantId,claimId,
+        {status:"claimed",fence:activeFence,attemptId,dispatchPhase:"reserved"},
+        {dispatchPhase:"dispatching",dispatchStartedAt:new Date().toISOString()});
+      if(!dispatchOwned)throw Error("CLAIM_FENCE_LOST "+claimId);
       let result: unknown;
       try {
         result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
@@ -368,10 +387,10 @@ export class CapabilityRunner implements StepRunner {
         const failure = classifyAdapterFailure(error);
         const message = error instanceof Error ? error.message.slice(0, 2000) : "unknown";
         try {
-          await this.transition(
+          const recorded=await this.transition(
             ctx.tenantId,
             claimId,
-            { status: "claimed", fence: activeFence, attemptId },
+            { status: "claimed", fence: activeFence, attemptId,dispatchPhase:"dispatching" },
             failure.retrySafe
               ? {
                   status: "failed",
@@ -402,6 +421,7 @@ export class CapabilityRunner implements StepRunner {
                     claimedAt,
                   },
           );
+          if(!recorded)throw Error("CLAIM_FENCE_LOST "+claimId);
         } catch (persistenceError) {
           // CAPABILITY_RUNNER_PERSISTENCE_V1 - un fallo al persistir el estado
           // no se confunde con un fallo del adaptador: el claim queda como
@@ -419,7 +439,7 @@ export class CapabilityRunner implements StepRunner {
           capabilityId: capability.id,
           errorClass: failure.outcome,
         });
-        throw error;
+        throw new RuntimeStepFailure(message,failure.retrySafe?"retry_safe":"reconcile",{cause:error});
       }
       const outcomeClass = classifyAdapterResult(result);
       let receipt:CapabilityStepReceipt|undefined;
@@ -449,14 +469,14 @@ export class CapabilityRunner implements StepRunner {
       const settled = await this.transition(
         ctx.tenantId,
         claimId,
-        { status: "claimed", fence: activeFence, attemptId },
+        { status: "claimed", fence: activeFence, attemptId,dispatchPhase:"dispatching" },
         {
           status: settledStatus,
           fence: activeFence,
           attemptId,
           outcome: outcomeClass,
           ...(receipt?{structuredResult:receipt,structuredResultDigest:digest(receipt)}:{}),
-          result: typeof result === "string" ? result.slice(0, 2000) : JSON.stringify(result ?? null).slice(0, 2000),
+          result: safeResultPreview(result),
           ...(settledStatus === "done"
             ? { doneAt: new Date().toISOString() }
             : settledStatus === "accepted"
@@ -678,4 +698,7 @@ function stableStringify(value: unknown): string {
     .filter(([, entry]) => entry !== undefined)
     .sort(([a], [b]) => a.localeCompare(b));
   return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`).join(",")}}`;
+}
+function safeResultPreview(value:unknown):string {
+  try{return typeof value==="string"?value.slice(0,2000):(JSON.stringify(value??null)??"null").slice(0,2000);}catch{return "[unserializable adapter result]";}
 }

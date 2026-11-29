@@ -121,3 +121,15 @@ export function classifyAdapterResult(result: unknown): AdapterOutcomeClass {
 export function requiresReconciliation(status: string | undefined): boolean {
   return status === "outcome_unknown" || status === "accepted";
 }
+
+
+/** Only the runtime can promote an adapter declaration to a safe retry,
+ * after the durable claim transition succeeds. Unclassified failures stop. */
+export class RuntimeStepFailure extends Error {
+  constructor(message:string,readonly disposition:"retry_safe"|"reconcile",options?:ErrorOptions){
+    super(message,options);this.name="RuntimeStepFailure";
+  }
+}
+export function runtimeFailureDisposition(error:unknown):"retry_safe"|"reconcile" {
+  return error instanceof RuntimeStepFailure?error.disposition:"reconcile";
+}
