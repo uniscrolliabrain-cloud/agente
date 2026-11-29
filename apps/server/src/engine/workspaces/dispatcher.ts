@@ -9,6 +9,7 @@ export type WorkspaceReadPort=(principal:WorkspacePrincipal)=>Promise<boolean>;
 type Ports={
   // Fresh human membership/private self-read only, never a command grant.
   authorizeRead:WorkspaceReadPort;
+  workspaceIds?:()=>readonly string[];
   // Trusted composition must route to the existing kernel/runtime, not module.handle.
   executeGovernedCommand?:(module:WorkspaceModule,context:WorkspaceContext,envelope:WorkspaceCommandEnvelope)=>Promise<CommandResult>;
 };
@@ -47,7 +48,8 @@ export class WorkspaceDispatcher {
     // credentials, writes, bus, or arbitrary kind access through this port.
     const prefix="ws-"+module.manifest.id+"-";
     const check=async(owner:string,kind:string)=>{
-      if(owner!==context.owner||!kind.startsWith(prefix)||!await this.authorizeRead(context))
+      const otherNamespace=this.ports?.workspaceIds?.().some(id=>id!==module.manifest.id&&id.startsWith(module.manifest.id+"-")&&kind.startsWith("ws-"+id+"-"));
+      if(owner!==context.owner||!kind.startsWith(prefix)||otherNamespace||!await this.authorizeRead(context))
         throw Error("WORKSPACE_QUERY_SCOPE_DENIED");
     };
     const deny=async()=>{throw Error("WORKSPACE_QUERY_READ_ONLY");};
@@ -64,6 +66,11 @@ export class WorkspaceDispatcher {
     const result=queryResultSchema.parse(await handler.handle(readOnly,structuredClone(context),structuredClone(envelope)));
     if(!await this.authorizeRead(context))return forbidden();
     if(result.status==="forbidden")return forbidden();
+    if(result.items.some(item=>{
+      if(!item||typeof item!=="object"||Array.isArray(item))return false;
+      const row=item as Record<string,unknown>;
+      return (row.tenantId!==undefined&&row.tenantId!==context.tenantId)||(row.workspaceId!==undefined&&row.workspaceId!==context.workspaceId);
+    }))throw Error("WORKSPACE_QUERY_RESULT_SCOPE_INVALID");
     if(result.items.length>envelope.limit||(result.status==="empty"&&(result.items.length!==0||result.total!==undefined&&result.total!==0))||
        (result.status==="ok"&&result.items.length===0)||(result.total!==undefined&&result.total<result.items.length))
       throw Error("WORKSPACE_QUERY_RESULT_INVALID");
