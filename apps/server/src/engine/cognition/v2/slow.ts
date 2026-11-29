@@ -88,7 +88,30 @@ export class SlowCognitionQueue {
       }
       if (!available) continue;
       const output = row.state === "completed" ? slowOutputSchema.safeParse(row.output) : null;
-      jobs.push({ id: row.id, state: row.state as "queued" | "running" | "completed" | "failed" | "cancelled",
+      const eventId = digest([row.id, "record"]);
+      const [published] = await this.db.rawQuery<{ event: SystemEvent }>(
+        `SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2
+          AND event->>'owner'=$3 AND event->>'correlationId'=$4
+          AND event->>'type'='cognition.v2.record.proposed'`,
+        [identity.tenantId, eventId, identity.actorId, origin.inputEventId]);
+      const record = cognitiveRecordSchema.safeParse(published?.event.payload && (published.event.payload as { record?: unknown }).record);
+      let capture: { proposalEventId: string; cardId: string; thoughtId: string } | null = null;
+      if (row.state === "completed" && record.success && record.data.tenantId === identity.tenantId &&
+          record.data.id === `slow:${row.id}` && record.data.sourceEventId === row.id &&
+          record.data.visibility.ownerActorId === identity.actorId &&
+          record.data.visibility.policyRevision === identity.policyRevision &&
+          !await this.context.projections.revoked(identity.tenantId, eventId) &&
+          !await this.context.projections.revoked(identity.tenantId, record.data.id)) {
+        const thought = record.data.evidence.find(ref => ref.kind === "thought" && ref.tenantId === identity.tenantId);
+        if (thought && !await this.context.projections.revoked(identity.tenantId, thought.id)) {
+          const [stored] = await this.db.rawQuery<{ data: { tenantId?: string; owner?: string } }>(
+            `SELECT data FROM records WHERE owner=$1 AND kind='cognitive-thoughts' AND id=$2`,
+            [identity.tenantId, thought.id]);
+          if (stored?.data.tenantId === identity.tenantId && stored.data.owner === identity.owner)
+            capture = { proposalEventId: eventId, cardId: record.data.id, thoughtId: thought.id };
+        }
+      }
+      jobs.push({ capture, id: row.id, state: row.state as "queued" | "running" | "completed" | "failed" | "cancelled",
         proposalDigest: output?.success ? digest(output.data) : null });
     }
     if (!await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
