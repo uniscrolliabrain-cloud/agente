@@ -1,3 +1,4 @@
+import { BusinessReceiptReader } from "./business-receipts.ts";
 import { TurnEvidenceReader } from "./turn-evidence.ts";
 import { HumanTurnJournal } from "./human-turns.ts";
 import { KernelReceiptProjector } from "./kernel-receipts.ts";
@@ -79,7 +80,7 @@ export class CognitionV2Runtime {
       const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
       return human?.payload.runId === origin.runId;
     };
-    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow);
+    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context));
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
   }
   static async create(db: Store, records: Store | TenantScopedStore, tenants: ReadonlySet<string>, memberships: TenantService, rag?: PreparedRagPort, classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
