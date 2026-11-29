@@ -1,3 +1,4 @@
+// PENDING(2027-03-31) API de referencias semánticas sin consumidores tipados: SemanticReference.
 import { z } from "zod";
 import { isCanonicalSlug } from "./ontology.ts";
 
@@ -44,7 +45,7 @@ export const semanticLexiconSchema = z.strictObject({
 });
 export type SemanticLexicon = z.infer<typeof semanticLexiconSchema>;
 export function resolveSemanticBinding(raw: unknown, source: string, identity: SemanticIdentity): string | null {
-  const lexicon = semanticLexiconSchema.parse(raw);
+  const lexicon: SemanticLexicon = semanticLexiconSchema.parse(raw);
   const key = semanticKey(identity);
   return lexicon.bindings.find(b=>b.source===source && semanticKey(b.semantic)===key)?.nativeId ?? null;
 }

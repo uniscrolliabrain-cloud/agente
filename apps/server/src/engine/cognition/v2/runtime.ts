@@ -216,17 +216,31 @@ export class CognitionV2Runtime {
             if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
             await assertPersonaCurrent();
             signal.throwIfAborted();
-            return this.provider.stream({ ...request,
-            messages: dispatched,
-            state: {}, tools: [], context: [], forwardedProps: {} }, prompt.text, "fast", signal, (event) => {
-              if (signal.aborted) return;
-              await assertPersonaCurrent();
+            let pendingDelivery = Promise.resolve();
+            let deliveryFailed = false;
+            let deliveryError: unknown;
+            const result = await this.provider.stream({
+              ...request, messages: dispatched, state: {}, tools: [], context: [], forwardedProps: {},
+            }, prompt.text, "fast", signal, event => {
+              if (signal.aborted || deliveryFailed) return;
               if (event.type === EventType.RUN_ERROR) throw Error("PROVIDER_ERROR");
               const publicEvent = publicTextEvent(event);
               if (!publicEvent) return;
-              if (publicEvent.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in publicEvent && typeof publicEvent.delta === "string") streamedResponse += publicEvent.delta;
-              subscriber.next(publicEvent);
-            });
+              pendingDelivery = pendingDelivery.then(async () => {
+                if (signal.aborted || deliveryFailed) return;
+                await assertPersonaCurrent();
+                signal.throwIfAborted();
+                if (publicEvent.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in publicEvent && typeof publicEvent.delta === "string") {
+                  streamedResponse += publicEvent.delta;
+                }
+                subscriber.next(publicEvent);
+              }).catch(error => {
+                deliveryFailed = true;
+                deliveryError = error;
+              });
+            }).finally(() => pendingDelivery);
+            if (deliveryFailed) throw deliveryError;
+            return result;
           }, controller.signal);
           controller.signal.throwIfAborted();
           if (streamedResponse !== response) throw Error("STREAM_RECEIPT_MISMATCH");

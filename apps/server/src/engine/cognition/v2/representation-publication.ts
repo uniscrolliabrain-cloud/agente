@@ -1,11 +1,11 @@
 import type { Store } from "../../../db.ts";
 import { currentTenantScope } from "../../../tenant-scope.ts";
 import type { EventBus } from "../../events/bus.ts";
-import { representationOntologySchema } from "../../../../../../packages/domain/src/representation-ontology.ts";
+import { representationOntologySchema, type RepresentationOntology } from "../../../../../../packages/domain/src/representation-ontology.ts";
 import { digest } from "./storage.ts";
 
 type Scope = {tenantId:string; actorId:string};
-type Publication = {id:string; tenantId:string; revision:number; digest:string; ontology:unknown; eventId:string; approvalId:string};
+type Publication = {id:string; tenantId:string; revision:number; digest:string; ontology:RepresentationOntology; eventId:string; approvalId:string};
 export class RepresentationPublication {
   constructor(private readonly db:Store, private readonly bus:EventBus,
     private readonly assertApproved:(scope:Scope,approvalId:string,manifestDigest:string)=>Promise<void>) {}

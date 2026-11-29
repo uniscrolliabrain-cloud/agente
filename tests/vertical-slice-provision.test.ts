@@ -174,7 +174,7 @@ test("B se instala aparte: seis actores entre las dos empresas", async () => {
   assert.ok((await memoryCount("agencia-b")) > 0);
 });
 
-test("un fallo a mitad deja la instalacion incompleta y se reanuda sin duplicar", async () => {
+test("un fallo a mitad revierte la instalación y permite reintentar sin duplicar", async () => {
   const bundleC = makeBundle({ suffix: "c", displayName: "Agencia C" });
   const usersBefore = (await db.list<{ id: string }>("system", "users")).length;
 
@@ -182,32 +182,24 @@ test("un fallo a mitad deja la instalacion incompleta y se reanuda sin duplicar"
     () => applyProvision(db, config, bundleC, { owner: ownerId, failAt: "actors" }),
     /FALLO_INYECTADO: actors/,
   );
-  const half = await readInstallation(db, bundleC.operationKey);
-  assert.equal(half?.status, "incomplete");
-  assert.equal(half?.steps.tenant, true);
-  assert.equal(half?.steps.complete, undefined);
-  assert.equal(half?.actors.length, 3);
-  assert.ok(half?.error);
-
-  const registryHalf = await db.get<{ status: string }>("system", "tenant-membership", "agencia-c");
-  assert.equal(registryHalf?.status, "incomplete");
+  assert.ok(!await readInstallation(db, bundleC.operationKey));
+  assert.ok(!await db.get("system", "tenant-membership", "agencia-c"));
+  assert.equal((await db.list("system", "users")).length, usersBefore);
 
   const report = await checkProvision(db, config, bundleC);
   assert.equal(report.ok, false);
-  assert.ok(report.problems.some((problem) => problem.includes("incomplete")));
+  assert.ok(report.problems.some(problem => problem.includes("missing")));
 
-  const usersMid = (await db.list<{ id: string }>("system", "users")).length;
-  const resumed = await applyProvision(db, config, bundleC, { owner: ownerId });
-  assert.equal(resumed.resumed, true);
-  assert.equal(resumed.record.status, "complete");
-  assert.equal(resumed.record.error, undefined);
-  assert.equal(resumed.record.actors.length, 3);
-  assert.equal((await db.list<{ id: string }>("system", "users")).length, usersMid);
-  assert.equal(usersMid, usersBefore + 2);
+  const retried = await applyProvision(db, config, bundleC, { owner: ownerId });
+  assert.equal(retried.resumed, false);
+  assert.equal(retried.record.status, "complete");
+  assert.equal(retried.record.error, undefined);
+  assert.equal(retried.record.actors.length, 3);
+  assert.equal((await db.list("system", "users")).length, usersBefore + 2);
 
-  // El actor creado antes del fallo se reutiliza, no se crea otro.
-  const before = half?.actors.map((actor) => actor.userId).sort();
-  assert.deepEqual(resumed.record.actors.map((actor) => actor.userId).sort(), before);
+  const replay = await applyProvision(db, config, bundleC, { owner: ownerId });
+  assert.deepEqual(replay.record.actors, retried.record.actors);
+  assert.equal((await db.list("system", "users")).length, usersBefore + 2);
 
   const finalReport = await checkProvision(db, config, bundleC);
   assert.equal(finalReport.ok, true);
