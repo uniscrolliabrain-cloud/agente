@@ -1,6 +1,6 @@
 // VIEWS_ROUTE_V2 - un unico endpoint devuelve ViewEnvelope.
 // - con workspaceId: ejecuta la query real del modulo y adapta el resultado.
-// - sin workspaceId: mantiene el resolver legacy como fallback explicito.
+// - sin workspaceId: fail-closed; el resolver legacy no acredita scope de datos.
 // No hay builders por defecto: un intent sin vista devuelve null y el
 // frontend conserva la vista actual en vez de borrarla.
 import { randomUUID } from "node:crypto";
@@ -10,37 +10,26 @@ import type {
   WorkspaceContext,
   WorkspaceQueryEnvelope,
 } from "@agente/workspaces";
-import type { RuntimeViewSpec } from "../../../../packages/domain/src/views.ts";
-import type { ViewEnvelope } from "../../../../packages/domain/src/view-envelope.ts";
 import { adaptWorkspaceView } from "../engine/views/workspace-adapter.ts";
-import { resolveView } from "../engine/views/resolver.ts";
 import type { WorkspaceModuleRegistry } from "../engine/workspaces/registry.ts";
 import type { WorkspaceDispatcher } from "../engine/workspaces/dispatcher.ts";
 
-import { findWorkspaceView } from "./workspaces.ts";
-
-function legacyView(tenantId: string, spec: RuntimeViewSpec): ViewEnvelope {
-  const generatedAt = new Date().toISOString();
-  return {
-    id: `legacy:${randomUUID()}`,
-    tenantId,
-    spec,
-    provenance: [{ source: "legacy-resolver", label: spec.title, asOf: generatedAt }],
-    freshness: { generatedAt, stale: true },
-    permissions: { canView: true, canAct: [] },
-    source: { provider: "legacy" },
-    generatedAt,
-  };
-}
+import { findWorkspaceView,workspacePrincipal,type WorkspaceRouteVariables } from "./workspaces.ts";
 
 export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: WorkspaceDispatcher) {
-  const app = new Hono<{
-    Variables: { owner: string; ctx?: { tenantId?: string } };
-  }>();
+  const app = new Hono<{Variables:WorkspaceRouteVariables}>();
+  app.use("*",async(c,next)=>{
+    c.header("Cache-Control","no-store");
+    const principal=workspacePrincipal(c.get("owner"),c.get("ctx"),c.get("tenantId"));
+    if(!principal)return c.json({error:"Sesion sin empresa o actor resuelto",code:"TENANT_REQUIRED"},403);
+    if(!await dispatcher.authorizeRead(principal))return c.json({error:"Acceso denegado",code:"WORKSPACE_SCOPE_DENIED"},403);
+    c.set("workspacePrincipal",principal);
+    await next();
+  });
 
   app.post("/resolve", async (c) => {
     const body = z
-      .object({
+      .strictObject({
         intent: z.string().max(1000).optional(),
         workspaceId: z.string().min(1).max(100).optional(),
         viewId: z.string().min(1).max(200).optional(),
@@ -57,15 +46,7 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
       return c.json({ error: "viewId requiere workspaceId" }, 422);
     }
 
-    const owner = c.get("owner");
-    // VIEWS_TENANT_FROM_CTX_V1 - el tenant sale del principal resuelto por
-    // app.ts, nunca del owner ni de la peticion. Caer a `owner` producia un
-    // envelope con el uuid del usuario como empresa; es el mismo agujero que
-    // E17 cerro en /api/workspaces.
-    const tenantId = c.get("ctx")?.tenantId;
-    if (!tenantId) {
-      return c.json({ error: "Sesion sin empresa resuelta", code: "TENANT_REQUIRED" }, 403);
-    }
+    const {owner,tenantId,actorId}=c.get("workspacePrincipal");
 
     if (body.workspaceId) {
       const module = registry.get(body.workspaceId);
@@ -82,10 +63,10 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
         workspaceId: module.manifest.id,
         tenantId,
         owner,
-        actorId: owner,
+        actorId,
         actorKind: "user",
         permissions: [],
-        correlationId: body.messageId ?? randomUUID(),
+        correlationId: randomUUID(),
       };
       const envelope: WorkspaceQueryEnvelope = {
         id: randomUUID(),
@@ -112,8 +93,9 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
       return c.json({ view });
     }
 
-    const spec = body.intent ? await resolveView(owner, body.intent) : null;
-    return c.json({ view: spec ? legacyView(tenantId, spec) : null });
+    // The owner-only legacy resolver lacks a tenant-bound serving contract.
+    // Do not turn an intent into a data read without a governed mapping.
+    return c.json({error:"Resolucion de vistas sin workspace no disponible",code:"WORKSPACE_REQUIRED"},503);
   });
 
   return app;
