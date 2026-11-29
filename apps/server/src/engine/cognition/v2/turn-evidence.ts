@@ -2,6 +2,7 @@ import type { CognitiveIdentity } from "../../../../../../packages/domain/src/co
 import type { ContextServingFacade } from "./context.ts";
 import type { HumanTurnJournal } from "./human-turns.ts";
 import type { PromptRegistry } from "./prompts.ts";
+import type { SlowCognitionQueue } from "./slow.ts";
 import { digest } from "./storage.ts";
 
 type TurnEvidenceQuery = { threadId: string; runId: string; inputEventId: string };
@@ -12,6 +13,7 @@ export class TurnEvidenceReader {
     private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "readSnapshot">,
     private readonly journal: Pick<HumanTurnJournal, "resolve" | "readReceipt" | "readCompletedResponse">,
     private readonly prompts: Pick<PromptRegistry, "list" | "readFastPromptEvent">,
+    private readonly slow?: Pick<SlowCognitionQueue, "readOrigin">,
   ) {}
   async read(identity: CognitiveIdentity, input: TurnEvidenceQuery) {
     for (const value of [input.threadId, input.runId, input.inputEventId]) {
@@ -35,11 +37,12 @@ export class TurnEvidenceReader {
       });
     }
     const receipt = await this.journal.readReceipt(identity, input.threadId, input.runId, human.id) ?? null;
+    const slow = await this.slow?.readOrigin(identity, input);
     const currentHuman = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!currentHuman || currentHuman.id !== human.id || currentHuman.payload.runId !== input.runId) return null;
     await this.context.assertAuthorized(identity);
     return { schemaVersion: "1.0" as const, runKey, inputEventId: human.id,
-      prompts, receipt, coverage: "partial" as const };
+      prompts, receipt, ...(slow ? { slow } : {}), coverage: "partial" as const };
   }
 
   /** Private self-read. Observer egress continues to use the metadata-only read. */
