@@ -60,5 +60,6 @@ test("a workspace view request with unknown intent does not serve the default da
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ workspaceId: "hubspot", intent: "una vista que no existe" }),
   });
-  assert.equal(response.status, 404);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { view: null });
 });

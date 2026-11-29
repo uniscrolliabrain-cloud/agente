@@ -73,7 +73,10 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
       const declaration = body.viewId
         ? module.views.find((view) => view.id === body.viewId)
         : findWorkspaceView(module.views, body.intent);
-      if (!declaration) return c.json({ error: "view not found" }, 404);
+      if (!declaration) {
+        if (body.intent && !body.viewId) return c.json({ view: null });
+        return c.json({ error: "view not found" }, 404);
+      }
 
       const context: WorkspaceContext = {
         workspaceId: module.manifest.id,
