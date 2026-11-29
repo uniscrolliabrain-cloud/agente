@@ -5,8 +5,7 @@ import { useRailSwipe } from "../../ux/useRailSwipe";
 import SplitPane, { SplitDropHint } from "../../ux/SplitPane";
 // AGNTIA_CODE_V1 - tercer clon del demo.
 // Plataforma de IA coding y bitácora conectada a GitHub, Vercel y Cloudflare.
-// Los datos vienen de los 17 repos reales de uniscrolliabrain-cloud, leídos de
-// main el 26 nov 2026. No hay backend: nada se ejecuta ni se despliega aquí.
+// Datos sintéticos. No hay backend: nada se ejecuta ni se despliega aquí.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity,
@@ -411,7 +410,7 @@ function Chats() {
             <span className="ac-chat-body">
               <b>{title}</b>
               <small>
-                {repoName === "agente" ? "Lectura de 15 README, 2 privados y manifiestos; sin ejecutar código." : repo.summary}
+                {repoName === "agente" ? "Lectura simulada de 17 repositorios; sin ejecutar código." : repo.summary}
               </small>
               <span className="ac-chat-meta">
                 <em className="ac-mono">
@@ -460,7 +459,7 @@ function Agent() {
       </div>
       <ol className="ac-steps">
         {[
-          ["Leer 15 README públicos y 2 privados", "raw.githubusercontent", "00:12", "done"],
+          ["Leer README de ejemplo", "raw.githubusercontent", "00:12", "done"],
           ["Extraer manifiestos y variables", "package.json · pyproject · .env.example", "00:48", "done"],
           ["Escribir 18 fichas", "write_file", "01:20", "done"],
           ["Verificar enlaces y estados", "python: BROKEN none", "00:06", "done"],
@@ -768,7 +767,7 @@ function Review() {
   const repo = useRepo();
   const lines = [
     ["ctx", "# Fichas de repositorio · Agntia Code", ""],
-    ["add", "+", "Una ficha por repo de la cuenta `uniscrolliabrain-cloud`."],
+    ["add", "+", "Una ficha por repo de la cuenta `interfaz-demo`."],
     ["add", "+", "Leída de README, manifiestos y `.env.example`; sin ejecutar."],
     ["ctx", "", "| Repo | Estado | main@ |"],
     ["add", "+", `| \`${repo.name}\` | ${repo.state} | \`${repo.sha}\` |`],
@@ -985,8 +984,8 @@ function Domains() {
         <Table
           cols={["Host", "Proyecto", "Tipo", "SSL", "Estado"]}
           rows={[
-            ["uniscrolliabrain-cloud.github.io/agente", "agente", "GitHub Pages", "Válido", "Activo"],
-            ["agentiapro-ui-lab.vercel.app", "agente", "Homepage", "Válido", "Externo"],
+            ["interfaz.example/agente", "agente", "GitHub Pages", "Válido", "Activo"],
+            ["preview.example", "agente", "Homepage", "Válido", "Externo"],
           ]}
         />
       </Panel>
@@ -995,7 +994,7 @@ function Domains() {
           <Table cols={["Tipo", "Nombre", "Valor"]} rows={[["—", "—", "sin registros en esta demo"]]} />
         </Panel>
         <Panel title="Certificados" meta="Solo los del host">
-          {["github.io/agente", "agentiapro-ui-lab.vercel.app"].map((d) => (
+          {["interfaz.example/agente", "preview.example"].map((d) => (
             <div className="ac-conn" key={d}>
               <span className="ac-conn-icon">
                 <Lock size={14} />
@@ -1191,7 +1190,7 @@ function Logs() {
           </div>
         </Panel>
       </div>
-      <Panel title="Flujo de la última verificación" meta="Hoy · 26 nov 2026" action="Pausar">
+      <Panel title="Flujo de la última verificación" meta="Hoy · escenario sintético" action="Pausar">
         <div className="ac-log">
           {[
             ["00:00:00", "info", "fichas: 18 · líneas: 1039"],
@@ -1312,7 +1311,7 @@ function Journal() {
           ))}
         </Panel>
       </div>
-      <Panel title="Qué ha cambiado" meta="Del lorem a los datos reales">
+      <Panel title="Qué ha cambiado" meta="Escenario de datos sintéticos">
         <div className="ac-grid ac-grid--3">
           {[
             ["17 repos", "Con estado, SHA, comandos y variables"],
@@ -1489,7 +1488,7 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
       group: "Acciones",
       hint: `Repositorio ${repo.name}`,
       icon: <Github size={15} />,
-      run: () => run("Sincronización simulada: datos de main del 26 nov."),
+      run: () => run("Sincronización simulada: datos de ejemplo."),
     },
     {
       id: "action-deploy",
@@ -1807,7 +1806,7 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
                 type="button"
                 className="ac-icon-btn"
                 aria-label="Abrir GitHub"
-                onClick={() => run("GitHub en solo lectura: los datos se leyeron el 26 nov 2026.")}
+                onClick={() => run("GitHub en solo lectura: inventario sintético.")}
               >
                 <Github size={15} />
               </button>
@@ -1837,7 +1836,7 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
                   <span className="ac-live">
                     <span /> {env}
                   </span>
-                  <button type="button" className="ac-btn ac-btn--ghost" onClick={() => run("Sincronización simulada: datos de main del 26 nov.")}>
+                  <button type="button" className="ac-btn ac-btn--ghost" onClick={() => run("Sincronización simulada: datos de ejemplo.")}>
                     <Github size={14} /> Sincronizar
                   </button>
                   <button

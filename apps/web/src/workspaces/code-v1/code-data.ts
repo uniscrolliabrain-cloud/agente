@@ -1,6 +1,4 @@
-// Datos reales de la cuenta uniscrolliabrain-cloud, leídos de main el 2026-11-26.
-// Lo que no está verificado se marca como tal; la demo no inventa ejecuciones.
-
+// Public-safe synthetic repository inventory. No live GitHub data or credentials.
 export type RepoState =
   | "PLATAFORMA"
   | "DOCS_ONLY"
@@ -35,431 +33,809 @@ export type Repo = {
   deploy: string;
 };
 
-export const ORG = "uniscrolliabrain-cloud";
-export const READ_DATE = "26 nov 2026";
-
+export const ORG = "interfaz-demo";
+export const READ_DATE = "Escenario sintético";
 export const REPOS: Repo[] = [
   {
-    name: "agente",
-    project: "AgntiaPro",
-    visibility: "Público",
-    state: "PLATAFORMA",
-    stateLabel: "Plataforma en desarrollo",
-    language: "TypeScript · Python",
-    sizeKb: 130778,
-    files: 4094,
-    sha: "6d06cf36",
-    commitTitle: "docs(agntia-code): fichas de los 17 repos leídas de main",
-    license: "MIT",
-    issues: 11,
-    tests: null,
-    testsLabel: "suites sin recuento declarado",
-    commands: ["pnpm install", "pnpm dev:all", "pnpm typecheck", "pnpm test", "pnpm build:server"],
-    env: ["WORKSPACE_MODE", "AGENT_BACKEND", "PORT", "PUBLIC_API_URL", "DATABASE_URL", "DATA_DIR"],
-    docs: ["apps/", "packages/", "docs/", "apps/ui-lab/docs/dashboards/06-settings/agntia-code/"],
-    storage: "PostgreSQL por DATABASE_URL; demo con datos sintéticos",
-    branches: [
-      { name: "main", note: "598 archivos tocados en la última semana" },
-      { name: "fondo-lavanda-demo", note: "rama de trabajo del demo" },
+    "name": "agente",
+    "project": "Plataforma",
+    "visibility": "Público",
+    "state": "PLATAFORMA",
+    "stateLabel": "Plataforma de ejemplo",
+    "language": "TypeScript",
+    "sizeKb": 320,
+    "files": 12,
+    "sha": "abc10000",
+    "commitTitle": "docs: escenario sintético de plataforma",
+    "license": "Ejemplo",
+    "issues": 0,
+    "tests": 12,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
     ],
-    summary: "Runtime durable, kernel, capacidades y consola de la plataforma AgntiaPro.",
-    done: ["Runtime con leases, checkpoints y reintentos", "Cognition V2 y consola de mando", "Demo UI Lab en GitHub Pages"],
-    pending: ["Videoconferencia con roles", "Proveedores reales", "Separar demo de producto en el árbol"],
-    deploy: "GitHub Pages · demo UI Lab",
-  },
-  {
-    name: "agntiapro-acme",
-    project: "ACME sintético",
-    visibility: "Público",
-    state: "DOCS_ONLY",
-    stateLabel: "Solo documentación",
-    language: "Documentación",
-    sizeKb: 76,
-    files: 11,
-    sha: "8637e892",
-    commitTitle: "docs: escenarios sintéticos y contratos de ingesta",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 0,
-    testsLabel: "sin código",
-    commands: [],
-    env: [],
-    docs: ["01-ARQUITECTURA", "02-CONTRATOS", "03-ESCENARIOS", "08-MIDDLEWARE-MCP-AGENTE"],
-    storage: "Ninguna: solo contratos de ingesta",
-    branches: [{ name: "main", note: "solo documentación" }],
-    summary: "Productor de datos y escenarios sintéticos de la empresa demo.",
-    done: ["Ocho bloques de arquitectura", "Principios de separación synthetic/sandbox/real"],
-    pending: ["Generador y fixtures", "Pipeline de ingesta unificado"],
-    deploy: "Sin desplegar",
-  },
-  {
-    name: "agntia-ventas",
-    project: "Vertical Ventas",
-    visibility: "Público",
-    state: "SCAFFOLD",
-    stateLabel: "Esqueleto en rama",
-    language: "TypeScript",
-    sizeKb: 515,
-    files: 297,
-    sha: "dc5d2f38",
-    commitTitle: "docs: estado documental de main",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 0,
-    testsLabel: "0 en main · rama de fábrica sin verificar",
-    commands: ["pnpm install", "pnpm run typecheck", "pnpm run test"],
-    env: [],
-    docs: ["docs/01-producto", "docs/04-adaptadores", "docs/08-servicio", "docs/execution-evidence"],
-    storage: "PostgreSQL con RLS en la rama de fábrica; nada en main",
-    branches: [
-      { name: "main", note: "42 campañas NOT_STARTED" },
-      { name: "fabrica/ventas", note: "scaffolding C01–C42, no revisado aquí" },
+    "env": [
+      "APP_MODE",
+      "PORT"
     ],
-    summary: "Middleware comercial: pipeline, propuestas y seguimiento con aprobaciones.",
-    done: ["Contratos Zod y dinero decimal en la rama de fábrica", "Outbox con ACK y RLS forzada"],
-    pending: ["Fusionar o revisar la rama de fábrica", "Proveedor real", "Tests fechados"],
-    deploy: "Sin desplegar",
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Plataforma.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-iadev",
-    project: "IA Dev / Knowledge",
-    visibility: "Público",
-    state: "SIN_CLASIFICAR",
-    stateLabel: "Sin clasificar",
-    language: "Python 3.11",
-    sizeKb: 1458,
-    sha: "67b6671b",
-    commitTitle: "chore: volcado de auditoría y currículo",
-    license: "Sin licencia",
-    issues: 0,
-    tests: null,
-    testsLabel: "pytest configurado, sin recuento",
-    commands: ["pip install -e '.[dev]'", "pytest", "iadev"],
-    env: ["IADEV_SOURCE", "IADEV_DB", "IADEV_MANIFEST", "IADEV_PROVIDER", "IADEV_MODEL"],
-    docs: ["curriculum/", "src/iadev/", "schemas/", "docs/01-taxonomia/"],
-    storage: "SQLite con FTS5",
-    branches: [{ name: "main", note: "README raíz de 14 bytes" }],
-    summary: "Motor de conocimiento determinista para el currículo de IA Dev.",
-    done: ["Parser, catálogo y SQLite FTS5", "Currículo completo en ocho etapas"],
-    pending: ["README real", "Mover el volcado de 1,26 MB", "Conectores de integrations/"],
-    deploy: "Sin desplegar",
+    "name": "acme-demo",
+    "project": "Empresa ACME",
+    "visibility": "Público",
+    "state": "DOCS_ONLY",
+    "stateLabel": "Solo documentación",
+    "language": "Documentación",
+    "sizeKb": 493,
+    "files": 21,
+    "sha": "abc10025",
+    "commitTitle": "docs: escenario sintético de empresa acme",
+    "license": "Ejemplo",
+    "issues": 1,
+    "tests": 0,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Empresa ACME.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-branding",
-    project: "Vertical Branding",
-    visibility: "Público",
-    state: "SCAFFOLD",
-    stateLabel: "Esqueleto ejecutable",
-    language: "TypeScript",
-    sizeKb: 808,
-    sha: "534dc9e5",
-    commitTitle: "test: 131 pruebas en verde",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 131,
-    testsLabel: "131 declaradas",
-    commands: ["npm ci", "npm test", "npm run build", "npm run verify:parent"],
-    env: [],
-    docs: ["docs/01-producto", "docs/03-adaptadores", "docs/07-servicio", "docs/08-costes"],
-    storage: "Persistencia propia sin instancia provisionada",
-    branches: [{ name: "main", note: "vertical P0 por HTTP" }],
-    summary: "Identidad y sistemas de marca con gates de revisión y entrega.",
-    done: ["131 tests y typecheck limpio", "Recorrido brief → brandbook por HTTP", "verify:parent en consumidor limpio"],
-    pending: ["UI y proveedores", "Supabase/Postgres real", "Licencia"],
-    deploy: "Sin desplegar",
+    "name": "ventas-demo",
+    "project": "Ventas",
+    "visibility": "Público",
+    "state": "SCAFFOLD",
+    "stateLabel": "Esqueleto de ejemplo",
+    "language": "TypeScript",
+    "sizeKb": 666,
+    "files": 30,
+    "sha": "abc1004a",
+    "commitTitle": "docs: escenario sintético de ventas",
+    "license": "Ejemplo",
+    "issues": 2,
+    "tests": 18,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Ventas.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-finanzas",
-    project: "Vertical Finanzas",
-    visibility: "Público",
-    state: "SCAFFOLD",
-    stateLabel: "Esqueleto ejecutable",
-    language: "TypeScript",
-    sizeKb: 365,
-    sha: "193faf16",
-    commitTitle: "test: 41 pruebas de fundaciones C01–C05",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 41,
-    testsLabel: "41 declaradas",
-    commands: ["pnpm install", "pnpm typecheck", "pnpm test", "pnpm dev:api"],
-    env: ["SUPABASE_ISSUER", "SUPABASE_AUDIENCE", "SUPABASE_JWKS_URL", "PORT"],
-    docs: ["docs/01-producto", "docs/05-seguridad", "docs/08-costes"],
-    storage: "Sin persistencia todavía",
-    branches: [{ name: "main", note: "catálogo fail-closed vacío" }],
-    summary: "Tesorería y FP&A con aritmética decimal y permisos por recurso.",
-    done: ["41 tests", "Dinero decimal determinista", "Catálogo fail-closed"],
-    pending: ["Persistencia y adaptadores", "UI y E2E", "C06–C42"],
-    deploy: "Sin desplegar",
+    "name": "conocimiento-demo",
+    "project": "Conocimiento",
+    "visibility": "Público",
+    "state": "SIN_CLASIFICAR",
+    "stateLabel": "Sin clasificar",
+    "language": "TypeScript",
+    "sizeKb": 839,
+    "files": 39,
+    "sha": "abc1006f",
+    "commitTitle": "docs: escenario sintético de conocimiento",
+    "license": "Ejemplo",
+    "issues": 3,
+    "tests": 21,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Conocimiento.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-redes",
-    project: "Vertical Redes",
-    visibility: "Público",
-    state: "SCAFFOLD",
-    stateLabel: "Esqueleto instalable",
-    language: "TypeScript",
-    sizeKb: 776,
-    sha: "7940e97e",
-    commitTitle: "feat: instalador con preflight de SHA",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 0,
-    testsLabel: "suites sin recuento declarado",
-    commands: ["npm ci", "npm test", "npm run install:parent", "npm run verify:install"],
-    env: [],
-    docs: ["docs/implementation/", "docs/03-adaptadores", "docs/05-seguridad"],
-    storage: "Diseño de persistencia y auditoría; sin instancia",
-    branches: [{ name: "main", note: "42 campañas NOT_STARTED" }],
-    summary: "Middleware social: borradores, calendario y publicación trazable.",
-    done: ["Paquete compila e instala", "Instalador con reversión probado en clon"],
-    pending: ["Proveedor social real", "Aplicar al /agente real", "84 gates"],
-    deploy: "Sin desplegar",
+    "name": "marca-demo",
+    "project": "Marca",
+    "visibility": "Público",
+    "state": "SCAFFOLD",
+    "stateLabel": "Esqueleto de ejemplo",
+    "language": "TypeScript",
+    "sizeKb": 1012,
+    "files": 48,
+    "sha": "abc10094",
+    "commitTitle": "docs: escenario sintético de marca",
+    "license": "Ejemplo",
+    "issues": 0,
+    "tests": 24,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Marca.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-marketing",
-    project: "Vertical Marketing",
-    visibility: "Público",
-    state: "IMPLEMENTATION",
-    stateLabel: "Implementación con evidencia",
-    language: "TypeScript",
-    sizeKb: 1124,
-    sha: "a13ecfa5",
-    commitTitle: "test: 169 pruebas con Postgres real y outbox",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 169,
-    testsLabel: "169 declaradas",
-    commands: ["npm install", "npm test", "npm run api:dev", "npm run worker:dev"],
-    env: [],
-    docs: ["docs/evidence/ANEXO-42-FASES.md", "db/", "apps/", "packages/"],
-    storage: "PostgreSQL 16 real · outbox con entrega en dos fases",
-    branches: [{ name: "main", note: "23 DONE · 15 PARTIAL · 4 BLOCKED" }],
-    summary: "Campañas, medición y portal con worker de outbox propio.",
-    done: ["169 pruebas declaradas", "Postgres real y RLS", "Worker como servicio"],
-    pending: ["4 campañas bloqueadas por proveedor", "Supabase staging", "Instalación en /agente"],
-    deploy: "Sin desplegar",
+    "name": "finanzas-demo",
+    "project": "Finanzas",
+    "visibility": "Público",
+    "state": "SCAFFOLD",
+    "stateLabel": "Esqueleto de ejemplo",
+    "language": "TypeScript",
+    "sizeKb": 1185,
+    "files": 57,
+    "sha": "abc100b9",
+    "commitTitle": "docs: escenario sintético de finanzas",
+    "license": "Ejemplo",
+    "issues": 1,
+    "tests": 27,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Finanzas.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-legal",
-    project: "Vertical Legal",
-    visibility: "Público",
-    state: "IMPLEMENTATION",
-    stateLabel: "Implementación con evidencia",
-    language: "TypeScript",
-    sizeKb: 438,
-    sha: "5fb79763",
-    commitTitle: "test: 221 pruebas y 401 por defecto",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 221,
-    testsLabel: "221 declaradas",
-    commands: ["npm ci", "npm test", "npm run build", "npm run dev"],
-    env: ["PORT", "LEGAL_JWKS_URL", "LEGAL_ISSUER", "LEGAL_AUDIENCE", "LEGAL_MEMBERSHIPS"],
-    docs: ["docs/implementation/", "docs/release/", "docs/integration/DOPPLER.md"],
-    storage: "PGlite para pruebas; Postgres real no validado",
-    branches: [{ name: "main", note: "16 IMPLEMENTED · 24 PARTIAL · 2 STUBBED" }],
-    summary: "Contratos y expedientes jurídicos con citas y revisión competente.",
-    done: ["221 tests", "401 sin JWKS, sin bypass", "Proveedor not_configured"],
-    pending: ["Proveedores y UI", "Postgres y RLS reales", "Backups"],
-    deploy: "Sin desplegar",
+    "name": "redes-demo",
+    "project": "Redes",
+    "visibility": "Público",
+    "state": "SCAFFOLD",
+    "stateLabel": "Esqueleto de ejemplo",
+    "language": "TypeScript",
+    "sizeKb": 1358,
+    "files": 66,
+    "sha": "abc100de",
+    "commitTitle": "docs: escenario sintético de redes",
+    "license": "Ejemplo",
+    "issues": 2,
+    "tests": 30,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Redes.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-seguros",
-    project: "Vertical Seguros",
-    visibility: "Público",
-    state: "DOCS_ONLY",
-    stateLabel: "Solo documentación",
-    language: "Documentación",
-    sizeKb: 405,
-    sha: "82ef41a6",
-    commitTitle: "docs: matriz de proveedores y runbook",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 0,
-    testsLabel: "sin código",
-    commands: [],
-    env: [],
-    docs: ["docs/campaigns/", "docs/release/", "docs/research/sources.json"],
-    storage: "Ninguna",
-    branches: [{ name: "main", note: "42 campañas NOT_STARTED" }],
-    summary: "Riesgos, pólizas y siniestros sin atribuirse la decisión del operador.",
-    done: ["Arquitectura y límites regulatorios", "42 campañas documentadas"],
-    pending: ["Todo el código", "Proveedores y pruebas"],
-    deploy: "Sin desplegar",
+    "name": "marketing-demo",
+    "project": "Marketing",
+    "visibility": "Público",
+    "state": "IMPLEMENTATION",
+    "stateLabel": "Implementación simulada",
+    "language": "TypeScript",
+    "sizeKb": 1531,
+    "files": 75,
+    "sha": "abc10103",
+    "commitTitle": "docs: escenario sintético de marketing",
+    "license": "Ejemplo",
+    "issues": 3,
+    "tests": 33,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Marketing.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-clientes",
-    project: "Vertical Clientes",
-    visibility: "Público",
-    state: "SCAFFOLD",
-    stateLabel: "Esqueleto con slices durables",
-    language: "TypeScript",
-    sizeKb: 1040,
-    sha: "8472ea9a",
-    commitTitle: "test: 114 pruebas locales y 9 E2E",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 114,
-    testsLabel: "114 declaradas",
-    commands: ["npm ci", "npm test", "npm run install:check", "npm start"],
-    env: ["PORT", "SUPABASE_ISSUER", "SUPABASE_JWKS_URL", "CHATWOOT_ENABLED", "TWENTY_ENABLED", "ZAMMAD_ENABLED"],
-    docs: ["docs/implementation/", "apps/", "tests/"],
-    storage: "PostgreSQL real para dos slices; sandbox local",
-    branches: [{ name: "main", note: "sandbox_only" }],
-    summary: "Bandeja multicanal, tickets y customer success con receipts.",
-    done: ["114 tests y 9 E2E con reinicios", "Instalación en host limpio", "Puente HostPort probado"],
-    pending: ["Proveedores y Supabase staging", "Instalación en /agente"],
-    deploy: "Sin desplegar",
+    "name": "legal-demo",
+    "project": "Legal",
+    "visibility": "Público",
+    "state": "IMPLEMENTATION",
+    "stateLabel": "Implementación simulada",
+    "language": "TypeScript",
+    "sizeKb": 1704,
+    "files": 84,
+    "sha": "abc10128",
+    "commitTitle": "docs: escenario sintético de legal",
+    "license": "Ejemplo",
+    "issues": 0,
+    "tests": 36,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Legal.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-ciberseguridad",
-    project: "Ciberseguridad",
-    visibility: "Público",
-    state: "IMPLEMENTATION",
-    stateLabel: "Implementación sin GO",
-    language: "Python 3.11",
-    sizeKb: 1613,
-    sha: "424c8e23",
-    commitTitle: "test: 196 pruebas y laboratorio adversarial",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 311,
-    testsLabel: "196 + 115 declaradas",
-    commands: ["python scripts/validate_foundation.py"],
-    env: [],
-    docs: ["docs/operacion-actual/", "adversarial_lab/", "typescript/", "SECURITY.md"],
-    storage: "Demo sintética; sin clientes habilitados",
-    branches: [{ name: "main", note: "production_enabled=false" }],
-    summary: "Observación, evidencias y remediación con agentes controlados.",
-    done: ["196 + 115 pruebas", "84 rutas /v1 y esquema 8", "2 PASS / 40 PARTIAL"],
-    pending: ["Aceptación independiente", "Clientes y despliegue", "PR y revisión"],
-    deploy: "Sin desplegar",
+    "name": "seguros-demo",
+    "project": "Seguros",
+    "visibility": "Público",
+    "state": "DOCS_ONLY",
+    "stateLabel": "Solo documentación",
+    "language": "Documentación",
+    "sizeKb": 1877,
+    "files": 93,
+    "sha": "abc1014d",
+    "commitTitle": "docs: escenario sintético de seguros",
+    "license": "Ejemplo",
+    "issues": 1,
+    "tests": 0,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Seguros.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-formacion",
-    project: "Vertical Formación",
-    visibility: "Público",
-    state: "DOCS_ONLY",
-    stateLabel: "Solo documentación",
-    language: "Documentación",
-    sizeKb: 265,
-    sha: "9c0b7ede",
-    commitTitle: "docs: matriz de 42 campañas",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 0,
-    testsLabel: "sin código",
-    commands: [],
-    env: [],
-    docs: ["docs/01-producto", "docs/campaigns/"],
-    storage: "Ninguna",
-    branches: [{ name: "main", note: "42 campañas NOT_STARTED" }],
-    summary: "Programas formativos con evidencias y certificación verificable.",
-    done: ["Diseño de producto y campañas"],
-    pending: ["Aplicación, SDK, proveedores y tests"],
-    deploy: "Sin desplegar",
+    "name": "clientes-demo",
+    "project": "Clientes",
+    "visibility": "Público",
+    "state": "SCAFFOLD",
+    "stateLabel": "Esqueleto de ejemplo",
+    "language": "TypeScript",
+    "sizeKb": 2050,
+    "files": 102,
+    "sha": "abc10172",
+    "commitTitle": "docs: escenario sintético de clientes",
+    "license": "Ejemplo",
+    "issues": 2,
+    "tests": 42,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Clientes.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-gestoria",
-    project: "Gestoría",
-    visibility: "Público",
-    state: "PRODUCT_LOCAL",
-    stateLabel: "Producto local",
-    language: "Python 3.11",
-    sizeKb: 933,
-    sha: "ea8e1b53",
-    commitTitle: "feat: adaptador Odoo opt-in",
-    license: "MIT",
-    issues: 1,
-    tests: null,
-    testsLabel: "unittest sin recuento declarado",
-    commands: ["pip install .", "agntia-gestoria", "python -m unittest discover -s tests -v"],
-    env: ["GESTORIA_DATA_DIR", "GESTORIA_OWNER_TOKEN", "GESTORIA_ACTORS_JSON", "GESTORIA_MAX_UPLOAD_MB"],
-    docs: ["docs/product-scope.md", "ODOO-IMPLEMENTATION-HANDOFF.md", "typescript/"],
-    storage: "SQLite + documentos en GESTORIA_DATA_DIR",
-    branches: [{ name: "main", note: "127.0.0.1:8010" }],
-    summary: "Gestoría completa para despachos pequeños con aprobación humana.",
-    done: ["Producto instalable y usable en local", "Sesiones de 8 h y roles", "Cliente TypeScript"],
-    pending: ["Motores y conectores pendientes", "Multidespacho", "Despliegue gestionado"],
-    deploy: "Local · sin nube",
+    "name": "seguridad-demo",
+    "project": "Ciberseguridad",
+    "visibility": "Público",
+    "state": "IMPLEMENTATION",
+    "stateLabel": "Implementación simulada",
+    "language": "TypeScript",
+    "sizeKb": 2223,
+    "files": 111,
+    "sha": "abc10197",
+    "commitTitle": "docs: escenario sintético de ciberseguridad",
+    "license": "Ejemplo",
+    "issues": 3,
+    "tests": 45,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Ciberseguridad.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-video",
-    project: "Video",
-    visibility: "Público",
-    state: "PRODUCT_LOCAL",
-    stateLabel: "Producto local (MVP)",
-    language: "Python 3.11",
-    sizeKb: 333,
-    sha: "0af2c5bb",
-    commitTitle: "feat: edición al ritmo de beats",
-    license: "MIT",
-    issues: 0,
-    tests: null,
-    testsLabel: "pytest con render real",
-    commands: ["python -m pip install -e '.[dev]'", "python -m pytest -q", "docker compose up --build -d"],
-    env: ["DEEPSEEK_API_KEY", "DEEPSEEK_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL", "AGNTIA_DATA_DIR", "AGNTIA_ACCESS_TOKEN"],
-    docs: ["agntia/", "tests/", "docker-compose.yml"],
-    storage: "SQLite + material en AGNTIA_DATA_DIR",
-    branches: [{ name: "main", note: "MVP 0.4" }],
-    summary: "Estudio de vídeo con agente, FFmpeg y voz limpiada en local.",
-    done: ["Cortes, voz, música y export sin claves", "Render real probado", "Conflictos sin sobrescribir"],
-    pending: ["Capas y transiciones", "Doblaje y avatares", "Despliegue gestionado"],
-    deploy: "Local · sin nube",
+    "name": "formacion-demo",
+    "project": "Formación",
+    "visibility": "Público",
+    "state": "DOCS_ONLY",
+    "stateLabel": "Solo documentación",
+    "language": "Documentación",
+    "sizeKb": 2396,
+    "files": 120,
+    "sha": "abc101bc",
+    "commitTitle": "docs: escenario sintético de formación",
+    "license": "Ejemplo",
+    "issues": 0,
+    "tests": 0,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Formación.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-comunicacion",
-    project: "Vertical Comunicación",
-    visibility: "Privado",
-    state: "DOCS_ONLY",
-    stateLabel: "Solo documentación",
-    language: "Documentación",
-    sizeKb: 166,
-    files: 3,
-    sha: "439b5942",
-    commitTitle: "docs: intención de producto",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 0,
-    testsLabel: "sin código",
-    commands: [],
-    env: [],
-    docs: ["README.md"],
-    storage: "Ninguna",
-    branches: [{ name: "main", note: "README de 298 bytes" }],
-    summary: "Comunicación corporativa y crisis con portavoz humano.",
-    done: ["Documento de intención"],
-    pending: ["Todo: código, campañas y pruebas"],
-    deploy: "Sin desplegar",
+    "name": "gestoria-demo",
+    "project": "Gestoría",
+    "visibility": "Público",
+    "state": "PRODUCT_LOCAL",
+    "stateLabel": "Producto local de ejemplo",
+    "language": "TypeScript",
+    "sizeKb": 2569,
+    "files": 129,
+    "sha": "abc101e1",
+    "commitTitle": "docs: escenario sintético de gestoría",
+    "license": "Ejemplo",
+    "issues": 1,
+    "tests": 51,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Gestoría.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
   {
-    name: "agntia-dise-o",
-    project: "Vertical Diseño",
-    visibility: "Privado",
-    state: "DOCS_ONLY",
-    stateLabel: "Solo documentación",
-    language: "Documentación",
-    sizeKb: 159,
-    files: 3,
-    sha: "f976a563",
-    commitTitle: "docs: intención de producto",
-    license: "Sin licencia",
-    issues: 0,
-    tests: 0,
-    testsLabel: "sin código",
-    commands: [],
-    env: [],
-    docs: ["README.md"],
-    storage: "Ninguna",
-    branches: [{ name: "main", note: "README de 284 bytes" }],
-    summary: "Diseño de producto y sistemas con decisiones trazables.",
-    done: ["Documento de intención"],
-    pending: ["Todo: código y campañas", "Resolver solape con Branding"],
-    deploy: "Sin desplegar",
+    "name": "video-demo",
+    "project": "Vídeo",
+    "visibility": "Público",
+    "state": "PRODUCT_LOCAL",
+    "stateLabel": "Producto local de ejemplo",
+    "language": "TypeScript",
+    "sizeKb": 2742,
+    "files": 138,
+    "sha": "abc10206",
+    "commitTitle": "docs: escenario sintético de vídeo",
+    "license": "Ejemplo",
+    "issues": 2,
+    "tests": 54,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Vídeo.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
   },
+  {
+    "name": "comunicacion-demo",
+    "project": "Comunicación",
+    "visibility": "Privado",
+    "state": "DOCS_ONLY",
+    "stateLabel": "Solo documentación",
+    "language": "Documentación",
+    "sizeKb": 2915,
+    "files": 147,
+    "sha": "abc1022b",
+    "commitTitle": "docs: escenario sintético de comunicación",
+    "license": "Ejemplo",
+    "issues": 3,
+    "tests": 0,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Comunicación.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
+  },
+  {
+    "name": "diseno-demo",
+    "project": "Diseño",
+    "visibility": "Privado",
+    "state": "DOCS_ONLY",
+    "stateLabel": "Solo documentación",
+    "language": "Documentación",
+    "sizeKb": 3088,
+    "files": 156,
+    "sha": "abc10250",
+    "commitTitle": "docs: escenario sintético de diseño",
+    "license": "Ejemplo",
+    "issues": 0,
+    "tests": 0,
+    "testsLabel": "recuento sintético",
+    "commands": [
+      "pnpm install",
+      "pnpm test"
+    ],
+    "env": [
+      "APP_MODE",
+      "PORT"
+    ],
+    "docs": [
+      "README.md",
+      "docs/overview.md"
+    ],
+    "storage": "Almacenamiento simulado",
+    "branches": [
+      {
+        "name": "main",
+        "note": "Base de ejemplo"
+      },
+      {
+        "name": "demo/next",
+        "note": "Trabajo simulado"
+      }
+    ],
+    "summary": "Repositorio ficticio para ilustrar el espacio Diseño.",
+    "done": [
+      "Inventario de ejemplo"
+    ],
+    "pending": [
+      "Validación simulada"
+    ],
+    "deploy": "Sin despliegue real"
+  }
 ];
-
 export const TOTAL_TESTS = REPOS.reduce((sum, r) => sum + (r.tests ?? 0), 0);
 export const TOTAL_ISSUES = REPOS.reduce((sum, r) => sum + r.issues, 0);
 export const PUBLIC_COUNT = REPOS.filter((r) => r.visibility === "Público").length;
@@ -473,23 +849,6 @@ export const STATE_TONE: Record<RepoState, "ok" | "warn" | "off" | "info"> = {
   SIN_CLASIFICAR: "warn",
 };
 
-export const ACTIVITY = [
-  ["Fichas de los 17 repos publicadas", "push · main · e0993982", "Hoy"],
-  ["Auditoría de la cuenta: 15 públicos + 2 privados", "docs · AUDITORIA-GITHUB.md", "Hoy"],
-  ["18 workspaces documentados (55 archivos)", "docs · c0b8f156", "Hoy"],
-  ["Móvil del clon arreglado a 360 px", "fix · a87ec8ae", "Hoy"],
-];
-
-export const SESSIONS = [
-  ["Auditoría real de los 17 repos", "agente", "Leída", "Hoy"],
-  ["Fichas por repositorio", "agente", "Con cambios", "Hoy"],
-  ["18 workspaces de Agntia Code", "agente", "Con cambios", "Hoy"],
-  ["Arreglo móvil a 360 px", "agente", "Con cambios", "Hoy"],
-];
-
-export const JOURNAL = [
-  ["Hoy", "Fichas de los 17 repos en main", "Entrega", "ok"],
-  ["Hoy", "Auditoría: cero fichas previas y 12 issues", "Hallazgo", "warn"],
-  ["Hoy", "Recuento corregido: 5 / 5 / 3 / 2 / 1", "Decisión", "info"],
-  ["Hoy", "El clon deja de ser lorem: datos reales", "Decisión", "ok"],
-];
+export const ACTIVITY = [["Inventario de ejemplo","push simulado · main","Hoy"],["Revisión del espacio","docs · ejemplo","Hoy"],["18 workspaces de ejemplo","docs · simulación","Hoy"],["Interfaz móvil revisada","fix · simulación","Hoy"]];
+export const SESSIONS = [["Auditoría de ejemplo","agente","Leída","Hoy"],["Fichas de ejemplo","agente","Con cambios","Hoy"],["18 workspaces de Agntia Code","agente","Con cambios","Hoy"],["Revisión móvil","agente","Con cambios","Hoy"]];
+export const JOURNAL = [["Hoy","Inventario de ejemplo","Entrega","ok"],["Hoy","Revisión simulada","Hallazgo","warn"],["Hoy","Escenario de ejemplo","Decisión","info"],["Hoy","Datos sintéticos","Decisión","ok"]];

@@ -13,7 +13,7 @@ try {
  page.on("pageerror",e=>errors.push(e.message));
  page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/")) network.push(r.url());});
  await page.route("**/api/**",r=>r.abort());
- await page.goto(base+"/?acceso=1");
+ await page.goto(base+"/?acceso=1",{waitUntil:"domcontentloaded"});
  await page.getByRole("button",{name:"Entrar en el espacio de ejemplo"}).click();
  const nav=page.locator('nav[data-reorder="true"]');
  await nav.waitFor();
@@ -31,7 +31,7 @@ try {
  await nav.waitFor();
  assert.deepEqual(await order(),after,"Menu order must persist");
  report.push("Sidebar navigation: 12 exact entries, reorder and persistence");
- for(const [id,root] of [["tasks",".ta-root"],["whatsapp",".comms"],["documents",".dx-root"],["memory",".kw"],["team",".tev-root"],["apps",".alp-root"],["formation",".fv-root"]]){
+ for(const [id,root] of [["tasks",".ta-root"],["whatsapp",".comms"],["documents",".dx-root"],["memory",".kw"],["team",".tev-root"],["projects",".cv-root"],["centro-mando",".av-root"],["apps",".alp-root"],["formation",".fv-root"]]){
    await nav.locator('[data-nav-id="'+id+'"]').click();
    await page.locator(root).first().waitFor({timeout:20000});
    await page.screenshot({path:dir+"/"+id+".png",fullPage:true});
