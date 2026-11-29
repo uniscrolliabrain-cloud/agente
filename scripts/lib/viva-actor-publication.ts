@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { projectActor } from "../../packages/domain/src/actors/projections.ts";
 import type { Store } from "../../apps/server/src/db.ts";
 import { compileActor, canonical, sha256, type ReadComponent } from "../../packages/domain/src/actors/compiler.ts";
@@ -27,10 +28,15 @@ export async function publishActorIdentity(db: Store, input: {
     const publication={id,tenantId:request.tenantId,instanceId,approvalId:input.approvalId,
       approvalDigest:approval.digest,manifestDigest:request.digest,authority:"none",state:"disabled"};
     const prior=await tx.get(request.tenantId,"actor-publications",id);
-    const existing=await tx.get("system","persona-instances",instanceId);
+    const existing=await tx.get<typeof instance>("system","persona-instances",instanceId);
+    const activationSchema=z.object({enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
+    let enabled=false;
     if(prior){
-      if(canonical(prior)!==canonical(publication)||!existing||canonical(existing)!==canonical(instance))
+      if(canonical(prior)!==canonical(publication)||!existing||canonical({...existing,activation:instance.activation})!==canonical(instance))
         throw Error("ACTOR_PUBLICATION_CONFLICT");
+      const activation=activationSchema.parse(existing.activation);
+      if(activation.enabled ? !activation.owners.length : activation.owners.length>0||activation.sopIds.length>0) throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
+      enabled=activation.enabled;
     }else{
       if(existing)throw Error("ACTOR_PERSONA_ALREADY_INSTALLED");
       const rows=await tx.list<{tenantId:string;persona?:{metadata?:{identityId?:string}}}>("system","persona-instances");
@@ -42,8 +48,8 @@ export async function publishActorIdentity(db: Store, input: {
     const projection=projectActor(input.manifest,{cognition:current.cognition,relationships:current.relationships,representation:current.representation});
     const context={id:request.personaId,tenantId:request.tenantId,personaId:request.personaId,
       identityId:request.identityId,revision:request.revision,manifestDigest:request.digest,
-      enabled:false,projection,publicationId:id};
-    await tx.insertIfAbsent(request.tenantId,"actor-professional-contexts",context);
+      enabled,projection,publicationId:id};
+    if(!prior) await tx.insertIfAbsent(request.tenantId,"actor-professional-contexts",context);
     const saved=await tx.get(request.tenantId,"actor-professional-contexts",request.personaId);
     if(!saved||canonical(saved)!==canonical(context))throw Error("ACTOR_PROFESSIONAL_CONTEXT_CONFLICT");
     await assertApproved(approval);
