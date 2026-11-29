@@ -169,6 +169,7 @@ export async function createApp(
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
   });
+  const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
   // POLICY_EARLY_V1
   const { PolicyEngine: PolicyEngineEarly } = await import("./engine/policy/engine.ts");
   const policy = new PolicyEngineEarly(bus);
@@ -722,6 +723,7 @@ app.get("/api/health", async (c) => {
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
+    cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2));
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
       const { bindObserver } = await import("./engine/observer/runtime-binding.ts");
@@ -885,7 +887,6 @@ app.post("/api/billing/customer", async (c) => {
 
   // PERSONAS_WIRE_V1 - endpoints de personas del tenant.
   // APP_PERSONAS_KERNEL_V1 - pasa el kernel a personasRoutes.
-  const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
   app.use("/api/agent-personas/*", async (c, next) => {
     await reconcilePersonaActivation(c.get("ctx").tenantId);
     await next();

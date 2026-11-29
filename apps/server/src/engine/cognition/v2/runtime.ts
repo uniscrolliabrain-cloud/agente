@@ -47,6 +47,7 @@ export class CognitionV2Runtime {
   readonly attention: GlobalAttentionWorkspace;
   preparedRag?: PreparedRagContext;
   personaRegistry?: Pick<PersonaRegistry, "get">;
+  reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
   constructor(readonly db: Store, records: Store | TenantScopedStore, readonly tenants: ReadonlySet<string>,
     readonly memberships: TenantService, readonly provider: StreamingProvider & Partial<SlowProvider> = new CopilotInferenceProvider(), classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
     this.sink = new DurableEventSink(db, records, tenants);
@@ -139,7 +140,12 @@ export class CognitionV2Runtime {
           if (requestedPersona !== undefined && (typeof requestedPersona !== "string" || !requestedPersona.trim() || requestedPersona.length > 200)) throw Error("PERSONA_CONVERSATION_DENIED");
           if (prepared?.personaId && requestedPersona !== undefined && prepared.personaId !== requestedPersona) throw Error("PERSONA_CONVERSATION_DENIED");
           const personaId = prepared?.personaId ?? requestedPersona;
-          const profile = personaId && this.personaRegistry ? authorizedConversationProfile(this.personaRegistry, identity, personaId) : null;
+          const resolveAuthorizedProfile = async () => {
+            if (!personaId || !this.personaRegistry) return null;
+            await this.reconcilePersonaActivation?.(identity.tenantId);
+            return authorizedConversationProfile(this.personaRegistry, identity, personaId);
+          };
+          const profile = await resolveAuthorizedProfile();
           if (personaId && !profile) throw Error("PERSONA_CONVERSATION_DENIED");
           const profileDigest = profile ? digest(profile) : null;
           const readProfessionalContext = async () => {
@@ -153,7 +159,7 @@ export class CognitionV2Runtime {
           const professionalContext = await readProfessionalContext();
           const assertPersonaCurrent = async () => {
             if (!personaId) return;
-            const current = this.personaRegistry && authorizedConversationProfile(this.personaRegistry, identity, personaId);
+            const current = await resolveAuthorizedProfile();
             if (!current || digest(current) !== profileDigest) throw Error("PERSONA_CONVERSATION_REVOKED");
             if (digest(await readProfessionalContext()) !== digest(professionalContext)) throw Error("ACTOR_CONTEXT_CHANGED");
           };
@@ -174,7 +180,10 @@ export class CognitionV2Runtime {
           revocationMonitor = setInterval(() => {
             if (checkingRevocation) return;
             checkingRevocation = true;
-            void this.context.readSnapshot(identity, snapshot.id).then((valid) => { if (!valid) controller.abort(); })
+            void this.context.readSnapshot(identity, snapshot.id).then(async (valid) => {
+              if (!valid) controller.abort();
+              else await assertPersonaCurrent();
+            })
               .catch(() => controller.abort()).finally(() => { checkingRevocation = false; });
           }, 500);
           const deliveries: { id: string; fence: number }[] = [];
