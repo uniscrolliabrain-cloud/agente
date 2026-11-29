@@ -377,7 +377,7 @@ export class AgentService {
     );
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
-    this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode);
+    this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
       settled: (owner, task) => this.publishOutcome(owner, task),
       bus: this.bus,

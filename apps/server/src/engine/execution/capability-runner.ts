@@ -46,6 +46,8 @@ interface ClaimRecord {
   retrySafe?: boolean;
   outcome?: string;
   bindingDigest?: string;
+  structuredResult?: CapabilityStepReceipt;
+  structuredResultDigest?: string;
   keyVersion?: number;
 }
 
@@ -70,6 +72,15 @@ interface ApprovalRecord {
   approvedBy?: string;
 }
 
+export type CapabilityStepReceipt = {
+  tenantId:string; owner:string; operationId:string; stepId:string; capabilityId:string;
+  claimId:string; contractDigest:string; bindingDigest:string;
+  outcome:"confirmed"; value:unknown;
+};
+export type CapabilityResultOptions = {
+  expectedContractDigest:string;
+  beforeDispatch:()=>Promise<void>;
+};
 export class CapabilityRunner implements StepRunner {
   constructor(
     private readonly registry: CapabilityRegistry,
@@ -95,7 +106,15 @@ export class CapabilityRunner implements StepRunner {
     private readonly tenantRegistry?: CapabilityProvider,
   ) {}
 
-  async run(ctx: ExecutionContext, step: PlanStep): Promise<void> {
+  async run(ctx: ExecutionContext, step: PlanStep): Promise<void> { await this.executeStep(ctx,step); }
+
+  /** Only the existing claim path can return a durable effect receipt. */
+  async runWithResult(ctx:ExecutionContext,step:PlanStep,options:CapabilityResultOptions):Promise<CapabilityStepReceipt> {
+    const result=await this.executeStep(ctx,step,options);
+    if(!result)throw Error("CAPABILITY_RESULT_RECEIPT_REQUIRED");
+    return result;
+  }
+  private async executeStep(ctx:ExecutionContext,step:PlanStep,options?:CapabilityResultOptions):Promise<CapabilityStepReceipt|undefined> {
     ctx = { ...ctx };
     step = { ...step, inputs: structuredClone(step.inputs) };
     const startedAt = Date.now();
@@ -104,6 +123,9 @@ export class CapabilityRunner implements StepRunner {
     const capability = structuredClone(snapshot ? snapshot.capabilities.find(c=>c.id===step.capabilityId) :
       await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
+    const contractDigest=options?digest(capabilityContractSchema.parse(capability)):undefined;
+    if(options&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==options.expectedContractDigest))
+      throw Error("CAPABILITY_RESULT_BINDING_CHANGED");
     const assertCapabilityCurrent = async () => {
       if (!this.tenantRegistry) {
         const current=await this.registry.get(capability.id);
@@ -135,7 +157,8 @@ export class CapabilityRunner implements StepRunner {
     // efectos declarados) puede ejecutarse sin claim.
     const producesEffect = capability.sideEffects.some((s) => s.kind !== "read");
     const needsClaim = producesEffect || privileged;
-    const governed = this.profile === "governed_v2";
+    if(options&&!needsClaim)throw Error("CAPABILITY_RESULT_REQUIRES_CLAIM");
+    const governed = this.profile === "governed_v2" || Boolean(options);
     // La autoridad sigue al efecto, no al perfil: un efecto en `legacy_v1`
     // tambien exige principal, rol vigente y PDP.
     const requiresAuthority = governed || needsClaim || Boolean(this.governance);
@@ -180,6 +203,7 @@ export class CapabilityRunner implements StepRunner {
       });
       operationBindingDigest = makeIdempotencyKey("computer", {
         capabilityVersion: capability.version ?? "1.0.0", inputs: step.inputs,
+        ...(options?{resultProtocol:"receipt-v1",contractDigest,actorId:ctx.actorId,roleId:ctx.roleId}:{}),
       }).key;
       if (needsClaim && this.db) {
         const historical = await this.db.get(ctx.tenantId, "idempotency-claims", legacy.key) as ClaimRecord | null;
@@ -222,8 +246,16 @@ export class CapabilityRunner implements StepRunner {
         if (existing.status === "done") {
           // Replay is not a new dispatch; still require a current binding.
           if(existing.outcome!=="confirmed")throw Error("CLAIM_OUTCOME_RECONCILE");
+          if(options)await options.beforeDispatch();
           await assertCapabilityCurrent();
-          return;
+          if(!options)return;
+          const receipt=existing.structuredResult;
+          if(!receipt||existing.structuredResultDigest!==digest(receipt)||receipt.outcome!=="confirmed"||
+            receipt.tenantId!==ctx.tenantId||receipt.owner!==ctx.owner||receipt.operationId!==ctx.taskId||
+            receipt.stepId!==step.id||receipt.capabilityId!==capability.id||receipt.claimId!==claimId||
+            receipt.contractDigest!==contractDigest||receipt.bindingDigest!==operationBindingDigest)
+            throw Error("CAPABILITY_RESULT_RECONCILE");
+          return structuredClone(receipt);
         }
         if (existing.status === "outcome_unknown") {
           throw new Error(`idempotent: outcome_unknown, reconcile first ${claimId}`);
@@ -311,6 +343,7 @@ export class CapabilityRunner implements StepRunner {
         if (capability.requiresApproval) {
           await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, claimId);
         }
+        if(options)await options.beforeDispatch();
         await assertCapabilityCurrent();
       } catch (error) {
         // No adapter invocation has occurred. Only the current fenced attempt
@@ -389,6 +422,19 @@ export class CapabilityRunner implements StepRunner {
         throw error;
       }
       const outcomeClass = classifyAdapterResult(result);
+      let receipt:CapabilityStepReceipt|undefined;
+      if(options&&outcomeClass==="confirmed"){
+        // An invalid or oversized return value never causes a second dispatch.
+        // Persist done with no consumable receipt, requiring reconciliation.
+        try {
+          const raw=(result as {value?:unknown}).value;
+          const serialized=JSON.stringify(raw);
+          if(serialized!==undefined&&Buffer.byteLength(serialized,"utf8")<=65536){
+            receipt={tenantId:ctx.tenantId,owner:ctx.owner,operationId:ctx.taskId!,stepId:step.id,capabilityId:capability.id,
+              claimId,contractDigest:contractDigest!,bindingDigest:operationBindingDigest!,outcome:"confirmed",value:JSON.parse(serialized)};
+          }
+        }catch{/* no consumable receipt */}
+      }
       // EXECUTION_OUTCOME_RESULT_EXPLICIT_V1 - solo `confirmed` cierra el paso
       // como `done`. `accepted` espera confirmacion y `unknown` (incluido un
       // valor sin discriminante) exige conciliacion: ninguno declara exito.
@@ -409,6 +455,7 @@ export class CapabilityRunner implements StepRunner {
           fence: activeFence,
           attemptId,
           outcome: outcomeClass,
+          ...(receipt?{structuredResult:receipt,structuredResultDigest:digest(receipt)}:{}),
           result: typeof result === "string" ? result.slice(0, 2000) : JSON.stringify(result ?? null).slice(0, 2000),
           ...(settledStatus === "done"
             ? { doneAt: new Date().toISOString() }
@@ -439,7 +486,8 @@ export class CapabilityRunner implements StepRunner {
           { outcomeUnknown: true, code: "outcome_unknown" },
         );
       }
-      return;
+      if(options&&!receipt)throw Error("CAPABILITY_RESULT_RECONCILE");
+      return receipt;
     }
 
     // Ruta sin claim (lectura pura: sin efectos declarados ni aprobacion).

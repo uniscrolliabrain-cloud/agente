@@ -39,3 +39,9 @@ export function assertDirectSopStepSupported(entry:Entry) {
     entry.sideEffects.some(e=>e.kind!=="read"))
     throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
 }
+
+/** First effect adapter connected to the existing runner, not the direct switch. */
+export function isGovernedSopAdapter(entry:Entry) {
+  return entry.capabilityId==="save_artifact"&&!entry.requiresApproval&&entry.sideEffects.length>0&&
+    entry.sideEffects.every(e=>e.kind==="write"&&e.target==="artifacts");
+}

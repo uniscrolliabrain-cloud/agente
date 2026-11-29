@@ -24,8 +24,9 @@ import type { StateMachineRegistry } from "./state-machines.ts";
 import type { KernelContext, KernelTurn } from "../../../../packages/domain/src/kernel.ts";
 import { agentActor } from "../../../../packages/domain/src/actor.ts";
 import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
-import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported } from "./execution/sop-fence.ts";
+import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
+import type { CapabilityRunner } from "./execution/capability-runner.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const interpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>) => {
@@ -71,6 +72,7 @@ export class SOPExecutor {
     private readonly graph?: BusinessGraph,
     private readonly stateMachines?: StateMachineRegistry,
     private readonly scopeMode: ReturnType<typeof capabilityScopeMode> = "legacy",
+    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult">,
   ) {}
 
   /**
@@ -304,7 +306,9 @@ export class SOPExecutor {
       if(step){
         const entry=live.entries.find(c=>c.capabilityId===step.tool);
         if(!entry)throw new AppError("SOP_CAPABILITY_UNAVAILABLE",409);
-        assertDirectSopStepSupported(entry);
+        if(isGovernedSopAdapter(entry)){
+          if(!this.capabilityRunner)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+        }else assertDirectSopStepSupported(entry);
         const actor=agentActor({tenantId,actorId,roleId,name:role.name});
         const decision=await this.service.governance.canExecuteTool(actor,owner,role,step.tool);
         if(!decision.allowed)throw new AppError("SOP_TOOL_DENIED",403);
@@ -406,7 +410,20 @@ export class SOPExecutor {
       if(strict)await assertCurrent(step);
       let outcome: unknown;
       try {
-        outcome = consumingApproval
+        if(strict&&step.tool==="save_artifact"){
+          if(!this.capabilityRunner||!roleId||!fence)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+          const params=deepInterpolate(step.params,task,results) as Record<string,unknown>;
+          const prompt=interpolate(step.prompt,task,results);
+          const receipt=await this.capabilityRunner.runWithResult(
+            {tenantId,owner,actorId,roleId,role:"agent",requestId:task.requestId??task.id,taskId:task.id},
+            {id:step.id,title:step.title,capabilityId:step.tool,dependsOn:[],status:"pending",inputs:{
+              title:String(params.title??step.title),summary:String(params.summary??(prompt||step.title)),
+              data:params.data&&typeof params.data==="object"?params.data:{result:results}}},
+            {expectedContractDigest:fence.capabilityDigests.find(([id])=>id===step.tool)![1]!,
+              beforeDispatch:async()=>{await ctx.guard();await assertCurrent(step);}});
+          // No fabricated success; retain a link to the durable claim.
+          outcome={...z.object({id:z.string().min(1)}).parse(receipt.value),claimId:receipt.claimId,receiptDigest:canonicalDigest(receipt)};
+        }else outcome = consumingApproval
           ? approvalResult
           : await this.runStep(owner, sop, step, task, ctx, results);
       } catch (error) {
