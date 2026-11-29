@@ -2,6 +2,41 @@ import { demoRequest } from "../demo/router";
 import { DEMO_TOKEN } from "../demo/tenant";
 
 const AUTH_KEY = "agente_auth";
+let sessionRevision = 0;
+const sessionListeners = new Set<() => void>();
+
+function notifySessionChange() {
+  sessionRevision += 1;
+  for (const listener of sessionListeners) listener();
+}
+
+export function subscribeToSessionChanges(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === AUTH_KEY) listener();
+  };
+  sessionListeners.add(listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    sessionListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function captureSession() {
+  const session = getSession();
+  const revision = sessionRevision;
+  const isCurrent = () => {
+    const current = getSession();
+    return revision === sessionRevision && current?.token === session?.token && current?.mode === session?.mode;
+  };
+  return {
+    session,
+    isCurrent,
+    assertCurrent() {
+      if (!isCurrent()) throw new ApiError(409, "La sesión cambió durante la consulta");
+    },
+  };
+}
 
 export interface AuthSession {
   token: string;
@@ -23,7 +58,9 @@ export function getSession(): AuthSession | null {
 }
 
 export function setSession(session: AuthSession): void {
+  const previous = getSession();
   localStorage.setItem(AUTH_KEY, JSON.stringify(session));
+  if (previous?.token !== session.token || previous.mode !== session.mode) notifySessionChange();
 }
 
 /** El tenant demo se reconoce por su token: no hay otro estado que limpiar. */
@@ -33,6 +70,7 @@ export function isDemoSession(): boolean {
 
 export function clearSession(): void {
   localStorage.removeItem(AUTH_KEY);
+  notifySessionChange();
 }
 
 let unauthorizedHandler: (() => void) | null = null;
@@ -69,16 +107,9 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
 
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
-  const session = getSession();
-  const assertSessionCurrent = () => {
-    const current = getSession();
-    if (current?.token !== session?.token || current?.mode !== session?.mode)
-      throw new ApiError(409, "La sesión cambió durante la consulta");
-  };
+  const { session, assertCurrent } = captureSession();
   if (session?.token === DEMO_TOKEN) {
-    const result = await demoRequest<T>(path, options);
-    assertSessionCurrent();
-    return result;
+    return demoRequest<T>(path, options).finally(assertCurrent);
   }
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -90,13 +121,13 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     ...options,
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  });
+  }).catch((error) => { assertCurrent(); throw error; });
 
   if (res.status === 401) {
     // Un 401 sin Authorization no es una sesión caducada: es una llamada que se adelantó al
     // login (los hooks de arranque corren en paralelo con useAuth). Borrar el token ahí dejaba
     // la app rota hasta recargar.
-    assertSessionCurrent();
+    assertCurrent();
     if (session?.token) handleUnauthorized();
     throw new ApiError(401, "Sesión expirada");
   }
@@ -113,12 +144,12 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     } catch {
       /* ignore body parse errors */
     }
-    assertSessionCurrent();
+    assertCurrent();
     throw new ApiError(res.status, detail, fields);
   }
 
   const contentType = res.headers.get("content-type") ?? "";
-  const result = res.status === 204 ? undefined : contentType.includes("application/json") ? await res.json() : await res.text();
-  assertSessionCurrent();
+  const result = res.status === 204 ? undefined : contentType.includes("application/json") ? await res.json().finally(assertCurrent) : await res.text().finally(assertCurrent);
+  assertCurrent();
   return result as T;
 }

@@ -1,8 +1,8 @@
 // VIEW_RESOLVER_HOOK_V2 - una peticion viva, respuesta correlacionada y
 // envelope completo. Un intent sin vista no borra la vista actual.
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { parseViewEnvelope, type ViewEnvelope } from "@agente/domain/view-envelope";
-import { apiFetch, getSession } from "../api/client";
+import { apiFetch, captureSession, subscribeToSessionChanges } from "../api/client";
 
 export interface ResolveViewOptions {
   workspaceId?: string;
@@ -21,8 +21,7 @@ export function useViewResolver() {
 
   const resolve = useCallback(async (intent: string, options: ResolveViewOptions = {}) => {
     const requestId = ++sequence.current;
-    const session = getSession();
-    const sessionCurrent = () => { const current = getSession(); return current?.token === session?.token && current?.mode === session?.mode; };
+    const { isCurrent } = captureSession();
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -35,7 +34,7 @@ export function useViewResolver() {
         signal: controller.signal,
       });
       if (requestId !== sequence.current) return null;
-      if (!sessionCurrent()) { setView(null); return null; }
+      if (!isCurrent()) { setView(null); return null; }
       if (res.view === null) { if (options.workspaceId || options.viewId || options.entityId) setView(null); return null; }
       const envelope = parseViewEnvelope(res.view);
       if (!envelope || !envelope.permissions.canView || (options.workspaceId && envelope.workspaceId !== options.workspaceId)) {
@@ -45,7 +44,7 @@ export function useViewResolver() {
       setView(envelope);
       return envelope;
     } catch (err) {
-      if (controller.signal.aborted) return null;
+      if (controller.signal.aborted || !isCurrent()) return null;
       if (requestId === sequence.current) {
         setView(null);
         setError(err instanceof Error ? err.message : "No se pudo resolver la vista");
@@ -64,6 +63,8 @@ export function useViewResolver() {
     setLoading(false);
     setError(null);
   }, []);
+
+  useEffect(() => subscribeToSessionChanges(clear), [clear]);
 
   return { view, spec: view?.spec ?? null, loading, error, resolve, clear };
 }
