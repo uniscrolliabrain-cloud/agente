@@ -39,8 +39,9 @@ export class TurnEvidenceReader {
       });
     }
     const receipt = await this.journal.readReceipt(identity, input.threadId, input.runId, human.id) ?? null;
-    const slow = await this.slow?.readOrigin(identity, input);
-    const business = await this.business?.readTurn(identity, input);
+    const origin = { threadId: input.threadId, runId: input.runId, inputEventId: input.inputEventId };
+    const slow = await this.slow?.readOrigin(identity, origin);
+    const business = await this.business?.readTurn(identity, origin);
     const currentHuman = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!currentHuman || currentHuman.id !== human.id || currentHuman.payload.runId !== input.runId) return null;
     await this.context.assertAuthorized(identity);
