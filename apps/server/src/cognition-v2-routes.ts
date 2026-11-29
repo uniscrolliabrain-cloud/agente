@@ -80,7 +80,7 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
   });
   app.post("/slow", async (c) => {
     const actor = await identity(c);
-    const input = z.strictObject({ prompt: z.string().min(1).max(4000), snapshotId: z.string().min(1).max(200), key: z.string().min(1).max(200) }).parse(await c.req.json());
+    const input = z.strictObject({ prompt: z.string().min(1).max(4000), snapshotId: z.string().min(1).max(200), key: z.string().min(1).max(200), origin: z.strictObject({ threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200), inputEventId: z.string().min(1).max(200) }).optional() }).parse(await c.req.json());
     const snapshot = await runtime.context.readSnapshot(actor, input.snapshotId);
     if (!snapshot?.refs.length) return c.json({ error: "Contexto autorizado requerido" }, 409);
     const evidence = [];
@@ -88,7 +88,7 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
       const record = await runtime.context.resolve(actor, ref.id, ref.revision);
       if (record?.kind === "card" || record?.kind === "memory") evidence.push({ tenantId: actor.tenantId, kind: record.kind, id: ref.id, revision: ref.revision });
     }
-    const job = await runtime.slow.enqueue({ identity: actor, prompt: input.prompt, evidence }, input.key);
+    const job = await runtime.slow.enqueue({ identity: actor, prompt: input.prompt, evidence, ...(input.origin ? { origin: input.origin } : {}) }, input.key);
     return c.json(job, 202);
   });
   app.post("/slow/:id/cancel", async (c) => c.json({ cancelled: await runtime.slow.cancel(await identity(c), c.req.param("id")) }));
