@@ -25,12 +25,12 @@ export class RepresentationSelection {
     for(const surface of candidates){
       if(!await this.canRepresent(identity,surface))continue;
       const current=await this.graph.representations(identity,request.target);
-      if(!current||current.manifestDigest!==discovered.manifestDigest||
+      if(!current||current.manifestDigest!==discovered.manifestDigest||current.publicationEventId!==discovered.publicationEventId||
         !current.surfaces.some(s=>digest(s)===digest(surface)))throw Error("REPRESENTATION_CHANGED_RETRY");
       if(!await this.canRepresent(identity,surface))throw Error("REPRESENTATION_DENIED");
       await this.graph.context.assertAuthorized(identity);
       const provenance={tenantId:identity.tenantId,actorId:identity.actorId,
-        manifestDigest:current.manifestDigest,lexiconRevision:current.lexiconRevision,
+        publicationEventId:current.publicationEventId,manifestDigest:current.manifestDigest,lexiconRevision:current.lexiconRevision,
         ontologyRevision:current.revision,target:request.target,surface:surface.identity,
         surfaceRevision:surface.revision,mode:surface.mode,selectionRule:"ordered-mode-semantic-key-v1" as const,
         requestDigest:digest(request),truncated:current.truncated};
