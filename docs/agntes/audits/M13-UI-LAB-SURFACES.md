@@ -1,10 +1,18 @@
-# M13 — UI Lab y superficies
-Snapshot VIVA 956f5ed54faf5a16d0162181bc015eb57cbdcb9f.
-- apps/ui-lab/README.md f84b5a3116ad40fdae095396d2d932b24b7688a3: laboratorio separado, 27 previews declaradas, demoViews opcional, Pages y Vercel separados de producción. Legacy Usuarios/Centro de control/Operaciones/Workspaces ocultos en demo, no eliminados de producción. Formación V4 12 lecciones demo.
-- docs/README.md c0a856140f020385f4c88fac8122d20906b77ce1: 20 carpetas documentales, código src, guía branding única, legacy histórico.
-- docs/dashboards/19-general/NOMENCLATURA-UI-FINAL.md 751d517a03ec0eec68b6b0e8690fb8e9cebe41c8: 19 secciones históricas + Formación, 34 Apps comerciales, 35-centro-mando transversal. No renombrar IDs/rutas por copy.
-- docs/dashboards/11-apps/00-general/README.md e3c1634a49834f5b0a96c16678f8583a910c5eb6: launcher no runtime, miniapps futuras, preservar IDs.
-- docs/dashboards/06-settings/mi-empresa/README.md 1d8da8f2fd190414053e5bb0145efdbc30b9e949 (5500/6140): 18 superficies, 224 capacidades prospectivas, estado local React. CompanyApp.tsx cbd275f226aab50f95670178a5cf7df6415a42c4 (5000/44418) confirma IDs y grupos, scaffold sin backend según comentario.
-- docs/dashboards/06-settings/agntia-code/README.md 2747f06d8cf892b0e515e53242529c976ad35a09: 18 superficies, snapshot 17 repos del 26 nov, sin operaciones reales. CodeApp.tsx 46c42d3318a7751c9854ef3aa07564b054e14db1 (5000/67036) confirma IDs/grupos.
-- src/registry.tsx 2ae62fc08084547211a6f893bc9c01c2aa4b232d (5000/7889): lazy previews fixture/demo/api, mezcla componentes web y lab; no prueba de wiring productivo.
-Reconciliación: 18 principales +34 Apps +18 empresa +18 code +18 observabilidad =106 nominales del inventario histórico; 108 objetivo fundador aún no reconciliado. No sumar previews, general documental ni centro mando dos veces. Observabilidad y FRACTAL pendientes de lectura específica. P24–28: preservar componentes, IDs y branding; mapear contratos/queries/evidencia y distinguir fixture de real. Cinco archivos completos, cuatro parciales. Sin cambios funcionales, tests ni deploy.
+# M13 — Corrección canónica: cuatro megaapps y 34 workspaces empresariales
+
+Mandato explícito del fundador: cuatro megaapps de 18 workspaces cada una, más 34 workspaces adicionales de capacidad empresarial. La arquitectura de producto prevalece sobre el inventario histórico de previews de UI Lab.
+
+Fuente primaria contrastada: campaign/actors-fractal-consolidation, docs/actors/MASTER-INTEGRATION-HANDOFF.md blob cbddbd5e515d8991c0d45f835f2a1f3cc6d564b3; inventario de origen fijado be4db95e55b6a9b7e4a381b924b797256013fdcd. workspace-capabilities.json blob 5a2b78ffb09e873647c824713bf4119a84e644ab.
+
+- Aplicación principal: 18.
+- Mi Empresa: 18.
+- Agntia Code: 18.
+- Observabilidad: 18.
+- Workspaces adicionales de capacidad empresarial: 34.
+- Total nominal: 106. La referencia anterior a 108 no está reconciliada; no inventar entradas.
+
+FRACTAL registra 217 declaraciones, 216 IDs distintos, 9 dominios, 18 taxonomías, 36 candidatos SOP que cubren 121 declaraciones y 96 residuales; 24 actores con 5208 referencias descriptivas. No son cobertura ejecutable ni permisos. Los 34 módulos empresariales no son una quinta megaapp equivalente a las otras cuatro.
+
+La matriz AGNTES debe partir de los inventarios FRACTAL de capacidades, company-sections, code-sections, observability-sections, ontology-crosswalk y sop-candidates, más auditoría de pantallas de actores. UI Lab y apps/web son fuentes de implementación y representación, no autoridad primaria del alcance. Conservar IDs nativos y estética. Previews, carpetas documentales, módulos ACME y componentes no se suman al inventario nominal.
+
+Se sustituye la interpretación anterior de M13; sus observaciones estáticas sobre UI Lab permanecen en el historial Git. Pendiente leer íntegramente los inventarios específicos y contrastar wiring. Sin cambios funcionales, tests ni despliegue.
