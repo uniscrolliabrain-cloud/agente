@@ -22,11 +22,26 @@ export class ObserverHistory {
     });
     return row.id;
   }
+  async context(identity: CognitiveIdentity, threadId: string, verify: (query: {threadId:string;runId:string;inputEventId:string}) => Promise<unknown>) {
+    const { messages } = await this.list(identity, threadId);
+    const selected: { question: string; answer: string; evidenceDigest: string }[] = [];
+    let bytes = 0;
+    for (const row of messages.slice(-8).reverse()) {
+      const evidence = await verify({threadId: row.threadId, runId: row.runId, inputEventId: row.inputEventId});
+      if (!evidence || digest(evidence) !== row.evidenceDigest) continue;
+      const item = { question: row.question, answer: row.answer, evidenceDigest: row.evidenceDigest };
+      bytes += Buffer.byteLength(JSON.stringify(item),"utf8");
+      if (bytes > 12000) break;
+      selected.unshift(item);
+    }
+    await this.authorize(identity);
+    return selected;
+  }
   async list(identity: CognitiveIdentity, threadId: string) {
     id.parse(threadId);
     await this.authorize(identity);
     const rows = await this.db.select<{data:unknown}>(`SELECT data FROM records WHERE owner=$1 AND kind='observer-history'
-      AND data->>'actorId'=$2 AND data->>'threadId'=$3 AND data->>'policyRevision'=$4
+      AND data->>'actorId'=$2 AND data->>'threadId'=$3 AND data->>'policyRevision'=$4 AND updated_at >= NOW() - INTERVAL '30 days'
       ORDER BY updated_at DESC,id LIMIT 51`, [identity.tenantId,identity.actorId,threadId,identity.policyRevision]);
     const messages = rows.slice(0,50).map(row=>entry.parse(row.data)).filter(row=>row.tenantId===identity.tenantId && row.actorId===identity.actorId && row.threadId===threadId && row.policyRevision===identity.policyRevision);
     await this.authorize(identity);
