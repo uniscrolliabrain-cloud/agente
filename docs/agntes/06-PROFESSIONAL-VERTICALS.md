@@ -1,7 +1,15 @@
+> **Invariante canónica obligatoria (README raíz, Arquitectura y Roles e interacción).** Slow propone; kernel valida y autoriza; runtime ejecuta; Fast comunica. LAIA, Marcos y demás roles son representaciones profesionales del sistema común, no ejecutores autónomos. Los repos hijos aportan operaciones de software al runtime del padre, no agentes ni SOPs empresariales. El padre compone procedimientos y gobierna sus efectos. Toda expresión de "agente ejecuta", "agente usa herramientas" o "repos colaboran profesionalmente" debe interpretarse exclusivamente como representación de trabajo del runtime, nunca como arquitectura de ejecución. No implementar diseños contrarios.
+
+# Verticales hijos — frontera operativa corregida
+
+Los 16 repos hijos son proveedores de operaciones de software. El runtime del padre consume sus funciones mediante contratos y adaptadores pertinentes. El resultado vuelve al padre para persistencia, evidencia, proyección y comunicación según corresponda. No asignar agentes, perfiles, RAG profesional, SOPs empresariales ni autoridad de orquestación a los hijos. Si un hijo tiene portal o mecanismos internos, no importarlos como modelo de AGNTES. Su implementación interna no redefine el padre.
+
+Ejemplo: agntia-video recibe parámetros y medios y devuelve artefacto/estado de procesamiento; el runtime de agente administra el trabajo, invoca la operación, recibe resultado y gobierna el procedimiento. Fast comunica desde el rol; Slow propone, no ejecuta.
+
 # Síntesis 02 — mapa profesional y verticales hijos
 Propuesta de composición A27–31 subordinada a README y 05. Inventario GitHub confirma 16 repos especialistas, más agente y agntiapro-acme (empresa específica, no contar como especialista). Se consultó README de main de los 16, primeros 2400 caracteres como máximo. Estados son declaraciones de sus autores, no pruebas independientes. No se presupone que los verticales propuestos estén ausentes.
 
-| Repo | Estado declarado en README | Vertical inicial propuesto: entrada → resultado | Consumidores y responsabilidad |
+| Repo | Estado declarado en README | Vertical inicial propuesto: entrada → resultado | Consumidores potenciales en el padre |
 |---|---|---|---|
 | agntia-clientes | skeleton, atención/onboarding durables, sin instalación padre | consulta/ficha → ticket, respuesta revisada, seguimiento | atención, operaciones, Hoy, Zendesk/CRM |
 | agntia-ventas | main documental, fábrica en ramas | lead autorizado → oportunidad, propuesta y seguimiento | ventas, CRM, agenda, supervisión |
@@ -20,18 +28,7 @@ Propuesta de composición A27–31 subordinada a README y 05. Inventario GitHub 
 | agntia-iadev | README solo título, estado desconocido | issue y repo autorizado → patch, pruebas y propuesta PR | ingeniería, Agntia Code, observabilidad |
 | agntia-iamotion | fase 1 integrada, certificación pendiente | brief y activos → motion/asset renderizado y versionado | diseño, representación, apps/web |
 
-## Relaciones profesionales
-Asignaciones por función, no IDs nuevos ni cambios de roster: LAIA coordina objetivos y supervisión; Marcos operaciones; Antonio finanzas; Juan gestoría; Ana RRHH; Pedro seguridad; especialistas FRACTAL y humanos según responsabilidad. Ventas, marketing, atención, legal, seguros, comunicación, diseño, ingeniería y formación se asignan a perfiles revisados, no inventar agentes por repo. Cada vertical define conocimiento inicial (manual del servicio, entidades, límites, procedimientos y ejemplos), competencias humanas, capacidades agénticas y SOP/skill/pipeline cuando aporte valor. La asignación profesional no otorga permisos.
 
-## Composición entre verticales
-Cliente→ventas→propuesta→documento→gestoría/finanzas; marketing→branding/diseño/video/IAMotion→comunicación/redes→medición; RRHH→formación→evaluación→Evolución; ingeniería→iadev→revisión humana→seguridad→observabilidad. Legal/seguros intervienen cuando el expediente lo exige. Son relaciones de trabajo, no llamadas obligatorias entre todos los repos. Duplicación funcional puede ser legítima; definir autoridad de efecto por encargo y evitar doble escritura. Reutilizar proveedor o servicio del padre cuando baste.
 
-## Branching e integración
-1. Mantener campaign/agntes-canonical como diseño; antes de código fijar HEAD de VIVA y reconciliar cambios sin merge ciego.
-2. Por vertical seleccionado, comprobar rama activa y contrato/SDK real; si ya existe, probar consumo antes de desarrollar. Si falta, rama desde base vigente del hijo, respetando política local (IAMotion main única base, campañas antiguas archivadas; ventas fábrica pendiente de localizar).
-3. Fijar revisión de paquete/API, contrato entrada/salida, autoridad, tenant y resultado; verificar compatibilidad de identidad (varios hijos declaran JWT Supabase/twins; no asumir equivalencia con identidad actual del padre). No crear IdP ni kernel paralelo por defecto.
-4. Rama de wiring del padre desde base reconciliada, prueba con fixture mínimo, aprobación y merge según política del fundador. No instalar los 16, ni desplegar ni producir efectos reales por este documento.
-5. Prioridad propuesta: atención/onboarding + agenda, comercial y administración según ROI y madurez; branding/video/IAMotion para comunicación y representación cuando se necesiten; seguridad como dependencia transversal según alcance. No congelar orden antes de conocer empresa y dependencias.
-
-## Fuentes
-README.md de main de cada repo listado, lectura 2026-11-29. Para repos privados diseño y comunicación se registra únicamente su alcance general, sin copiar contenido privado adicional. Este documento se publica en repo padre público. No se han inspeccionado árboles ni ramas de fábrica en este turno; no se han ejecutado tests. Siguiente: especificar responsabilidades y paquetes profesionales reutilizables, con mapa de datos y SOPs concretos, antes de elegir patchsets de código.
+## Integración
+Seleccionar operaciones necesarias, verificar contrato y versión del hijo, conectar al runtime nativo y probar entrada/salida, errores y evidencia. No crear un runtime agéntico por hijo. SOPs, skills y pipelines empresariales pertenecen al padre. El mapa previo de colaboración profesional entre repos queda retirado; las relaciones profesionales se modelan en el padre. No seleccionar ramas ni instalar sin contraste de código y autorización pertinente.

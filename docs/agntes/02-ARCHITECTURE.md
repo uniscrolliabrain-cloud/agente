@@ -1,3 +1,5 @@
+> **Invariante canónica obligatoria (README raíz, Arquitectura y Roles e interacción).** Slow propone; kernel valida y autoriza; runtime ejecuta; Fast comunica. LAIA, Marcos y demás roles son representaciones profesionales del sistema común, no ejecutores autónomos. Los repos hijos aportan operaciones de software al runtime del padre, no agentes ni SOPs empresariales. El padre compone procedimientos y gobierna sus efectos. Toda expresión de "agente ejecuta", "agente usa herramientas" o "repos colaboran profesionalmente" debe interpretarse exclusivamente como representación de trabajo del runtime, nunca como arquitectura de ejecución. No implementar diseños contrarios.
+
 > **Nota de lectura posterior — subordinado a [misión AGNTES](README.md).** Borrador de composición técnica, no arquitectura nueva ni descripción exhaustiva del producto. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
 
 # Arquitectura transversal

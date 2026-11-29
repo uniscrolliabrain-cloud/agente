@@ -1,3 +1,5 @@
+> **Invariante canónica obligatoria (README raíz, Arquitectura y Roles e interacción).** Slow propone; kernel valida y autoriza; runtime ejecuta; Fast comunica. LAIA, Marcos y demás roles son representaciones profesionales del sistema común, no ejecutores autónomos. Los repos hijos aportan operaciones de software al runtime del padre, no agentes ni SOPs empresariales. El padre compone procedimientos y gobierna sus efectos. Toda expresión de "agente ejecuta", "agente usa herramientas" o "repos colaboran profesionalmente" debe interpretarse exclusivamente como representación de trabajo del runtime, nunca como arquitectura de ejecución. No implementar diseños contrarios.
+
 # Síntesis 01 — composición holística y decisiones de ingeniería
 Estado: diseño preliminar derivado de misión y A01–A40; no certificación ni nuevo contrato. Evidencia técnica histórica M04/M06/M07 y demás informes subordinados. 
 
@@ -19,9 +21,9 @@ Una responsabilidad existe en una empresa, tiene objetivo, actor responsable, co
 No se afirma que estas conexiones estén ausentes ni que los candidatos estén operativos en HEAD. Verificar puntualmente antes del diff.
 
 ## Tres recorridos complementarios de diseño (propuestos, no ejecutados)
-1. Atención: cliente escribe por WhatsApp; dato entra por integración, se relaciona con cliente/conversación, agente responsable consulta conocimiento y agenda, propone respuesta o cita, autorización y ejecución cuando proceda, resultado visible en atención, agenda y Hoy. Humano puede resolver excepción. No crear segundo conector si existe.
-2. Comercial: fuente de leads aporta datos; actor comercial clasifica y prepara seguimiento; responsable humano revisa cuando corresponda; SOP ejecuta acciones autorizadas; CRM, tareas, resultados y memoria pertinente se actualizan. No confundir lead con consentimiento para contacto.
-3. Administración: documento/factura entra por vía convencional; actor financiero consulta estado y procedimiento, humano valida excepción, operación autorizada registra resultado; finanzas, documentos, Hoy y Evolución consumen el mismo hecho. No exigir emisión real ni integración bancaria en fixture.
+1. Atención: cliente escribe por WhatsApp; dato entra por integración, se relaciona con cliente/conversación, Cognition prepara conocimiento y agenda, Slow propone respuesta o cita, autorización y ejecución cuando proceda, resultado visible en atención, agenda y Hoy. Humano puede resolver excepción. No crear segundo conector si existe.
+2. Comercial: fuente de leads aporta datos; Slow propone clasificación y seguimiento; el runtime realiza operaciones autorizadas; responsable humano revisa cuando corresponda; SOP ejecuta acciones autorizadas; CRM, tareas, resultados y memoria pertinente se actualizan. No confundir lead con consentimiento para contacto.
+3. Administración: documento/factura entra por vía convencional; el sistema recupera estado y procedimiento para el rol financiero, humano valida excepción, operación autorizada registra resultado; finanzas, documentos, Hoy y Evolución consumen el mismo hecho. No exigir emisión real ni integración bancaria en fixture.
 
 Estos recorridos permiten descubrir estructuras compartidas y diferencias; no son todo AGNTES ni selección comercial definitiva.
 

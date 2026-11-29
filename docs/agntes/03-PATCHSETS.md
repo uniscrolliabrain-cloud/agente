@@ -1,3 +1,5 @@
+> **Invariante canónica obligatoria (README raíz, Arquitectura y Roles e interacción).** Slow propone; kernel valida y autoriza; runtime ejecuta; Fast comunica. LAIA, Marcos y demás roles son representaciones profesionales del sistema común, no ejecutores autónomos. Los repos hijos aportan operaciones de software al runtime del padre, no agentes ni SOPs empresariales. El padre compone procedimientos y gobierna sus efectos. Toda expresión de "agente ejecuta", "agente usa herramientas" o "repos colaboran profesionalmente" debe interpretarse exclusivamente como representación de trabajo del runtime, nunca como arquitectura de ejecución. No implementar diseños contrarios.
+
 # AGNTES — patchsets preliminares orientados a resultados
 
 Estado: propuesta de ingeniería, no inventario de código ausente ni certificación. Rige [la misión](README.md). Sustituye P01–P33 anteriores, conservados en el historial Git. Los identificadores A01–A40 son unidades de resultado, no nuevos módulos ni obligación de 40 commits. Fusionar, dividir o declarar satisfechos según evidencia.
@@ -17,13 +19,13 @@ Cada unidad define resultado, conexiones y aceptación. Antes de implementar: re
 - A07 Ontologías taxonomizadas: definir entidades, atributos, relaciones, estados y transiciones necesarios para trabajo real; distinguir vocabulario conceptual de contrato ejecutable. Aceptación: entidades de un recorrido se validan y relacionan sin duplicar modelos.
 - A08 Identidad semántica transversal: enlazar IDs nativos de actores, entidades, capacidades, SOPs, eventos y superficies mediante mecanismos existentes. Aceptación: misma entidad resoluble desde varios consumidores, sin renombrar arbitrariamente.
 - A09 Tiempo y procedencia: hechos, planes, estados editoriales/simulados, observaciones, vigencia y versiones. Aceptación: consumidores distinguen pasado, presente, futuro, desconocido y simulación; no inventan actividad.
-- A10 Conocimiento profesional: preparar corpus inicial por rol (manuales, responsabilidades, dominios, procedimientos, herramientas, límites, fuentes); aprovechar dossiers revisados. Aceptación: agente puede consultar material pertinente con procedencia y alcance.
+- A10 Conocimiento profesional: preparar corpus inicial por rol (manuales, responsabilidades, dominios, procedimientos, herramientas, límites, fuentes); aprovechar dossiers revisados. Aceptación: el sistema prepara material pertinente para el rol con procedencia y alcance.
 - A11 RAG inicial: enlazar corpus autorizado con mecanismos nativos de ingestión/recuperación y contexto profesional; presupuestos y revocación. Aceptación: respuesta profesional fundamentada, sin fuga ni acceso a fuentes revocadas. RAG avanzado fuera de alcance.
 - A12 Prompts y comunicación: identidad, objetivos, responsabilidad, colaboración, instrucciones y contexto según Fast/Slow y destinatario; no introducir autoridad en prompts. Aceptación: conversación y propuesta coherentes con rol e instancia, con contexto acotado.
 
 ## C. Capacidades y procedimientos
 - A13 Competencias humanas: representar qué sabe hacer una persona, qué puede asumir y cómo aporta resultados; no exigir handler automático. Aceptación: tarea humana asignable, completada y evidenciada.
-- A14 Capacidades agénticas: vincular conocimiento, herramientas, operaciones y resultados a responsabilidades; diferenciar declarada, disponible, autorizada y ejecutada. Aceptación: selección de capacidad real y rechazo explícito de no disponible.
+- A14 Capacidades agénticas: vincular conocimiento, herramientas, operaciones y resultados a responsabilidades; diferenciar declarada, disponible, autorizada y ejecutada. Aceptación: selección gobernada de capacidad real por el sistema y rechazo explícito de no disponible.
 - A15 Asignación profesional: relacionar capacidades humanas/agénticas, dominios, actores y empresa con autorización independiente. Aceptación: asignación, sustitución y revocación efectivas.
 - A16 SOPs profesionales: seleccionar procedimientos útiles, entradas/salidas, pasos humanos y automáticos, aprobaciones, errores y resultados; reutilizar compilador y executor. Aceptación: procedimiento versionado ejecutable o explícitamente no disponible.
 - A17 Skills y boilerplates: preparar recursos reutilizables de ejecución y documentación operativa, con dependencias reales. Aceptación: un procedimiento usa recursos registrados y versionados, sin instalar por descripción.
@@ -31,7 +33,7 @@ Cada unidad define resultado, conexiones y aceptación. Antes de implementar: re
 - A19 Programación profesional: objetivos, prioridades, rutinas, horarios, disparadores y asignaciones; enlazar programación con mecanismos existentes. Aceptación: trabajo planificado se materializa una vez y respeta permisos y vigencia.
 
 ## D. Trabajo real y nutrición transversal
-- A20 Trabajo mixto: solicitud, asignación, colaboración, espera humana, revisión, resultado y cierre. Aceptación: recorrido humano-agente con continuidad y evidencia; no simular ejecución humana.
+- A20 Trabajo mixto: solicitud, asignación, colaboración, espera humana, revisión, resultado y cierre. Aceptación: recorrido humano-runtime comunicado mediante roles, con continuidad y evidencia; no simular ejecución humana.
 - A21 Conversación a acción: Fast comunica, Slow propone, kernel decide, runtime ejecuta, presenter devuelve resultado. Aceptación: propuesta vinculada al turno, actor, empresa y procedimiento; sin bypass.
 - A22 Operación convencional: UX/API/webhook a servicio y persistencia autorizados, sin LLM innecesario. Aceptación: dato leído o modificado por vía convencional aparece en consumidores correctos.
 - A23 Ejecución determinista: completar solo brechas de VIVA en claims, aprobaciones, idempotencia, concurrencia, revalidación, errores y resultados inciertos. Aceptación: no duplicar efectos ni convertir aceptación externa en éxito confirmado.
