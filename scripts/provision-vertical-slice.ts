@@ -22,6 +22,8 @@
 //   DATABASE_URL=... pnpm provision:slice apply --bundle ... --owner owner@empresa.test
 //   DATABASE_URL=... pnpm provision:slice check --bundle ...
 
+import { z } from "zod";
+import { agentPersonaSchema } from "../packages/domain/src/agent-persona.ts";
 import { publishActorIdentity } from "./lib/viva-actor-publication.ts";
 import { compileActor, canonical, sha256, type ReadComponent } from "../packages/domain/src/actors/compiler.ts";
 import { actorImportRequestSchema } from "../packages/domain/src/actors/manifest.ts";
@@ -46,6 +48,8 @@ import {
   type BundlePlan,
   type VerticalSliceBundle,
 } from "./lib/vertical-slice-bundle.ts";
+
+const actorActivationStateSchema=z.object({enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
 
 export const PROVISION_COLLECTION = "vertical-slice-installations";
 
@@ -480,13 +484,31 @@ async function applyProvisionLocked(
     }
     const merged = [...new Set([...(record.actorPublicationIds ?? []), ...publicationIds])].sort();
     await save({actorPublicationIds:merged});
-  } else if (record.actorPublicationIds?.length) {
-    for (const id of record.actorPublicationIds) {
-      const publication = await db.get<{id:string;tenantId:string;instanceId:string}>(tenantId,"actor-publications",id);
-      if (!publication || publication.id!==id || publication.tenantId!==tenantId || !publication.instanceId.startsWith(tenantId+":")) throw Error("VIVA_ACTOR_PUBLICATION_MISSING");
-      const instance = await db.get<{tenantId:string} >("system","persona-instances",publication.instanceId);
-      if (!instance || instance.tenantId!==tenantId) throw Error("VIVA_ACTOR_INSTANCE_MISSING");
-    }
+  }
+  // Validate every retained publication, including when adding new candidates.
+  for (const id of record.actorPublicationIds ?? []) {
+    const publication = await db.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string;approvalId:string;approvalDigest:string;authority:string;state:string}>(tenantId,"actor-publications",id);
+    if (!publication || publication.id!==id || publication.tenantId!==tenantId ||
+        !publication.instanceId.startsWith(tenantId+":") || publication.authority!=="none" ||
+        publication.state!=="disabled" || !publication.approvalId?.trim() ||
+        !/^[a-f0-9]{64}$/.test(publication.approvalDigest) || !/^[a-f0-9]{64}$/.test(publication.manifestDigest))
+      throw Error("VIVA_ACTOR_PUBLICATION_INVALID");
+    const instance = await db.get<{id:string;tenantId:string;personaId:string;persona:unknown;activation:unknown}>("system","persona-instances",publication.instanceId);
+    if (!instance || instance.tenantId!==tenantId || instance.id!==publication.instanceId ||
+        instance.id!==tenantId+":"+instance.personaId) throw Error("VIVA_ACTOR_INSTANCE_MISSING");
+    const persona=agentPersonaSchema.parse(instance.persona);
+    const activation=actorActivationStateSchema.parse(instance.activation);
+    if (persona.id!==instance.personaId || persona.metadata.digest!==publication.manifestDigest ||
+        typeof persona.metadata.identityId!=="string" || typeof persona.metadata.revision!=="number" ||
+        sha256(canonical([persona.metadata.identityId,persona.metadata.revision,publication.manifestDigest,persona.id]))!==id)
+      throw Error("VIVA_ACTOR_IDENTITY_DRIFT");
+    if (activation.enabled ? !activation.owners.length : activation.owners.length>0||activation.sopIds.length>0)
+      throw Error("VIVA_ACTOR_ACTIVATION_DRIFT");
+    const context=await db.get<{id:string;tenantId:string;personaId:string;identityId:string;revision:number;manifestDigest:string;publicationId:string;enabled:boolean}>(tenantId,"actor-professional-contexts",persona.id);
+    if (!context || context.id!==persona.id || context.tenantId!==tenantId || context.personaId!==persona.id ||
+        context.identityId!==persona.metadata.identityId || context.revision!==persona.metadata.revision ||
+        context.manifestDigest!==publication.manifestDigest || context.publicationId!==id || context.enabled!==activation.enabled)
+      throw Error("VIVA_ACTOR_CONTEXT_DRIFT");
   }
 
   // Domain publication is part of the same installation transaction.
