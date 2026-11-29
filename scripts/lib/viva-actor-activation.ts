@@ -67,13 +67,18 @@ async function readActivationTransition(tx:Store,input:z.infer<typeof inputSchem
     if((previous.enabled?!previous.owners.length:previous.owners.length>0||previous.sopIds.length>0)||new Set(previous.owners).size!==previous.owners.length||new Set(previous.sopIds).size!==previous.sopIds.length) throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
     if(context.enabled!==previous.enabled) throw Error("ACTOR_ACTIVATION_CONTEXT_DRIFT");
     const activation={enabled:input.enabled,owners,sopIds};
-    const head=await tx.get<{id:string;revision:number;stateDigest:string}>(input.tenantId,"actor-activation-heads",pub.id);
+    const head=await tx.get<{id:string;revision:number;stateDigest:string;receiptId:string}>(input.tenantId,"actor-activation-heads",pub.id);
     const previousDigest=sha256(canonical(previous));
     if(head && (head.id!==pub.id||!Number.isSafeInteger(head.revision)||head.revision<1||head.stateDigest!==previousDigest)) throw Error("ACTOR_ACTIVATION_HEAD_DRIFT");
     if(!head&&previous.enabled) throw Error("ACTOR_ACTIVATION_HEAD_DRIFT");
+    if(head){
+      if(!/^[a-f0-9]{64}$/.test(head.receiptId)) throw Error("ACTOR_ACTIVATION_HEAD_DRIFT");
+      const receipt=await tx.get<{id:string;tenantId:string;publicationId:string;personaId:string;approvalId:string;approvalDigest:string;manifestDigest:string;previousDigest:string;revision:number;activation:unknown}>(input.tenantId,"actor-activation-receipts",head.receiptId);
+      if(!receipt||receipt.id!==head.receiptId||receipt.tenantId!==input.tenantId||receipt.publicationId!==pub.id||receipt.personaId!==persona.id||receipt.manifestDigest!==pub.manifestDigest||receipt.revision!==head.revision||typeof receipt.approvalId!=="string"||!receipt.approvalId.trim()||receipt.id!==sha256(canonical(["actor-activation",input.tenantId,receipt.approvalId]))||!/^[a-f0-9]{64}$/.test(receipt.previousDigest)||canonical(activationStateSchema.parse(receipt.activation))!==canonical(previous)||receipt.approvalDigest!==sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest:receipt.previousDigest,revision:head.revision-1,activation:previous}))) throw Error("ACTOR_ACTIVATION_RECEIPT_DRIFT");
+    }
     const revision=head?.revision??0;
     if(revision>=Number.MAX_SAFE_INTEGER) throw Error("ACTOR_ACTIVATION_REVISION_LIMIT");
-    return {pub,instance,persona,context,previous,activation,previousDigest,revision};
+    return {pub,instance,persona,context,previous,activation,previousDigest,revision,head};
 }
 
 /** Prepare an immutable review payload; this never grants authority or activates an actor. */
@@ -120,11 +125,11 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
   if(input.enabled?!owners.length:owners.length>0||sopIds.length>0)throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
   return db.transaction(async tx=>{
     await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+input.tenantId]);
-    const {pub,instance,persona,context,previous,activation,previousDigest,revision}=await readActivationTransition(tx,input,owners,sopIds);
+    const {pub,instance,persona,context,previous,activation,previousDigest,revision,head}=await readActivationTransition(tx,input,owners,sopIds);
     const receiptId=sha256(canonical(["actor-activation",input.tenantId,input.approvalId]));
     const receipt=await tx.get<{id:string;tenantId:string;publicationId:string;personaId:string;approvalId:string;approvalDigest:string;revision:number;activation:z.infer<typeof activationStateSchema>;manifestDigest:string;previousDigest:string;eventId?:string}>(input.tenantId,"actor-activation-receipts",receiptId);
     if(receipt){
-      if(receipt.id!==receiptId||receipt.tenantId!==input.tenantId||receipt.publicationId!==pub.id||receipt.personaId!==persona.id||receipt.approvalId!==input.approvalId||receipt.manifestDigest!==pub.manifestDigest||receipt.revision!==revision||canonical(receipt.activation)!==canonical(activation)||canonical(previous)!==canonical(activation)||receipt.approvalDigest!==sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest:receipt.previousDigest,revision:revision-1,activation}))) throw Error("ACTOR_ACTIVATION_REPLAY_CONFLICT");
+      if(head?.receiptId!==receiptId||receipt.id!==receiptId||receipt.tenantId!==input.tenantId||receipt.publicationId!==pub.id||receipt.personaId!==persona.id||receipt.approvalId!==input.approvalId||receipt.manifestDigest!==pub.manifestDigest||receipt.revision!==revision||canonical(receipt.activation)!==canonical(activation)||canonical(previous)!==canonical(activation)||receipt.approvalDigest!==sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest:receipt.previousDigest,revision:revision-1,activation}))) throw Error("ACTOR_ACTIVATION_REPLAY_CONFLICT");
       await ports.assertApproved({tenantId:input.tenantId,approvalId:input.approvalId,digest:receipt.approvalDigest},tx);
       if(input.enabled){
         await assertActiveOwners(tx,input.tenantId,owners);
