@@ -62,20 +62,30 @@ export class CognitiveGraphQuery {
         "SELECT data FROM records WHERE owner=$1 AND kind='representation-ontologies' AND id='active'",
         [identity.tenantId]);
       if (rows.length !== 1) return null;
-      const record = rows[0]!.data as {tenantId?:unknown; ontology?:unknown; digest?:unknown};
+      const record = rows[0]!.data as {tenantId?:unknown; ontology?:unknown; digest?:unknown; eventId?:unknown; approvalId?:unknown};
       if (record.tenantId !== identity.tenantId) throw Error("REPRESENTATION_SCOPE_INVALID");
       const ontology = representationOntologySchema.parse(record.ontology);
       if (record.digest !== digest(ontology)) throw Error("REPRESENTATION_DIGEST_INVALID");
-      return {ontology, digest:record.digest};
+      if(typeof record.eventId!=="string" || typeof record.approvalId!=="string") throw Error("REPRESENTATION_PROVENANCE_MISSING");
+      const events=await this.context.projections.db.rawQuery<{data:{id:string;tenantId:string;type:string;payload:{manifestDigest:string;revision:number;lexiconRevision:number;approvalId:string}}}>(
+        "SELECT data FROM records WHERE kind='system-events' AND id=$1 AND data->>'tenantId'=$2 LIMIT 2",
+        [record.eventId,identity.tenantId]);
+      const event=events[0]?.data;
+      if(events.length!==1 || event?.type!=="ui.representation.published" ||
+        event.payload?.manifestDigest!==record.digest || event.payload.revision!==ontology.revision ||
+        event.payload.lexiconRevision!==ontology.lexicon.revision || event.payload.approvalId!==record.approvalId ||
+        await this.context.projections.revoked(identity.tenantId,record.eventId))
+        throw Error("REPRESENTATION_PUBLICATION_UNVERIFIED");
+      return {ontology, digest:record.digest, eventId:record.eventId};
     };
     const active = await load();
     if (!active) { await this.context.assertAuthorized(identity); return null; }
     const found = discoverRepresentations(active.ontology, semantic);
     const current = await load();
-    if (!current || current.digest !== active.digest) throw Error("REPRESENTATION_CHANGED_RETRY");
+    if (!current || current.digest !== active.digest || current.eventId !== active.eventId) throw Error("REPRESENTATION_CHANGED_RETRY");
     await this.context.assertAuthorized(identity);
     return {layer:"representation" as const, tenantId:identity.tenantId,
-      manifestDigest:active.digest, lexiconRevision:active.ontology.lexicon.revision,
+      publicationEventId:active.eventId, manifestDigest:active.digest, lexiconRevision:active.ontology.lexicon.revision,
       revision:found.revision, surfaces:found.surfaces.slice(0,50),
       truncated:found.surfaces.length>50, authority:"none" as const};
   }
