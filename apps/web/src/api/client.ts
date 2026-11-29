@@ -1,5 +1,5 @@
 import { demoRequest } from "../demo/router";
-import { DEMO_TOKEN } from "../demo/tenant";
+import { isDemoToken } from "../demo/tenant";
 
 const AUTH_KEY = "agente_auth";
 
@@ -28,7 +28,7 @@ export function setSession(session: AuthSession): void {
 
 /** El tenant demo se reconoce por su token: no hay otro estado que limpiar. */
 export function isDemoSession(): boolean {
-  return getSession()?.token === DEMO_TOKEN;
+  return isDemoToken(getSession()?.token);
 }
 
 /** Public presentation uses fixtures even after a real sign-in. Authentication remains separate. */

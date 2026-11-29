@@ -7,6 +7,7 @@
 import type { AgentRole } from "../api/agents";
 import type { TeamMember, TeamStatus } from "../components/team/data";
 import { demoAgents, demoUsers } from "./fixtures";
+import { DEMO_OWNER_ID } from "./tenant";
 
 interface DemoProfile {
   role: string;
@@ -18,7 +19,7 @@ interface DemoProfile {
 }
 
 const HUMAN_PROFILES: Record<string, DemoProfile> = {
-  "u-ana": {
+  [DEMO_OWNER_ID]: {
     role: "Dirección",
     work: "Revisando la propuesta de Estudio Lumen",
     status: "trabajando",

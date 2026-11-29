@@ -3,6 +3,7 @@
 // Responde a los mismos endpoints que la API real usando los fixtures en
 // memoria. Las mutaciones se aplican al store para que la UI se comporte como
 // si hablara con el backend (crear hilos, aprobar acciones, enviar borradores).
+import { DEMO_OWNER_ID, DEMO_TENANT_ID, DEMO_TENANT_NAME } from "./tenant";
 import type { ProjectBlock } from "../api/projects";
 import type { AgentTask, ChatMessage } from "../types/api";
 import {
@@ -93,7 +94,7 @@ export async function demoRequest<T>(
   if (p === "/api/auth/users" && method === "POST") {
     const created = {
       id: nextDemoId("u"),
-      email: String(body.email ?? "nuevo@interfaz.studio"),
+      email: String(body.email ?? "nuevo@agntia-demo.example"),
       name: String(body.name ?? "Nueva persona"),
       role: body.role === "admin" ? ("admin" as const) : ("user" as const),
       active: true,
@@ -198,7 +199,7 @@ export async function demoRequest<T>(
     }));
     const count = (status: string) => store.tasks.filter((task) => task.status === status).length;
     return clone({
-      tenant: { id: "interfaz", name: "Interfaz" },
+      tenant: { id: DEMO_TENANT_ID, name: DEMO_TENANT_NAME },
       role: "owner",
       canManageMembers: true,
       members,
@@ -221,7 +222,7 @@ export async function demoRequest<T>(
   if (p === "/api/company/members" && method === "POST") {
     const created = {
       id: nextDemoId("u"),
-      email: String(body.email ?? "nueva@interfaz.studio"),
+      email: String(body.email ?? "nueva@agntia-demo.example"),
       name: String(body.name ?? "Nueva persona"),
       role: "user" as const,
       active: true,
@@ -232,7 +233,7 @@ export async function demoRequest<T>(
     return clone({
       ok: true,
       created: true,
-      tenantId: "interfaz",
+      tenantId: DEMO_TENANT_ID,
       user: { id: created.id, email: created.email, name: created.name },
       role: body.role === "admin" ? "admin" : "member",
     }) as T;
@@ -248,7 +249,7 @@ export async function demoRequest<T>(
       memories: store.memories,
       artifacts: Object.values(store.projectArtifacts).flat(),
       notifications: store.notifications,
-      identity: { name: "Interfaz", tone: "warm", avatar: "sand" },
+      identity: { name: DEMO_TENANT_NAME, tone: "warm", avatar: "sand" },
       worker: { running: true, lastTickAt: new Date().toISOString() },
     }) as T;
   }
@@ -304,7 +305,7 @@ export async function demoRequest<T>(
 
   /* ------------------------------------------------------- notificaciones */
   if (p === "/api/agent/notifications" && method === "GET") {
-    return clone({ tenantId: "interfaz", notifications: store.notifications }) as T;
+    return clone({ tenantId: DEMO_TENANT_ID, notifications: store.notifications }) as T;
   }
   const notifReadMatch = p.match(/^\/api\/agent\/notifications\/([^/]+)\/read$/);
   if (notifReadMatch && method === "POST") {
@@ -448,7 +449,7 @@ export async function demoRequest<T>(
       expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
       needsReprepare: false,
       requiresReconciliation: false,
-      channel: { provider: "meta", accountId: "interfaz-main" },
+      channel: { provider: "meta", accountId: "agntia-demo-main" },
     };
     store.drafts.unshift(created);
     return clone({ draft: created }) as T;
@@ -482,7 +483,7 @@ export async function demoRequest<T>(
     draft.reconciliation = {
       result: String(body.result ?? "provider_accepted"),
       evidenceRef: String(body.evidenceRef ?? "demo"),
-      actorId: "u-ana",
+      actorId: DEMO_OWNER_ID,
       at: new Date().toISOString(),
     };
     return clone({ ok: true }) as T;
@@ -505,7 +506,7 @@ export async function demoRequest<T>(
       expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
       needsReprepare: false,
       requiresReconciliation: false,
-      channel: { provider: "meta", accountId: "interfaz-main" },
+      channel: { provider: "meta", accountId: "agntia-demo-main" },
     };
     store.drafts.unshift(created);
     return clone({ draft: created }) as T;

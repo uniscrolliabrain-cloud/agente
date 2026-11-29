@@ -17,6 +17,8 @@ try {
  await page.getByRole("button",{name:"Entrar en el espacio de ejemplo"}).click();
  const nav=page.locator('nav[data-reorder="true"]');
  await nav.waitFor();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_auth")).token),"demo:agntia-demo");
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_user")).tenantId),"agntia-demo");
  await page.locator('[data-cce-version="perceptual-v5"]').waitFor();
  await page.screenshot({path:dir+"/01-today.png",fullPage:true});
  const expected=["today","command-studio","chat","tasks","whatsapp","documents","memory","projects","team","centro-mando","apps","formation"];
@@ -46,6 +48,11 @@ try {
    await page.locator(root+" "+back).click();
    await page.locator(root).waitFor({state:"detached"});
  }
+ // A cached legacy demo token must remain synthetic even after migration.
+ await page.evaluate(()=>{localStorage.setItem("agente_auth",JSON.stringify({token:"demo:interfaz",mode:"sample"}));});
+ await page.reload();
+ await nav.waitFor();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_user")).id),"human-founder-demo");
  assert.deepEqual(network,[],"Synthetic workspace must not request real APIs");
  assert.deepEqual(errors,[],"No uncaught browser errors");
  const live=await browser.newContext({viewport:{width:1440,height:1000}});

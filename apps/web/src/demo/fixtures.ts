@@ -1,8 +1,9 @@
-// DEMO_FIXTURES_V1 - datos sinteticos del tenant "Interfaz".
+// DEMO_FIXTURES_V1 - datos sinteticos del tenant "Agntia-demo".
 //
 // Todo es inventado y todo se puede mutar en memoria: la UI se prueba igual
 // que contra la API real, pero sin backend. Las fechas se calculan al cargar
 // para que los "hace X min" se vean vivos.
+import { DEMO_OWNER_ID, DEMO_TENANT_ID, DEMO_TENANT_NAME } from "./tenant";
 import type { AgentRole } from "../api/agents";
 import type { AuthUser } from "../api/auth";
 import type { Project, ProjectArtifact, ProjectMemory } from "../api/projects";
@@ -81,12 +82,13 @@ export interface DemoStore {
 /* ------------------------------------------------------------------ equipo */
 
 export const demoUser: AuthUser = {
-  id: "u-ana",
-  email: "ana@interfaz.studio",
-  name: "Ana Ferrer",
+  id: DEMO_OWNER_ID,
+  tenantId: DEMO_TENANT_ID,
+  email: "founder@agntia-demo.example",
+  name: "Fundador de AgntiaPro",
   role: "admin",
   active: true,
-  setup: { sopIds: ["sop-presupuestos", "sop-onboarding"], allowedTools: ["mail", "drive"], greeting: "Hola Ana" },
+  setup: { sopIds: ["sop-presupuestos", "sop-onboarding"], allowedTools: ["mail", "drive"], greeting: "Hola" },
   createdAt: "2025-02-11T09:00:00.000Z",
 };
 
@@ -94,7 +96,7 @@ const users: AuthUser[] = [
   demoUser,
   {
     id: "u-diego",
-    email: "diego@interfaz.studio",
+    email: "diego@agntia-demo.example",
     name: "Diego Salas",
     role: "user",
     active: true,
@@ -103,7 +105,7 @@ const users: AuthUser[] = [
   },
   {
     id: "u-lucia",
-    email: "lucia@interfaz.studio",
+    email: "lucia@agntia-demo.example",
     name: "Lucía Prats",
     role: "user",
     active: true,
@@ -112,7 +114,7 @@ const users: AuthUser[] = [
   },
   {
     id: "u-marc",
-    email: "marc@interfaz.studio",
+    email: "marc@agntia-demo.example",
     name: "Marc Oller",
     role: "user",
     active: false,
@@ -140,7 +142,7 @@ const agents: AgentRole[] = [
     ],
     active: true,
     memories: [
-      { kind: "identidad", text: "Se llama Marta y representa a Interfaz Studio." },
+      { kind: "identidad", text: "Se llama Marta y representa a AgntiaPro (simulación)." },
       { kind: "preferencias", text: "Tutea, frases cortas y sin emojis." },
       { kind: "dominio", text: "Los presupuestos por debajo de 5.000 € no requieren doble firma." },
     ],
@@ -252,7 +254,7 @@ const tasks: AgentTask[] = [
       { id: "e1", kind: "mail", title: "Brief de Estudio Lumen", excerpt: "Necesitamos rediseñar la web y el checkout antes de noviembre." },
       { id: "e2", kind: "file", title: "propuesta-lumen-v1.pdf", excerpt: "Propuesta anterior por 6.200 €, aceptada en marzo." },
     ],
-    state: { ownerId: "u-diego", escalatedTo: "u-ana" },
+    state: { ownerId: "u-diego", escalatedTo: DEMO_OWNER_ID },
     createdAt: iso(95),
     updatedAt: iso(12),
   }),
@@ -327,7 +329,7 @@ const tasks: AgentTask[] = [
       { id: "p1", title: "Comparar con el contrato vigente", status: "pending" },
       { id: "p2", title: "Señalar cláusulas de renovación", status: "pending" },
     ],
-    state: { ownerId: "u-ana" },
+    state: { ownerId: DEMO_OWNER_ID },
     createdAt: iso(300),
     updatedAt: iso(120),
   }),
@@ -343,7 +345,7 @@ const tasks: AgentTask[] = [
       { id: "p2", title: "Resumir incidencias y tiempos", status: "pending" },
       { id: "p3", title: "Enviar al equipo", status: "pending" },
     ],
-    state: { ownerId: "u-ana" },
+    state: { ownerId: DEMO_OWNER_ID },
     createdAt: iso(1440),
     updatedAt: iso(600),
   }),
@@ -388,7 +390,7 @@ const tasks: AgentTask[] = [
       { id: "p1", title: "Limpiar respuestas", status: "succeeded" },
       { id: "p2", title: "Agrupar comentarios", status: "succeeded" },
     ],
-    state: { ownerId: "u-ana" },
+    state: { ownerId: DEMO_OWNER_ID },
     createdAt: iso(7200),
     updatedAt: iso(5800),
   }),
@@ -403,7 +405,7 @@ const tasks: AgentTask[] = [
       { id: "p1", title: "Leer productos del ERP", status: "succeeded" },
       { id: "p2", title: "Empujar cambios a Shopify", status: "failed" },
     ],
-    state: { ownerId: "u-ana" },
+    state: { ownerId: DEMO_OWNER_ID },
     createdAt: iso(600),
     updatedAt: iso(35),
   }),
@@ -414,7 +416,7 @@ const tasks: AgentTask[] = [
 const memories: DemoMemory[] = [
   {
     id: "mem-1",
-    text: "Interfaz Studio trabaja con tres clientes activos: Estudio Lumen, Casa Botànica y Talleres Norte.",
+    text: "AgntiaPro (simulación) trabaja con tres clientes activos: Estudio Lumen, Casa Botànica y Talleres Norte.",
     source: "You",
     category: "empresa",
     tags: ["clientes", "cartera"],
@@ -430,7 +432,7 @@ const memories: DemoMemory[] = [
   },
   {
     id: "mem-3",
-    text: "Los presupuestos por encima de 5.000 € necesitan la aprobación de Ana antes de salir.",
+    text: "Los presupuestos por encima de 5.000 € necesitan la aprobación del fundador antes de salir.",
     source: "You",
     category: "proceso",
     tags: ["presupuestos", "aprobación"],
@@ -675,7 +677,7 @@ const projectArtifacts: Record<string, ProjectArtifact[]> = {
 
 export const whatsappConnection: WhatsAppConnection = {
   provider: "meta",
-  instance: "interfaz-demo",
+  instance: "agntia-demo",
   generation: "gen-3",
   enabled: true,
   outboundEnabled: true,
@@ -693,7 +695,7 @@ const drafts: WhatsAppDraft[] = [
     expiresAt: later(26),
     needsReprepare: false,
     requiresReconciliation: false,
-    channel: { provider: "meta", accountId: "interfaz-main" },
+    channel: { provider: "meta", accountId: "agntia-demo-main" },
   },
   {
     id: "wa-2",
@@ -705,7 +707,7 @@ const drafts: WhatsAppDraft[] = [
     expiresAt: iso(120),
     needsReprepare: false,
     requiresReconciliation: true,
-    channel: { provider: "meta", accountId: "interfaz-main" },
+    channel: { provider: "meta", accountId: "agntia-demo-main" },
   },
   {
     id: "wa-3",
@@ -717,7 +719,7 @@ const drafts: WhatsAppDraft[] = [
     needsReprepare: false,
     requiresReconciliation: false,
     providerId: "wamid.HBgM4WFi",
-    channel: { provider: "meta", accountId: "interfaz-main" },
+    channel: { provider: "meta", accountId: "agntia-demo-main" },
   },
 ];
 
@@ -750,7 +752,7 @@ const actions: ActionProposal[] = [
     taskId: "task-presupuesto",
     title: "Enviar presupuesto a Estudio Lumen",
     kind: "email.send",
-    account: "ana@interfaz.studio",
+    account: "founder@agntia-demo.example",
     data: {
       to: "marta@estudiolumen.cat",
       subject: "Propuesta de rediseño · Estudio Lumen",
@@ -813,8 +815,8 @@ const actions: ActionProposal[] = [
 ];
 
 const connections: ConnectionRow[] = [
-  { id: "conn-google", provider: "Google Workspace", account: "ana@interfaz.studio", status: "conectado" },
-  { id: "conn-notion", provider: "Notion", account: "Interfaz Studio", status: "conectado" },
+  { id: "conn-google", provider: "Google Workspace", account: "founder@agntia-demo.example", status: "conectado" },
+  { id: "conn-notion", provider: "Notion", account: "AgntiaPro (simulación)", status: "conectado" },
   { id: "conn-shopify", provider: "Shopify", account: "Casa Botànica", status: "revisar" },
 ];
 
@@ -934,7 +936,7 @@ const workspaces: WorkspaceListEntry[] = [
 export const viewSpecs: Record<string, Record<string, unknown>> = {
   dashboard: {
     kind: "dashboard",
-    title: "Resumen de Interfaz Studio",
+    title: "Resumen de AgntiaPro (simulación)",
     kpis: [
       { label: "Clientes activos", value: 3, delta: "+1 este trimestre" },
       { label: "Tareas abiertas", value: 8, delta: "2 esperan tu OK" },
@@ -1072,13 +1074,13 @@ export function makeEnvelope(workspaceId: string, kind: string) {
   const generatedAt = new Date().toISOString();
   return {
     id: `view-${workspaceId}-${kind}`,
-    tenantId: "interfaz",
+    tenantId: DEMO_TENANT_ID,
     workspaceId,
     spec,
-    provenance: [{ source: "demo", label: "Datos de ejemplo del tenant Interfaz", asOf: generatedAt }],
+    provenance: [{ source: "demo", label: `Datos de ejemplo del tenant ${DEMO_TENANT_NAME}`, asOf: generatedAt }],
     freshness: { generatedAt, sourceAsOf: generatedAt, stale: false },
     permissions: { canView: true, canAct: [] },
-    source: { provider: "interfaz", workspaceId },
+    source: { provider: DEMO_TENANT_ID, workspaceId },
     generatedAt,
   };
 }

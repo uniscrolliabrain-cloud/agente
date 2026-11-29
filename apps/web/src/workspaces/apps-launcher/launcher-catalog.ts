@@ -151,7 +151,7 @@ export const WIDGET_DATA: WidgetData = {
 export const COMPANY = {
   name: "Interfaz",
   workspace: "AgntiaPro",
-  user: "Ana Ferrer",
+  user: "Fundador de AgntiaPro",
 };
 
 export type DemoSurface = {
