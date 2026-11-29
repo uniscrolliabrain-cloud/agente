@@ -31,3 +31,11 @@ G0 fuentes y compatibilidad; G1 identidad y aislamiento; G2 ontologías y bindin
 
 ## Continuidad
 Esta rama parte de integration/viva-codex. No fusionar automáticamente las ramas fuente. Antes de escribir código, completar documentación de contratos, matriz de reutilización, patchsets y ledger. Coordinar superficies compartidas con VIVA. El backlog anterior de simulación no es mandato vigente. Este README es el punto de entrada inicial, no una auditoría exhaustiva ni una campaña terminada.
+
+## Documentación vigente de ejecución
+- [Audits](01-AUDIT-MANDATE.md)
+- [Arquitectura transversal](02-ARCHITECTURE.md)
+- [33 patchsets y siete macrofases](03-PATCHSETS.md)
+- [Aceptación beta](04-BETA-ACCEPTANCE.md)
+
+Aclaración posterior del fundador: el objetivo es cerrar la implementación estructural del runtime semideterminista, capaz de nutrirse de actividad real de dogfooding. Los 16 repos especializados se incorporan incrementalmente y sus verticales se construyen on demand. El UX real existente recibe tanto resultados agénticos como datos empresariales convencionales. No es obligatorio completar simulaciones ni instalar todos los repos antes de beta. Audits y patchsets son planes pendientes de ejecución y reconciliación, no certificación.
