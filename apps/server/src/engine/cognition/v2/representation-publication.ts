@@ -49,18 +49,44 @@ export async function readActiveRepresentation(db:Pick<Store,"rawQuery">,tenantI
     throw Error("REPRESENTATION_ACTIVE_INVALID");
   if(!row.historical||digest(row.historical)!==digest({...active,id:String(active.revision)}))
     throw Error("REPRESENTATION_HISTORY_DRIFT");
+  return verifyPublicationProof(active,row,tenantId);
+}
+
+type EventProof=Pick<ProofRow,"event"|"primary"|"primary_count"|"revoked">;
+function verifyPublicationProof(record:Publication,row:EventProof,tenantId:string){
   if(!row.event||!row.primary||String(row.primary_count)!=="1"||digest(row.primary)!==digest(row.event)||row.revoked)
     throw Error("REPRESENTATION_PUBLICATION_UNVERIFIED");
   const event=eventEnvelopeSchema.parse(row.event);
-  if(event.id!==active.eventId||event.tenantId!==tenantId||event.type!=="ui.representation.published"||
+  if(event.id!==record.eventId||event.tenantId!==tenantId||event.type!=="ui.representation.published"||
     event.actorKind!=="human"||event.causalKind!=="root"||event.actorId!==event.owner||
-    event.correlationId!=="representation:"+active.digest||event.causationId!==undefined||
+    event.correlationId!=="representation:"+record.digest||event.causationId!==undefined||
     event.source.kind!=="context"||event.source.id!=="representation-ontology")
     throw Error("REPRESENTATION_PUBLICATION_UNVERIFIED");
-  const expected={revision:active.revision,lexiconRevision:active.ontology.lexicon.revision,manifestDigest:active.digest,approvalId:active.approvalId};
+  const expected={revision:record.revision,lexiconRevision:record.ontology.lexicon.revision,manifestDigest:record.digest,approvalId:record.approvalId};
   if(digest(payloadSchemas["ui.representation.published"].parse(event.payload))!==digest(expected))
     throw Error("REPRESENTATION_PUBLICATION_UNVERIFIED");
-  return {...active,publisherActorId:event.actorId!};
+  return {...record,publisherActorId:event.actorId!};
+}
+
+/** Historical evidence is not a current authorization. No fallback to active. */
+export async function readHistoricalRepresentation(db:Pick<Store,"rawQuery">,tenantId:string,requestedRevision:number){
+  id.parse(tenantId);revision.parse(requestedRevision);
+  const [row]=await db.rawQuery<EventProof & {historical:unknown}>(`
+    SELECT h.data AS historical,e.event,p.data AS primary,COALESCE(p.n,0)::text AS primary_count,
+      EXISTS(SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=$1 AND r.source IN (h.data->>'eventId',h.data->>'approvalId')) AS revoked
+    FROM records h
+    LEFT JOIN cognition_v2_events e ON e.tenant=h.owner AND e.event_id=h.data->>'eventId'
+    LEFT JOIN LATERAL (
+      SELECT data,count(*) OVER() AS n FROM records
+      WHERE kind='system-events' AND id=h.data->>'eventId' AND data->>'tenantId'=h.owner LIMIT 1
+    ) p ON true
+    WHERE h.owner=$1 AND h.kind='representation-revisions' AND h.id=$2`,[tenantId,String(requestedRevision)]);
+  if(!row||row.revoked)return null;
+  const record=publicationSchema.parse(row.historical);
+  if(record.id!==String(requestedRevision)||record.tenantId!==tenantId||record.revision!==requestedRevision||
+    record.ontology.revision!==requestedRevision||digest(record.ontology)!==record.digest)
+    throw Error("REPRESENTATION_HISTORY_DRIFT");
+  return verifyPublicationProof(record,row,tenantId);
 }
 
 function validateSuccessor(previous:RepresentationOntology,next:RepresentationOntology){
