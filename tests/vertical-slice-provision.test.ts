@@ -9,13 +9,13 @@
 //   5. `check` informa el estado y deja Google como consentimiento pendiente.
 
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Config } from "../apps/server/src/config.ts";
-import { canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
+import { canonical, sha256, compileActor } from "../packages/domain/src/actors/compiler.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { UserService } from "../apps/server/src/users.ts";
@@ -315,4 +315,75 @@ test("la reinstalación verifica la evidencia de activación enlazada", async ()
     previousDigest, revision: 1, activation,
   });
   assert.deepEqual((await applyProvision(db, config, bundleA, { owner: ownerId })).record.actorPublicationIds, [publicationId]);
+});
+
+
+test("reviewed FRACTAL plan stages, publishes disabled and reinstalls without changing identity", async () => {
+  const bundle = makeBundle({ suffix: "fractal", displayName: "Agencia FRACTAL sintética" });
+  const tenantId = bundle.template.slug;
+  const identityId = "synthetic-fractal";
+  const personaId = "synthetic-fractal";
+  const source = Buffer.from("synthetic pinned source");
+  const blob = createHash("sha1").update("blob " + source.length + "\0").update(source).digest("hex");
+  const files = new Map([
+    ["identity.json", Buffer.from(JSON.stringify({ personality: { tone: "Claro" } }))],
+    ["professional.json", Buffer.from(JSON.stringify({ role: "Asistente", responsibilities: [], domainRefs: [], capabilityRefs: [], sopRefs: [], skillRefs: [] }))],
+  ]);
+  const manifest = {
+    schemaVersion: "1.0", identityId, revision: 1, family: "generic", status: "reviewed", displayName: "FRACTAL sintético", aliases: [],
+    provenance: [{ path: "source/persona.json", commit: "a".repeat(40), blob }],
+    components: {
+      identity: { path: "identity.json", sha256: sha256(files.get("identity.json")!) },
+      professional: { path: "professional.json", sha256: sha256(files.get("professional.json")!) },
+    },
+  };
+  const request = { tenantId, identityId, personaId, revision: 1, digest: sha256(canonical(manifest)), assignments: [] };
+  const read = async (path: string) => {
+    const bytes = files.get(path);
+    if (!bytes) throw Error("SYNTHETIC_FILE_MISSING");
+    return bytes;
+  };
+  const readSource = async () => ({ blob, bytes: source });
+  const candidate = { manifest, request, read, readSource };
+  const plan = await compileActor(manifest, request, read, readSource);
+  const id = sha256(canonical([identityId, request.revision, request.digest, personaId]));
+  const instanceId = tenantId + ":" + personaId;
+  const approvalId = "synthetic-publication-approval";
+  const expectedApprovalDigest = sha256(canonical({ purpose: "actor-publication", operationKey: bundle.operationKey, plan }));
+  const approvals = { [identityId]: approvalId };
+  const assertApproved = async (scope: { tenantId: string; approvalId: string; digest: string }) => {
+    assert.deepEqual(scope, { tenantId, approvalId, digest: expectedApprovalDigest });
+  };
+  // A draft with its own correctly recalculated digest is still not stageable.
+  const draft = { ...manifest, status: "draft" };
+  await assert.rejects(applyProvision(db, config, bundle, {
+    owner: ownerId, actorCandidates: [{ ...candidate, manifest: draft, request: { ...request, digest: sha256(canonical(draft)) } }],
+  }), /ACTOR_NOT_REVIEWED/);
+  assert.equal(await readInstallation(db, bundle.operationKey), null);
+  assert.equal(await db.get("system", "persona-instances", instanceId), null);
+
+  const staged = await applyProvision(db, config, bundle, { owner: ownerId, actorCandidates: [candidate] });
+  assert.equal(staged.record.status, "complete");
+  assert.ok(await db.get(tenantId, "actor-import-plans", id));
+  assert.equal(await db.get("system", "persona-instances", instanceId), null);
+
+  await assert.rejects(applyProvision(db, config, bundle, {
+    owner: ownerId, actorCandidates: [candidate], actorPublications: { approvals, assertApproved: async () => { throw Error("SYNTHETIC_DENIED"); } },
+  }), /SYNTHETIC_DENIED/);
+  assert.equal(await db.get(tenantId, "actor-publications", id), null);
+  assert.equal(await db.get("system", "persona-instances", instanceId), null);
+
+  const options = { owner: ownerId, actorCandidates: [candidate], actorPublications: { approvals, assertApproved } };
+  const first = await applyProvision(db, config, bundle, options);
+  assert.deepEqual(first.record.actorPublicationIds, [id]);
+  const instance = await db.get<{ activation: unknown }>("system", "persona-instances", instanceId);
+  assert.deepEqual(instance?.activation, { enabled: false, owners: [], sopIds: [] });
+  const publication = await db.get<{ authority: string; state: string }>(tenantId, "actor-publications", id);
+  assert.equal(publication?.authority, "none");
+  assert.equal(publication?.state, "disabled");
+  const repeated = await applyProvision(db, config, bundle, options);
+  assert.deepEqual(repeated.record.actorPublicationIds, [id]);
+  assert.deepEqual(await db.get("system", "persona-instances", instanceId), instance);
+  assert.deepEqual(await db.get(tenantId, "actor-publications", id), publication);
+  assert.equal(await db.get(tenantId, "actor-activation-heads", id), null);
 });
