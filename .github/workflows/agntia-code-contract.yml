@@ -1,0 +1,24 @@
+name: Agntia Code contract
+
+on:
+  push:
+    branches: [campaign/agntia-code-sandbox]
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: pnpm exec tsx --test tests/code-sandbox-contract.test.ts
+      - run: pnpm exec tsc --noEmit
