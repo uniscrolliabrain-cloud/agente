@@ -98,12 +98,22 @@ export class CapabilityRunner implements StepRunner {
     step = { ...step, inputs: structuredClone(step.inputs) };
     const startedAt = Date.now();
     if (!step.capabilityId) throw new Error(`Step ${step.id} has no capabilityId`);
-    const capability = structuredClone(await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
+    const snapshot = this.tenantRegistry?.resolveBundle ? await this.tenantRegistry.resolveBundle(ctx.tenantId,true) : undefined;
+    const capability = structuredClone(snapshot ? snapshot.capabilities.find(c=>c.id===step.capabilityId) :
+      await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
     const assertCapabilityCurrent = async () => {
       if (!this.tenantRegistry) return;
-      if (!this.tenantRegistry.getFresh) throw Error("CAPABILITY_FRESH_PROVIDER_REQUIRED");
-      const current = await this.tenantRegistry.getFresh(ctx.tenantId, capability.id);
+      let current;
+      if (snapshot && this.tenantRegistry.resolveBundle) {
+        const next = await this.tenantRegistry.resolveBundle(ctx.tenantId,true);
+        if (next.version!==snapshot.version || next.publicationDigest!==snapshot.publicationDigest)
+          throw Error("TENANT_CAPABILITY_REVISION_CHANGED");
+        current = next.capabilities.find(c=>c.id===capability.id);
+      } else {
+        if (!this.tenantRegistry.getFresh) throw Error("CAPABILITY_FRESH_PROVIDER_REQUIRED");
+        current = await this.tenantRegistry.getFresh(ctx.tenantId, capability.id);
+      }
       if (!current || JSON.stringify(current) !== JSON.stringify(capability))
         throw new Error("TENANT_CAPABILITY_CHANGED");
     };

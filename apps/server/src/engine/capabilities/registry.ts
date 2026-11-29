@@ -2,10 +2,17 @@
 
 import type { CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 
+/** One configuration decision for both discovery and dispatch. */
+export function capabilityScopeMode(env: Readonly<Record<string,string|undefined>> = process.env): "published" | "tenant" | "legacy" {
+  return env.VIVA_DOMAIN_PUBLICATION_REQUIRED === "true" ? "published" :
+    env.TENANT_CAPABILITY_BUNDLES === "required" ? "tenant" : "legacy";
+}
+
 export interface CapabilityProvider {
   list(tenantId: string): Promise<CapabilityContract[]>;
   get(tenantId: string, id: string): Promise<CapabilityContract | undefined>;
   getFresh?(tenantId: string, id: string): Promise<CapabilityContract | undefined>;
+  resolveBundle?(tenantId: string, fresh?: boolean): Promise<{ capabilities: CapabilityContract[]; version: number; publicationDigest?: string }>;
 }
 
 export class CapabilityRegistry {
@@ -33,11 +40,12 @@ export interface CapabilityBundleResolver {
   resolve(tenantId: string): Promise<{
     capabilities: CapabilityContract[];
     version: number;
+    publicationDigest?: string;
   }>;
 }
 
 export class TenantScopedCapabilityRegistry {
-  private readonly cache = new Map<string, { at: number; value: CapabilityContract[]; version: number }>();
+  private readonly cache = new Map<string, { at: number; value: CapabilityContract[]; version: number; publicationDigest?: string }>();
   private readonly ttlMs: number;
 
   constructor(
@@ -47,9 +55,9 @@ export class TenantScopedCapabilityRegistry {
     this.ttlMs = ttlMs;
   }
 
-  async resolveBundle(tenantId: string, fresh = false): Promise<{ capabilities: CapabilityContract[]; version: number }> {
+  async resolveBundle(tenantId: string, fresh = false): Promise<{ capabilities: CapabilityContract[]; version: number; publicationDigest?: string }> {
     const cached = this.cache.get(tenantId);
-    if (!fresh && cached && Date.now() - cached.at < this.ttlMs) return { capabilities: structuredClone(cached.value), version: cached.version };
+    if (!fresh && cached && Date.now() - cached.at < this.ttlMs) return { capabilities: structuredClone(cached.value), version: cached.version, ...(cached.publicationDigest ? {publicationDigest:cached.publicationDigest} : {}) };
     const resolved = await this.resolver.resolve(tenantId);
     if (!Number.isSafeInteger(resolved.version) || resolved.version < 1) throw Error("CAPABILITY_BUNDLE_VERSION_INVALID");
     const ids = new Set<string>();
@@ -57,8 +65,11 @@ export class TenantScopedCapabilityRegistry {
       if (ids.has(capability.id)) throw Error("CAPABILITY_BUNDLE_DUPLICATE");
       ids.add(capability.id);
     }
-    this.cache.set(tenantId, { at: Date.now(), value: structuredClone(resolved.capabilities), version: resolved.version });
-    return { capabilities: structuredClone(resolved.capabilities), version: resolved.version };
+    if (resolved.publicationDigest !== undefined && !/^[a-f0-9]{64}$/.test(resolved.publicationDigest))
+      throw Error("CAPABILITY_BUNDLE_DIGEST_INVALID");
+    const binding = resolved.publicationDigest ? {publicationDigest:resolved.publicationDigest} : {};
+    if (this.ttlMs > 0) this.cache.set(tenantId, { at: Date.now(), value: structuredClone(resolved.capabilities), version: resolved.version, ...binding });
+    return { capabilities: structuredClone(resolved.capabilities), version: resolved.version, ...binding };
   }
 
   async list(tenantId: string): Promise<CapabilityContract[]> {

@@ -52,15 +52,21 @@ export function validateDomainPublication(raw:unknown, active:unknown, history:u
   return record;
 }
 
-export async function readPublishedDomain(db:Pick<Store,"get">,tenantId:string) {
-  const publication = await db.get<{version:number}>(tenantId,"domain-publications","active");
-  if (!publication) throw Error("VIVA_DOMAIN_PUBLICATION_REQUIRED");
-  const active = await db.get<unknown>(tenantId,"capability-bundles","active");
-  const historical = await db.get<unknown>(tenantId,"domain-revisions",String(publication.version));
-  return validateDomainPublication(publication,active,historical,tenantId);
+/** Descriptive integrity only; use resolvePublishedDomainCapabilities for execution. */
+export async function readPublishedDomain(db:Pick<Store,"select">,tenantId:string) {
+  // One SQL statement means one MVCC snapshot (also for read-committed).
+  // The joins are tenant-bound; missing history/bundle is never repaired here.
+  const [row] = await db.select<{publication:unknown;active:unknown;historical:unknown}>(
+    `SELECT p.data AS publication, b.data AS active, h.data AS historical
+       FROM records p
+       LEFT JOIN records b ON b.owner=p.owner AND b.kind='capability-bundles' AND b.id='active'
+       LEFT JOIN records h ON h.owner=p.owner AND h.kind='domain-revisions' AND h.id=p.data->>'version'
+       WHERE p.owner=$1 AND p.kind='domain-publications' AND p.id='active'`, [tenantId]);
+  if (!row) throw Error("VIVA_DOMAIN_PUBLICATION_REQUIRED");
+  return validateDomainPublication(row.publication,row.active,row.historical,tenantId);
 }
 
-export async function resolvePublishedDomainCapabilities(db:Pick<Store,"get">,tenantId:string,registered:readonly CapabilityContract[]) {
+export async function resolvePublishedDomainCapabilities(db:Pick<Store,"select">,tenantId:string,registered:readonly CapabilityContract[]) {
   const record = await readPublishedDomain(db,tenantId);
   const resolved = resolveTenantCapabilityBundle(record.plan.capabilityBundle,tenantId,registered.map(c=>capabilityContractSchema.parse(c)));
   if (!record.plan.capabilityDigests) throw Error("VIVA_DOMAIN_CONTRACT_DIGEST_REQUIRED");
@@ -71,5 +77,5 @@ export async function resolvePublishedDomainCapabilities(db:Pick<Store,"get">,te
   // a mixed or obsolete snapshot. Authorization at dispatch remains separate.
   const current = await readPublishedDomain(db,tenantId);
   if (current.digest!==record.digest) throw Error("VIVA_DOMAIN_CHANGED");
-  return resolved;
+  return {...resolved,publicationDigest:record.digest};
 }

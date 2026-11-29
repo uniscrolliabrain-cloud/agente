@@ -94,7 +94,7 @@ import { RateLimiter } from "../rate-limit.ts";
 import { planForKind } from "./task-plans.ts";
 import { globalMetrics } from "../metrics/registry.ts";
 // CAPABILITY_REGISTRY_V1 - capacidades del sistema.
-import { CapabilityRegistry, TenantScopedCapabilityRegistry, type CapabilityBundleResolver } from "./capabilities/registry.ts";
+import { CapabilityRegistry, TenantScopedCapabilityRegistry, capabilityScopeMode, type CapabilityBundleResolver } from "./capabilities/registry.ts";
 import { bootstrapCapabilities } from "./capabilities/bootstrap.ts";
 // PLANNER_V1 - genera planes.
 import { StubPlanner } from "./planner/planner.ts";
@@ -283,18 +283,19 @@ export class AgentService {
     bootstrapCapabilities(this.capabilities);
     // TENANT_SCOPED_CAPABILITY_WIRE_V1
     const globalCapabilities = this.capabilities;
+    const capabilityMode = capabilityScopeMode();
     const bundleResolver: CapabilityBundleResolver = {
       resolve: async (tenantId: string) => {
         const global = await globalCapabilities.list();
-        if (process.env.VIVA_DOMAIN_PUBLICATION_REQUIRED === "true")
+        if (capabilityMode === "published")
           return resolvePublishedDomainCapabilities(this.db,tenantId,global);
-        if (process.env.TENANT_CAPABILITY_BUNDLES !== "required") return { capabilities: global, version: 1 };
+        if (capabilityMode === "legacy") return { capabilities: global, version: 1 };
         const bundle = await this.db.get<unknown>(tenantId, "capability-bundles", "active");
         const resolved = resolveTenantCapabilityBundle(bundle, tenantId, global);
         return resolved;
       },
     };
-    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, process.env.TENANT_CAPABILITY_BUNDLES === "required" || process.env.VIVA_DOMAIN_PUBLICATION_REQUIRED === "true" ? 0 : undefined);
+    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, capabilityMode !== "legacy" ? 0 : undefined);
     this.patternCatalog = new PatternCatalog(this.tenantCapabilities);
     this.patternCompiler = new PatternCompiler(this.patternCatalog);
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.
@@ -371,7 +372,7 @@ export class AgentService {
           return (connection as { generation?: string | null }).generation ?? null;
         },
       },
-      process.env.TENANT_CAPABILITY_BUNDLES === "required" ? this.tenantCapabilities : undefined,
+      capabilityMode !== "legacy" ? this.tenantCapabilities : undefined,
     );
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
