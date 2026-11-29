@@ -38,7 +38,7 @@ const interpolate = (value: unknown, task: AgentTask, results: Record<string, un
         if (Array.isArray(current) && /^\d+$/.test(part)) {
           current = current[Number(part)];
         } else {
-          current = (current as Record<string, unknown>)[part];
+          current = Object.hasOwn(current, part) ? (current as Record<string, unknown>)[part] : undefined;
         }
       } else {
         current = undefined;
@@ -177,7 +177,6 @@ export class SOPExecutor {
     // SOP_EXECUTOR_APPROVAL_RESULT_V1
     // SOP_EXECUTOR_THOUGHT_NONFATAL_V1
     // SOP_THOUGHTS_V1 - abrir turno del SOP para que el kernel vea la ejecucion.
-    const kernelTurn = await this.openSopTurn(owner, sop, task);
     // Enforcement: un usuario solo puede ejecutar SOPs asignados en su setup.sopIds.
     // Admin bypassa. Lista vacia = sin restriccion (compat con sample y system).
     const __userRecord = await this.service.db.get<{
@@ -214,6 +213,8 @@ export class SOPExecutor {
       }
     } catch (error) {
       if (error instanceof AppError) throw error;
+      // Registry failure is not evidence of capability availability.
+      throw new AppError("SOP capability registry unavailable", 503);
     }
     // Fail-closed: an empty allowlist is a configuration error, not "everything is allowed".
     if (!sop.allowedTools.length)
@@ -239,6 +240,24 @@ export class SOPExecutor {
       );
     }
 
+    // Bind the complete parsed procedure, not only its editable revision metadata.
+    const procedureDigest = createHash("sha256").update(JSON.stringify(sop)).digest("hex");
+    const pinnedDigest = task.state.sopDefinitionDigest;
+    if (pinnedDigest !== undefined && pinnedDigest !== procedureDigest)
+      throw new AppError("SOP definition changed during execution", 409);
+    const stepIndex = Number(task.state.sopStepIndex ?? 0);
+    if (!Number.isSafeInteger(stepIndex) || stepIndex < 0 || stepIndex > sop.steps.length)
+      throw new AppError("Invalid SOP checkpoint index", 409);
+    if (task.plan.length && (task.plan.length !== sop.steps.length ||
+        task.plan.some((entry, index) => entry.id !== sop.steps[index].id)))
+      throw new AppError("SOP checkpoint plan does not match procedure", 409);
+
+    const pinnedRevision = task.state.sopRevision;
+    if (pinnedRevision !== undefined && pinnedRevision !== sop.version)
+      throw new AppError("SOP revision changed during execution", 409);
+    // Only open the cognitive turn after admission and procedure validation.
+    const kernelTurn = await this.openSopTurn(owner, sop, task);
+
     // First run: synthesize the real plan from sop.steps. Resumes keep whatever they had.
     const plan =
       task.plan.length === 0
@@ -251,6 +270,8 @@ export class SOPExecutor {
         ...task.state,
         sopId: sop.id,
         sopVersion: storedVersion ?? sop.updatedAt,
+        sopRevision: pinnedRevision ?? sop.version,
+        sopDefinitionDigest: procedureDigest,
         sopStepIndex: Number(task.state.sopStepIndex ?? 0),
         sopResults: results,
         sopStack: stack,
@@ -280,7 +301,7 @@ export class SOPExecutor {
           index,
           title: step.title.slice(0, 200),
         },
-        { dedupeKey: `sop.step_started:${sop.id}:${step.id}:${index}` },
+        { dedupeKey: `sop.step_started:${task.id}:${sop.id}:${step.id}:${index}` },
       );
 
       // Laia when: skip step if condition is falsy
