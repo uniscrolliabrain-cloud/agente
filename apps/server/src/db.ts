@@ -341,6 +341,11 @@ export class Store {
    */
   // DB_RECORDS_PURGE_RETENTION_V1
   async purgeOlderThan(kind: string, days: number): Promise<number> {
+    // VIVA_C07_RETENTION_HOLD_V1: no automatic deletion from the primary
+    // event journal before a verified compaction/checkpoint contract exists.
+    // It carries causal evidence and may have an exact V2 journal counterpart.
+    // Explicit, governed erasure/export is a separate operation, not this TTL.
+    if (kind === "system-events") return 0;
     const result = await this.db.query(
       "DELETE FROM records WHERE kind=$1 AND updated_at < now() - ($2 || ' days')::interval RETURNING id",
       [kind, String(days)],
