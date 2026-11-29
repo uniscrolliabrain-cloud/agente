@@ -326,7 +326,17 @@ export async function createApp(
   workspaceModuleRegistry.registerAll(ALL_WORKSPACES);
   const workspaceCapabilityRegistry = new (await import("./engine/capabilities/registry.ts")).CapabilityRegistry();
   const workspaceCapabilitiesCount = bridgeWorkspaceCapabilities(workspaceCapabilityRegistry, workspaceModuleRegistry.list());
-  const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus });
+  // Private self-read only; no synthetic membership or owner-derived tenant.
+  // Commands remain unavailable until their governed runtime port is wired.
+  const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus },{
+    authorizeRead:async ({tenantId,owner,actorId})=>{
+      if(owner!==actorId)return false;
+      const membership=await tenantService.findMembership(actorId,tenantId);
+      const state=await tenantService.tenantState(tenantId);
+      const user=await db.get<{data:{active:boolean}}>("system","users",actorId);
+      return Boolean(membership&&!state.suspended&&user?.data.active===true);
+    },
+  });
   // log roto eliminado
   // APP_AUTHZ_WIRE_V2 - PDP instanciado desde policies.ts. authzMiddleware no es la unica defensa.
   const { PolicyDecisionPoint: PDPCtor } = await import("./engine/authz/pdp.ts");
