@@ -69,6 +69,7 @@ export interface BundleConnection {
 export interface VerticalSliceBundle {
   schema: typeof BUNDLE_SCHEMA;
   version: number;
+  installationMode?: "existing-owner";
   template: BundleTemplate;
   /** Clave de operación: opaca y distinta del slug. */
   operationKey: string;
@@ -199,12 +200,20 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
   const memberships = Array.isArray(raw.memberships) ? raw.memberships : [];
   const automations = Array.isArray(raw.automations) ? raw.automations : [];
   const connections = Array.isArray(raw.connections) ? raw.connections : [];
-  if (persons.length !== 2) fail("PERSONAS_INVALIDAS", `se esperan 2 personas, hay ${persons.length}`);
-  if (memberships.length !== 3) fail("MEMBRESIAS_INVALIDAS", `se esperan 3 membresías, hay ${memberships.length}`);
-  if (automations.length !== 1) fail("AUTOMATIZACIONES_INVALIDAS", `se espera 1 automatización, hay ${automations.length}`);
+  const real = raw.installationMode === "existing-owner";
+  if (raw.installationMode !== undefined && !real) fail("INSTALLATION_MODE_INVALID", "modo desconocido");
+  if (real) {
+    if (!Array.isArray(raw.persons) || persons.length > 100) fail("PERSONAS_INVALIDAS", "maximo 100 personas");
+    if (!Array.isArray(raw.memberships) || memberships.length !== persons.length) fail("MEMBRESIAS_INVALIDAS", "una membresia por persona adicional");
+    if (!Array.isArray(raw.automations) || automations.length > 100) fail("AUTOMATIZACIONES_INVALIDAS", "maximo 100 automatizaciones");
+  }
+  if (!real && persons.length !== 2) fail("PERSONAS_INVALIDAS", `se esperan 2 personas, hay ${persons.length}`);
+  if (!real && memberships.length !== 3) fail("MEMBRESIAS_INVALIDAS", `se esperan 3 membresías, hay ${memberships.length}`);
+  if (!real && automations.length !== 1) fail("AUTOMATIZACIONES_INVALIDAS", `se espera 1 automatización, hay ${automations.length}`);
   if (connections.length === 0) fail("CONEXIONES_AUSENTES", "se espera al menos una referencia de conexión");
 
   const personIds = new Set<string>();
+  const emails = new Set<string>();
   for (const person of persons) {
     if (!isRecord(person) || typeof person.id !== "string" || !person.id.trim()) {
       fail("PERSONA_INVALIDA", "cada persona necesita id");
@@ -212,17 +221,25 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     }
     if (personIds.has(person.id)) fail("PERSONA_DUPLICADA", `persona repetida: ${person.id}`);
     personIds.add(person.id);
+    if (real) {
+      const email = typeof person.email === "string" ? person.email.trim().toLowerCase() : "";
+      if (person.id === "owner" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || emails.has(email)) fail("PERSONA_IDENTIDAD_INVALIDA", person.id);
+      emails.add(email);
+    }
     if (typeof person.name !== "string" || !person.name.trim()) {
       fail("PERSONA_SIN_NOMBRE", `${person.id} sin nombre`);
     }
   }
 
   const roles = new Set<string>();
+  const memberIds = new Set<string>();
   for (const membership of memberships) {
     if (!isRecord(membership) || typeof membership.personId !== "string") {
       fail("MEMBRESIA_INVALIDA", "cada membresía necesita personId");
       continue;
     }
+    if (real && memberIds.has(membership.personId)) fail("MEMBRESIA_DUPLICADA", membership.personId);
+    memberIds.add(membership.personId);
     if (!personIds.has(membership.personId)) {
       fail("REFERENCIA_INVALIDA", `membresía de persona inexistente: ${membership.personId}`);
     }
@@ -232,7 +249,7 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
       roles.add(membership.role);
     }
   }
-  if (memberships.length === 3 && !roles.has("owner")) {
+  if (!real && memberships.length === 3 && !roles.has("owner")) {
     fail("SIN_OWNER", "las tres membresías necesitan un owner");
   }
 
