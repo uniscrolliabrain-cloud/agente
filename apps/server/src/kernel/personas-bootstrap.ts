@@ -59,7 +59,6 @@ export async function loadInstalledPersonas(
   db: Store,
   tenants?: string[],
 ): Promise<InstalledPersonaReport> {
-  const activationSchema = z.object({enabled:z.boolean(),owners:z.array(z.string().min(1).max(200)).max(1000),sopIds:z.array(z.string().min(1).max(200)).max(1000)}).strict();
   const rows = await db.list<InstalledPersonaRecord>("system", "persona-instances");
   const report: InstalledPersonaReport = { loaded: 0, skipped: 0, errors: [] };
   for (const row of rows) {
@@ -67,28 +66,54 @@ export async function loadInstalledPersonas(
       report.skipped += 1;
       continue;
     }
-    const persona = agentPersonaSchema.safeParse(row.persona);
-    if (!persona.success) {
-      report.errors.push(`${row.id}: ${persona.error.issues[0]?.message ?? "persona invalida"}`);
-      continue;
-    }
-    if (!row.tenantId || row.personaId !== persona.data.id || row.id !== row.tenantId + ":" + row.personaId) {
-      report.errors.push("PERSONA_INSTANCE_SCOPE_INVALID");
-      continue;
-    }
-    const activation = activationSchema.safeParse(row.activation);
-    if (!activation.success) {
-      report.errors.push("PERSONA_ACTIVATION_INVALID");
-      registry.register(row.tenantId, persona.data, agentStatsSchema.parse({archetype:"assistant",status:"idle"}), {enabled:false,owners:[],sopIds:[]});
-      continue;
-    }
-    const stats: AgentStats = agentStatsSchema.safeParse(row.stats).success
-      ? (agentStatsSchema.parse(row.stats))
-      : agentStatsSchema.parse({ archetype: "assistant", status: "idle" });
-    registry.register(row.tenantId, persona.data, stats, activation.data);
-    report.loaded += 1;
+    const error = registerInstalledPersona(registry, row);
+    if (error) report.errors.push(error);
+    else report.loaded += 1;
   }
   return report;
+}
+
+const activationSchema = z.object({
+  enabled: z.boolean(),
+  owners: z.array(z.string().min(1).max(200)).max(1000),
+  sopIds: z.array(z.string().min(1).max(200)).max(1000),
+}).strict();
+
+function registerInstalledPersona(registry: PersonaRegistry, row: InstalledPersonaRecord): string | undefined {
+  const persona = agentPersonaSchema.safeParse(row.persona);
+  if (!persona.success) return `${row.id}: ${persona.error.issues[0]?.message ?? "persona invalida"}`;
+  if (!row.tenantId || row.personaId !== persona.data.id || row.id !== row.tenantId + ":" + row.personaId) {
+    return "PERSONA_INSTANCE_SCOPE_INVALID";
+  }
+  const activation = activationSchema.safeParse(row.activation);
+  const stats = agentStatsSchema.safeParse(row.stats);
+  registry.register(
+    row.tenantId,
+    persona.data,
+    registry.get(row.tenantId, row.personaId)?.stats ??
+      (stats.success ? stats.data : agentStatsSchema.parse({ archetype: "assistant", status: "idle" })),
+    activation.success ? activation.data : { enabled: false, owners: [], sopIds: [] },
+  );
+  if (!activation.success) return "PERSONA_ACTIVATION_INVALID";
+}
+
+export async function refreshInstalledPersona(
+  registry: PersonaRegistry,
+  db: Store,
+  tenantId: string,
+  personaId: string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    // Serialize refreshes with activation and publication for this tenant.
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["actor-publication:" + tenantId]);
+    const id = tenantId + ":" + personaId;
+    const row = await tx.get<InstalledPersonaRecord>("system", "persona-instances", id);
+    if (!row || row.id !== id || row.tenantId !== tenantId || row.personaId !== personaId) {
+      throw new Error("PERSONA_INSTANCE_SCOPE_INVALID");
+    }
+    const error = registerInstalledPersona(registry, row);
+    if (error) throw new Error(error);
+  });
 }
 
 export function clientsDirFrom(dataDir: string): string {
