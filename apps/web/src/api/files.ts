@@ -1,5 +1,5 @@
 import { addDemoFile } from "../demo/fixtures";
-import { getSession, handleUnauthorized, isDemoSession } from "./client";
+import { getSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
 
 export interface UploadedFile {
   id: string;
@@ -11,7 +11,7 @@ export interface UploadedFile {
 }
 
 export async function uploadFile(file: File): Promise<UploadedFile> {
-  if (isDemoSession()) {
+  if (isSyntheticWorkspace()) {
     await new Promise((resolve) => setTimeout(resolve, 240));
     const entry = addDemoFile({ name: file.name, size: file.size });
     return {
@@ -49,7 +49,7 @@ export function uploadFileWithProgress(
   file: File,
   onProgress: (pct: number) => void,
 ): Promise<UploadedFile> {
-  if (isDemoSession()) {
+  if (isSyntheticWorkspace()) {
     return new Promise((resolve) => {
       onProgress(100);
       const entry = addDemoFile({ name: file.name, size: file.size });

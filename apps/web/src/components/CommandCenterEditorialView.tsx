@@ -2,7 +2,7 @@
 // CommandCenterView, con la composición editorial aprobada en UI Lab.
 // Se puede revertir con VITE_COMMAND_CENTER_V2=false.
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { isDemoSession } from "../api/client";
+import { isSyntheticWorkspace } from "../api/client";
 import { getCompanyOverview, type CompanyOverview } from "../api/company";
 import CommandCenterEditorial, { type CommandCenterEditorialProps } from "./command-center-editorial-legacy/CommandCenterEditorial";
 
@@ -61,7 +61,7 @@ export default function CommandCenterEditorialView({
       refreshing={refreshing}
       error={error}
       updatedAt={updatedAt}
-      demoSession={isDemoSession()}
+      demoSession={isSyntheticWorkspace()}
       onRefresh={() => void load(true)}
       onReload={() => load(true)}
       {...(onOpenTask ? { onOpenTask } : {})}

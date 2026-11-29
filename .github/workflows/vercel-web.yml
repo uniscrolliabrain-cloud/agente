@@ -4,7 +4,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/vercel-web.yml"
-      - "apps/web/deploy/vercel-output.json"
+      - "apps/web/**"
+      - "apps/site/**"
+      - "packages/domain/**"
+      - "pnpm-lock.yaml"
   workflow_dispatch:
     inputs:
       publish:
@@ -29,6 +32,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: prj_PD4XNpaFrEAVaxCHMf0OusaPeOsB
+      VITE_CANONICAL_SYNTHETIC: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -49,6 +53,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @agente/web typecheck
       - run: pnpm --filter @agente/web build
+      - name: Browser gate for the approved composition
+        run: |
+          pnpm --filter @agente/ui-lab exec playwright install --with-deps chromium
+          pnpm --filter @agente/web exec vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/ux01-preview.log 2>&1 &
+          node apps/ui-lab/scripts/qa-canonical-web.mjs http://127.0.0.1:4173
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canonical-web-browser-qa
+          path: /tmp/ux01-browser
+          if-no-files-found: ignore
       - name: Prepare static Build Output API artifact
         run: |
           set -euo pipefail

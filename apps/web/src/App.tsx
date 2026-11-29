@@ -35,7 +35,7 @@ import UsersView from "./components/UsersView";
 import WhatsAppView from "./components/WhatsAppView";
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
 import TeamView from "./components/TeamView";
-import { isDemoSession } from "./api/client";
+import { isSyntheticWorkspace } from "./api/client";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
@@ -126,9 +126,9 @@ export default function App({
   observabilityArea?: ObservabilityArea;
 } = {}) {
   const auth = useAuth();
-  // UX01: canonical visual shell is available in the explicit Interfaz demo
-  // session. Live tenants retain existing working views until real wiring.
-  const visualEnabled = auth.isAuthenticated && isDemoSession();
+  // Canonical presentation is independent from the authentication provider.
+  // The public synthetic build always uses the approved visual composition.
+  const visualEnabled = auth.isAuthenticated && isSyntheticWorkspace();
   const demoViews: Partial<Record<AppView, DemoView>> | undefined = visualEnabled ? (injectedViews ?? visualComposition.demoViews) : undefined;
   const demoCommandCenterPresentation = visualEnabled ? (injectedPresentation ?? visualComposition.demoCommandCenterPresentation) : undefined;
   const companyArea = visualEnabled ? (injectedCompanyArea ?? visualComposition.companyArea) : undefined;
@@ -266,10 +266,10 @@ export default function App({
   // SESSION_TENANT_NOTICE_V1 (E18) - la etiqueta del espacio sale del tenant
   // que devuelve /api/auth/me, no del token demo. El sandbox conserva su
   // etiqueta propia porque su tenant sintetico no existe en el backend.
-  const sessionTenant = isDemoSession() ? null : (auth.user?.tenantId ?? null);
-  const contextLabel = isDemoSession() ? "Interfaz" : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
+  const sessionTenant = isSyntheticWorkspace() ? null : (auth.user?.tenantId ?? null);
+  const contextLabel = isSyntheticWorkspace() ? "Interfaz" : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
 
-  const demoSession = isDemoSession();
+  const demoSession = isSyntheticWorkspace();
   const chatDockActive = chatDock && !isMobile;
   const mobileSheetOpen = isMobile && mobileChat;
   const chatOpen = chatDockActive || mobileSheetOpen;

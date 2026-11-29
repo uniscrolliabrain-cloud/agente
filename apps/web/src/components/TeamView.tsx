@@ -9,7 +9,7 @@
 // datos de ejemplo: falta el endpoint de cambio de estado.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2, Plus, RefreshCw, Search } from "lucide-react";
-import { isDemoSession } from "../api/client";
+import { isSyntheticWorkspace } from "../api/client";
 import { addCompanyMember, getCompanyOverview, type CompanyOverview } from "../api/company";
 import { listAgents } from "../api/agents";
 import AgentCreateModal from "./AgentCreateModal";
@@ -30,7 +30,7 @@ interface Props {
 }
 
 export default function TeamView({ onOpenChat }: Props) {
-  const demo = isDemoSession();
+  const demo = isSyntheticWorkspace();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [overview, setOverview] = useState<CompanyOverview | null>(null);
   const [loading, setLoading] = useState(true);

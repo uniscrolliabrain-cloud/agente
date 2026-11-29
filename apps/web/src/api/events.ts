@@ -1,4 +1,4 @@
-import { apiFetch } from "./client";
+import { apiFetch, isSyntheticWorkspace } from "./client";
 
 export interface SystemEvent {
   id: string;
@@ -64,6 +64,7 @@ export async function eventTimeline(hours = 24): Promise<TimelineBucket[]> {
     onEvent: (event: SystemEvent) => void,
     options: { types?: string[]; onError?: (err: Error) => void } = {},
   ): EventsStreamHandle {
+    if (isSyntheticWorkspace()) return { close() {} };
     let backoff = 1000;
     let cancelled = false;
     let source: EventSource | null = null;

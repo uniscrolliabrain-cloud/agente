@@ -1,8 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "./index.css";
 import App from "./App";
 import LegalV1 from "./components/legal/LegalV1";
-import "./index.css";
 
 // PUBLIC_ROUTES_V1 - la página legal es pública y se sirve desde el mismo build
 // del panel. Las rutas antiguas .html conservan su destino mediante un redirect
@@ -25,6 +25,8 @@ const isLegal = rawPath === "/legal" || Boolean(legacy);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {isLegal ? <LegalV1 /> : <App />}
+    <React.Suspense fallback={<div style={{ padding: 32 }}>Preparando la aplicación…</div>}>
+      {isLegal ? <LegalV1 /> : <App />}
+    </React.Suspense>
   </React.StrictMode>
 );

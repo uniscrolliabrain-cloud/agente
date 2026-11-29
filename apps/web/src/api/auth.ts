@@ -59,7 +59,7 @@ export async function loginDemo(): Promise<LoginResponse> {
 
 export async function logoutServer(): Promise<void> {
   try {
-    await apiFetch("/api/auth/logout", { method: "POST" });
+    await apiFetch("/api/auth/logout", { method: "POST", realAuth: true });
   } catch {
     /* ignorar errores de logout */
   }
@@ -68,7 +68,7 @@ export async function logoutServer(): Promise<void> {
 }
 
 export async function me(): Promise<AuthUser> {
-  return apiFetch<AuthUser>("/api/auth/me");
+  return apiFetch<AuthUser>("/api/auth/me", { realAuth: true });
 }
 
 export function cachedUser(): AuthUser | null {

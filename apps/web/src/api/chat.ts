@@ -1,6 +1,6 @@
 // CHAT_RUN_ROLE_STATE_V1 - roleId viaja en state.
 import { streamDemoChat } from "../demo/chat";
-import { getSession, handleUnauthorized, isDemoSession } from "./client";
+import { getSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
 
 export interface RunInput {
   threadId: string;
@@ -30,7 +30,7 @@ export async function streamChat(
   signal: AbortSignal,
 ): Promise<void> {
   // DEMO_TENANT_V1 - respuesta guionizada, mismos eventos que el runtime.
-  if (isDemoSession()) {
+  if (isSyntheticWorkspace()) {
     await streamDemoChat(input, onEvent, signal);
     return;
   }

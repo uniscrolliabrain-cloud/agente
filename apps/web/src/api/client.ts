@@ -31,6 +31,11 @@ export function isDemoSession(): boolean {
   return getSession()?.token === DEMO_TOKEN;
 }
 
+/** Public presentation uses fixtures even after a real sign-in. Authentication remains separate. */
+export function isSyntheticWorkspace(): boolean {
+  return import.meta.env.VITE_CANONICAL_SYNTHETIC === "true" || isDemoSession();
+}
+
 export function clearSession(): void {
   localStorage.removeItem(AUTH_KEY);
 }
@@ -65,11 +70,15 @@ export class ApiError extends Error {
 
 interface FetchOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
+  /** Only real authentication verification/logout may bypass presentation fixtures. */
+  realAuth?: boolean;
 }
 
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
-  if (isDemoSession()) return demoRequest<T>(path, options);
+  const { realAuth, ...requestOptions } = options;
+  const authOnly = realAuth === true && (path === "/api/auth/me" && (options.method ?? "GET") === "GET" || path === "/api/auth/logout" && options.method === "POST");
+  if (isDemoSession() || (isSyntheticWorkspace() && !authOnly)) return demoRequest<T>(path, requestOptions);
 
   const session = getSession();
   const headers: Record<string, string> = {
@@ -79,7 +88,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   if (session?.token) headers.Authorization = `Bearer ${session.token}`;
 
   const res = await fetch(path, {
-    ...options,
+    ...requestOptions,
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });

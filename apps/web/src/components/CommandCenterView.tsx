@@ -6,7 +6,7 @@
 // no se simula ninguna accion que el backend todavia no tenga.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
-import { isDemoSession } from "../api/client";
+import { isSyntheticWorkspace } from "../api/client";
 import { getCompanyOverview, type CompanyTask, type CompanyOverview } from "../api/company";
 import AgentCreateModal from "./AgentCreateModal";
 import { AddMemberModal } from "./command-center/AddMemberModal";
@@ -105,7 +105,7 @@ export default function CommandCenterView({
 
   // El ejemplo solo sustituye al estado real cuando el tenant demo lo pide o
   // cuando la empresa aun no tiene ninguna tarea registrada.
-  const demoSession = isDemoSession();
+  const demoSession = isSyntheticWorkspace();
   const sampleAvailable = overview !== null && (demoSession || overview.tasks.total === 0);
   const showSample = sampleAvailable && !sampleHidden;
 

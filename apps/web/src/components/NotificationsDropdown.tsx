@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Bell, Check, CheckCheck } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { apiFetch, isSyntheticWorkspace } from "../api/client";
 import { fetchNotifications } from "../api/notifications";
 
 interface Notif {
@@ -165,6 +165,7 @@ export function subscribeNotificationsSSE(
   onMessage: (notif: unknown) => void,
   onError: (err: Error) => void,
 ): () => void {
+  if (isSyntheticWorkspace()) return () => {};
   let backoff = 1000;
   let cancelled = false;
   let source: EventSource | null = null;
