@@ -145,3 +145,24 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
 export function activateActorWithApproval(db:Store,raw:unknown,approvalOwner:string,assertAssignments:(tenantId:string,owners:string[],sopIds:string[])=>Promise<void>){
   return activatePublishedActor(db,raw,{assertApproved:createActorActivationApprovalVerifier(db,approvalOwner),assertAssignments});
 }
+
+/** Internal governance service. The authenticated principal must come from the server, never request JSON. */
+export async function decideActorActivationApproval(db:Store,principal:{userId:string;tenantId:string},raw:unknown,now=Date.now()){
+  const input=z.object({owner:z.string().min(1),approvalId:z.string().min(1).max(100),digest:z.string().regex(/^[a-f0-9]{64}$/),decision:z.enum(["approve","reject"])}).strict().parse(raw);
+  const {tenantId,userId}=principal;
+  return db.transaction(async tx=>{
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+tenantId]);
+    const membership=await tx.get<{id:string;tenantId:string;userId:string;role:string}>(userId,"user-tenants",tenantId);
+    const user=await tx.get<{id:string;data:{id:string;active:boolean}}>("system","users",userId);
+    if(!membership||membership.id!==tenantId||membership.tenantId!==tenantId||membership.userId!==userId||!["owner","admin"].includes(membership.role)||!user||user.id!==userId||user.data?.id!==userId||user.data.active!==true)throw Error("ACTOR_APPROVAL_DECISION_FORBIDDEN");
+    const scoped=new TenantScopedStore(tx,async()=>tenantId);
+    const request=approvalRequestSchema.parse(await scoped.get(input.owner,"approval-requests",input.approvalId));
+    const {digest,...payload}=request.payload;
+    if(request.id!==input.approvalId||request.tenantId!==tenantId||request.owner!==input.owner||request.capabilityId!=="actor:activation"||digest!==input.digest||sha256(canonical(payload))!==input.digest||request.status!=="pending"||request.decidedBy||request.decidedAt||!Number.isFinite(now)||Date.parse(request.requestedAt)>now||Date.parse(request.expiresAt)<=now)throw Error("ACTOR_APPROVAL_DECISION_CONFLICT");
+    const status=input.decision==="approve"?"approved":"rejected";
+    const decidedAt=new Date(now).toISOString();
+    const decided=await scoped.compareAndSwap<z.infer<typeof approvalRequestSchema>>(input.owner,"approval-requests",request.id,{status:"pending",payload:request.payload},{status,decidedBy:userId,decidedAt});
+    if(!decided)throw Error("ACTOR_APPROVAL_DECISION_RACE");
+    return approvalRequestSchema.parse(decided);
+  });
+}
