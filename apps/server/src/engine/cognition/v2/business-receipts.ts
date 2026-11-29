@@ -62,6 +62,7 @@ export class BusinessReceiptReader {
           await this.context.projections.revoked(identity.tenantId,row.id)) continue;
       const { id, stepId, capabilityId, status, fence, attemptId, outcome } = parsed.data;
       receipts.push({ id, stepId, capabilityId, status, fence, attemptId,
+        dispatch: outcome === "not_dispatched" && status === "failed" ? "not_dispatched" as const : "not_established" as const,
         confirmation: status === "done" && outcome === "confirmed" ? "adapter_confirmed" as const : "unconfirmed" as const });
     }
     await this.context.assertAuthorized(identity);
