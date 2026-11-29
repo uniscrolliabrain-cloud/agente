@@ -113,58 +113,153 @@ export class DurableEventSink implements EventSink {
 }
 export interface ProjectionLease { tenant: string; consumer: string; fence: number; owner: string }
 export interface OrderedEvent { sequence: string; event: SystemEvent }
+// Cursor/inbox integrity is a precondition, not a retryable projection error.
+class ProjectionIntegrityError extends Error {}
+function projectionSequence(value: unknown): bigint {
+  const text = String(value);
+  if (!/^(0|[1-9][0-9]*)$/.test(text) || (typeof value !== "string" && typeof value !== "bigint" && !Number.isSafeInteger(value)))
+    throw new ProjectionIntegrityError("PROJECTION_SEQUENCE_INVALID");
+  return BigInt(text);
+}
+type JournalRow = OrderedEvent & { event_id: string };
 export class DurableProjector {
   constructor(readonly db: Store, readonly consumer = "cognitive-v2.1", private readonly clock = () => Date.now()) {}
+  private assertTenant(tenant: string): void {
+    const scope = currentTenantScope();
+    if (!tenant || (scope && scope.tenantId !== tenant)) throw new ProjectionIntegrityError("PROJECTION_TENANT_MISMATCH");
+  }
+  private assertLease(lease: ProjectionLease): void {
+    this.assertTenant(lease.tenant);
+    if (lease.consumer !== this.consumer || !lease.owner || !Number.isSafeInteger(lease.fence) || lease.fence < 1)
+      throw new ProjectionIntegrityError("STALE_FENCE");
+  }
+  private assertJournal(row: JournalRow, tenant: string): void {
+    if (!row.event || row.event.tenantId !== tenant || !row.event_id || row.event.id !== row.event_id)
+      throw new ProjectionIntegrityError("PROJECTION_JOURNAL_BINDING_INVALID");
+  }
   async acquire(tenant: string, owner: string = randomUUID(), leaseMs = 30000): Promise<ProjectionLease | null> {
+    this.assertTenant(tenant);
+    if (!owner || !Number.isSafeInteger(leaseMs) || leaseMs < 1) throw new ProjectionIntegrityError("PROJECTION_LEASE_INVALID");
     return this.db.transaction(async () => {
       await this.db.rawQuery(`INSERT INTO cognition_v2_cursors(tenant,consumer) VALUES($1,$2) ON CONFLICT DO NOTHING`, [tenant, this.consumer]);
+      const now = this.clock();
       const rows = await this.db.rawQuery<{ fence: string }>(`UPDATE cognition_v2_cursors SET fence=fence+1,lease_owner=$3,lease_until=$4
         WHERE tenant=$1 AND consumer=$2 AND (lease_until IS NULL OR lease_until <= $5) RETURNING fence`,
-      [tenant, this.consumer, owner, new Date(this.clock() + leaseMs).toISOString(), new Date(this.clock()).toISOString()]);
-      return rows[0] ? { tenant, consumer: this.consumer, owner, fence: Number(rows[0].fence) } : null;
+      [tenant, this.consumer, owner, new Date(now + leaseMs).toISOString(), new Date(now).toISOString()]);
+      if (!rows[0]) return null;
+      const lease = { tenant, consumer: this.consumer, owner, fence: Number(rows[0].fence) };
+      this.assertLease(lease);
+      return lease;
     });
   }
   async release(lease: ProjectionLease): Promise<void> {
+    this.assertLease(lease);
     await this.db.rawQuery(`UPDATE cognition_v2_cursors SET lease_until=NULL WHERE tenant=$1 AND consumer=$2 AND fence=$3 AND lease_owner=$4`, [lease.tenant, lease.consumer, lease.fence, lease.owner]);
   }
   async batch(lease: ProjectionLease, apply: (event: SystemEvent, sequence: string) => Promise<void>, limit = 100): Promise<number> {
+    this.assertLease(lease);
+    if (!Number.isSafeInteger(limit) || limit < 1) throw new ProjectionIntegrityError("PROJECTION_LIMIT_INVALID");
     let count = 0;
-    for (let i = 0; i < Math.min(500, Math.max(1, limit)); i++) {
-      let candidate: OrderedEvent | undefined;
+    for (let i = 0; i < Math.min(500, limit); i++) {
+      let candidate: JournalRow | undefined;
+      let cursorBefore: string | undefined;
       try {
         const processed = await this.db.transaction(async () => {
           const [cursor] = await this.db.rawQuery<{ sequence: string; fence: string; lease_owner: string; valid: boolean }>(
             `SELECT sequence,fence,lease_owner,lease_until>$3::timestamptz AS valid FROM cognition_v2_cursors WHERE tenant=$1 AND consumer=$2 FOR UPDATE`,
             [lease.tenant, lease.consumer, new Date(this.clock()).toISOString()]);
-          if (!cursor || !cursor.valid || Number(cursor.fence) !== lease.fence || cursor.lease_owner !== lease.owner) throw Error("STALE_FENCE");
-          [candidate] = await this.db.rawQuery<OrderedEvent>(`SELECT sequence,event FROM cognition_v2_events WHERE tenant=$1 AND sequence>$2 ORDER BY sequence LIMIT 1`, [lease.tenant, cursor.sequence]);
-          if (!candidate) return false;
-          const [inbox] = await this.db.rawQuery<{ status: string; next_at: string | null }>(`SELECT status,next_at FROM cognition_v2_inbox WHERE tenant=$1 AND consumer=$2 AND event_id=$3`, [lease.tenant, lease.consumer, candidate.event.id]);
-          if (inbox?.status === "retry" && inbox.next_at && Date.parse(inbox.next_at) > this.clock()) return false;
-          if (inbox?.status !== "committed" && inbox?.status !== "dead_letter") {
-            await apply(candidate.event, candidate.sequence);
-            await this.db.rawQuery(`INSERT INTO cognition_v2_inbox(tenant,consumer,event_id,status,digest) VALUES($1,$2,$3,'committed',$4)
-              ON CONFLICT(tenant,consumer,event_id) DO UPDATE SET status='committed',digest=$4`, [lease.tenant, lease.consumer, candidate.event.id, digest(candidate.event)]);
+          if (!cursor || !cursor.valid || Number(cursor.fence) !== lease.fence || cursor.lease_owner !== lease.owner)
+            throw new ProjectionIntegrityError("STALE_FENCE");
+          const position = projectionSequence(cursor.sequence);
+          cursorBefore = position.toString();
+          // A committed watermark bounds this read. Never skip a missing row or
+          // silently accept a cursor ahead of the journal.
+          const [head] = await this.db.rawQuery<{ sequence: string }>(
+            "SELECT sequence FROM cognition_v2_sequences WHERE tenant=$1", [lease.tenant]);
+          const watermark = projectionSequence(head?.sequence ?? "0");
+          if (position > watermark) throw new ProjectionIntegrityError("PROJECTION_CURSOR_AHEAD");
+          if (position > 0n) {
+            const [prior] = await this.db.rawQuery<JournalRow & { status: string | null; digest: string | null }>(
+              `SELECT e.sequence,e.event_id,e.event,i.status,i.digest FROM cognition_v2_events e
+               LEFT JOIN cognition_v2_inbox i ON i.tenant=e.tenant AND i.event_id=e.event_id AND i.consumer=$3
+               WHERE e.tenant=$1 AND e.sequence=$2`, [lease.tenant, cursorBefore, lease.consumer]);
+            if (!prior) throw new ProjectionIntegrityError("PROJECTION_CURSOR_SOURCE_MISSING");
+            this.assertJournal(prior, lease.tenant);
+            if (prior.status !== "committed" || prior.digest !== digest(prior.event))
+              throw new ProjectionIntegrityError("PROJECTION_CURSOR_RECEIPT_INVALID");
           }
-          await this.db.rawQuery(`UPDATE cognition_v2_cursors SET sequence=$3 WHERE tenant=$1 AND consumer=$2 AND fence=$4`, [lease.tenant, lease.consumer, candidate.sequence, lease.fence]);
+          if (position === watermark) return false;
+          const [row] = await this.db.rawQuery<JournalRow>(
+            `SELECT sequence,event_id,event FROM cognition_v2_events WHERE tenant=$1 AND sequence>$2 AND sequence<=$3 ORDER BY sequence LIMIT 1`,
+            [lease.tenant, cursorBefore, watermark.toString()]);
+          if (!row || projectionSequence(row.sequence) !== position + 1n)
+            throw new ProjectionIntegrityError("PROJECTION_JOURNAL_GAP");
+          this.assertJournal(row, lease.tenant);
+          const eventDigest = digest(row.event);
+          const [inbox] = await this.db.rawQuery<{ status: string; next_at: string | null; digest: string | null }>(
+            `SELECT status,next_at,digest FROM cognition_v2_inbox WHERE tenant=$1 AND consumer=$2 AND event_id=$3`,
+            [lease.tenant, lease.consumer, row.event_id]);
+          if (inbox && !["retry", "committed", "dead_letter"].includes(inbox.status))
+            throw new ProjectionIntegrityError("PROJECTION_INBOX_STATUS_INVALID");
+          if (inbox && ((inbox.digest !== null && inbox.digest !== eventDigest) || (inbox.status === "committed" && inbox.digest !== eventDigest)))
+            throw new ProjectionIntegrityError("PROJECTION_INBOX_DIGEST_INVALID");
+          // Dead letters are durable blockers. Advancing past a failed
+          // revocation or activation could expose stale state as current.
+          if (inbox?.status === "dead_letter") return false;
+          if (inbox?.status === "retry" && inbox.next_at) {
+            const nextAt = Date.parse(inbox.next_at);
+            if (!Number.isFinite(nextAt)) throw new ProjectionIntegrityError("PROJECTION_RETRY_TIME_INVALID");
+            if (nextAt > this.clock()) return false;
+          }
+          candidate = row;
+          if (inbox?.status !== "committed") {
+            // Contract: apply only transaction-bound local projections, never
+            // external I/O. Cursor, receipt and projection commit together.
+            await apply(structuredClone(row.event), projectionSequence(row.sequence).toString());
+            await this.db.rawQuery(`INSERT INTO cognition_v2_inbox(tenant,consumer,event_id,status,digest) VALUES($1,$2,$3,'committed',$4)
+              ON CONFLICT(tenant,consumer,event_id) DO UPDATE SET status='committed',digest=$4,next_at=NULL`,
+              [lease.tenant, lease.consumer, row.event_id, eventDigest]);
+          }
+          const advanced = await this.db.rawQuery(
+            `UPDATE cognition_v2_cursors SET sequence=$3 WHERE tenant=$1 AND consumer=$2 AND fence=$4
+              AND lease_owner=$5 AND lease_until>$6 AND sequence=$7 RETURNING sequence`,
+            [lease.tenant, lease.consumer, projectionSequence(row.sequence).toString(), lease.fence, lease.owner,
+              new Date(this.clock()).toISOString(), cursorBefore]);
+          if (advanced.length !== 1) throw new ProjectionIntegrityError("STALE_FENCE");
           return true;
         });
         if (!processed) break;
         count++;
       } catch (error) {
-        if (!candidate || (error instanceof Error && error.message === "STALE_FENCE")) throw error;
-        // Revalidate fence while recording failure: a stale worker cannot
-        // overwrite inbox committed by its successor.
+        if (!candidate || cursorBefore === undefined || error instanceof ProjectionIntegrityError) throw error;
+        const failed = candidate;
+        const failedDigest = digest(failed.event);
+        // Failure accounting is fenced too. A successor or an uncertain
+        // successful commit must not be overwritten by this failed attempt.
         await this.db.transaction(async () => {
           const valid = await this.db.rawQuery(`SELECT tenant FROM cognition_v2_cursors WHERE tenant=$1 AND consumer=$2 AND fence=$3
-            AND lease_owner=$4 AND lease_until>$5 FOR UPDATE`, [lease.tenant, lease.consumer, lease.fence, lease.owner, new Date(this.clock()).toISOString()]);
+            AND lease_owner=$4 AND lease_until>$5 AND sequence=$6 FOR UPDATE`,
+            [lease.tenant, lease.consumer, lease.fence, lease.owner, new Date(this.clock()).toISOString(), cursorBefore]);
           if (!valid.length) return;
-          await this.db.rawQuery(`INSERT INTO cognition_v2_inbox(tenant,consumer,event_id,attempts,status,next_at)
-            VALUES($1,$2,$3,1,'retry',$4) ON CONFLICT(tenant,consumer,event_id) DO UPDATE
+          const [journal] = await this.db.rawQuery<JournalRow>(
+            "SELECT sequence,event_id,event FROM cognition_v2_events WHERE tenant=$1 AND sequence=$2",
+            [lease.tenant, failed.sequence]);
+          if (!journal) throw new ProjectionIntegrityError("PROJECTION_JOURNAL_GAP");
+          this.assertJournal(journal, lease.tenant);
+          if (journal.event_id !== failed.event_id || digest(journal.event) !== failedDigest)
+            throw new ProjectionIntegrityError("PROJECTION_JOURNAL_BINDING_INVALID");
+          const [prior] = await this.db.rawQuery<{ digest: string | null; status: string }>(
+            "SELECT digest,status FROM cognition_v2_inbox WHERE tenant=$1 AND consumer=$2 AND event_id=$3",
+            [lease.tenant, lease.consumer, failed.event_id]);
+          if (prior && prior.digest !== null && prior.digest !== failedDigest)
+            throw new ProjectionIntegrityError("PROJECTION_INBOX_DIGEST_INVALID");
+          if (prior?.status === "committed" || prior?.status === "dead_letter") return;
+          await this.db.rawQuery(`INSERT INTO cognition_v2_inbox(tenant,consumer,event_id,attempts,status,next_at,digest)
+            VALUES($1,$2,$3,1,'retry',$4,$5) ON CONFLICT(tenant,consumer,event_id) DO UPDATE
             SET attempts=cognition_v2_inbox.attempts+1,
-            status=CASE WHEN cognition_v2_inbox.attempts>=4 THEN 'dead_letter' ELSE 'retry' END,next_at=$4
-            WHERE cognition_v2_inbox.status NOT IN ('committed','dead_letter')`,
-            [lease.tenant, lease.consumer, candidate!.event.id, new Date(this.clock() + 1000).toISOString()]);
+            status=CASE WHEN cognition_v2_inbox.attempts>=4 THEN 'dead_letter' ELSE 'retry' END,next_at=$4,digest=$5
+            WHERE cognition_v2_inbox.status='retry'`,
+            [lease.tenant, lease.consumer, failed.event_id, new Date(this.clock() + 1000).toISOString(), failedDigest]);
         });
         break;
       }
