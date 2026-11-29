@@ -169,7 +169,7 @@ export async function decideActorActivationApproval(db:Store,principal:{userId:s
 }
 
 /** Server-facing facade: identity and tenant are derived from authenticated request scope. */
-export function createScopedActorActivationService(db:Store,assertAssignments:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>){
+export function createScopedActorActivationService(db:Store,assertAssignments?:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>){
   function requireScope(){
     const scope=currentTenantScope();
     if(!scope?.tenantId||!scope.actorId)throw Error("ACTOR_AUTHENTICATED_SCOPE_REQUIRED");
@@ -191,7 +191,7 @@ export function createScopedActorActivationService(db:Store,assertAssignments:(t
       await assertActiveOwners(db,scope.tenantId,[scope.actorId]);
       return activateActorWithApproval(db,{...input,tenantId:scope.tenantId},scope.actorId,async(tenantId,owners,sopIds,transaction)=>{
         await assertActiveOwners(transaction,tenantId,[scope.actorId]);
-        await assertAssignments(tenantId,owners,sopIds,transaction);
+        await assertAssignments?.(tenantId,owners,sopIds,transaction);
       });
     }
   };

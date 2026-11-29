@@ -807,6 +807,80 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
   app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
+  const { createScopedActorActivationService } = await import(
+    "../../../scripts/lib/viva-actor-activation.ts"
+  );
+  const actorActivation = createScopedActorActivationService(db);
+  const activationApprovalId = z.string().min(1).max(100);
+  const activationInput = z.object({
+    publicationId: z.string().regex(/^[a-f0-9]{64}$/),
+    approvalId: activationApprovalId,
+    enabled: z.boolean(),
+    owners: z.array(z.string().min(1)).max(100),
+    sopIds: z.array(z.string().min(1)).max(100),
+  }).strict();
+  const activationRequest = activationInput.extend({
+    approvalId: z.string().regex(/^actor-activation:[a-zA-Z0-9_-]{1,80}$/),
+    reason: z.string().trim().min(1).max(2000),
+  });
+  const activationDecision = z.object({
+    owner: z.string().min(1),
+    approvalId: activationApprovalId,
+    digest: z.string().regex(/^[a-f0-9]{64}$/),
+    decision: z.enum(["approve", "reject"]),
+  }).strict();
+  const requireActivationPrincipal = (ctx: AppCtx) => {
+    if (ctx.actor.kind !== "human" || ctx.actor.userId !== ctx.owner || ctx.actorId !== ctx.owner) {
+      throw new AppError("Human session required", 403);
+    }
+  };
+  const runActorActivation = async <T,>(operation: () => Promise<T>): Promise<T> => {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      switch (error.message) {
+        case "ACTOR_AUTHENTICATED_SCOPE_REQUIRED":
+        case "ACTOR_OWNER_NOT_AUTHORIZED":
+        case "ACTOR_TENANT_SUSPENDED":
+        case "ACTOR_APPROVAL_DECISION_FORBIDDEN":
+        case "ACTOR_ACTIVATION_APPROVAL_DENIED":
+        case "ACTOR_ACTIVATION_APPROVER_REVOKED":
+          throw new AppError("Actor activation forbidden", 403);
+        case "ACTOR_PUBLICATION_SCOPE":
+          throw new AppError("Actor publication not found", 404);
+        case "ACTOR_ACTIVATION_ASSIGNMENTS":
+        case "ACTOR_SOP_INACTIVE_OR_MISSING":
+        case "ACTOR_SOP_CAPABILITY_DENIED":
+          throw new AppError("Invalid actor activation assignments", 422);
+        case "ACTOR_APPROVAL_REQUEST_CONFLICT":
+        case "ACTOR_APPROVAL_REQUEST_RACE":
+        case "ACTOR_APPROVAL_DECISION_CONFLICT":
+        case "ACTOR_APPROVAL_DECISION_RACE":
+        case "ACTOR_ACTIVATION_REPLAY_CONFLICT":
+        case "ACTOR_ACTIVATION_RECEIPT_CONFLICT":
+          throw new AppError("Actor activation conflict", 409);
+        default:
+          throw error;
+      }
+    }
+  };
+  app.post("/api/actor-activation/requests", async (c) => {
+    requireActivationPrincipal(c.get("ctx"));
+    const { reason, ...input } = activationRequest.parse(await c.req.json());
+    return c.json(await runActorActivation(() => actorActivation.request(input, reason)));
+  });
+  app.post("/api/actor-activation/decisions", async (c) => {
+    requireActivationPrincipal(c.get("ctx"));
+    const input = activationDecision.parse(await c.req.json());
+    return c.json(await runActorActivation(() => actorActivation.decide(input)));
+  });
+  app.post("/api/actor-activation/apply", async (c) => {
+    requireActivationPrincipal(c.get("ctx"));
+    const input = activationInput.parse(await c.req.json());
+    return c.json(await runActorActivation(() => actorActivation.activate(input)));
+  });
+
   // PERSONAS_WIRE_V1 - endpoints de personas del tenant.
   // APP_PERSONAS_KERNEL_V1 - pasa el kernel a personasRoutes.
   app.route("/api/agent-personas", personasRoutes({
