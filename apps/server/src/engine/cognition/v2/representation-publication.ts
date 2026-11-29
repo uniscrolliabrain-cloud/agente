@@ -96,6 +96,7 @@ export class RepresentationPublication {
     const manifestDigest=digest(ontology);
     if(manifestDigest!==hash.parse(approvedDigest))throw Error("REPRESENTATION_APPROVAL_BINDING_INVALID");
     if(this.db.inTransaction)throw Error("REPRESENTATION_OUTER_TRANSACTION_UNSUPPORTED");
+    if(!this.bus.usesTransactionStore(this.db))throw Error("REPRESENTATION_TRANSACTION_STORE_MISMATCH");
     await approve();
     const result=await this.db.transaction(async tx=>{
       await tx.nextSequence(scope.tenantId,"representation-publication-lock");
