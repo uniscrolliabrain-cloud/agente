@@ -5,8 +5,7 @@ import { createObserverAdmission } from "./admission.ts";
 import { createObserverEgressPolicy } from "./egress-policy.ts";
 import type { DiagnosticPorts } from "./diagnostic-session.ts";
 
-/** VIVA03 supplies runtime.turnEvidence.read at integration; no fallback reader. */
-export function bindObserver(runtime: CognitionV2Runtime, read: DiagnosticPorts["read"],
+export function bindObserver(runtime: CognitionV2Runtime,
   limits: { capacity: number; dailyLimit: number }, env: NodeJS.ProcessEnv = process.env,
   transport?: typeof fetch) {
   const authorize = async (identity: Parameters<DiagnosticPorts["authorize"]>[0]) => {
@@ -20,7 +19,7 @@ export function bindObserver(runtime: CognitionV2Runtime, read: DiagnosticPorts[
     if (identity.policyRevision !== request.policyRevision) throw Error("OBSERVER_POLICY_CHANGED");
     await authorize(identity);
   });
-  const session = composeObserver({ authorize, read,
+  const session = composeObserver({ authorize, read: (identity, query) => runtime.turnEvidence.read(identity, query),
     admission: createObserverAdmission(runtime.db, policy, limits), env, transport });
   return {
     async ask(input: unknown, signal: AbortSignal) {

@@ -60,6 +60,8 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `CREATE INDEX IF NOT EXISTS cognition_v2_prompts_run ON cognition_v2_prompts(tenant,actor,(data->>'runKey'))`,
     `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS snapshot_id text`,
     `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS prompt_id text`,
+    `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS persona_id text`,
+    `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS persona_digest text`,
   ]) await db.rawQuery(sql);
 }
 export class DurableEventSink implements EventSink {

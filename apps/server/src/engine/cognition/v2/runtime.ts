@@ -121,9 +121,21 @@ export class CognitionV2Runtime {
           const latest = request.messages.filter((message) => message.role === "user").at(-1);
           if (!latest || typeof latest.content !== "string") throw Error("HUMAN_TURN_TEXT_REQUIRED");
           const humanText = latest.content;
+          const requestedPersona = (request.state as { personaId?: unknown } | undefined)?.personaId;
+          if (requestedPersona !== undefined && (typeof requestedPersona !== "string" || !requestedPersona.trim() || requestedPersona.length > 200)) throw Error("PERSONA_CONVERSATION_DENIED");
+          if (prepared?.personaId && requestedPersona !== undefined && prepared.personaId !== requestedPersona) throw Error("PERSONA_CONVERSATION_DENIED");
+          const personaId = prepared?.personaId ?? requestedPersona;
+          const profile = personaId && this.personaRegistry ? authorizedConversationProfile(this.personaRegistry, identity, personaId) : null;
+          if (personaId && !profile) throw Error("PERSONA_CONVERSATION_DENIED");
+          const profileDigest = profile ? digest(profile) : null;
+          const assertPersonaCurrent = () => {
+            if (!personaId) return;
+            const current = this.personaRegistry && authorizedConversationProfile(this.personaRegistry, identity, personaId);
+            if (!current || digest(current) !== profileDigest) throw Error("PERSONA_CONVERSATION_REVOKED");
+          };
           admittedKey = key;
           await this.db.transaction(async () => {
-            const inserted = await this.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state) VALUES($1,$2,$3,'accepted') ON CONFLICT DO NOTHING RETURNING id`, [identity.tenantId, key, identity.actorId]);
+            const inserted = await this.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,persona_id,persona_digest) VALUES($1,$2,$3,'accepted',$4,$5) ON CONFLICT DO NOTHING RETURNING id`, [identity.tenantId, key, identity.actorId, personaId ?? null, profileDigest]);
             if (!inserted.length) throw Error("RUN_ALREADY_ACCEPTED");
             await this.humanTurns.admit(identity, { threadId: request.threadId, runId: request.runId,
               messageId: latest.id, text: humanText, inputDigest: digest(request.messages.filter(message => message.role === "user" || message.role === "assistant")) });
@@ -149,17 +161,6 @@ export class CognitionV2Runtime {
             if (!lease || !await this.ledger.rendered(identity, lease.id, lease.fence)) throw Error("DELIVERY_RESERVATION_UNAVAILABLE");
             deliveries.push(lease);
           }
-          const requestedPersona = (request.state as { personaId?: unknown } | undefined)?.personaId;
-          if (requestedPersona !== undefined && (typeof requestedPersona !== "string" || !requestedPersona.trim() || requestedPersona.length > 200)) throw Error("PERSONA_CONVERSATION_DENIED");
-          if (prepared?.personaId && requestedPersona !== undefined && prepared.personaId !== requestedPersona) throw Error("PERSONA_CONVERSATION_DENIED");
-          const personaId = prepared?.personaId ?? requestedPersona;
-          const assertPersonaCurrent = () => {
-            if (!personaId) return;
-            const current = this.personaRegistry && authorizedConversationProfile(this.personaRegistry, identity, personaId);
-            if (!current || digest(current) !== digest(profile)) throw Error("PERSONA_CONVERSATION_REVOKED");
-          };
-          const profile = personaId && this.personaRegistry ? authorizedConversationProfile(this.personaRegistry, identity, personaId) : null;
-          if (personaId && !profile) throw Error("PERSONA_CONVERSATION_DENIED");
           const profileText = profile ? renderConversationProfile(profile) : "Eres LAIA. Conversa en español.";
           const promptText = profileText + " No has ejecutado ninguna acción empresarial en este canal. " +
             "Solo el runtime puede ejecutar acciones autorizadas. No afirmes delegaciones sin recibo. " +
@@ -195,6 +196,7 @@ export class CognitionV2Runtime {
             messages: dispatched,
             state: {}, tools: [], context: [], forwardedProps: {} }, prompt.text, "fast", signal, (event) => {
               if (signal.aborted) return;
+              assertPersonaCurrent();
               if (event.type === EventType.RUN_ERROR) throw Error("PROVIDER_ERROR");
               const publicEvent = publicTextEvent(event);
               if (!publicEvent) return;

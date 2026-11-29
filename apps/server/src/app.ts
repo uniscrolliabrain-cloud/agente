@@ -724,18 +724,14 @@ app.get("/api/health", async (c) => {
     cognitionV2.personaRegistry = personaRegistry;
     app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2));
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
-      // VIVA03 owns the reader; never substitute synthetic evidence.
       const { bindObserver } = await import("./engine/observer/runtime-binding.ts");
       const { observerRoutes } = await import("./routes/observer.ts");
-      type Reader = { read: Parameters<typeof bindObserver>[1] };
-      const reader = (cognitionV2 as typeof cognitionV2 & { turnEvidence?: Reader }).turnEvidence;
-      if (!reader) throw Error("OBSERVER_EVIDENCE_READER_REQUIRED");
       const capacity = Number(process.env.OBSERVER_LLM_CAPACITY ?? "1");
       const dailyLimit = Number(process.env.OBSERVER_LLM_DAILY_LIMIT ?? "50");
       if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 4 ||
           !Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000)
         throw Error("OBSERVER_LIMITS_INVALID");
-      const observer = bindObserver(cognitionV2, reader.read.bind(reader), { capacity, dailyLimit });
+      const observer = bindObserver(cognitionV2, { capacity, dailyLimit });
       app.route("/api/observer", observerRoutes(observer));
     }
     cognitionV2.slow.capture = (identity, input) => kernel.captureAsyncResult({

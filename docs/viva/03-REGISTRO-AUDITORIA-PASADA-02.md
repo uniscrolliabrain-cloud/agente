@@ -1,5 +1,5 @@
 # Macroturno 03 — segunda pasada
-Baseline ffb10b943a9550a483124969f861d2347ffea944. Lectura estática de 16 archivos adicionales por rangos 1–100, algunos truncados en salida. No tests ni acceso a DB. 
+Baseline ffb10b943a9550a483124969f861d2347ffea944. Lectura estática de 16 archivos adicionales por rangos 1–100, algunos truncados en salida. No tests ni acceso a DB.
 ## Evidencias
 - apps/ui-lab/docs/agntia-demo/README.md: jerarquía raw founder/CEO sobre propuestas, fases 0–8 (2 no especificada, 7 requiere definición), paquete documental no certifica materialización.
 - 03-compilacion-y-dataset/BLUEPRINT-ONTOLOGICO-OPERACIONAL.md: 18 taxonomías y seis ejes; atributos conceptuales no migración. No confundir taxonomías con workspaces.
