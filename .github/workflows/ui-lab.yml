@@ -1,12 +1,9 @@
-name: UI Lab - build and optional deploy
+name: UI Lab - build and QA artifacts
+# UI Lab is a local/CI laboratory. GitHub Pages publishes the full-app reference.
+# Only vercel-web.yml may deploy the canonical web to Vercel.
 on:
   workflow_dispatch:
     inputs:
-      deploy:
-        description: "Deploy to the dedicated UI Lab Vercel project?"
-        type: boolean
-        default: false
-        required: true
       browser_qa:
         description: "Run the versioned Login V3 browser QA (Playwright)?"
         type: boolean
@@ -270,80 +267,3 @@ jobs:
           path: /tmp/chat-transversal-v3-chromebook/
           retention-days: 7
           if-no-files-found: error
-  deploy:
-    needs: build
-    concurrency:
-      group: ui-lab-deploy
-      cancel-in-progress: false
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deploy == true
-    runs-on: ubuntu-latest
-    environment: ui-lab
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.19.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - run: pnpm install --no-frozen-lockfile
-      - name: Validate dedicated project secrets
-        env:
-          TOKEN: ${{ secrets.UI_LAB_VERCEL_TOKEN }}
-          ORG: ${{ secrets.UI_LAB_VERCEL_ORG_ID }}
-          PROJECT: ${{ secrets.UI_LAB_VERCEL_PROJECT_ID }}
-        run: |
-          test -n "$TOKEN" && test -n "$ORG" && test -n "$PROJECT" || { echo "UI Lab Vercel secrets missing"; exit 1; }
-      - name: Refuse deployment from non-main branch
-        run: test "$GITHUB_REF" = "refs/heads/main" || { echo "UI Lab deploy requires main"; exit 1; }
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
-      - name: Pull isolated UI Lab project settings
-        working-directory: apps/ui-lab
-        env:
-          VERCEL_TOKEN: ${{ secrets.UI_LAB_VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.UI_LAB_VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.UI_LAB_VERCEL_PROJECT_ID }}
-        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-      - name: Build via Vercel
-        working-directory: apps/ui-lab
-        env:
-          UI_LAB_BUILD_SHA: ${{ github.sha }}
-          VERCEL_TOKEN: ${{ secrets.UI_LAB_VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.UI_LAB_VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.UI_LAB_VERCEL_PROJECT_ID }}
-        run: vercel build --prod --token="$VERCEL_TOKEN"
-      - name: Deploy UI Lab only
-        # Vercel project Root Directory is apps/ui-lab. Deploy from the repository
-        # root so the CLI does not resolve apps/ui-lab/apps/ui-lab.
-        env:
-          VERCEL_TOKEN: ${{ secrets.UI_LAB_VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.UI_LAB_VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.UI_LAB_VERCEL_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          mkdir -p .vercel
-          cp apps/ui-lab/.vercel/project.json .vercel/project.json
-          cp -R apps/ui-lab/.vercel/output .vercel/output
-          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tee /tmp/ui-lab-deployment-url.txt
-          test -s /tmp/ui-lab-deployment-url.txt
-      - name: Verify published UI Lab manifest and required previews
-        env:
-          EXPECTED_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          URL="$(tail -n 1 /tmp/ui-lab-deployment-url.txt | tr -d '\\r')"
-          echo "Published URL: $URL"
-          curl --fail --location --retry 5 --retry-delay 3 "$URL/version.json" -o /tmp/ui-lab-version.json
-          node -e 'const v=require("/tmp/ui-lab-version.json");if(v.version!==process.env.EXPECTED_SHA){console.error("Stale deployment",v.version);process.exit(1)}'
-          for view in full-app projects team users control operations comunicaciones formation formation-v4; do
-            curl --fail --location --retry 3 "$URL/?embed=1&view=$view" -o /tmp/ui-lab-preview.html
-            grep -q 'id="root"' /tmp/ui-lab-preview.html
-          done
-          for image in formacion-01-pensamiento formacion-02-cognicion formacion-03-lenguaje formacion-04-espacio-trabajo formacion-05-agenda formacion-06-equipo formacion-07-datos formacion-08-automatizacion formacion-09-comunicacion formacion-10-creatividad formacion-11-decisiones formacion-12-futuro; do
-            curl --fail --location --retry 3 --silent --show-error "$URL/formation/images/$image.webp" -o /dev/null
-          done
-          echo "UI Lab deployment manifest, previews and 12 Formation images verified"
-
