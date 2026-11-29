@@ -18,7 +18,7 @@ export function startProcessTelemetry(role: "api" | "task-worker" | "cognition-w
       const basic = env.AGENTE_OTEL_BASIC_AUTH?.trim();
       if (token && basic) throw Error("OTEL_AUTH_AMBIGUOUS");
       if (basic && !/^[A-Za-z0-9+/]+={0,2}$/.test(basic)) throw Error("OTEL_AUTH_INVALID");
-      const headers = token ? { Authorization: "Bearer " + token } : basic ? { Authorization: "Basic " + basic } : {};
+      const headers = token ? { Authorization: "Bearer " + token } : basic ? { Authorization: "Basic " + basic } : undefined;
       exporter = startOtelExporter({ endpoint: endpoint.toString(), serviceName: "agente." + role,
         headers, transport });
       status = "enabled";
