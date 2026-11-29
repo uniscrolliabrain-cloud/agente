@@ -15,7 +15,8 @@ test("provider acceptance, missing evidence and timeout are never confirmed effe
 import { classifyTurnStages, TurnEvidenceReader } from "../apps/server/src/engine/cognition/v2/turn-evidence.ts";
 import { DiagnosticSession } from "../apps/server/src/engine/observer/diagnostic-session.ts";
 import { readRepresentationReceipts } from "../apps/server/src/engine/cognition/v2/representation-receipts.ts";
-import { digest } from "../apps/server/src/engine/cognition/v2/storage.ts";
+import { digest,installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
+import type { HumanTurnJournal } from "../apps/server/src/engine/cognition/v2/human-turns.ts";
 import { createStore } from "../apps/server/src/db.ts";
 import type { CognitiveIdentity } from "../packages/domain/src/cognition-v2.ts";
 
@@ -47,16 +48,18 @@ test("turn reader denies mixed run and detects changing representation evidence"
 test("representation reader checks physical id and filters coincident origin in another tenant",async()=>{
   const db=await createStore();
   try{
+    await installCognitionV2(db);
+    const journal={resolve:async()=>({id:origin.inputEventId,tenantId:"A",actorId:"alice",owner:"alice",payload:{threadId:origin.threadId,runId:origin.runId}})} as unknown as Pick<HumanTurnJournal,"resolve">;
     const provenance={fixture:"selection"};
     const evidence={tenantId:"B",actorId:"alice",origin,provenance,decisionDigest:digest(provenance),kind:"selection",authority:"none"};
     await db.put("B","representation-receipts",{id:digest(evidence),...evidence});
-    assert.deepEqual(await readRepresentationReceipts(db,identity,origin),{receipts:[],truncated:false});
+    assert.deepEqual(await readRepresentationReceipts(db,identity,origin,journal),{receipts:[],truncated:false});
     const ours={...evidence,tenantId:"A"};
     const receipt={id:digest(ours),...ours};
     await db.put("A","representation-receipts",receipt);
-    assert.equal((await readRepresentationReceipts(db,identity,origin)).receipts.length,1);
+    assert.deepEqual(await readRepresentationReceipts(db,identity,origin,journal),{receipts:[],truncated:true});
     await db.rawQuery("UPDATE records SET data=jsonb_set(data,'{id}',to_jsonb($1::text)) WHERE owner='A' AND kind='representation-receipts'",["forged"]);
-    await assert.rejects(readRepresentationReceipts(db,identity,origin),/REPRESENTATION_RECEIPT_INVALID/);
+    await assert.rejects(readRepresentationReceipts(db,identity,origin,journal),/REPRESENTATION_RECEIPT_INVALID/);
   }finally{await db.close();}
 });
 test("Observer admits metadata-only stage classifications and no authority",async()=>{
