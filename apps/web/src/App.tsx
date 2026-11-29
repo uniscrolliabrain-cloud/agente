@@ -330,6 +330,14 @@ export default function App() {
         </WorkspaceLoadBoundary>
       );
     }
+    if (current === "whatsapp") {
+      // useAuth has completed the authenticated /me lookup before rendering here.
+      // The simulated owner and all other tenants keep the fixture-only workspace.
+      const real = !demoSession && auth.mode === "live" &&
+        auth.user?.tenantId === "agntia-demo" &&
+        auth.user?.email.toLowerCase() === "uniscrolliabrain@gmail.com";
+      return visualComposition.communicationsArea({ real });
+    }
     const entry = demoViews[current as keyof typeof demoViews];
     return typeof entry === "function" ? entry(selectView) : entry;
   };

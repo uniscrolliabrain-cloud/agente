@@ -74,15 +74,21 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   /** Only real authentication verification/logout may bypass presentation fixtures. */
   realAuth?: boolean;
+  /** Explicit read-only WhatsApp pilot; never available to a synthetic session. */
+  realWhatsAppRead?: boolean;
 }
 
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
-  const { realAuth, ...requestOptions } = options;
+  const { realAuth, realWhatsAppRead, ...requestOptions } = options;
   const authOnly = realAuth === true && (path === "/api/auth/me" && (options.method ?? "GET") === "GET" || path === "/api/auth/logout" && options.method === "POST");
-  if (isDemoSession() || (isSyntheticWorkspace() && !authOnly)) return demoRequest<T>(path, requestOptions);
-
   const session = getSession();
+  const waRead = realWhatsAppRead === true && (options.method ?? "GET") === "GET" &&
+    /^\/api\/whatsapp\/(?:connection|inbox(?:\?cursor=[A-Za-z0-9_%.-]+)?)$/.test(path);
+  if (realWhatsAppRead && (!waRead || !session || session.mode !== "live" || isDemoSession())) {
+    throw new ApiError(403, "Lectura real de WhatsApp no autorizada");
+  }
+  if (isDemoSession() || (isSyntheticWorkspace() && !authOnly && !waRead)) return demoRequest<T>(path, requestOptions);
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) ?? {}),

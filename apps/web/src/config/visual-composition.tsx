@@ -56,11 +56,6 @@ const demoViews = {
       <DocumentsExplorer />
     </View>
   ),
-  whatsapp: (
-    <View>
-      <ComunicacionesWorkspace />
-    </View>
-  ),
   apps: (
     <View>
       <AppsLauncher />
@@ -76,6 +71,7 @@ const demoViews = {
 
 export const visualComposition = {
   demoViews,
+  communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
   companyArea: ({ onClose }: { onClose: () => void }) => <View><CompanyApp onClose={onClose} /></View>,
   codeArea: ({ onClose }: { onClose: () => void }) => <View><CodeApp onClose={onClose} /></View>,

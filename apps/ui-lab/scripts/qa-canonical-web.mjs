@@ -81,6 +81,31 @@ try {
  assert(liveRequests.length>0&&liveRequests.every(p=>p==="/api/auth/me"),"Only authentication may use network in a real signed-in synthetic workspace");
  assert.deepEqual(liveErrors,[]);
  report.push("Real-auth session: synthetic views and auth-only network");
+ const ownerContext=await browser.newContext({viewport:{width:1440,height:1000}});
+ const op=await ownerContext.newPage(), ownerRequests=[], ownerErrors=[];
+ const canonicalUser={...user,email:"uniscrolliabrain@gmail.com",tenantId:"agntia-demo"};
+ op.on("pageerror",e=>ownerErrors.push(e.message));
+ await ownerContext.addInitScript(u=>{localStorage.setItem("agente_auth",JSON.stringify({token:"qa-canonical-live-token",mode:"live"}));localStorage.setItem("agente_user",JSON.stringify(u));},canonicalUser);
+ await op.route("**/api/**",async route=>{
+   const path=new URL(route.request().url()).pathname,method=route.request().method();
+   ownerRequests.push({path,method});
+   if(method!=="GET")return route.abort();
+   if(path==="/api/auth/me")return route.fulfill({json:canonicalUser});
+   if(path==="/api/whatsapp/inbox")return route.fulfill({json:{messages:[{id:"qa-real-inbox",from:"34000000000",text:"Mensaje real de prueba QA",receivedAt:"2026-11-29T12:00:00Z",provider:"meta",status:"enqueued",canReply:false}],nextCursor:null}});
+   if(path==="/api/whatsapp/connection")return route.fulfill({status:503,json:{error:"Provisiona la conexion WhatsApp de esta empresa"}});
+   return route.abort();
+ });
+ await op.goto(base+"/?acceso=1",{waitUntil:"domcontentloaded"});
+ await op.locator('nav[data-reorder="true"] [data-nav-id="whatsapp"]').click();
+ await op.locator('[data-whatsapp-mode="real-readonly"]').waitFor();
+ await op.getByText("Mensaje real de prueba QA",{exact:true}).first().waitFor();
+ await op.getByText("Provisiona la conexion WhatsApp de esta empresa",{exact:true}).waitFor();
+ assert.equal(await op.getByText("Taller Bruma",{exact:true}).count(),0);
+ assert.equal(await op.locator(".comms-compose textarea").isDisabled(),true);
+ assert(ownerRequests.some(r=>r.path==="/api/whatsapp/inbox"));
+ assert(ownerRequests.every(r=>r.method==="GET"&&["/api/auth/me","/api/whatsapp/inbox","/api/whatsapp/connection"].includes(r.path)));
+ assert.deepEqual(ownerErrors,[]);
+ report.push("Canonical real owner: live read-only WhatsApp, no fixtures or writes");
  await writeFile(dir+"/report.json",JSON.stringify({passed:true,report,errors,network,liveRequests},null,2));
 } catch(error) {
  await writeFile(dir+"/report.json",JSON.stringify({passed:false,report,error:String(error)},null,2));

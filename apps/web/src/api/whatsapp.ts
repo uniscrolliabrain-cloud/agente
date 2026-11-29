@@ -30,3 +30,10 @@ export interface WhatsAppInboxMessage {
 export const listWhatsAppInbox = (signal?: AbortSignal, cursor?: string) => apiFetch<{ messages: WhatsAppInboxMessage[]; nextCursor: string | null }>(`/api/whatsapp/inbox${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { signal });
 export const prepareWhatsAppReply = (inboxId: string, text: string, intentKey: string) => apiFetch<{ draft: WhatsAppDraft }>(
   `/api/whatsapp/inbox/${encodeURIComponent(inboxId)}/draft`, { method: "POST", headers: { "Idempotency-Key": intentKey }, body: { text } });
+
+// The canonical owner workspace can opt in to read-only real data.
+export const listRealWhatsAppInbox = (signal?: AbortSignal, cursor?: string) =>
+  apiFetch<{ messages: WhatsAppInboxMessage[]; nextCursor: string | null }>(
+    `/api/whatsapp/inbox${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { signal, realWhatsAppRead: true });
+export const getRealWhatsAppConnection = (signal?: AbortSignal) =>
+  apiFetch<WhatsAppConnection>("/api/whatsapp/connection", { signal, realWhatsAppRead: true });
