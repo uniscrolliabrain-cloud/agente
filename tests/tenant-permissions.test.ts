@@ -225,3 +225,25 @@ test("revocar la membership corta el cambio de empresa en caliente", async () =>
   });
   assert.equal(header.status, 403);
 });
+
+test("el owner versiona el bundle de capacidades con CAS y sin escribir en otro tenant", async () => {
+  const update = (token: string, expectedVersion: number, capabilityIds: string[], tenantId = "tenant-a") =>
+    server.app.request("/api/company/capability-bundle", {
+      method: "PUT",
+      headers: { ...jsonHeaders(token), "x-tenant-id": tenantId },
+      body: JSON.stringify({ expectedVersion, capabilityIds }),
+    });
+  assert.equal((await update(rootToken, 0, ["ask_user"])).status, 403);
+  assert.equal((await update(aliceToken, 0, ["unknown-capability"])).status, 422);
+  const created = await update(aliceToken, 0, ["ask_user"]);
+  assert.equal(created.status, 200);
+  assert.equal((await created.json()).version, 1);
+
+  const results = await Promise.all([update(aliceToken, 1, []), update(aliceToken, 1, [])]);
+  assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
+  const active = await db.get<{ version: number; capabilityIds: string[] }>("tenant-a", "capability-bundles", "active");
+  assert.equal(active?.version, 2);
+  assert.deepEqual(active?.capabilityIds, []);
+  assert.equal((await db.list("tenant-a", "capability-bundle-revisions")).length, 2);
+  assert.equal(await db.get("tenant-z", "capability-bundles", "active"), null);
+});
