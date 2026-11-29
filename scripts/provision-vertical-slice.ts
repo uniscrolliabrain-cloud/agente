@@ -485,7 +485,12 @@ async function applyProvisionLocked(
     const merged = [...new Set([...(record.actorPublicationIds ?? []), ...publicationIds])].sort();
     await save({actorPublicationIds:merged});
   }
+  // Serialize retained-state verification with activation, even on reinstall without candidates.
+  await db.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["actor-publication:"+tenantId]);
   // Validate every retained publication, including when adding new candidates.
+  const retainedIds=record.actorPublicationIds ?? [];
+  if(new Set(retainedIds).size!==retainedIds.length || retainedIds.some(id=>!/^[a-f0-9]{64}$/.test(id)))
+    throw Error("VIVA_ACTOR_PUBLICATION_INVALID");
   for (const id of record.actorPublicationIds ?? []) {
     const publication = await db.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string;approvalId:string;approvalDigest:string;authority:string;state:string}>(tenantId,"actor-publications",id);
     if (!publication || publication.id!==id || publication.tenantId!==tenantId ||
@@ -502,14 +507,17 @@ async function applyProvisionLocked(
         typeof persona.metadata.identityId!=="string" || typeof persona.metadata.revision!=="number" ||
         sha256(canonical([persona.metadata.identityId,persona.metadata.revision,publication.manifestDigest,persona.id]))!==id)
       throw Error("VIVA_ACTOR_IDENTITY_DRIFT");
-    if (activation.enabled ? !activation.owners.length : activation.owners.length>0||activation.sopIds.length>0)
+    if ((activation.enabled ? !activation.owners.length : activation.owners.length>0||activation.sopIds.length>0) ||
+        new Set(activation.owners).size!==activation.owners.length || new Set(activation.sopIds).size!==activation.sopIds.length)
       throw Error("VIVA_ACTOR_ACTIVATION_DRIFT");
     const head = await db.get<{ id: string; revision: number; stateDigest: string; receiptId?: string }>(
       tenantId, "actor-activation-heads", id,
     );
     if (head && (head.id !== id || !Number.isSafeInteger(head.revision) || head.revision < 1 ||
         head.stateDigest !== sha256(canonical(activation)))) throw Error("VIVA_ACTOR_ACTIVATION_HEAD_DRIFT");
-    if (head?.receiptId !== undefined) {
+    if ((!head && activation.enabled) || (head && (typeof head.receiptId!=="string" || !/^[a-f0-9]{64}$/.test(head.receiptId))))
+      throw Error("VIVA_ACTOR_ACTIVATION_HEAD_DRIFT");
+    if (head && head.receiptId !== undefined) {
       const receipt = await db.get<{
         id: string; tenantId: string; publicationId: string; personaId: string; manifestDigest: string;
         approvalId: string; approvalDigest: string; previousDigest: string; revision: number; activation: unknown;
