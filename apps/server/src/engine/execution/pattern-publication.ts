@@ -1,4 +1,5 @@
 import { digest as canonicalDigest } from "../cognition/v2/storage.ts";
+import type { EventBus } from "../events/bus.ts";
 import type { Store } from "../../db.ts";
 import { sopSchema } from "../../../../../packages/domain/src/sop.ts";
 import type { PatternCompiler } from "./pattern-compiler.ts";
@@ -43,7 +44,7 @@ export async function stageApprovedPattern(db:Store,scope:Scope,input:unknown,
 /** Separate activation approval binds the exact staged procedure and its
  * dependency revisions. Activation does not grant execution authority. */
 export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown,
-  draftDigest:string,approvalId:string,ports:Ports) {
+  draftDigest:string,approvalId:string,ports:Ports & {bus:EventBus}) {
   if (!/^[a-f0-9]{64}$/.test(draftDigest) || !approvalId || !scope.tenantId || !scope.actorId || !scope.owner)
     throw Error("PATTERN_ACTIVATION_INVALID");
   return db.transaction(async tx=>{
@@ -62,9 +63,15 @@ export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown
     const activationDigest=canonicalDigest({purpose:"pattern-activation",scope,draftDigest,procedureDigest:publication.procedureDigest});
     await ports.assertApproved(scope,activationDigest,approvalId);
     const sop=sopSchema.parse({...stored,active:true});
+    const event=await ports.bus.emit(scope.actorId,"sop.pattern.activated",
+      {kind:"context",id:"pattern-publication"},
+      {sopId:sop.id,sopVersion:sop.version,draftDigest,activationDigest,approvalId},
+      {tenantId:scope.tenantId,actorId:scope.actorId,actorKind:"human",correlationId:"pattern:"+draftDigest,causal:{kind:"root"}});
+    if(!event.id || !event.pendingCommit || event.error || event.tenantId!==scope.tenantId)
+      throw Error("PATTERN_ACTIVATION_EVENT_NOT_STAGED");
     await tx.put(scope.owner,"sops",sop);
-    await tx.put(scope.tenantId,"pattern-publications",{...publication,state:"active",activationApprovalId:approvalId,activationDigest});
+    await tx.put(scope.tenantId,"pattern-publications",{...publication,state:"active",activationApprovalId:approvalId,activationDigest,activationEventId:event.id});
     await ports.assertApproved(scope,activationDigest,approvalId);
-    return {sop,activationDigest,authority:"none" as const};
+    return {sop,activationDigest,activationEventId:event.id,authority:"none" as const};
   });
 }
