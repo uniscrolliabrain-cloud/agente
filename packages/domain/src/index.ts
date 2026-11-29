@@ -260,3 +260,4 @@ export * from "./conflict.ts";
 // COGNITION_CARD_INDEX_V1 - tarjeta cognitiva separada de las tarjetas fijas.
 export * from "./cognition-card.ts";
 
+export * from "./semantic-lexicon.ts";
