@@ -216,7 +216,8 @@ export function adaptWorkspaceView(input: AdaptWorkspaceViewInput): ViewEnvelope
         label: input.declaration.id,
       },
     ],
-    freshness: { generatedAt, stale: false },
+    // The query contract has no observation timestamp. Rendering time cannot certify freshness.
+    freshness: { generatedAt, stale: true },
     permissions: { canView: true, canAct: [] },
     source: {
       provider: "workspace",

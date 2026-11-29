@@ -1,6 +1,7 @@
 import type { Store } from "../../apps/server/src/db.ts";
 import type { User } from "../../apps/server/src/users.ts";
-import type { TenantMembership } from "../../apps/server/src/engine/tenant.ts";
+import { DEFAULT_TENANT_ID, type TenantMembership } from "../../apps/server/src/engine/tenant.ts";
+import { ACME_TENANT_ID } from "../../apps/server/src/acme-owner.ts";
 
 /** No writes, fallback tenant, account creation or implicit role elevation. */
 export async function preflightExistingOwner(db: Pick<Store,"list"|"get">, input: {
@@ -8,7 +9,7 @@ export async function preflightExistingOwner(db: Pick<Store,"list"|"get">, input
 }) {
   const email = input.email.trim().toLowerCase();
   if (!email || !input.expectedUserId.trim() || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(input.tenantId) ||
-      ["default","system","acme"].includes(input.tenantId)) throw Error("VIVA_OWNER_SCOPE_INVALID");
+      [DEFAULT_TENANT_ID, "system", ACME_TENANT_ID].includes(input.tenantId)) throw Error("VIVA_OWNER_SCOPE_INVALID");
   const rows = await db.list<{id:string;data:User}>("system","users");
   const matches = rows.filter(row => row.data?.email?.trim().toLowerCase() === email);
   if (matches.length !== 1) throw Error("VIVA_OWNER_IDENTITY_AMBIGUOUS_OR_MISSING");
