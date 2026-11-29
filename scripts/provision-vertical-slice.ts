@@ -504,6 +504,28 @@ async function applyProvisionLocked(
       throw Error("VIVA_ACTOR_IDENTITY_DRIFT");
     if (activation.enabled ? !activation.owners.length : activation.owners.length>0||activation.sopIds.length>0)
       throw Error("VIVA_ACTOR_ACTIVATION_DRIFT");
+    const head = await db.get<{ id: string; revision: number; stateDigest: string; receiptId?: string }>(
+      tenantId, "actor-activation-heads", id,
+    );
+    if (head && (head.id !== id || !Number.isSafeInteger(head.revision) || head.revision < 1 ||
+        head.stateDigest !== sha256(canonical(activation)))) throw Error("VIVA_ACTOR_ACTIVATION_HEAD_DRIFT");
+    if (head?.receiptId !== undefined) {
+      const receipt = await db.get<{
+        id: string; tenantId: string; publicationId: string; personaId: string; manifestDigest: string;
+        approvalId: string; approvalDigest: string; previousDigest: string; revision: number; activation: unknown;
+      }>(tenantId, "actor-activation-receipts", head.receiptId);
+      if (!receipt || receipt.id !== head.receiptId || receipt.tenantId !== tenantId ||
+          receipt.publicationId !== id || receipt.personaId !== persona.id ||
+          receipt.manifestDigest !== publication.manifestDigest || receipt.revision !== head.revision ||
+          typeof receipt.approvalId !== "string" || !receipt.approvalId ||
+          !/^[a-f0-9]{64}$/.test(receipt.previousDigest) ||
+          receipt.id !== sha256(canonical(["actor-activation", tenantId, receipt.approvalId])) ||
+          canonical(receipt.activation ?? null) !== canonical(activation) ||
+          receipt.approvalDigest !== sha256(canonical({
+            purpose: "actor-activation", publicationId: id, manifestDigest: receipt.manifestDigest,
+            previousDigest: receipt.previousDigest, revision: head.revision - 1, activation,
+          }))) throw Error("VIVA_ACTOR_ACTIVATION_RECEIPT_DRIFT");
+    }
     const context=await db.get<{id:string;tenantId:string;personaId:string;identityId:string;revision:number;manifestDigest:string;publicationId:string;enabled:boolean}>(tenantId,"actor-professional-contexts",persona.id);
     if (!context || context.id!==persona.id || context.tenantId!==tenantId || context.personaId!==persona.id ||
         context.identityId!==persona.metadata.identityId || context.revision!==persona.metadata.revision ||

@@ -146,7 +146,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     }
     await ports.assertAssignments(input.tenantId,owners,sopIds,tx);
     await ports.assertApproved(scope,tx);
-    await tx.put(input.tenantId,"actor-activation-heads",{id:pub.id,revision:revision+1,stateDigest:sha256(canonical(activation))});
+    await tx.put(input.tenantId,"actor-activation-heads",{id:pub.id,revision:revision+1,stateDigest:sha256(canonical(activation)),receiptId});
     const eventId = await ports.recordChange?.({
       publicationId: pub.id, personaId: persona.id, receiptId, revision: revision + 1, enabled: activation.enabled,
     }, tx);

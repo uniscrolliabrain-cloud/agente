@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Config } from "../apps/server/src/config.ts";
+import { canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { UserService } from "../apps/server/src/users.ts";
@@ -269,4 +270,49 @@ test("un nombre ya reclamado por otra plantilla no se reasigna", async () => {
   assert.equal(plan.blocked, true);
   assert.ok(plan.errors.some((error) => error.code === "NOMBRE_DUPLICADO"));
   assert.equal(await db.get("system", "tenant-membership", "agencia-e"), null);
+});
+
+test("la reinstalación verifica la evidencia de activación enlazada", async () => {
+  const installation = await readInstallation(db, bundleA.operationKey);
+  assert.ok(installation);
+  const { tenantId } = installation;
+  const personaId = "fractal-test";
+  const instanceId = tenantId + ":" + personaId;
+  const manifestDigest = "a".repeat(64);
+  const identityId = "fractal-test";
+  const publicationId = sha256(canonical([identityId, 1, manifestDigest, personaId]));
+  const approvalId = "actor-activation:provision-test";
+  const receiptId = sha256(canonical(["actor-activation", tenantId, approvalId]));
+  const activation = { enabled: true, owners: [ownerId], sopIds: [] };
+  const previousDigest = sha256(canonical({ enabled: false, owners: [], sopIds: [] }));
+  const approvalDigest = sha256(canonical({
+    purpose: "actor-activation", publicationId, manifestDigest, previousDigest, revision: 0, activation,
+  }));
+  await db.put("system", "persona-instances", {
+    id: instanceId, tenantId, personaId, activation,
+    persona: {
+      id: personaId, displayName: "Fractal Test", role: "Asistente",
+      personality: { tone: "Claro" },
+      capabilities: { domains: ["operaciones"], scope: "Consulta interna" },
+      metadata: { identityId, revision: 1, digest: manifestDigest },
+    },
+  });
+  await db.put(tenantId, "actor-publications", {
+    id: publicationId, tenantId, instanceId, manifestDigest,
+    approvalId: "publication-test", approvalDigest: "b".repeat(64), authority: "none", state: "disabled",
+  });
+  await db.put(tenantId, "actor-professional-contexts", {
+    id: personaId, tenantId, personaId, identityId, revision: 1, manifestDigest, publicationId, enabled: true,
+  });
+  await db.put(tenantId, "actor-activation-heads", {
+    id: publicationId, revision: 1, stateDigest: sha256(canonical(activation)), receiptId,
+  });
+  await db.put("system", "vertical-slice-installations", { ...installation, actorPublicationIds: [publicationId] });
+
+  await assert.rejects(applyProvision(db, config, bundleA, { owner: ownerId }), /VIVA_ACTOR_ACTIVATION_RECEIPT_DRIFT/);
+  await db.put(tenantId, "actor-activation-receipts", {
+    id: receiptId, tenantId, personaId, publicationId, manifestDigest, approvalId, approvalDigest,
+    previousDigest, revision: 1, activation,
+  });
+  assert.deepEqual((await applyProvision(db, config, bundleA, { owner: ownerId })).record.actorPublicationIds, [publicationId]);
 });
