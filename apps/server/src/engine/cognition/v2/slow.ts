@@ -81,13 +81,14 @@ export class SlowCognitionQueue {
         WHERE tenant=$1 AND actor=$2 AND data->'origin'=$3::jsonb ORDER BY id LIMIT 21`,
       [identity.tenantId, identity.actorId, JSON.stringify(origin)]);
     const jobs = [];
+    let incomplete = false;
     for (const row of rows.slice(0, 20)) {
       const parsed = jobInput.safeParse(row.data);
       if (!parsed.success || parsed.data.identity.tenantId !== identity.tenantId ||
           parsed.data.identity.actorId !== identity.actorId || parsed.data.identity.owner !== identity.owner ||
           digest(parsed.data.origin) !== digest(origin) ||
-          parsed.data.identity.policyRevision !== identity.policyRevision) continue;
-      if (!["queued","running","completed","failed","cancelled"].includes(row.state)) continue;
+          parsed.data.identity.policyRevision !== identity.policyRevision) { incomplete=true; continue; }
+      if (!["queued","running","completed","failed","cancelled"].includes(row.state)) { incomplete=true; continue; }
       const context: NonNullable<SlowInferenceInput["context"]> = [];
       let available = true;
       for (const ref of parsed.data.evidence) {
@@ -95,7 +96,7 @@ export class SlowCognitionQueue {
         if (!source) { available = false; break; }
         context.push({id:source.id,body:source.body,epistemic:source.epistemic});
       }
-      if (!available) continue;
+      if (!available) { incomplete=true; continue; }
       const output = row.state === "completed" && row.output_digest && digest(row.output) === row.output_digest &&
         row.output_context_digest===boundSlowContextDigest(parsed.data,context) ? slowOutputSchema.safeParse(row.output) : null;
       const eventId = digest([row.id, "record"]);
@@ -157,16 +158,17 @@ export class SlowCognitionQueue {
         AND event->>'correlationId'=$3 AND event->>'type'=ANY($4::text[])
         ORDER BY sequence LIMIT 101`, [identity.tenantId, identity.actorId, origin.inputEventId, auditTypes]);
     const kernelEvents = [];
+    let kernelIncomplete = false;
     for (const { event, sequence } of auditRows.slice(0,100)) {
       const type = auditTypes.find(allowed => allowed === event.type);
       if (event.tenantId !== identity.tenantId || event.owner !== identity.actorId ||
           event.correlationId !== origin.inputEventId || !type ||
-          await this.context.projections.revoked(identity.tenantId,event.id)) continue;
+          await this.context.projections.revoked(identity.tenantId,event.id)) { kernelIncomplete=true; continue; }
       kernelEvents.push({ id: event.id, type, sequence: String(sequence), emittedAt: event.emittedAt });
     }
     if (!await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
     await this.context.assertAuthorized(identity);
-    return { jobs, truncated: rows.length > 20, kernelEvents, kernelEventsTruncated: auditRows.length > 100 };
+    return { jobs, truncated: rows.length > 20 || incomplete, kernelEvents, kernelEventsTruncated: auditRows.length > 100 || kernelIncomplete };
   }
   async cancel(identity: CognitiveIdentity, id: string): Promise<boolean> {
     await this.context.assertAuthorized(identity);
