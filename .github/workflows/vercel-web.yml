@@ -1,0 +1,96 @@
+name: Vercel canonical web
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/vercel-web.yml"
+      - "apps/web/deploy/vercel-output.json"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Promote to production after HTTP smoke"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: agntiapro-site-canonical
+  cancel-in-progress: false
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: prj_PD4XNpaFrEAVaxCHMf0OusaPeOsB
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - name: Validate exact deployment project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_TOKEN" && test -n "$VERCEL_ORG_ID"
+          curl -fsS --max-time 30 -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID" -o /tmp/vercel-project-check.json
+          node -e 'const p=require("/tmp/vercel-project-check.json"); if(p.name!=="agntiapro-site" || p.id!==process.env.VERCEL_PROJECT_ID) throw Error("Unexpected Vercel project"); console.log("Target verified:",p.name)'
+          rm /tmp/vercel-project-check.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @agente/web typecheck
+      - run: pnpm --filter @agente/web build
+      - name: Prepare static Build Output API artifact
+        run: |
+          set -euo pipefail
+          mkdir -p .vercel/output/static
+          cp -a apps/web/dist/. .vercel/output/static/
+          cp apps/web/deploy/vercel-output.json .vercel/output/config.json
+          node -e 'require("fs").writeFileSync(".vercel/project.json",JSON.stringify({projectId:process.env.VERCEL_PROJECT_ID,orgId:process.env.VERCEL_ORG_ID}))'
+          node -e 'require("fs").writeFileSync(".vercel/output/static/version.json",JSON.stringify({version:process.env.GITHUB_SHA,app:"agntiapro-web"}))'
+          test -f .vercel/output/static/index.html
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+      - name: Stage deployment without assigning production domains
+        id: stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="$(vercel deploy --prebuilt --prod --skip-domain --yes --token "$VERCEL_TOKEN")"
+          [[ "$url" =~ ^https://[a-zA-Z0-9.-]+\.vercel\.app$ ]]
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Staged URL: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke frontend, legal, version and Fly proxy
+        env:
+          STAGED_URL: ${{ steps.stage.outputs.url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { vercel curl "$STAGED_URL$1" --yes --token "$VERCEL_TOKEN" -- --fail --silent --show-error --max-time 40 --output "$2"; }
+          check / /tmp/agntia-index.html
+          grep -q 'id="root"' /tmp/agntia-index.html
+          check /legal /tmp/agntia-legal.html
+          grep -q 'id="root"' /tmp/agntia-legal.html
+          check /version.json /tmp/agntia-version.json
+          node -e 'const p=require("/tmp/agntia-version.json"); if(p.version!==process.env.GITHUB_SHA || p.app!=="agntiapro-web") throw Error("Wrong build"); console.log("Version verified",p.version)'
+          check /api/health /tmp/agntia-health.json
+          node -e 'const p=require("/tmp/agntia-health.json"); if(p.ok!==true) throw Error("Fly unhealthy"); console.log("Fly proxy health OK")'
+          asset="$(grep -oE 'src="/assets/[^"]+\.js"' /tmp/agntia-index.html | head -1 | cut -d '"' -f2)"
+          test -n "$asset"
+          check "$asset" /tmp/agntia-main.js
+          test -s /tmp/agntia-main.js
+          echo "Frontend, legal, asset, version and Fly API passed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Promote approved production build
+        if: ${{ inputs.publish == true }}
+        env:
+          STAGED_URL: ${{ steps.stage.outputs.url }}
+        run: vercel promote "$STAGED_URL" --yes --token "$VERCEL_TOKEN"

@@ -184,31 +184,12 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
   vercel:
-    name: vercel (sitio publico)
+    name: vercel (frontend canónico)
     needs: gate
-    runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.environment || 'production' }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - run: npm i -g vercel@latest
-      # DEPLOY_VERCEL_NONINTERACTIVE_V1 - `vercel deploy` sin proyecto enlazado
-      # es interactivo y en CI se queda esperando input hasta el timeout. Con
-      # --yes y los ids de organizacion/proyecto no pide nada.
-      - name: deploy
-        working-directory: apps/site
-        run: |
-          if [ "${{ github.event.inputs.environment }}" = "preview" ]; then
-            vercel deploy --yes --token "$VERCEL_TOKEN"
-          else
-            vercel deploy --prod --yes --token "$VERCEL_TOKEN"
-          fi
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    uses: ./.github/workflows/vercel-web.yml
+    with:
+      publish: ${{ github.event.inputs.environment != 'preview' }}
+    secrets: inherit
 
   # DEPLOY_SMOKE_JOB_V1 - el humo vivia dentro del job de Fly, que no instala el
   # workspace: `pnpm exec tsx` fallaba siempre (o pasaba por un tsx global que no
