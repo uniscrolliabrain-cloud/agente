@@ -1,12 +1,58 @@
-/**
- * OtelExporter (stub).
- *
- * Cuando OpenTelemetry entre:
- *   - Lee del EventSink.
- *   - Convierte cada SystemEvent en un span.
- *   - traceId se genera AQUI, no en el evento.
- *   - spanId = event.id.
- *   - attributes: type, source.kind, source.id, payload.projectId, payload.clientId.
- *   - Es un consumidor: nunca escribe de vuelta al bus.
- */
-export interface OtelExporter {}
+import { startBatchTelemetrySink } from "../../observability/batch-sink.ts";
+import type { KernelObservation } from "../../observability/hooks.ts";
+
+type Sample = Pick<KernelObservation, "stage" | "status" | "durationMs">;
+export interface OtelExporter {
+  stats(): ReturnType<ReturnType<typeof startBatchTelemetrySink>["stats"]>;
+  stop(): void;
+}
+
+/** OTLP/HTTP metrics, not fabricated spans. Endpoint and credentials are trusted bootstrap inputs. */
+export function startOtelExporter(config: {
+  endpoint: string;
+  headers?: Readonly<Record<string,string>>;
+  serviceName: string;
+  transport?: typeof fetch;
+  capacity?: number;
+  batchSize?: number;
+  timeoutMs?: number;
+}): OtelExporter {
+  const endpoint = new URL(config.endpoint);
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash)
+    throw Error("OTEL_ENDPOINT_INVALID");
+  if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(config.serviceName)) throw Error("OTEL_SERVICE_INVALID");
+  const transport = config.transport ?? fetch;
+  const headers = { ...config.headers, "Content-Type": "application/json" };
+  let intervalStart = BigInt(Date.now()) * 1000000n;
+  return startBatchTelemetrySink(async (batch: readonly Sample[], signal) => {
+    const groups = new Map<string, {stage:string;status:string;count:number;sum:number}>();
+    for (const sample of batch) {
+      const key = sample.stage + ":" + sample.status;
+      const group = groups.get(key) ?? {stage:sample.stage,status:sample.status,count:0,sum:0};
+      group.count++; group.sum += sample.durationMs;
+      if (!Number.isFinite(group.sum)) throw Error("OTEL_SUM_OVERFLOW");
+      groups.set(key,group);
+    }
+    const wallTime = BigInt(Date.now()) * 1000000n;
+    const end = wallTime > intervalStart ? wallTime : intervalStart + 1n;
+    const start = String(intervalStart);
+    const now = String(end);
+    intervalStart = end;
+    const points = [...groups.values()].map(g => ({
+      attributes: [{key:"stage",value:{stringValue:g.stage}},{key:"status",value:{stringValue:g.status}}],
+      timeUnixNano:now, startTimeUnixNano:start, count:String(g.count), sum:g.sum,
+      bucketCounts:[String(g.count)], explicitBounds:[],
+    }));
+    const response = await transport(endpoint.toString(), {
+      method:"POST", headers, signal, redirect:"error",
+      body:JSON.stringify({resourceMetrics:[{resource:{attributes:[{key:"service.name",value:{stringValue:config.serviceName}}]},
+        scopeMetrics:[{scope:{name:"agente.kernel"},metrics:[{name:"agente.kernel.stage.duration",unit:"ms",
+          histogram:{aggregationTemporality:1,dataPoints:points}}]}]}]}),
+    });
+    if (!response.ok) throw Error("OTEL_EXPORT_FAILED");
+    const raw = await response.text();
+    if (!raw.trim()) return;
+    const body = JSON.parse(raw) as {partialSuccess?:{rejectedDataPoints?:string|number}};
+    if (Number(body.partialSuccess?.rejectedDataPoints ?? 0) !== 0) throw Error("OTEL_PARTIAL_EXPORT");
+  }, {capacity:config.capacity,batchSize:config.batchSize,timeoutMs:config.timeoutMs});
+}
