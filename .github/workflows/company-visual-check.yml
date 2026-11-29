@@ -4,7 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/company-visual-check.yml'
-      - 'apps/ui-lab/src/company-v2/**'
+      - 'apps/web/src/workspaces/company-v2/**'
+      - 'apps/ui-lab/docs/dashboards/06-settings/mi-empresa/**'
 permissions:
   contents: read
 jobs:
@@ -23,7 +24,7 @@ jobs:
           import re
           from pathlib import Path
           from PIL import Image
-          root=Path('apps/ui-lab/src/company-v2')
+          root=Path('apps/web/src/workspaces/company-v2')
           source=(root/'company-visuals.ts').read_text()
           paths=re.findall(r'from "([^"]+\.webp)\?url"',source)
           assert len(paths)==len(set(paths))==72

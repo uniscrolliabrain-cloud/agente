@@ -28,7 +28,7 @@ export default function TelefonoWorkspace(){
  const [mobileDetail,setMobileDetail]=useState(false);
  const [callActive,setCallActive]=useState(false);
  const [playing,setPlaying]=useState(false);
- const [pause,setPause]=useState(false);
+
  const [muted,setMuted]=useState(false);
  const [speaker,setSpeaker]=useState(false);
  const [notice,setNotice]=useState("");

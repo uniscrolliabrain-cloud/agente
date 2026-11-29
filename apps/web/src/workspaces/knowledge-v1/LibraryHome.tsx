@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {BookOpen,Building2,Users,Bot,Handshake,FolderOpen,Settings,Package,TrendingUp,Cpu,Scale,Lightbulb,GraduationCap,FileText,Star,ArrowRight,AlertTriangle,Search,ChevronRight} from "lucide-react";
+import {BookOpen,Building2,Users,Bot,Handshake,FolderOpen,Settings,Package,TrendingUp,Cpu,Scale,Lightbulb,GraduationCap,FileText,Star,ArrowRight,AlertTriangle,ChevronRight} from "lucide-react";
 import type {Page,Block} from "./model";
 const areas=[["Estrategia, identidad y cultura",Building2],["Experiencia y capacidades",Users],["Especialidades y aprendizajes",Bot],["Contexto comercial y empresarial",Handshake],["Investigaciones, decisiones y resultados",FolderOpen],["Procedimientos y metodologías",Settings],["Nuestra oferta empresarial",Package],["Entorno y oportunidades",TrendingUp],["Sistemas y arquitectura",Cpu],["Políticas y cumplimiento",Scale],["Ideas y descubrimientos",Lightbulb],["Aprendizaje continuo",GraduationCap]] as const;
 export const recentIds=["onboarding","sales","profit","architecture","privacy","lessons"];

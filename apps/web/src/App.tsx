@@ -129,7 +129,7 @@ export default function App({
   // UX01: canonical visual shell is available in the explicit Interfaz demo
   // session. Live tenants retain existing working views until real wiring.
   const visualEnabled = auth.isAuthenticated && isDemoSession();
-  const demoViews = visualEnabled ? (injectedViews ?? visualComposition.demoViews) : undefined;
+  const demoViews: Partial<Record<AppView, DemoView>> | undefined = visualEnabled ? (injectedViews ?? visualComposition.demoViews) : undefined;
   const demoCommandCenterPresentation = visualEnabled ? (injectedPresentation ?? visualComposition.demoCommandCenterPresentation) : undefined;
   const companyArea = visualEnabled ? (injectedCompanyArea ?? visualComposition.companyArea) : undefined;
   const codeArea = visualEnabled ? (injectedCodeArea ?? visualComposition.codeArea) : undefined;
