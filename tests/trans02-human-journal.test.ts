@@ -108,7 +108,13 @@ test("concurrent replay of the same run produces one input event and one inferen
     assert.equal(results.filter((events) => events.at(-1)?.type === EventType.RUN_FINISHED).length, 1);
     assert.equal(f.calls(), 1);
     assert.equal((await f.db.rawQuery("SELECT id FROM cognition_v2_chat_runs")).length, 1);
-    assert.equal((await f.db.rawQuery("SELECT event_id FROM cognition_v2_events")).length, 1);
+    const persisted = await f.db.rawQuery<{ type: string }>(
+      "SELECT event->>'type' AS type FROM cognition_v2_events ORDER BY sequence",
+    );
+    assert.deepEqual(persisted.map(({ type }) => type), [
+      "cognition.v2.turn.admitted",
+      "cognition.v2.prompt.rendered",
+    ]);
   } finally {
     await f.db.close();
   }
