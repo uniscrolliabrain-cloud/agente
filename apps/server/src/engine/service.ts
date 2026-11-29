@@ -1327,7 +1327,22 @@ export class AgentService {
   }
 
   // SERVICE_CREATE_TASK_TENANT_COUNT_V1
-  async createTask(owner: string, raw: unknown, idempotencyKey?: string, held = false) {
+  async createTask(owner: string, raw: unknown, idempotencyKey?: string, held = false,
+    origin?: { threadId: string; runId: string; inputEventId: string }) {
+    const scope = currentTenantScope();
+    const verifyOrigin = async () => {
+      if (!origin) return;
+      if (!scope || scope.actorId !== owner || !this.cognitionV2) throw new AppError("Task origin denied", 403);
+      const identity = await this.cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat");
+      const event = await this.cognitionV2.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
+      if (!event || event.payload.runId !== origin.runId) throw new AppError("Task origin denied", 403);
+    };
+    await verifyOrigin();
+    const assertOrigin = (task: AgentTask) => {
+      if (origin && (task.state.humanOrigin as typeof origin | undefined)?.inputEventId !== origin.inputEventId)
+        throw new AppError("Task origin conflict", 409);
+      return task;
+    };
     const input: CreateTaskInput = createTaskSchema.parse(raw);
     if (input.goalId && !(await this.db.get(owner, "goals", input.goalId)))
       throw new AppError("Goal not found", 404);
@@ -1357,7 +1372,7 @@ export class AgentService {
     }
     const id = idempotencyKey ? hash(`task:${idempotencyKey}`) : randomUUID();
     const existing = await this.db.get<AgentTask>(owner, "tasks", id);
-    if (existing) return existing;
+    if (existing) return assertOrigin(existing);
     // GUARDRAILS_CHECK_TASK_V1 - limite duro por tenant, no por owner.
     const tenantIdForGuard = currentTenantScope()?.tenantId ?? await this.tenantService?.tenantIdFor(owner) ?? owner;
     // CREATE_TASK_COUNT_SCOPED_FIX_V1 - antes db.list(owner, "tasks") sin limit
@@ -1430,6 +1445,7 @@ export class AgentService {
       state: {
         connectionId: (await this.workspace.connection(owner))?.id ?? null,
         ...(resolvedRoleId ? { roleId: resolvedRoleId } : {}),
+        ...(origin ? { humanOrigin: { threadId: origin.threadId, runId: origin.runId, inputEventId: origin.inputEventId } } : {}),
         // CREATE_TASK_THREAD_V1 - conserva el hilo del chat que delego para
         // que la tarjeta del slow vuelva a ese hilo, no a uno inventado.
         ...(typeof input.input.threadId === "string" && input.input.threadId.trim()
@@ -1452,13 +1468,14 @@ export class AgentService {
       artifactIds: [],
     };
     await this.ensure(owner);
+    await verifyOrigin();
     const inserted = await this.db.insertIfAbsent(owner, "tasks", task);
     // Only the insert winner announces a new task. Concurrent webhook retries
     // must not emit duplicate task.created events for the same operation.
     if (!inserted) {
       const existingTask = await this.db.get<AgentTask>(owner, "tasks", id);
       if (!existingTask) throw new AppError("Task insertion could not be confirmed", 503);
-      return existingTask;
+      return assertOrigin(existingTask);
     }
     // FASE6_TAXONOMY: los campos opcionales vienen de task.state, nunca por heuristica.
     const taxonomy: Record<string, string> = {};
@@ -3186,5 +3203,4 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     return Number(s);
   }
 }
-
 
