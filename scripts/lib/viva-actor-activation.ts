@@ -52,15 +52,7 @@ async function assertAssignableSops(tx:Store,tenantId:string,owners:string[],sop
   }
 }
 
-export async function activatePublishedActor(db:Store,raw:unknown,ports:{
-  assertApproved(scope:Scope,transaction:Store):Promise<void>;
-  assertAssignments(tenantId:string,owners:string[],sopIds:string[]):Promise<void>;
-}){
-  const input=inputSchema.parse(raw);
-  const owners=[...new Set(input.owners)].sort(),sopIds=[...new Set(input.sopIds)].sort();
-  if(input.enabled?!owners.length:owners.length>0||sopIds.length>0)throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
-  return db.transaction(async tx=>{
-    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+input.tenantId]);
+async function readActivationTransition(tx:Store,input:z.infer<typeof inputSchema>,owners:string[],sopIds:string[]){
     const pub=await tx.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string}>(input.tenantId,"actor-publications",input.publicationId);
     if(!pub||pub.id!==input.publicationId||pub.tenantId!==input.tenantId||!pub.instanceId.startsWith(input.tenantId+":"))throw Error("ACTOR_PUBLICATION_SCOPE");
     const instance=await tx.get<{id:string;tenantId:string;personaId:string;persona:unknown;activation:unknown}>("system","persona-instances",pub.instanceId);
@@ -77,6 +69,34 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     if(head && (head.id!==pub.id||!Number.isSafeInteger(head.revision)||head.revision<1||head.stateDigest!==previousDigest)) throw Error("ACTOR_ACTIVATION_HEAD_DRIFT");
     const revision=head?.revision??0;
     if(revision>=Number.MAX_SAFE_INTEGER) throw Error("ACTOR_ACTIVATION_REVISION_LIMIT");
+    return {pub,instance,persona,context,previous,activation,previousDigest,revision};
+}
+
+/** Prepare an immutable review payload; this never grants authority or activates an actor. */
+export async function prepareActorActivationApproval(db:Store,raw:unknown,owner:string,reason:string,now=Date.now()){
+  const input=inputSchema.parse(raw);
+  const owners=[...new Set(input.owners)].sort(),sopIds=[...new Set(input.sopIds)].sort();
+  if(input.enabled?!owners.length:owners.length>0||sopIds.length>0)throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
+  return db.transaction(async tx=>{
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+input.tenantId]);
+    await assertActiveOwners(tx,input.tenantId,[owner]);
+    const {pub,activation,previousDigest,revision}=await readActivationTransition(tx,input,owners,sopIds);
+    if(input.enabled){await assertActiveOwners(tx,input.tenantId,owners);await assertAssignableSops(tx,input.tenantId,owners,sopIds);}
+    const payload={purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest,revision,activation};
+    return approvalRequestSchema.parse({id:input.approvalId,tenantId:input.tenantId,owner,capabilityId:"actor:activation",reason,risk:"high",status:"pending",payload:{...payload,digest:sha256(canonical(payload))},requestedAt:new Date(now).toISOString(),expiresAt:new Date(now+15*60*1000).toISOString()});
+  });
+}
+
+export async function activatePublishedActor(db:Store,raw:unknown,ports:{
+  assertApproved(scope:Scope,transaction:Store):Promise<void>;
+  assertAssignments(tenantId:string,owners:string[],sopIds:string[]):Promise<void>;
+}){
+  const input=inputSchema.parse(raw);
+  const owners=[...new Set(input.owners)].sort(),sopIds=[...new Set(input.sopIds)].sort();
+  if(input.enabled?!owners.length:owners.length>0||sopIds.length>0)throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
+  return db.transaction(async tx=>{
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+input.tenantId]);
+    const {pub,instance,persona,context,previous,activation,previousDigest,revision}=await readActivationTransition(tx,input,owners,sopIds);
     const receiptId=sha256(canonical(["actor-activation",input.tenantId,input.approvalId]));
     const receipt=await tx.get<{id:string;tenantId:string;publicationId:string;personaId:string;approvalId:string;approvalDigest:string;revision:number;activation:z.infer<typeof activationStateSchema>;manifestDigest:string;previousDigest:string}>(input.tenantId,"actor-activation-receipts",receiptId);
     if(receipt){
