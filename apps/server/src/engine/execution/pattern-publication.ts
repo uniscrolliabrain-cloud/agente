@@ -1,3 +1,4 @@
+import { digest as canonicalDigest } from "../cognition/v2/storage.ts";
 import type { Store } from "../../db.ts";
 import { sopSchema } from "../../../../../packages/domain/src/sop.ts";
 import type { PatternCompiler } from "./pattern-compiler.ts";
@@ -23,7 +24,7 @@ export async function stageApprovedPattern(db:Store,scope:Scope,input:unknown,
     if (!record || record.actorId !== scope.actorId || record.tenantId !== scope.tenantId ||
         record.draft.digest !== digest || record.draft.sop.active !== false) throw Error("PATTERN_DRAFT_NOT_FOUND");
     const current = await ports.compiler.compile(scope.tenantId,input);
-    if (current.digest !== digest) throw Error("PATTERN_APPROVAL_STALE");
+    if (current.digest !== digest || canonicalDigest(record.draft)!==canonicalDigest(current)) throw Error("PATTERN_APPROVAL_STALE");
     const sop = sopSchema.parse({...current.sop,active:false});
     await ports.assertApproved(scope,digest,approvalId);
     const existing = await tx.get(scope.owner,"sops",sop.id);
@@ -31,7 +32,7 @@ export async function stageApprovedPattern(db:Store,scope:Scope,input:unknown,
     if (!await tx.insertIfAbsent(scope.owner,"sops",sop)) throw Error("PATTERN_SOP_ALREADY_EXISTS");
     if (!await tx.insertIfAbsent(scope.tenantId,"pattern-publications",{
       id:digest,owner:scope.owner,actorId:scope.actorId,tenantId:scope.tenantId,
-      approvalId,sopId:sop.id,sopVersion:sop.version,capabilityRevisions:current.capabilityRevisions,
+      approvalId,sopId:sop.id,sopVersion:sop.version,capabilityRevisions:current.capabilityRevisions, capabilityIdentities:current.capabilityIdentities,
       state:"staged",authority:"none"
     })) throw Error("PATTERN_PUBLICATION_CONFLICT");
     await ports.assertApproved(scope,digest,approvalId);
