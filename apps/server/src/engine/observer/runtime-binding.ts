@@ -1,3 +1,5 @@
+import { ObserverHistory } from "./history.ts";
+import { z } from "zod";
 import type { CognitionV2Runtime } from "../cognition/v2/runtime.ts";
 import { currentTenantScope } from "../../tenant-scope.ts";
 import { composeObserver } from "./composition.ts";
@@ -29,6 +31,7 @@ export function bindObserver(runtime: CognitionV2Runtime,
     return { ...metadata, conversation: { humanText, assistantText } };
   },
     admission: createObserverAdmission(runtime.db, policy, limits), env, transport });
+  const history = new ObserverHistory(runtime.db, authorize);
   const purpose = semantic ? "observer-semantic" : "observer";
   return {
     async consent(enabled: boolean, expiresAt?: string) {
@@ -47,11 +50,21 @@ export function bindObserver(runtime: CognitionV2Runtime,
       });
       return { purpose, enabled, expiresAt: new Date(expiry).toISOString() };
     },
+    async history(threadId: string) {
+      const scope = currentTenantScope();
+      if (!scope) throw Error("OBSERVER_SCOPE_DENIED");
+      const identity = await runtime.identity(scope.tenantId, scope.actorId, scope.actorId, "chat");
+      return history.list(identity, threadId);
+    },
     async ask(input: unknown, signal: AbortSignal) {
       const scope = currentTenantScope();
       if (!scope) throw Error("OBSERVER_SCOPE_DENIED");
       const identity = await runtime.identity(scope.tenantId, scope.actorId, scope.actorId, "chat");
-      return session.ask(identity, input, signal);
+      const query = z.strictObject({ threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200), inputEventId: z.string().min(1).max(200), question: z.string().trim().min(1).max(4000) }).parse(input);
+      const result = await session.ask(identity, query, signal);
+      signal.throwIfAborted();
+      const messageId = await history.append(identity, query, result);
+      return { ...result, messageId };
     },
   };
 }
