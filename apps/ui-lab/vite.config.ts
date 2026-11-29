@@ -20,13 +20,8 @@ function versionManifest(): Plugin {
           }
         }
       };
-      // UI Lab serves shared web/public by default; emit its own artwork explicitly.
-      const webp = (name: string) => name.endsWith(".webp");
+      // Shared workspace artwork is served from web/public; landing remains unchanged.
       emitDir("landing", () => true);
-      emitDir("formation/images", (name) => webp(name) || name === "assets-manifest.json");
-      emitDir("cartera", webp);
-      emitDir("automation-nodes", webp);
-      emitDir("analytics", webp);
       this.emitFile({ type: "asset", fileName: "robots.txt", source: "User-agent: *\\nDisallow: /\\n" });
       this.emitFile({ type: "asset", fileName: "_headers", source: "/*\\n  X-Robots-Tag: noindex, nofollow\\n  Referrer-Policy: no-referrer\\n  X-Content-Type-Options: nosniff\\n" });
       this.emitFile({

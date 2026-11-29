@@ -1,0 +1,83 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import type { AppView } from "../components/SidebarV2";
+
+const CommandCenterV5 = lazy(() => import("../workspaces/command-center-editorial/CommandCenterEditorial"));
+const KnowledgeWorkspace = lazy(() => import("../workspaces/knowledge-v1/KnowledgeWorkspace"));
+const DocumentsExplorer = lazy(() => import("../workspaces/documents-explorer/DocumentsExplorer"));
+const ComunicacionesWorkspace = lazy(() => import("../workspaces/comunicaciones/ComunicacionesWorkspace"));
+const AppsLauncher = lazy(() => import("../workspaces/apps-launcher/AppsLauncher"));
+const FormationV4 = lazy(() => import("../workspaces/formation-v4/FormationV4Workspace"));
+// TU_EMPRESA_V1 - meta-app del clon: se abre desde Ajustes y tapa el shell.
+const CompanyApp = lazy(() => import("../workspaces/company-v2/CompanyApp"));
+// AGNTIA_CODE_V1 - plataforma de IA coding del clon, con su propio shell.
+const CodeApp = lazy(() => import("../workspaces/code-v1/CodeApp"));
+// OBSERVABILITY_METAAPP_V1 - tercer clon abierto desde Ajustes: 18 workspaces
+// de observabilidad y ciberseguridad, de momento con relleno.
+const ObservabilityApp = lazy(() => import("../workspaces/observability-v1/ObservabilityApp"));
+
+function View({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={<p style={{ padding: 24, color: "var(--text-2, #6b7280)" }}>Preparando la vista…</p>}
+    >
+      {children}
+    </Suspense>
+  );
+}
+
+const TasksAutomationsWorkspace = lazy(() => import("../workspaces/tasks-automations-v1/TasksAutomationsWorkspace"));
+
+const TeamWorkspace = lazy(() => import("../workspaces/team-v1/TeamWorkspace"));
+
+const AnalyticsWorkspace = lazy(() => import("../workspaces/analytics-v1/AnalyticsWorkspace"));
+
+// CARTERA_DEMO_V1 - Cartera ocupa la entrada Proyectos del menú: es el mismo
+// puesto de trabajo, con la cartera V2 en lugar de la vista antigua.
+const PortfolioWorkspace = lazy(() => import("../workspaces/cartera-v1/PortfolioWorkspace"));
+
+const demoViews = {
+  "centro-mando": <View><AnalyticsWorkspace /></View>,
+  projects: (
+    <View>
+      <PortfolioWorkspace />
+    </View>
+  ),
+  team: (nav: (view: AppView) => void) => <View><TeamWorkspace onNavigate={nav} /></View>,
+  tasks: <View><TasksAutomationsWorkspace /></View>,
+  // NAV_KNOWLEDGE_V1 - recibe la navegación del shell para que su menú general
+  // cambie de vista de verdad en lugar de dejar los botones muertos.
+  memory: (nav: (view: AppView) => void) => (
+    <View>
+      <KnowledgeWorkspace onNavigate={nav} />
+    </View>
+  ),
+  documents: (
+    <View>
+      <DocumentsExplorer />
+    </View>
+  ),
+  whatsapp: (
+    <View>
+      <ComunicacionesWorkspace />
+    </View>
+  ),
+  apps: (
+    <View>
+      <AppsLauncher />
+    </View>
+  ),
+  formation: (
+    <View>
+      <FormationV4 />
+    </View>
+  ),
+};
+
+
+export const visualComposition = {
+  demoViews,
+  demoCommandCenterPresentation: CommandCenterV5,
+  companyArea: ({ onClose }: { onClose: () => void }) => <View><CompanyApp onClose={onClose} /></View>,
+  codeArea: ({ onClose }: { onClose: () => void }) => <View><CodeApp onClose={onClose} /></View>,
+  observabilityArea: ({ onClose }: { onClose: () => void }) => <View><ObservabilityApp onClose={onClose} /></View>,
+};

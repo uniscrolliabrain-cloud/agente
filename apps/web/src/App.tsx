@@ -36,6 +36,9 @@ import WhatsAppView from "./components/WhatsAppView";
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
 import TeamView from "./components/TeamView";
 import { isDemoSession } from "./api/client";
+import { visualComposition } from "./config/visual-composition";
+import { initAccent } from "./lib/accent";
+import "./design-system/visual-composition.css";
 import VerticalSliceOperationsView from "./components/VerticalSliceOperationsView";
 // APP_CENTRO_MANDO_V1
 import CentroMandoWorkspace from "./workspaces/35-centro-mando/CentroMandoWorkspace";
@@ -109,11 +112,11 @@ type CodeArea = (opts: { onClose: () => void }) => ReactNode;
 type ObservabilityArea = (opts: { onClose: () => void }) => ReactNode;
 
 export default function App({
-  demoViews,
-  demoCommandCenterPresentation,
-  companyArea,
-  codeArea,
-  observabilityArea,
+  demoViews: injectedViews,
+  demoCommandCenterPresentation: injectedPresentation,
+  companyArea: injectedCompanyArea,
+  codeArea: injectedCodeArea,
+  observabilityArea: injectedObservabilityArea,
 }: {
   demoViews?: Partial<Record<AppView, DemoView>>;
   /** Presentación exclusiva del clon; no sustituye el loader ni los callbacks. */
@@ -123,6 +126,20 @@ export default function App({
   observabilityArea?: ObservabilityArea;
 } = {}) {
   const auth = useAuth();
+  // UX01: canonical visual shell is available in the explicit Interfaz demo
+  // session. Live tenants retain existing working views until real wiring.
+  const visualEnabled = auth.isAuthenticated && isDemoSession();
+  const demoViews: Partial<Record<AppView, DemoView>> | undefined = visualEnabled ? (injectedViews ?? visualComposition.demoViews) : undefined;
+  const demoCommandCenterPresentation = visualEnabled ? (injectedPresentation ?? visualComposition.demoCommandCenterPresentation) : undefined;
+  const companyArea = visualEnabled ? (injectedCompanyArea ?? visualComposition.companyArea) : undefined;
+  const codeArea = visualEnabled ? (injectedCodeArea ?? visualComposition.codeArea) : undefined;
+  const observabilityArea = visualEnabled ? (injectedObservabilityArea ?? visualComposition.observabilityArea) : undefined;
+  useEffect(() => {
+    if (!visualEnabled) return;
+    document.documentElement.dataset.agntiaVisual = "true";
+    initAccent();
+    return () => { delete document.documentElement.dataset.agntiaVisual; };
+  }, [visualEnabled]);
   const tasks = useTasks(3000, auth.isAuthenticated);
   const threads = useThreads(auth.isAuthenticated);
   const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch);

@@ -1,0 +1,30 @@
+name: UX01 visual consolidation gate
+on:
+  push:
+    branches: [campaign/ux01-consolidacion-visual]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ux01-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @agente/web typecheck
+      - run: pnpm --filter @agente/web build
+      - run: pnpm --filter @agente/ui-lab typecheck
+      - run: pnpm --filter @agente/ui-lab build
+        env:
+          UI_LAB_BASE: /agente/
+          UI_LAB_BUILD_SHA: ${{ github.sha }}
