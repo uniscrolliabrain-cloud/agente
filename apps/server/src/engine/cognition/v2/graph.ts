@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { cognitiveEdgeSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { ContextServingFacade } from "./context.ts";
@@ -88,6 +89,44 @@ export class CognitiveGraphQuery {
       publicationEventId:active.eventId, manifestDigest:active.digest, lexiconRevision:active.ontology.lexicon.revision,
       revision:found.revision, surfaces:found.surfaces.slice(0,50),
       truncated:found.surfaces.length>50, authority:"none" as const};
+  }
+  /** Descriptive organization layer, separate from cognitive evidence and grants. */
+  async professionalRelations(identity: CognitiveIdentity, target: unknown) {
+    const actor=semanticIdentitySchema.parse(target);
+    if(actor.family!=="actor") throw Error("ORGANIZATION_ACTOR_REQUIRED");
+    await this.context.assertAuthorized(identity);
+    const actorKey=semanticIdentitySchema.refine(v=>v.family==="actor");
+    const schema=z.strictObject({id:z.literal("active"),tenantId:z.string(),revision:z.number().int().positive(),
+      digest:z.string().regex(/^[a-f0-9]{64}$/),eventId:z.string().min(1),approvalId:z.string().min(1),
+      organization:z.strictObject({sourceRevision:z.string().regex(/^[a-f0-9]{40}$/),
+        nodes:z.array(actorKey).max(1000),relations:z.array(z.strictObject({from:actorKey,to:actorKey,
+          kind:z.enum(["professional-parent","professional-peer"]),purpose:z.string().min(1).max(200),authority:z.literal("none")})).max(10000)})});
+    const db=this.context.projections.db;
+    const load=async()=>{
+      const raw=await db.get(identity.tenantId,"actor-organizations","active");
+      if(!raw)return null;
+      const record=schema.parse(raw);
+      if(record.tenantId!==identity.tenantId || digest(record.organization)!==record.digest)throw Error("ORGANIZATION_SCOPE_OR_DIGEST");
+      const events=await db.rawQuery<{event:{id:string;tenantId:string;type:string;payload:{manifestDigest:string;revision:number;approvalId:string}}}>(
+        "SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 LIMIT 2",[identity.tenantId,record.eventId]);
+      const event=events[0]?.event;
+      if(events.length!==1 || event?.id!==record.eventId || event.tenantId!==identity.tenantId ||
+        event.type!=="actor.organization.published" || event.payload?.manifestDigest!==record.digest ||
+        event.payload.revision!==record.revision || event.payload.approvalId!==record.approvalId ||
+        await this.context.projections.revoked(identity.tenantId,record.eventId))throw Error("ORGANIZATION_PUBLICATION_UNVERIFIED");
+      const keys=new Set(record.organization.nodes.map(n=>n.key));
+      if(keys.size!==record.organization.nodes.length || record.organization.relations.some(e=>!keys.has(e.from.key)||!keys.has(e.to.key)||e.from.key===e.to.key))throw Error("ORGANIZATION_RELATION_INVALID");
+      return record;
+    };
+    const active=await load();
+    if(!active){await this.context.assertAuthorized(identity);return null;}
+    const relations=active.organization.relations.filter(e=>e.from.key===actor.key||e.to.key===actor.key);
+    const current=await load();
+    if(!current || digest(current)!==digest(active))throw Error("ORGANIZATION_CHANGED_RETRY");
+    await this.context.assertAuthorized(identity);
+    return {layer:"professional-organization" as const,tenantId:identity.tenantId,revision:active.revision,
+      manifestDigest:active.digest,publicationEventId:active.eventId,relations:relations.slice(0,50),
+      truncated:relations.length>50,authority:"none" as const};
   }
   async evidence(identity: CognitiveIdentity, id: string) {
     const record = await this.context.resolve(identity, id);
