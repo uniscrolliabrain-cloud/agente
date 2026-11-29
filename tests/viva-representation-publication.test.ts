@@ -86,3 +86,13 @@ test("final approval failure rolls back pointer, history and both event stores",
     assert.equal((await db.rawQuery("SELECT id FROM records WHERE kind='system-events' AND data->>'tenantId'='A'")).length,0);
   }finally{await db.close();}
 });
+
+test("mismatched transaction store is denied before the bus stages an event",async()=>{
+  const {db,bus}=await fixture();
+  const separate=await createStore();
+  try{
+    const service=new RepresentationPublication(separate,bus,async()=>{});
+    await assert.rejects(runInTenantScope(scope,()=>service.publish(scope,manifest(),"approval-1",digest(manifest()))),/REPRESENTATION_TRANSACTION_STORE_MISMATCH/);
+    assert.equal((await db.rawQuery("SELECT event_id FROM cognition_v2_events WHERE tenant='A'")).length,0);
+  }finally{await separate.close();await db.close();}
+});
