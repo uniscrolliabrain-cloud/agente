@@ -1,0 +1,40 @@
+import type { Store } from "../../db.ts";
+import { sopSchema } from "../../../../../packages/domain/src/sop.ts";
+import type { PatternCompiler } from "./pattern-compiler.ts";
+
+type Draft = Awaited<ReturnType<PatternCompiler["compile"]>>;
+type Record = {id:string;tenantId:string;actorId:string;draft:Draft};
+type Scope = {tenantId:string;actorId:string;owner:string};
+type Ports = {
+  assertApproved(scope:Scope,digest:string,approvalId:string):Promise<void>;
+  compiler:PatternCompiler;
+};
+
+// Trusted composition only. Publication is staging, not execution or activation.
+export async function stageApprovedPattern(db:Store,scope:Scope,input:unknown,
+  digest:string,approvalId:string,ports:Ports) {
+  if (!/^[a-f0-9]{64}$/.test(digest) || !approvalId || !scope.tenantId || !scope.actorId || !scope.owner)
+    throw Error("PATTERN_PUBLICATION_INVALID");
+  await ports.assertApproved(scope,digest,approvalId);
+  return db.transaction(async tx=>{
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+      ["pattern-publication:"+scope.tenantId+":"+scope.owner]);
+    const record = await tx.get<Record>(scope.tenantId,"pattern-drafts",digest);
+    if (!record || record.actorId !== scope.actorId || record.tenantId !== scope.tenantId ||
+        record.draft.digest !== digest || record.draft.sop.active !== false) throw Error("PATTERN_DRAFT_NOT_FOUND");
+    const current = await ports.compiler.compile(scope.tenantId,input);
+    if (current.digest !== digest) throw Error("PATTERN_APPROVAL_STALE");
+    const sop = sopSchema.parse({...current.sop,active:false});
+    await ports.assertApproved(scope,digest,approvalId);
+    const existing = await tx.get(scope.owner,"sops",sop.id);
+    if (existing) throw Error("PATTERN_SOP_ALREADY_EXISTS");
+    if (!await tx.insertIfAbsent(scope.owner,"sops",sop)) throw Error("PATTERN_SOP_ALREADY_EXISTS");
+    if (!await tx.insertIfAbsent(scope.tenantId,"pattern-publications",{
+      id:digest,owner:scope.owner,actorId:scope.actorId,tenantId:scope.tenantId,
+      approvalId,sopId:sop.id,sopVersion:sop.version,capabilityRevisions:current.capabilityRevisions,
+      state:"staged",authority:"none"
+    })) throw Error("PATTERN_PUBLICATION_CONFLICT");
+    await ports.assertApproved(scope,digest,approvalId);
+    return {sop,digest,state:"staged" as const,authority:"none" as const};
+  });
+}
