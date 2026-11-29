@@ -134,9 +134,6 @@ export function LauncherHome({
         }}
         onHover={onHover}
         onOpenDrawer={onOpenDrawer}
-        onOpenRecents={onOpenRecents}
-        onOpenLaia={onOpenLaia}
-        recentsCount={recents.length}
       />
     </section>
   );

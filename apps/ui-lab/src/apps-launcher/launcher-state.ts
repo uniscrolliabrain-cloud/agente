@@ -102,6 +102,9 @@ export function useLauncher() {
   const [query, setQuery] = useState("");
   // El escritorio se desmonta al abrir una app: guardamos el id y recuperamos el
   // icono recién montado al cerrar, en vez de un nodo que ya no existe.
+  const returnScreen = useRef<LauncherScreen>("home");
+  const recentReturnScreen = useRef<LauncherScreen>("home");
+  const appHistory = useRef<string[]>([]);
   const returnFocusRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -117,6 +120,10 @@ export function useLauncher() {
   }, []);
 
   const openApp = useCallback((id: string, rect?: DOMRect | null) => {
+    if (!APP_BY_ID.has(id)) return;
+    if (screen === "app" && activeAppId && activeAppId !== id) appHistory.current.push(activeAppId);
+    else if (screen !== "app") { returnScreen.current = screen === "rest" ? "home" : screen; appHistory.current = []; }
+    if (!rect) setOrigin(null);
     if (rect) setOrigin({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
     setActiveAppId(id);
     setSelectedId(null);
@@ -124,10 +131,11 @@ export function useLauncher() {
     setScreen("app");
     setRecents((prev) => [id, ...prev.filter((entry) => entry !== id)].slice(0, 6));
     returnFocusRef.current = APP_BY_ID.get(id)?.name ?? null;
-  }, []);
+  }, [screen, activeAppId]);
 
   const closeApp = useCallback(() => {
     const id = returnFocusRef.current;
+    setRecents(previous => previous.filter(entry => entry !== activeAppId));
     setScreen("home");
     setActiveAppId(null);
     window.setTimeout(() => {
@@ -136,9 +144,10 @@ export function useLauncher() {
       document.querySelector<HTMLElement>(selector)?.focus();
       returnFocusRef.current = null;
     }, 60);
-  }, []);
+  }, [activeAppId]);
 
   const goHome = useCallback(() => {
+    appHistory.current = [];
     setScreen("home");
     setFolderId(null);
     setSelectedId(null);
@@ -151,9 +160,23 @@ export function useLauncher() {
   }, []);
 
   const openRecents = useCallback(() => {
+    if (screen === "recents") { setScreen(activeAppId ? "app" : "home"); return; }
+    recentReturnScreen.current = screen;
+    setFolderId(null);
     setScreen("recents");
     setSelectedId(null);
-  }, []);
+  }, [screen, activeAppId]);
+
+  const back = useCallback(() => {
+    if (folderId) { setFolderId(null); return; }
+    if (screen === "app") {
+      const previous = appHistory.current.pop();
+      if (previous) { setActiveAppId(previous); return; }
+      setScreen(returnScreen.current === "recents" ? "recents" : returnScreen.current === "drawer" ? "drawer" : "home");
+    } else if (screen === "recents") {
+      setScreen(recentReturnScreen.current === "app" && activeAppId ? "app" : "home");
+    } else if (screen === "drawer") goHome();
+  }, [screen, folderId, activeAppId, goHome]);
 
   const toggleFavorite = useCallback((id: string) => {
     setFavorites((prev) => (prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id]));
@@ -173,7 +196,7 @@ export function useLauncher() {
 
   const isFavorite = useCallback((id: string) => favorites.includes(id), [favorites]);
 
-  const clearRecents = useCallback(() => setRecents([]), []);
+  const clearRecents = useCallback(() => { setRecents([]); setActiveAppId(null); appHistory.current = []; }, []);
 
   return {
     screen,
@@ -190,6 +213,7 @@ export function useLauncher() {
     openApp,
     closeApp,
     goHome,
+    back,
     openDrawer,
     openRecents,
     toggleFavorite,

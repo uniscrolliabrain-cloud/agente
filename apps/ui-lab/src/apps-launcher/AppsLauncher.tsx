@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { APP_BY_ID, type LauncherApp } from "./launcher-catalog";
 import { useClock, useInputModality, useLauncher, usePrefersReducedMotion } from "./launcher-state";
+import { SystemNavigation } from "./SystemNavigation";
 import { RestScreen } from "./RestScreen";
 import { LauncherHome } from "./LauncherHome";
 import { AppDrawer } from "./AppDrawer";
@@ -29,28 +30,35 @@ export default function AppsLauncher() {
   const closeTimer = useRef<number | null>(null);
   const restTouchStart = useRef<number | null>(null);
 
-  // Ratón: el clic abre. Táctil: el primer toque selecciona y revela el nombre;
-  // el segundo, sobre el mismo icono, abre. Teclado: Enter/Espacio abren.
-  const activate = useCallback(
-    (app: LauncherApp, element: HTMLButtonElement) => {
-      const rect = element.getBoundingClientRect();
-      if (modality === "touch" && api.selectedId !== app.id) {
-        api.select(app.id);
-        return;
-      }
-      setLinkedRecord(null);
-      api.openApp(app.id, rect);
-    },
-    [api, modality],
-  );
+  // Como en Android, un toque abre; la pulsación larga pertenece al escritorio.
+  const activate = useCallback((app: LauncherApp, element: HTMLButtonElement) => {
+    setLinkedRecord(null);
+    api.openApp(app.id, element.getBoundingClientRect());
+  }, [api]);
+
+  const goHome = useCallback(() => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    setClosing(false);
+    api.goHome();
+  }, [api]);
+
+  const goBack = useCallback(() => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    setClosing(false);
+    const event = new CustomEvent("launcher-back", { cancelable: true });
+    window.dispatchEvent(event);
+    if (!event.defaultPrevented) api.back();
+  }, [api]);
 
   const requestClose = useCallback(() => {
+    if (closeTimer.current !== null) return;
     if (reduced) {
       api.closeApp();
       return;
     }
     setClosing(true);
     closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
       setClosing(false);
       api.closeApp();
     }, 240);
@@ -61,17 +69,26 @@ export default function AppsLauncher() {
   }, []);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (api.folderId) api.closeFolder();
-        else if (api.screen === "drawer" || api.screen === "recents") api.goHome();
-        else if (api.selectedId) api.clearSelection();
-      }
-      if (event.key === "Enter" && api.screen === "rest") api.unlock();
-    };
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+    setClosing(false);
+  }, [api.screen, api.activeAppId]);
+
+  // La modalidad cambia durante el primer keydown. Un listener estable evita
+  // que React lo retire a mitad de ese mismo evento y pierda el primer Escape.
+  const handleKey = useRef<(event: KeyboardEvent) => void>(() => {});
+  handleKey.current = (event) => {
+    if (event.key === "Escape" && !event.defaultPrevented) {
+      event.preventDefault();
+      goBack();
+    }
+    if (event.key === "Enter" && api.screen === "rest") api.unlock();
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => handleKey.current(event);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [api, requestClose]);
+  }, []);
 
   const activeApp = api.activeAppId ? APP_BY_ID.get(api.activeAppId) ?? null : null;
 
@@ -181,28 +198,33 @@ export default function AppsLauncher() {
             recents={api.recents}
             onOpen={(app) => api.openApp(app.id, null)}
             onClear={api.clearRecents}
-            onHome={api.goHome}
+            onHome={goHome}
           />
         </div>
       ) : null}
 
-      {api.screen === "app" && activeApp ? (
+      {api.recents.map(id => APP_BY_ID.get(id)).filter((app): app is LauncherApp => Boolean(app)).map(app => (
+        <div key={app.id} hidden={api.screen !== "app" || activeApp?.id !== app.id}>
         <AppTransition
-          app={activeApp}
+          app={app}
+          active={api.screen === "app" && activeApp?.id === app.id}
           origin={api.origin}
           closing={closing}
-          isFavorite={api.isFavorite(activeApp.id)}
+          isFavorite={api.isFavorite(app.id)}
           onClose={requestClose}
-          onHome={api.goHome}
+          onHome={goHome}
           onRecents={api.openRecents}
-          onToggleFavorite={() => api.toggleFavorite(activeApp.id)}
+          onToggleFavorite={() => api.toggleFavorite(app.id)}
           workspaceState={workspaceState}
-          initialRecordId={linkedRecord?.appId === activeApp.id ? linkedRecord.recordId : undefined}
+          initialRecordId={linkedRecord?.appId === app.id ? linkedRecord.recordId : undefined}
           onAdvance={(record, stage) => updateWorkspace(record, { stage })}
           onSaveNote={(record, note) => updateWorkspace(record, { note })}
           onOpenWorkspace={openRelated}
         />
-      ) : null}
+        </div>
+      ))}
+
+      {api.screen !== "rest" ? <SystemNavigation onBack={goBack} onHome={goHome} onRecents={api.openRecents} /> : null}
 
       {api.folderId ? (
         <LauncherFolder

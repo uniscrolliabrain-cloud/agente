@@ -18,17 +18,6 @@ export function LauncherFolder({ folderId, selectedId, onActivate, onClose, onHo
     closeRef.current?.focus();
   }, []);
 
-  // Escape propio del diálogo: la capa modal se cierra siempre al primer intento.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   if (!folder) return null;
   const apps = folder.appIds.map((id) => APP_BY_ID.get(id)).filter((app): app is LauncherApp => Boolean(app));
 
@@ -37,7 +26,6 @@ export function LauncherFolder({ folderId, selectedId, onActivate, onClose, onHo
       <div
         className="alp-folder-panel"
         role="dialog"
-        aria-modal="true"
         aria-label={`Carpeta ${folder.name}`}
         onClick={(event) => event.stopPropagation()}
       >

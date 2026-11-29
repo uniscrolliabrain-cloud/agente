@@ -7,6 +7,7 @@ import type { OriginRect } from "./launcher-state";
 
 type SurfaceProps = {
   app: LauncherApp;
+  active: boolean;
   origin: OriginRect | null;
   closing: boolean;
   isFavorite: boolean;
@@ -22,7 +23,7 @@ type SurfaceProps = {
 };
 
 export function AppTransition({
-  app, origin, closing, isFavorite, onClose, onHome, onRecents, onToggleFavorite,
+  app, active, origin, closing, isFavorite, onClose, onHome, onRecents, onToggleFavorite,
   workspaceState, initialRecordId, onAdvance, onSaveNote, onOpenWorkspace,
 }: SurfaceProps) {
   const workspace = WORKSPACES_BY_ID.get(app.id);
@@ -30,20 +31,8 @@ export function AppTransition({
   const surface = DEMO_SURFACES[app.category];
 
   useEffect(() => {
-    surfaceRef.current?.focus();
-  }, [app.id]);
-
-  // Escape pertenece a la superficie modal: un único dueño evita que la primera
-  // pulsación se pierda mientras el escritorio se desmonta.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    if (active) surfaceRef.current?.focus();
+  }, [app.id, active]);
 
   const style = origin
     ? ({
@@ -56,8 +45,7 @@ export function AppTransition({
     <div
       className={`alp-surface${workspace ? " alp-workspace-surface" : ""}${closing ? " is-closing" : ""}`}
       style={style}
-      role="dialog"
-      aria-modal="true"
+      role="region"
       aria-label={app.name}
       tabIndex={-1}
       ref={surfaceRef}
@@ -84,7 +72,7 @@ export function AppTransition({
 
       <div className="alp-surface-body">
         {workspace ? (
-          <WorkspaceDemo key={workspace.id} workspace={workspace} state={workspaceState}
+          <WorkspaceDemo active={active} key={workspace.id} workspace={workspace} state={workspaceState}
             initialRecordId={initialRecordId} onAdvance={onAdvance} onSaveNote={onSaveNote}
             onOpenWorkspace={onOpenWorkspace} />
         ) : <>

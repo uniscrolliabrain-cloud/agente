@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { ArrowLeft, X } from "lucide-react";
 import { APP_BY_ID, type LauncherApp } from "./launcher-catalog";
 
@@ -11,16 +10,6 @@ type RecentProps = {
 
 export function RecentApps({ recents, onOpen, onClear, onHome }: RecentProps) {
   const apps = recents.map((id) => APP_BY_ID.get(id)).filter((app): app is LauncherApp => Boolean(app));
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      onHome();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onHome]);
 
   return (
     <section className="alp-recents" aria-label="Aplicaciones recientes">

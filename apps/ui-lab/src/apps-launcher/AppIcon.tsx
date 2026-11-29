@@ -14,9 +14,8 @@ type AppIconProps = {
 /**
  * Un icono del launcher.
  *
- * El nombre nunca forma parte del layout: se revela superpuesto al pasar el
- * cursor, al recibir foco de teclado o al seleccionarlo con el dedo, de modo que
- * la cuadrícula no se desplaza. El nombre accesible vive en `aria-label`.
+ * Nombre visible bajo el icono y nombre accesible en `aria-label`.
+ * Un toque abre; el escritorio administra la pulsación larga para organizar.
  */
 export function AppIcon({ app, selected = false, variant = "home", onActivate, onHoverChange, badge }: AppIconProps) {
   const labelId = useId();

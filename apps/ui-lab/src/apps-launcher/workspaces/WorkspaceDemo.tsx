@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, FileText, Search, Sparkles } from "lucide-react";
 import { FLOWS, WORKSPACES_BY_ID, relatedWorkspaceIds, type DemoRecord, type DemoWorkspace } from "./scenarios";
 import { parseViewEnvelope } from "@agente/domain/view-envelope";
@@ -34,6 +34,7 @@ const coverByWorkspace: Record<string, string> = {
 
 interface Props {
   workspace: DemoWorkspace;
+  active: boolean;
   state: DemoWorkspaceState;
   initialRecordId?: string;
   onAdvance: (record: DemoRecord, stage: number) => void;
@@ -41,13 +42,27 @@ interface Props {
   onOpenWorkspace: (id: string, subject: string) => void;
 }
 
-export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, onSaveNote, onOpenWorkspace }: Props) {
+export function WorkspaceDemo({ workspace, active, state, initialRecordId, onAdvance, onSaveNote, onOpenWorkspace }: Props) {
+  const noteId = useId();
   const [selectedId, setSelectedId] = useState(initialRecordId ?? workspace.records[0]?.id);
   const [filter, setFilter] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [note, setNote] = useState("");
   const [feedback, setFeedback] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  useEffect(() => {
+    if (!initialRecordId) return;
+    setSelectedId(initialRecordId);
+    setNote("");
+    setFeedback("");
+    setPreviewOpen(false);
+  }, [initialRecordId]);
+  useEffect(() => {
+    if (!previewOpen || !active) return;
+    const back = (event: Event) => { event.preventDefault(); setPreviewOpen(false); };
+    window.addEventListener("launcher-back", back);
+    return () => window.removeEventListener("launcher-back", back);
+  }, [previewOpen, active]);
   const detailRef = useRef<HTMLElement>(null);
   const stageOf = (record: DemoRecord) => state.stages[record.id] ?? record.stage;
   const term = search.trim().toLocaleLowerCase("es");
@@ -202,8 +217,8 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
               )}
               {state.notes[selected.id]?.map((item, index) => <p className="awd-note" key={index}><strong>{isConversation ? "Borrador" : "Nota de trabajo"}</strong>{item}</p>)}
               <form className="awd-note-form" onSubmit={saveNote}>
-                <label htmlFor="awd-note">{isConversation ? "Borrador de respuesta" : "Nota de trabajo"}</label>
-                <textarea id="awd-note" rows={2} maxLength={400} value={note} placeholder={isConversation ? "Escribe una respuesta de prueba" : "Añade contexto para el equipo"} onChange={event => setNote(event.target.value)} />
+                <label htmlFor={noteId}>{isConversation ? "Borrador de respuesta" : "Nota de trabajo"}</label>
+                <textarea id={noteId} rows={2} maxLength={400} value={note} placeholder={isConversation ? "Escribe una respuesta de prueba" : "Añade contexto para el equipo"} onChange={event => setNote(event.target.value)} />
                 <div className="awd-actions">
                   <button type="submit" disabled={!note.trim()}>{isConversation ? "Guardar borrador" : "Guardar nota"}</button>
                   {stage < lastStage && <button type="button" className="awd-primary" onClick={advance}>{workspace.action}<ArrowRight size={15} aria-hidden="true" /></button>}
