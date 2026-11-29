@@ -186,6 +186,20 @@ export async function decideActorActivationApproval(db:Store,principal:{userId:s
     const request=approvalRequestSchema.parse(await scoped.get(input.owner,"approval-requests",input.approvalId));
     const {digest,...payload}=request.payload;
     if(request.id!==input.approvalId||request.tenantId!==tenantId||request.owner!==input.owner||request.capabilityId!=="actor:activation"||digest!==input.digest||sha256(canonical(payload))!==input.digest||request.status!=="pending"||request.decidedBy||request.decidedAt||!Number.isFinite(now)||Date.parse(request.requestedAt)>now||Date.parse(request.expiresAt)<=now)throw Error("ACTOR_APPROVAL_DECISION_CONFLICT");
+    // Approval must still describe the current transition, not merely a valid historical digest.
+    if(input.decision==="approve"){
+      await assertActiveOwners(tx,tenantId,[input.owner,userId]);
+      const proposed=z.object({purpose:z.literal("actor-activation"),publicationId:z.string().regex(/^[a-f0-9]{64}$/),manifestDigest:z.string().regex(/^[a-f0-9]{64}$/),previousDigest:z.string().regex(/^[a-f0-9]{64}$/),revision:z.number().int().nonnegative(),activation:activationStateSchema}).strict().parse(payload);
+      const transitionInput=inputSchema.parse({tenantId,publicationId:proposed.publicationId,approvalId:request.id,...proposed.activation});
+      const owners=[...new Set(transitionInput.owners)].sort(),sopIds=[...new Set(transitionInput.sopIds)].sort();
+      if(transitionInput.enabled?!owners.length:owners.length>0||sopIds.length>0) throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
+      const current=await readActivationTransition(tx,transitionInput,owners,sopIds);
+      if(current.pub.manifestDigest!==proposed.manifestDigest||current.previousDigest!==proposed.previousDigest||current.revision!==proposed.revision||canonical(current.activation)!==canonical(proposed.activation)) throw Error("ACTOR_APPROVAL_DECISION_CONFLICT");
+      if(transitionInput.enabled){
+        await assertActiveOwners(tx,tenantId,owners);
+        await assertAssignableSops(tx,tenantId,owners,sopIds);
+      }
+    }
     const status=input.decision==="approve"?"approved":"rejected";
     const decidedAt=new Date(now).toISOString();
     const decided=await scoped.compareAndSwap<z.infer<typeof approvalRequestSchema>>(input.owner,"approval-requests",request.id,{status:"pending",payload:request.payload},{status,decidedBy:userId,decidedAt});
