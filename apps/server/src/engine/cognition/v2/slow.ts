@@ -8,6 +8,7 @@ import type { SystemEvent } from "../../events/types.ts";
 import type { Store } from "../../../db.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 import type { ContextServingFacade } from "./context.ts";
+import { CognitiveGraphQuery } from "./graph.ts";
 import { InferenceLane } from "./inference.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 const jobInput = z.strictObject({ identity: cognitiveIdentitySchema, prompt: z.string().min(1).max(4000),
@@ -111,7 +112,13 @@ export class SlowCognitionQueue {
             capture = { proposalEventId: eventId, cardId: record.data.id, thoughtId: thought.id };
         }
       }
-      jobs.push({ capture, id: row.id, state: row.state as "queued" | "running" | "completed" | "failed" | "cancelled",
+      const graph = capture ? await new CognitiveGraphQuery(this.context).neighbors(identity, capture.cardId, 1) : null;
+      const root = graph?.nodes.find(node => node.id === capture?.cardId);
+      const projection = root && root.sourceEventId === row.id && graph ? {
+        cardId: root.id, revision: root.revision, neighborCount: graph.nodes.length - 1,
+        edgeCount: graph.edges.length, truncated: graph.truncated,
+      } : null;
+      jobs.push({ projection, capture, id: row.id, state: row.state as "queued" | "running" | "completed" | "failed" | "cancelled",
         proposalDigest: output?.success ? digest(output.data) : null });
     }
     if (!await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
