@@ -67,7 +67,10 @@ export async function loadInstalledPersonas(
       continue;
     }
     const error = registerInstalledPersona(registry, row);
-    if (error) report.errors.push(error);
+    if (error) {
+      registry.remove(row.tenantId, row.personaId);
+      report.errors.push(error);
+    }
     else report.loaded += 1;
   }
   return report;
@@ -86,15 +89,18 @@ function registerInstalledPersona(registry: PersonaRegistry, row: InstalledPerso
     return "PERSONA_INSTANCE_SCOPE_INVALID";
   }
   const activation = activationSchema.safeParse(row.activation);
+  if (!activation.success || (activation.data.enabled ? !activation.data.owners.length : activation.data.owners.length > 0 || activation.data.sopIds.length > 0) || new Set(activation.data.owners).size !== activation.data.owners.length || new Set(activation.data.sopIds).size !== activation.data.sopIds.length) {
+    return "PERSONA_ACTIVATION_INVALID";
+  }
   const stats = agentStatsSchema.safeParse(row.stats);
   registry.register(
     row.tenantId,
     persona.data,
     registry.get(row.tenantId, row.personaId)?.stats ??
       (stats.success ? stats.data : agentStatsSchema.parse({ archetype: "assistant", status: "idle" })),
-    activation.success ? activation.data : { enabled: false, owners: [], sopIds: [] },
+    activation.data,
   );
-  if (!activation.success) return "PERSONA_ACTIVATION_INVALID";
+
 }
 
 export async function refreshInstalledPersona(
@@ -103,6 +109,7 @@ export async function refreshInstalledPersona(
   tenantId: string,
   personaId: string,
 ): Promise<void> {
+  try {
   await db.transaction(async (tx) => {
     // Serialize refreshes with activation and publication for this tenant.
     await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["actor-publication:" + tenantId]);
@@ -114,6 +121,10 @@ export async function refreshInstalledPersona(
     const error = registerInstalledPersona(registry, row);
     if (error) throw new Error(error);
   });
+  } catch (error) {
+    registry.remove(tenantId, personaId);
+    throw error;
+  }
 }
 
 export function clientsDirFrom(dataDir: string): string {
