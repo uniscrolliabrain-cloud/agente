@@ -1,0 +1,42 @@
+# Ingeniería, seguridad y creatividad — pedro
+Propuesta editorial, no configuración activa. Fuente común docs/actors/capabilities/ontology-crosswalk.json @ 8f486f2c3e5bca1b7c4fe04e2c78fd858ea17b38. Autoridad none.
+## Índice especializado
+- 16-n8n / workflow.create
+- 16-n8n / workflow.enable
+- 16-n8n / workflow.disable
+- 16-n8n / workflow.trigger
+- 16-n8n / workflow.read
+- 16-n8n / workflow.list_executions
+- 22-canva / brief.create
+- 22-canva / design.generate
+- 22-canva / asset.export
+- 22-canva / asset.publish
+- 22-canva / brand.upload
+- 22-canva / design.read
+- 23-buffer / post.compose
+- 23-buffer / post.schedule
+- 23-buffer / post.publish
+- 23-buffer / post.cancel
+- 23-buffer / post.metrics.collect
+- 23-buffer / post.read
+- 29-isms-online / risk.register
+- 29-isms-online / control.assign
+- 29-isms-online / evidence.attach
+- 29-isms-online / review.schedule
+- 29-isms-online / risk.close
+- 29-isms-online / risk.register_view
+- 29-isms-online / compliance.overview
+- 30-microsoft-entra / principal.create
+- 30-microsoft-entra / role.assign
+- 30-microsoft-entra / access.revoke
+- 30-microsoft-entra / policy.define
+- 30-microsoft-entra / session.terminate
+- 30-microsoft-entra / principal.list
+- 30-microsoft-entra / access.matrix
+- 33-langsmith / run.record
+- 33-langsmith / span.record
+- 33-langsmith / evaluation.submit
+- 33-langsmith / run.flag
+- 33-langsmith / trace.read
+- 33-langsmith / cost.by_agent
+El índice JSON contiene las 217 declaraciones con profundidad propuesta. Los IDs repetidos conservan fuente. No implica herramienta instalada, permiso o ejecución. Verificar contrato antes de proponer.

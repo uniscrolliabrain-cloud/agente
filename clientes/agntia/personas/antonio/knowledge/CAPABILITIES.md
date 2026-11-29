@@ -1,0 +1,43 @@
+# Finanzas y economía — antonio
+Propuesta editorial, no configuración activa. Fuente común docs/actors/capabilities/ontology-crosswalk.json @ 8f486f2c3e5bca1b7c4fe04e2c78fd858ea17b38. Autoridad none.
+## Índice especializado
+- 04-holded / invoice.create_draft
+- 04-holded / invoice.issue
+- 04-holded / invoice.void
+- 04-holded / credit_note.create
+- 04-holded / payment.register
+- 04-holded / expense.record
+- 04-holded / counterparty.upsert
+- 11-holded-tesoreria / bank.import_statement
+- 11-holded-tesoreria / bank.reconcile
+- 11-holded-tesoreria / bank.flag_discrepancy
+- 11-holded-tesoreria / treasury.close_period
+- 11-holded-tesoreria / treasury.cash_position
+- 11-holded-tesoreria / treasury.list_transactions
+- 13-productive / project.allocate
+- 13-productive / project.read
+- 13-productive / project.close
+- 13-productive / time.log
+- 13-productive / budget.adjust
+- 13-productive / profitability.read
+- 20-ramp / expense.submit
+- 20-ramp / expense.approve
+- 20-ramp / expense.reject
+- 20-ramp / expense.receipt_attach
+- 20-ramp / spend_limit.set
+- 20-ramp / expense.list
+- 21-stripe / payment.record
+- 21-stripe / refund.issue
+- 21-stripe / dispute.open
+- 21-stripe / dispute.resolve
+- 21-stripe / revenue.read
+- 21-stripe / payment.list
+- 21-stripe / subscription.manage
+- 24-shopify / order.create
+- 24-shopify / order.fulfill
+- 24-shopify / order.return_register
+- 24-shopify / inventory.sync
+- 24-shopify / refund.issue
+- 24-shopify / order.list
+- 24-shopify / order.read
+El índice JSON contiene las 217 declaraciones con profundidad propuesta. Los IDs repetidos conservan fuente. No implica herramienta instalada, permiso o ejecución. Verificar contrato antes de proponer.
