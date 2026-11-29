@@ -22,6 +22,7 @@
 //   DATABASE_URL=... pnpm provision:slice apply --bundle ... --owner owner@empresa.test
 //   DATABASE_URL=... pnpm provision:slice check --bundle ...
 
+import { publishActorIdentity } from "./lib/viva-actor-publication.ts";
 import { compileActor, canonical, sha256, type ReadComponent } from "../packages/domain/src/actors/compiler.ts";
 import { actorImportRequestSchema } from "../packages/domain/src/actors/manifest.ts";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -86,6 +87,7 @@ export interface ProvisionOptions {
   owner: string;
   existingOwnerEmail?: string;
   domainPublication?: { input: unknown; approvedDigest: string; ports: Parameters<typeof publishTenantDomain>[3] };
+  actorPublications?: { approvals: Readonly<Record<string,string>>; assertApproved: Parameters<typeof publishActorIdentity>[2] };
   actorCandidates?: readonly { manifest: unknown; request: unknown; read: ReadComponent }[];
   personaAssignments?: Readonly<Record<string, readonly string[]>>;
   sops?: SOP[];
@@ -446,6 +448,21 @@ async function applyProvisionLocked(
       await db.insertIfAbsent(tenantId, "actor-import-plans", staged);
       const stored = await db.get<typeof staged>(tenantId, "actor-import-plans", id);
       if (!stored || canonical(stored) !== canonical(staged)) throw Error("VIVA_ACTOR_IMPORT_PLAN_CONFLICT");
+    }
+  }
+
+  if (options.actorPublications) {
+    if (!options.actorCandidates?.length) throw Error("VIVA_ACTOR_PUBLICATION_CANDIDATES_REQUIRED");
+    const { approvals, assertApproved } = options.actorPublications;
+    const requests = options.actorCandidates.map(candidate => actorImportRequestSchema.parse(candidate.request));
+    const expected = new Set(requests.map(request => request.identityId));
+    if (Object.keys(approvals).length !== expected.size ||
+        Object.keys(approvals).some(key => !expected.has(key))) throw Error("VIVA_ACTOR_APPROVAL_SET_MISMATCH");
+    for (const candidate of options.actorCandidates) {
+      const request = actorImportRequestSchema.parse(candidate.request);
+      const approvalId = Object.hasOwn(approvals,request.identityId) ? approvals[request.identityId] : undefined;
+      if (!approvalId?.trim()) throw Error("VIVA_ACTOR_APPROVAL_REQUIRED");
+      await publishActorIdentity(db,{...candidate,approvalId,operationKey:bundle.operationKey},assertApproved);
     }
   }
 
