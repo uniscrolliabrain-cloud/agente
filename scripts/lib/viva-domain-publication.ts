@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { digest as canonicalDigest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
 import { semanticLexiconSchema } from "../../packages/domain/src/semantic-lexicon.ts";
 import type { Store } from "../../apps/server/src/db.ts";
 import { compileTenantDomain } from "./viva-domain-plan.ts";
@@ -27,7 +27,7 @@ export async function publishTenantDomain(db:Store,input:unknown,approvedDigest:
     const active = await tx.get<unknown>(tenant,"capability-bundles","active");
     if (current) {
       const {digest:storedDigest,...storedPlan}=current.plan;
-      if (storedDigest!==current.digest || createHash("sha256").update(JSON.stringify(storedPlan)).digest("hex")!==storedDigest ||
+      if (storedDigest!==current.digest || canonicalDigest(storedPlan)!==storedDigest ||
           current.plan.tenantId!==tenant || current.plan.ontology.version!==current.version)
         throw Error("VIVA_DOMAIN_PLAN_INTEGRITY");
       const lexicon=semanticLexiconSchema.parse(current.plan.semanticLexicon);
