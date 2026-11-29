@@ -8,6 +8,7 @@ import type { SystemEvent } from "../../events/types.ts";
 import type { Store } from "../../../db.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 import type { ContextServingFacade } from "./context.ts";
+import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { CognitiveGraphQuery } from "./graph.ts";
 import { InferenceLane } from "./inference.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
@@ -118,7 +119,23 @@ export class SlowCognitionQueue {
         cardId: root.id, revision: root.revision, neighborCount: graph.nodes.length - 1,
         edgeCount: graph.edges.length, truncated: graph.truncated,
       } : null;
-      jobs.push({ projection, capture, id: row.id, state: row.state as "queued" | "running" | "completed" | "failed" | "cancelled",
+      let runtimeReceipt: { id: string; state: "completed" | "failed" | "cancelled"; outcomeCardId: string; projected: boolean } | null = null;
+      if (row.state === "completed" || row.state === "failed" || row.state === "cancelled") {
+        const receiptId = digest([row.id, row.state]);
+        const [receipt] = await this.db.rawQuery<{ event: SystemEvent }>(
+          `SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2
+            AND event->>'owner'=$3 AND event->>'correlationId'=$4`,
+          [identity.tenantId, receiptId, identity.actorId, origin.inputEventId]);
+        if (receipt && !await this.context.projections.revoked(identity.tenantId, receiptId)) {
+          const outcome = await new RuntimeOutcomeProjector(this.db).fromSlowReceipt(receipt.event);
+          if (!await this.context.projections.revoked(identity.tenantId, outcome.id)) {
+            const projected = await this.context.resolve(identity, outcome.id, outcome.revision);
+            runtimeReceipt = { id: receiptId, state: row.state, outcomeCardId: outcome.id,
+              projected: Boolean(projected && digest(projected) === digest(outcome)) };
+          }
+        }
+      }
+      jobs.push({ runtimeReceipt, projection, capture, id: row.id, state: row.state as "queued" | "running" | "completed" | "failed" | "cancelled",
         proposalDigest: output?.success ? digest(output.data) : null });
     }
     if (!await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
