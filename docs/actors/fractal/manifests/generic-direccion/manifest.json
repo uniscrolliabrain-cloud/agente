@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-direccion",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Alex",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/direccion/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "37dc82fc1555d61fb7b2883b8b7c33a39f4fdbf0"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "f55f2c56449e2dae108dd68a0a25e9766cfcac84b52935d849e66ff22078063d"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "fca259676726fbc58943ec28373a1898e08d2fab6e07bdf4295716ad302c0eeb"
+    }
+  }
+}

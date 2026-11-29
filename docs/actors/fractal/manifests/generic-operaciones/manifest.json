@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-operaciones",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Omar",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/operaciones/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "b475cdb816120f77d8e908787b41e16b9904cedc"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "6e20db5122c1b1c251422d47fb21e6ef0cc57ee742509878ab6d28eff81331f3"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "7a712d39d7ab814cf1eaf189a809eb5e36b43086d335b2a12502bf1499599bba"
+    }
+  }
+}
