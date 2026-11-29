@@ -151,7 +151,7 @@ export class TenantService {
    */
   async findMembership(userId: string, tenantId: string): Promise<TenantMembership | null> {
     const row = await this.db.get<TenantMembership>(userId, MEMBERSHIPS_KIND, tenantId);
-    if (!row || row.tenantId !== tenantId) return null;
+    if (!row || row.id!==tenantId || row.tenantId !== tenantId || row.userId!==userId || !["owner","admin","member"].includes(row.role)) return null;
     return row;
   }
 
@@ -162,6 +162,7 @@ export class TenantService {
    */
   async removeMembership(userId: string, tenantId: string): Promise<boolean> {
     const existing = await this.findMembership(userId, tenantId);
+    if(existing)await this.db.insertIfAbsent("system","tenant-membership-mode",{id:tenantId,durable:true});
     await this.db.remove(userId, MEMBERSHIPS_KIND, tenantId);
     this.invalidate(userId);
     return existing !== null;
@@ -194,18 +195,21 @@ export class TenantService {
    * camino legacy y seguía aprobando (hueco anotado en RUN-2026-11-17-12).
    */
   async hasDurableMemberships(tenantId: string): Promise<boolean> {
-    const rows = await this.db
-      .scan<{ tenantId?: string }>(MEMBERSHIPS_KIND, 5000)
-      .catch(() => []);
-    return rows.some((row) => row.value?.tenantId === tenantId);
+    const marker=await this.db.get<{durable:boolean}>("system","tenant-membership-mode",tenantId);
+    if(marker?.durable===true)return true;
+    const rows=await this.db.select<{present:number}>(
+      "SELECT 1 AS present FROM records WHERE kind=$1 AND data->>'tenantId'=$2 LIMIT 1",[MEMBERSHIPS_KIND,tenantId]);
+    if(rows.length){
+      await this.db.insertIfAbsent("system","tenant-membership-mode",{id:tenantId,durable:true});
+      return true;
+    }
+    return false;
   }
 
   /** Todos los tenants a los que pertenece un usuario. */
   async membershipsFor(userId: string): Promise<TenantMembership[]> {
-    const rows = await this.db
-      .list<TenantMembership>(userId, MEMBERSHIPS_KIND)
-      .catch(() => []);
-    return rows.filter((row) => typeof row.tenantId === "string" && row.tenantId.length > 0);
+    const rows = await this.db.list<TenantMembership>(userId, MEMBERSHIPS_KIND);
+    return rows.filter(row=>row.userId===userId&&row.id===row.tenantId&&typeof row.tenantId==="string"&&row.tenantId.length>0&&["owner","admin","member"].includes(row.role));
   }
 
   /**
@@ -219,7 +223,12 @@ export class TenantService {
     role: TenantMembership["role"] = "member",
   ): Promise<TenantMembership> {
     const existing = await this.db.get<TenantMembership>(userId, MEMBERSHIPS_KIND, tenantId);
-    if (existing) return existing;
+    await this.db.insertIfAbsent("system","tenant-membership-mode",{id:tenantId,durable:true});
+    if (existing) {
+      const valid=await this.findMembership(userId,tenantId);
+      if(!valid)throw Error("TENANT_MEMBERSHIP_INVALID");
+      return valid;
+    }
     const membership: TenantMembership = {
       id: tenantId,
       tenantId,

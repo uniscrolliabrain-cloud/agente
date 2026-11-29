@@ -4,6 +4,7 @@
 // tenants distintos no colisionan. Todos los metodos del Store pasan por aqui.
 
 import type { ListOptions, Store } from "./db.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 
 function tenantPrefix(tenantId: string): string {
   if (!tenantId || tenantId.includes(":")) {
@@ -22,6 +23,8 @@ export class TenantScopedStore {
   // DB_TENANT_SCOPED_DEFAULT_V1
   private async key(owner: string): Promise<string> {
     const tenantId = await this.resolver(owner);
+    const scope=currentTenantScope();
+    if(scope&&tenantId!==scope.tenantId)throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
     const prefix = tenantPrefix(tenantId);
     this.tenantPrefixes.add(tenantId);
     return prefix + owner;
@@ -125,12 +128,17 @@ export class TenantScopedStore {
     tenantId: string,
     limit = 500,
   ): Promise<{ owner: string; value: T }[]> {
+    const scope=currentTenantScope();
+    if(scope&&scope.tenantId!==tenantId)throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
     const prefix = tenantPrefix(tenantId);
     const rows = await this.store.scanByOwnerPrefix<T>(kind, prefix, limit);
+    if(rows.some(r=>!r.owner.startsWith(prefix)))throw Error("TENANT_SCAN_SCOPE_MISMATCH");
     return rows.map((r) => ({ owner: this.peel(r.owner), value: r.value }));
   }
 
   async scan<T>(kind: string, limit = 1000): Promise<{ owner: string; value: T }[]> {
+    const scope=currentTenantScope();
+    if(scope)return this.scanByPrefix<T>(kind,scope.tenantId,limit);
     // TENANT_SCAN_PEEL_V1 - el store subyacente guarda owner = "tenantId:owner".
     // El caller (TaskWorker) espera el owner limpio para poder volver a componer
     // la clave al hacer compareAndSwap/get. Si devolveramos el owner compuesto,
@@ -183,6 +191,11 @@ export class TenantScopedStore {
     statuses: string[],
     limit = 1000,
   ): Promise<{ tenantId: string | null; owner: string; value: T }[]> {
+    const scope=currentTenantScope();
+    if(scope){
+      const rows=await this.scopedStatus<T>(kind,statuses,limit,scope.tenantId);
+      return rows.map(r=>({...r,tenantId:scope.tenantId}));
+    }
     const prefixes = this.allTenantPrefixes();
     const matches = (value: unknown) => {
       const status = (value as { status?: string }).status;
@@ -218,7 +231,15 @@ export class TenantScopedStore {
   // TENANT_SCAN_STATUS_ISOLATION_V1
   // Antes llamaba a store.scanByStatus (crudo) sin filtrar por tenant.
   // Ahora itera por cada prefix conocido y filtra en SQL por prefijo.
+  private async scopedStatus<T>(kind:string,statuses:string[],limit:number,tenantId:string){
+    const prefix=tenantPrefix(tenantId);
+    const rows=await this.store.scanByStatusWithCursor<T>(kind,statuses,limit,undefined,undefined,prefix);
+    if(rows.some(r=>!r.owner.startsWith(prefix)))throw Error("TENANT_SCAN_SCOPE_MISMATCH");
+    return rows.map(r=>({owner:this.peel(r.owner),value:r.value}));
+  }
   async scanByStatus<T>(kind: string, statuses: string[], limit = 1000): Promise<{ owner: string; value: T }[]> {
+    const scope=currentTenantScope();
+    if(scope)return this.scopedStatus<T>(kind,statuses,limit,scope.tenantId);
     const prefixes = this.allTenantPrefixes();
     if (prefixes.length === 0) {
       const rows = await this.store.scanByStatus<T>(kind, statuses, limit);
@@ -260,6 +281,13 @@ export class TenantScopedStore {
     cursorUpdatedAt?: string,
     cursorId?: string,
   ) {
+    const scope=currentTenantScope();
+    if(scope){
+      const prefix=tenantPrefix(scope.tenantId);
+      const scoped=await this.store.scanByStatusWithCursor<T>(kind,statuses,limit,cursorUpdatedAt,cursorId,prefix);
+      if(scoped.some(r=>!r.owner.startsWith(prefix)))throw Error("TENANT_SCAN_SCOPE_MISMATCH");
+      return scoped.map(r=>({...r,owner:this.peel(r.owner)}));
+    }
     const rows = await this.store.scanByStatusWithCursor<T>(kind, statuses, limit, cursorUpdatedAt, cursorId);
     const prefixes = this.allTenantPrefixes();
     const filtered = prefixes.length > 0

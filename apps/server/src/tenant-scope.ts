@@ -19,7 +19,8 @@ const storage = new AsyncLocalStorage<TenantScope>();
 
 /** Ejecuta `fn` con el tenant de la peticion fijado. */
 export function runInTenantScope<T>(scope: TenantScope, fn: () => T): T {
-  return storage.run(scope, fn);
+  if (!scope.tenantId || scope.tenantId.includes(":") || !scope.actorId) throw Error("Invalid tenant ID or actor scope");
+  return storage.run(Object.freeze({...scope}), fn);
 }
 
 /** Tenant fijado por la peticion actual, si lo hay. */

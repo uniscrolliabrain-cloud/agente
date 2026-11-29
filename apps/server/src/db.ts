@@ -300,11 +300,17 @@ export class Store {
     limit: number,
     cursorUpdatedAt?: string,
     cursorId?: string,
+    ownerPrefix?:string,
   ): Promise<{ owner: string; value: T; updatedAt: string; id: string }[]> {
     if (!statuses.length) return [];
     const params: unknown[] = [kind, ...statuses];
     const placeholders = statuses.map((_, i) => `$${i + 2}`).join(",");
     let sql = `SELECT jsonb_build_object('owner',owner,'value',data) AS data, updated_at, id FROM records WHERE kind=$1 AND data->>'status' IN (${placeholders})`;
+    if(ownerPrefix!==undefined){
+      if(!ownerPrefix||!ownerPrefix.endsWith(":"))throw Error("Invalid owner prefix");
+      params.push(ownerPrefix);
+      sql+=` AND left(owner,length(${params.length}::text))=${params.length}::text`;
+    }
     if (cursorUpdatedAt && cursorId) {
       params.push(cursorUpdatedAt, cursorId);
       sql += ` AND (updated_at, id) > ($${params.length - 1}::timestamptz, $${params.length})`;

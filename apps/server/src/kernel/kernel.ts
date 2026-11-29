@@ -71,7 +71,11 @@ export class Kernel implements KernelWriterPort {
   // volvian a resolver por owner: con un cambio de membership entre medias el
   // cierre buscaba el turno en otro tenant.
   private async tenantOf(ctx: KernelContext): Promise<string> {
-    return ctx.tenantId ?? (await this.deps.tenants.resolve(ctx.owner));
+    const { currentTenantScope }=await import("../tenant-scope.ts");
+    if(!ctx.tenantId||ctx.tenantId.includes(":"))throw Error("KERNEL_TENANT_REQUIRED");
+    const scope=currentTenantScope();
+    if(scope&&scope.tenantId!==ctx.tenantId)throw Error("KERNEL_TENANT_SCOPE_MISMATCH");
+    return ctx.tenantId;
   }
 
   // KERNEL_ATTENTION_BY_PERSONA_V1
