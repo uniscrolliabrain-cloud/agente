@@ -137,6 +137,11 @@ export class PersonaRegistry {
     return true;
   }
 
+  /** Evict a stale installed identity without affecting other tenant personas. */
+  remove(tenantId: string, personaId: string): void {
+    this.byTenant.get(tenantId)?.delete(personaId);
+  }
+
   clear(): void {
     this.byTenant.clear();
   }
