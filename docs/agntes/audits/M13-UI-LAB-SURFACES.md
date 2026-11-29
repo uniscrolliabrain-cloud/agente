@@ -13,6 +13,9 @@ Fuente primaria contrastada: campaign/actors-fractal-consolidation, docs/actors/
 
 FRACTAL registra 217 declaraciones, 216 IDs distintos, 9 dominios, 18 taxonomías, 36 candidatos SOP que cubren 121 declaraciones y 96 residuales; 24 actores con 5208 referencias descriptivas. No son cobertura ejecutable ni permisos. Los 34 módulos empresariales no son una quinta megaapp equivalente a las otras cuatro.
 
-La matriz AGNTES debe partir de los inventarios FRACTAL de capacidades, company-sections, code-sections, observability-sections, ontology-crosswalk y sop-candidates, más auditoría de pantallas de actores. UI Lab y apps/web son fuentes de implementación y representación, no autoridad primaria del alcance. Conservar IDs nativos y estética. Previews, carpetas documentales, módulos ACME y componentes no se suman al inventario nominal.
+La matriz AGNTES debe partir de los inventarios FRACTAL de capacidades, company-sections, code-sections, observability-sections, ontology-crosswalk y sop-candidates, más auditoría de pantallas de actores. apps/web es la única referencia activa de implementación y representación UX; UI Lab es histórico. Conservar IDs nativos y estética. Previews, carpetas documentales, módulos ACME y componentes no se suman al inventario nominal.
 
 Se sustituye la interpretación anterior de M13; sus observaciones estáticas sobre UI Lab permanecen en el historial Git. Pendiente leer íntegramente los inventarios específicos y contrastar wiring. Sin cambios funcionales, tests ni despliegue.
+
+## Mandato posterior del fundador — representación canónica
+UI Lab está muerto como superficie activa. La representación ya está desplegada en apps/web, según el fundador. Usar apps/web como referencia canónica de componentes, navegación, branding y wiring UX. No migrar ni reconstruir desde UI Lab; consultar legacy solo si se solicita expresamente. Verificar el commit y la configuración de despliegue reales antes de afirmar paridad con producción. FRACTAL define alcance funcional, VIVA infraestructura técnica. Este mandato prevalece sobre cualquier referencia anterior a UI Lab como fuente activa.
