@@ -33,9 +33,38 @@ export async function stageApprovedPattern(db:Store,scope:Scope,input:unknown,
     if (!await tx.insertIfAbsent(scope.tenantId,"pattern-publications",{
       id:digest,owner:scope.owner,actorId:scope.actorId,tenantId:scope.tenantId,
       approvalId,sopId:sop.id,sopVersion:sop.version,capabilityRevisions:current.capabilityRevisions, capabilityIdentities:current.capabilityIdentities,
-      state:"staged",authority:"none"
+      procedureDigest:canonicalDigest(sop), state:"staged",authority:"none"
     })) throw Error("PATTERN_PUBLICATION_CONFLICT");
     await ports.assertApproved(scope,digest,approvalId);
     return {sop,digest,state:"staged" as const,authority:"none" as const};
+  });
+}
+
+/** Separate activation approval binds the exact staged procedure and its
+ * dependency revisions. Activation does not grant execution authority. */
+export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown,
+  draftDigest:string,approvalId:string,ports:Ports) {
+  if (!/^[a-f0-9]{64}$/.test(draftDigest) || !approvalId || !scope.tenantId || !scope.actorId || !scope.owner)
+    throw Error("PATTERN_ACTIVATION_INVALID");
+  return db.transaction(async tx=>{
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+      ["pattern-publication:"+scope.tenantId+":"+scope.owner]);
+    const publication=await tx.get<{id:string;tenantId:string;owner:string;actorId:string;approvalId:string;sopId:string;sopVersion:number;procedureDigest:string;state:string}>(scope.tenantId,"pattern-publications",draftDigest);
+    if(!publication || publication.id!==draftDigest || publication.tenantId!==scope.tenantId ||
+      publication.owner!==scope.owner || publication.actorId!==scope.actorId || publication.state!=="staged" ||
+      publication.approvalId===approvalId) throw Error("PATTERN_ACTIVATION_DENIED");
+    const current=await ports.compiler.compile(scope.tenantId,input);
+    if(current.digest!==draftDigest || current.sop.id!==publication.sopId ||
+      current.sop.version!==publication.sopVersion) throw Error("PATTERN_ACTIVATION_STALE");
+    const stored=sopSchema.parse(await tx.get(scope.owner,"sops",publication.sopId));
+    if(stored.active || canonicalDigest(stored)!==publication.procedureDigest ||
+      canonicalDigest(current.sop)!==publication.procedureDigest) throw Error("PATTERN_PROCEDURE_DRIFT");
+    const activationDigest=canonicalDigest({purpose:"pattern-activation",scope,draftDigest,procedureDigest:publication.procedureDigest});
+    await ports.assertApproved(scope,activationDigest,approvalId);
+    const sop=sopSchema.parse({...stored,active:true});
+    await tx.put(scope.owner,"sops",sop);
+    await tx.put(scope.tenantId,"pattern-publications",{...publication,state:"active",activationApprovalId:approvalId,activationDigest});
+    await ports.assertApproved(scope,activationDigest,approvalId);
+    return {sop,activationDigest,authority:"none" as const};
   });
 }
