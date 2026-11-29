@@ -293,6 +293,15 @@ export async function applyProvision(
     throw new Error(`bundle invalido: ${parsed.errors.map((issue) => `${issue.code}: ${issue.message}`).join("; ")}`);
   }
   const bundle = parsed.bundle;
+  return db.transaction(async tx => {
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["vertical-slice:global"]);
+    return applyProvisionLocked(tx, config, bundle, options);
+  });
+}
+
+async function applyProvisionLocked(
+  db: Store, config: Config, bundle: VerticalSliceBundle, options: ProvisionOptions,
+): Promise<ProvisionResult> {
   if (!options.owner?.trim()) throw new Error("owner vacio: no hay usuario donde escribir la empresa");
 
   if (options.existingOwnerEmail) {
@@ -301,6 +310,8 @@ export async function applyProvision(
     const registry = await db.get<{operationKey?: string; templateId?: string}>("system", "tenant-membership", bundle.template.slug);
     if (registry && (registry.operationKey !== bundle.operationKey || registry.templateId !== bundle.template.id)) throw Error("VIVA_TENANT_PROVENANCE_CONFLICT");
   }
+  const competing = await db.rawQuery<{id:string}>("SELECT id FROM records WHERE owner=$1 AND kind=$2 AND data->>'tenantId'=$3 AND id<>$4 LIMIT 1", ["system", PROVISION_COLLECTION, bundle.template.slug, bundle.operationKey]);
+  if (competing.length) throw Error("VIVA_TENANT_INSTALLATION_CONFLICT");
   const existing = await readInstallation(db, bundle.operationKey);
   if (existing && existing.slug !== bundle.template.slug) {
     throw new Error(
