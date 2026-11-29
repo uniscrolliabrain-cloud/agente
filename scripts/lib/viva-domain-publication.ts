@@ -1,8 +1,6 @@
-import { digest as canonicalDigest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
-import { semanticLexiconSchema } from "../../packages/domain/src/semantic-lexicon.ts";
+import { validateDomainPublication } from "../../apps/server/src/engine/capabilities/domain-publication.ts";
 import type { Store } from "../../apps/server/src/db.ts";
 import { compileTenantDomain } from "./viva-domain-plan.ts";
-import { tenantCapabilityBundleSchema } from "../../packages/domain/src/capability.ts";
 
 type Plan = ReturnType<typeof compileTenantDomain>;
 type Published = {id:string;tenantId:string;version:number;digest:string;plan:Plan};
@@ -26,22 +24,13 @@ export async function publishTenantDomain(db:Store,input:unknown,approvedDigest:
     const current = await tx.get<Published>(tenant,"domain-publications","active");
     const active = await tx.get<unknown>(tenant,"capability-bundles","active");
     if (current) {
-      const {digest:storedDigest,...storedPlan}=current.plan;
-      if (storedDigest!==current.digest || canonicalDigest(storedPlan)!==storedDigest ||
-          current.plan.tenantId!==tenant || current.plan.ontology.version!==current.version)
-        throw Error("VIVA_DOMAIN_PLAN_INTEGRITY");
-      const lexicon=semanticLexiconSchema.parse(current.plan.semanticLexicon);
-      if(lexicon.revision!==current.version ||
-         JSON.stringify(lexicon.bindings.map(b=>b.nativeId).sort())!==JSON.stringify(current.plan.capabilityBundle.capabilityIds) ||
-         lexicon.bindings.some(b=>b.source!=="capability-registry"||b.semantic.family!=="capability"||b.semantic.key!==b.nativeId))
-        throw Error("VIVA_DOMAIN_LEXICON_DRIFT");
-      if (current.tenantId !== tenant || current.version > version) throw Error("VIVA_DOMAIN_VERSION_CONFLICT");
-      const existing = tenantCapabilityBundleSchema.parse(active);
-      if (existing.tenantId !== tenant || existing.version !== current.version ||
-          JSON.stringify([...existing.capabilityIds].sort()) !== JSON.stringify(current.plan.capabilityBundle.capabilityIds))
-        throw Error("VIVA_DOMAIN_PUBLICATION_DRIFT");
+      const historical = await tx.get<unknown>(tenant,"domain-revisions",String(current.version));
+      validateDomainPublication(current,active,historical,tenant);
+      if (current.version > version) throw Error("VIVA_DOMAIN_VERSION_CONFLICT");
       if (current.version === version) {
         if (current.digest !== plan.digest) throw Error("VIVA_DOMAIN_REVISION_CONFLICT");
+        const latest = compileTenantDomain(input,await ports.registered());
+        if (latest.digest !== plan.digest) throw Error("VIVA_DOMAIN_CHANGED");
         await ports.authorize(tenant,plan.digest);
         return {tenantId:tenant,version,digest:plan.digest,changed:false,authority:"none" as const};
       }
@@ -50,6 +39,8 @@ export async function publishTenantDomain(db:Store,input:unknown,approvedDigest:
     if (!await tx.insertIfAbsent(tenant,"domain-revisions",revision)) throw Error("VIVA_DOMAIN_REVISION_EXISTS");
     await tx.put(tenant,"domain-publications",{...revision,id:"active"});
     await tx.put(tenant,"capability-bundles",plan.capabilityBundle);
+    const latest = compileTenantDomain(input,await ports.registered());
+    if (latest.digest !== plan.digest) throw Error("VIVA_DOMAIN_CHANGED");
     await ports.authorize(tenant,plan.digest);
     return {tenantId:tenant,version,digest:plan.digest,changed:true,authority:"none" as const};
   });

@@ -1,4 +1,4 @@
-import { digest as domainDigest } from "./cognition/v2/storage.ts";
+import { resolvePublishedDomainCapabilities } from "./capabilities/domain-publication.ts";
 import { resolveTenantCapabilityBundle } from "../../../../packages/domain/src/capability.ts";
 import { PatternCatalog } from "./execution/pattern-catalog.ts";
 import { PatternCompiler } from "./execution/pattern-compiler.ts";
@@ -286,23 +286,15 @@ export class AgentService {
     const bundleResolver: CapabilityBundleResolver = {
       resolve: async (tenantId: string) => {
         const global = await globalCapabilities.list();
+        if (process.env.VIVA_DOMAIN_PUBLICATION_REQUIRED === "true")
+          return resolvePublishedDomainCapabilities(this.db,tenantId,global);
         if (process.env.TENANT_CAPABILITY_BUNDLES !== "required") return { capabilities: global, version: 1 };
         const bundle = await this.db.get<unknown>(tenantId, "capability-bundles", "active");
         const resolved = resolveTenantCapabilityBundle(bundle, tenantId, global);
-        if (process.env.VIVA_DOMAIN_PUBLICATION_REQUIRED === "true") {
-          const publication = await this.db.get<{tenantId:string;version:number;digest:string;plan:{digest:string;tenantId:string;capabilityBundle:unknown;capabilityRevisions:unknown}}>(tenantId,"domain-publications","active");
-          if (!publication || publication.tenantId !== tenantId || publication.version !== resolved.version)
-            throw Error("VIVA_DOMAIN_PUBLICATION_REQUIRED");
-          const {digest: storedDigest, ...plan} = publication.plan;
-          if (storedDigest !== publication.digest || domainDigest(plan) !== storedDigest ||
-              plan.tenantId !== tenantId || domainDigest(plan.capabilityBundle) !== domainDigest(bundle) ||
-              domainDigest(plan.capabilityRevisions) !== domainDigest(resolved.capabilities.map(c=>({id:c.id,version:c.version}))))
-            throw Error("VIVA_DOMAIN_PUBLICATION_DRIFT");
-        }
         return resolved;
       },
     };
-    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, process.env.TENANT_CAPABILITY_BUNDLES === "required" ? 0 : undefined);
+    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, process.env.TENANT_CAPABILITY_BUNDLES === "required" || process.env.VIVA_DOMAIN_PUBLICATION_REQUIRED === "true" ? 0 : undefined);
     this.patternCatalog = new PatternCatalog(this.tenantCapabilities);
     this.patternCompiler = new PatternCompiler(this.patternCatalog);
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.

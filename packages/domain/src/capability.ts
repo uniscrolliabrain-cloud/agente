@@ -66,6 +66,7 @@ export function resolveTenantCapabilityBundle(input: unknown, tenantId: string,
   const bundle = tenantCapabilityBundleSchema.parse(input);
   if (bundle.tenantId !== tenantId) throw Error("TENANT_CAPABILITY_BUNDLE_INVALID");
   const byId = new Map(registered.map(contract => [contract.id, contract]));
+  if (byId.size !== registered.length) throw Error("TENANT_CAPABILITY_REGISTRY_DUPLICATE");
   return { version: bundle.version, capabilities: bundle.capabilityIds.map(id => {
     const contract = byId.get(id);
     if (!contract) throw Error("TENANT_CAPABILITY_UNKNOWN");

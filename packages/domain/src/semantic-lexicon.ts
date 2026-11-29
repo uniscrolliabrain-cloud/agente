@@ -32,7 +32,7 @@ export const semanticBindingSchema = z.strictObject({
 });
 export const semanticLexiconSchema = z.strictObject({
   schemaVersion: z.literal("1.0"),
-  revision: z.number().int().positive(),
+  revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   bindings: z.array(semanticBindingSchema).max(10000),
 }).superRefine((lexicon,ctx)=>{
   const native = new Set<string>(), semantic = new Set<string>();
@@ -48,4 +48,17 @@ export function resolveSemanticBinding(raw: unknown, source: string, identity: S
   const lexicon: SemanticLexicon = semanticLexiconSchema.parse(raw);
   const key = semanticKey(identity);
   return lexicon.bindings.find(b=>b.source===source && semanticKey(b.semantic)===key)?.nativeId ?? null;
+}
+
+// Exact reverse lookup within a source and family. Native IDs are opaque;
+// no case-folding, name matching or cross-family coercion.
+export function resolveNativeSemanticBinding(raw: unknown, source: string, family: SemanticIdentity["family"], nativeId: string): SemanticIdentity | null {
+  const lexicon = semanticLexiconSchema.parse(raw);
+  return lexicon.bindings.find(b=>b.source===source && b.semantic.family===family && b.nativeId===nativeId)?.semantic ?? null;
+}
+
+export function resolveSemanticBindingAtRevision(raw: unknown, revision: number, source: string, identity: SemanticIdentity): string | null {
+  const lexicon = semanticLexiconSchema.parse(raw);
+  if (lexicon.revision!==revision) throw Error("SEMANTIC_LEXICON_REVISION_MISMATCH");
+  return resolveSemanticBinding(lexicon,source,identity);
 }

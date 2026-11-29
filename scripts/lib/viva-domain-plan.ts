@@ -10,7 +10,7 @@ const id = z.string().min(1).max(200);
 const entity = z.strictObject({id,tenantId:id,kind:id});
 const relation = z.strictObject({id,tenantId:id,kind:id,from:id,to:id});
 const schema = z.strictObject({
-  tenantId:id, ontology:ontologyBundleSchema,
+  tenantId:id, ontology:ontologyBundleSchema.strict(),
   entities:z.array(entity).max(10000), relations:z.array(relation).max(20000),
   capabilityIds:z.array(id).max(1000),
 });
@@ -18,6 +18,7 @@ const schema = z.strictObject({
 /** Pure compilation. Neither publication nor execution authority. */
 export function compileTenantDomain(input:unknown, registered:readonly unknown[]) {
   const data = schema.parse(input);
+  if (!Number.isSafeInteger(data.ontology.version)) throw Error("VIVA_DOMAIN_VERSION_INVALID");
   for (const kinds of [data.ontology.entities,data.ontology.relations,data.ontology.capabilities]) {
     if (new Set(kinds).size !== kinds.length || kinds.some(k => !isCanonicalSlug(k)))
       throw Error("VIVA_ONTOLOGY_VOCABULARY_INVALID");
@@ -38,6 +39,7 @@ export function compileTenantDomain(input:unknown, registered:readonly unknown[]
     entities:[...data.entities].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),
     relations:[...data.relations].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),
     semanticLexicon,capabilityBundle,capabilityRevisions:resolved.capabilities.map(c=>({id:c.id,version:c.version})),
+    capabilityDigests:resolved.capabilities.map(c=>({id:c.id,digest:canonicalDigest(c)})),
     validation,authority:"none" as const};
   return {...plan,digest:canonicalDigest(plan)};
 }
