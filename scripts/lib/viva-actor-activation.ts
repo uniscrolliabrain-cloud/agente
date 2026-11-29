@@ -1,0 +1,35 @@
+import { z } from "zod";
+import type { Store } from "../../apps/server/src/db.ts";
+import { canonical, sha256 } from "../../packages/domain/src/actors/compiler.ts";
+import { agentPersonaSchema } from "../../packages/domain/src/agent-persona.ts";
+
+const inputSchema=z.object({tenantId:z.string().min(1),publicationId:z.string().regex(/^[a-f0-9]{64}$/),approvalId:z.string().min(1),enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
+type Scope={tenantId:string;approvalId:string;digest:string};
+export async function activatePublishedActor(db:Store,raw:unknown,ports:{
+  assertApproved(scope:Scope):Promise<void>;
+  assertAssignments(tenantId:string,owners:string[],sopIds:string[]):Promise<void>;
+}){
+  const input=inputSchema.parse(raw);
+  const owners=[...new Set(input.owners)].sort(),sopIds=[...new Set(input.sopIds)].sort();
+  if(input.enabled?!owners.length:owners.length>0||sopIds.length>0)throw Error("ACTOR_ACTIVATION_ASSIGNMENTS");
+  return db.transaction(async tx=>{
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+input.tenantId]);
+    const pub=await tx.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string}>(input.tenantId,"actor-publications",input.publicationId);
+    if(!pub||pub.id!==input.publicationId||pub.tenantId!==input.tenantId||!pub.instanceId.startsWith(input.tenantId+":"))throw Error("ACTOR_PUBLICATION_SCOPE");
+    const instance=await tx.get<{id:string;tenantId:string;personaId:string;persona:unknown;activation:unknown}>("system","persona-instances",pub.instanceId);
+    if(!instance||instance.tenantId!==input.tenantId||instance.id!==input.tenantId+":"+instance.personaId)throw Error("ACTOR_INSTANCE_SCOPE");
+    const persona=agentPersonaSchema.parse(instance.persona);
+    if(persona.id!==instance.personaId||persona.metadata.digest!==pub.manifestDigest)throw Error("ACTOR_INSTANCE_DRIFT");
+    const context=await tx.get<{id:string;tenantId:string;personaId:string;identityId:string;revision:number;manifestDigest:string;publicationId:string;enabled:boolean}>(input.tenantId,"actor-professional-contexts",persona.id);
+    if(!context||context.tenantId!==input.tenantId||context.personaId!==persona.id||context.publicationId!==pub.id||context.manifestDigest!==pub.manifestDigest||context.identityId!==persona.metadata.identityId||context.revision!==persona.metadata.revision)throw Error("ACTOR_CONTEXT_DRIFT");
+    const activation={enabled:input.enabled,owners,sopIds};
+    const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,activation}))};
+    await ports.assertApproved(scope);
+    await ports.assertAssignments(input.tenantId,owners,sopIds);
+    await tx.put("system","persona-instances",{...instance,activation});
+    await tx.put(input.tenantId,"actor-professional-contexts",{...context,enabled:input.enabled});
+    await ports.assertAssignments(input.tenantId,owners,sopIds);
+    await ports.assertApproved(scope);
+    return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest};
+  });
+}
