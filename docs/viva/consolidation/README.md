@@ -1,0 +1,4 @@
+# VIVA consolidation — continuidad canónica (entrega 1/3)
+Base de evidencia: 65126eb79b685e7760c1129803879f77d5505e14. Rama exclusiva integration/viva-codex. Leer README.md y readme_actual.md de main, docs/viva/09-ENTREGA-FINAL-CODEX.md, 11-CIERRE-IMPLEMENTACION-REPRESENTACION.md, 12-BRIEFING-CODEX-APPS-REPRESENTACION.md y 13-FRACTAL-CONSOLIDATION.md antes de ejecutar.
+Este directorio es un plan de ingeniería, no una certificación. Estado I = implementación observada, P = parcial, V = verificar evidencia, N = pendiente. Ninguna prueba se declara pasada sin ejecución. Entrega 1 cubre C01–C05; C06–C10 y gates globales se completarán en entregas 2–3. No main, deploy, datos reales ni rediseño UI.
+Orden: CURRENT-STATE, C01-C05, después las entregas siguientes. Antes de cada patch comparar HEAD y código; no reimplementar lo existente. Registrar SHA, archivos, tests y siguiente tarea. Si el conector falla, clonar rama con git y continuar desde estos documentos.
