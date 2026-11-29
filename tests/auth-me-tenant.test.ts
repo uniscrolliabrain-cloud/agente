@@ -100,7 +100,9 @@ test("con JWT de supabase /api/auth/me devuelve el tenant de la membership", asy
   }
 });
 
-test("la API solicita, aprueba, activa y repite una transición FRACTAL", async () => {
+test("la API gobierna una transición FRACTAL y otra instancia reproduce el evento", async (t) => {
+  const replica = await createApp(db, testConfig({ dataDir: directory }));
+  t.after(() => replica.agent.stop());
   const tenantId = "fractal-test";
   const owner = await new UserService(db).create({ ...ADMIN, email: "fractal@ejemplo.local", role: "admin" });
   const tenants = new TenantService(db, testConfig({ dataDir: directory }));
@@ -164,7 +166,7 @@ test("la API solicita, aprueba, activa y repite una transición FRACTAL", async 
   assert.equal(activated.status, 200, await activated.clone().text());
   const activation = await activated.json() as { revision: number };
   assert.equal(activation.revision, 1);
-  const registered = await server.app.request(`/api/agent-personas/${personaId}`, {
+  const registered = await replica.app.request(`/api/agent-personas/${personaId}`, {
     headers: { Authorization: `Bearer ${token}`, "x-tenant-id": tenantId },
   });
   assert.equal(registered.status, 200, await registered.clone().text());
@@ -186,4 +188,11 @@ test("la API solicita, aprueba, activa y repite una transición FRACTAL", async 
   assert.equal((await disabled.json() as { revision: number }).revision, 2);
   assert.equal((await post("apply", input)).status, 409);
   assert.equal((await db.list(tenantId, "actor-activation-receipts")).length, 2);
+  const events: { revision: unknown; enabled: unknown }[] = [];
+  await replica.bus.replayTenant(tenantId, { type: "actor.activation.changed" }, (event) => {
+    assert.equal(event.actorId, user.id);
+    assert.equal(event.source.id, personaId);
+    events.push({ revision: event.payload.revision, enabled: event.payload.enabled });
+  });
+  assert.deepEqual(events, [{ revision: 1, enabled: true }, { revision: 2, enabled: false }]);
 });

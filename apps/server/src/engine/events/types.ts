@@ -20,6 +20,7 @@ export const SYSTEM_EVENT_TYPES = [
   "monitor.changed",
   "monitor.failed",
   "system.startup",
+  "actor.activation.changed",
   "system.error",
   "system.maintenance",
   "system.google_disconnected",

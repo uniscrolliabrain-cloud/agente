@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EventBus } from "../../apps/server/src/engine/events/bus.ts";
 import { currentTenantScope } from "../../apps/server/src/tenant-scope.ts";
 import { approvalRequestSchema } from "../../packages/domain/src/messaging.ts";
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
@@ -99,8 +100,17 @@ export async function prepareActorActivationApproval(db:Store,raw:unknown,owner:
   });
 }
 
+type ActivationChange = {
+  publicationId: string;
+  personaId: string;
+  receiptId: string;
+  revision: number;
+  enabled: boolean;
+};
+
 export async function activatePublishedActor(db:Store,raw:unknown,ports:{
   assertApproved(scope:Scope,transaction:Store):Promise<void>;
+  recordChange?(change: ActivationChange, transaction: Store): Promise<void>;
   assertAssignments(tenantId:string,owners:string[],sopIds:string[],transaction:Store):Promise<void>;
 }){
   const input=inputSchema.parse(raw);
@@ -138,13 +148,16 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     await ports.assertApproved(scope,tx);
     await tx.put(input.tenantId,"actor-activation-heads",{id:pub.id,revision:revision+1,stateDigest:sha256(canonical(activation))});
     if(!await tx.insertIfAbsent(input.tenantId,"actor-activation-receipts",{id:receiptId,tenantId:input.tenantId,publicationId:pub.id,personaId:persona.id,approvalId:input.approvalId,approvalDigest:scope.digest,manifestDigest:pub.manifestDigest,previousDigest,activation,revision:revision+1})) throw Error("ACTOR_ACTIVATION_RECEIPT_CONFLICT");
+    await ports.recordChange?.({
+      publicationId: pub.id, personaId: persona.id, receiptId, revision: revision + 1, enabled: activation.enabled,
+    }, tx);
     return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest,revision:revision+1};
   });
 }
 
 /** Governed entrypoint: callers cannot substitute an approval callback. */
-export function activateActorWithApproval(db:Store,raw:unknown,approvalOwner:string,assertAssignments:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>){
-  return activatePublishedActor(db,raw,{assertApproved:createActorActivationApprovalVerifier(db,approvalOwner),assertAssignments});
+export function activateActorWithApproval(db:Store,raw:unknown,approvalOwner:string,assertAssignments:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>,recordChange?:(change:ActivationChange,transaction:Store)=>Promise<void>){
+  return activatePublishedActor(db,raw,{assertApproved:createActorActivationApprovalVerifier(db,approvalOwner),assertAssignments,recordChange});
 }
 
 /** Internal governance service. The authenticated principal must come from the server, never request JSON. */
@@ -192,6 +205,13 @@ export function createScopedActorActivationService(db:Store,assertAssignments?:(
       return activateActorWithApproval(db,{...input,tenantId:scope.tenantId},scope.actorId,async(tenantId,owners,sopIds,transaction)=>{
         await assertActiveOwners(transaction,tenantId,[scope.actorId]);
         await assertAssignments?.(tenantId,owners,sopIds,transaction);
+      }, async (change, transaction) => {
+        const scoped = new TenantScopedStore(transaction, async () => scope.tenantId);
+        const event = await new EventBus(scoped).emit(
+          scope.actorId, "actor.activation.changed", { kind: "persona", id: change.personaId },
+          change, { tenantId: scope.tenantId, correlationId: change.receiptId, causal: { kind: "root" } },
+        );
+        if (!event.pendingCommit) throw new Error("ACTOR_ACTIVATION_EVENT_NOT_STAGED");
       });
     }
   };

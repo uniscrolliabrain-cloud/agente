@@ -49,6 +49,9 @@ const minimalPayload: Record<string, Record<string, unknown>> = {
   "monitor.check": { url: "https://example.com", matched: false },
   "monitor.changed": { url: "https://example.com", excerpt: "x" },
   "monitor.failed": { url: "https://example.com", error: "x" },
+  "actor.activation.changed": {
+    publicationId: "a".repeat(64), personaId: "laia", receiptId: "b".repeat(64), revision: 1, enabled: true,
+  },
   "system.startup": { mode: "sample" },
   "system.error": { message: "x" },
   "system.maintenance": { tasks: 0, monitors: 0 },

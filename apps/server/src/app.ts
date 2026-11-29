@@ -50,7 +50,7 @@ import { ragRoutes } from "./rag-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { projectRoutes } from "./projects-routes.ts";
 import { PersonaRegistry, bootstrapPersonas } from "./engine/agents/personas/index.ts";
-import { loadInstalledPersonas, refreshInstalledPersona } from "./kernel/personas-bootstrap.ts";
+import { createPersonaActivationReconciler, loadInstalledPersonas, refreshInstalledPersona } from "./kernel/personas-bootstrap.ts";
 // WS_ENGINE_WIRE_V1 - import del catalogo de workspaces y del engine de workspaces.
 import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry, bridgeWorkspaceCapabilities, WorkspaceDispatcher } from "./engine/workspaces/index.ts";
@@ -885,6 +885,11 @@ app.post("/api/billing/customer", async (c) => {
 
   // PERSONAS_WIRE_V1 - endpoints de personas del tenant.
   // APP_PERSONAS_KERNEL_V1 - pasa el kernel a personasRoutes.
+  const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
+  app.use("/api/agent-personas/*", async (c, next) => {
+    await reconcilePersonaActivation(c.get("ctx").tenantId);
+    await next();
+  });
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,

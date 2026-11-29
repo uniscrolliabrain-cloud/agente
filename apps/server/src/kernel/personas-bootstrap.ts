@@ -124,3 +124,41 @@ export function clientsDirFrom(dataDir: string): string {
   // (DATA_DIR=.agente -> <repo>/clientes).
   return process.env.AGENTE_CLIENTS_DIR ?? join(dataDir, "..", "clientes");
 }
+/** Reconcile from the shared journal before serving a tenant's persona views. */
+export function createPersonaActivationReconciler(
+  registry: PersonaRegistry,
+  db: Store,
+  bus: Pick<import("../engine/events/bus.ts").EventBus, "replayTenant">,
+): (tenantId: string) => Promise<void> {
+  const cursors = new Map<string, string>();
+  const running = new Map<string, Promise<void>>();
+  return async (tenantId) => {
+    const existing = running.get(tenantId);
+    if (existing) return existing;
+    const replay = async () => {
+      const limit = 200;
+      while (true) {
+        const sinceId = cursors.get(tenantId);
+        let count: number;
+        try {
+          count = await bus.replayTenant(tenantId, {
+            type: "actor.activation.changed", limit, ...(sinceId ? { sinceId } : {}),
+          }, async (event) => {
+            await refreshInstalledPersona(registry, db, tenantId, event.source.id);
+            cursors.set(tenantId, event.id);
+          });
+        } catch (error) {
+          if (!sinceId || !(error instanceof Error) || error.message !== `EVENT_CURSOR_NOT_FOUND: ${sinceId}`) {
+            throw error;
+          }
+          cursors.delete(tenantId);
+          continue;
+        }
+        if (count < limit) return;
+      }
+    };
+    const pending = replay().finally(() => running.delete(tenantId));
+    running.set(tenantId, pending);
+    return pending;
+  };
+}

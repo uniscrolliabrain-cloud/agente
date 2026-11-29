@@ -66,6 +66,13 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "monitor.check": z.object({ ...base, url: z.string().max(2000), matched: z.boolean() }),
   "monitor.changed": z.object({ ...base, url: z.string().max(2000), excerpt: z.string().max(1000) }),
   "monitor.failed": z.object({ ...base, url: z.string().max(2000), error: z.string().max(2000) }),
+  "actor.activation.changed": z.object({
+    publicationId: z.string().regex(/^[a-f0-9]{64}$/),
+    personaId: z.string().min(1),
+    receiptId: z.string().regex(/^[a-f0-9]{64}$/),
+    revision: z.number().int().positive(),
+    enabled: z.boolean(),
+  }).strict(),
   "system.startup": z.object({ mode: z.enum(["sample", "live"]) }),
   "system.error": z.object({ message: z.string().max(2000), phase: z.string().max(100).optional() }),
   // EVENTS_MESSAGE_EDITED_SCHEMA_V1 - payload del evento de edicion de mensaje.
