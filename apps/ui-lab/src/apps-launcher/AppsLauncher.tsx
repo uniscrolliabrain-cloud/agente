@@ -75,16 +75,20 @@ export default function AppsLauncher() {
 
   const activeApp = api.activeAppId ? APP_BY_ID.get(api.activeAppId) ?? null : null;
 
-  function openRelated(appId: string, subject: string) {
-    const record = WORKSPACES_BY_ID.get(appId)?.records.find(item => item.subject === subject);
+  function openRelated(appId: string, subject: string, recordId?: string) {
+    const record = WORKSPACES_BY_ID.get(appId)?.records.find(item => recordId ? item.id === recordId : item.subject === subject);
     setLinkedRecord(record ? { appId, recordId: record.id } : null);
     api.openApp(appId, null);
   }
 
-  function updateWorkspace(record: DemoRecord, change: { stage: number } | { note: string }) {
-    const workspace = activeApp && WORKSPACES_BY_ID.get(activeApp.id);
-    if (!workspace || !workspace.records.some(item => item.id === record.id)) return;
+  function updateWorkspace(workspaceId: string, record: DemoRecord, change: { stage: number } | { note: string }) {
+    const workspace = WORKSPACES_BY_ID.get(workspaceId);
+    if (!workspace || !workspace.records.includes(record)) return;
     setWorkspaceState(previous => {
+      if ("stage" in change && (
+        change.stage !== (previous.stages[record.id] ?? record.stage) + 1 ||
+        !workspace.stages[change.stage]
+      )) return previous;
       const event: WorkspaceActivity = {
         id: (previous.activity[0]?.id ?? 0) + 1,
         app: workspace.name,
@@ -198,9 +202,10 @@ export default function AppsLauncher() {
           onToggleFavorite={() => api.toggleFavorite(activeApp.id)}
           workspaceState={workspaceState}
           initialRecordId={linkedRecord?.appId === activeApp.id ? linkedRecord.recordId : undefined}
-          onAdvance={(record, stage) => updateWorkspace(record, { stage })}
-          onSaveNote={(record, note) => updateWorkspace(record, { note })}
+          onAdvance={(record, stage) => updateWorkspace(activeApp.id, record, { stage })}
+          onSaveNote={(record, note) => updateWorkspace(activeApp.id, record, { note })}
           onOpenWorkspace={openRelated}
+          onConfirmAdvance={(id, record, expectedStage) => updateWorkspace(id, record, { stage: expectedStage + 1 })}
         />
       ) : null}
 

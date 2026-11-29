@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, FileText, Search, Sparkles } from "lucide-react";
 import { FLOWS, WORKSPACES_BY_ID, relatedWorkspaceIds, type DemoRecord, type DemoWorkspace } from "./scenarios";
+import { resolveDemoWorkspaceIntent } from "./intent";
 import { parseViewEnvelope } from "@agente/domain/view-envelope";
 import ViewRenderer from "../../../../web/src/view/ViewRenderer";
 import archiveCover from "../../../public/cartera/work.webp?url";
@@ -38,16 +39,21 @@ interface Props {
   initialRecordId?: string;
   onAdvance: (record: DemoRecord, stage: number) => void;
   onSaveNote: (record: DemoRecord, note: string) => void;
-  onOpenWorkspace: (id: string, subject: string) => void;
+  onOpenWorkspace: (id: string, subject: string, recordId?: string) => void;
+  onConfirmAdvance: (id: string, record: DemoRecord, expectedStage: number) => void;
 }
 
-export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, onSaveNote, onOpenWorkspace }: Props) {
+export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, onSaveNote, onOpenWorkspace, onConfirmAdvance }: Props) {
   const [selectedId, setSelectedId] = useState(initialRecordId ?? workspace.records[0]?.id);
   const [filter, setFilter] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [note, setNote] = useState("");
   const [feedback, setFeedback] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [intentText, setIntentText] = useState("");
+  const [intent, setIntent] = useState<ReturnType<typeof resolveDemoWorkspaceIntent>>(null);
+  const [intentError, setIntentError] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const detailRef = useRef<HTMLElement>(null);
   const stageOf = (record: DemoRecord) => state.stages[record.id] ?? record.stage;
   const term = search.trim().toLocaleLowerCase("es");
@@ -69,8 +75,11 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
   const cover = coverByWorkspace[workspace.id];
   const isLaia = workspace.id === "08-chatgpt";
   const selectedIndex = selected ? workspace.records.indexOf(selected) : -1;
-  const target = isLaia && selectedIndex >= 0 ? WORKSPACES_BY_ID.get(LAIA_TARGETS[selectedIndex]) : undefined;
-  const targetRecord = target?.records.find(record => record.subject === selected?.subject) ?? target?.records[0];
+  const scriptedTarget = isLaia && selectedIndex >= 0 ? WORKSPACES_BY_ID.get(LAIA_TARGETS[selectedIndex]) : undefined;
+  const target = intent?.workspace ?? scriptedTarget;
+  const targetRecord = intent?.record ?? scriptedTarget?.records.find(record => record.subject === selected?.subject) ?? scriptedTarget?.records[0];
+  const targetStage = targetRecord ? stageOf(targetRecord) : 0;
+  const nextTargetStage = target?.stages[targetStage + 1];
   const envelope = previewOpen && target && targetRecord ? parseViewEnvelope({
     id: `demo:${targetRecord.id}`,
     tenantId: "interfaz-demo",
@@ -97,6 +106,9 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
     setNote("");
     setFeedback("");
     setPreviewOpen(false);
+    setIntent(null);
+    setIntentError(false);
+    setConfirmed(false);
     if (window.matchMedia("(max-width: 850px)").matches) detailRef.current?.focus();
   }
 
@@ -145,6 +157,33 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
         </div>
       </div>
 
+      {isLaia && <form className="awd-note-form awd-served" onSubmit={event => {
+        event.preventDefault();
+        const resolved = resolveDemoWorkspaceIntent(intentText);
+        setIntent(resolved);
+        setIntentError(!resolved);
+        setConfirmed(false);
+        setPreviewOpen(Boolean(resolved));
+        if (resolved) {
+          setSearch("");
+          setFilter(null);
+        }
+      }}>
+        <label htmlFor="awd-intent">Pedir a LAIA en la demo</label>
+        <textarea id="awd-intent" rows={2} maxLength={250} value={intentText}
+          placeholder="Ver Facturas Casa Botánica"
+          onChange={event => {
+            setIntentText(event.target.value);
+            setIntent(null);
+            setIntentError(false);
+            setConfirmed(false);
+            setPreviewOpen(false);
+          }} />
+        <small>Usa Ver, Abrir o Avanzar, seguido del nombre del workspace y la cuenta o el registro.</small>
+        <div className="awd-actions"><button type="submit" disabled={!intentText.trim()}>Preparar solicitud</button></div>
+        {intentError && <p role="status">Indica un workspace y un registro o cuenta que identifiquen un único resultado.</p>}
+      </form>}
+
       <div className="awd-toolbar">
         <div className="awd-filters" aria-label="Filtrar por estado">
           <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)}>Todos</button>
@@ -190,9 +229,17 @@ export function WorkspaceDemo({ workspace, state, initialRecordId, onAdvance, on
                 </button>
                 {envelope && <div className="awd-served-view" data-served-entity={envelope.source.entityId}>
                   <ViewRenderer spec={envelope.spec} />
-                  <button type="button" className="awd-preview-toggle" onClick={() => onOpenWorkspace(target.id, targetRecord?.subject ?? "")}>
+                  <button type="button" className="awd-preview-toggle" onClick={() => onOpenWorkspace(target.id, targetRecord?.subject ?? "", targetRecord?.id)}>
                     Abrir {target.name}<ArrowUpRight size={15} aria-hidden="true" />
                   </button>
+                  {intent?.verb === "avanzar" && targetRecord && (
+                    confirmed ? <p role="status">Cambio registrado en la actividad de la demo.</p>
+                      : nextTargetStage ? <button type="button" className="awd-preview-toggle" onClick={() => {
+                        onConfirmAdvance(target.id, targetRecord, targetStage);
+                        setConfirmed(true);
+                      }}>Confirmar en demo · {nextTargetStage}</button>
+                        : <p role="status">El registro ya está en su etapa final.</p>
+                  )}
                 </div>}
               </div>}
               {workspace.layout === "checklist" && (

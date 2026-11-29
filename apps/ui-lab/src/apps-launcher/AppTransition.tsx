@@ -18,12 +18,13 @@ type SurfaceProps = {
   initialRecordId?: string;
   onAdvance: (record: DemoRecord, stage: number) => void;
   onSaveNote: (record: DemoRecord, note: string) => void;
-  onOpenWorkspace: (id: string, subject: string) => void;
+  onOpenWorkspace: (id: string, subject: string, recordId?: string) => void;
+  onConfirmAdvance: (id: string, record: DemoRecord, expectedStage: number) => void;
 };
 
 export function AppTransition({
   app, origin, closing, isFavorite, onClose, onHome, onRecents, onToggleFavorite,
-  workspaceState, initialRecordId, onAdvance, onSaveNote, onOpenWorkspace,
+  workspaceState, initialRecordId, onAdvance, onSaveNote, onOpenWorkspace, onConfirmAdvance,
 }: SurfaceProps) {
   const workspace = WORKSPACES_BY_ID.get(app.id);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -86,7 +87,7 @@ export function AppTransition({
         {workspace ? (
           <WorkspaceDemo key={workspace.id} workspace={workspace} state={workspaceState}
             initialRecordId={initialRecordId} onAdvance={onAdvance} onSaveNote={onSaveNote}
-            onOpenWorkspace={onOpenWorkspace} />
+            onOpenWorkspace={onOpenWorkspace} onConfirmAdvance={onConfirmAdvance} />
         ) : <>
         <p className="alp-surface-summary">{surface.summary}</p>
         <div className="alp-surface-columns">

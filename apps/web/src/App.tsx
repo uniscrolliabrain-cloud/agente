@@ -195,15 +195,21 @@ export default function App({
     else void threads.createNew();
   }, [auth.isAuthenticated, threads]);
 
+  const workspaceInView = view === "workspace" || split === "workspace" ? activeWorkspaceId : null;
+
+  useEffect(() => {
+    clearView();
+  }, [workspaceInView, clearView]);
+
   const handleResolveView = useCallback(
     (intent: string, messageId?: string) => {
       void resolveView(intent, {
         ...(messageId ? { messageId } : {}),
-        ...(activeWorkspaceId ? { workspaceId: activeWorkspaceId } : {}),
+        ...(workspaceInView ? { workspaceId: workspaceInView } : {}),
         ...(threads.activeId ? { threadId: threads.activeId } : {}),
       });
     },
-    [resolveView, activeWorkspaceId, threads.activeId],
+    [resolveView, workspaceInView, threads.activeId],
   );
 
   if (auth.booting) {
@@ -404,6 +410,7 @@ export default function App({
     if (current === "workspace") {
       return (
         <WorkspaceShell
+          key={activeWorkspaceId ?? "workspace-list"}
           workspaces={workspaces}
           workspaceId={activeWorkspaceId}
           onSelectWorkspace={setActiveWorkspaceId}

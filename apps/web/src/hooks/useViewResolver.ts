@@ -64,7 +64,14 @@ export function useViewResolver() {
     setError(null);
   }, []);
 
-  useEffect(() => subscribeToSessionChanges(clear), [clear]);
+  useEffect(() => {
+    const unsubscribe = subscribeToSessionChanges(clear);
+    return () => {
+      unsubscribe();
+      sequence.current += 1;
+      abortRef.current?.abort();
+    };
+  }, [clear]);
 
   return { view, spec: view?.spec ?? null, loading, error, resolve, clear };
 }
