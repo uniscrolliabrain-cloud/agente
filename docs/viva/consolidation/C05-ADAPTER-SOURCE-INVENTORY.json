@@ -1,0 +1,162 @@
+{
+  "schemaVersion": "1.0",
+  "sourceCommit": "b1301f9659e0dc23756b379f296a60ceea657b78",
+  "authority": "none",
+  "status": "source-evidence-only",
+  "skills": [
+    {
+      "id": "alta-cliente",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/alta-cliente/SKILL.md",
+          "blob": "2eb1d200c3766e8e6de9c23fffbfa3dc818b841d"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/alta-cliente/main.py",
+          "blob": "30d4d39932addf93990909f7c8918945f70a1627"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/alta-cliente/requirements.txt",
+          "blob": "572b352f30e3b1568e0d6e291edec8803ed53fe4"
+        }
+      ],
+      "availability": "not-verified"
+    },
+    {
+      "id": "audit-web",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/audit-web/SKILL.md",
+          "blob": "2464467a42eb6a33b5bb2c84605239e302bc240d"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/audit-web/main.py",
+          "blob": "8e6857f15c72414b4571f0e0b741a29d8f3aeb21"
+        }
+      ],
+      "availability": "not-verified"
+    },
+    {
+      "id": "business-intel",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/business-intel/SKILL.md",
+          "blob": "12fce0711da43b962b0a127acd6fc9b534d46721"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/business-intel/kpis.py",
+          "blob": "285765c6d9e63ce6f5fe3f6d866f557cbaf6611a"
+        }
+      ],
+      "availability": "not-verified"
+    },
+    {
+      "id": "factura",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/factura/SKILL.md",
+          "blob": "55d1d812e874afbe27f0d68b931b7b8048d6f30b"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/factura/main.py",
+          "blob": "1e293bdcd3609650765a9d5bec9e481bb9e44829"
+        }
+      ],
+      "availability": "not-verified"
+    },
+    {
+      "id": "facturacion",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/facturacion/SKILL.md",
+          "blob": "9908c07e135e105ce97377c16c78d94422a4a320"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/facturacion/pipeline.py",
+          "blob": "a239193633ce541b156861deae448da9e5634572"
+        }
+      ],
+      "availability": "not-verified"
+    },
+    {
+      "id": "gmb-post-prepare",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/gmb-post-prepare/SKILL.md",
+          "blob": "ec1f061d781c2319f6a13bfdf164d42d8031896f"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/gmb-post-prepare/main.py",
+          "blob": "d0c752b70ecafa3a702be17ac0c87011f7553972"
+        }
+      ],
+      "availability": "not-verified"
+    },
+    {
+      "id": "propuesta",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/propuesta/SKILL.md",
+          "blob": "137368412adeb9c5a4891c4bb0ef0be3c3c3ceb7"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/propuesta/main.py",
+          "blob": "d019f4ab48bc35d08abdea71388ca4323794f09c"
+        }
+      ],
+      "availability": "not-verified"
+    },
+    {
+      "id": "social-post-prepare",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/social-post-prepare/SKILL.md",
+          "blob": "1215250d36c505d2b3b2a8000476499df5d055ca"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/social-post-prepare/main.py",
+          "blob": "9131a306ecbdbb0405a3c5ccd0faffe9ad797d05"
+        }
+      ],
+      "availability": "not-verified"
+    },
+    {
+      "id": "whatsapp-reply-prepare",
+      "files": [
+        {
+          "path": "apps/computer/workspace-template/skills/whatsapp-reply-prepare/SKILL.md",
+          "blob": "8844a689f31b5bf9dee565f11d72664d2fde0aa6"
+        },
+        {
+          "path": "apps/computer/workspace-template/skills/whatsapp-reply-prepare/main.py",
+          "blob": "4d9cc7f7f4eb76f34376b5c024c887cdd45a4e3c"
+        }
+      ],
+      "availability": "not-verified"
+    }
+  ],
+  "typescriptAdapters": {
+    "source": "apps/server/src/engine/execution/tool-executors.ts",
+    "blob": "d9c425d780f761366f16d0e088440aff14bd8a10",
+    "ids": [
+      "ask_user",
+      "computer_command",
+      "llm_generate",
+      "prepare_email",
+      "prepare_event",
+      "query_business",
+      "read_mail_thread",
+      "read_web",
+      "read_workspace",
+      "recall_memory",
+      "save_artifact",
+      "transition_entity"
+    ],
+    "availability": "not-verified"
+  },
+  "gitlinks": [],
+  "notes": [
+    "Source presence is not sandbox installation, working credentials or tenant authorization.",
+    "External middleware installations are not established by this tree."
+  ]
+}
