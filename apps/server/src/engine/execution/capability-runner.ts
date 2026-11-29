@@ -267,6 +267,8 @@ export class CapabilityRunner implements StepRunner {
           tenantId: ctx.tenantId,
           stepId: step.id,
           capabilityId: capability.id,
+          owner: ctx.owner,
+          operation: ctx.taskId ? { kind: "task", id: ctx.taskId } : ctx.turnId ? { kind: "turn", id: ctx.turnId } : { kind: "request", id: ctx.requestId },
           status: "claimed",
           keyVersion: 2,
           bindingDigest: operationBindingDigest,
