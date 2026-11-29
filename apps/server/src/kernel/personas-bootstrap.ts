@@ -1,4 +1,5 @@
 // KERNEL_PERSONAS_BOOTSTRAP_REGISTRY_V1
+import { z } from "zod";
 import { join } from "node:path";
 import { PersonaRegistry, type PersonaActivation } from "../engine/agents/personas/registry.ts";
 import { bootstrapAllPersonas } from "../engine/agents/personas/bootstrap.ts";
@@ -58,6 +59,7 @@ export async function loadInstalledPersonas(
   db: Store,
   tenants?: string[],
 ): Promise<InstalledPersonaReport> {
+  const activationSchema = z.object({enabled:z.boolean(),owners:z.array(z.string().min(1).max(200)).max(1000),sopIds:z.array(z.string().min(1).max(200)).max(1000)}).strict();
   const rows = await db.list<InstalledPersonaRecord>("system", "persona-instances");
   const report: InstalledPersonaReport = { loaded: 0, skipped: 0, errors: [] };
   for (const row of rows) {
@@ -70,10 +72,20 @@ export async function loadInstalledPersonas(
       report.errors.push(`${row.id}: ${persona.error.issues[0]?.message ?? "persona invalida"}`);
       continue;
     }
+    if (!row.tenantId || row.personaId !== persona.data.id || row.id !== row.tenantId + ":" + row.personaId) {
+      report.errors.push("PERSONA_INSTANCE_SCOPE_INVALID");
+      continue;
+    }
+    const activation = activationSchema.safeParse(row.activation);
+    if (!activation.success) {
+      report.errors.push("PERSONA_ACTIVATION_INVALID");
+      registry.register(row.tenantId, persona.data, agentStatsSchema.parse({archetype:"assistant",status:"idle"}), {enabled:false,owners:[],sopIds:[]});
+      continue;
+    }
     const stats: AgentStats = agentStatsSchema.safeParse(row.stats).success
       ? (agentStatsSchema.parse(row.stats))
       : agentStatsSchema.parse({ archetype: "assistant", status: "idle" });
-    registry.register(row.tenantId, persona.data, stats, row.activation);
+    registry.register(row.tenantId, persona.data, stats, activation.data);
     report.loaded += 1;
   }
   return report;
