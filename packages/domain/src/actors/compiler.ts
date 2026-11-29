@@ -16,6 +16,15 @@ export type ReadComponent = (path: string) => Promise<Uint8Array>;
 export type ReadActorSource = (source: ActorManifest["provenance"][number]) => Promise<{ blob: string; bytes: Uint8Array }>;
 const MAX_COMPONENT_BYTES = 262144;
 
+export async function verifyActorSource(source: ActorManifest["provenance"][number], readSource: ReadActorSource): Promise<void> {
+  if (!source.blob) throw new Error("ACTOR_PROVENANCE_INVALID");
+  const resolved = await readSource(source);
+  if (resolved.blob !== source.blob || resolved.bytes.length > MAX_COMPONENT_BYTES)
+    throw new Error("ACTOR_PROVENANCE_INTEGRITY");
+  const actualBlob = createHash("sha1").update("blob " + resolved.bytes.length + "\0").update(resolved.bytes).digest("hex");
+  if (actualBlob !== source.blob) throw new Error("ACTOR_PROVENANCE_INTEGRITY");
+}
+
 // The source reader is a trusted repository port: it must resolve the exact
 // path in the pinned commit, not a working-tree file or an arbitrary blob.
 async function compileActorPlan(raw: unknown, requestRaw: unknown, read: ReadComponent, readSource: ReadActorSource | undefined, candidate: boolean) {
@@ -31,11 +40,7 @@ async function compileActorPlan(raw: unknown, requestRaw: unknown, read: ReadCom
     const key = canonical([source.commit, source.path]);
     if (sourceKeys.has(key) || !source.blob) throw new Error("ACTOR_PROVENANCE_INVALID");
     sourceKeys.add(key);
-    const resolved = await readSource(source);
-    if (resolved.blob !== source.blob || resolved.bytes.length > MAX_COMPONENT_BYTES)
-      throw new Error("ACTOR_PROVENANCE_INTEGRITY");
-    const actualBlob = createHash("sha1").update("blob " + resolved.bytes.length + "\0").update(resolved.bytes).digest("hex");
-    if (actualBlob !== source.blob) throw new Error("ACTOR_PROVENANCE_INTEGRITY");
+    await verifyActorSource(source, readSource);
   }
   const aliases = manifest.aliases.map(alias => alias.normalize("NFKC").trim().toLowerCase());
   if (aliases.some(alias => !alias) || new Set(aliases).size !== aliases.length)

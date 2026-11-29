@@ -9,7 +9,8 @@
       "status": "candidate",
       "parentCandidate": "laia",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "37dc82fc1555d61fb7b2883b8b7c33a39f4fdbf0"
     },
     {
       "identityId": "generic-comercial",
@@ -19,7 +20,8 @@
       "status": "candidate",
       "parentCandidate": "laia",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "f33d4b8d72b289694794711e4050a9c4eb453fc3"
     },
     {
       "identityId": "generic-atencion",
@@ -29,7 +31,8 @@
       "status": "candidate",
       "parentCandidate": "laia",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "06e8ef8e7f6157ce768554868f6c66dedeb719e0"
     },
     {
       "identityId": "generic-operaciones",
@@ -39,7 +42,8 @@
       "status": "candidate",
       "parentCandidate": "marcos",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "b475cdb816120f77d8e908787b41e16b9904cedc"
     },
     {
       "identityId": "generic-compras",
@@ -49,7 +53,8 @@
       "status": "candidate",
       "parentCandidate": "marcos",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "e0a6db08fbd29460faf44dac1a167f36bada64e2"
     },
     {
       "identityId": "generic-finanzas",
@@ -59,7 +64,8 @@
       "status": "candidate",
       "parentCandidate": "antonio",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "05e2469638fdfee37ffed562f5a8753c0134065d"
     },
     {
       "identityId": "generic-legal",
@@ -69,7 +75,8 @@
       "status": "candidate",
       "parentCandidate": "juan",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "bc99f89915a26ef51597c5767600286a477b28f3"
     },
     {
       "identityId": "generic-administrativo",
@@ -79,7 +86,8 @@
       "status": "candidate",
       "parentCandidate": "juan",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "8bb0183a69e984f6a6fab37ddf8722217deb8f5d"
     },
     {
       "identityId": "generic-rrhh",
@@ -89,7 +97,8 @@
       "status": "candidate",
       "parentCandidate": "ana",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "34e349d2ff0aec79a6026937f6adae9d1abb713b"
     },
     {
       "identityId": "generic-marketing",
@@ -99,7 +108,8 @@
       "status": "candidate",
       "parentCandidate": "pedro",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "385d898fd01fb29c20ca6ee33c59142aaefb2d6a"
     },
     {
       "identityId": "generic-contenido",
@@ -109,7 +119,8 @@
       "status": "candidate",
       "parentCandidate": "pedro",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "16a23e65d65ecd886e1c362e9a961c46d70cbabc"
     },
     {
       "identityId": "generic-compliance",
@@ -119,7 +130,8 @@
       "status": "candidate",
       "parentCandidate": "pedro",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "38b10147aa524c418c860c44cbab78efa47171dd"
     },
     {
       "identityId": "historical-openmuse",
@@ -130,7 +142,8 @@
       "status": "historical-candidate",
       "parentCandidate": null,
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "32ae28a2af5c466e3fb4c6bfe0da485074ec0a04"
     },
     {
       "identityId": "agntia-laia",
@@ -141,7 +154,8 @@
       "status": "continuity-candidate",
       "parentCandidate": null,
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "32ae28a2af5c466e3fb4c6bfe0da485074ec0a04"
     },
     {
       "identityId": "historical-lorenzo",
@@ -152,7 +166,8 @@
       "status": "historical-candidate",
       "parentCandidate": "pedro",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "32ae28a2af5c466e3fb4c6bfe0da485074ec0a04"
     },
     {
       "identityId": "historical-juan",
@@ -163,7 +178,8 @@
       "status": "historical-candidate",
       "parentCandidate": "antonio",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "32ae28a2af5c466e3fb4c6bfe0da485074ec0a04"
     },
     {
       "identityId": "historical-manu",
@@ -174,7 +190,8 @@
       "status": "historical-candidate",
       "parentCandidate": "marcos",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "32ae28a2af5c466e3fb4c6bfe0da485074ec0a04"
     },
     {
       "identityId": "historical-marta",
@@ -185,7 +202,8 @@
       "status": "historical-candidate",
       "parentCandidate": "ana",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "32ae28a2af5c466e3fb4c6bfe0da485074ec0a04"
     },
     {
       "identityId": "historical-ana",
@@ -196,7 +214,8 @@
       "status": "historical-candidate",
       "parentCandidate": "laia",
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "32ae28a2af5c466e3fb4c6bfe0da485074ec0a04"
     },
     {
       "identityId": "agntia-marcos",
@@ -206,7 +225,8 @@
       "status": "existing-draft",
       "parentCandidate": null,
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "dc6463b755b42515554d02b2ef7bdc52a89fd2f3"
     },
     {
       "identityId": "agntia-antonio",
@@ -216,7 +236,8 @@
       "status": "existing-draft",
       "parentCandidate": null,
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "0a644c3924cc29636a42f85757f51df82d9e4638"
     },
     {
       "identityId": "agntia-juan-gestoria",
@@ -226,7 +247,8 @@
       "status": "existing-draft",
       "parentCandidate": null,
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "90be5b4b5f2417de209150d960faf016a5ce3c5b"
     },
     {
       "identityId": "agntia-ana",
@@ -236,7 +258,8 @@
       "status": "existing-draft",
       "parentCandidate": null,
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "1acce1b8a44917f2530f44e3036772fd2b491a66"
     },
     {
       "identityId": "agntia-pedro",
@@ -246,7 +269,8 @@
       "status": "existing-draft",
       "parentCandidate": null,
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "40a62ab769af19d58aa39b15c5f48fbf83468e2d"
     },
     {
       "identityId": "agntia-juan-finanzas",
@@ -256,7 +280,8 @@
       "status": "conflicted",
       "parentCandidate": null,
       "authority": "none",
-      "activation": false
+      "activation": false,
+      "sourceBlob": "6cd3860dbdbf9ee1da39c7e62744c486ff5972e9"
     }
   ],
   "unresolved": [
