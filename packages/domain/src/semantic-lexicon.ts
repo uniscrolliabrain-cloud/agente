@@ -27,7 +27,8 @@ export function semanticKey(input: SemanticIdentity): string {
 // Existing identifiers remain opaque. Aliases are declared, never guessed.
 export const semanticBindingSchema = z.strictObject({
   semantic: semanticIdentitySchema,
-  source: z.string().min(1).max(200).refine(isCanonicalSlug),
+  // Numbered workspace source IDs are opaque, existing namespaces, not semantic keys.
+  source: z.string().min(1).max(200).refine(source=>isCanonicalSlug(source)||/^\d{2}-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(source)),
   nativeId: z.string().min(1).max(200),
 });
 export const semanticLexiconSchema = z.strictObject({

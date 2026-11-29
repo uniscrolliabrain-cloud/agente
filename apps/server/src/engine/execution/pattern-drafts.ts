@@ -21,6 +21,7 @@ export class PatternDraftStore {
       if (!saved || saved.tenantId !== tenantId || saved.actorId !== actorId ||
           saved.draft.digest !== id || saved.draft.sop.active !== false ||
           canonicalDigest(saved.draft) !== canonicalDigest(draft)) throw Error("PATTERN_DRAFT_CONFLICT");
+      if((await this.compiler.compile(tenantId,input)).digest!==id) throw Error("PATTERN_DRAFT_CHANGED");
       await this.authorize(tenantId,actorId);
       return {id,draft,authority:"none" as const};
     });

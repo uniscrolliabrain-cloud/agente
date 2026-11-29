@@ -6,6 +6,8 @@ import type { PatternCompiler } from "./pattern-compiler.ts";
 
 type Draft = Awaited<ReturnType<PatternCompiler["compile"]>>;
 type Record = {id:string;tenantId:string;actorId:string;draft:Draft};
+type Publication = {id:string;tenantId:string;owner:string;actorId:string;approvalId:string;sopId:string;sopVersion:number;procedureDigest:string;state:string;capabilityRevisions:Draft["capabilityRevisions"];capabilityIdentities:Draft["capabilityIdentities"];capabilityDigests:Draft["capabilityDigests"];bundleRevision:Draft["bundleRevision"];publicationDigest:Draft["publicationDigest"];patternDigests:Draft["patternDigests"]};
+const dependencies=(d:Draft)=>({capabilityRevisions:d.capabilityRevisions,capabilityIdentities:d.capabilityIdentities,capabilityDigests:d.capabilityDigests,bundleRevision:d.bundleRevision,publicationDigest:d.publicationDigest,patternDigests:d.patternDigests});
 type Scope = {tenantId:string;actorId:string;owner:string};
 type Ports = {
   assertApproved(scope:Scope,digest:string,approvalId:string):Promise<void>;
@@ -28,14 +30,21 @@ export async function stageApprovedPattern(db:Store,scope:Scope,input:unknown,
     if (current.digest !== digest || canonicalDigest(record.draft)!==canonicalDigest(current)) throw Error("PATTERN_APPROVAL_STALE");
     const sop = sopSchema.parse({...current.sop,active:false});
     await ports.assertApproved(scope,digest,approvalId);
-    const existing = await tx.get(scope.owner,"sops",sop.id);
-    if (existing) throw Error("PATTERN_SOP_ALREADY_EXISTS");
-    if (!await tx.insertIfAbsent(scope.owner,"sops",sop)) throw Error("PATTERN_SOP_ALREADY_EXISTS");
-    if (!await tx.insertIfAbsent(scope.tenantId,"pattern-publications",{
+    const publication={
       id:digest,owner:scope.owner,actorId:scope.actorId,tenantId:scope.tenantId,
-      approvalId,sopId:sop.id,sopVersion:sop.version,capabilityRevisions:current.capabilityRevisions, capabilityIdentities:current.capabilityIdentities,
+      approvalId,sopId:sop.id,sopVersion:sop.version,...dependencies(current),
       procedureDigest:canonicalDigest(sop), state:"staged",authority:"none"
-    })) throw Error("PATTERN_PUBLICATION_CONFLICT");
+    };
+    const existing=await tx.get(scope.owner,"sops",sop.id);
+    const prior=await tx.get(scope.tenantId,"pattern-publications",digest);
+    if(prior){
+      if(!existing||canonicalDigest(prior)!==canonicalDigest(publication)||canonicalDigest(existing)!==canonicalDigest(sop))
+        throw Error("PATTERN_PUBLICATION_CONFLICT");
+    }else{
+      if(existing||!await tx.insertIfAbsent(scope.owner,"sops",sop))throw Error("PATTERN_SOP_ALREADY_EXISTS");
+      if(!await tx.insertIfAbsent(scope.tenantId,"pattern-publications",publication))throw Error("PATTERN_PUBLICATION_CONFLICT");
+    }
+    if((await ports.compiler.compile(scope.tenantId,input)).digest!==digest)throw Error("PATTERN_APPROVAL_STALE");
     await ports.assertApproved(scope,digest,approvalId);
     return {sop,digest,state:"staged" as const,authority:"none" as const};
   });
@@ -50,13 +59,20 @@ export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown
   return db.transaction(async tx=>{
     await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
       ["pattern-publication:"+scope.tenantId+":"+scope.owner]);
-    const publication=await tx.get<{id:string;tenantId:string;owner:string;actorId:string;approvalId:string;sopId:string;sopVersion:number;procedureDigest:string;state:string}>(scope.tenantId,"pattern-publications",draftDigest);
+    const publication=await tx.get<Publication>(scope.tenantId,"pattern-publications",draftDigest);
     if(!publication || publication.id!==draftDigest || publication.tenantId!==scope.tenantId ||
       publication.owner!==scope.owner || publication.actorId!==scope.actorId || publication.state!=="staged" ||
       publication.approvalId===approvalId) throw Error("PATTERN_ACTIVATION_DENIED");
     const current=await ports.compiler.compile(scope.tenantId,input);
     if(current.digest!==draftDigest || current.sop.id!==publication.sopId ||
       current.sop.version!==publication.sopVersion) throw Error("PATTERN_ACTIVATION_STALE");
+    const draft=await tx.get<Record>(scope.tenantId,"pattern-drafts",draftDigest);
+    if(!draft||draft.tenantId!==scope.tenantId||draft.actorId!==scope.actorId||canonicalDigest(draft.draft)!==canonicalDigest(current))
+      throw Error("PATTERN_DRAFT_NOT_FOUND");
+    for(const [key,value] of Object.entries(dependencies(current))){
+      if(canonicalDigest(publication[key as keyof Publication]??null)!==canonicalDigest(value??null))
+        throw Error("PATTERN_DEPENDENCY_DRIFT");
+    }
     const stored=sopSchema.parse(await tx.get(scope.owner,"sops",publication.sopId));
     if(stored.active || canonicalDigest(stored)!==publication.procedureDigest ||
       canonicalDigest(current.sop)!==publication.procedureDigest) throw Error("PATTERN_PROCEDURE_DRIFT");
@@ -71,6 +87,7 @@ export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown
       throw Error("PATTERN_ACTIVATION_EVENT_NOT_STAGED");
     await tx.put(scope.owner,"sops",sop);
     await tx.put(scope.tenantId,"pattern-publications",{...publication,state:"active",activationApprovalId:approvalId,activationDigest,activationEventId:event.id});
+    if((await ports.compiler.compile(scope.tenantId,input)).digest!==draftDigest)throw Error("PATTERN_ACTIVATION_STALE");
     await ports.assertApproved(scope,activationDigest,approvalId);
     return {sop,activationDigest,activationEventId:event.id,authority:"none" as const};
   });

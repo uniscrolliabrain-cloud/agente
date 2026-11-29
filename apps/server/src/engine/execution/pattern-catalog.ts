@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { digest } from "../cognition/v2/storage.ts";
 import { semanticLexiconSchema, resolveSemanticBinding } from "../../../../../packages/domain/src/semantic-lexicon.ts";
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 import { sopStepSchema } from "../../../../../packages/domain/src/sop.ts";
@@ -34,16 +35,18 @@ export class PatternCatalog {
         })),authority:"none" as const};
     });
   }
-  async list(tenantId: string) {
+  async list(tenantId: string) { return (await this.snapshot(tenantId)).entries; }
+  async snapshot(tenantId: string) {
     if (!tenantId.trim()) throw Error("PATTERN_TENANT_REQUIRED");
-    const contracts = (await this.provider.list(tenantId)).map(raw => capabilityContractSchema.parse(raw));
+    const bundle = this.provider.resolveBundle ? await this.provider.resolveBundle(tenantId,true) : null;
+    const contracts = (bundle ? bundle.capabilities : await this.provider.list(tenantId)).map(raw => capabilityContractSchema.parse(raw));
     const ids = new Set<string>();
     for (const contract of contracts) {
       if (ids.has(contract.id)) throw Error("PATTERN_DUPLICATE_CAPABILITY");
       ids.add(contract.id);
     }
-    return contracts.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(contract => ({
-      capabilityId: contract.id, version: contract.version, name: contract.name,
+    const entries = contracts.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(contract => ({
+      capabilityId: contract.id, version: contract.version, name: contract.name, contractDigest:digest(contract),
       kind: contract.kind, inputs: structuredClone(contract.inputs), outputs: structuredClone(contract.outputs),
       risk: contract.risk, sideEffects: structuredClone(contract.sideEffects),
       permissions: [...contract.permissions], requiresApproval: contract.requiresApproval,
@@ -53,5 +56,6 @@ export class PatternCatalog {
       sopCompatible: sopStepSchema.shape.tool.safeParse(contract.id).success,
       authority: "none" as const,
     }));
+    return {entries,bundleRevision:bundle?.version??null,publicationDigest:bundle?.publicationDigest??null};
   }
 }
