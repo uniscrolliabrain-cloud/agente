@@ -233,14 +233,16 @@ test("Postgres human journal: two connections admit one run and rollback a faile
       "SELECT input_event_id FROM cognition_v2_chat_runs WHERE tenant=$1",
       [tenant],
     );
-    const journal = await db.rawQuery<{ event_id: string }>(
-      "SELECT event_id FROM cognition_v2_events WHERE tenant=$1",
+    const readJournal = () => db.rawQuery<{ event_id: string; type: string }>(
+      "SELECT event_id, event->>'type' AS type FROM cognition_v2_events WHERE tenant=$1 ORDER BY sequence",
       [tenant],
     );
-    assert.deepEqual(
-      journal.map((event) => event.event_id),
-      [row.input_event_id],
-    );
+    const journal = await readJournal();
+    assert.deepEqual(journal.map(({ type }) => type), [
+      "cognition.v2.turn.admitted",
+      "cognition.v2.prompt.rendered",
+    ]);
+    assert.equal(journal[0].event_id, row.input_event_id);
     assert.ok(await db.get(actor, "system-events", row.input_event_id));
     const identity = await runtimes[0].identity(tenant, actor, actor, "chat");
     assert.equal((await runtimes[0].humanTurns.thread(identity, request.threadId)).length, 1);
@@ -260,7 +262,7 @@ test("Postgres human journal: two connections admit one run and rollback a faile
     );
     assert.equal(failed.at(-1)?.type, EventType.RUN_ERROR);
     assert.equal(calls, 1);
-    assert.equal((await db.rawQuery("SELECT event_id FROM cognition_v2_events WHERE tenant=$1", [tenant])).length, 1);
+    assert.deepEqual(await readJournal(), journal, "the failed run adds no event");
     assert.equal((await db.rawQuery("SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1", [tenant])).length, 1);
   } finally {
     await db.close();
