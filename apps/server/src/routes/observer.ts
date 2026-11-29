@@ -25,6 +25,17 @@ export function observerRoutes(observer: ReturnType<typeof bindObserver>) {
       return c.json({ error: "OBSERVER_UNAVAILABLE" }, 503);
     }
   });
+  app.get("/history/:threadId", async c => {
+    c.header("Cache-Control", "no-store");
+    if (!currentTenantScope()) return c.json({ error: "OBSERVER_SCOPE_DENIED" }, 403);
+    try { return c.json(await observer.history(c.req.param("threadId"))); }
+    catch (error) {
+      if (error instanceof ZodError) return c.json({ error: "OBSERVER_VALIDATION_FAILED" }, 400);
+      if (error instanceof Error && ["DENIED","OBSERVER_SCOPE_DENIED"].includes(error.message))
+        return c.json({ error: "OBSERVER_DENIED" }, 403);
+      return c.json({ error: "OBSERVER_UNAVAILABLE" }, 503);
+    }
+  });
   app.post("/ask", bodyLimit({ maxSize: 24000 }), async c => {
     c.header("Cache-Control", "no-store");
     if (!currentTenantScope()) return c.json({ error: "OBSERVER_SCOPE_DENIED" }, 403);
