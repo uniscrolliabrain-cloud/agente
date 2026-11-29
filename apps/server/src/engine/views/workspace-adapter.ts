@@ -201,6 +201,9 @@ export interface AdaptWorkspaceViewInput {
 export function adaptWorkspaceView(input: AdaptWorkspaceViewInput): ViewEnvelope | null {
   if (input.result.status === "forbidden") return null;
   const rows = input.result.status === "empty" ? [] : input.result.items.map(asRow);
+  if(rows.some(row=>(row.tenantId!==undefined&&row.tenantId!==input.tenantId)||(row.workspaceId!==undefined&&row.workspaceId!==input.workspaceId)))return null;
+  // A requested entity is not evidence that the query actually filtered it.
+  if(input.entityId&&rows.length&&(rows.length!==1||rows[0]?.id!==input.entityId))return null;
   const spec = parseRuntimeViewSpec(buildSpec(input.declaration, rows, input.result));
   if (!spec) return null;
   const generatedAt = (input.now ?? new Date()).toISOString();
@@ -222,7 +225,7 @@ export function adaptWorkspaceView(input: AdaptWorkspaceViewInput): ViewEnvelope
     source: {
       provider: "workspace",
       workspaceId: input.workspaceId,
-      ...(input.entityId ? { entityId: input.entityId } : {}),
+      ...(input.entityId && rows.length===1 ? { entityId: input.entityId } : {}),
     },
     generatedAt,
   });
