@@ -93,12 +93,15 @@ function installedIds(registry: PersonaRegistry, tenantId: string): Set<string> 
   if (!ids) { ids = new Set(); tenants.set(tenantId, ids); }
   return ids;
 }
+function hasGovernedMetadata(metadata: Record<string, unknown>): boolean {
+  return ["identityId", "revision", "digest"].some(key => Object.hasOwn(metadata, key));
+}
 function evictInstalled(registry: PersonaRegistry, tenantId: string): void {
   const ids = installedIds(registry, tenantId);
   // Governed metadata must never fall back to a disk profile after loss of
   // its installed instance. Also evict installed legacy rows we observed.
   for (const entry of registry.list(tenantId)) {
-    if (ids.has(entry.persona.id) || Object.hasOwn(entry.persona.metadata, "identityId"))
+    if (ids.has(entry.persona.id) || hasGovernedMetadata(entry.persona.metadata))
       registry.remove(tenantId, entry.persona.id);
   }
 }
@@ -174,7 +177,6 @@ export function createPersonaActivationReconciler(
     const scope = currentTenantScope();
     if (!tenantId || (scope && scope.tenantId !== tenantId)) throw Error("PERSONA_INSTANCE_SCOPE_INVALID");
     const existing = running.get(tenantId);
-    if (existing) return existing;
     const reconcile = async () => {
       try {
         await db.transaction(async (tx) => {
@@ -199,7 +201,7 @@ export function createPersonaActivationReconciler(
           const previous = installedIds(registry, tenantId);
           for (const entry of registry.list(tenantId)) {
             if (!next.has(entry.persona.id) &&
-                (previous.has(entry.persona.id) || Object.hasOwn(entry.persona.metadata, "identityId")))
+                (previous.has(entry.persona.id) || hasGovernedMetadata(entry.persona.metadata)))
               registry.remove(tenantId, entry.persona.id);
           }
           for (const value of parsed) {
@@ -216,7 +218,10 @@ export function createPersonaActivationReconciler(
         throw error;
       }
     };
-    const pending = reconcile().finally(() => running.delete(tenantId));
+    // A later request must read again, not inherit a snapshot taken before
+    // that request was admitted. Serialize only within this registry/tenant.
+    const pending: Promise<void> = (existing ? existing.catch(() => {}).then(reconcile) : reconcile())
+      .finally(() => { if (running.get(tenantId) === pending) running.delete(tenantId); });
     running.set(tenantId, pending);
     return pending;
   };
