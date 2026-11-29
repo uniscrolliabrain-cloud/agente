@@ -257,8 +257,15 @@ async function attachPersonaOwners(
   actors: InstallationActor[],
   assignments?: Readonly<Record<string, readonly string[]>>,
 ): Promise<void> {
+  await db.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["actor-publication:" + tenantId]);
+  const publications = await db.list<{instanceId: string; tenantId: string}>(tenantId, "actor-publications");
+  const governed = new Set(publications.map(publication => {
+    if (publication.tenantId !== tenantId || !publication.instanceId.startsWith(`${tenantId}:`)) throw Error("VIVA_ACTOR_PUBLICATION_SCOPE");
+    return publication.instanceId;
+  }));
   const rows = await db.list<{
     id: string;
+    persona?: { metadata?: { identityId?: string } };
     activation?: { enabled?: boolean; sopIds?: string[]; owners?: string[] };
   }>("system", "persona-instances");
   const scoped = rows.filter(row => row.id.startsWith(`${tenantId}:`));
@@ -273,6 +280,10 @@ async function attachPersonaOwners(
     const activation = row.activation ?? {};
     const personaId = row.id.slice(tenantId.length + 1);
     if (assignments && !Object.hasOwn(assignments, personaId)) continue;
+    if (governed.has(row.id) || row.persona?.metadata?.identityId) {
+      if (assignments && Object.hasOwn(assignments, personaId)) throw Error("VIVA_GOVERNED_ACTOR_ASSIGNMENT_REQUIRED");
+      continue;
+    }
     const owners = assignments ? [...new Set((Object.hasOwn(assignments, personaId) ? assignments[personaId]! : []).map(id => byPerson.get(id)!))].sort() : actors.map(actor => actor.userId);
     if (
       Array.isArray(activation.owners) &&
