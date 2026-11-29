@@ -47,7 +47,7 @@ export const representationOntologySchema = z.strictObject({
       if(!nodes.has(to)||!containment[edge.from.family]?.includes(edge.to.family)) issue("Invalid containment: "+key);
       const list=children.get(from)??[];list.push(to);children.set(from,list);
     }else{
-      const allowed=edge.kind==="represents"?["domain","entity","capability","skill","sop","card","evidence","ui-state"]:
+      const allowed=edge.kind==="represents"?["domain","entity","capability","skill","sop","card","evidence","ui-state","actor"]:
         edge.kind==="supports-intent"?["intent"]:["interaction"];
       if(!allowed.includes(edge.to.family)) issue("Invalid semantic target: "+key);
     }
