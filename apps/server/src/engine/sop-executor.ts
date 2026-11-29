@@ -23,6 +23,9 @@ import type { StateMachineRegistry } from "./state-machines.ts";
 // SOP_THOUGHTS_V1 - escribir Thoughts por paso para que el kernel vea el SOP.
 import type { KernelContext, KernelTurn } from "../../../../packages/domain/src/kernel.ts";
 import { agentActor } from "../../../../packages/domain/src/actor.ts";
+import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
+import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported } from "./execution/sop-fence.ts";
+import type { capabilityScopeMode } from "./capabilities/registry.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const interpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>) => {
@@ -67,6 +70,7 @@ export class SOPExecutor {
     private readonly bus?: EventBus,
     private readonly graph?: BusinessGraph,
     private readonly stateMachines?: StateMachineRegistry,
+    private readonly scopeMode: ReturnType<typeof capabilityScopeMode> = "legacy",
   ) {}
 
   /**
@@ -255,6 +259,62 @@ export class SOPExecutor {
     const pinnedRevision = task.state.sopRevision;
     if (pinnedRevision !== undefined && pinnedRevision !== sop.version)
       throw new AppError("SOP revision changed during execution", 409);
+    // A published pattern or explicitly scoped runtime cannot fall back to
+    // the direct legacy switch without validating its current authority.
+    const tenantId=task.tenantId;
+    const actorId=task.assignedBy??owner;
+    const roleId=typeof task.state.roleId==="string"?task.state.roleId:undefined;
+    const readPublications=async()=>this.service.db.select<{data:unknown}>(
+      `SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
+       AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[tenantId,owner,sop.id]);
+    // Production mounts the catalog; minimal historical unit fixtures do not.
+    const publications=this.service.patternCatalog?await readPublications():[];
+    if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
+    const strict=this.scopeMode!=="legacy"||publications.length>0;
+    if(strict&&!this.service.patternCatalog)throw new AppError("SOP_CAPABILITY_REGISTRY_REQUIRED",503);
+    const initialSnapshot=strict?await this.service.patternCatalog.snapshot(tenantId):null;
+    const fence=initialSnapshot?sopCapabilityFence(sop,initialSnapshot):null;
+    if(strict&&task.state.sopCapabilityFence!==undefined&&canonicalDigest(task.state.sopCapabilityFence)!==canonicalDigest(fence))
+      throw new AppError("SOP_CAPABILITY_REVISION_CHANGED",409);
+    if(strict&&stepIndex>0&&task.state.sopCapabilityFence===undefined)
+      throw new AppError("SOP_CHECKPOINT_FENCE_REQUIRED",409);
+    const publicationDigest=publications.length?canonicalDigest(publications[0]!.data):null;
+    if(strict&&task.state.sopPublicationDigest!==undefined&&task.state.sopPublicationDigest!==publicationDigest)
+      throw new AppError("SOP_PATTERN_PUBLICATION_CHANGED",409);
+    if(publications.length&&fence)assertPatternProcedure(publications[0]!.data,{tenantId,owner,sopId:sop.id},sop,fence);
+    const assertCurrent=async(step?:SOPStep)=>{
+      const current=sopSchema.parse(await this.service.db.get(owner,"sops",sop.id));
+      if(!current.active||canonicalDigest(current)!==canonicalDigest(sop))
+        throw new AppError("SOP_DEFINITION_CHANGED",409);
+      if(!strict)return;
+      if(task.tenantId!==tenantId||(task.assignedBy??owner)!==actorId||task.state.roleId!==roleId)
+        throw new AppError("SOP_PRINCIPAL_CHANGED",403);
+      const tenants=this.service.tenantService;
+      if(!tenantId||!roleId||!tenants||!this.service.governance||
+        !(await tenants.findMembership(actorId,tenantId))||!(await tenants.findMembership(owner,tenantId))||
+        (await tenants.tenantState(tenantId)).suspended)
+        throw new AppError("SOP_PRINCIPAL_DENIED",403);
+      const role=await this.service.db.get<import("../../../../packages/domain/src/agent.ts").AgentRole>(tenantId,"agent-roles",roleId);
+      if(!role||role.id!==roleId||role.active===false)throw new AppError("SOP_ROLE_DENIED",403);
+      const live=await this.service.patternCatalog.snapshot(tenantId);
+      assertSopFence(fence!,sopCapabilityFence(current,live));
+      const latest=await readPublications();
+      if(latest.length!==publications.length|| (latest.length?canonicalDigest(latest[0]!.data):null)!==publicationDigest)
+        throw new AppError("SOP_PATTERN_PUBLICATION_CHANGED",409);
+      if(step){
+        const entry=live.entries.find(c=>c.capabilityId===step.tool);
+        if(!entry)throw new AppError("SOP_CAPABILITY_UNAVAILABLE",409);
+        assertDirectSopStepSupported(entry);
+        const actor=agentActor({tenantId,actorId,roleId,name:role.name});
+        const decision=await this.service.governance.canExecuteTool(actor,owner,role,step.tool);
+        if(!decision.allowed)throw new AppError("SOP_TOOL_DENIED",403);
+        // Re-read the exact dependency fence after the asynchronous PDP.
+        assertSopFence(fence!,sopCapabilityFence(current,await this.service.patternCatalog.snapshot(tenantId)));
+      }
+      ctx.signal?.throwIfAborted();
+    };
+    if(strict&&sop.skillId)throw new AppError("SOP_GOVERNED_SKILL_ADAPTER_REQUIRED",409);
+    if(strict)await assertCurrent();
     // Only open the cognitive turn after admission and procedure validation.
     const kernelTurn = await this.openSopTurn(owner, sop, task);
 
@@ -272,6 +332,7 @@ export class SOPExecutor {
         sopVersion: storedVersion ?? sop.updatedAt,
         sopRevision: pinnedRevision ?? sop.version,
         sopDefinitionDigest: procedureDigest,
+        ...(strict?{sopCapabilityFence:fence,sopPublicationDigest:publicationDigest}:{}),
         sopStepIndex: Number(task.state.sopStepIndex ?? 0),
         sopResults: results,
         sopStack: stack,
@@ -284,6 +345,7 @@ export class SOPExecutor {
     while (index < sop.steps.length) {
       await ctx.guard();
       const step = sop.steps[index];
+      if(strict)await assertCurrent(step);
       const planRunning = task.plan.map((p, i) =>
         i === index ? { ...p, status: "running" as const } : p,
       );
@@ -340,6 +402,8 @@ export class SOPExecutor {
         pendingApprovalId === step.id &&
         (step.tool === "prepare_email" || step.tool === "prepare_event");
 
+      // Keep policy and revision denials outside optional-step error handling.
+      if(strict)await assertCurrent(step);
       let outcome: unknown;
       try {
         outcome = consumingApproval
@@ -353,7 +417,7 @@ export class SOPExecutor {
           index,
           error: (error instanceof Error ? error.message : "Step failed").slice(0, 2000),
         });
-        if (step.required === false) {
+        if (step.required === false && (!strict || ["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
           const detail = error instanceof Error ? error.message : "Step failed";
           await ctx.event("step", `SOP step skipped: ${step.title}`, detail.slice(0, 500));
           results[step.id] = { skipped: true, error: detail.slice(0, 500) };

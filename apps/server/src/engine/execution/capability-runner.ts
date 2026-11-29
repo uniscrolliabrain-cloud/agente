@@ -15,6 +15,8 @@ import type { ToolExecutor } from "./tool-executors.ts";
 import { agentActor } from "../../../../../packages/domain/src/actor.ts";
 import { classifyAdapterFailure, classifyAdapterResult } from "./outcome.ts";
 import { observeKernel } from "../observability/hooks.ts";
+import { digest } from "../cognition/v2/storage.ts";
+import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 
 /**
  * CAPABILITY_RUNNER_GOVERNED_PROFILE_V1 - perfil explicito de montaje.
@@ -103,7 +105,11 @@ export class CapabilityRunner implements StepRunner {
       await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
     const assertCapabilityCurrent = async () => {
-      if (!this.tenantRegistry) return;
+      if (!this.tenantRegistry) {
+        const current=await this.registry.get(capability.id);
+        if(!current||digest(capabilityContractSchema.parse(current))!==digest(capabilityContractSchema.parse(capability)))throw Error("CAPABILITY_CHANGED");
+        return;
+      }
       let current;
       if (snapshot && this.tenantRegistry.resolveBundle) {
         const next = await this.tenantRegistry.resolveBundle(ctx.tenantId,true);
@@ -114,7 +120,7 @@ export class CapabilityRunner implements StepRunner {
         if (!this.tenantRegistry.getFresh) throw Error("CAPABILITY_FRESH_PROVIDER_REQUIRED");
         current = await this.tenantRegistry.getFresh(ctx.tenantId, capability.id);
       }
-      if (!current || JSON.stringify(current) !== JSON.stringify(capability))
+      if (!current || digest(capabilityContractSchema.parse(current)) !== digest(capabilityContractSchema.parse(capability)))
         throw new Error("TENANT_CAPABILITY_CHANGED");
     };
     const isExternalWrite = capability.sideEffects.some((s) => s.kind === "external_write");
@@ -214,7 +220,9 @@ export class CapabilityRunner implements StepRunner {
           throw new Error("CLAIM_BINDING_CHANGED_RECONCILE");
         const previousFence = typeof existing.fence === "number" ? existing.fence : 0;
         if (existing.status === "done") {
-          // B10.2 - devuelve el resultado cacheado, no re-ejecuta.
+          // Replay is not a new dispatch; still require a current binding.
+          if(existing.outcome!=="confirmed")throw Error("CLAIM_OUTCOME_RECONCILE");
+          await assertCapabilityCurrent();
           return;
         }
         if (existing.status === "outcome_unknown") {
