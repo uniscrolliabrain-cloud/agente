@@ -33,7 +33,9 @@ export function isDemoSession(): boolean {
 
 /** Public presentation uses fixtures even after a real sign-in. Authentication remains separate. */
 export function isSyntheticWorkspace(): boolean {
-  return import.meta.env.VITE_CANONICAL_SYNTHETIC === "true" || isDemoSession();
+  // All published builds are synthetic until individual capabilities are wired.
+  // Only a developer may explicitly opt out locally; demo always remains isolated.
+  return !import.meta.env.DEV || import.meta.env.VITE_CANONICAL_SYNTHETIC !== "false" || isDemoSession();
 }
 
 export function clearSession(): void {

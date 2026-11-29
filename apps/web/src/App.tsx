@@ -3,7 +3,6 @@ import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
 import { useChat } from "./hooks/useChat";
 import { useThreads } from "./hooks/useThreads";
-import { useWorkspaceData } from "./hooks/useWorkspaceData";
 import { useNotifications } from "./hooks/useNotifications";
 import { useViewResolver } from "./hooks/useViewResolver";
 import { usePanel } from "./hooks/usePanel";
@@ -14,37 +13,17 @@ import SidebarV2, { type AppView } from "./components/SidebarV2";
 import DockRail from "./components/DockRail";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
-import CommandCenterView from "./components/CommandCenterView";
-import CommandCenterEditorialView, { type CommandCenterPresentation } from "./components/CommandCenterEditorialView";
-import Login from "./components/Login";
+import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
 import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
-// LOGIN_V3_SWITCH_V1 - la interfaz nueva queda activa por defecto y se puede
-// revertir sin tocar código con VITE_LOGIN_V3=false. La autenticación es la
-// misma en ambos casos: ningún contrato OAuth o de sesión cambia.
-const USE_LOGIN_V3 = import.meta.env.VITE_LOGIN_V3 !== "false";
-// COMMAND_CENTER_V2_SWITCH - composición editorial reversible.
-const USE_COMMAND_CENTER_V2 = import.meta.env.VITE_COMMAND_CENTER_V2 !== "false";
-import TasksView from "./components/TasksView";
-import DocumentsView from "./components/DocumentsView";
-import MemoryView from "./components/MemoryView";
-import ProjectsView from "./components/ProjectsView";
-import ControlCenterView from "./components/ControlCenterView";
-import UsersView from "./components/UsersView";
-import WhatsAppView from "./components/WhatsAppView";
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
-import TeamView from "./components/TeamView";
-import { isSyntheticWorkspace } from "./api/client";
+import { isDemoSession, isSyntheticWorkspace } from "./api/client";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
-import VerticalSliceOperationsView from "./components/VerticalSliceOperationsView";
 // APP_CENTRO_MANDO_V1
-import CentroMandoWorkspace from "./workspaces/35-centro-mando/CentroMandoWorkspace";
 // WS_UI_APP_SHELL_V1
-import WorkspaceShell from "./workspaces/WorkspaceShell";
-import { useWorkspaces } from "./hooks/useWorkspaces";
 import ProfileModal from "./components/ProfileModal";
 import TaskDetailModal from "./components/TaskDetailModal";
 import ApprovalModal from "./components/ApprovalModal";
@@ -55,7 +34,6 @@ import ContextualPanel from "./components/ContextualPanel";
 import SidebarChat from "./components/SidebarChat";
 import SettingsMenu from "./components/SettingsMenu";
 import { MessageSquare, X } from "lucide-react";
-import type { AgentTask } from "./types/api";
 import MobileChatSheet from "./components/MobileChatSheet";
 import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
@@ -95,45 +73,30 @@ export const WORKSPACE_VIEW_BY_ROLE: Record<string, AppView> = {
   producto: "projects",
 };
 
-// DEMO_VIEWS_V1 - el clon de demostración (UI Lab / GitHub Pages) inyecta aquí
-// los workspaces nuevos sin cambiar producción: sin este prop, la app monta
-// exactamente las mismas vistas de siempre.
-// DEMO_VIEWS_V1 - cada entrada es un nodo o una función que recibe la
-// navegación del shell, para que los menús internos de la demo cambien de vista.
-type DemoView = ReactNode | ((nav: (view: AppView) => void) => ReactNode);
+// Canonical presentation: a single composition for every authenticated tenant.
+const { demoViews, demoCommandCenterPresentation, companyArea, codeArea, observabilityArea } = visualComposition;
 
-// TU_EMPRESA_V1 - el clon demo inyecta aquí el estudio de compilación. Sin
-// este prop, producción no monta la capa ni muestra la entrada en Ajustes.
-type CompanyArea = (opts: { onClose: () => void }) => ReactNode;
-// AGNTIA_CODE_V1 - tercer clon: plataforma de IA coding, también solo demo.
-type CodeArea = (opts: { onClose: () => void }) => ReactNode;
-// OBSERVABILITY_METAAPP_V1 - cuarto clon: observabilidad y ciberseguridad con
-// 18 workspaces. Igual que los otros, solo se monta si el clon pasa el prop.
-type ObservabilityArea = (opts: { onClose: () => void }) => ReactNode;
+// Old route IDs and search results are translated, never rendered as legacy screens.
+function canonicalView(view: string): AppView {
+  switch (view) {
+    case "users": return "team";
+    case "control-center": return "centro-mando";
+    case "operations": return "command-studio";
+    case "workspace": return "apps";
+    case "task": return "tasks";
+    case "artifact": return "documents";
+    case "thread": return "chat";
+    case "project": return "projects";
+    case "today": case "chat": case "tasks": case "documents": case "projects":
+    case "memory": case "team": case "centro-mando": case "whatsapp":
+    case "command-studio": case "apps": case "formation": return view;
+    default: return "today";
+  }
+}
 
-export default function App({
-  demoViews: injectedViews,
-  demoCommandCenterPresentation: injectedPresentation,
-  companyArea: injectedCompanyArea,
-  codeArea: injectedCodeArea,
-  observabilityArea: injectedObservabilityArea,
-}: {
-  demoViews?: Partial<Record<AppView, DemoView>>;
-  /** Presentación exclusiva del clon; no sustituye el loader ni los callbacks. */
-  demoCommandCenterPresentation?: CommandCenterPresentation;
-  companyArea?: CompanyArea;
-  codeArea?: CodeArea;
-  observabilityArea?: ObservabilityArea;
-} = {}) {
+export default function App() {
   const auth = useAuth();
-  // Canonical presentation is independent from the authentication provider.
-  // The public synthetic build always uses the approved visual composition.
-  const visualEnabled = auth.isAuthenticated && isSyntheticWorkspace();
-  const demoViews: Partial<Record<AppView, DemoView>> | undefined = visualEnabled ? (injectedViews ?? visualComposition.demoViews) : undefined;
-  const demoCommandCenterPresentation = visualEnabled ? (injectedPresentation ?? visualComposition.demoCommandCenterPresentation) : undefined;
-  const companyArea = visualEnabled ? (injectedCompanyArea ?? visualComposition.companyArea) : undefined;
-  const codeArea = visualEnabled ? (injectedCodeArea ?? visualComposition.codeArea) : undefined;
-  const observabilityArea = visualEnabled ? (injectedObservabilityArea ?? visualComposition.observabilityArea) : undefined;
+  const visualEnabled = auth.isAuthenticated;
   useEffect(() => {
     if (!visualEnabled) return;
     document.documentElement.dataset.agntiaVisual = "true";
@@ -143,7 +106,6 @@ export default function App({
   const tasks = useTasks(3000, auth.isAuthenticated);
   const threads = useThreads(auth.isAuthenticated);
   const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch);
-  const { memories, files } = useWorkspaceData(auth.isAuthenticated);
   useNotifications(auth.isAuthenticated);
   useTheme();
   const {
@@ -160,8 +122,6 @@ export default function App({
   const [profileOpen, setProfileOpen] = useState(false);
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
-  const { workspaces } = useWorkspaces(auth.isAuthenticated);
   // SIDEBAR_RAIL_V1 - barra plegada y drawer movil.
   const isMobile = useMediaQuery("(max-width: 900px)");
   const [collapsed, setCollapsed] = usePanel("ui.left.collapsed", false);
@@ -216,11 +176,10 @@ export default function App({
     (intent: string, messageId?: string) => {
       void resolveView(intent, {
         ...(messageId ? { messageId } : {}),
-        ...(activeWorkspaceId ? { workspaceId: activeWorkspaceId } : {}),
         ...(threads.activeId ? { threadId: threads.activeId } : {}),
       });
     },
-    [resolveView, activeWorkspaceId, threads.activeId],
+    [resolveView, threads.activeId],
   );
 
   if (auth.booting) {
@@ -239,15 +198,9 @@ export default function App({
     // PUBLIC_LANDING_KEEP_V1 - la landing publica que ya estaba en produccion se
     // conserva en la raiz; el acceso al panel sigue en ?acceso=1 y usa Login V3.
     if (new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
-    return USE_LOGIN_V3 ? (
-      <LoginV3 onLogin={auth.login} onEnterDemo={auth.loginDemo} error={auth.error} />
-    ) : (
-      <Login onLogin={auth.login} onEnterDemo={auth.loginDemo} error={auth.error} />
-    );
+    return <LoginV3 onLogin={auth.login} onEnterDemo={auth.loginDemo} error={auth.error} />;
   }
 
-  const openTask = (t: AgentTask) => setOpenTaskId(t.id);
-  const reviewTask = (t: AgentTask) => setReviewTaskId(t.id);
   const handleNewChat = () => {
     setView("chat");
     void threads.createNew();
@@ -266,10 +219,9 @@ export default function App({
   // SESSION_TENANT_NOTICE_V1 (E18) - la etiqueta del espacio sale del tenant
   // que devuelve /api/auth/me, no del token demo. El sandbox conserva su
   // etiqueta propia porque su tenant sintetico no existe en el backend.
-  const sessionTenant = isSyntheticWorkspace() ? null : (auth.user?.tenantId ?? null);
-  const contextLabel = isSyntheticWorkspace() ? "Interfaz" : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
-
-  const demoSession = isSyntheticWorkspace();
+  const demoSession = isDemoSession();
+  const sessionTenant = demoSession ? null : (auth.user?.tenantId ?? null);
+  const contextLabel = demoSession ? "Interfaz" : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
   const chatDockActive = chatDock && !isMobile;
   const mobileSheetOpen = isMobile && mobileChat;
   const chatOpen = chatDockActive || mobileSheetOpen;
@@ -278,7 +230,7 @@ export default function App({
   const showChatFab = !mobileNav && !mobileSheetOpen;
 
   const selectView = (next: AppView) => {
-    setView(next);
+    setView(canonicalView(next));
     setMobileNav(false);
   };
 
@@ -290,13 +242,7 @@ export default function App({
       setSplit("chat");
       return;
     }
-    setSplit(target.id as AppView);
-  };
-
-  // DEMO_VIEWS_V1 - resuelve un nodo o una función de navegación de la demo.
-  const renderDemoView = (key: AppView): ReactNode => {
-    const entry = demoViews?.[key];
-    return typeof entry === "function" ? entry(selectView) : entry;
+    setSplit(canonicalView(target.id));
   };
 
   const toggleChat = () => {
@@ -356,79 +302,24 @@ export default function App({
 
   // SPLIT_PANE_V1 - una sola descripción de vistas para los dos paneles, así el
   // panel dividido monta exactamente lo mismo que la vista principal.
-  const renderViewContent = (current: AppView): ReactNode => {
-    if (current === "today" && (USE_COMMAND_CENTER_V2 || (demoViews && demoCommandCenterPresentation))) {
-      return (
-        <CommandCenterEditorialView
-          {...(demoViews && demoCommandCenterPresentation ? { presentation: demoCommandCenterPresentation } : {})}
-          onOpenTask={(id) => setOpenTaskId(id)}
-          onReviewTask={(id) => setReviewTaskId(id)}
-          onOpenTasksView={() => setView("tasks")}
-          onOpenAgentsView={() => setView("team")}
-          onOpenChat={() => setView("chat")}
-          {...(auth.user?.role === "admin"
-            ? { onOpenTeamView: () => setView(demoViews ? "team" : "users") }
-            : {})}
-        />
-      );
-    }
+  const renderViewContent = (requested: AppView): ReactNode => {
+    const current = canonicalView(requested);
     if (current === "today") {
       return (
-        <CommandCenterView
+        <CommandCenterEditorialView
+          presentation={demoCommandCenterPresentation}
           onOpenTask={(id) => setOpenTaskId(id)}
           onReviewTask={(id) => setReviewTaskId(id)}
           onOpenTasksView={() => setView("tasks")}
           onOpenAgentsView={() => setView("team")}
           onOpenChat={() => setView("chat")}
-          {...(auth.user?.role === "admin"
-            ? { onOpenTeamView: () => setView(demoViews ? "team" : "users") }
-            : {})}
+          {...(auth.user?.role === "admin" ? { onOpenTeamView: () => setView("team") } : {})}
         />
       );
     }
     if (current === "chat") {
-      return renderDemoView("chat") ?? (
-        <ChatPanel chat={chat} onResolveView={handleResolveView} userName={auth.user?.name} />
-      );
+      return <ChatPanel chat={chat} onResolveView={handleResolveView} userName={auth.user?.name} />;
     }
-    if (current === "tasks") {
-      return (
-        renderDemoView("tasks") ?? (
-          <TasksView
-            tasks={tasks.tasks}
-            currentUserId={auth.user?.id ?? null}
-            onOpenTask={openTask}
-            onReviewTask={reviewTask}
-          />
-        )
-      );
-    }
-    if (current === "documents") return renderDemoView("documents") ?? <DocumentsView files={files} />;
-    if (current === "whatsapp") return renderDemoView("whatsapp") ?? <WhatsAppView />;
-    if (current === "formation") return renderDemoView("formation") ?? null;
-    if (current === "operations") {
-      return <VerticalSliceOperationsView enabled={auth.isAuthenticated} onOpenTask={(id) => setOpenTaskId(id)} />;
-    }
-    if (current === "memory") return renderDemoView("memory") ?? <MemoryView memories={memories} />;
-    if (current === "projects") {
-      return renderDemoView("projects") ?? <ProjectsView enabled={auth.isAuthenticated} />;
-    }
-    if (current === "control-center") {
-      return <ControlCenterView enabled={auth.isAuthenticated} onOpenTask={(id) => setOpenTaskId(id)} />;
-    }
-    if (current === "users" && auth.user) return <UsersView currentUserId={auth.user.id} />;
-    if (current === "team") return renderDemoView("team") ?? <TeamView onOpenChat={() => setView("chat")} />;
-    if (current === "workspace") {
-      return (
-        <WorkspaceShell
-          workspaces={workspaces}
-          workspaceId={activeWorkspaceId}
-          onSelectWorkspace={setActiveWorkspaceId}
-        />
-      );
-    }
-    if (current === "apps") return renderDemoView("apps") ?? null;
-    if (current === "centro-mando") return renderDemoView("centro-mando") ?? <CentroMandoWorkspace />;
     if (current === "command-studio") {
       return (
         <WorkspaceLoadBoundary>
@@ -438,7 +329,8 @@ export default function App({
         </WorkspaceLoadBoundary>
       );
     }
-    return null;
+    const entry = demoViews[current as keyof typeof demoViews];
+    return typeof entry === "function" ? entry(selectView) : entry;
   };
 
   const sidebar = (
@@ -460,13 +352,13 @@ export default function App({
         onExit: () => { void auth.logout(); },
       }}
       tenant={sessionTenant ? { id: sessionTenant } : null}
-      showApps={Boolean(demoViews?.apps)}
-      showFormation={Boolean(demoViews?.formation)}
-      projectsLabel={demoViews?.projects ? "Cartera" : undefined}
-      hideLegacyViews={Boolean(demoViews)}
-      reorderableNav={Boolean(demoViews)}
-      chatsPanel={Boolean(demoViews)}
-      {...(demoViews ? { onSplitDrop: openSplit } : {})}
+      showApps
+      showFormation
+      projectsLabel="Cartera"
+      hideLegacyViews
+      reorderableNav
+      chatsPanel
+      onSplitDrop={openSplit}
       collapsed={chatDockActive || (collapsed && !isMobile)}
       onToggleCollapsed={chatDockActive ? undefined : () => setCollapsed((value) => !value)}
       onOpenSettings={() => setSettingsOpen(true)}
@@ -489,7 +381,7 @@ export default function App({
         panel={panel}
         collapsed={collapsed && !isMobile}
         chatDock={dockedChat}
-        dock={demoViews ? <DockRail activeView={view} onSelectView={selectView} /> : undefined}
+        dock={<DockRail activeView={view} onSelectView={selectView} />}
         mobileOpen={mobileNav}
         onCloseMobile={() => setMobileNav(false)}
       >
@@ -585,9 +477,9 @@ export default function App({
         tenantLabel={demoSession ? "Interfaz · demo" : contextLabel}
         demo={demoSession}
         onOpenProfile={() => setProfileOpen(true)}
-        {...(companyArea ? { onOpenCompany: () => setCompanyOpen(true) } : {})}
-        {...(codeArea ? { onOpenCode: () => setCodeOpen(true) } : {})}
-        {...(observabilityArea ? { onOpenObservability: () => setObservabilityOpen(true) } : {})}
+        onOpenCompany={() => setCompanyOpen(true)}
+        onOpenCode={() => setCodeOpen(true)}
+        onOpenObservability={() => setObservabilityOpen(true)}
         onExitDemo={() => { void auth.logout(); }}
         onLogout={() => { void auth.logout(); }}
       />
@@ -595,7 +487,7 @@ export default function App({
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
-        onSelectView={setView}
+        onSelectView={selectView}
         onNewChat={handleNewChat}
       />
 
@@ -609,10 +501,13 @@ export default function App({
 
       {profileOpen && auth.user && (
         <ProfileModal
-          appearance={Boolean(demoViews)}
+          appearance
+          identityReadOnly={!demoSession && isSyntheticWorkspace()}
           user={auth.user}
           onClose={() => setProfileOpen(false)}
-          onSaved={(u) => { localStorage.setItem("agente_user", JSON.stringify(u)); }}
+          onSaved={(u) => {
+            if (u.id === auth.user?.id && u.email === auth.user?.email) localStorage.setItem("agente_user", JSON.stringify(u));
+          }}
         />
       )}
 

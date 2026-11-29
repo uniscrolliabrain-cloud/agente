@@ -57,8 +57,20 @@ try {
  await lp.goto(base+"/?acceso=1",{waitUntil:"domcontentloaded"});
  await lp.locator('nav[data-reorder="true"]').waitFor();
  await lp.locator('[data-cce-version="perceptual-v5"]').waitFor();
- await lp.locator('nav[data-reorder="true"] [data-nav-id="apps"]').click();
- await lp.locator(".alp-root").waitFor();
+ const liveNav=lp.locator('nav[data-reorder="true"]');
+ assert.deepEqual((await liveNav.locator("[data-nav-id]").evaluateAll(xs=>xs.map(x=>x.getAttribute("data-nav-id")))).sort(),expected.sort());
+ for(const [id,root] of [["tasks",".ta-root"],["whatsapp",".comms"],["documents",".dx-root"],["memory",".kw"],["team",".tev-root"],["projects",".cv-root"],["centro-mando",".av-root"],["apps",".alp-root"],["formation",".fv-root"]]){
+   await liveNav.locator('[data-nav-id="'+id+'"]').click();
+   await lp.locator(root).first().waitFor({timeout:20000});
+   await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
+ }
+ await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ await lp.locator(".settings-menu").getByText("owner@example.test",{exact:true}).waitFor();
+ await lp.locator(".settings-menu").getByText("QA-TENANT",{exact:true}).waitFor();
+ await lp.locator(".settings-menu").getByRole("button",{name:"Mi perfil"}).click();
+ await lp.locator(".modal-sub").getByText("owner@example.test",{exact:true}).waitFor();
+ await lp.getByRole("button",{name:"Listo",exact:true}).click();
+ assert.deepEqual(await lp.evaluate(()=>JSON.parse(localStorage.getItem("agente_user"))),user,"Real owner cache must remain unchanged");
  assert(liveRequests.length>0&&liveRequests.every(p=>p==="/api/auth/me"),"Only authentication may use network in a real signed-in synthetic workspace");
  assert.deepEqual(liveErrors,[]);
  report.push("Real-auth session: synthetic views and auth-only network");

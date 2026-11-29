@@ -11,9 +11,11 @@ interface Props {
   onSaved: (u: AuthUser) => void;
   /** APARIENCIA_V1: solo el clon demo ofrece el color de la aplicación. */
   appearance?: boolean;
+  /** Real identity must never be overwritten by a synthetic profile response. */
+  identityReadOnly?: boolean;
 }
 
-export default function ProfileModal({ user, onClose, onSaved, appearance = false }: Props) {
+export default function ProfileModal({ user, onClose, onSaved, appearance = false, identityReadOnly = false }: Props) {
   const [accent, setAccent] = useState<AccentId>(() => readAccent());
   const [name, setName] = useState(user.name);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -73,6 +75,7 @@ export default function ProfileModal({ user, onClose, onSaved, appearance = fals
   };
 
   const submit = async () => {
+    if (identityReadOnly) { onClose(); return; }
     const errs: Record<string, string> = {};
     if (!name.trim()) errs.name = "El nombre es obligatorio";
     if (newPassword) {
@@ -111,8 +114,9 @@ export default function ProfileModal({ user, onClose, onSaved, appearance = fals
         <div className="modal-body">
           {generalError && (<div className="modal-error"><AlertCircle size={16} /><span>{generalError}</span></div>)}
           {saved && !generalError && (<div className="modal-success">Cambios guardados</div>)}
+          {identityReadOnly && <p className="muted" style={{ fontSize: 12 }}>Identidad real verificada por el servidor. Edición de cuenta no conectada en esta interfaz; la apariencia sigue disponible.</p>}
           <label className="modal-label">Nombre</label>
-          <input type="text" value={name} onChange={(e) => { setName(e.target.value); clearField("name"); }} style={fstyle("name")} />
+          <input type="text" readOnly={identityReadOnly} value={name} onChange={(e) => { setName(e.target.value); clearField("name"); }} style={fstyle("name")} />
           <FE field="name" />
           {appearance && (
             <>
@@ -171,17 +175,17 @@ export default function ProfileModal({ user, onClose, onSaved, appearance = fals
           </div>
           <div style={{ marginTop: 20, marginBottom: 8, fontSize: 11, fontWeight: 600, color: "var(--v2-text-2)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Cambiar contrasena (opcional)</div>
           <label className="modal-label">Contrasena actual</label>
-          <input type="password" value={currentPassword} onChange={(e) => { setCurrentPassword(e.target.value); clearField("currentPassword"); }} style={fstyle("currentPassword")} />
+          <input type="password" disabled={identityReadOnly} value={currentPassword} onChange={(e) => { setCurrentPassword(e.target.value); clearField("currentPassword"); }} style={fstyle("currentPassword")} />
           <FE field="currentPassword" />
           <label className="modal-label" style={{ marginTop: 14 }}>Nueva contrasena</label>
-          <input type="password" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); clearField("newPassword"); clearField("confirmPassword"); }} placeholder="Minimo 8 caracteres" style={fstyle("newPassword")} />
+          <input type="password" disabled={identityReadOnly} value={newPassword} onChange={(e) => { setNewPassword(e.target.value); clearField("newPassword"); clearField("confirmPassword"); }} placeholder="Minimo 8 caracteres" style={fstyle("newPassword")} />
           <FE field="newPassword" />
           <label className="modal-label" style={{ marginTop: 14 }}>Confirmar</label>
-          <input type="password" value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); clearField("confirmPassword"); }} style={fstyle("confirmPassword")} />
+          <input type="password" disabled={identityReadOnly} value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); clearField("confirmPassword"); }} style={fstyle("confirmPassword")} />
           <FE field="confirmPassword" />
           <div className="control-row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
             <button className="v2-pill" onClick={onClose} disabled={busy}>Cerrar</button>
-            <button className="v2-need-action-btn" onClick={submit} disabled={busy} style={{ minWidth: 120 }}>{busy ? "Guardando..." : "Guardar"}</button>
+            <button className="v2-need-action-btn" onClick={submit} disabled={busy} style={{ minWidth: 120 }}>{identityReadOnly ? "Listo" : busy ? "Guardando..." : "Guardar"}</button>
           </div>
         </div>
       </div>
