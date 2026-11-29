@@ -1,0 +1,33 @@
+# AGNTES — Macrocampaña canónica
+Estado: mandato inicial, no certificación. 2026-11-29.
+
+## Mandato del fundador
+Desarrollar actores empleados humanos y agénticos, perfiles profesionales, dominios, ontologías taxonomizadas y capacidades empresariales reales respetando el código existente. Prioridad: trabajar con empresas y generar ingresos. No completar por obligación las simulaciones ni los macroturnos históricos.
+
+## Fuentes
+- campaign/actors-fractal-consolidation (entrega histórica b4158e9a0bb85325267cbee5363b792944ca0ba8): docs/actors/MASTER-INTEGRATION-HANDOFF.md, docs/actors/fractal/, contratos y compiladores.
+- campaign/actor-screen-data-audit: docs/actor-screen-data-audit/00-SUPERVISOR-REVIEW.md y 04-ATOMIC-CROSSWALK.md; conservar categorías y contratos, no exigir expansión de datasets.
+- integration/viva-codex: docs/viva/consolidation/, README.md y readme_actual.md de main. Reconciliar HEAD y contratos antes de implementar.
+- Conversación del fundador «Auditar agentes del repo», exportada 2026-11-29. Fuente de intención, no prueba de implementación.
+
+## Separación
+AGNTES desarrolla el contenido empresarial declarativo y sus bindings; VIVA gobierna compilación, autorización, ejecución, evidencia y representación. Slow propone, kernel valida y autoriza, runtime ejecuta, Fast comunica. No crear motores paralelos. Identidad, profesión, conocimiento, jerarquía y narrativa no conceden autoridad. Separar humanos autenticados de actores sintéticos. Aislar instancias y datos por tenant.
+
+## Orden propuesto
+1. Reconciliar contratos y fuentes existentes; matriz de reutilización con rutas, SHA, propietario y estado.
+2. Identidades, arquetipos, instancias y asignaciones humanas/agénticas; resolver colisiones por identificador, no nombre.
+3. Dominios, taxonomías, ontologías y léxico: conceptos compartidos, referencias explícitas, bindings nativos y revisiones.
+4. Inventario de capacidades reales: declarada, implementada, registrada, instalada, autorizada, ejecutada; mapear SOPs, skills, pipelines y middleware existentes. No inventar capacidades.
+5. Perfiles profesionales y conocimiento recuperable por Cognition/RAG existente, con procedencia y límites; no confundir K1–K5 con permisos.
+6. Contratos informacionales de Hoy, Perfil, Inteligencia, Programación, Evolución y Universo; una entidad empresarial compartida, proyecciones por actor y autorización. No rediseñar UX.
+7. Vertical comercial mínima: seleccionar con fundador un servicio vendible, conectar sus actores y dominios, probar turno→propuesta→autorización→SOP→efecto simulado→evidencia→vista. Después piloto real exclusivamente autorizado.
+8. Ampliación incremental según necesidades de clientes.
+
+## Fuera de ruta crítica
+Calendarios sintéticos de 90 días, miles de registros, biografías exhaustivas, escenas inmersivas, completar 144 composiciones y los macroturnos históricos. Mantener como extensiones opcionales. Fixtures mínimos reproducibles para pruebas, claramente sintéticos.
+
+## Gates
+G0 fuentes y compatibilidad; G1 identidad y aislamiento; G2 ontologías y bindings; G3 capacidad ejecutable y autorización; G4 evidencia y representación; G5 aceptación comercial con aprobación del fundador. No declarar PASS sin ejecución. NO_GO operativo hasta certificación. Sin deploy, merge a main, credenciales reales ni efectos externos no autorizados.
+
+## Continuidad
+Esta rama parte de integration/viva-codex. No fusionar automáticamente las ramas fuente. Antes de escribir código, completar documentación de contratos, matriz de reutilización, patchsets y ledger. Coordinar superficies compartidas con VIVA. El backlog anterior de simulación no es mandato vigente. Este README es el punto de entrada inicial, no una auditoría exhaustiva ni una campaña terminada.
