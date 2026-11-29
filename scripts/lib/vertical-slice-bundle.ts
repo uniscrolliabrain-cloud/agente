@@ -75,6 +75,7 @@ export interface VerticalSliceBundle {
   zone: string;
   profile: BundleProfile;
   persons: BundlePerson[];
+  personaAssignments?: Record<string, string[]>;
   memberships: BundleMembership[];
   automations: BundleAutomation[];
   connections: BundleConnection[];
@@ -235,6 +236,12 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     fail("SIN_OWNER", "las tres membresías necesitan un owner");
   }
 
+  if (raw.personaAssignments !== undefined) {
+    if (!isRecord(raw.personaAssignments)) fail("ASIGNACIONES_INVALIDAS", "se requiere un mapa de personas IA");
+    else for (const [id, people] of Object.entries(raw.personaAssignments)) {
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id) || ["__proto__","constructor","prototype"].includes(id) || !Array.isArray(people) || people.some(person => typeof person !== "string" || (person !== "owner" && !personIds.has(person)))) fail("ASIGNACION_INVALIDA", `asignacion invalida: ${id}`);
+    }
+  }
   const automationIds = new Set<string>();
   for (const automation of automations) {
     if (!isRecord(automation) || typeof automation.id !== "string" || !automation.id.trim()) {

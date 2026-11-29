@@ -29,6 +29,7 @@ import { pathToFileURL } from "node:url";
 import type { Config } from "../apps/server/src/config.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
+import { preflightExistingOwner } from "./lib/viva-owner-preflight.ts";
 import { UserService } from "../apps/server/src/users.ts";
 import type { SOP } from "../packages/domain/src/sop.ts";
 import { bootstrapAgency } from "./lib/agency-bootstrap.ts";
@@ -78,6 +79,8 @@ export interface InstallationRecord {
 export interface ProvisionOptions {
   /** Usuario existente que sera owner de la empresa. */
   owner: string;
+  existingOwnerEmail?: string;
+  personaAssignments?: Readonly<Record<string, readonly string[]>>;
   sops?: SOP[];
   /** Inyeccion de fallo para probar la reanudacion (no se usa en produccion). */
   failAt?: ProvisionStep;
@@ -166,6 +169,7 @@ async function ensureActors(
   bundle: VerticalSliceBundle,
   owner: string,
   previous: InstallationActor[],
+  preservePrimary = false,
 ): Promise<{ actors: InstallationActor[]; created: number }> {
   const users = new UserService(db);
   const tenants = new TenantService(db, config);
@@ -176,15 +180,15 @@ async function ensureActors(
 
   // El owner de la cuenta es el primer actor de la empresa.
   const ownerUser = await db
-    .get<{ id: string; email?: string; name?: string }>("system", "users", owner)
+    .get<{ id: string; data: { email?: string; name?: string; active?: boolean } }>("system", "users", owner)
     ;
   if (!ownerUser) throw new Error(`ACTOR_OWNER_AUSENTE: no existe el usuario ${owner}`);
-  await tenants.setMembership(owner, tenantId);
+  if (!preservePrimary) await tenants.setMembership(owner, tenantId);
   await tenants.addMembership(owner, tenantId, "owner");
   actors.push({
     personId: "owner",
-    name: ownerUser.name ?? ownerUser.email ?? owner,
-    email: ownerUser.email ?? "",
+    name: ownerUser.data?.name ?? ownerUser.data?.email ?? owner,
+    email: ownerUser.data?.email ?? "",
     userId: owner,
     role: "owner",
   });
@@ -237,16 +241,26 @@ async function ensureActors(
 async function attachPersonaOwners(
   db: Store,
   tenantId: string,
-  actors: Array<{ userId: string }>,
+  actors: InstallationActor[],
+  assignments?: Readonly<Record<string, readonly string[]>>,
 ): Promise<void> {
-  const owners = actors.map((actor) => actor.userId);
   const rows = await db.list<{
     id: string;
     activation?: { enabled?: boolean; sopIds?: string[]; owners?: string[] };
   }>("system", "persona-instances");
-  for (const row of rows) {
-    if (!row.id.startsWith(`${tenantId}:`)) continue;
+  const scoped = rows.filter(row => row.id.startsWith(`${tenantId}:`));
+  const byPerson = new Map(actors.map(actor => [actor.personId, actor.userId]));
+  if (assignments) {
+    const ids = new Set(scoped.map(row => row.id.slice(tenantId.length + 1)));
+    for (const [personaId, people] of Object.entries(assignments)) {
+      if (!ids.has(personaId) || !Array.isArray(people) || people.some(id => !byPerson.has(id))) throw Error("VIVA_PERSONA_ASSIGNMENT_INVALID");
+    }
+  }
+  for (const row of scoped) {
     const activation = row.activation ?? {};
+    const personaId = row.id.slice(tenantId.length + 1);
+    if (assignments && !Object.hasOwn(assignments, personaId)) continue;
+    const owners = assignments ? [...new Set((Object.hasOwn(assignments, personaId) ? assignments[personaId]! : []).map(id => byPerson.get(id)!))].sort() : actors.map(actor => actor.userId);
     if (
       Array.isArray(activation.owners) &&
       activation.owners.length === owners.length &&
@@ -278,6 +292,12 @@ export async function applyProvision(
   const bundle = parsed.bundle;
   if (!options.owner?.trim()) throw new Error("owner vacio: no hay usuario donde escribir la empresa");
 
+  if (options.existingOwnerEmail) {
+    if (bundle.persons.some(person => person.email?.trim().toLowerCase() === options.existingOwnerEmail!.trim().toLowerCase())) throw Error("VIVA_OWNER_DUPLICATED_IN_PERSONS");
+    await preflightExistingOwner(db, { email: options.existingOwnerEmail, expectedUserId: options.owner, tenantId: bundle.template.slug });
+    const registry = await db.get<{operationKey?: string; templateId?: string}>("system", "tenant-membership", bundle.template.slug);
+    if (registry && (registry.operationKey !== bundle.operationKey || registry.templateId !== bundle.template.id)) throw Error("VIVA_TENANT_PROVENANCE_CONFLICT");
+  }
   const existing = await readInstallation(db, bundle.operationKey);
   if (existing && existing.slug !== bundle.template.slug) {
     throw new Error(
@@ -330,6 +350,7 @@ export async function applyProvision(
 
   // 1) Reserva: primero la clave, despues cualquier dato de empresa. Reaplicar
   //    una instalacion ya cerrada no la vuelve a dejar incompleta.
+  if (!existing && !await db.insertIfAbsent("system", PROVISION_COLLECTION, record)) throw Error("RESERVA_CONFLICTO");
   await save({
     status: versionChanged || !existing || existing.status !== "complete" ? "incomplete" : "complete",
     reservationId,
@@ -364,6 +385,7 @@ export async function applyProvision(
   if (!record.steps.tenant) {
     const profile = { ...bundleToAgencyProfile(bundle), displayName };
     await bootstrapAgency(db, config, options.owner, profile, {
+      preservePrimaryMembership: Boolean(options.existingOwnerEmail),
       ...(options.sops ? { sops: options.sops } : {}),
       bundle,
       status: "incomplete",
@@ -374,13 +396,13 @@ export async function applyProvision(
   // 3) Actores: owner de la cuenta + una cuenta por persona.
   let actorsCreated = 0;
   if (!record.steps.actors) {
-    const ensured = await ensureActors(db, config, bundle, options.owner, record.actors);
+    const ensured = await ensureActors(db, config, bundle, options.owner, record.actors, Boolean(options.existingOwnerEmail));
     actorsCreated = ensured.created;
     await markDone("actors", { actors: ensured.actors });
   }
   // PERSONA_OWNERS_V1 (campana 09): una persona instalada solo puede iniciar
   // trabajo si detras hay un humano de la empresa. El alta acaba de crearlos.
-  await attachPersonaOwners(db, tenantId, record.actors);
+  await attachPersonaOwners(db, tenantId, record.actors, options.existingOwnerEmail ? options.personaAssignments ?? bundle.personaAssignments ?? {} : options.personaAssignments ?? bundle.personaAssignments);
 
   // 4) Cierre: el registro del tenant y la instalacion dejan de estar incompletos.
   if (!record.steps.complete) {
@@ -545,7 +567,10 @@ async function main(): Promise<void> {
       console.error(`No existe el usuario ${ownerEmail}: crea el owner antes de aplicar.`);
       process.exit(1);
     }
-    const result = await applyProvision(db, config, input, { owner: owner.id });
+    const expectedOwnerId = arg("existing-owner-id");
+    if (expectedOwnerId !== undefined && expectedOwnerId !== owner.id) throw Error("VIVA_OWNER_IDENTITY_MISMATCH");
+    const result = await applyProvision(db, config, input, { owner: owner.id,
+      ...(expectedOwnerId ? { existingOwnerEmail: ownerEmail } : {}) });
     console.log(JSON.stringify({ ...result, record: { ...result.record, actors: result.record.actors } }, null, 2));
     console.log(
       `${result.resumed ? "Reanudada" : "Instalada"} ${result.record.slug} v${result.record.version}: ` +
