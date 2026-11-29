@@ -4,6 +4,8 @@ import { ontologyBundleSchema, isCanonicalSlug } from "../../packages/domain/src
 import { validateOntologyInstances } from "../../packages/domain/src/ontology-instance-validation.ts";
 import { capabilityContractSchema, tenantCapabilityBundleSchema, resolveTenantCapabilityBundle } from "../../packages/domain/src/capability.ts";
 
+import { semanticLexiconSchema } from "../../packages/domain/src/semantic-lexicon.ts";
+
 const id = z.string().min(1).max(200);
 const entity = z.strictObject({id,tenantId:id,kind:id});
 const relation = z.strictObject({id,tenantId:id,kind:id,from:id,to:id});
@@ -29,11 +31,13 @@ export function compileTenantDomain(input:unknown, registered:readonly unknown[]
   const capabilityBundle = tenantCapabilityBundleSchema.parse({id:"active",tenantId:data.tenantId,
     version:data.ontology.version,capabilityIds:[...data.capabilityIds].sort()});
   const resolved = resolveTenantCapabilityBundle(capabilityBundle,data.tenantId,contracts);
+  const semanticLexicon = semanticLexiconSchema.parse({schemaVersion:"1.0",revision:data.ontology.version,
+    bindings:capabilityBundle.capabilityIds.map(nativeId=>({source:"capability-registry",nativeId,semantic:{family:"capability",key:nativeId}}))});
   const plan = {tenantId:data.tenantId,ontology:{...data.ontology,entities:[...data.ontology.entities].sort(),
     relations:[...data.ontology.relations].sort(),capabilities:[...data.ontology.capabilities].sort()},
     entities:[...data.entities].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),
     relations:[...data.relations].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),
-    capabilityBundle,capabilityRevisions:resolved.capabilities.map(c=>({id:c.id,version:c.version})),
+    semanticLexicon,capabilityBundle,capabilityRevisions:resolved.capabilities.map(c=>({id:c.id,version:c.version})),
     validation,authority:"none" as const};
   return {...plan,digest:createHash("sha256").update(JSON.stringify(plan)).digest("hex")};
 }
