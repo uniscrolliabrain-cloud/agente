@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { digest as canonicalDigest } from "../cognition/v2/storage.ts";
+import { semanticIdentitySchema } from "../../../../../packages/domain/src/semantic-lexicon.ts";
 import { z } from "zod";
 import { sopSchema, sopStepSchema, type SOPStep } from "../../../../../packages/domain/src/sop.ts";
 import { PatternCatalog } from "./pattern-catalog.ts";
@@ -49,7 +50,8 @@ export class PatternCompiler {
       version: 1, createdAt: spec.timestamp, updatedAt: spec.timestamp });
     const draft = { tenantId, sop, patternRevisions: [...revisions].sort(),
       capabilityRevisions: [...dependencies].sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0),
+      capabilityIdentities: [...dependencies.keys()].sort().map(key=>semanticIdentitySchema.parse({family:"capability",key})),
       authority: "none" as const };
-    return { ...draft, digest: createHash("sha256").update(JSON.stringify(draft)).digest("hex") };
+    return { ...draft, digest: canonicalDigest(draft) };
   }
 }
