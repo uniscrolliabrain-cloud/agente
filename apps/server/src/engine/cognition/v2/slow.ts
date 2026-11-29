@@ -11,6 +11,7 @@ import type { ContextServingFacade } from "./context.ts";
 import { InferenceLane } from "./inference.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 const jobInput = z.strictObject({ identity: cognitiveIdentitySchema, prompt: z.string().min(1).max(4000),
+  origin: z.strictObject({ threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200), inputEventId: z.string().min(1).max(200) }).optional(),
   evidence: z.array(cognitiveRefSchema).min(1).max(30) }).refine((j) => j.evidence.every((e) => e.tenantId === j.identity.tenantId), "cross-tenant evidence");
 export type SlowInput = z.infer<typeof jobInput>;
 export type SlowInferenceInput = SlowInput & { context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string };
@@ -31,6 +32,7 @@ export class RulesClassifier implements SemanticClassifier {
 }
 export class SlowCognitionQueue {
   capture?: (identity: CognitiveIdentity, input: { operationId: string; content: string; createdAt: string; epistemic: string }) => Promise<{ id: string }>;
+  verifyOrigin?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) => Promise<boolean>;
   readonly lane: InferenceLane;
   readonly ontology: CardOntologyService;
   constructor(readonly db: Store, readonly sink: DurableEventSink, readonly context: ContextServingFacade,
@@ -42,11 +44,13 @@ export class SlowCognitionQueue {
   private async emit(input: SlowInput, id: string, state: "queued" | "running" | "completed" | "failed" | "cancelled", suffix: string) {
     const event: SystemEvent = { id: digest([id, suffix]), tenantId: input.identity.tenantId, owner: input.identity.actorId,
       type: "cognition.v2.slow.status", schemaVersion: "1.0", emittedAt: new Date(this.clock()).toISOString(),
+      ...(input.origin ? { correlationId: input.origin.inputEventId } : {}),
       source: { kind: "system", id: "slow-v2" }, payload: { jobId: id, state, receiptId: digest([id, suffix]) } };
     payloadSchemas[event.type].parse(event.payload); await this.sink.write(event);
   }
   async enqueue(raw: SlowInput, key: string): Promise<{ id: string; state: string }> {
     const input = jobInput.parse(raw); await this.context.assertAuthorized(input.identity);
+    if (input.origin && (!this.verifyOrigin || !await this.verifyOrigin(input.identity, input.origin))) throw Error("SLOW_ORIGIN_DENIED");
     for (const ref of input.evidence) {
       if (ref.kind !== "card" && ref.kind !== "memory") throw Error("UNRESOLVABLE_EVIDENCE");
       if (!await this.context.resolve(input.identity, ref.id, ref.revision)) throw Error("EVIDENCE_DENIED");
@@ -59,6 +63,7 @@ export class SlowCognitionQueue {
         [input.identity.tenantId, id, input.identity.actorId, JSON.stringify(input), new Date(this.clock()).toISOString()]);
       const [job] = await this.db.rawQuery<{ data: SlowInput; state: string }>(`SELECT data,state FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2`, [input.identity.tenantId, id]);
       if (digest(job.data) !== digest(input)) throw Error("IDEMPOTENCY_CONFLICT");
+      if (input.origin && (!this.verifyOrigin || !await this.verifyOrigin(input.identity, input.origin))) throw Error("SLOW_ORIGIN_DENIED");
       if (rows.length) await this.emit(input, id, "queued", "accepted");
       return { id, state: job.state };
     });
@@ -160,8 +165,10 @@ export class SlowCognitionQueue {
           sourceEventId: job.id, sourceRevision: 1, visibility: { tenantId: tenant, ownerActorId: job.data.identity.actorId,
             scope: "private", allowedActorIds: [], policyRevision: job.data.identity.policyRevision },
           signals: { relevance: .5, confidence: 0, novelty: .5, urgency: 0, contradiction: 0 }, classification, ontology, lifecycle: "active", createdAt: new Date(this.clock()).toISOString() });
+        if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         const event: SystemEvent = { id: digest([job.id, "record"]), tenantId: tenant, owner: job.data.identity.actorId,
           type: "cognition.v2.record.proposed", schemaVersion: "1.0", emittedAt: record.createdAt,
+          ...(job.data.origin ? { correlationId: job.data.origin.inputEventId } : {}),
           source: { kind: "system", id: "slow-v2" }, payload: { record } };
         payloadSchemas[event.type].parse(event.payload); await this.sink.write(event);
         await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state='completed',output=$3::jsonb,classification=$4::jsonb WHERE tenant=$1 AND id=$2`, [tenant, job.id, JSON.stringify(output), JSON.stringify(classification)]);
