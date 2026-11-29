@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { CircuitBreaker } from "../../circuit-breaker.ts";
 import type { Store } from "../../../db.ts";
-export type InferenceProfile = "fast" | "slow";
+export type InferenceProfile = "fast" | "slow" | "observer";
 export class InferenceLane {
   private readonly circuits = new Map<string, CircuitBreaker>();
   constructor(readonly db: Store, readonly profile: InferenceProfile, readonly capacity: number,
