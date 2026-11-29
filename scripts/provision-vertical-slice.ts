@@ -71,6 +71,7 @@ export interface InstallationRecord {
   zone: string;
   status: "incomplete" | "complete";
   domainPublication?: { version: number; digest: string };
+  actorPublicationIds?: string[];
   /** Pasos terminados: es el diario que permite reanudar sin repetir. */
   steps: Partial<Record<ProvisionStep, boolean>>;
   actors: InstallationActor[];
@@ -458,11 +459,22 @@ async function applyProvisionLocked(
     const expected = new Set(requests.map(request => request.identityId));
     if (Object.keys(approvals).length !== expected.size ||
         Object.keys(approvals).some(key => !expected.has(key))) throw Error("VIVA_ACTOR_APPROVAL_SET_MISMATCH");
+    const publicationIds: string[] = [];
     for (const candidate of options.actorCandidates) {
       const request = actorImportRequestSchema.parse(candidate.request);
       const approvalId = Object.hasOwn(approvals,request.identityId) ? approvals[request.identityId] : undefined;
       if (!approvalId?.trim()) throw Error("VIVA_ACTOR_APPROVAL_REQUIRED");
-      await publishActorIdentity(db,{...candidate,approvalId,operationKey:bundle.operationKey},assertApproved);
+      const publication = await publishActorIdentity(db,{...candidate,approvalId,operationKey:bundle.operationKey},assertApproved);
+      publicationIds.push(publication.id);
+    }
+    const merged = [...new Set([...(record.actorPublicationIds ?? []), ...publicationIds])].sort();
+    await save({actorPublicationIds:merged});
+  } else if (record.actorPublicationIds?.length) {
+    for (const id of record.actorPublicationIds) {
+      const publication = await db.get<{id:string;tenantId:string;instanceId:string}>(tenantId,"actor-publications",id);
+      if (!publication || publication.id!==id || publication.tenantId!==tenantId || !publication.instanceId.startsWith(tenantId+":")) throw Error("VIVA_ACTOR_PUBLICATION_MISSING");
+      const instance = await db.get<{tenantId:string} >("system","persona-instances",publication.instanceId);
+      if (!instance || instance.tenantId!==tenantId) throw Error("VIVA_ACTOR_INSTANCE_MISSING");
     }
   }
 
