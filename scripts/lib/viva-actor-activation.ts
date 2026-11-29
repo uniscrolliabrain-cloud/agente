@@ -50,6 +50,14 @@ async function assertAssignableSops(tx:Store,tenantId:string,owners:string[],sop
       if(!raw||typeof raw!=="object"||!("active" in raw)||raw.active!==true) throw Error("ACTOR_SOP_INACTIVE_OR_MISSING");
       const sop=sopSchema.parse(raw);
       if(sop.id!==id||sop.steps.some(step=>!sop.allowedTools.includes(step.tool)||!allowed.has(step.tool))) throw Error("ACTOR_SOP_CAPABILITY_DENIED");
+      // A delegated SOP cannot be reassigned through actor activation.
+      if(sop.assignedTo!==undefined&&sop.assignedTo!==owner) throw Error("ACTOR_SOP_CAPABILITY_DENIED");
+      const user=await tx.get<{data?:{role?:string;setup?:{sopIds?:string[]}}}>("system","users",owner);
+      if(!user?.data) throw Error("ACTOR_OWNER_NOT_AUTHORIZED");
+      const assigned=user.data.setup?.sopIds;
+      if(assigned!==undefined&&(!Array.isArray(assigned)||assigned.some(value=>typeof value!=="string"))) throw Error("ACTOR_SOP_CAPABILITY_DENIED");
+      // Preserve the executor's explicit restrictions; never mutate user setup here.
+      if(user.data.role!=="admin"&&assigned?.length&&!assigned.includes(id)) throw Error("ACTOR_SOP_CAPABILITY_DENIED");
     }
   }
 }
