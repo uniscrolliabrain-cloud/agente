@@ -1,49 +1,38 @@
 import { useEffect, useMemo, useRef } from "react";
-import { ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown, Search, Sparkles, Star, X } from "lucide-react";
 import { APPS, CATEGORY_ORDER, type LauncherApp } from "./launcher-catalog";
 import { AppIcon } from "./AppIcon";
+import { searchLauncher, SEARCH_SUGGESTIONS } from "./launcher-search";
 
 type AppDrawerProps = {
   query: string;
   onQuery: (value: string) => void;
   selectedId: string | null;
   onActivate: (app: LauncherApp, element: HTMLButtonElement) => void;
+  onOpenResult: (id: string) => void;
   onClose: () => void;
   onHover: (id: string | null) => void;
   recents: string[];
+  favorites: string[];
+  onToggleFavorite: (id: string) => void;
 };
 
-const normalize = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-export function AppDrawer({ query, onQuery, selectedId, onActivate, onClose, onHover, recents }: AppDrawerProps) {
+export function AppDrawer({ query, onQuery, selectedId, onActivate, onOpenResult, onClose, onHover, recents, favorites, onToggleFavorite }: AppDrawerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const id = window.setTimeout(() => inputRef.current?.focus(), 260);
     return () => window.clearTimeout(id);
   }, []);
 
-  const filtered = useMemo(() => {
-    const term = normalize(query.trim());
-    if (!term) return APPS;
-    return APPS.filter((app) => normalize(`${app.name} ${app.tagline} ${app.category}`).includes(term));
-  }, [query]);
-
-  const groups = useMemo(
-    () =>
-      CATEGORY_ORDER.map((category) => ({
-        category,
-        apps: filtered.filter((app) => app.category === category),
-      })).filter((group) => group.apps.length > 0),
-    [filtered],
-  );
+  const filtered = useMemo(() => searchLauncher(query), [query]);
+  const groups = query.trim()
+    ? (filtered.length ? [{ category: "Resultados", apps: filtered }] : [])
+    : CATEGORY_ORDER.map(category => ({ category, apps: filtered.filter(app => app.category === category) }))
+      .filter(group => group.apps.length > 0);
 
   return (
     <section
-      className="alp-drawer"
+      className={`alp-drawer${query.trim() ? " alp-drawer--results" : ""}`}
       aria-label="Cajón de aplicaciones"
       onKeyDown={(event) => {
         // El input de búsqueda consume Escape para limpiarse: el cajón lo captura
@@ -69,9 +58,16 @@ export function AppDrawer({ query, onQuery, selectedId, onActivate, onClose, onH
             type="search"
             value={query}
             onChange={(event) => onQuery(event.target.value)}
-            placeholder="Buscar una aplicación"
+            placeholder="Busca por app o por lo que quieres hacer"
             aria-label="Buscar una aplicación"
             autoComplete="off"
+            onKeyDown={event => {
+              const first = filtered[0];
+              if (event.key === "Enter" && query.trim() && first) {
+                event.preventDefault();
+                onOpenResult(first.id);
+              }
+            }}
           />
           {query ? (
             <button type="button" className="alp-search-clear" onClick={() => onQuery("")} aria-label="Borrar búsqueda">
@@ -84,7 +80,11 @@ export function AppDrawer({ query, onQuery, selectedId, onActivate, onClose, onH
         </button>
       </header>
 
-      <div className="alp-drawer-scroll">
+      {!query.trim() && <div className="alp-search-suggestions" aria-label="Sugerencias de búsqueda">
+        <Sparkles size={16} aria-hidden="true" />
+        {SEARCH_SUGGESTIONS.map(intent => <button type="button" key={intent} onClick={() => { onQuery(intent); inputRef.current?.focus(); }}>{intent}</button>)}
+      </div>}
+      <div className="alp-drawer-scroll" aria-live="polite">
         {groups.length === 0 ? (
           <div className="alp-drawer-empty">
             <p>No hay aplicaciones con «{query}».</p>
@@ -96,8 +96,8 @@ export function AppDrawer({ query, onQuery, selectedId, onActivate, onClose, onH
               <h3>{group.category}</h3>
               <div className="alp-drawer-grid">
                 {group.apps.map((app) => (
+                  <div key={app.id} className="alp-drawer-entry">
                   <AppIcon
-                    key={app.id}
                     app={app}
                     variant="drawer"
                     selected={selectedId === app.id}
@@ -105,6 +105,12 @@ export function AppDrawer({ query, onQuery, selectedId, onActivate, onClose, onH
                     onActivate={onActivate}
                     onHoverChange={onHover}
                   />
+                  <button className="alp-drawer-pin" type="button" aria-pressed={favorites.includes(app.id)}
+                    aria-label={`${favorites.includes(app.id) ? "Quitar del escritorio" : "Fijar al escritorio"}: ${app.name}`}
+                    onClick={() => onToggleFavorite(app.id)}>
+                    <Star size={14} fill={favorites.includes(app.id) ? "currentColor" : "none"} aria-hidden="true" />
+                  </button>
+                  </div>
                 ))}
               </div>
             </section>

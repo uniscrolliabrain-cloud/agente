@@ -13,6 +13,8 @@ import { AppDrawer } from "./AppDrawer";
 import { RecentApps } from "./RecentApps";
 import { AppTransition } from "./AppTransition";
 import { LauncherFolder } from "./LauncherFolder";
+import { EMPTY_WORKSPACE_STATE, type WorkspaceActivity } from "./workspaces/WorkspaceDemo";
+import { WORKSPACES_BY_ID, type DemoRecord } from "./workspaces/scenarios";
 import "./launcher.css";
 
 export default function AppsLauncher() {
@@ -22,6 +24,8 @@ export default function AppsLauncher() {
   const now = useClock();
   const [, setHovered] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const [workspaceState, setWorkspaceState] = useState(EMPTY_WORKSPACE_STATE);
+  const [linkedRecord, setLinkedRecord] = useState<{ appId: string; recordId: string } | null>(null);
   const closeTimer = useRef<number | null>(null);
   const restTouchStart = useRef<number | null>(null);
 
@@ -34,6 +38,7 @@ export default function AppsLauncher() {
         api.select(app.id);
         return;
       }
+      setLinkedRecord(null);
       api.openApp(app.id, rect);
     },
     [api, modality],
@@ -69,6 +74,33 @@ export default function AppsLauncher() {
   }, [api, requestClose]);
 
   const activeApp = api.activeAppId ? APP_BY_ID.get(api.activeAppId) ?? null : null;
+
+  function openRelated(appId: string, subject: string) {
+    const record = WORKSPACES_BY_ID.get(appId)?.records.find(item => item.subject === subject);
+    setLinkedRecord(record ? { appId, recordId: record.id } : null);
+    api.openApp(appId, null);
+  }
+
+  function updateWorkspace(record: DemoRecord, change: { stage: number } | { note: string }) {
+    const workspace = activeApp && WORKSPACES_BY_ID.get(activeApp.id);
+    if (!workspace || !workspace.records.some(item => item.id === record.id)) return;
+    setWorkspaceState(previous => {
+      const event: WorkspaceActivity = {
+        id: (previous.activity[0]?.id ?? 0) + 1,
+        app: workspace.name,
+        record: record.title,
+        subject: record.subject,
+        detail: "stage" in change ? workspace.stages[change.stage] : "Nota guardada",
+      };
+      return {
+        stages: "stage" in change ? { ...previous.stages, [record.id]: change.stage } : previous.stages,
+        notes: "note" in change
+          ? { ...previous.notes, [record.id]: [...(previous.notes[record.id] ?? []), change.note] }
+          : previous.notes,
+        activity: [event, ...previous.activity].slice(0, 100),
+      };
+    });
+  }
 
   return (
     <div className={`alp-root alp-mod-${modality}${reduced ? " alp-reduced" : ""}`} data-screen={api.screen}>
@@ -120,6 +152,8 @@ export default function AppsLauncher() {
             onOpenRecents={api.openRecents}
             onOpenLaia={() => api.openApp("08-chatgpt", null)}
             onLock={api.lock}
+            onMoveFavorite={api.moveFavorite}
+            onRemoveFavorite={api.toggleFavorite}
           />
         </div>
       ) : null}
@@ -131,9 +165,12 @@ export default function AppsLauncher() {
             onQuery={api.setQuery}
             selectedId={api.selectedId}
             onActivate={activate}
+            onOpenResult={id => { setLinkedRecord(null); api.openApp(id, null); }}
             onClose={api.goHome}
             onHover={setHovered}
             recents={api.recents}
+            favorites={api.favorites}
+            onToggleFavorite={api.toggleFavorite}
           />
         </div>
       ) : null}
@@ -159,6 +196,11 @@ export default function AppsLauncher() {
           onHome={api.goHome}
           onRecents={api.openRecents}
           onToggleFavorite={() => api.toggleFavorite(activeApp.id)}
+          workspaceState={workspaceState}
+          initialRecordId={linkedRecord?.appId === activeApp.id ? linkedRecord.recordId : undefined}
+          onAdvance={(record, stage) => updateWorkspace(record, { stage })}
+          onSaveNote={(record, note) => updateWorkspace(record, { note })}
+          onOpenWorkspace={openRelated}
         />
       ) : null}
 
