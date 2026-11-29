@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
+import { sopSchema } from "../../packages/domain/src/sop.ts";
+import { tenantCapabilityBundleSchema } from "../../packages/domain/src/capability.ts";
 import type { Store } from "../../apps/server/src/db.ts";
 import { canonical, sha256 } from "../../packages/domain/src/actors/compiler.ts";
 import { agentPersonaSchema } from "../../packages/domain/src/agent-persona.ts";
@@ -16,6 +19,23 @@ async function assertActiveOwners(tx:Store,tenantId:string,owners:string[]) {
     if(!user||user.id!==owner||user.data?.id!==owner||user.data.active!==true||!membership||membership.id!==tenantId||membership.tenantId!==tenantId||membership.userId!==owner||!["owner","admin","member"].includes(membership.role)) throw Error("ACTOR_OWNER_NOT_AUTHORIZED");
   }
 }
+/** Assignment eligibility is not execution authority; runtime still reauthorizes. */
+async function assertAssignableSops(tx:Store,tenantId:string,owners:string[],sopIds:string[]) {
+  if(!sopIds.length) return;
+  const bundle=tenantCapabilityBundleSchema.parse(await tx.get(tenantId,"capability-bundles","active"));
+  if(bundle.tenantId!==tenantId) throw Error("ACTOR_CAPABILITY_SCOPE");
+  const allowed=new Set(bundle.capabilityIds);
+  const scoped=new TenantScopedStore(tx,async()=>tenantId);
+  for(const id of sopIds){
+    for(const owner of owners){
+      const raw=await scoped.get(owner,"sops",id);
+      if(!raw||typeof raw!=="object"||!("active" in raw)||raw.active!==true) throw Error("ACTOR_SOP_INACTIVE_OR_MISSING");
+      const sop=sopSchema.parse(raw);
+      if(sop.id!==id||sop.steps.some(step=>!sop.allowedTools.includes(step.tool)||!allowed.has(step.tool))) throw Error("ACTOR_SOP_CAPABILITY_DENIED");
+    }
+  }
+}
+
 export async function activatePublishedActor(db:Store,raw:unknown,ports:{
   assertApproved(scope:Scope):Promise<void>;
   assertAssignments(tenantId:string,owners:string[],sopIds:string[]):Promise<void>;
@@ -36,11 +56,17 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     const activation={enabled:input.enabled,owners,sopIds};
     const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,activation}))};
     await ports.assertApproved(scope);
-    if(input.enabled) await assertActiveOwners(tx,input.tenantId,owners);
+    if(input.enabled) {
+      await assertActiveOwners(tx,input.tenantId,owners);
+      await assertAssignableSops(tx,input.tenantId,owners,sopIds);
+    }
     await ports.assertAssignments(input.tenantId,owners,sopIds);
     await tx.put("system","persona-instances",{...instance,activation});
     await tx.put(input.tenantId,"actor-professional-contexts",{...context,enabled:input.enabled});
-    if(input.enabled) await assertActiveOwners(tx,input.tenantId,owners);
+    if(input.enabled) {
+      await assertActiveOwners(tx,input.tenantId,owners);
+      await assertAssignableSops(tx,input.tenantId,owners,sopIds);
+    }
     await ports.assertAssignments(input.tenantId,owners,sopIds);
     await ports.assertApproved(scope);
     return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest};
