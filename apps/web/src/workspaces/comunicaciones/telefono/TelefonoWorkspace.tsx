@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, BookOpen, Check, CirclePause, Headphones, Keyboard, Mic, Phone, PhoneOff, Play, Search, Send, ShieldCheck, Sparkles, Users, Volume2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Headphones, Keyboard, Mic, Phone, PhoneOff, Play, Search, Send, ShieldCheck, Sparkles, Users, Volume2 } from "lucide-react";
 import "./telefono.css";
 
 type Call = { id:string; contact:string; company:string; number:string; agent:string; duration:string; when:string; status:"revisar"|"aprobada"|"completada"; transcript:{speaker:string;text:string}[]; summary:string; learning:string; next:string };
@@ -16,7 +16,6 @@ const initialSms:Sms[]=[
 {id:"sms3",contact:"Clara Ruiz",company:"Estudio Caliza",who:"laia",text:"Prepararemos una demostración con un proyecto de ejemplo.",time:"09:24"}
 ];
 const keypad=[["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]];
-const time=(n:number)=>`${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`;
 export default function TelefonoWorkspace(){
  const [section,setSection]=useState<"llamadas"|"sms"|"contactos"|"teclado"|"supervision">("llamadas");
  const [calls,setCalls]=useState(initialCalls);
