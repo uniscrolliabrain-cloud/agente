@@ -164,7 +164,7 @@ test("la API gobierna una transición FRACTAL y otra instancia reproduce el even
   assert.equal((await approved.json() as { status: string }).status, "approved");
   const activated = await post("apply", input);
   assert.equal(activated.status, 200, await activated.clone().text());
-  const activation = await activated.json() as { revision: number };
+  const activation = await activated.json() as { revision: number; receiptId: string; eventId: string };
   assert.equal(activation.revision, 1);
   const registered = await replica.app.request(`/api/agent-personas/${personaId}`, {
     headers: { Authorization: `Bearer ${token}`, "x-tenant-id": tenantId },
@@ -185,14 +185,23 @@ test("la API gobierna una transición FRACTAL y otra instancia reproduce el even
   assert.equal(disableDecision.status, 200, await disableDecision.clone().text());
   const disabled = await post("apply", disable);
   assert.equal(disabled.status, 200, await disabled.clone().text());
-  assert.equal((await disabled.json() as { revision: number }).revision, 2);
+  const deactivation = await disabled.json() as typeof activation;
+  assert.equal(deactivation.revision, 2);
   assert.equal((await post("apply", input)).status, 409);
   assert.equal((await db.list(tenantId, "actor-activation-receipts")).length, 2);
-  const events: { revision: unknown; enabled: unknown }[] = [];
+  const events: { id: string; receiptId: unknown; revision: unknown; enabled: unknown }[] = [];
   await replica.bus.replayTenant(tenantId, { type: "actor.activation.changed" }, (event) => {
     assert.equal(event.actorId, user.id);
     assert.equal(event.source.id, personaId);
-    events.push({ revision: event.payload.revision, enabled: event.payload.enabled });
+    events.push({ id: event.id, receiptId: event.payload.receiptId, revision: event.payload.revision, enabled: event.payload.enabled });
   });
-  assert.deepEqual(events, [{ revision: 1, enabled: true }, { revision: 2, enabled: false }]);
+  assert.deepEqual(events, [
+    { id: activation.eventId, receiptId: activation.receiptId, revision: 1, enabled: true },
+    { id: deactivation.eventId, receiptId: deactivation.receiptId, revision: 2, enabled: false },
+  ]);
+  for (const result of [activation, deactivation]) {
+    const receipt = await db.get<{ eventId: string; revision: number }>(tenantId, "actor-activation-receipts", result.receiptId);
+    assert.equal(receipt?.eventId, result.eventId);
+    assert.equal(receipt?.revision, result.revision);
+  }
 });

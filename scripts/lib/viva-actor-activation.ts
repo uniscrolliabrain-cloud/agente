@@ -110,7 +110,7 @@ type ActivationChange = {
 
 export async function activatePublishedActor(db:Store,raw:unknown,ports:{
   assertApproved(scope:Scope,transaction:Store):Promise<void>;
-  recordChange?(change: ActivationChange, transaction: Store): Promise<void>;
+  recordChange?(change: ActivationChange, transaction: Store): Promise<string>;
   assertAssignments(tenantId:string,owners:string[],sopIds:string[],transaction:Store):Promise<void>;
 }){
   const input=inputSchema.parse(raw);
@@ -120,7 +120,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+input.tenantId]);
     const {pub,instance,persona,context,previous,activation,previousDigest,revision}=await readActivationTransition(tx,input,owners,sopIds);
     const receiptId=sha256(canonical(["actor-activation",input.tenantId,input.approvalId]));
-    const receipt=await tx.get<{id:string;tenantId:string;publicationId:string;personaId:string;approvalId:string;approvalDigest:string;revision:number;activation:z.infer<typeof activationStateSchema>;manifestDigest:string;previousDigest:string}>(input.tenantId,"actor-activation-receipts",receiptId);
+    const receipt=await tx.get<{id:string;tenantId:string;publicationId:string;personaId:string;approvalId:string;approvalDigest:string;revision:number;activation:z.infer<typeof activationStateSchema>;manifestDigest:string;previousDigest:string;eventId?:string}>(input.tenantId,"actor-activation-receipts",receiptId);
     if(receipt){
       if(receipt.id!==receiptId||receipt.tenantId!==input.tenantId||receipt.publicationId!==pub.id||receipt.personaId!==persona.id||receipt.approvalId!==input.approvalId||receipt.manifestDigest!==pub.manifestDigest||receipt.revision!==revision||canonical(receipt.activation)!==canonical(activation)||canonical(previous)!==canonical(activation)||receipt.approvalDigest!==sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest:receipt.previousDigest,revision:revision-1,activation}))) throw Error("ACTOR_ACTIVATION_REPLAY_CONFLICT");
       await ports.assertApproved({tenantId:input.tenantId,approvalId:input.approvalId,digest:receipt.approvalDigest},tx);
@@ -129,7 +129,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
         await assertAssignableSops(tx,input.tenantId,owners,sopIds);
       }
       await ports.assertAssignments(input.tenantId,owners,sopIds,tx);
-      return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:receipt.approvalDigest,revision};
+      return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:receipt.approvalDigest,revision,receiptId,...(receipt.eventId ? {eventId:receipt.eventId} : {})};
     }
     const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest,revision,activation}))};
     await ports.assertApproved(scope,tx);
@@ -147,16 +147,22 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     await ports.assertAssignments(input.tenantId,owners,sopIds,tx);
     await ports.assertApproved(scope,tx);
     await tx.put(input.tenantId,"actor-activation-heads",{id:pub.id,revision:revision+1,stateDigest:sha256(canonical(activation))});
-    if(!await tx.insertIfAbsent(input.tenantId,"actor-activation-receipts",{id:receiptId,tenantId:input.tenantId,publicationId:pub.id,personaId:persona.id,approvalId:input.approvalId,approvalDigest:scope.digest,manifestDigest:pub.manifestDigest,previousDigest,activation,revision:revision+1})) throw Error("ACTOR_ACTIVATION_RECEIPT_CONFLICT");
-    await ports.recordChange?.({
+    const eventId = await ports.recordChange?.({
       publicationId: pub.id, personaId: persona.id, receiptId, revision: revision + 1, enabled: activation.enabled,
     }, tx);
-    return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest,revision:revision+1};
+    const evidence = { receiptId, ...(eventId ? { eventId } : {}) };
+    const inserted = await tx.insertIfAbsent(input.tenantId, "actor-activation-receipts", {
+      id: receiptId, tenantId: input.tenantId, publicationId: pub.id, personaId: persona.id,
+      approvalId: input.approvalId, approvalDigest: scope.digest, manifestDigest: pub.manifestDigest,
+      previousDigest, activation, revision: revision + 1, ...(eventId ? { eventId } : {}),
+    });
+    if (!inserted) throw Error("ACTOR_ACTIVATION_RECEIPT_CONFLICT");
+    return { publicationId: pub.id, personaId: persona.id, activation, approvalDigest: scope.digest, revision: revision + 1, ...evidence };
   });
 }
 
 /** Governed entrypoint: callers cannot substitute an approval callback. */
-export function activateActorWithApproval(db:Store,raw:unknown,approvalOwner:string,assertAssignments:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>,recordChange?:(change:ActivationChange,transaction:Store)=>Promise<void>){
+export function activateActorWithApproval(db:Store,raw:unknown,approvalOwner:string,assertAssignments:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>,recordChange?:(change:ActivationChange,transaction:Store)=>Promise<string>){
   return activatePublishedActor(db,raw,{assertApproved:createActorActivationApprovalVerifier(db,approvalOwner),assertAssignments,recordChange});
 }
 
@@ -211,7 +217,8 @@ export function createScopedActorActivationService(db:Store,assertAssignments?:(
           scope.actorId, "actor.activation.changed", { kind: "persona", id: change.personaId },
           change, { tenantId: scope.tenantId, correlationId: change.receiptId, causal: { kind: "root" } },
         );
-        if (!event.pendingCommit) throw new Error("ACTOR_ACTIVATION_EVENT_NOT_STAGED");
+        if (!event.pendingCommit || !event.id) throw new Error("ACTOR_ACTIVATION_EVENT_NOT_STAGED");
+        return event.id;
       });
     }
   };
