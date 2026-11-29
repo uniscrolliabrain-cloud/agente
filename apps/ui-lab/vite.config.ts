@@ -54,6 +54,6 @@ export default defineConfig({
   // si el navegador rechaza esa hoja (visto en CI) y no aporta nada aquí.
   // index.html = laboratorio; full-app.html = clon navegable de la app real con
   // datos sintéticos (lo que publica GitHub Pages antes de un deploy real).
-  build:{outDir:"dist",emptyOutDir:true,cssCodeSplit:false,rollupOptions:{input:{lab:fileURLToPath(new URL("./index.html",import.meta.url)),fullApp:fileURLToPath(new URL("./full-app.html",import.meta.url))}}},
+  build:{outDir:"dist",emptyOutDir:true,cssCodeSplit:false,rollupOptions:{input:{lab:fileURLToPath(new URL("./index.html",import.meta.url)),fullApp:fileURLToPath(new URL("./full-app.html",import.meta.url)),observer:fileURLToPath(new URL("./observer.html",import.meta.url))}}},
   define:{"import.meta.env.VITE_UI_LAB":JSON.stringify("true")},
 });
