@@ -62,6 +62,7 @@ export default function AppsLauncher() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (event.key === "Escape") {
         if (api.folderId) api.closeFolder();
         else if (api.screen === "drawer" || api.screen === "recents") api.goHome();
