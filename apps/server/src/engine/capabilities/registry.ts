@@ -5,6 +5,7 @@ import type { CapabilityContract } from "../../../../../packages/domain/src/capa
 export interface CapabilityProvider {
   list(tenantId: string): Promise<CapabilityContract[]>;
   get(tenantId: string, id: string): Promise<CapabilityContract | undefined>;
+  getFresh?(tenantId: string, id: string): Promise<CapabilityContract | undefined>;
 }
 
 export class CapabilityRegistry {
@@ -46,9 +47,9 @@ export class TenantScopedCapabilityRegistry {
     this.ttlMs = ttlMs;
   }
 
-  async resolveBundle(tenantId: string): Promise<{ capabilities: CapabilityContract[]; version: number }> {
+  async resolveBundle(tenantId: string, fresh = false): Promise<{ capabilities: CapabilityContract[]; version: number }> {
     const cached = this.cache.get(tenantId);
-    if (cached && Date.now() - cached.at < this.ttlMs) return { capabilities: structuredClone(cached.value), version: cached.version };
+    if (!fresh && cached && Date.now() - cached.at < this.ttlMs) return { capabilities: structuredClone(cached.value), version: cached.version };
     const resolved = await this.resolver.resolve(tenantId);
     if (!Number.isSafeInteger(resolved.version) || resolved.version < 1) throw Error("CAPABILITY_BUNDLE_VERSION_INVALID");
     const ids = new Set<string>();
@@ -67,6 +68,10 @@ export class TenantScopedCapabilityRegistry {
   async get(tenantId: string, id: string): Promise<CapabilityContract | undefined> {
     const all = await this.list(tenantId);
     return all.find((c) => c.id === id);
+  }
+
+  async getFresh(tenantId: string, id: string): Promise<CapabilityContract | undefined> {
+    return (await this.resolveBundle(tenantId, true)).capabilities.find(c => c.id === id);
   }
 
   invalidate(tenantId: string): void {
