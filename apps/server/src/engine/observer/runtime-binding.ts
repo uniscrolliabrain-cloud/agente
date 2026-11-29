@@ -23,15 +23,16 @@ export function bindObserver(runtime: CognitionV2Runtime,
     if (identity.policyRevision !== request.policyRevision) throw Error("OBSERVER_POLICY_CHANGED");
     await authorize(identity);
   }, semantic ? "observer-semantic" : "observer");
-  const session = composeObserver({ authorize, read: async (identity, query) => {
+  const history = new ObserverHistory(runtime.db, authorize);
+  const read: DiagnosticPorts["read"] = async (identity, query) => {
     if (!semantic) return runtime.turnEvidence.read(identity, query);
     const evidence = await runtime.turnEvidence.readConversation(identity, query);
     if (!evidence) return null;
     const { humanText, assistantText, fastPromptEvent: _fastPromptEvent, ...metadata } = evidence;
     return { ...metadata, conversation: { humanText, assistantText } };
-  },
+  };
+  const session = composeObserver({ authorize, read, history: semantic ? (identity, threadId) => history.context(identity, threadId, query => read(identity, query)) : undefined,
     admission: createObserverAdmission(runtime.db, policy, limits), env, transport });
-  const history = new ObserverHistory(runtime.db, authorize);
   const purpose = semantic ? "observer-semantic" : "observer";
   return {
     async consent(enabled: boolean, expiresAt?: string) {
