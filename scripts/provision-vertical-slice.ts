@@ -22,6 +22,8 @@
 //   DATABASE_URL=... pnpm provision:slice apply --bundle ... --owner owner@empresa.test
 //   DATABASE_URL=... pnpm provision:slice check --bundle ...
 
+import { compileActor, canonical, sha256, type ReadComponent } from "../packages/domain/src/actors/compiler.ts";
+import { actorImportRequestSchema } from "../packages/domain/src/actors/manifest.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 import { open } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -84,6 +86,7 @@ export interface ProvisionOptions {
   owner: string;
   existingOwnerEmail?: string;
   domainPublication?: { input: unknown; approvedDigest: string; ports: Parameters<typeof publishTenantDomain>[3] };
+  actorCandidates?: readonly { manifest: unknown; request: unknown; read: ReadComponent }[];
   personaAssignments?: Readonly<Record<string, readonly string[]>>;
   sops?: SOP[];
   /** Inyeccion de fallo para probar la reanudacion (no se usa en produccion). */
@@ -425,6 +428,26 @@ async function applyProvisionLocked(
   // PERSONA_OWNERS_V1 (campana 09): una persona instalada solo puede iniciar
   // trabajo si detras hay un humano de la empresa. El alta acaba de crearlos.
   await attachPersonaOwners(db, tenantId, record.actors, options.existingOwnerEmail ? options.personaAssignments ?? bundle.personaAssignments ?? {} : options.personaAssignments ?? bundle.personaAssignments);
+
+  // Stage reviewed actor plans, never activate or overwrite installed personas.
+  if (options.actorCandidates) {
+    if (options.actorCandidates.length > 100) throw Error("VIVA_ACTOR_CANDIDATE_LIMIT");
+    const identities = new Set<string>();
+    const personas = new Set<string>();
+    for (const candidate of options.actorCandidates) {
+      const request = actorImportRequestSchema.parse(candidate.request);
+      if (request.tenantId !== tenantId || identities.has(request.identityId) || personas.has(request.personaId))
+        throw Error("VIVA_ACTOR_CANDIDATE_SCOPE_OR_DUPLICATE");
+      identities.add(request.identityId);
+      personas.add(request.personaId);
+      const plan = await compileActor(candidate.manifest, request, candidate.read);
+      const id = sha256(canonical([request.identityId, request.revision, request.digest, request.personaId]));
+      const staged = { id, tenantId, operationKey: bundle.operationKey, plan };
+      await db.insertIfAbsent(tenantId, "actor-import-plans", staged);
+      const stored = await db.get<typeof staged>(tenantId, "actor-import-plans", id);
+      if (!stored || canonical(stored) !== canonical(staged)) throw Error("VIVA_ACTOR_IMPORT_PLAN_CONFLICT");
+    }
+  }
 
   // Domain publication is part of the same installation transaction.
   if (options.domainPublication) {
