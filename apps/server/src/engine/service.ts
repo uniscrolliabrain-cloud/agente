@@ -219,6 +219,7 @@ export class AgentService {
   // el mismo bundle para cualquier tenant hasta que haya bundles por tenant.
   readonly tenantCapabilities: TenantScopedCapabilityRegistry;
   readonly patternCatalog: PatternCatalog;
+  readonly capabilityMode: ReturnType<typeof capabilityScopeMode>;
   readonly patternCompiler: PatternCompiler;
   // PLANNER_V1 - genera planes.
   // PLANNER_VERIFIER_TYPES_FIX_V1 - antes eran StubPlanner/DeterministicVerifier
@@ -283,7 +284,7 @@ export class AgentService {
     bootstrapCapabilities(this.capabilities);
     // TENANT_SCOPED_CAPABILITY_WIRE_V1
     const globalCapabilities = this.capabilities;
-    const capabilityMode = capabilityScopeMode();
+    const capabilityMode = this.capabilityMode = capabilityScopeMode();
     const bundleResolver: CapabilityBundleResolver = {
       resolve: async (tenantId: string) => {
         const global = await globalCapabilities.list();
@@ -2176,7 +2177,12 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     if (task.kind === "sop") {
       // LEAD_INVESTIGATION_DISPATCH_V1 - el SOP tipado no pasa por el executor
       // generico: entrada, salida y verificacion por campo viven en el worker.
-      if (isLeadInvestigation(task)) return executeLeadInvestigation(this, owner, task, context);
+      if (isLeadInvestigation(task)) {
+        // Until this special worker implements the same effect fence, it must
+        // not bypass a published-domain runtime. Legacy behavior is explicit.
+        if(this.capabilityMode!=="legacy")throw new AppError("LEAD_GOVERNED_ADAPTER_REQUIRED",409);
+        return executeLeadInvestigation(this,owner,task,context);
+      }
       return this.sopExecutor.execute(owner, task, context);
     }
     if (task.kind === "document") return this.document(owner, task, context);

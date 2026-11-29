@@ -918,7 +918,7 @@ export async function executeLeadInvestigation(
   const tenantId =
     currentTenantScope()?.tenantId ??
     (await service.tenantService?.tenantIdFor(owner).catch(() => undefined));
-  if (!tenantId) {
+  if (!tenantId || tenantId !== task.tenantId) {
     throw new Error("investigar-leads necesita una empresa resuelta para leer su pipeline");
   }
   const pipeline = new LeadsService(service.db as TenantScopedStore, UNAVAILABLE_MAPS);

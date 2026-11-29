@@ -945,8 +945,6 @@ export class SOPExecutor {
     if (!skill) throw new AppError(`Skill not found: ${skillId}`, 404);
     if (skill.active === false) throw new AppError(`Skill inactive: ${skillId}`, 409);
 
-    await this.service.computer.start(owner);
-
     const skillsRoot = join(root, "apps", "computer", "workspace-template", "skills");
     const source = resolve(skillsRoot, skillId);
     if (source === skillsRoot || !source.startsWith(skillsRoot + sep))
@@ -954,7 +952,9 @@ export class SOPExecutor {
 
     let files: Array<{ real: string; relative: string }> | null;
     try {
+      const rootReal=await realpath(skillsRoot);
       const sourceReal = await realpath(source);
+      if(sourceReal!==join(rootReal,skillId))throw new AppError("SKILL_SOURCE_SCOPE_DENIED",422);
       files = await this.walk(sourceReal, sourceReal);
     } catch (error) {
       if (
@@ -970,20 +970,28 @@ export class SOPExecutor {
     }
 
     if (files === null) {
-      await ctx.event(
-        "observation",
-        `Skill ready: ${skill.name}`,
-        "Using the existing sandbox skill workspace",
-      );
-      return;
+      throw new AppError("SKILL_SOURCE_UNAVAILABLE",409);
     }
 
-    for (const file of files) {
-      const content = await readFile(file.real);
+    if(!files.some(f=>f.relative==="SKILL.md")||!files.some(f=>f.relative.endsWith(".py"))||files.length>64)
+      throw new AppError("SKILL_SOURCE_INCOMPLETE",422);
+    const prepared:Array<{relative:string;content:string}>=[];
+    let bytes=0;
+    for(const file of files){
+      const content=await readFile(file.real);
+      bytes+=content.length;
+      if(content.length>262144||bytes>1048576)throw new AppError("SKILL_SOURCE_BUDGET",422);
+      prepared.push({relative:file.relative,content:new TextDecoder("utf-8",{fatal:true}).decode(content)});
+    }
+    await ctx.guard();
+    await this.service.computer.start(owner);
+    for (const file of prepared) {
+      await ctx.guard();
+      const content = file.content;
       const target = `/workspace/skills/${skillId}/${file.relative}`;
       const parent = target.slice(0, target.lastIndexOf("/"));
       await this.service.computer.mkdir(owner, parent);
-      await this.service.computer.write(owner, target, content.toString("utf8"));
+      await this.service.computer.write(owner, target, content);
     }
     await ctx.event(
       "observation",
@@ -1047,7 +1055,9 @@ export class SOPExecutor {
       const rel = relative ? `${relative}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         result.push(...(await this.walk(full, rootDir, rel)));
-      } else if (entry.isFile() || entry.isSymbolicLink()) {
+      } else if (entry.isSymbolicLink()) {
+        throw new AppError("SKILL_SYMLINK_DENIED",422);
+      } else if (entry.isFile()) {
         const resolved = await realpath(full);
         if (resolved !== rootDir && !resolved.startsWith(rootDir + sep))
           throw new AppError(`Skill file escapes source directory: ${rel}`, 422);
