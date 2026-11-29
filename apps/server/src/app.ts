@@ -329,6 +329,7 @@ export async function createApp(
   // Private self-read only; no synthetic membership or owner-derived tenant.
   // Commands remain unavailable until their governed runtime port is wired.
   const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus },{
+    workspaceIds:()=>workspaceModuleRegistry.list().map(m=>m.manifest.id),
     authorizeRead:async ({tenantId,owner,actorId})=>{
       if(owner!==actorId)return false;
       const membership=await tenantService.findMembership(actorId,tenantId);
