@@ -2,6 +2,8 @@ import { z } from "zod";
 import { semanticIdentitySchema, semanticKey } from "../../../../../../packages/domain/src/semantic-lexicon.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { CognitiveGraphQuery } from "./graph.ts";
+import { capabilityContractSchema } from "../../../../../../packages/domain/src/capability.ts";
+import type { CapabilityProvider } from "../../capabilities/registry.ts";
 import { digest } from "./storage.ts";
 
 export const representationRequestSchema=z.strictObject({
@@ -13,9 +15,22 @@ type Discovery=NonNullable<Awaited<ReturnType<CognitiveGraphQuery["representatio
 type Surface=Discovery["surfaces"][number];
 export class RepresentationSelection {
   constructor(private readonly graph:CognitiveGraphQuery,
-    private readonly canRepresent:(identity:CognitiveIdentity,surface:Surface)=>Promise<boolean>) {}
+    private readonly canRepresent:(identity:CognitiveIdentity,surface:Surface)=>Promise<boolean>,
+    private readonly capabilities?:CapabilityProvider) {}
   async select(identity:CognitiveIdentity,raw:unknown){
     const request=representationRequestSchema.parse(raw);
+    await this.graph.context.assertAuthorized(identity);
+    const readCapability=async()=>{
+      if(request.target.family!=="capability")return null;
+      if(!this.capabilities)throw Error("REPRESENTATION_CAPABILITY_PROVIDER_REQUIRED");
+      const raw=await this.capabilities.get(identity.tenantId,request.target.key);
+      if(!raw)return null;
+      const contract=capabilityContractSchema.parse(raw);
+      if(contract.id!==request.target.key)throw Error("REPRESENTATION_CAPABILITY_ID_MISMATCH");
+      return {id:contract.id,version:contract.version,digest:digest(contract)};
+    };
+    const capability=await readCapability();
+    if(request.target.family==="capability"&&!capability)return null;
     const discovered=await this.graph.representations(identity,request.target);
     if(!discovered)return null;
     const candidates=discovered.surfaces.filter(s=>request.modes.includes(s.mode))
@@ -28,12 +43,13 @@ export class RepresentationSelection {
       if(!current||current.manifestDigest!==discovered.manifestDigest||current.publicationEventId!==discovered.publicationEventId||
         !current.surfaces.some(s=>digest(s)===digest(surface)))throw Error("REPRESENTATION_CHANGED_RETRY");
       if(!await this.canRepresent(identity,surface))throw Error("REPRESENTATION_DENIED");
+      if(digest(await readCapability())!==digest(capability))throw Error("REPRESENTATION_CAPABILITY_CHANGED_RETRY");
       await this.graph.context.assertAuthorized(identity);
       const provenance={tenantId:identity.tenantId,actorId:identity.actorId,
         publicationEventId:current.publicationEventId,manifestDigest:current.manifestDigest,lexiconRevision:current.lexiconRevision,
         ontologyRevision:current.revision,target:request.target,surface:surface.identity,
         surfaceRevision:surface.revision,mode:surface.mode,selectionRule:"ordered-mode-semantic-key-v1" as const,
-        requestDigest:digest(request),truncated:current.truncated};
+        capability,requestDigest:digest(request),truncated:current.truncated};
       return {surface,provenance,decisionDigest:digest(provenance),authority:"none" as const};
     }
     return null;
