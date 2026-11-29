@@ -5,6 +5,17 @@ import { agentPersonaSchema } from "../../packages/domain/src/agent-persona.ts";
 
 const inputSchema=z.object({tenantId:z.string().min(1),publicationId:z.string().regex(/^[a-f0-9]{64}$/),approvalId:z.string().min(1),enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
 type Scope={tenantId:string;approvalId:string;digest:string};
+
+/** Durable membership checks never use routing caches or legacy tenant fallback. */
+async function assertActiveOwners(tx:Store,tenantId:string,owners:string[]) {
+  const state=await tx.get<{suspended?:boolean}>("system","tenant-state",tenantId);
+  if(state?.suspended) throw Error("ACTOR_TENANT_SUSPENDED");
+  for(const owner of owners){
+    const user=await tx.get<{id:string;data:{id:string;active:boolean}}>("system","users",owner);
+    const membership=await tx.get<{id:string;tenantId:string;userId:string;role:string}>(owner,"user-tenants",tenantId);
+    if(!user||user.id!==owner||user.data?.id!==owner||user.data.active!==true||!membership||membership.id!==tenantId||membership.tenantId!==tenantId||membership.userId!==owner||!["owner","admin","member"].includes(membership.role)) throw Error("ACTOR_OWNER_NOT_AUTHORIZED");
+  }
+}
 export async function activatePublishedActor(db:Store,raw:unknown,ports:{
   assertApproved(scope:Scope):Promise<void>;
   assertAssignments(tenantId:string,owners:string[],sopIds:string[]):Promise<void>;
@@ -25,9 +36,11 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     const activation={enabled:input.enabled,owners,sopIds};
     const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,activation}))};
     await ports.assertApproved(scope);
+    if(input.enabled) await assertActiveOwners(tx,input.tenantId,owners);
     await ports.assertAssignments(input.tenantId,owners,sopIds);
     await tx.put("system","persona-instances",{...instance,activation});
     await tx.put(input.tenantId,"actor-professional-contexts",{...context,enabled:input.enabled});
+    if(input.enabled) await assertActiveOwners(tx,input.tenantId,owners);
     await ports.assertAssignments(input.tenantId,owners,sopIds);
     await ports.assertApproved(scope);
     return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest};
