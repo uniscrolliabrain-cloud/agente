@@ -1,5 +1,24 @@
 > **Regla rectora:** los llamados agentes son personajes representativos, no entidades computacionales autónomas. Slow propone; kernel valida y autoriza; runtime ejecuta; Fast comunica. Los humanos realizan trabajo humano. Los hijos aportan operaciones de software al runtime del padre. Actor/AgentActor/persona son nombres nativos, no ejecutores independientes.
 
+
+## Doble plano: abstracción profesional e implementación
+Seguimos construyendo agentes y diseñando sus capacidades, SOPs asignados, conocimientos, memorias, responsabilidades, relaciones, objetivos, jornadas, colaboración, aprendizaje, evolución y espacios profesionales. Es el lenguaje natural del producto y una abstracción válida también para ingeniería. No sustituirlo sistemáticamente por terminología de runtime ni reducir los agentes a avatares o fichas estáticas.
+
+| Plano profesional y de producto | Plano de ingeniería |
+| --- | --- |
+| Marcos edita un vídeo. | El runtime ejecuta las operaciones correspondientes de agntia-video. |
+| LAIA supervisa la empresa. | El sistema agrega estados, resultados y contexto de supervisión. |
+| Antonio analiza las finanzas. | Cognition y runtime procesan información financiera. |
+| Pedro tiene capacidades de ciberseguridad. | Su perfil se asocia a capacidades disponibles del sistema. |
+| Juan tiene sus SOPs. | El runtime ejecuta los procedimientos asociados a su función. |
+| Los agentes colaboran. | El sistema coordina operaciones, estados, dependencias y contextos. |
+| Los agentes aprenden. | Cognition incorpora y organiza conocimiento. |
+
+El agente representa y se atribuye el trabajo real de su perspectiva profesional ante el cliente: Marcos puede decir «He terminado de editar tu vídeo y te he preparado tres clips para redes sociales» cuando los resultados correspondientes estén efectivamente realizados y sustentados. No necesita explicar el runtime. No atribuir trabajo no realizado ni apropiarse de una intervención humana como ejecución informática.
+
+Dar diez capacidades a Marcos significa desarrollar o incorporar las operaciones necesarias al sistema común y asociarlas profesionalmente a Marcos; no crearle un ejecutor independiente ni conceder permisos por la mera asociación. La experiencia agéntica debe enriquecerse, no eliminarse. Esta aclaración interpreta y prevalece sobre cualquier lectura excesivamente restrictiva de la terminología anterior, sin modificar los invariantes técnicos ni el alcance de AGNTES.
+
+
 # AGNTES — misión y criterio de ingeniería
 
 ## Propósito rector
@@ -26,4 +45,4 @@ Este README es el punto de entrada rector. 01–04 son borradores técnicos subo
 Siguiente entregable: síntesis integral de funcionamiento, decisiones de preservación/desarrollo/wiring y verticales hijos, con patchsets derivados de resultados profesionales. No otra ronda de inventarios aislados.
 
 ## Cierre integral
-Los personajes no poseen herramientas ni SOPs ejecutables propios; sus asociaciones describen actividad del sistema que representan. Capacidades y procedimientos pertenecen al runtime del padre. Los seis espacios y megaapps son proyecciones, no motores ni almacenes por personaje. RAG profesional inicial contextualiza al sistema común. Las pruebas representativas no sustituyen el alcance estructural. Las auditorías y el historial son referencias históricas; sus nombres nativos y recomendaciones no autorizan agentes autónomos ni nuevas infraestructuras.
+Los agentes tienen capacidades, herramientas y SOPs asociados en el plano profesional; en ingeniería, las operaciones y procedimientos ejecutables pertenecen al runtime del padre, no a ejecutores autónomos por personaje. Los seis espacios y megaapps son proyecciones, no motores ni almacenes por personaje. RAG profesional inicial contextualiza al sistema común. Las pruebas representativas no sustituyen el alcance estructural. Las auditorías y el historial son referencias históricas; sus nombres nativos y recomendaciones no autorizan agentes autónomos ni nuevas infraestructuras.
