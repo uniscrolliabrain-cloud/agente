@@ -17,7 +17,7 @@ export function createActorActivationApprovalVerifier(db:Store,owner:string,now:
     const scoped=new TenantScopedStore(transaction,async()=>scope.tenantId);
     const approval=approvalRequestSchema.parse(await scoped.get(owner,"approval-requests",scope.approvalId));
     const time=now();
-    if(approval.id!==scope.approvalId||approval.owner!==owner||approval.tenantId!==scope.tenantId||approval.capabilityId!=="actor:activation"||approval.status!=="approved"||approval.payload.digest!==scope.digest||!approval.decidedBy||!approval.decidedAt||!Number.isFinite(time)||Date.parse(approval.requestedAt)>Date.parse(approval.decidedAt)||Date.parse(approval.decidedAt)>time||Date.parse(approval.decidedAt)>=Date.parse(approval.expiresAt)||Date.parse(approval.expiresAt)<=time) throw Error("ACTOR_ACTIVATION_APPROVAL_DENIED");
+    if(approval.id!==scope.approvalId||approval.owner!==owner||approval.tenantId!==scope.tenantId||approval.capabilityId!=="actor:activation"||approval.status!=="approved"||approval.payload.digest!==scope.digest||sha256(canonical(Object.fromEntries(Object.entries(approval.payload).filter(([key])=>key!=="digest"))))!==scope.digest||!approval.decidedBy||!approval.decidedAt||!Number.isFinite(time)||Date.parse(approval.requestedAt)>Date.parse(approval.decidedAt)||Date.parse(approval.decidedAt)>time||Date.parse(approval.decidedAt)>=Date.parse(approval.expiresAt)||Date.parse(approval.expiresAt)<=time) throw Error("ACTOR_ACTIVATION_APPROVAL_DENIED");
     const membership=await transaction.get<{id:string;tenantId:string;userId:string;role:string}>(approval.decidedBy,"user-tenants",scope.tenantId);
     const user=await transaction.get<{id:string;data:{id:string;active:boolean}}>("system","users",approval.decidedBy);
     if(!membership||membership.id!==scope.tenantId||membership.tenantId!==scope.tenantId||membership.userId!==approval.decidedBy||!["owner","admin"].includes(membership.role)||!user||user.id!==approval.decidedBy||user.data?.id!==approval.decidedBy||user.data.active!==true) throw Error("ACTOR_ACTIVATION_APPROVER_REVOKED");
@@ -83,7 +83,18 @@ export async function prepareActorActivationApproval(db:Store,raw:unknown,owner:
     const {pub,activation,previousDigest,revision}=await readActivationTransition(tx,input,owners,sopIds);
     if(input.enabled){await assertActiveOwners(tx,input.tenantId,owners);await assertAssignableSops(tx,input.tenantId,owners,sopIds);}
     const payload={purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest,revision,activation};
-    return approvalRequestSchema.parse({id:input.approvalId,tenantId:input.tenantId,owner,capabilityId:"actor:activation",reason,risk:"high",status:"pending",payload:{...payload,digest:sha256(canonical(payload))},requestedAt:new Date(now).toISOString(),expiresAt:new Date(now+15*60*1000).toISOString()});
+    const request=approvalRequestSchema.parse({id:input.approvalId,tenantId:input.tenantId,owner,capabilityId:"actor:activation",reason,risk:"high",status:"pending",payload:{...payload,digest:sha256(canonical(payload))},requestedAt:new Date(now).toISOString(),expiresAt:new Date(now+15*60*1000).toISOString()});
+    const scoped=new TenantScopedStore(tx,async()=>input.tenantId);
+    const existing=await scoped.get(owner,"approval-requests",request.id);
+    if(existing){
+      const prior=approvalRequestSchema.parse(existing);
+      if(prior.id!==request.id||prior.owner!==owner||prior.tenantId!==input.tenantId||prior.capabilityId!==request.capabilityId||canonical(prior.payload)!==canonical(request.payload)||prior.reason!==request.reason)throw Error("ACTOR_APPROVAL_REQUEST_CONFLICT");
+      return prior;
+    }
+    // Only pending requests are created here; decisions belong to governance.
+    const inserted=await scoped.insertIfAbsent(owner,"approval-requests",request);
+    if(!inserted)throw Error("ACTOR_APPROVAL_REQUEST_RACE");
+    return request;
   });
 }
 
