@@ -287,11 +287,25 @@ export class CapabilityRunner implements StepRunner {
       // KERNEL_EFFECT_BOUNDARY_REAUTH_V1 - la autoridad se revalida en el
       // limite del efecto: una revocacion entre el claim y el despacho no
       // ejecuta. No promete atomicidad con el proveedor remoto.
-      if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
-      if (capability.requiresApproval) {
-        await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, claimId);
+      try {
+        if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
+        if (capability.requiresApproval) {
+          await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, claimId);
+        }
+        await assertCapabilityCurrent();
+      } catch (error) {
+        // No adapter invocation has occurred. Only the current fenced attempt
+        // may record this fact; retry still traverses every authorization gate.
+        const settled = await this.transition(ctx.tenantId, claimId,
+          { status: "claimed", fence: activeFence, attemptId },
+          { status: "failed", retrySafe: true, outcome: "not_dispatched",
+            error: "pre_dispatch_check_failed", failedAt: new Date().toISOString() });
+        if (!settled) throw new Error(`CLAIM_FENCE_LOST ${claimId}`);
+        observeKernel({ stage: "runtime.result", status: "failed",
+          durationMs: Date.now() - startedAt, capabilityId: capability.id,
+          errorClass: "pre_dispatch_check_failed" });
+        throw error;
       }
-      await assertCapabilityCurrent();
       let result: unknown;
       try {
         result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
