@@ -110,6 +110,11 @@ export class HumanTurnJournal {
     if (!row || (await this.context.projections.revoked(identity.tenantId, eventId))) return null;
     if (row.event.id !== row.event_id) throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
     const event = this.boundEvent(identity, row.event, threadId);
+    const runKey = digest([identity.tenantId, identity.actorId, threadId, event.payload.runId]);
+    const [run] = await this.db.rawQuery<{ id: string }>(
+      "SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1 AND actor=$2 AND id=$3 AND input_event_id=$4",
+      [identity.tenantId, identity.actorId, runKey, eventId]);
+    if (!run || run.id !== runKey) return null;
     await this.context.assertAuthorized(identity);
     if (await this.context.projections.revoked(identity.tenantId, eventId)) return null;
     return event;
@@ -170,7 +175,10 @@ export class HumanTurnJournal {
     for (const row of rows) {
       if (row.event_id !== row.event.id || (await this.context.projections.revoked(identity.tenantId, row.event_id)))
         throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
-      result.push({ sequence: row.sequence, event: this.boundEvent(identity, row.event, threadId) });
+      const bound = await this.resolve(identity, threadId, row.event_id);
+      if (!bound || digest(bound) !== digest(this.boundEvent(identity, row.event, threadId)))
+        throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
+      result.push({ sequence: row.sequence, event: bound });
     }
     await this.context.assertAuthorized(identity);
     return result;
