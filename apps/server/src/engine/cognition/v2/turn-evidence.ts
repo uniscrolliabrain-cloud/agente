@@ -4,14 +4,16 @@ import type { HumanTurnJournal } from "./human-turns.ts";
 import type { PromptRegistry } from "./prompts.ts";
 import { digest } from "./storage.ts";
 
+type TurnEvidenceQuery = { threadId: string; runId: string; inputEventId: string };
+
 /** Metadata-only evidence. No provider dispatch, raw SQL or operational authority. */
 export class TurnEvidenceReader {
   constructor(
     private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "readSnapshot">,
-    private readonly journal: Pick<HumanTurnJournal, "resolve"> & Partial<Pick<HumanTurnJournal, "readReceipt">>,
+    private readonly journal: Pick<HumanTurnJournal, "resolve" | "readReceipt" | "readCompletedResponse">,
     private readonly prompts: Pick<PromptRegistry, "list">,
   ) {}
-  async read(identity: CognitiveIdentity, input: { threadId: string; runId: string; inputEventId: string }) {
+  async read(identity: CognitiveIdentity, input: TurnEvidenceQuery) {
     for (const value of [input.threadId, input.runId, input.inputEventId]) {
       if (typeof value !== "string" || !value.trim() || value.length > 200) throw Error("TURN_EVIDENCE_QUERY_INVALID");
     }
@@ -32,11 +34,24 @@ export class TurnEvidenceReader {
         snapshotStatus: snapshot && snapshot.digest === envelope.snapshotDigest ? "verified" as const : "unavailable" as const,
       });
     }
-    const receipt = await this.journal.readReceipt?.(identity, input.threadId, input.runId, human.id) ?? null;
+    const receipt = await this.journal.readReceipt(identity, input.threadId, input.runId, human.id) ?? null;
     const currentHuman = await this.journal.resolve(identity, input.threadId, input.inputEventId);
     if (!currentHuman || currentHuman.id !== human.id || currentHuman.payload.runId !== input.runId) return null;
     await this.context.assertAuthorized(identity);
     return { schemaVersion: "1.0" as const, runKey, inputEventId: human.id,
       prompts, receipt, coverage: "partial" as const };
   }
+
+  /** Private self-read. Observer egress continues to use the metadata-only read. */
+  async readConversation(identity: CognitiveIdentity, input: TurnEvidenceQuery) {
+    const evidence = await this.read(identity, input);
+    if (!evidence) return null;
+    const completed = await this.journal.readCompletedResponse(identity, input.threadId, input.runId, input.inputEventId);
+    const human = await this.journal.resolve(identity, input.threadId, input.inputEventId);
+    if (!human || human.payload.runId !== input.runId || digest(completed?.receipt ?? null) !== digest(evidence.receipt))
+      return null;
+    await this.context.assertAuthorized(identity);
+    return { ...evidence, humanText: human.payload.text, assistantText: completed?.response ?? null };
+  }
+
 }

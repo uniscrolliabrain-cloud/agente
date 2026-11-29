@@ -69,6 +69,18 @@ test("Fast admission captures a scoped human root before inference without opera
     assert.deepEqual(f.observed()?.tools, []);
     assert.deepEqual(f.observed()?.state, {});
     assert.equal(f.calls(), 1);
+    const query = { threadId: request.threadId, runId: request.runId, inputEventId: entries[0].event.id };
+    const evidence = await f.runtime.turnEvidence.readConversation(identity, query);
+    assert.equal(evidence?.humanText, request.messages[0].content);
+    assert.equal(evidence?.assistantText, "Respuesta");
+    assert.equal(evidence?.receipt?.kind, "server_consumer");
+    const observer = await f.runtime.turnEvidence.read(identity, query);
+    assert.ok(observer);
+    assert.equal(Object.hasOwn(observer, "humanText"), false);
+    assert.equal(Object.hasOwn(observer, "assistantText"), false);
+    const bob = await f.runtime.identity("A", "bob", "bob", "chat");
+    assert.equal(await f.runtime.turnEvidence.readConversation(bob, query), null);
+
   } finally {
     await f.db.close();
   }

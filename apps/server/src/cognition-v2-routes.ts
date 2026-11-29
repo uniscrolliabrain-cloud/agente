@@ -107,6 +107,14 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     const result = await runtime.prompts.resolve(await identity(c), c.req.param("id"));
     return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
   });
+  app.post("/turn-evidence", async (c) => {
+    const actor = await identity(c);
+    const id = z.string().trim().min(1).max(200);
+    const input = z.strictObject({ threadId: id, runId: id, inputEventId: id }).parse(await c.req.json());
+    const result = await runtime.turnEvidence.readConversation(actor, input);
+    c.header("Cache-Control", "no-store");
+    return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
+  });
   // Delivery ACK is deliberately internal to the verified consumer boundary.
   return app;
 }

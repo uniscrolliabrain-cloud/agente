@@ -115,8 +115,8 @@ export class HumanTurnJournal {
     return event;
   }
 
-  /** Metadata of the exact durable server receipt; never claims browser delivery. */
-  async readReceipt(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+  /** Private response and receipt for the exact durable run. */
+  async readCompletedResponse(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
     const human = await this.resolve(identity, threadId, eventId);
     if (!human || human.payload.runId !== runId) return null;
     const key = digest([identity.tenantId, identity.actorId, threadId, runId]);
@@ -129,7 +129,11 @@ export class HumanTurnJournal {
         typeof row.receipt_id !== "string" || !row.receipt_id) return null;
     if (!await this.resolve(identity, threadId, eventId)) return null;
     await this.context.assertAuthorized(identity);
-    return { id: row.receipt_id, responseDigest: digest(row.response), kind: "server_consumer" as const };
+    return { response: row.response, receipt: { id: row.receipt_id, responseDigest: digest(row.response), kind: "server_consumer" as const } };
+  }
+
+  async readReceipt(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+    return (await this.readCompletedResponse(identity, threadId, runId, eventId))?.receipt ?? null;
   }
 
   /** Bounded keyset read, scoped to the currently authorized actor and exact thread. */
