@@ -62,6 +62,18 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     if(head && (head.id!==pub.id||!Number.isSafeInteger(head.revision)||head.revision<1||head.stateDigest!==previousDigest)) throw Error("ACTOR_ACTIVATION_HEAD_DRIFT");
     const revision=head?.revision??0;
     if(revision>=Number.MAX_SAFE_INTEGER) throw Error("ACTOR_ACTIVATION_REVISION_LIMIT");
+    const receiptId=sha256(canonical(["actor-activation",input.tenantId,input.approvalId]));
+    const receipt=await tx.get<{id:string;tenantId:string;publicationId:string;personaId:string;approvalId:string;approvalDigest:string;revision:number;activation:z.infer<typeof activationStateSchema>;manifestDigest:string;previousDigest:string}>(input.tenantId,"actor-activation-receipts",receiptId);
+    if(receipt){
+      if(receipt.id!==receiptId||receipt.tenantId!==input.tenantId||receipt.publicationId!==pub.id||receipt.personaId!==persona.id||receipt.approvalId!==input.approvalId||receipt.manifestDigest!==pub.manifestDigest||receipt.revision!==revision||canonical(receipt.activation)!==canonical(activation)||canonical(previous)!==canonical(activation)||receipt.approvalDigest!==sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest:receipt.previousDigest,revision:revision-1,activation}))) throw Error("ACTOR_ACTIVATION_REPLAY_CONFLICT");
+      await ports.assertApproved({tenantId:input.tenantId,approvalId:input.approvalId,digest:receipt.approvalDigest});
+      if(input.enabled){
+        await assertActiveOwners(tx,input.tenantId,owners);
+        await assertAssignableSops(tx,input.tenantId,owners,sopIds);
+      }
+      await ports.assertAssignments(input.tenantId,owners,sopIds);
+      return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:receipt.approvalDigest,revision};
+    }
     const scope={tenantId:input.tenantId,approvalId:input.approvalId,digest:sha256(canonical({purpose:"actor-activation",publicationId:pub.id,manifestDigest:pub.manifestDigest,previousDigest,revision,activation}))};
     await ports.assertApproved(scope);
     if(input.enabled) {
@@ -78,6 +90,7 @@ export async function activatePublishedActor(db:Store,raw:unknown,ports:{
     await ports.assertAssignments(input.tenantId,owners,sopIds);
     await ports.assertApproved(scope);
     await tx.put(input.tenantId,"actor-activation-heads",{id:pub.id,revision:revision+1,stateDigest:sha256(canonical(activation))});
+    if(!await tx.insertIfAbsent(input.tenantId,"actor-activation-receipts",{id:receiptId,tenantId:input.tenantId,publicationId:pub.id,personaId:persona.id,approvalId:input.approvalId,approvalDigest:scope.digest,manifestDigest:pub.manifestDigest,previousDigest,activation,revision:revision+1})) throw Error("ACTOR_ACTIVATION_RECEIPT_CONFLICT");
     return {publicationId:pub.id,personaId:persona.id,activation,approvalDigest:scope.digest,revision:revision+1};
   });
 }
