@@ -1,7 +1,4 @@
-// CHATPANEL_RESOLVEVIEW_V2 - el panel se rellena una vez por mensaje de
-// usuario; el backend devuelve un ViewEnvelope y el frontend conserva la
-// vista si el intent no produce ninguna.
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { CognitionTimeline } from "./chat/CognitionTimeline";
 import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
@@ -38,7 +35,6 @@ interface ChatState {
 
 interface Props {
   chat: ChatState;
-  onResolveView?: (intent: string, messageId?: string) => void;
   /** Nombre de la persona para el saludo de la portada. */
   userName?: string;
 }
@@ -80,29 +76,14 @@ const CHIPS_BY_ROLE: Record<string, { id: string; label: string; prompt: string 
   ],
 };
 
-export default function ChatPanel({ chat, onResolveView, userName }: Props) {
+export default function ChatPanel({ chat, userName }: Props) {
   const [seed, setSeed] = useState("");
-  const lastResolvedRef = useRef<string | null>(null);
   const isEmpty = chat.messages.length === 0 && !chat.streaming;
-
-  // CHATPANEL_RESOLVEVIEW_V2 - una sola resolucion por mensaje de usuario.
-  // La clave incluye thread e id para que el streaming o un re-render no
-  // vuelvan a pedir la misma vista.
-  useEffect(() => {
-    if (USE_CHAT_UX_V2) return;
-    if (!onResolveView) return;
-    const lastUser = [...chat.messages].reverse().find((m) => m.role === "user");
-    if (!lastUser?.content) return;
-    const key = `${chat.threadId ?? "no-thread"}:${lastUser.id}`;
-    if (lastResolvedRef.current === key) return;
-    lastResolvedRef.current = key;
-    onResolveView(lastUser.content, lastUser.id);
-  }, [chat.messages, chat.threadId, onResolveView]);
 
   if (USE_CHAT_UX_V2) {
     return (
       <ChatUXFrame>
-        <ChatPanelUX chat={chat} upload={uploadForChat} {...(onResolveView ? { onResolveView } : {})} {...(userName ? { userName } : {})} />
+        <ChatPanelUX chat={chat} upload={uploadForChat} {...(userName ? { userName } : {})} />
       </ChatUXFrame>
     );
   }

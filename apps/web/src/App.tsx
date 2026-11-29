@@ -125,7 +125,6 @@ export default function App({
   const auth = useAuth();
   const tasks = useTasks(3000, auth.isAuthenticated);
   const threads = useThreads(auth.isAuthenticated);
-  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch);
   const { memories, files } = useWorkspaceData(auth.isAuthenticated);
   useNotifications(auth.isAuthenticated);
   useTheme();
@@ -199,18 +198,20 @@ export default function App({
 
   useEffect(() => {
     clearView();
-  }, [workspaceInView, clearView]);
+  }, [workspaceInView, threads.activeId, clearView]);
 
   const handleResolveView = useCallback(
-    (intent: string, messageId?: string) => {
+    (intent: string, messageId: string, threadId: string) => {
       void resolveView(intent, {
-        ...(messageId ? { messageId } : {}),
+        messageId,
+        threadId,
         ...(workspaceInView ? { workspaceId: workspaceInView } : {}),
-        ...(threads.activeId ? { threadId: threads.activeId } : {}),
       });
     },
-    [resolveView, workspaceInView, threads.activeId],
+    [resolveView, workspaceInView],
   );
+
+  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
 
   if (auth.booting) {
     return (
@@ -377,7 +378,7 @@ export default function App({
     }
     if (current === "chat") {
       return renderDemoView("chat") ?? (
-        <ChatPanel chat={chat} onResolveView={handleResolveView} userName={auth.user?.name} />
+        <ChatPanel chat={chat} userName={auth.user?.name} />
       );
     }
     if (current === "tasks") {
