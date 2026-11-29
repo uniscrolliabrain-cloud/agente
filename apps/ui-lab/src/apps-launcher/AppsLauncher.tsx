@@ -25,7 +25,6 @@ export default function AppsLauncher() {
   const [, setHovered] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [workspaceState, setWorkspaceState] = useState(EMPTY_WORKSPACE_STATE);
-  const [linkedRecord, setLinkedRecord] = useState<{ appId: string; recordId: string } | null>(null);
   const closeTimer = useRef<number | null>(null);
   const restTouchStart = useRef<number | null>(null);
 
@@ -38,19 +37,20 @@ export default function AppsLauncher() {
         api.select(app.id);
         return;
       }
-      setLinkedRecord(null);
       api.openApp(app.id, rect);
     },
     [api, modality],
   );
 
   const requestClose = useCallback(() => {
+    if (closeTimer.current !== null) return;
     if (reduced) {
       api.closeApp();
       return;
     }
     setClosing(true);
     closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
       setClosing(false);
       api.closeApp();
     }, 240);
@@ -77,8 +77,7 @@ export default function AppsLauncher() {
 
   function openRelated(appId: string, subject: string, recordId?: string) {
     const record = WORKSPACES_BY_ID.get(appId)?.records.find(item => recordId ? item.id === recordId : item.subject === subject);
-    setLinkedRecord(record ? { appId, recordId: record.id } : null);
-    api.openApp(appId, null);
+    api.openApp(appId, null, record?.id);
   }
 
   function updateWorkspace(workspaceId: string, record: DemoRecord, change: { stage: number } | { note: string }) {
@@ -169,7 +168,7 @@ export default function AppsLauncher() {
             onQuery={api.setQuery}
             selectedId={api.selectedId}
             onActivate={activate}
-            onOpenResult={id => { setLinkedRecord(null); api.openApp(id, null); }}
+            onOpenResult={id => api.openApp(id, null)}
             onClose={api.goHome}
             onHover={setHovered}
             recents={api.recents}
@@ -192,6 +191,7 @@ export default function AppsLauncher() {
 
       {api.screen === "app" && activeApp ? (
         <AppTransition
+          key={`${activeApp.id}:${api.recordId ?? ""}`}
           app={activeApp}
           origin={api.origin}
           closing={closing}
@@ -201,7 +201,7 @@ export default function AppsLauncher() {
           onRecents={api.openRecents}
           onToggleFavorite={() => api.toggleFavorite(activeApp.id)}
           workspaceState={workspaceState}
-          initialRecordId={linkedRecord?.appId === activeApp.id ? linkedRecord.recordId : undefined}
+          initialRecordId={api.recordId}
           onAdvance={(record, stage) => updateWorkspace(activeApp.id, record, { stage })}
           onSaveNote={(record, note) => updateWorkspace(activeApp.id, record, { note })}
           onOpenWorkspace={openRelated}
