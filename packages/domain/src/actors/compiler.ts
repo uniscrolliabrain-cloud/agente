@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { agentPersonaSchema } from "../agent-persona.ts";
-import { actorManifestSchema, actorImportRequestSchema, identityComponentSchema, professionalComponentSchema, cognitionComponentSchema, relationshipsComponentSchema, representationComponentSchema, narrativeComponentSchema } from "./manifest.ts";
+import { actorManifestSchema, actorImportRequestSchema, identityComponentSchema, professionalComponentSchema, cognitionComponentSchema, relationshipsComponentSchema, representationComponentSchema, narrativeComponentSchema,
+  type ActorIdentity, type ActorImportRequest, type ActorManifest, type ActorProfessional } from "./manifest.ts";
 export const sha256 = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
 export function canonical(value: unknown): string {
   if (value === null || typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) return JSON.stringify(value);
@@ -13,8 +14,8 @@ export function canonical(value: unknown): string {
 }
 export type ReadComponent = (path: string) => Promise<Uint8Array>;
 export async function compileActor(raw: unknown, requestRaw: unknown, read: ReadComponent) {
-  const manifest = actorManifestSchema.parse(raw);
-  const request = actorImportRequestSchema.parse(requestRaw);
+  const manifest: ActorManifest = actorManifestSchema.parse(raw);
+  const request: ActorImportRequest = actorImportRequestSchema.parse(requestRaw);
   if (manifest.identityId !== request.identityId || manifest.revision !== request.revision) throw new Error("ACTOR_REVISION_MISMATCH");
   if (manifest.status !== "reviewed") throw new Error("ACTOR_NOT_REVIEWED");
   const digest = sha256(canonical(manifest));
@@ -28,9 +29,9 @@ export async function compileActor(raw: unknown, requestRaw: unknown, read: Read
     return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as unknown;
   }
   const c=manifest.components;
-  const identity=identityComponentSchema.parse(await load(c.identity));
+  const identity: ActorIdentity = identityComponentSchema.parse(await load(c.identity));
   if(!c.professional) throw new Error("ACTOR_PROFESSIONAL_REQUIRED");
-  const professional=professionalComponentSchema.parse(await load(c.professional));
+  const professional: ActorProfessional = professionalComponentSchema.parse(await load(c.professional));
   const cognition=c.cognition?cognitionComponentSchema.parse(await load(c.cognition)):undefined;
   const relationships=c.relationships?relationshipsComponentSchema.parse(await load(c.relationships)):undefined;
   const representation=c.representation?representationComponentSchema.parse(await load(c.representation)):undefined;

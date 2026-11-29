@@ -1,3 +1,4 @@
+// PENDING(2027-03-31) clasificación declarativa pendiente de un consumidor en las memorias de actores: ActorMemoryClass.
 import { actorManifestSchema, cognitionComponentSchema, relationshipsComponentSchema, representationComponentSchema } from "./manifest.ts";
 import { sha256, canonical } from "./compiler.ts";
 
