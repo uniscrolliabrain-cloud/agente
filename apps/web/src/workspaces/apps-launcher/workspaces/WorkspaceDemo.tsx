@@ -2,11 +2,11 @@ import { useRef, useState, type FormEvent } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, FileText, Search, Sparkles } from "lucide-react";
 import { FLOWS, WORKSPACES_BY_ID, relatedWorkspaceIds, type DemoRecord, type DemoWorkspace } from "./scenarios";
 import { parseViewEnvelope } from "@agente/domain/view-envelope";
-import ViewRenderer from "../../../../web/src/view/ViewRenderer";
-import archiveCover from "../../../public/cartera/work.webp?url";
-import brandCover from "../../../public/cartera/campaign.webp?url";
-import portalCover from "../../../public/cartera/meeting.webp?url";
-import knowledgeCover from "../../../public/cartera/sales.webp?url";
+import ViewRenderer from "../../../view/ViewRenderer";
+import archiveCover from "../../../../public/cartera/work.webp?url";
+import brandCover from "../../../../public/cartera/campaign.webp?url";
+import portalCover from "../../../../public/cartera/meeting.webp?url";
+import knowledgeCover from "../../../../public/cartera/sales.webp?url";
 import "./workspace-demo.css";
 
 export interface WorkspaceActivity {
