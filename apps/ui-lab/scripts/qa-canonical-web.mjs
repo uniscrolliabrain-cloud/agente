@@ -37,14 +37,32 @@ try {
    await page.screenshot({path:dir+"/"+id+".png",fullPage:true});
    report.push(id+" mounted");
  }
- await page.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
- await page.getByRole("button",{name:"Tu Empresa"}).click();
- await page.locator(".co-root").waitFor();
- await page.screenshot({path:dir+"/meta-company.png"});
- report.push("Tu Empresa mounted");
+ for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Agntia Code",".ac-root",".ac-back"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
+   await page.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+   await page.locator(".settings-menu").getByRole("button",{name}).click();
+   await page.locator(root).waitFor();
+   await page.screenshot({path:dir+"/meta-"+root.slice(1)+".png"});
+   report.push(name+" mounted");
+   await page.locator(root+" "+back).click();
+   await page.locator(root).waitFor({state:"detached"});
+ }
  assert.deepEqual(network,[],"Synthetic workspace must not request real APIs");
  assert.deepEqual(errors,[],"No uncaught browser errors");
- await writeFile(dir+"/report.json",JSON.stringify({passed:true,report,errors,network},null,2));
+ const live=await browser.newContext({viewport:{width:1440,height:1000}});
+ const lp=await live.newPage(), liveRequests=[], liveErrors=[];
+ lp.on("pageerror",e=>liveErrors.push(e.message));
+ const user={id:"test-owner",email:"owner@example.test",name:"Owner QA",role:"admin",tenantId:"qa-tenant",setup:{sopIds:[],allowedTools:[],greeting:""}};
+ await live.addInitScript(u=>{localStorage.setItem("agente_auth",JSON.stringify({token:"qa-fake-live-token",mode:"live"}));localStorage.setItem("agente_user",JSON.stringify(u));},user);
+ await lp.route("**/api/**",async route=>{const path=new URL(route.request().url()).pathname;liveRequests.push(path);if(path==="/api/auth/me"&&route.request().method()==="GET")await route.fulfill({json:user});else await route.abort();});
+ await lp.goto(base+"/?acceso=1",{waitUntil:"domcontentloaded"});
+ await lp.locator('nav[data-reorder="true"]').waitFor();
+ await lp.locator('[data-cce-version="perceptual-v5"]').waitFor();
+ await lp.locator('nav[data-reorder="true"] [data-nav-id="apps"]').click();
+ await lp.locator(".alp-root").waitFor();
+ assert(liveRequests.length>0&&liveRequests.every(p=>p==="/api/auth/me"),"Only authentication may use network in a real signed-in synthetic workspace");
+ assert.deepEqual(liveErrors,[]);
+ report.push("Real-auth session: synthetic views and auth-only network");
+ await writeFile(dir+"/report.json",JSON.stringify({passed:true,report,errors,network,liveRequests},null,2));
 } catch(error) {
  await writeFile(dir+"/report.json",JSON.stringify({passed:false,report,error:String(error)},null,2));
  throw error;

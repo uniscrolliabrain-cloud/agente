@@ -8,6 +8,7 @@ on:
       - "apps/site/**"
       - "packages/domain/**"
       - "pnpm-lock.yaml"
+      - "apps/ui-lab/scripts/qa-canonical-web.mjs"
   workflow_dispatch:
     inputs:
       publish:
