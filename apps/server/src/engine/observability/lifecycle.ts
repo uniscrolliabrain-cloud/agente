@@ -14,9 +14,13 @@ export function startProcessTelemetry(role: "api" | "task-worker" | "cognition-w
       if (allowed.protocol !== "https:" || allowed.origin !== endpoint.origin ||
           allowed.username || allowed.password || allowed.pathname !== "/" || allowed.search || allowed.hash)
         throw Error("OTEL_ORIGIN_DENIED");
-      const token = env.AGENTE_OTEL_BEARER_TOKEN;
+      const token = env.AGENTE_OTEL_BEARER_TOKEN?.trim();
+      const basic = env.AGENTE_OTEL_BASIC_AUTH?.trim();
+      if (token && basic) throw Error("OTEL_AUTH_AMBIGUOUS");
+      if (basic && !/^[A-Za-z0-9+/]+={0,2}$/.test(basic)) throw Error("OTEL_AUTH_INVALID");
+      const headers = token ? { Authorization: "Bearer " + token } : basic ? { Authorization: "Basic " + basic } : {};
       exporter = startOtelExporter({ endpoint: endpoint.toString(), serviceName: "agente." + role,
-        headers: token ? { Authorization: "Bearer " + token } : {}, transport });
+        headers, transport });
       status = "enabled";
     } catch {
       status = "invalid_configuration";
