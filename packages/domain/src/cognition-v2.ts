@@ -74,7 +74,13 @@ export type CognitiveRecord = z.infer<typeof cognitiveRecordSchema>;
 export const cognitiveEdgeSchema = z.strictObject({
   id, tenantId: id, from: cognitiveRefSchema, to: cognitiveRefSchema,
   relation: z.enum(["supports", "contradicts", "derived_from", "about", "supersedes", "attends_to"]),
-}).refine((e) => e.from.tenantId === e.tenantId && e.to.tenantId === e.tenantId, "cross-tenant edge");
+}).superRefine((e,ctx)=>{
+  if(e.from.tenantId!==e.tenantId||e.to.tenantId!==e.tenantId)ctx.addIssue({code:"custom",message:"cross-tenant edge"});
+  if(e.from.id===e.to.id&&(e.relation!=="supersedes"||e.from.kind!==e.to.kind||e.from.revision<=e.to.revision))
+    ctx.addIssue({code:"custom",message:"invalid self relation"});
+  if(e.relation==="supersedes"&&(e.from.id!==e.to.id||e.from.kind!==e.to.kind||e.from.revision<=e.to.revision))
+    ctx.addIssue({code:"custom",message:"supersedes requires newer revision of same logical object"});
+});
 export const slowOutputSchema = z.strictObject({
   title: z.string().min(1).max(160), body: z.string().min(1).max(16000),
   epistemic: z.enum(["hypothesis", "inference", "unknown"]),

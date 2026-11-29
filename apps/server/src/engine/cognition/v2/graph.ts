@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { cognitiveEdgeSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { cognitiveEdgeSchema,cognitiveRecordSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import type { CognitiveIdentity,CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { ContextServingFacade } from "./context.ts";
 import { representationOntologySchema, discoverRepresentations } from "../../../../../../packages/domain/src/representation-ontology.ts";
 import { semanticIdentitySchema } from "../../../../../../packages/domain/src/semantic-lexicon.ts";
@@ -9,6 +9,25 @@ import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 /** Bounded read projection. Relations never trigger business execution. */
 export class CognitiveGraphQuery {
   constructor(readonly context: ContextServingFacade) {}
+  private async verifyEdge(identity:CognitiveIdentity,id:string,from:CognitiveRecord){
+    const db=this.context.projections.db;
+    const [row]=await db.rawQuery<{data:unknown;source_event_id:string|null;source_sequence:string|null;edge_digest:string|null}>(
+      "SELECT data,source_event_id,source_sequence,edge_digest FROM cognition_v2_edges WHERE tenant=$1 AND id=$2",[identity.tenantId,id]);
+    if(!row||!row.source_event_id||!row.source_sequence||!row.edge_digest)return null;
+    const edge=cognitiveEdgeSchema.parse(row.data);
+    if(edge.id!==id||edge.tenantId!==identity.tenantId||edge.relation!=="derived_from"||
+      edge.from.id!==from.id||edge.from.revision!==from.revision||edge.from.kind!==from.kind||
+      id!==digest([from.id,from.revision,edge.to])||!([...from.evidence,...(from.inferenceDependencies??[])]).some(e=>digest(e)===digest(edge.to))||
+      row.edge_digest!==digest({edge,eventId:row.source_event_id,sequence:row.source_sequence}))throw Error("GRAPH_EDGE_PROVENANCE_INVALID");
+    if(await this.context.projections.revoked(identity.tenantId,row.source_event_id))return null;
+    const [proof]=await db.rawQuery<{event:{id:string;tenantId:string;type:string;payload:{record:unknown}};sequence:string}>(
+      "SELECT event,sequence::text AS sequence FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2",[identity.tenantId,row.source_event_id]);
+    if(!proof)return null;
+    if(proof.sequence!==row.source_sequence||proof.event.id!==row.source_event_id||proof.event.tenantId!==identity.tenantId||
+      proof.event.type!=="cognition.v2.record.proposed"||digest(cognitiveRecordSchema.parse(proof.event.payload.record))!==digest(from))
+      throw Error("GRAPH_EDGE_PROVENANCE_INVALID");
+    return {edge,proofDigest:row.edge_digest};
+  }
   async neighbors(identity: CognitiveIdentity, id: string, depth = 1) {
     if (!Number.isInteger(depth) || depth < 0 || depth > 3) throw Error("GRAPH_DEPTH_INVALID");
     await this.context.assertAuthorized(identity);
@@ -18,6 +37,8 @@ export class CognitiveGraphQuery {
     let frontier = [id];
     const edgeIds = new Set<string>();
     let truncated = false;
+    const proofs=new Map<string,string>();
+    let scanned=0;
     for (let step = 0; step < Math.min(3, Math.max(0, depth)) && frontier.length; step++) {
       const next: string[] = [];
       for (const nodeId of frontier) {
@@ -25,6 +46,7 @@ export class CognitiveGraphQuery {
           `SELECT data FROM cognition_v2_edges WHERE tenant=$1 AND (data->'from'->>'id'=$2 OR data->'to'->>'id'=$2) ORDER BY id LIMIT 51`, [identity.tenantId, nodeId]);
         if (rows.length > 50) truncated = true;
         for (const row of rows.slice(0, 50)) {
+          if(++scanned>250){truncated=true;break;}
           const parsed = cognitiveEdgeSchema.safeParse(row.data);
           if (!parsed.success) throw Error("GRAPH_EDGE_INVALID");
           const data = parsed.data;
@@ -34,25 +56,33 @@ export class CognitiveGraphQuery {
           const from = await this.context.resolve(identity, data.from.id, data.from.revision);
           const to = await this.context.resolve(identity, data.to.id, data.to.revision);
           if (!from || !to || from.kind !== data.from.kind || to.kind !== data.to.kind) continue;
+          const proof=await this.verifyEdge(identity,data.id,from);
+          if(!proof){truncated=true;continue;}
+          if(digest(proof.edge)!==digest(data))throw Error("GRAPH_CHANGED_RETRY");
           const other = data.from.id === nodeId ? to : from;
           if (!visited.has(other.id)) {
             if (nodes.length >= 50) { truncated = true; continue; }
             visited.add(other.id); nodes.push(other); next.push(other.id);
           }
-          edgeIds.add(data.id);
+          edgeIds.add(data.id);proofs.set(data.id,proof.proofDigest);
           edges.push(data);
         }
       }
       frontier = next;
     }
     await this.context.assertAuthorized(identity);
-    for (const node of nodes) if (!await this.context.resolve(identity, node.id, node.revision)) throw Error("GRAPH_CHANGED_RETRY");
+    for (const node of nodes) {
+      const current=await this.context.resolve(identity,node.id,node.revision);
+      if(!current||digest(current)!==digest(node))throw Error("GRAPH_CHANGED_RETRY");
+    }
     for (const edge of edges) {
       const data = cognitiveEdgeSchema.parse(edge);
-      if (await this.context.projections.revoked(identity.tenantId, data.id) || !await this.context.resolve(identity, data.from.id, data.from.revision) || !await this.context.resolve(identity, data.to.id, data.to.revision)) throw Error("GRAPH_CHANGED_RETRY");
+      const from=await this.context.resolve(identity,data.from.id,data.from.revision);
+      const to=await this.context.resolve(identity,data.to.id,data.to.revision);
+      if(await this.context.projections.revoked(identity.tenantId,data.id)||!from||!to||digest((await this.verifyEdge(identity,data.id,from))?.edge??null)!==digest(data)||(await this.verifyEdge(identity,data.id,from))?.proofDigest!==proofs.get(data.id))throw Error("GRAPH_CHANGED_RETRY");
     }
     await this.context.assertAuthorized(identity);
-    return { nodes, edges, truncated: truncated || nodes.length >= 50 };
+    return { nodes, edges, truncated: truncated || nodes.length >= 50, authority:"none" as const };
   }
   /** Read-only semantic layer; never materializes cognitive facts or grants actions. */
   async representations(identity: CognitiveIdentity, target: unknown) {

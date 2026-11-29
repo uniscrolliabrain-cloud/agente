@@ -1,6 +1,6 @@
-import { cognitiveRecordSchema, cognitiveEdgeSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { SystemEvent } from "../../events/types.ts";
-import { CognitiveProjectionStore, DurableProjector, digest } from "./storage.ts";
+import { CognitiveProjectionStore, DurableProjector } from "./storage.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 export class CognitiveProjector {
@@ -12,16 +12,10 @@ export class CognitiveProjector {
       if (record.ontology) await new CardOntologyService(this.store.db).assertApproved();
       if (record.tenantId !== event.tenantId || record.visibility.ownerActorId !== event.owner || record.epistemic === "verified_fact" || record.runtimeOutcome) throw Error("INVALID_PROPOSAL_AUTHORITY");
       if (record.evidence.some(evidence => evidence.tenantId !== record.tenantId)) throw Error("CROSS_TENANT_PROPOSAL_EVIDENCE");
-      await this.store.apply(record, sequence);
-      // A revoked dependency can make apply tombstone the record instead of inserting it.
-      // Do not materialize derived edges for that rejected projection.
-      if (await this.store.revoked(record.tenantId, record.id)) return;
-      for (const evidence of record.evidence) {
-        const edge = cognitiveEdgeSchema.parse({ id: digest([record.id, record.revision, evidence]), tenantId: record.tenantId,
-          from: { tenantId: record.tenantId, kind: record.kind === "memory" ? "memory" : "card", id: record.id, revision: record.revision },
-          to: evidence, relation: "derived_from" });
-        await this.store.db.rawQuery(`INSERT INTO cognition_v2_edges(tenant,id,data) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING`, [record.tenantId, edge.id, JSON.stringify(edge)]);
-      }
+      await this.store.db.transaction(async()=>{
+        await this.store.apply(record,sequence);
+        await this.store.projectEvidenceEdges(record,event,sequence);
+      });
     } else if (event.type === "cognition.v2.slow.status" && (event.payload.state === "completed" || event.payload.state === "failed" || event.payload.state === "cancelled")) {
       const outcome = await new RuntimeOutcomeProjector(this.store.db).fromSlowReceipt(event);
       await this.store.apply(outcome, sequence);

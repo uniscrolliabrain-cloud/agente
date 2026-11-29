@@ -1,7 +1,7 @@
 // C06_C09_C10_CONTEXT_V2: authorized projection reads and durable delivery.
 import { randomUUID } from "node:crypto";
 import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { cognitiveIdentitySchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { CognitiveProjectionStore, digest, canonicalJson } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
@@ -63,14 +63,17 @@ export class ContextServingFacade {
     // LONGITUDINAL_CONTEXT_V1 - memoria longitudinal montada. Opcional: sin ella
     // la atencion no inventa contexto narrativo, falla cerrado.
     private readonly longitudinal?: Pick<LongitudinalMemory, "context">) {}
-  async assertAuthorized(identity: CognitiveIdentity, record?: CognitiveRecord, seen = new Set<string>()): Promise<void> {
+  async assertAuthorized(identity: CognitiveIdentity, record?: CognitiveRecord, seen = new Set<string>(), visiting = new Set<string>()): Promise<void> {
     cognitiveIdentitySchema.parse(identity);
+    if(record)record=cognitiveRecordSchema.parse(record);
     if (record && (record.tenantId !== identity.tenantId || record.visibility.tenantId !== identity.tenantId)) throw Error("DENIED");
     if (!(await this.policy.authorize(identity, record))) throw Error("DENIED");
     if (record) {
-      if (seen.has(record.id)) return;
-      if (seen.size >= 100) throw Error("EVIDENCE_GRAPH_BUDGET");
-      seen.add(record.id);
+      const key=JSON.stringify([record.id,record.revision]);
+      if(visiting.has(record.id))throw Error("EVIDENCE_GRAPH_CYCLE");
+      if(seen.has(key))return;
+      if(seen.size+visiting.size>=100)throw Error("EVIDENCE_GRAPH_BUDGET");
+      visiting.add(record.id);
       const v = record.visibility;
       if (v.policyRevision !== identity.policyRevision ||
         (v.scope === "private" && v.ownerActorId !== identity.actorId) ||
@@ -81,10 +84,11 @@ export class ContextServingFacade {
         if (await this.projections.revoked(identity.tenantId, evidence.id)) throw Error("EVIDENCE_REVOKED");
         if (evidence.kind === "card" || evidence.kind === "memory") {
           const [parent] = await this.projections.db.rawQuery<{ data: CognitiveRecord }>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 ORDER BY revision DESC LIMIT 1`, [identity.tenantId, evidence.id]);
-          if (!parent || parent.data.revision !== evidence.revision) throw Error("EVIDENCE_UNAVAILABLE");
-          await this.assertAuthorized(identity, parent.data, seen);
+          if (!parent || parent.data.id!==evidence.id || parent.data.kind!==evidence.kind || parent.data.revision !== evidence.revision) throw Error("EVIDENCE_UNAVAILABLE");
+          await this.assertAuthorized(identity, parent.data, seen,visiting);
         }
       }
+      visiting.delete(record.id);seen.add(key);
     }
   }
   /** Pack narrativo autorizado. Revalida permiso antes y despues de leer. */
@@ -106,7 +110,7 @@ export class ContextServingFacade {
     const [row] = await this.projections.db.rawQuery<{ data: CognitiveRecord }>(
       `SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 ORDER BY revision DESC LIMIT 1`, [identity.tenantId, id]);
     if (row?.data.kind === "thought_ref") return null;
-    if (!row || (revision !== undefined && row.data.revision !== revision)) return null;
+    if (!row || row.data.id!==id || (revision !== undefined && row.data.revision !== revision)) return null;
     try { await this.assertAuthorized(identity, row.data); return row.data; } catch { return null; }
   }
   private async sourceGeneration(tenant: string): Promise<string> {

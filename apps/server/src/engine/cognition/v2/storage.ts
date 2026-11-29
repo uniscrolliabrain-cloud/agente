@@ -5,7 +5,7 @@ import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
 import type { EventSink, SystemEvent } from "../../events/types.ts";
 import { StoreSink } from "../../events/sinks/store.ts";
-import { cognitiveRecordSchema, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { cognitiveRecordSchema, cognitiveEdgeSchema, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, val]) => [key, canonical(val)]));
@@ -47,6 +47,9 @@ export async function installCognitionV2(db: Store): Promise<void> {
       kind text NOT NULL, data jsonb NOT NULL, sequence bigint NOT NULL, PRIMARY KEY(tenant,id,revision))`,
     `CREATE INDEX IF NOT EXISTS cognition_v2_objects_kind ON cognition_v2_objects(tenant,kind,id,revision DESC)`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_edges (tenant text NOT NULL,id text NOT NULL,data jsonb NOT NULL,PRIMARY KEY(tenant,id))`,
+    `ALTER TABLE cognition_v2_edges ADD COLUMN IF NOT EXISTS source_event_id text`,
+    `ALTER TABLE cognition_v2_edges ADD COLUMN IF NOT EXISTS source_sequence text`,
+    `ALTER TABLE cognition_v2_edges ADD COLUMN IF NOT EXISTS edge_digest text`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_revocations (tenant text NOT NULL, source text NOT NULL, PRIMARY KEY(tenant,source))`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_deliveries (tenant text NOT NULL, id text NOT NULL, actor text NOT NULL,
       card_id text NOT NULL, revision integer NOT NULL, snapshot_id text NOT NULL, status text NOT NULL,
@@ -172,6 +175,8 @@ export class CognitiveProjectionStore {
   constructor(readonly db: Store) {}
   async apply(raw: unknown, sequence: string): Promise<void> {
     const record = cognitiveRecordSchema.parse(raw);
+    return this.db.transaction(async()=>{
+    await this.lock(record.tenantId);
     const dependencies = [record.id, record.sourceEventId, ...[...record.evidence, ...(record.inferenceDependencies ?? [])].map((e) => e.id)];
     for (const source of dependencies) {
       if (await this.revoked(record.tenantId, source)) {
@@ -184,10 +189,47 @@ export class CognitiveProjectionStore {
       if (digest(existing.data) !== digest(record)) throw Error("REVISION_CONFLICT");
       return;
     }
+    if([...record.evidence,...(record.inferenceDependencies??[])].some(e=>(e.kind==="card"||e.kind==="memory")&&e.id===record.id))
+      throw Error("COGNITIVE_DEPENDENCY_CYCLE");
     await this.db.rawQuery(`INSERT INTO cognition_v2_objects(tenant,id,revision,kind,data,sequence) VALUES($1,$2,$3,$4,$5::jsonb,$6)`, [record.tenantId, record.id, record.revision, record.kind, JSON.stringify(record), sequence]);
+    });
+  }
+  private async lock(tenant:string){
+    await this.db.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["cognition-projection:"+tenant]);
+  }
+  /** One typed derived edge from a proposal; no arbitrary relation writer. */
+  async projectEvidenceEdges(record:CognitiveRecord,event:SystemEvent,sequence:string):Promise<void>{
+    await this.db.transaction(async()=>{
+      await this.lock(record.tenantId);
+      if(event.tenantId!==record.tenantId||event.type!=="cognition.v2.record.proposed"||
+        digest(cognitiveRecordSchema.parse(event.payload.record))!==digest(record))throw Error("GRAPH_PROPOSAL_BINDING_INVALID");
+      if(await this.revoked(record.tenantId,record.id)||await this.revoked(record.tenantId,event.id))return;
+      const [stored]=await this.db.rawQuery<{data:CognitiveRecord}>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`,[record.tenantId,record.id,record.revision]);
+      if(!stored||digest(stored.data)!==digest(record))throw Error("GRAPH_RECORD_BINDING_INVALID");
+      if(record.kind!=="card"&&record.kind!=="memory")return;
+      for(const evidence of [...record.evidence,...(record.inferenceDependencies??[])]){
+        const edge=cognitiveEdgeSchema.parse({id:digest([record.id,record.revision,evidence]),tenantId:record.tenantId,
+          from:{tenantId:record.tenantId,kind:record.kind,id:record.id,revision:record.revision},to:evidence,relation:"derived_from"});
+        if(await this.revoked(record.tenantId,evidence.id)||await this.revoked(record.tenantId,edge.id))continue;
+        const proof=digest({edge,eventId:event.id,sequence});
+        const [previous]=await this.db.rawQuery<{data:unknown;source_event_id:string|null;source_sequence:string|null;edge_digest:string|null}>(
+          "SELECT data,source_event_id,source_sequence,edge_digest FROM cognition_v2_edges WHERE tenant=$1 AND id=$2",[record.tenantId,edge.id]);
+        if(previous){
+          if(digest(previous.data)!==digest(edge))throw Error("GRAPH_EDGE_REVISION_CONFLICT");
+          // Preserve historical rows; never assign provenance retrospectively.
+          if(previous.source_event_id===null&&previous.source_sequence===null&&previous.edge_digest===null)continue;
+          if(previous.source_event_id!==event.id||previous.source_sequence!==sequence||previous.edge_digest!==proof)
+            throw Error("GRAPH_EDGE_REVISION_CONFLICT");
+          continue;
+        }
+        await this.db.rawQuery("INSERT INTO cognition_v2_edges(tenant,id,data,source_event_id,source_sequence,edge_digest) VALUES($1,$2,$3::jsonb,$4,$5,$6)",
+          [record.tenantId,edge.id,JSON.stringify(edge),event.id,sequence,proof]);
+      }
+    });
   }
   async revoke(tenant: string, source: string): Promise<void> {
     await this.db.transaction(async () => {
+      await this.lock(tenant);
       await this.db.rawQuery(`INSERT INTO cognition_v2_revocations(tenant,source) VALUES($1,$2) ON CONFLICT DO NOTHING`, [tenant, source]);
       // Transitive closure through evidence references: source and logical IDs
       // are tombstoned, so replay cannot resurrect dependent revisions.
