@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import { apiFetch, captureSession, clearSession, getSession, setSession, subscribeToSessionChanges } from "../apps/web/src/api/client.ts";
-import { streamChat } from "../apps/web/src/api/chat.ts";
+import { apiFetch, captureSession, clearSession, getSession, setSession, subscribeToSessionChanges } from "../src/api/client.ts";
+import { streamChat } from "../src/api/chat.ts";
 
 function mockBrowser(t: TestContext) {
   const storage = new Map<string, string>();
