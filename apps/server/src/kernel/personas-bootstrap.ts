@@ -9,6 +9,7 @@ import {
   type AgentStats,
 } from "../../../../packages/domain/src/agent-persona.ts";
 import type { Store } from "../db.ts";
+import { currentTenantScope } from "../tenant-scope.ts";
 
 export interface PersonaBootstrapReport {
   tenants: string[];
@@ -82,25 +83,44 @@ const activationSchema = z.object({
   sopIds: z.array(z.string().min(1).max(200)).max(1000),
 }).strict();
 
-function registerInstalledPersona(registry: PersonaRegistry, row: InstalledPersonaRecord): string | undefined {
+// Membership of the local installed cache is process-local, not a durable
+// consumer cursor. Static legacy personas are not removed by snapshot replay.
+const installedByRegistry = new WeakMap<PersonaRegistry, Map<string, Set<string>>>();
+function installedIds(registry: PersonaRegistry, tenantId: string): Set<string> {
+  let tenants = installedByRegistry.get(registry);
+  if (!tenants) { tenants = new Map(); installedByRegistry.set(registry, tenants); }
+  let ids = tenants.get(tenantId);
+  if (!ids) { ids = new Set(); tenants.set(tenantId, ids); }
+  return ids;
+}
+function evictInstalled(registry: PersonaRegistry, tenantId: string): void {
+  const ids = installedIds(registry, tenantId);
+  // Governed metadata must never fall back to a disk profile after loss of
+  // its installed instance. Also evict installed legacy rows we observed.
+  for (const entry of registry.list(tenantId)) {
+    if (ids.has(entry.persona.id) || Object.hasOwn(entry.persona.metadata, "identityId"))
+      registry.remove(tenantId, entry.persona.id);
+  }
+}
+function parseInstalledPersona(row: InstalledPersonaRecord) {
   const persona = agentPersonaSchema.safeParse(row.persona);
-  if (!persona.success) return `${row.id}: ${persona.error.issues[0]?.message ?? "persona invalida"}`;
-  if (!row.tenantId || row.personaId !== persona.data.id || row.id !== row.tenantId + ":" + row.personaId) {
-    return "PERSONA_INSTANCE_SCOPE_INVALID";
-  }
+  if (!persona.success) throw Error("PERSONA_INSTANCE_SCHEMA_INVALID");
+  if (!row.tenantId || row.personaId !== persona.data.id || row.id !== row.tenantId + ":" + row.personaId)
+    throw Error("PERSONA_INSTANCE_SCOPE_INVALID");
   const activation = activationSchema.safeParse(row.activation);
-  if (!activation.success || (activation.data.enabled ? !activation.data.owners.length : activation.data.owners.length > 0 || activation.data.sopIds.length > 0) || new Set(activation.data.owners).size !== activation.data.owners.length || new Set(activation.data.sopIds).size !== activation.data.sopIds.length) {
-    return "PERSONA_ACTIVATION_INVALID";
-  }
+  if (!activation.success || (activation.data.enabled ? !activation.data.owners.length : activation.data.owners.length > 0 || activation.data.sopIds.length > 0) ||
+      new Set(activation.data.owners).size !== activation.data.owners.length || new Set(activation.data.sopIds).size !== activation.data.sopIds.length)
+    throw Error("PERSONA_ACTIVATION_INVALID");
   const stats = agentStatsSchema.safeParse(row.stats);
-  registry.register(
-    row.tenantId,
-    persona.data,
-    registry.get(row.tenantId, row.personaId)?.stats ??
-      (stats.success ? stats.data : agentStatsSchema.parse({ archetype: "assistant", status: "idle" })),
-    activation.data,
-  );
-
+  return { persona: persona.data, activation: activation.data, stats: stats.success ? stats.data : agentStatsSchema.parse({ archetype: "assistant", status: "idle" }) };
+}
+function registerInstalledPersona(registry: PersonaRegistry, row: InstalledPersonaRecord): string | undefined {
+  try {
+    const parsed = parseInstalledPersona(row);
+    installedIds(registry, row.tenantId).add(row.personaId);
+    registry.register(row.tenantId, parsed.persona, registry.get(row.tenantId, row.personaId)?.stats ?? parsed.stats, parsed.activation);
+    return undefined;
+  } catch (error) { return error instanceof Error ? error.message : "PERSONA_INSTANCE_INVALID"; }
 }
 
 export async function refreshInstalledPersona(
@@ -109,6 +129,9 @@ export async function refreshInstalledPersona(
   tenantId: string,
   personaId: string,
 ): Promise<void> {
+  const scope = currentTenantScope();
+  if (!tenantId || (scope && scope.tenantId !== tenantId)) throw Error("PERSONA_INSTANCE_SCOPE_INVALID");
+  installedIds(registry, tenantId).add(personaId);
   try {
   await db.transaction(async (tx) => {
     // Serialize refreshes with activation and publication for this tenant.
@@ -135,40 +158,65 @@ export function clientsDirFrom(dataDir: string): string {
   // (DATA_DIR=.agente -> <repo>/clientes).
   return process.env.AGENTE_CLIENTS_DIR ?? join(dataDir, "..", "clientes");
 }
-/** Reconcile from the shared journal before serving a tenant's persona views. */
+/**
+ * Reconcile a process-local projection from the authoritative installed rows.
+ * Events are notifications, not permission or a complete snapshot: publication
+ * may precede activation, and retention can remove a previously seen event.
+ * Keep the bus argument for existing composition; no second journal/cursor.
+ */
 export function createPersonaActivationReconciler(
   registry: PersonaRegistry,
   db: Store,
-  bus: Pick<import("../engine/events/bus.ts").EventBus, "replayTenant">,
+  _bus: Pick<import("../engine/events/bus.ts").EventBus, "replayTenant">,
 ): (tenantId: string) => Promise<void> {
-  const cursors = new Map<string, string>();
   const running = new Map<string, Promise<void>>();
   return async (tenantId) => {
+    const scope = currentTenantScope();
+    if (!tenantId || (scope && scope.tenantId !== tenantId)) throw Error("PERSONA_INSTANCE_SCOPE_INVALID");
     const existing = running.get(tenantId);
     if (existing) return existing;
-    const replay = async () => {
-      const limit = 200;
-      while (true) {
-        const sinceId = cursors.get(tenantId);
-        let count: number;
-        try {
-          count = await bus.replayTenant(tenantId, {
-            type: "actor.activation.changed", limit, ...(sinceId ? { sinceId } : {}),
-          }, async (event) => {
-            await refreshInstalledPersona(registry, db, tenantId, event.source.id);
-            cursors.set(tenantId, event.id);
+    const reconcile = async () => {
+      try {
+        await db.transaction(async (tx) => {
+          // Same lock as publication, activation and direct refresh. Read
+          // only this tenant; check physical id as well as the JSON binding.
+          await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["actor-publication:" + tenantId]);
+          const limit = 1000;
+          const rows = await tx.select<{ id: string; data: InstalledPersonaRecord }>(
+            `SELECT id,data FROM records WHERE owner='system' AND kind='persona-instances'
+              AND (data->>'tenantId'=$1 OR left(id,length($1::text)+1)=$1||':')
+              ORDER BY id LIMIT $2`, [tenantId, limit + 1]);
+          if (rows.length > limit) throw Error("PERSONA_SNAPSHOT_LIMIT");
+          const next = new Set<string>();
+          const parsed = rows.map(({id, data}) => {
+            if (!data || data.tenantId !== tenantId || data.id !== id || next.has(data.personaId))
+              throw Error("PERSONA_INSTANCE_SCOPE_INVALID");
+            const value = parseInstalledPersona(data);
+            next.add(data.personaId);
+            return value;
           });
-        } catch (error) {
-          if (!sinceId || !(error instanceof Error) || error.message !== `EVENT_CURSOR_NOT_FOUND: ${sinceId}`) {
-            throw error;
+          // Validate the entire bounded snapshot before mutating the cache.
+          const previous = installedIds(registry, tenantId);
+          for (const entry of registry.list(tenantId)) {
+            if (!next.has(entry.persona.id) &&
+                (previous.has(entry.persona.id) || Object.hasOwn(entry.persona.metadata, "identityId")))
+              registry.remove(tenantId, entry.persona.id);
           }
-          cursors.delete(tenantId);
-          continue;
-        }
-        if (count < limit) return;
+          for (const value of parsed) {
+            previous.add(value.persona.id);
+            registry.register(tenantId, value.persona,
+              registry.get(tenantId, value.persona.id)?.stats ?? value.stats, value.activation);
+          }
+          // Track the present snapshot; removed entries are already evicted.
+          installedByRegistry.get(registry)!.set(tenantId, next);
+        });
+      } catch (error) {
+        // Unknown/failed read or commit must not preserve enabled stale cache.
+        evictInstalled(registry, tenantId);
+        throw error;
       }
     };
-    const pending = replay().finally(() => running.delete(tenantId));
+    const pending = reconcile().finally(() => running.delete(tenantId));
     running.set(tenantId, pending);
     return pending;
   };
