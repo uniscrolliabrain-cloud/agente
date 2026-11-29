@@ -205,21 +205,24 @@ async function ensureActors(
     const email = person.email.toLowerCase().trim();
     const role = highestRole(roleByPerson.get(person.id) ?? []);
     const cached = known.get(person.id);
-    let user = cached ? await db.get<{ id: string }>("system", "users", cached.userId) : null;
+    if (cached && cached.email.trim().toLowerCase() !== email) throw Error("VIVA_ACTOR_EMAIL_CHANGED");
+    let user = cached ? await db.get<{ id: string; data?: { email?: string; active?: boolean } }>("system", "users", cached.userId) : null;
+    if (cached && (!user || user.data?.email?.trim().toLowerCase() !== email || user.data?.active !== true)) throw Error("VIVA_ACTOR_IDENTITY_CHANGED");
     if (!user) user = await users.getByEmail(email);
+    if (user?.id === owner) throw Error("VIVA_ACTOR_OWNER_COLLISION");
     if (!user) {
       user = await users.create({
         email,
         name: person.name,
         // Igual que el alta del owner: la identidad la da el proveedor social.
         password: randomBytes(32).toString("base64url"),
-        role: role === "member" ? "user" : "admin",
+        role: preservePrimary ? "user" : role === "member" ? "user" : "admin",
         authProviderId: `vertical-slice:${email}`,
       });
       created++;
     }
     await tenants.addMembership(user.id, tenantId, role);
-    if (role === "owner") await tenants.setMembership(user.id, tenantId);
+    if (role === "owner" && !preservePrimary) await tenants.setMembership(user.id, tenantId);
     actors.push({ personId: person.id, name: person.name, email, userId: user.id, role });
   }
 
@@ -304,6 +307,9 @@ export async function applyProvision(
       `RESERVA_CONFLICTO: la clave ${bundle.operationKey} ya pertenece a ${existing.slug}, no a ${bundle.template.slug}`,
     );
   }
+  if (existing && (existing.templateId !== bundle.template.id || existing.tenantId !== bundle.template.slug ||
+      existing.actors.some(actor => actor.personId === "owner" && actor.userId !== options.owner)))
+    throw Error("VIVA_INSTALLATION_IDENTITY_CONFLICT");
   if (existing && existing.version > bundle.version) {
     throw new Error(`BUNDLE_OBSOLETO: la instalacion esta en v${existing.version} y el bundle es v${bundle.version}`);
   }
