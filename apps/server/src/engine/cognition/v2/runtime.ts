@@ -1,3 +1,4 @@
+import { TurnEvidenceReader } from "./turn-evidence.ts";
 import { HumanTurnJournal } from "./human-turns.ts";
 import { KernelReceiptProjector } from "./kernel-receipts.ts";
 import { publicTextEvent } from "./public-text-event.ts";
@@ -26,6 +27,7 @@ import { PromptRegistry } from "./prompts.ts";
 export class CognitionV2Runtime {
   readonly sink: DurableEventSink;
   readonly humanTurns: HumanTurnJournal;
+  readonly turnEvidence: TurnEvidenceReader;
   readonly context: ContextServingFacade;
   readonly ledger: CardDeliveryLedger;
   readonly deliveryRecovery: DeliveryRecoveryWorker;
@@ -59,6 +61,7 @@ export class CognitionV2Runtime {
     } });
     this.prompts = new PromptRegistry(db, this.sink, this.context);
     this.humanTurns = new HumanTurnJournal(db, this.sink, this.context);
+    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts);
     this.memories = new FiveMemories(this.context, this.sink);
     this.legacyBackfill = new LegacyCardBackfill(db, this.context, this.sink, legacyEvidenceResolver(this.context));
     this.attention = new GlobalAttentionWorkspace(this.context);

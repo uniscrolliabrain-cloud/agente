@@ -214,6 +214,13 @@ export class PromptRegistry {
     return rows
       .map((row) => promptEnvelopeV2Schema.safeParse(row.data))
       .filter((parsed): parsed is { success: true; data: PromptEnvelopeV2 } => parsed.success)
-      .map((parsed) => parsed.data);
+      .map((parsed) => parsed.data)
+      .filter((envelope) =>
+        envelope.tenantId === identity.tenantId &&
+        envelope.actorId === identity.actorId &&
+        envelope.runKey === runKey &&
+        Date.parse(envelope.expiresAt) > this.clock() &&
+        envelope.digest === digest({ text: envelope.text, messages: envelope.messages }),
+      );
   }
 }
