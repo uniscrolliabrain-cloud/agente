@@ -29,6 +29,8 @@ import { pathToFileURL } from "node:url";
 import type { Config } from "../apps/server/src/config.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
+import { publishTenantDomain } from "./lib/viva-domain-publication.ts";
+import { compileTenantDomain } from "./lib/viva-domain-plan.ts";
 import { preflightExistingOwner } from "./lib/viva-owner-preflight.ts";
 import { UserService } from "../apps/server/src/users.ts";
 import type { SOP } from "../packages/domain/src/sop.ts";
@@ -65,6 +67,7 @@ export interface InstallationRecord {
   version: number;
   zone: string;
   status: "incomplete" | "complete";
+  domainPublication?: { version: number; digest: string };
   /** Pasos terminados: es el diario que permite reanudar sin repetir. */
   steps: Partial<Record<ProvisionStep, boolean>>;
   actors: InstallationActor[];
@@ -80,6 +83,7 @@ export interface ProvisionOptions {
   /** Usuario existente que sera owner de la empresa. */
   owner: string;
   existingOwnerEmail?: string;
+  domainPublication?: { input: unknown; approvedDigest: string; ports: Parameters<typeof publishTenantDomain>[3] };
   personaAssignments?: Readonly<Record<string, readonly string[]>>;
   sops?: SOP[];
   /** Inyeccion de fallo para probar la reanudacion (no se usa en produccion). */
@@ -421,6 +425,18 @@ async function applyProvisionLocked(
   // PERSONA_OWNERS_V1 (campana 09): una persona instalada solo puede iniciar
   // trabajo si detras hay un humano de la empresa. El alta acaba de crearlos.
   await attachPersonaOwners(db, tenantId, record.actors, options.existingOwnerEmail ? options.personaAssignments ?? bundle.personaAssignments ?? {} : options.personaAssignments ?? bundle.personaAssignments);
+
+  // Domain publication is part of the same installation transaction.
+  if (options.domainPublication) {
+    const {input,approvedDigest,ports}=options.domainPublication;
+    const plan=compileTenantDomain(input,await ports.registered());
+    if(plan.tenantId!==tenantId || plan.ontology.version!==bundle.version || plan.digest!==approvedDigest)
+      throw Error("VIVA_INSTALLATION_DOMAIN_MISMATCH");
+    const published=await publishTenantDomain(db,input,approvedDigest,ports);
+    await save({domainPublication:{version:published.version,digest:published.digest}});
+  } else if (record.domainPublication || (bundle.installationMode==="existing-owner" && process.env.VIVA_DOMAIN_PUBLICATION_REQUIRED==="true")) {
+    throw Error("VIVA_INSTALLATION_DOMAIN_REQUIRED");
+  }
 
   // 4) Cierre: el registro del tenant y la instalacion dejan de estar incompletos.
   if (!record.steps.complete) {
