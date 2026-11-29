@@ -79,6 +79,20 @@ export class PersonaRegistry {
     tenantMap.set(persona.id, { persona, stats, activation: resolved, ...(flow ? { flow } : {}) });
   }
 
+  /** Exact installed identity binding; display names and legacy aliases are not evidence. */
+  resolveIdentity(tenantId: string, identityId: string): RegisteredPersona | undefined {
+    const matches = this.list(tenantId).filter(entry => entry.persona.metadata.identityId === identityId);
+    if (matches.length > 1) throw new Error("ACTOR_IDENTITY_AMBIGUOUS");
+    const entry = matches[0];
+    if (!entry) return undefined;
+    const { revision, digest } = entry.persona.metadata;
+    if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1 ||
+        typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest)) {
+      throw new Error("ACTOR_IDENTITY_PROVENANCE_INVALID");
+    }
+    return entry;
+  }
+
   activation(tenantId: string, personaId: string): PersonaActivation | undefined {
     return this.byTenant.get(tenantId)?.get(personaId)?.activation;
   }
