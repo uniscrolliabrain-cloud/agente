@@ -12,6 +12,7 @@ export interface ObserverAdmission {
 export function composeObserver(deps: {
   authorize: DiagnosticPorts["authorize"];
   read: DiagnosticPorts["read"];
+  history?: DiagnosticPorts["history"];
   admission: ObserverAdmission;
   env?: NodeJS.ProcessEnv;
   transport?: typeof fetch;
@@ -20,10 +21,11 @@ export function composeObserver(deps: {
   return new DiagnosticSession({
     authorize: deps.authorize,
     read: deps.read,
+    history: deps.history,
     async inferAuthorized(input: Input, signal) {
       await deps.authorize(input.identity);
       signal.throwIfAborted();
-      const payloadDigest = digest({ instructions: input.instructions, question: input.question, evidence: input.evidence });
+      const payloadDigest = digest({ instructions: input.instructions, question: input.question, evidence: input.evidence, history: input.history ?? [] });
       return deps.admission.run({
         tenantId: input.identity.tenantId, actorId: input.identity.actorId,
         policyRevision: input.identity.policyRevision, payloadDigest,
