@@ -1,0 +1,5 @@
+# Cierre estructural y transición beta
+No exigir 16 repos instalados, 24 perfiles exhaustivos, 144 composiciones ni miles de registros. Exigir mecanismo de incorporación repetible y al menos un vertical representativo elegido por utilidad comercial.
+Aceptación: empresa compilada con humanos/agentes y tenant aislado; capacidad instalada versionada; petición interpretada y autorizada; ejecución y resultado con evidencia; datos API convencionales visibles en UX real; eventos nutren grafo/memoria/proyecciones; revocación, errores, duplicados y reinicio comprobados. Pruebas mínimas sintéticas, después dogfooding real autorizado.
+Ejecutar typecheck, build, tests focales, gates VIVA/cognition y slice según scripts vigentes; registrar SHA, comandos, entorno, resultados y limitaciones. NO_GO hasta evidencia. Producción beta: onboarding, verticales on demand, bugs, refactorización, hardening, métricas y feedback; no prometer ausencia de fallos.
+Ledger: patchset, audit, SHA base/final, archivos, pruebas, riesgos, dependencias, estado. Sin merge main/deploy ni credenciales reales por defecto. Mantener ramas históricas como fuentes, no fusionarlas indiscriminadamente.
