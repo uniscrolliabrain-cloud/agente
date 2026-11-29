@@ -100,6 +100,12 @@ export class CapabilityRunner implements StepRunner {
     if (!step.capabilityId) throw new Error(`Step ${step.id} has no capabilityId`);
     const capability = structuredClone(await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
+    const assertCapabilityCurrent = async () => {
+      if (!this.tenantRegistry) return;
+      const current = await this.tenantRegistry.get(ctx.tenantId, capability.id);
+      if (!current || JSON.stringify(current) !== JSON.stringify(capability))
+        throw new Error("TENANT_CAPABILITY_CHANGED");
+    };
     const isExternalWrite = capability.sideEffects.some((s) => s.kind === "external_write");
     // KERNEL_AUTHORITY_MATRIX_V1 - una operacion con efecto o con aprobacion
     // obligatoria siempre atraviesa la frontera de autoridad, sea cual sea el
@@ -285,6 +291,7 @@ export class CapabilityRunner implements StepRunner {
       if (capability.requiresApproval) {
         await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, claimId);
       }
+      await assertCapabilityCurrent();
       let result: unknown;
       try {
         result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
@@ -404,6 +411,7 @@ export class CapabilityRunner implements StepRunner {
 
     // Ruta sin claim (lectura pura: sin efectos declarados ni aprobacion).
     if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
+    await assertCapabilityCurrent();
     await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
     observeKernel({
       stage: "runtime.result",
