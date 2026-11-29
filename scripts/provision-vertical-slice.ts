@@ -25,7 +25,7 @@
 import { z } from "zod";
 import { agentPersonaSchema } from "../packages/domain/src/agent-persona.ts";
 import { publishActorIdentity } from "./lib/viva-actor-publication.ts";
-import { compileActor, canonical, sha256, type ReadComponent } from "../packages/domain/src/actors/compiler.ts";
+import { compileActor, canonical, sha256, type ReadComponent, type ReadActorSource } from "../packages/domain/src/actors/compiler.ts";
 import { actorImportRequestSchema } from "../packages/domain/src/actors/manifest.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 import { open } from "node:fs/promises";
@@ -93,7 +93,7 @@ export interface ProvisionOptions {
   existingOwnerEmail?: string;
   domainPublication?: { input: unknown; approvedDigest: string; ports: Parameters<typeof publishTenantDomain>[3] };
   actorPublications?: { approvals: Readonly<Record<string,string>>; assertApproved: Parameters<typeof publishActorIdentity>[2] };
-  actorCandidates?: readonly { manifest: unknown; request: unknown; read: ReadComponent }[];
+  actorCandidates?: readonly { manifest: unknown; request: unknown; read: ReadComponent; readSource: ReadActorSource }[];
   personaAssignments?: Readonly<Record<string, readonly string[]>>;
   sops?: SOP[];
   /** Inyeccion de fallo para probar la reanudacion (no se usa en produccion). */
@@ -458,7 +458,7 @@ async function applyProvisionLocked(
         throw Error("VIVA_ACTOR_CANDIDATE_SCOPE_OR_DUPLICATE");
       identities.add(request.identityId);
       personas.add(request.personaId);
-      const plan = await compileActor(candidate.manifest, request, candidate.read);
+      const plan = await compileActor(candidate.manifest, request, candidate.read, candidate.readSource);
       const id = sha256(canonical([request.identityId, request.revision, request.digest, request.personaId]));
       const staged = { id, tenantId, operationKey: bundle.operationKey, plan };
       await db.insertIfAbsent(tenantId, "actor-import-plans", staged);

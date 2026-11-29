@@ -1,15 +1,16 @@
 import { z } from "zod";
 import { projectActor } from "../../packages/domain/src/actors/projections.ts";
 import type { Store } from "../../apps/server/src/db.ts";
-import { compileActor, canonical, sha256, type ReadComponent } from "../../packages/domain/src/actors/compiler.ts";
-import { actorImportRequestSchema } from "../../packages/domain/src/actors/manifest.ts";
+import { compileActor, canonical, sha256, type ReadComponent, type ReadActorSource } from "../../packages/domain/src/actors/compiler.ts";
+import { actorImportRequestSchema, actorManifestSchema } from "../../packages/domain/src/actors/manifest.ts";
 
 export async function publishActorIdentity(db: Store, input: {
-  manifest: unknown; request: unknown; read: ReadComponent; approvalId: string; operationKey: string;
+  manifest: unknown; request: unknown; read: ReadComponent; readSource: ReadActorSource; approvalId: string; operationKey: string;
 }, assertApproved: (scope: {tenantId:string; approvalId:string; digest:string}) => Promise<void>) {
   const request = actorImportRequestSchema.parse(input.request);
+  const manifest = actorManifestSchema.parse(input.manifest);
   if (!input.approvalId.trim() || !input.operationKey.trim()) throw Error("ACTOR_PUBLICATION_SCOPE");
-  const plan = await compileActor(input.manifest, request, input.read);
+  const plan = await compileActor(manifest, request, input.read, input.readSource);
   const id = sha256(canonical([request.identityId,request.revision,request.digest,request.personaId]));
   const approval = {tenantId:request.tenantId,approvalId:input.approvalId,
     digest:sha256(canonical({purpose:"actor-publication",operationKey:input.operationKey,plan}))};
@@ -19,7 +20,7 @@ export async function publishActorIdentity(db: Store, input: {
     const staged = await tx.get(request.tenantId,"actor-import-plans",id);
     if (!staged || canonical(staged)!==canonical({id,tenantId:request.tenantId,operationKey:input.operationKey,plan}))
       throw Error("ACTOR_PUBLICATION_PLAN_MISMATCH");
-    const current = await compileActor(input.manifest,request,input.read);
+    const current = await compileActor(manifest,request,input.read,input.readSource);
     if(canonical(current)!==canonical(plan)) throw Error("ACTOR_PUBLICATION_CHANGED");
     await assertApproved(approval);
     const instanceId=request.tenantId+":"+request.personaId;
@@ -45,7 +46,7 @@ export async function publishActorIdentity(db: Store, input: {
       if(!await tx.insertIfAbsent("system","persona-instances",instance))throw Error("ACTOR_INSTANCE_CONFLICT");
       if(!await tx.insertIfAbsent(request.tenantId,"actor-publications",publication))throw Error("ACTOR_PUBLICATION_CONFLICT");
     }
-    const projection=projectActor(input.manifest,{cognition:current.cognition,relationships:current.relationships,representation:current.representation});
+    const projection=projectActor(manifest,{cognition:current.cognition,relationships:current.relationships,representation:current.representation});
     const context={id:request.personaId,tenantId:request.tenantId,personaId:request.personaId,
       identityId:request.identityId,revision:request.revision,manifestDigest:request.digest,
       enabled,projection,publicationId:id};
