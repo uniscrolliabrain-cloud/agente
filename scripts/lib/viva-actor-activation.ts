@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { approvalRequestSchema } from "../../packages/domain/src/messaging.ts";
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
 import { sopSchema } from "../../packages/domain/src/sop.ts";
 import { tenantCapabilityBundleSchema } from "../../packages/domain/src/capability.ts";
@@ -7,7 +8,21 @@ import { canonical, sha256 } from "../../packages/domain/src/actors/compiler.ts"
 import { agentPersonaSchema } from "../../packages/domain/src/agent-persona.ts";
 
 const inputSchema=z.object({tenantId:z.string().min(1),publicationId:z.string().regex(/^[a-f0-9]{64}$/),approvalId:z.string().min(1),enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
-type Scope={tenantId:string;approvalId:string;digest:string};
+export type ActorActivationApprovalScope={tenantId:string;approvalId:string;digest:string};
+type Scope=ActorActivationApprovalScope;
+
+/** Read-only adapter for a formal approval issued by the trusted governance path. */
+export function createActorActivationApprovalVerifier(db:Store,owner:string,now:()=>number=Date.now){
+  return async(scope:Scope):Promise<void>=>{
+    const scoped=new TenantScopedStore(db,async()=>scope.tenantId);
+    const approval=approvalRequestSchema.parse(await scoped.get(owner,"approval-requests",scope.approvalId));
+    const time=now();
+    if(approval.id!==scope.approvalId||approval.owner!==owner||approval.tenantId!==scope.tenantId||approval.capabilityId!=="actor:activation"||approval.status!=="approved"||approval.payload.digest!==scope.digest||!approval.decidedBy||!approval.decidedAt||!Number.isFinite(time)||Date.parse(approval.requestedAt)>Date.parse(approval.decidedAt)||Date.parse(approval.decidedAt)>time||Date.parse(approval.expiresAt)<=time) throw Error("ACTOR_ACTIVATION_APPROVAL_DENIED");
+    const membership=await db.get<{id:string;tenantId:string;userId:string;role:string}>(approval.decidedBy,"user-tenants",scope.tenantId);
+    const user=await db.get<{id:string;data:{id:string;active:boolean}}>("system","users",approval.decidedBy);
+    if(!membership||membership.id!==scope.tenantId||membership.tenantId!==scope.tenantId||membership.userId!==approval.decidedBy||!["owner","admin"].includes(membership.role)||!user||user.id!==approval.decidedBy||user.data?.id!==approval.decidedBy||user.data.active!==true) throw Error("ACTOR_ACTIVATION_APPROVER_REVOKED");
+  };
+}
 const activationStateSchema=z.object({enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
 
 /** Durable membership checks never use routing caches or legacy tenant fallback. */
