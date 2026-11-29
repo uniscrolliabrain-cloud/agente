@@ -810,9 +810,7 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
   app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
-  const { createScopedActorActivationService } = await import(
-    "../../../scripts/lib/viva-actor-activation.ts"
-  );
+  const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
   const actorActivation = createScopedActorActivationService(db);
   const activationApprovalId = z.string().min(1).max(100);
   const activationInput = z.object({
