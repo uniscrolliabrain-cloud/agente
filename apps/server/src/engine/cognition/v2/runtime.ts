@@ -108,7 +108,7 @@ export class CognitionV2Runtime {
       const receipts = [];
       for (const receipt of result.receipts) if (!await this.context.projections.revoked(identity.tenantId, receipt.id)) receipts.push(receipt);
       await this.context.assertAuthorized(identity);
-      return { ...result, receipts };
+      return { ...result, receipts, truncated: result.truncated || receipts.length !== result.receipts.length };
     });
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
   }
