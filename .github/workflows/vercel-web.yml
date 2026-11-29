@@ -119,3 +119,16 @@ jobs:
           node -e 'const p=require("/tmp/agntia-public-version.json"); if(p.version!==process.env.GITHUB_SHA || p.app!=="agntiapro-web") throw Error("Public domain version mismatch"); console.log("Public domain version verified:",p.version)'
           curl -fsS --max-time 30 https://agntiapro.com/api/health -o /tmp/agntia-public-health.json
           node -e 'const p=require("/tmp/agntia-public-health.json"); if(p.ok!==true) throw Error("Public API unhealthy"); console.log("Public API health OK")'
+      - name: Browser gate on public production domain
+        id: public_browser_qa
+        if: ${{ github.event_name == 'push' || inputs.publish == true }}
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/ux01-browser
+          node apps/ui-lab/scripts/qa-canonical-web.mjs https://agntiapro.com
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && (steps.public_browser_qa.outcome == 'success' || steps.public_browser_qa.outcome == 'failure') }}
+        with:
+          name: canonical-web-public-browser-qa
+          path: /tmp/ux01-browser
+          if-no-files-found: warn
