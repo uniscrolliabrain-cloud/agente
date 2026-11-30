@@ -20,14 +20,17 @@ type Flight={
 
 export function startBatchTelemetrySink(
   send: (batch: readonly TelemetrySample[], signal: AbortSignal) => Promise<void|TelemetryExportResult>,
-  options: { capacity?: number; batchSize?: number; timeoutMs?: number } = {},
+  options: { capacity?: number; batchSize?: number; timeoutMs?: number; statusFilter?: readonly KernelObservation["status"][]; sampleRate?: number } = {},
 ) {
-  const { capacity = 1024, batchSize = 64, timeoutMs = 5000 } = options;
+  const { capacity = 1024, batchSize = 64, timeoutMs = 5000, sampleRate=1 } = options;
+  if(!Number.isFinite(sampleRate)||sampleRate<0||sampleRate>1||options.statusFilter?.some(s=>!statuses.has(s)))throw Error("TELEMETRY_CONFIG_INVALID");
+  const filter=options.statusFilter?new Set(options.statusFilter):null;
   if (![capacity,batchSize,timeoutMs].every(Number.isSafeInteger) || capacity < 1 || capacity > 10000 ||
       batchSize < 1 || batchSize > capacity || timeoutMs < 1 || timeoutMs > 60000) throw Error("TELEMETRY_CONFIG_INVALID");
   const queue: TelemetrySample[] = [];
   let stopped=false,scheduled:ReturnType<typeof setImmediate>|undefined,flight:Flight|undefined;
   let accepted=0,exported=0,rejected=0,discarded=0,uncertain=0,invalid=0,overflow=0;
+  let filtered=0,sampledOut=0;
   let timedOutBatches=0,failedBatches=0,invalidResults=0,partialBatches=0,lateSettlements=0;
   function schedule(){
     // Hold physical flight capacity even if transport ignores abort.
@@ -81,6 +84,8 @@ export function startBatchTelemetrySink(
     if(!stages.has(o.stage)||!statuses.has(o.status)||!Number.isFinite(o.durationMs)||o.durationMs<0){
       rejected++;invalid++;return;
     }
+    if(filter&&!filter.has(o.status)){filtered++;return;}
+    if(sampleRate===0||(sampleRate<1&&Math.random()>=sampleRate)){sampledOut++;return;}
     if(queue.length+(flight?.size??0)>=capacity){rejected++;overflow++;return;}
     queue.push(Object.freeze({stage:o.stage,status:o.status,durationMs:o.durationMs}));
     accepted++;schedule();
@@ -89,7 +94,7 @@ export function startBatchTelemetrySink(
     stats:()=>{
       // Logical pending and physical retention are deliberately distinct.
       const inFlight=flight?.state==="pending"?flight.size:0,transportInFlight=flight?.size??0;
-      return {received:accepted+rejected,accepted,exported,dropped:rejected+discarded,rejected,discarded,uncertain,
+      return {observed:accepted+rejected+filtered+sampledOut,filtered,sampledOut,received:accepted+rejected,accepted,exported,dropped:rejected+discarded,rejected,discarded,uncertain,
         queued:queue.length,inFlight,transportInFlight,retained:queue.length+transportInFlight,capacity,
         stopped,stalled:flight?.state==="timeout"||flight?.state==="stopped",
         invalid,overflow,timedOutBatches,failedBatches,invalidResults,partialBatches,lateSettlements};
