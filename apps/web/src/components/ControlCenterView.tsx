@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 // UI_CC_CLEANUP_V1 - quitados Activity, AlertCircle, Briefcase sin usar.
 import { ChevronRight } from "lucide-react"; // FIX_02_CCVIEW_CLEAN_V1
 import { useTasks } from "../hooks/useTasks";
+import TelemetryHealthPanel from "./TelemetryHealthPanel";
 import KpiCard from "./KpiCard"; // FIX_02_CCVIEW_CLEAN_V1
 // WIRE_KPICARD_V1
 import { useNotifications } from "../hooks/useNotifications";
@@ -258,6 +259,7 @@ export default function ControlCenterView({ enabled, onOpenTask }: Props) {
         </div>
       </div>
 
+      <TelemetryHealthPanel enabled={enabled}/>
       {tasks.error && (
         <div className="chat-error" style={{ marginTop: 16 }}>{tasks.error}</div>
       )}
