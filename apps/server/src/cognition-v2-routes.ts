@@ -128,6 +128,22 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     const result = await runtime.prompts.resolve(await identity(c), c.req.param("id"));
     return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
   });
+  // Local authorized diagnostic evidence, independent of Observer LLM/egress.
+  app.post("/turn-dossier",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const actor=await identity(c);
+    const id=z.string().trim().min(1).max(200);
+    const query=z.strictObject({threadId:id,runId:id,inputEventId:id}).parse(await c.req.json());
+    const raw=await runtime.turnEvidence.read(actor,query);
+    if(!raw)return c.json({error:"No disponible"},404);
+    const {evidenceSchema}=await import("./engine/observer/diagnostic-session.ts");
+    const {buildObserverDossier}=await import("./engine/observer/dossier.ts");
+    const evidence=evidenceSchema.parse(raw);
+    if(evidence.conversation)throw Error("OBSERVER_METADATA_ONLY");
+    await runtime.context.assertAuthorized(actor);
+    c.req.raw.signal.throwIfAborted();
+    return c.json({evidence,dossier:buildObserverDossier(evidence),authority:"none"});
+  });
   app.post("/turn-evidence", async (c) => {
     const actor = await identity(c);
     const id = z.string().trim().min(1).max(200);
