@@ -439,6 +439,9 @@ export class AgentService {
   }
 
   async recoverInterruptedTasks(): Promise<number> {
+    // Governed recovery belongs to TaskWorker.dueTasks/inRowTenant: a global
+    // legacy scan peels owner prefixes and could recover the wrong company.
+    if(this.capabilityMode!=="legacy")return 0;
     const now = Date.now();
     const rows = await this.db.scanByStatus<AgentTask>("tasks", ["running"], 5000);
     let recovered = 0;
