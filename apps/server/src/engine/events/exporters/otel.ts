@@ -23,7 +23,11 @@ export function startOtelExporter(config: {
     throw Error("OTEL_ENDPOINT_INVALID");
   if (!/^[a-zA-Z0-9_.-]{1,80}$/.test(config.serviceName)) throw Error("OTEL_SERVICE_INVALID");
   const transport = config.transport ?? fetch;
-  const headers = { ...config.headers, "Content-Type": "application/json" };
+  const headers = new Headers(config.headers);
+  for(const key of headers.keys())if(key!=="authorization")throw Error("OTEL_HEADER_DENIED");
+  if(headers.get("authorization")&&!/^(?:Bearer [A-Za-z0-9._~+\/=-]{1,4096}|Basic [A-Za-z0-9+/]{1,4096}={0,2})$/.test(headers.get("authorization")!))throw Error("OTEL_AUTH_INVALID");
+  headers.set("Content-Type","application/json");
+  headers.set("Accept","application/json");
   const instanceId = randomUUID();
   const bounds = [1,5,10,25,50,100,250,500,1000,2500,5000,10000];
   let intervalStart = BigInt(Date.now()) * 1000000n;
@@ -54,9 +58,13 @@ export function startOtelExporter(config: {
         scopeMetrics:[{scope:{name:"agente.kernel"},metrics:[{name:"agente.kernel.stage.duration",unit:"ms",
           histogram:{aggregationTemporality:1,dataPoints:points}}]}]}]}),
     });
-    if (!response.ok) throw Error("OTEL_EXPORT_FAILED");
+    if (!response.ok) {
+      // No automatic retry: an intermediary may have accepted the request.
+      void response.body?.cancel().catch(()=>{});
+      throw Error("OTEL_EXPORT_FAILED");
+    }
     const reader = response.body?.getReader();
-    if (!reader) return;
+    if (!reader) { if(response.status!==200)throw Error("OTEL_RESPONSE_INVALID");return; }
     const decoder = new TextDecoder("utf-8", { fatal: true });
     let raw = "", bytes = 0;
     try {
@@ -74,8 +82,26 @@ export function startOtelExporter(config: {
       throw error;
     } finally { reader.releaseLock(); }
     signal.throwIfAborted();
+    if(response.status!==200)throw Error("OTEL_RESPONSE_INVALID");
     if (!raw.trim()) return;
-    const body = JSON.parse(raw) as {partialSuccess?:{rejectedDataPoints?:string|number}};
-    if (Number(body.partialSuccess?.rejectedDataPoints ?? 0) !== 0) throw Error("OTEL_PARTIAL_EXPORT");
+    const body:unknown=JSON.parse(raw);
+    if(!body||typeof body!=="object"||Array.isArray(body))throw Error("OTEL_RESPONSE_INVALID");
+    const envelope=body as Record<string,unknown>;
+    if(Object.keys(envelope).some(key=>key!=="partialSuccess"))throw Error("OTEL_RESPONSE_INVALID");
+    if(envelope.partialSuccess===undefined)return;
+    const partial=envelope.partialSuccess;
+    if(!partial||typeof partial!=="object"||Array.isArray(partial))throw Error("OTEL_RESPONSE_INVALID");
+    const p=partial as Record<string,unknown>;
+    if(Object.keys(p).some(key=>key!=="rejectedDataPoints"&&key!=="errorMessage")||
+      (p.errorMessage!==undefined&&typeof p.errorMessage!=="string"))throw Error("OTEL_RESPONSE_INVALID");
+    const rawCount=p.rejectedDataPoints??0;
+    if(typeof rawCount!=="number"&&(typeof rawCount!=="string"||!/^\d+$/.test(rawCount)))throw Error("OTEL_RESPONSE_INVALID");
+    const rejected=Number(rawCount);
+    if(!Number.isSafeInteger(rejected)||rejected<0||rejected>points.length)throw Error("OTEL_RESPONSE_INVALID");
+    if(rejected===0)return;
+    // OTLP counts histogram data points (groups), not individual observations.
+    // A strict subset does not identify which groups were rejected. Never guess.
+    if(rejected===points.length)return {accepted:0,rejected:batch.length,uncertain:0};
+    return {accepted:0,rejected:0,uncertain:batch.length};
   }, {capacity:config.capacity,batchSize:config.batchSize,timeoutMs:config.timeoutMs});
 }
