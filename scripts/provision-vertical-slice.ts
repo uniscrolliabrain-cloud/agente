@@ -138,10 +138,13 @@ function highestRole(roles: string[]): InstallationActor["role"] {
 
 async function readClaimedNames(db: Store): Promise<Record<string, string>> {
   const installations = await db.list<InstallationRecord>("system", PROVISION_COLLECTION);
-  const claimed: Record<string, string> = {};
+  const claimed: Record<string, string> = Object.create(null);
   for (const installation of installations) {
     if (!installation?.displayName) continue;
-    claimed[normalizeCompanyName(installation.displayName)] = installation.templateId;
+    const name = normalizeCompanyName(installation.displayName);
+    if (Object.hasOwn(claimed, name) && claimed[name] !== installation.templateId)
+      throw Error("VIVA_COMPANY_NAME_CLAIM_CONFLICT");
+    claimed[name] = installation.templateId;
   }
   return claimed;
 }
@@ -599,7 +602,7 @@ export async function checkProvision(
   const problems: string[] = [];
   const installation = await readInstallation(db, bundle.operationKey);
   const registry = await db
-    .get<{ displayName?: string; status?: string; bundleVersion?: number; templateId?: string }>(
+    .get<{ displayName?: string; status?: string; bundleVersion?: number; templateId?: string; operationKey?: string }>(
       "system",
       "tenant-membership",
       tenantId,
@@ -611,7 +614,13 @@ export async function checkProvision(
   if (installation && installation.slug !== tenantId) {
     problems.push(`la instalacion apunta a ${installation.slug}`);
   }
-  if (registry?.status && registry.status !== "complete") {
+  if (installation && (installation.templateId !== bundle.template.id || installation.tenantId !== tenantId || installation.operationKey !== bundle.operationKey || installation.version !== bundle.version)) {
+    problems.push("identidad o version de instalacion divergente");
+  }
+  if (registry && (registry.templateId !== bundle.template.id || registry.operationKey !== bundle.operationKey || registry.bundleVersion !== bundle.version)) {
+    problems.push("procedencia del tenant divergente");
+  }
+  if (registry && registry.status !== "complete") {
     problems.push(`tenant en estado ${registry.status}`);
   }
   if (typeof registry?.bundleVersion === "number" && registry.bundleVersion !== bundle.version) {
@@ -633,7 +642,7 @@ export async function checkProvision(
   }
 
   const incompleteSteps = PROVISION_STEPS.filter((step) => !installation?.steps?.[step]);
-  if (installation?.status !== "complete") {
+  if (installation?.status !== "complete" || incompleteSteps.length > 0) {
     problems.push(`instalacion ${installation?.status ?? "missing"}; faltan pasos: ${incompleteSteps.join(", ") || "-"}`);
   }
 

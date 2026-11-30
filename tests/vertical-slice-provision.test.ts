@@ -387,3 +387,19 @@ test("reviewed FRACTAL plan stages, publishes disabled and reinstalls without ch
   assert.deepEqual(await db.get(tenantId, "actor-publications", id), publication);
   assert.equal(await db.get(tenantId, "actor-activation-heads", id), null);
 });
+
+
+test("G02.04: check no certifica un registro completo con diario incompleto o procedencia divergente", async () => {
+  const bundle = makeBundle({ suffix: "g0204", displayName: "Empresa G0204" });
+  const result = await applyProvision(db, config, bundle, { owner: ownerId });
+  const record = result.record;
+  assert.equal((await checkProvision(db, config, bundle)).ok, true);
+  try {
+    await db.put("system", "vertical-slice-installations", { ...record, steps: { ...record.steps, actors: false } });
+    assert.equal((await checkProvision(db, config, bundle)).ok, false);
+    await db.put("system", "vertical-slice-installations", { ...record, templateId: "tpl_foreign_g0204" });
+    assert.ok((await checkProvision(db, config, bundle)).problems.some(p => p.includes("instalacion divergente")));
+  } finally {
+    await db.put("system", "vertical-slice-installations", record);
+  }
+});

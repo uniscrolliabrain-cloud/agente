@@ -4,3 +4,6 @@
 
 
 2026-11-30 — G02.03 / A01 ORG01, base 209b63d6f2f672fb113a7d2626342bd4e8a0c04c. Preserve existing compiler and installer. Complete pure planner identity checks: safe integer version, own-property name claims, reject foreign-template snapshot and skip tenant operation. Three regression tests authored, NOT_RUN. No installer, runtime, VIVA or external effects changed. G02 remains partial; replay through actual installer not demonstrated. Rollback: revert this commit. Next: reconcile installer snapshot and operation receipt semantics before G02 closure. VIVA testing/refactor proceeds independently per founder; no certification prerequisite for patchset preparation.
+
+
+2026-11-30 — G02.04 / A01 ORG01, base 83fff65200f0b774e381dde0ba59c73eae9c1595. Preserve transaction/advisory lock, bootstrap, activation and publication receipts. Complete name-claim map (null prototype; reject contradictory claims) and read-only check (exact installation/registry provenance, version, status and all journal steps). Regression test authored, NOT_RUN. No live provisioning. G02 partial: version upgrades, same-version content drift and actual replay remain to reconcile. Revert commit for rollback.
