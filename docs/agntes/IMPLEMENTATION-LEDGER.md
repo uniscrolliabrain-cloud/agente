@@ -34,3 +34,6 @@
 
 
 2026-11-30 — G04.03 / ORG03, base b3e30ccdf25c4c3695fa1699d1978dac600703e2. Materialize five exact editorial source documents for generic-finanzas from b4158e9a0bb85325267cbee5363b792944ca0ba8, with pinned Git blob references. Add reusable dossier compiler using native verifyActorSource, identity quarantine, source scope and duplicate checks. No prose-to-prompt conversion or invented identity attributes. First representative dossier only; remaining dossiers and reviewed component transformation pending. NOT_RUN. No activation.
+
+
+2026-11-30 — G05.01 / ORG04 SEM04, base b1411a89998342137c78142e79c55b5793b217b8. Reuse FRACTAL organization compiler and exact organization catalog from b4158e9a0bb85325267cbee5363b792944ca0ba8; join complete candidate/quarantine sets to reconciled identities, preserve descriptive taxonomy/workspace references and peers, bind both digests. No membership, grants or activation. Test authored NOT_RUN. Tenant-specific mixed human/agent composition and semantic resolution pending G05.02/G09. No live effects.
