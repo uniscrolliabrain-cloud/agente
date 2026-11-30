@@ -1,0 +1,23 @@
+# 13 — Fuentes, estado y handoff
+
+## Fuentes internas consultadas en esta preparación
+Base main fijada en b83b8467fc212eaf34a657a653dc28a7bb8d0ed2.
+- [README.md](https://github.com/uniscrolliabrain-cloud/agente/blob/b83b8467fc212eaf34a657a653dc28a7bb8d0ed2/README.md): definición canónica, distinción Slow/kernel/runtime/Fast, cards, cinco memorias, compilación empresarial, núcleo axiomático futuro y prioridades.
+- [readme_actual.md](https://github.com/uniscrolliabrain-cloud/agente/blob/b83b8467fc212eaf34a657a653dc28a7bb8d0ed2/readme_actual.md): handoff VIVA, FRACTAL, separación de responsabilidades y rutas de coordinación. Resultados históricos, no certificados actuales. Se consultó el tramo inicial relevante, no todo su contenido.
+- [agntes_readme.md](https://github.com/uniscrolliabrain-cloud/agente/blob/b83b8467fc212eaf34a657a653dc28a7bb8d0ed2/agntes_readme.md): dimensión profesional, roles como representación, compilar empresas, aislamiento. Se consultó el tramo inicial relevante.
+- [KERNEL_SPEC.md](https://github.com/uniscrolliabrain-cloud/agente/blob/b83b8467fc212eaf34a657a653dc28a7bb8d0ed2/docs/03-arquitectura/KERNEL_SPEC.md): Thought/Turn, attention, consolidation, vistas, auditoría; contrastar código y revisiones actuales.
+- [SECURITY.md](https://github.com/uniscrolliabrain-cloud/agente/blob/b83b8467fc212eaf34a657a653dc28a7bb8d0ed2/docs/03-arquitectura/SECURITY.md): tenant/owner, ABAC, vault, RLS, cuotas y límites documentados.
+- [Cognition V2 README](https://github.com/uniscrolliabrain-cloud/agente/blob/b83b8467fc212eaf34a657a653dc28a7bb8d0ed2/docs/implementation/cognition-v2/README.md) y [mapa de implementación](https://github.com/uniscrolliabrain-cloud/agente/blob/b83b8467fc212eaf34a657a653dc28a7bb8d0ed2/docs/implementation/cognition-v2/IMPLEMENTATION-MAP.md): PARTIAL_IMPLEMENTED, C15 NO-GO, rutas y consumidores documentados.
+- [TRAINING](https://github.com/uniscrolliabrain-cloud/agente/blob/608b3344dc139f4d4141c80d68d3f5c7cb78bb96/docs/training/README.md): aprendizaje, memoria, Letta, privacidad y criterios de reutilización.
+
+Se inspeccionó el árbol main y TRAINING, no todos los archivos de código ni todas las ramas. Las correspondencias de símbolos que provienen del mapa son referencias de navegación, no pruebas independientes. No se consultaron datos de clientes ni se verificaron fuentes externas, licencias, CI ni proveedores. No se ha ejecutado ningún test ni instalado Letta. El mandato de conversación del fundador proporciona la visión de archivo colectivo, análisis del mundo, KPIs, transformación de información y Oráculo conversacional. Los esquemas, estados, familias, nombres de gates y orden de fases de este folder son propuestas de diseño, no hechos implementados.
+
+## Decisiones de preparación
+Rama ORACLE independiente desde main, igual estrategia de preparación que TRAINING, para no alterar trabajos paralelos. docs/oracle como raíz. No tocar README canónico, schemas, configuración, runtime ni otras ramas. No fusionar hasta decisión del fundador y reconciliación técnica. No fijar un nuevo modelo de identidad, ontología, tecnología de almacenamiento, pipeline de entrenamiento ni proveedor externo. Tratar la metáfora de AGI como visión; definir capacidades verificables.
+
+## Preguntas abiertas para inicio
+¿Qué derechos y contratos habilitan qué reutilización? ¿Qué amenazas y umbrales de divulgación son aceptables para cada dominio? ¿Qué separación física o lógica es necesaria tras certificar el modelo multitenant? ¿Qué mecanismos de lineage y revocación existentes se pueden reutilizar? ¿Qué fuente pública será el primer caso? ¿Qué versión integrada de TRAINING y Cognition se adopta? ¿Qué interfaz y audiencia tendrá el Oráculo? ¿Qué presupuesto de observación predictiva y retención? ¿Qué licencia y patrón de Letta merece realmente ser adaptado? ¿Qué KPIs y métodos son prioritarios? No resolver por intuición: evidencia, prueba y aprobación.
+
+## Instrucción a futuros agentes de desarrollo
+Leer el README y los tres handoffs de base, TRAINING y este folder completo. Recuperar las ramas integradas reales y verificar diferencias. No confundir mandato conceptual con código certificado. No convertir ORACLE en un superagente independiente, no crear otra memoria global sin control de acceso, no vaciar memorias privadas, no reescribir kernel ni construir SOPs de cliente fuera del runtime. Elaborar primer patchset O00 con inventario de contratos y evidencias. No comenzar implementación si las dependencias de gobierno no están cerradas. Preservar el carácter abierto del universo empresarial y la delimitación de primitivas.
+
