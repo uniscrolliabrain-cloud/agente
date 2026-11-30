@@ -1,4 +1,5 @@
-import React from "react";
+import React, {Suspense,lazy} from "react";
+const ObserverApp=lazy(()=>import("./observer/ObserverApp"));
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import LegalV1 from "./components/legal/LegalV1";
@@ -22,9 +23,10 @@ if (legacy) {
   window.history.replaceState(null, "", `/legal#${legacy}`);
 }
 const isLegal = rawPath === "/legal" || Boolean(legacy);
+const isObserver = rawPath === "/" && new URLSearchParams(window.location.search).get("observer")==="1";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {isLegal ? <LegalV1 /> : <App />}
+    {isLegal ? <LegalV1 /> : isObserver ? <Suspense fallback={<p>Abriendo Observer…</p>}><ObserverApp/></Suspense> : <App />}
   </React.StrictMode>
 );
