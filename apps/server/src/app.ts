@@ -464,7 +464,8 @@ export async function createApp(
     "*",
     cors({
       origin: (origin) => (origins.has(origin) ? origin : undefined),
-      allowHeaders: ["Content-Type", "Authorization"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Tenant-Id"],
+      exposeHeaders: ["X-Tenant-Id"],
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
     }),
@@ -683,11 +684,17 @@ app.get("/api/health", async (c) => {
     // y la peticion escribia en el tenant equivocado; ahora se distingue "no es
     // miembro" (403) de "la DB no responde" (503), y el fallback a default solo
     // sobrevive en modo sample.
-    const requestedTenant = c.req.query("tenantId") ?? c.req.header("x-tenant-id");
+    const queryTenant=c.req.query("tenantId"),headerTenant=c.req.header("x-tenant-id");
+    if(queryTenant!==undefined&&headerTenant!==undefined&&queryTenant!==headerTenant)
+      return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
+    const requestedTenant=queryTenant??headerTenant;
+    if(requestedTenant!==undefined&&(!requestedTenant||requestedTenant.trim()!==requestedTenant||
+      requestedTenant.length>100||requestedTenant.includes(":")))
+      return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     const principalResolution = await resolveTenantPrincipal({
       // TENANT_LEGACY_FALLBACK_ALLOWED_V1 - el fallback a "default" sólo
       // sobrevive donde el modo single-tenant existe: sample o session.
-      legacyFallbackAllowed: config.mode === "sample" || config.authProvider === "session",
+      legacyFallbackAllowed: compositionMode==="legacy"&&(config.mode === "sample" || config.authProvider === "session"),
       owner,
       ...(jwtActorForTenant ? { jwtActor: jwtActorForTenant } : {}),
       sessionTenant: () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
