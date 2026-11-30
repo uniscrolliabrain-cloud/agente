@@ -23,11 +23,13 @@ export async function readOrganizationInstances(
   await assertPrincipal();
   const ids = [...new Set(composition.positions.flatMap(p => p.occupants.flatMap(o => o.kind === "agent" ? [o.identityId] : [])))].sort();
   const instances = [];
+  const observed = new Map<string, NonNullable<ReturnType<PersonaRegistry["describeIdentityInstance"]>>>();
   for (const identityId of ids) {
     const pin = expected.get(identityId);
     if (!pin) { instances.push({ identityId, status: "unresolved" as const }); continue; }
     const instance = registry.describeIdentityInstance(scope.tenantId, identityId, pin);
     if (!instance) { instances.push({ identityId, status: "not-registered" as const }); continue; }
+    observed.set(identityId, instance);
     if (!instance.cachedEnabled) { instances.push({ identityId, status: "cache-disabled" as const }); continue; }
     const evidence = await readPublishedActorProfessionalContext(db, registry, scope, instance.personaId);
     if (!evidence) throw Error("AGNTES_ORG_PUBLICATION_REQUIRED");
@@ -36,5 +38,10 @@ export async function readOrganizationInstances(
       activationReceiptId: evidence.activationReceiptId });
   }
   await assertPrincipal();
+  for (const [identityId, prior] of observed) {
+    const latest = registry.describeIdentityInstance(scope.tenantId, identityId, { revision: prior.revision, digest: prior.manifestDigest });
+    if (!latest || latest.personaId !== prior.personaId || latest.cachedEnabled !== prior.cachedEnabled)
+      throw Error("AGNTES_ORG_INSTANCE_CHANGED");
+  }
   return { tenantId: scope.tenantId, compositionDigest: composition.digest, instances, authority: "none" as const };
 }

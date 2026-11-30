@@ -46,3 +46,6 @@
 
 
 2026-11-30 — G06.02 / ORG05, base f6ab853d08b4be0c6ec0119b5ca16eaede6878d3. Internal organization instance projection joins compiled mixed composition to exact registry pins and native durable professional-context evidence. Distinguishes unresolved, absent, cache-disabled and publication-evidence; no grants, no activation, no knowledge content returned. Scope check and principal authorization callback before/after; caller wiring and actual PDP/membership callback pending, no endpoint. Per-instance reads are not a common MVCC snapshot. Test authored NOT_RUN. Proceed G07.
+
+
+2026-11-30 — G07.01 / ORG09 W01, base 245c536c09b55f74d33786932783caa7859b7d8f. Preserve native activation approval, transactional receipts and actor.activation.changed event. Revalidate observed registry identity pins after final principal check; reject eviction, replacement or changed cached enabled state. Test authored NOT_RUN. This is a local cache fence only, not durable revocation fencing or dispatch authorization. Native assignment revocation and event consumer integration remain pending. No live effects.

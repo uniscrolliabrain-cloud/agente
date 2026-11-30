@@ -17,3 +17,18 @@ test("G06.02: unresolved organization references never become publication eviden
   assert.equal(checks, 2);
   assert.equal(result.authority, "none");
 });
+
+
+test("G07: eviction during principal revalidation invalidates organization projection", async () => {
+  const scope = { tenantId: "company-a", actorId: "u1" };
+  const composition = { tenantId: scope.tenantId, digest: "a".repeat(64), positions: [{ occupants: [{ kind: "agent", identityId: "agntia-laia" }] }] } as Parameters<typeof readOrganizationInstances>[3];
+  const registry = new PersonaRegistry();
+  const digest = "b".repeat(64);
+  registry.register(scope.tenantId, { id: "laia", peers: [], metadata: { identityId: "agntia-laia", revision: 1, digest } } as Parameters<PersonaRegistry["register"]>[1], {} as Parameters<PersonaRegistry["register"]>[2], { enabled: false });
+  let checks = 0;
+  await assert.rejects(() => runInTenantScope(scope, () => readOrganizationInstances(
+    { select: async () => { throw Error("unexpected database read"); } }, registry, scope, composition,
+    new Map([["agntia-laia", { revision: 1, digest }]]),
+    async () => { if (++checks === 2) registry.remove(scope.tenantId, "laia"); },
+  )), /AGNTES_ORG_INSTANCE_CHANGED/);
+});
