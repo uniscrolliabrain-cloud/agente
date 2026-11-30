@@ -74,6 +74,7 @@ export interface InstallationRecord {
   version: number;
   zone: string;
   status: "incomplete" | "complete";
+  bundleDigest?: string;
   domainPublication?: { version: number; digest: string };
   actorPublicationIds?: string[];
   /** Pasos terminados: es el diario que permite reanudar sin repetir. */
@@ -353,6 +354,9 @@ async function applyProvisionLocked(
   if (existing && existing.version > bundle.version) {
     throw new Error(`BUNDLE_OBSOLETO: la instalacion esta en v${existing.version} y el bundle es v${bundle.version}`);
   }
+  const bundleDigest = sha256(canonical(JSON.parse(JSON.stringify(bundle))));
+  if (existing?.bundleDigest && existing.version === bundle.version && existing.bundleDigest !== bundleDigest)
+    throw Error("AGNTES_BUNDLE_VERSION_CONTENT_CONFLICT");
   // Nombre reclamado por otra plantilla: se rechaza, jamas se reasigna.
   const claimed = await readClaimedNames(db);
   const ownerOfName = claimed[normalizeCompanyName(bundle.profile.displayName)];
@@ -401,6 +405,8 @@ async function applyProvisionLocked(
     status: versionChanged || !existing || existing.status !== "complete" ? "incomplete" : "complete",
     reservationId,
     version: bundle.version,
+    // Legacy records without a digest cannot prove historical content. Do not backfill on replay.
+    ...(!existing || versionChanged ? { bundleDigest } : {}),
   });
   const reserved = await readInstallation(db, bundle.operationKey);
   if (!reserved || reserved.reservationId !== reservationId) {

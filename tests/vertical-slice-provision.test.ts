@@ -403,3 +403,14 @@ test("G02.04: check no certifica un registro completo con diario incompleto o pr
     await db.put("system", "vertical-slice-installations", record);
   }
 });
+
+
+test("G02.05: same version cannot silently change a newly recorded bundle", async () => {
+  const bundle = makeBundle({ suffix: "g0205", displayName: "Empresa G0205" });
+  const first = await applyProvision(db, config, bundle, { owner: ownerId });
+  assert.match(first.record.bundleDigest ?? "", /^[a-f0-9]{64}$/);
+  const replay = await applyProvision(db, config, bundle, { owner: ownerId });
+  assert.equal(replay.record.bundleDigest, first.record.bundleDigest);
+  await assert.rejects(() => applyProvision(db, config, { ...bundle, profile: { ...bundle.profile, offer: "Otra oferta" } }, { owner: ownerId }), /AGNTES_BUNDLE_VERSION_CONTENT_CONFLICT/);
+  assert.equal((await readInstallation(db, bundle.operationKey))?.bundleDigest, first.record.bundleDigest);
+});

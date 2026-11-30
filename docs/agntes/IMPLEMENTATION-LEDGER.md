@@ -7,3 +7,6 @@
 
 
 2026-11-30 — G02.04 / A01 ORG01, base 83fff65200f0b774e381dde0ba59c73eae9c1595. Preserve transaction/advisory lock, bootstrap, activation and publication receipts. Complete name-claim map (null prototype; reject contradictory claims) and read-only check (exact installation/registry provenance, version, status and all journal steps). Regression test authored, NOT_RUN. No live provisioning. G02 partial: version upgrades, same-version content drift and actual replay remain to reconcile. Revert commit for rollback.
+
+
+2026-11-30 — G02.05 / A01 ORG01, base 3cd0d232c2ab7cc688192745d86d3a0a30e09e6b. Bind new installations and version upgrades to canonical bundle SHA-256 inside existing transaction. Reject same-version content drift before reservation writes; exact replay retains digest. Legacy records without digest remain unverified, not silently backfilled. Digest covers bundle only, not operator options or publication approvals. Regression authored, NOT_RUN. Membership changes on version upgrade remain separate pending governed reconciliation; do not infer revocation or automatically grant roles. No live provisioning. G02 partial. Rollback: revert commit (optional digest remains harmless).
