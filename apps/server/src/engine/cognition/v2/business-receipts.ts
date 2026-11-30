@@ -10,7 +10,7 @@ const operationSchema = z.strictObject({ kind: z.enum(["task", "turn", "request"
 const receiptSchema = z.object({
   id, tenantId: id, owner: id, operation: operationSchema, stepId: id, capabilityId: id,
   status: z.enum(["claimed", "done", "accepted", "failed", "outcome_unknown"]),
-  outcome: z.string().max(100).optional(),
+  outcome: z.string().max(100).nullish(),
   fence: z.number().int().positive(),
   attemptId: id,
   keyVersion: z.literal(2),
@@ -79,11 +79,11 @@ export class BusinessReceiptReader {
 }
 
 /** A claim is not authorization, and adapter acceptance is not confirmation. */
-export function businessEffectState(status:string,outcome?:string) {
+export function businessEffectState(status:string,outcome?:string|null) {
   if(status==="done" && outcome==="confirmed") return "adapter_confirmed" as const;
   if(status==="accepted" && outcome==="accepted") return "accepted_unconfirmed" as const;
   if(status==="failed" && ["not_dispatched","rejected_before_dispatch","failed_without_effect"].includes(outcome??""))
     return "no_effect_declared" as const;
-  if(status==="claimed" && outcome===undefined) return "pending" as const;
+  if(status==="claimed" && outcome==null) return "pending" as const;
   return "uncertain" as const;
 }
