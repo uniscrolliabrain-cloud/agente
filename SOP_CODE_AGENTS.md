@@ -1,6 +1,6 @@
 # SOP_CODE_AGENTS — Treasure Hunt: pipelines documentales para agentes de desarrollo
 
-**Mandato del fundador · 30/11/2026 · v1.1**
+**Mandato del fundador · 30/11/2026 · v1.2**
 
 Estándar de trabajo para diseñar campañas de ingeniería que puedan recorrerse durante tiempos prolongados mediante documentación persistente, microprompts encadenadas, boilerplates, informes, simulaciones de patchsets, diagnósticos, correcciones, gates, implementación y handoffs.
 
@@ -565,3 +565,163 @@ El SOP central es el estándar de diseño; cada campaña contendrá sus propios 
 **La precisión de las microprompts permite dedicar la inteligencia al problema, en vez de gastarla descubriendo qué hacer después. La libertad de razonamiento se conserva dentro del ámbito autorizado; la navegación y las condiciones de aceptación quedan explícitas.**
 
 Estado de la ampliación v1.1: documentación del método, no implementación de un orquestador ni de las cuatro campañas. Los ejemplos de patchset y árbol son ilustrativos, no código ni rutas reales certificadas.
+
+## 26. Mandato del fundador: programación asíncrona planificada y coreografías
+
+El fundador define su modalidad de trabajo para la metaapp Agntia Code: **programación y ejecución planificada asíncrona desde documentos, con agentes de desarrollo semiautónomos, traducida a la medida temporal y a los sistemas humanos de tiempo y capacidad de ejecución**. Aunque una IA pueda trabajar más rápidamente, el fundador prefiere gobernar el conjunto al detalle, sincronizar resultados y controlar dependencias mediante calendarios, entregables y puntos de control. El objetivo no es ralentizar artificialmente la computación; es adaptar la coordinación y la entrega al tiempo humano.
+
+El usuario quiere mantener una conversación amplia de producto, arquitectura o ingeniería y, a partir de ella, dejar preparada una coreografía que produzca el diseño completo de patchsets de la campaña, sin dirigir diez o treinta macroturnos con mensajes de «sigue». Cuando los patchsets estén preparados, lanzar un ejecutor que los aplique y reporte a las horas reales que el fundador establezca. Otras coreografías leen esos reports, consolidan y evalúan la aplicación efectiva, testean, integran y, bajo autorización, despliegan. La intervención humana se reserva a monitoreo en puntos de control y decisiones relevantes. El número e intensidad de dichos controles depende de si se itera sobre algo existente o se construye algo nuevo.
+
+El Treasure Hunt es el recorrido documental local; una coreografía es la composición temporal y causal de uno o varios recorridos, agentes de desarrollo, trabajos, dependencias, entradas, entregables, límites y transiciones. No es simplemente un chat largo, una conversación entre agentes o un cron que envía una prompt sin estado.
+
+Semiautonomía significa que el agente de coding puede razonar, investigar, aplicar, corregir y recorrer microprompts dentro del mandato y los permisos otorgados, sin solicitar una nueva orden por cada paso. No significa autoridad ilimitada. Estos agentes son herramientas de ingeniería, no una redefinición de los actores profesionales de AgntiaPro. Cuando Agntia Code utilice el runtime, el kernel conserva su autoridad sobre toda operación.
+
+## 27. Modalidades complementarias de Agntia Code
+
+| Modalidad | Interacción | Uso |
+|---|---|---|
+| Vibe coding | Conversación creativa y cambios interactivos | Exploración, prototipos, diseño rápido, pequeñas modificaciones |
+| Programación planificada | Conversación inicial, mandato, coreografía y patchsets | Campañas largas, ingeniería precisa, evolución del core |
+| Iteración sobre coreografía | Revisión de resultados y delta de una campaña existente | Corrección, extensión, hardening, integración |
+| Supervisión | Calendario, reports, checkpoints y decisiones | Dirección de varios trabajos paralelos |
+
+No eliminar la opción de vibe coding. El fundador declara que su forma principal de trabajar es planificada, asíncrona y gobernada. Las modalidades pueden combinarse: una exploración interactiva puede acabar en un mandato formal y un paquete de patchsets, sin que una conversación experimental autorice por sí misma escrituras o despliegues.
+
+La metaapp debería permitir definir y observar coreografías, inspeccionar su árbol de documentos, patchsets, tareas, dependencias, calendario, resultados y evidencias. Mostrar el estado real de ejecución, no una animación que simule progreso. Esta experiencia es una propuesta de producto, no una interfaz implementada.
+
+## 28. Coreografía de diseño: de conversación a paquete de código preparado
+
+La conversación amplia del fundador es la materia prima. Conservar su contenido original en un medio autorizado y las referencias exactas a fuentes; no reemplazarlo por una síntesis pobre y construir sucesivas capas sobre ella. Separar requisitos explícitos, interpretaciones, propuestas del diseñador, decisiones aprobadas y preguntas abiertas. No almacenar conversaciones privadas o datos sensibles en Git; referenciar el almacenamiento autorizado cuando sea necesario.
+
+El primer recorrido debe producir algo más que un índice de campaña. Su resultado es un **paquete de diseño de patchsets completo y aplicable**, con cada microprompt escrita y sus destinos preparados.
+
+| Pasada | Operación | Entregable |
+|---|---|---|
+| D00 | Capturar conversación, alcance, requisitos, restricciones y decisiones | Mandato trazable |
+| D01 | Inspeccionar base real, ramas, código, contratos, consumidores y pruebas | Inventario y mapa de dependencias |
+| D02 | Investigación externa dirigida cuando sea necesaria | Reports en destinos precreados, con fuentes y límites |
+| D03 | Diseñar composición y delta mínimo sobre primitivas existentes | Contratos, alternativas, cobertura y dependencias |
+| D04 | Simular patchsets por archivo, símbolo, hunk y contrato | Patchsets granulares, pruebas y rollback |
+| D05 | Auditar simulación contra código y fuentes originales | Hallazgos críticos, correcciones y riesgos |
+| D06 | Refinar y revalidar con bucles acotados | Revisiones corregidas y evidencias |
+| D07 | Compilar el Treasure Hunt de aplicación | Microprompts, informes, destinos, gates, transiciones y handoffs |
+| D08 | Validar completitud y publicar versión del paquete | DESIGN_READY o bloqueo identificado |
+
+Son pasadas de trabajo, no nueve turnos humanos ni nueve commits obligatorios. Se pueden encadenar o distribuir cuando exista independencia. No reiniciar investigación ya válida ni repetir auditorías por ritual.
+
+Gate DESIGN_READY: cada requisito cubierto o explícitamente bloqueado, base y símbolos comprobados, patchsets completos y dependencias resolubles, consumidores identificados, pruebas positivas/negativas/recuperación pertinentes, rollback, rutas literales existentes, permisos y puntos de escalado, diagnóstico crítico resuelto. Un esqueleto de carpetas vacío no supera el gate. No declarar completo el diseño si contiene patchsets no preparados. DESIGN_READY no autoriza automáticamente implementación.
+
+Publicar el paquete mediante una revisión estable del manifiesto y SHA o referencia durable. Si cambia el diseño mientras se ejecuta, emitir otra revisión, identificar nodos afectados e invalidar gates dependientes. Evitar que el ejecutor consuma instrucciones cambiantes sin conocer la versión.
+
+## 29. Coreografía de aplicación
+
+El ejecutor recibe paquete DESIGN_READY, mandato de implementación, base, rama, alcance, calendario y presupuesto. Puede ser Codex, Claude, otro modelo o Agntia Code. El modelo no es la fuente de autoridad.
+
+Preflight de workspace/sandbox, HEAD, cambios ajenos, versión de diseño y herramientas. Adquirir propiedad del nodo o ámbito de escritura; utilizar leases/fencing cuando los mecanismos existan. Leer microprompt, fuentes exactas, preimagen y contratos. Aplicar cambio permitido, verificar pruebas, corregir fallos acotados, persistir commit y evidencia, actualizar checkpoint y transicionar. No consultar al fundador por la mera conclusión de un nodo. No dar por ejecutados tests no ejecutados.
+
+Si el diseño falla, activar revisión del patchset en la ruta prevista y continuar frentes independientes permitidos. No rediseñar silenciosamente una campaña en la fase de aplicación. Si cambia el modelo o se interrumpe el trabajo, recuperar estado durable y reconciliar efectos inciertos antes de repetir. No confundir un diff generado con código aplicado ni un commit publicado con código probado.
+
+## 30. Coreografías consumidoras y puntos de convergencia
+
+| Coreografía | Consume | Produce |
+|---|---|---|
+| Diseño | Conversación, fuentes y código | Paquete de patchsets versionado |
+| Aplicación | Diseño listo y autoridad efectiva | Código, commits, checkpoint y report |
+| Consolidación | Reports y commits de varios frentes | Matriz integrada, conflictos, dependencias y faltantes |
+| Evaluación de aplicación | Patchset previsto y diff efectivo | Cobertura y desviaciones comprobadas |
+| Testing/hardening | SHA, fixtures, fallos y criterios | Resultados reales y fixes autorizados |
+| Integración | Revisiones compatibles y gates | Candidato integrado reproducible |
+| Certificación | Candidato, evidencia, política y entorno | GO/NO-GO para alcance preciso |
+| Despliegue | Artefacto certificado y autoridad vigente | Receipt y verificación operativa, rollback si procede |
+
+Cada coreografía tiene su propio recorrido documental, calendario, inputs, outputs, ámbito de escritura, límites y gate. La colaboración ocurre sobre artefactos persistidos; no necesita que los agentes conversen entre sí para saber qué hacer. Consolidar no es concatenar reports: verificar evidencias, comparar código, detectar duplicaciones, conflictos y cobertura insuficiente. Una evaluación debe contrastar el patchset previsto con el diff real y los consumidores; no confiar exclusivamente en la narrativa del ejecutor. Un fix que cambia el SHA puede invalidar pruebas y certificaciones.
+
+El despliegue no se autoriza por llegar a una hora o porque un agente diga DONE. Requiere autorización explícita, incluso si es condicional preconcedida, artefacto exacto, gates vigentes, entorno y estrategia de recuperación. Si no existen, detener en el punto de aprobación previsto.
+
+## 31. Tiempo humano: reloj, calendario, sincronización y capacidad
+
+El reloj no es la secuencia de turnos del chat. El fundador define horas reales locales para informes, consolidación, evaluación, pruebas, integración y ventanas de despliegue. Registrar zona IANA elegida, fecha, regla recurrente si procede, y su equivalente UTC. No asumir que una hora sin zona identifica un instante; resolver la configuración explícitamente. Considerar cambios de horario y fechas ambiguas.
+
+Distinguir tres disparadores:
+- Por dependencia: se habilita cuando se publica y verifica un artefacto de revisión requerida.
+- Por reloj: se genera un snapshot del estado real a una hora programada, aunque el trabajo no haya concluido.
+- Híbrido: ejecutar en una hora o ventana solo si dependencias, gates y autorización son válidos.
+
+La hora del report es un punto de sincronización, no un compromiso de haber completado una cantidad arbitraria de código. Una tarea puede terminar antes, persistir el resultado y dejar libre el recurso. Puede continuar después de publicar un snapshot si el mandato lo permite. Si llega una hora con un prerrequisito pendiente, registrar WAITING_DEPENDENCY/BLOCKED, no inventar un PASS. Aplicar la política de espera, reprogramación, snapshot anterior etiquetado o escalado. No forzar retrasos artificiales de cálculo ni mantener un LLM despierto para esperar al reloj.
+
+El calendario declara identificación de campaña/job, zona, fechas, deadlines de report, fecha de corte, ventanas de tolerancia, política de retraso y duplicados, dependencia, capacidad y concurrencia, presupuesto de tokens/coste, responsable de excepción y estado. Considerar carga del sandbox, workers, CI y servicios externos; la velocidad de inferencia no equivale a capacidad de ejecutar tests o deploys. Evitar convocar al fundador a más decisiones simultáneas de las que puede revisar; agrupar decisiones compatibles y destacar las críticas.
+
+### Jornada ilustrativa (hora local configurada)
+
+| Hora | Coreografía | Condición |
+|---|---|---|
+| 09:00 | Diseño | Mandato y base autorizados |
+| 12:00 | Report de diseño | DESIGN_READY o parcial/bloqueado |
+| 12:15 | Aplicación | Paquete listo y permiso |
+| 15:00 | Report de aplicación | Snapshot real de aplicado, verificado y pendiente |
+| 15:10 | Consolidación | Reports esperados identificados y comprobados |
+| 15:30 | Evaluación/testing | Candidato exacto y entorno disponible |
+| 17:00 | Certificación | GO/NO-GO y próxima acción |
+| 17:30 | Despliegue | Solo si versión certificada, autorización y ventana vigentes |
+
+Horas ilustrativas, no horarios configurados ni estimaciones de duración. Los nodos independientes pueden avanzar antes o entre checkpoints; no convertir la jornada en barreras artificiales para todos los trabajos. La coreografía debe poder definir cortes horarios distintos según la complejidad de cada frente.
+
+## 32. Contrato de reports programados y consumo
+
+La publicación es una entrega durable con cabecera estructurada, no una respuesta narrativa sin referencias. Ejemplo conceptual:
+
+```yaml
+report_id: <id estable>
+campaign_id: <id>
+choreography_id: <id>
+run_id: <id>
+checkpoint_id: <id>
+scheduled_at: <instante local con zona y UTC>
+cutoff_at: <fecha de corte>
+observed_at: <instante real>
+published_at: <instante real>
+status: PARTIAL | READY | BLOCKED | FAILED | COMPLETE
+design_revision: <referencia>
+repository: <repo>
+branch: <rama>
+base_sha: <sha>
+observed_head: <sha>
+applied_patchsets: []
+verified_patchsets: []
+in_progress_patchsets: []
+pending_patchsets: []
+gates: []
+tests: []
+evidence_refs: []
+blockers: []
+deviations: []
+next_node: <ruta>
+consumer_contract_version: <version>
+```
+
+El productor distingue código escrito, commit publicado y comportamiento verificado. El consumidor comprueba identidad, versión, cutoff, estado, SHA, permisos, dependencias y evidencia. Registra el report exacto consumido. No leer simplemente «el último archivo» ni sustituir un report ausente por una hipótesis. Si un report llega tarde o se corrige, actualizar estado y repetir solo las verificaciones invalidadas. No reescribir retroactivamente la historia de un checkpoint. Deduplicar por identidad de run/checkpoint/revisión; reconciliar publicaciones inciertas. Preservar datos sensibles fuera de Git y telemetría.
+
+## 33. Gobierno humano por excepción: iteración frente a creación
+
+| Tipo de trabajo | Cadencia y control |
+|---|---|
+| Iteración pequeña | Reusar recorrido y evidencias vigentes; revisar delta, aplicar y comprobar; controles proporcionados al riesgo |
+| Hardening | Partir de fallo demostrado, baseline y consumidores; fixes acotados, negativos y recuperación |
+| Nueva capacidad | Investigación, diseño, patchsets, diagnóstico, integración y revisión de contratos |
+| Campaña estructural nueva | Contexto original, arquitectura, límites y dependencias; controles específicos sobre autoridad, seguridad, migraciones y producción |
+
+Reutilizar coreografías como plantillas versionadas, no copiar resultados ni gates de una base invalidada. El fundador define objetivo, presupuesto, permisos, calendario, política de aprobación y criterio de cierre. Distinguir checkpoint informativo (no detiene), decisorio y de autorización. No pedir «sigue» por cada microprompt. Tampoco continuar más allá del tiempo, capacidad, permiso o herramientas efectivamente disponibles.
+
+Escalar ante cambio canónico, dependencia crítica, conflicto no resoluble dentro del patchset, incremento de alcance/coste no autorizado, fallo grave, datos no permitidos, efecto incierto, expiración del mandato o gate de producción. Para errores rutinarios autorizados usar diagnóstico y corrección. El fundador puede pausar, cancelar, revisar calendario, repriorizar o aprobar una revisión conforme a los mecanismos reales. Silencio no equivale a aprobación. Los checkpoints muestran resultados, evidencias, desviaciones, bloqueos y decisiones concretas, no ruido de microturnos.
+
+## 34. Futuro Agntia Code: programar la ingeniería, no solo el código
+
+La experiencia objetivo de la metaapp comprende conversación de definición, biblioteca de coreografías, diseñador de Treasure Hunts, revisión de patchsets, planificación de ejecuciones, calendario y to-do list, sandbox/branches, visualización de dependencias y capacidad, reports programados, observabilidad y controles del fundador. Se puede combinar el modo interactivo de vibe coding con una modalidad de programación planificada. No imponer nueva nomenclatura visible ni diseñar UI definitiva desde este documento.
+
+Para realizarlo hacen falta mecanismos efectivos de ejecución durable, scheduler con reloj real, jobs, dependencias, sandbox de código, adaptadores de modelos, control de concurrencia, límites, políticas, checkpoints, receipts, GitHub y entorno de pruebas. Auditar y reutilizar el kernel, runtime, bus, tasks, observabilidad, Computer/sandbox y demás mecanismos nativos tras reconciliar su estado. No crear un segundo kernel o runtime paralelo. Un scheduler no es autoridad, y una microprompt no es autorización. Los documentos pueden guiar a agentes externos ahora; la automatización fiable exige un ejecutor y una infraestructura reales.
+
+Primer experimento futuro: conversación autorizada → diseño completo de una campaña sintética pequeña con varios patchsets → aplicación por otro ejecutor → report parcial programado → consumidor de evaluación del diff → pruebas reales → checkpoint. Probar retraso, dependencia ausente, reinicio, cancelación, concurrencia, duplicado, cambio de modelo y reconciliación de commits. Sin datos reales ni deploy productivo. Medir cobertura del mandato, defectos de diseño, desviación aplicación/diseño, trabajo completado sin intervención manual, tiempo de supervisión, puntualidad de reports, coste, capacidad y calidad. Fijar objetivos con baseline, no con cifras inventadas.
+
+**La programación planificada es una forma de gobernar el tiempo y la capacidad de ejecución de una inteligencia distribuida. El agente avanza dentro de una coreografía precisa; el humano dirige el conjunto mediante mandatos, calendario, entregables y control por excepción.**
+
+Estado de la ampliación v1.2: se conserva el mandato ampliado del fundador y se formalizan las propuestas de sincronización, reports y modalidades de Agntia Code. No se han creado automatizaciones, jobs, horarios reales, scripts, despliegues ni coreografías ejecutables. Los ejemplos y campos son propuestas, no contratos certificados. Este commit no autoriza ejecución posterior ni trabajo en segundo plano.
