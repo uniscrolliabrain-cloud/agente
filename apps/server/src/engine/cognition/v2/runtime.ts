@@ -51,6 +51,7 @@ export class CognitionV2Runtime {
   constructor(readonly db: Store, records: Store | TenantScopedStore, readonly tenants: ReadonlySet<string>,
     readonly memberships: TenantService, readonly provider: StreamingProvider & Partial<SlowProvider> = new CopilotInferenceProvider(), classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
     this.sink = new DurableEventSink(db, records, tenants);
+    if(!this.sink.usesTransactionStore(db))throw Error("COGNITION_V2_TRANSACTION_STORE_MISMATCH");
     this.ontology = new CardOntologyService(db);
     this.context = new ContextServingFacade(new CognitiveProjectionStore(db), { authorize: async (identity, record) => {
       const fresh = await this.identity(identity.tenantId, identity.actorId, identity.owner, identity.purpose).catch(() => null);
