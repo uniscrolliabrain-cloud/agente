@@ -99,3 +99,19 @@ export function agentActor(input: {
     active: true,
   };
 }
+
+
+// AGNTES G03: descriptive employment context, never an authorization principal.
+const professionalText = z.string().trim().min(1).max(200);
+export const humanProfessionalProfileSchema = z.object({
+  id: z.string().min(1).max(200),
+  tenantId: z.string().min(1).max(100),
+  userId: z.string().min(1).max(200),
+  profession: professionalText,
+  positionRefs: z.array(professionalText).max(50),
+  responsibilities: z.array(professionalText).max(100),
+  competencies: z.array(professionalText).max(100),
+  scheduleRef: professionalText.optional(),
+  revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+}).strict();
+export type HumanProfessionalProfile = z.infer<typeof humanProfessionalProfileSchema>;

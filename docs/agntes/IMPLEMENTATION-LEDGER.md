@@ -13,3 +13,6 @@
 
 
 2026-11-30 — G02.06 / A01, A02 boundary, base 924a2021151e714cec9bfb64f036482563e912fc. Compare requested human roster against completed installation journal before writes, including person/user uniqueness, owner binding, cardinality, normalized email and effective role. Reject composition drift with AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED; unchanged roster can upgrade. This is a conservative guard, not a membership migration workflow or proof of live membership state. Governed changes belong to G03+; no automatic grants/revocations. Regression authored, NOT_RUN. No live provisioning. Revert commit for rollback.
+
+
+2026-11-30 — G03.01 / A02 ORG02, base 37a577a576c376a7a1158e8425ca7be1a4748d55. Preserve UserService, TenantService, ActorService and JWT. Add descriptive tenant/user professional profile contract and internal self-context reader using fresh membership, active user and tenant suspension checks, no legacy fallback. Dedicated collection is a proposed native Store extension, not a second identity registry. No writer or route; caller must bind authenticated principal. Schema test authored, NOT_RUN; persistence, governed publication, schedule/relationship resolution and two-tenant revocation integration tests pending. G03 partial. No main/deploy changes.
