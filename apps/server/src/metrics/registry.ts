@@ -206,6 +206,11 @@ export class MetricsRegistry {
       agente_otel_queued: "single", agente_otel_inflight: "single", agente_otel_enabled: "single",
       agente_otel_config_invalid: "single", agente_otel_stalled: "single",
     };
+    // Only fixed process-local exporter fields; no destination or tenant labels.
+    for(const prefix of ["agente_otel_","agente_sentry_"]){
+      for(const field of ["observed","received","accepted","exported","rejected","discarded","uncertain","queued","inflight","transportinflight","retained","capacity","filtered","sampledout","invalid","overflow","timedoutbatches","failedbatches","invalidresults","partialbatches","latesettlements","enabled","config_invalid","stalled"])
+        gaugePolicies[prefix+field]="single";
+    }
     for (const gauge of this.gauges.values()) {
       const policy = gaugePolicies[gauge.name], values = [...gauge.samples.values()].filter(sample => matches(sample.labels));
       if (!policy || !values.length || (policy === "single" && (values.length !== 1 || Object.keys(values[0].labels).length))) continue;
