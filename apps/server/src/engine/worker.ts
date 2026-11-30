@@ -2,6 +2,7 @@
 // B105FIX_APPLIED
 // EVENTBUS_WORKER_V1
 import { randomUUID } from "node:crypto";
+import {digest} from "./cognition/v2/storage.ts";
 import { z } from "zod";
 import type { AgentTask, RunEvent } from "../../../../packages/domain/src/agent.ts";
 import { canTransitionTask } from "../../../../packages/domain/src/agent.ts";
@@ -379,7 +380,8 @@ export class TaskWorker {
     const scopeAtAdmission=currentTenantScope();
     const activeKey=this.activeKey(scopeAtAdmission?.tenantId,owner,task.id);
     this.active.set(activeKey, controller);
-    const binding=(t:AgentTask)=>JSON.stringify([t.id,t.tenantId,t.assignedBy??null,t.assignedTo??null,t.state.roleId??null,t.state.humanOrigin??null]);
+    const binding=(t:AgentTask)=>digest([t.id,t.tenantId,t.assignedBy??null,t.assignedTo??null,t.state.roleId??null,t.state.humanOrigin??null,
+      ...(this.options.requireDurableScope?[t.kind,t.input,t.prompt,t.state.sopId??null,t.state.sopVersion??null,t.state.sopDefinitionDigest??null,t.state.sopCapabilityFence??null,t.state.sopPublicationDigest??null]:[])]);
     const admittedBinding=binding(task);
     const taskId = task.id;
     // WORKER_GUARD_CACHE_V1 - cache del ultimo guard. Antes cada ctx.guard()
@@ -426,7 +428,7 @@ export class TaskWorker {
       const latest = await this.db.get<AgentTask>(owner, "tasks", taskId);
       guardCacheAt = now;
       if (controller.signal.aborted || latest?.leaseId !== leaseId || latest.status !== "running" ||
-          (scopeAtAdmission&&binding(latest)!==admittedBinding) || (fresh&&Date.parse(latest.leaseUntil??"")<=this.now()))
+          (scopeAtAdmission&&binding(latest)!==admittedBinding) || ((fresh||this.options.requireDurableScope)&&(!Number.isFinite(Date.parse(latest.leaseUntil??""))||Date.parse(latest.leaseUntil??"")<=this.now())))
         throw new LostLeaseError();
       if (fresh||this.options.requireDurableScope||now - authzCacheAt >= AUTHZ_CACHE_MS) {
         authzCacheAt = now;
