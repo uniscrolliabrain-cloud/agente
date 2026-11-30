@@ -107,7 +107,7 @@ export function bindObserver(runtime:CognitionV2Runtime,
       await guard();
       const messageId=await history.append(identity,query,result,{purpose,consentDigest},guard,signal);
       await guard();
-      return {...result,messageId};
+      return {...result,corpus,messageId};
     },
   };
 }
