@@ -34,6 +34,7 @@ import { agentRoutes } from "./engine/routes.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
 import { AgentService } from "./engine/service.ts";
+import {capabilityScopeMode,capabilityRunnerProfile} from "./engine/capabilities/registry.ts";
 import { EventBus } from "./engine/events/index.ts";
 import { eventsRoutes } from "./events-routes.ts";
 import { AppError } from "./errors.ts";
@@ -97,6 +98,15 @@ export async function createApp(
     jevTransport?: typeof fetch;
   } = {},
 ) {
+  // Validate strict profile before creating providers or bootstrapping stores.
+  const compositionMode=capabilityScopeMode();
+  capabilityRunnerProfile(compositionMode);
+  const configuredTenants=(process.env.COGNITION_V2_TENANTS??"").split(",").map(t=>t.trim()).filter(Boolean);
+  if(configuredTenants.length>100||new Set(configuredTenants).size!==configuredTenants.length||
+     configuredTenants.some(t=>t.length>100||t.includes(":")||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
+  if((compositionMode==="published"||process.env.OBSERVER_LLM_ENABLED==="true")&&!configuredTenants.length)
+    throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
+  if(configuredTenants.length&&process.env.MULTI_TENANT_SHARED==="true")throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
   // SERVICE_TENANT_DB_V2
 // resto de servicios con tdb. Antes se constru
 // Files/Rag/Workspace escrib
@@ -161,7 +171,7 @@ export async function createApp(
   // BUSINESS_OS_FIXED_V1
   // EVENTBUS_TENANT_RESOLVER_V1 - fuera de una peticion no hay scope; el bus
   // resuelve el tenant real del owner en vez de usar owner como tenant.
-  const cognitionV2Tenants = new Set((process.env.COGNITION_V2_TENANTS ?? "").split(",").map((x) => x.trim()).filter(Boolean));
+  const cognitionV2Tenants = new Set(configuredTenants);
   const cognitionV2 = cognitionV2Tenants.size
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2Tenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined)
@@ -371,6 +381,7 @@ export async function createApp(
     agent.capabilities.register(cap);
   }
   // Required published bundles must resolve through the same registry used at dispatch.
+  if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
   if(agent.capabilityMode==="published"){
     if(!cognitionV2||!cognitionV2Tenants.size)throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
     if(!bus.usesTransactionStore(db))throw Error("VIVA_REQUIRED_SHARED_TRANSACTION_STORE");
