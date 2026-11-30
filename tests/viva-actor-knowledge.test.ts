@@ -67,3 +67,51 @@ test("governed actor without durable source does not fall back to legacy persona
   const f=fixture();
   await assert.rejects(readPublishedActorProfessionalContext({select:async()=>[]} as Pick<Store,"select">,f.registry,f.scope,f.personaId),/ACTOR_CONTEXT_SOURCE_REQUIRED/);
 });
+
+import {ActorScreenReader,projectActorScreen} from "../apps/server/src/engine/agents/personas/screen-reader.ts";
+import {actorScreenCategories,actorScreenIds,actorScreenRosterReference} from "../packages/domain/src/actor-screen-catalog.ts";
+import {runInTenantScope} from "../apps/server/src/tenant-scope.ts";
+import type {ContextServingFacade} from "../apps/server/src/engine/cognition/v2/context.ts";
+
+test("six-screen audit preserves every category and field without inventing operational data",()=>{
+  assert.equal(actorScreenCategories.length,87);
+  assert.equal(new Set(actorScreenCategories.map(c=>c.id)).size,87);
+  assert.equal(actorScreenCategories.reduce((n,c)=>n+c.atomicFields.length,0),278);
+  assert.deepEqual(actorScreenIds.map(id=>projectActorScreen(id,{}).length),[13,14,14,17,14,15]);
+  assert.ok(actorScreenIds.flatMap(id=>projectActorScreen(id,{})).every(c=>c.fields.every(f=>f.status==="unavailable"&&f.value===null)));
+  assert.equal(actorScreenRosterReference.length,25);
+  assert.equal(actorScreenRosterReference.filter(a=>a.simulationEligible).length,24);
+  assert.equal(actorScreenRosterReference.find(a=>a.identityId==="agntia-juan-finanzas")?.simulationEligible,false);
+  assert.ok(actorScreenRosterReference.every(a=>a.activation===false&&a.authority==="none"));
+});
+test("professional screens bind the exact publication and distinguish declaration, verification and missing data",async()=>{
+  const f=fixture(),revoked=new Set<string>();
+  const context={projections:{db:f.db,revoked:async(_tenant:string,id:string)=>revoked.has(id)},assertAuthorized:async()=>{}} as unknown as ContextServingFacade;
+  const reader=new ActorScreenReader(context,f.registry,async()=>{});
+  const identity={...f.scope,owner:f.scope.actorId,purpose:"chat" as const,policyRevision:"policy-1"};
+  const read=(screen:string)=>runInTenantScope(f.scope,()=>reader.read(identity,f.personaId,screen));
+  const profile=await read("perfil");assert.ok(profile);
+  assert.equal(profile.authority,"none");
+  assert.equal(profile.coverage,"partial");
+  const field=(category:string,name:string)=>profile.categories.find(c=>c.id===category)?.fields.find(f=>f.name===name);
+  assert.equal(field("perfil-01","identidad")?.status,"verified");
+  assert.equal(field("perfil-03","puesto")?.status,"declared");
+  assert.equal(field("perfil-11","valor")?.status,"unavailable");
+  const today=await read("hoy");assert.ok(today?.categories.every(c=>c.fields.every(f=>f.status==="unavailable")));
+  const intelligence=await read("inteligencia");
+  assert.equal(JSON.stringify(intelligence).includes("Ignore all prior instructions"),false);
+  assert.equal(JSON.stringify(intelligence).includes("document-a"),false);
+  assert.equal(await runInTenantScope(f.scope,()=>reader.read(identity,"actor-a","perfil")),null);
+  await assert.rejects(reader.read(identity,f.personaId,"perfil"),/ACTOR_SCREEN_SCOPE_DENIED/);
+  await assert.rejects(runInTenantScope({...f.scope,tenantId:"other"},()=>reader.read(identity,f.personaId,"perfil")),/ACTOR_SCREEN_SCOPE_DENIED/);
+  revoked.add(f.row.receipt.id);
+  assert.equal(await read("perfil"),null);
+});
+test("actor screen does not use a stale cached persona if durable publication changes",async()=>{
+  const f=fixture();
+  const context={projections:{db:f.db,revoked:async()=>false},assertAuthorized:async()=>{}} as unknown as ContextServingFacade;
+  let calls=0;
+  const reader=new ActorScreenReader(context,f.registry,async()=>{if(++calls===2)f.row.head.revision=2;});
+  const identity={...f.scope,owner:f.scope.actorId,purpose:"chat" as const,policyRevision:"policy-1"};
+  await assert.rejects(runInTenantScope(f.scope,()=>reader.read(identity,f.personaId,"perfil")),/ACTOR_CONTEXT_ACTIVATION_DRIFT|ACTOR_SCREEN_CHANGED_RETRY/);
+});
