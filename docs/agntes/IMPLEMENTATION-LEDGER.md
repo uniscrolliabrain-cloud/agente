@@ -10,3 +10,6 @@
 
 
 2026-11-30 — G02.05 / A01 ORG01, base 3cd0d232c2ab7cc688192745d86d3a0a30e09e6b. Bind new installations and version upgrades to canonical bundle SHA-256 inside existing transaction. Reject same-version content drift before reservation writes; exact replay retains digest. Legacy records without digest remain unverified, not silently backfilled. Digest covers bundle only, not operator options or publication approvals. Regression authored, NOT_RUN. Membership changes on version upgrade remain separate pending governed reconciliation; do not infer revocation or automatically grant roles. No live provisioning. G02 partial. Rollback: revert commit (optional digest remains harmless).
+
+
+2026-11-30 — G02.06 / A01, A02 boundary, base 924a2021151e714cec9bfb64f036482563e912fc. Compare requested human roster against completed installation journal before writes, including person/user uniqueness, owner binding, cardinality, normalized email and effective role. Reject composition drift with AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED; unchanged roster can upgrade. This is a conservative guard, not a membership migration workflow or proof of live membership state. Governed changes belong to G03+; no automatic grants/revocations. Regression authored, NOT_RUN. No live provisioning. Revert commit for rollback.

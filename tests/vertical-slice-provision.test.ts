@@ -414,3 +414,19 @@ test("G02.05: same version cannot silently change a newly recorded bundle", asyn
   await assert.rejects(() => applyProvision(db, config, { ...bundle, profile: { ...bundle.profile, offer: "Otra oferta" } }, { owner: ownerId }), /AGNTES_BUNDLE_VERSION_CONTENT_CONFLICT/);
   assert.equal((await readInstallation(db, bundle.operationKey))?.bundleDigest, first.record.bundleDigest);
 });
+
+
+test("G02.06: template upgrades cannot silently change installed human roles or identities", async () => {
+  const bundle = makeBundle({ suffix: "g0206", displayName: "Empresa G0206" });
+  const first = await applyProvision(db, config, bundle, { owner: ownerId });
+  const upgraded = { ...bundle, version: 2 };
+  const changedRole: VerticalSliceBundle = { ...upgraded, memberships: upgraded.memberships.map(m => m.role === "member" ? { ...m, role: "admin" } : m) };
+  await assert.rejects(() => applyProvision(db, config, changedRole, { owner: ownerId }), /AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED/);
+  const changedEmail = { ...upgraded, persons: upgraded.persons.map((p, i) => i === 0 ? { ...p, email: "replacement@example.test" } : p) };
+  await assert.rejects(() => applyProvision(db, config, changedEmail, { owner: ownerId }), /AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED/);
+  assert.deepEqual(await readInstallation(db, bundle.operationKey), first.record);
+  const result = await applyProvision(db, config, upgraded, { owner: ownerId });
+  assert.equal(result.record.version, 2);
+  assert.deepEqual(result.record.actors, first.record.actors);
+  assert.equal(result.actorsCreated, 0);
+});

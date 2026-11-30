@@ -137,6 +137,25 @@ function highestRole(roles: string[]): InstallationActor["role"] {
   return "member";
 }
 
+/** Template updates cannot implicitly change the installed human access roster. */
+function assertInstalledRoster(bundle: VerticalSliceBundle, actors: InstallationActor[], owner: string): void {
+  const owners = actors.filter(actor => actor.personId === "owner");
+  if (owners.length !== 1 || owners[0]?.userId !== owner ||
+      actors.length !== bundle.persons.length + 1 ||
+      new Set(actors.map(actor => actor.personId)).size !== actors.length ||
+      new Set(actors.map(actor => actor.userId)).size !== actors.length)
+    throw Error("AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED");
+  const byPerson = new Map(actors.map(actor => [actor.personId, actor]));
+  for (const person of bundle.persons) {
+    const installed = byPerson.get(person.id);
+    const role = highestRole(bundle.memberships.filter(m => m.personId === person.id).map(m => m.role));
+    if (!installed || !person.email?.trim() ||
+        installed.email.trim().toLowerCase() !== person.email.trim().toLowerCase() ||
+        installed.role !== role)
+      throw Error("AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED");
+  }
+}
+
 async function readClaimedNames(db: Store): Promise<Record<string, string>> {
   const installations = await db.list<InstallationRecord>("system", PROVISION_COLLECTION);
   const claimed: Record<string, string> = Object.create(null);
@@ -353,6 +372,9 @@ async function applyProvisionLocked(
     throw Error("VIVA_INSTALLATION_IDENTITY_CONFLICT");
   if (existing && existing.version > bundle.version) {
     throw new Error(`BUNDLE_OBSOLETO: la instalacion esta en v${existing.version} y el bundle es v${bundle.version}`);
+  }
+  if (existing?.steps.actors || existing?.status === "complete") {
+    assertInstalledRoster(bundle, existing.actors, options.owner);
   }
   const bundleDigest = sha256(canonical(JSON.parse(JSON.stringify(bundle))));
   if (existing?.bundleDigest && existing.version === bundle.version && existing.bundleDigest !== bundleDigest)
