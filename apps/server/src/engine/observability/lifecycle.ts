@@ -83,3 +83,13 @@ export function startProcessTelemetry(role:Role,env:NodeJS.ProcessEnv=process.en
   running=createProcessTelemetry(role,env,transport);
   return running;
 }
+
+/** Fresh process-only snapshot; never expose destinations or credentials. */
+export function readProcessTelemetryHealth(){
+  const current=running;
+  if(!current)return null;
+  return {scope:"process" as const,role:current.role,asOf:new Date().toISOString(),
+    otlp:{status:current.status,stats:current.stats()??null},
+    sentry:{status:current.sentryStatus,stats:current.sentryStats()??null},
+    stopped:current.stopped,authority:"none" as const};
+}
