@@ -15,6 +15,7 @@ export interface PolicyContext {
 
 export interface PolicyTarget {
   ownerId?: string;
+  capabilityId?:string;
   taskScope?: string;
   assignedBy?: string;
   classification?: "public" | "internal" | "confidential" | "restricted" | "secret";
@@ -89,10 +90,16 @@ export class PolicyDecisionPoint {
       if (!role||role.id!==roleId||role.active===false) return "deny";
       if(this.deps.requireExplicitAgentPermission){
         if(ctx.actor.tenantId!==ctx.tenantId||ctx.actor.active!==true||!role.permissions?.some(p=>p.resource===resource&&p.actions.includes(action)))return "deny";
+        if(resource==="action"&&action==="execute"&&(!target.capabilityId||!role.allowedTools?.includes(target.capabilityId)))return "deny";
         sawAllow=true;
       }
       const verdict = await this.deps.engine?.can(ctx.actor.id, role, resource, action);
       if (verdict && !verdict.allowed) return "deny";
+      if(this.deps.requireExplicitAgentPermission){
+        const current=await this.deps.getAgentRole(ctx.tenantId,roleId);
+        if(!current||current.id!==roleId||current.active===false||!current.permissions?.some(p=>p.resource===resource&&p.actions.includes(action))||
+          (resource==="action"&&action==="execute"&&(!target.capabilityId||!current.allowedTools?.includes(target.capabilityId))))return "deny";
+      }
     }
     return sawAllow ? "allow" : "deny";
   }
