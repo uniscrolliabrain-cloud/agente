@@ -231,7 +231,11 @@ export default function App() {
   const showChatFab = !mobileNav && !mobileSheetOpen;
 
   const selectView = (next: AppView) => {
-    setView(canonicalView(next));
+    const target = canonicalView(next);
+    setView(target);
+    // SPLIT_PANE_SAME_VIEW_V1 - seleccionar la vista que ya ocupa el dividido
+    // cierra el dividido en lugar de montar la misma superficie dos veces.
+    if (split === target) setSplit(null);
     setMobileNav(false);
   };
 
@@ -243,7 +247,12 @@ export default function App() {
       setSplit("chat");
       return;
     }
-    setSplit(canonicalView(target.id));
+    const next = canonicalView(target.id);
+    // SPLIT_PANE_SAME_VIEW_V1 - soltar la entrada que ya esta en pantalla (o la
+    // que ya vive en el dividido) duplicaba la superficie; en movil se veian
+    // dos copias apiladas de la misma vista. Se ignora el gesto.
+    if (next === view || next === split) return;
+    setSplit(next);
   };
 
   const toggleChat = () => {
