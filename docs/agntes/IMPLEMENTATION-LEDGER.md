@@ -52,3 +52,6 @@
 
 
 2026-11-30 — G08.01 / SEM01, base 4ef95604286041654fed3ee738ae7ad2939971d6. M02 nine professional domain candidates; extensible tenant proposal with subdomains, many-to-many position assignment, reference/cycle/duplicate validation and normalized digest. Preserve taxonomy.ts technical families unchanged. Position IDs are supplied by caller, not durable tenant proof; composition binding and crosswalk provenance pending. Tests authored NOT_RUN. No grants or live effects. FRACTAL 03-ORGANIZATION.md guessed path returned 404 and was not used; M02 is the source for this unit.
+
+
+2026-11-30 — G09.01 / SEM02, base 744ac96110599f2c3980a9c31dbd136658ad1c8b. Materialize M02 18 taxonomy ordinal keys and compile selected many-to-many classification of native ontology entity/relation kinds. Strict tenant/version/vocabulary/reference validation, normalized digest; no new kinds, tables, grants or publication. Native ontology and compileTenantDomain unchanged. Actual tenant mapping and instance relations remain pending G10/G13. Tests authored NOT_RUN.
