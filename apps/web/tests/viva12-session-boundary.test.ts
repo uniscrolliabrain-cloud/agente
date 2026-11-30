@@ -121,3 +121,21 @@ test("synthetic mode rejects a different workspace or tenant without calling the
   await assert.rejects(apiFetch("/api/workspaces?tenantId=live"),{status:403});
   assert.equal(calls,0);
 });
+
+test("view envelope cannot cross tenant, workspace, view or source even with permission bit",async t=>{
+  mockBrowser(t);
+  const {requireSessionView}=await import("../src/api/workspaces.ts");
+  const now=new Date().toISOString();
+  const raw={id:"hubspot:default",tenantId:"A",workspaceId:"hubspot",
+    spec:{kind:"table",title:"Table",columns:[],rows:[]},provenance:[{source:"workspace"}],
+    freshness:{generatedAt:now,stale:true},permissions:{canView:true,canAct:[]},
+    source:{provider:"workspace",workspaceId:"hubspot"},generatedAt:now};
+  const session={token:"live",mode:"live" as const,tenantId:"A"};
+  assert.equal(requireSessionView(raw,session,{workspaceId:"hubspot",viewId:"default"}).id,raw.id);
+  for(const changed of [{...raw,tenantId:"B"},{...raw,id:"hubspot:other"},{...raw,source:{...raw.source,provider:"interfaz"}},
+    {...raw,permissions:{canView:false,canAct:[]}},{...raw,spec:null}]){
+    assert.throws(()=>requireSessionView(changed,session,{workspaceId:"hubspot",viewId:"default"}));
+  }
+  assert.throws(()=>requireSessionView(raw,session,{workspaceId:"gmail"}));
+  assert.throws(()=>requireSessionView(raw,session,{entityId:"missing"}));
+});
