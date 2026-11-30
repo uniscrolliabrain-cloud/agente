@@ -57,6 +57,8 @@ function declarationOf(error: unknown): AdapterOutcomeDeclaration | undefined {
 export function classifyAdapterFailure(error: unknown): AdapterFailureClassification {
   const declared = declarationOf(error);
   const outcome = declared?.outcome;
+  // Explicit uncertainty dominates any contradictory no-effect declaration.
+  if(declared?.outcomeUnknown===true||declared?.code==="outcome_unknown")return {outcome:"unknown",retrySafe:false,reason:"adapter declared unknown outcome"};
   if (outcome && POSITIVE_NO_EFFECT.has(outcome)) {
     return {
       outcome,
@@ -109,7 +111,9 @@ export function accepted<T>(value?: T): DeclaredOutcome<T> {
  */
 export function classifyAdapterResult(result: unknown): AdapterOutcomeClass {
   if (result && typeof result === "object") {
-    const declared = (result as { outcome?: unknown }).outcome;
+    const declaration=result as AdapterOutcomeDeclaration;
+    if(declaration.outcomeUnknown===true||declaration.code==="outcome_unknown")return "unknown";
+    const declared = declaration.outcome;
     if (declared === "accepted" || declared === "confirmed" || declared === "unknown") {
       return declared;
     }
