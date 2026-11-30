@@ -31,3 +31,6 @@
 
 
 2026-11-30 — G04.02 / ORG03, base d19db7c9914083bbc6e87be61a3b4703b27b6391. Bind native manifest to reconciled exact identity, family and pinned source path/commit/blob reference; quarantine denied. Return canonical manifest digest and no authority. Native compileActor/compileActorCandidate still verify actual source bytes and component integrity; no new compiler or publication. Tests authored NOT_RUN. Dossier materialization and real manifest mapping pending. Founder directs continued implementation waves before dedicated audit/testing. No live effects.
+
+
+2026-11-30 — G04.03 / ORG03, base b3e30ccdf25c4c3695fa1699d1978dac600703e2. Materialize five exact editorial source documents for generic-finanzas from b4158e9a0bb85325267cbee5363b792944ca0ba8, with pinned Git blob references. Add reusable dossier compiler using native verifyActorSource, identity quarantine, source scope and duplicate checks. No prose-to-prompt conversion or invented identity attributes. First representative dossier only; remaining dossiers and reviewed component transformation pending. NOT_RUN. No activation.
