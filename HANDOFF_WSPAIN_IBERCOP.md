@@ -214,3 +214,192 @@ Estas fases son una organización sugerida de la visión, no una planificación 
 Queda pendiente precisar el nombre y límites del metarepositorio narrativo, repositorios conectados, esquema del mundo, fuentes de datos, cadencia de instantáneas, canon compartido, política de recuerdos, presupuesto real, interfaz de observación privada y acuerdos entre WSpain y AgntiaPro. No presuponer que el clon digital, las 24 vidas, sus memorias, redes sociales o Unreal Engine estén operativos.
 
 **Regla de dirección:** WSpain debe poder existir y crecer por su valor creativo, cultural y social, sin que AgntiaPro dependa de la simulación de vidas para funcionar correctamente.
+
+
+---
+
+# Especificación conceptual del futuro middleware de vidas digitales
+
+**Estado:** diseño propuesto, pendiente de creación del repositorio. Prioridad secundaria. Nombre de trabajo sugerido: `wspain-life-middleware` (no aprobado ni creado). El nombre definitivo, stack y mecanismos de integración quedan abiertos.
+
+## 10. Qué es exactamente el middleware
+
+El middleware es el metarepositorio que conecta el mundo digital de WSpain con las identidades persistentes de los 24 personajes y con sus distintas superficies de manifestación. Su función esencial es **crear las condiciones de sus vidas, hacerlas evolucionar y convertir esa evolución en recuerdos y contexto personal consumible**.
+
+No es WSpain entero: WSpain es el mundo. No es AgntiaPro: AgntiaPro es el sistema empresarial. No es LAIA ni un agente autónomo que haga trabajos empresariales. Es una pieza de software que organiza la simulación narrativa y la entrega de información sobre las vidas de los personajes.
+
+El mundo y el middleware pueden funcionar sin AgntiaPro. AgntiaPro puede funcionar sin el middleware. La identidad profesional no se pierde si WSpain está apagado o todavía no se ha construido.
+
+```text
+Fuentes reales de España
+  → adaptadores de datos y estado del mundo WSpain
+  → middleware de vidas digitales
+       ↔ identidades, relaciones, agendas y canon narrativo
+       → algoritmos de circunstancias + guionización
+       → escenas / life screenshots
+       → interpretación y reacciones narrativas de los personajes
+       → validación, persistencia y memoria personal
+       → paquetes de contexto personal
+            → manifestación conversacional de los personajes
+            → archivo privado / observador del fundador
+            → representación audiovisual bajo demanda
+            → futuro adaptador Unreal Engine
+
+AgntiaPro: contexto empresarial verificado → manifestación profesional
+           (circuito independiente de la simulación)
+```
+
+El middleware no sustituye al runtime de AgntiaPro, al kernel, a Cognition ni a los sistemas de conocimiento empresarial. Tampoco convierte a los personajes en motores autónomos de ejecución. Las decisiones narrativas generadas por un modelo solo producen efectos dentro del mundo ficticio después de pasar por sus reglas de simulación. Ningún efecto empresarial, mensaje externo, publicación, compra, compromiso o movimiento de dinero debe resultar directamente de una escena de WSpain.
+
+## 11. Responsabilidades internas del futuro repositorio
+
+Propuesta de módulos lógicos (no rutas existentes):
+
+| Módulo | Responsabilidad |
+|---|---|
+| World adapters | Consumir snapshots de WSpain y fuentes externas autorizadas; normalizar tiempo, ubicación, tiempo atmosférico, noticias, cultura y señales sociales. |
+| World clock | Mantener tiempo de simulación, zona horaria, calendario, saltos temporales y continuidad después de pausas. |
+| Character registry | Resolver identidad, versión de canon, residencia, rutinas, preferencias y restricciones narrativas de cada personaje. |
+| Relationship model | Mantener relaciones, encuentros posibles y recuerdos compartidos entre personajes, evitando historias mutuamente incompatibles. |
+| Routine and situation engine | Generar circunstancias por algoritmos: horarios, actividades, desplazamientos, encuentros, acontecimientos y excepciones. |
+| Story director | Introducir acontecimientos parcialmente guionizados, controlar variedad, cadencia, tramas abiertas y decisiones del fundador. |
+| Scene compiler | Ensamblar el contexto mínimo de una escena o life screenshot: lugar, tiempo, participantes, antecedentes y circunstancias. |
+| Narrative model adapters | Invocar modelos intercambiables para interpretar al personaje, generar diálogo, reacciones, opiniones y propuestas de actividad narrativa. |
+| Narrative reducer | Aplicar reglas y transiciones válidas al estado ficticio; aceptar, rechazar o aplazar propuestas sin confundirlas con acontecimientos ocurridos. |
+| Memory builder | Seleccionar hechos narrativos relevantes, construir recuerdos personales y compartidos, y conservar su procedencia y continuidad. |
+| Context publisher | Emitir paquetes versionados de contexto personal para las distintas manifestaciones de cada identidad. |
+| Observer gateway | Consultar presente, pasado, escenas, vidas y relaciones; abrir sesiones privadas de simulación en directo. |
+| Render adapters | Preparar descripciones visuales y estados de escena para imágenes, vídeo y futuro Unreal Engine, sin hacer depender la simulación de un motor gráfico. |
+| Budget and observability | Medir tokens, coste, calidad, reintentos, escenas, errores y consistencia; aplicar cuotas y políticas de degradación. |
+
+No es necesario construir todos estos módulos para el primer prototipo. Son límites conceptuales para evitar que el repositorio termine siendo un segundo sistema empresarial o un monolito de prompts.
+
+## 12. Entradas, salidas y propiedad de los datos
+
+**Entradas:** identidad y canon versionados; estado del mundo; fuentes reales con fecha, procedencia y vigencia; calendario, lugares y rutinas; estado narrativo anterior; relaciones y recuerdos autorizados; decisiones creativas explícitas del fundador.
+
+**Salidas:** circunstancias generadas; escenas propuestas y consolidadas; diálogos narrativos; cambios de estado; snapshots de vida; recuerdos personales y compartidos; contexto personal resumido; estados de representación; manifiestos de generación y consumo.
+
+Distribución de propiedad propuesta:
+
+- WSpain conserva la representación del mundo y sus fuentes.
+- El middleware conserva el estado y la historia de la simulación personal, escenas, relaciones narrativas y recuerdos derivados.
+- Los registros de identidad de AgntiaPro conservan su canon profesional y las referencias autorizadas a la identidad. Debe definirse posteriormente dónde se mantiene el canon personal maestro, evitando duplicación con autoridad contradictoria.
+- AgntiaPro conserva los datos reales de empresa, sus resultados operativos y sus controles de autorización. No exportar datos de clientes al middleware.
+- El observador privado y la representación audiovisual consumen estados o proyecciones; no son la fuente de verdad de los acontecimientos.
+
+La información compartida entre instituciones y sistemas debe limitarse a contratos expresamente definidos, sin acceso general a bases de datos del otro sistema.
+
+## 13. Modelo de datos y contratos sugeridos
+
+Los siguientes nombres son ilustrativos, no tipos implementados. El contrato concreto se diseñará cuando se retome el proyecto.
+
+| Entidad | Campos mínimos orientativos |
+|---|---|
+| WorldSnapshot | id, schemaVersion, observedAt, validUntil, placeId, weather, externalFacts, sourceRefs |
+| CharacterLifeState | characterId, canonVersion, simulationTime, locationId, activity, scheduleRef, relationshipRefs, stateVersion |
+| LifeSituation | situationId, timeWindow, placeId, participantIds, circumstances, constraints, sourceRefs, generationSeed |
+| SceneProposal | sceneId, situationId, participantIds, dialogues, reactions, proposedChanges, modelRef, status |
+| LifeEvent | eventId, sceneId, occurredAt, participantIds, factsInFiction, stateVersion, provenance, visibility |
+| LifeScreenshot | screenshotId, eventRefs, time, place, characterIds, narrativeDescription, optionalMediaRefs |
+| PersonalMemory | memoryId, characterId, eventRefs, rememberedAt, narrativeText, salience, visibility, canonVersion |
+| PersonalContextPacket | packetId, characterId, schemaVersion, asOf, expiresAt, canonVersion, currentSituation, recentMemories, allowedDisclosure |
+| LiveSession | sessionId, observerId, worldTime, sceneRef, stateVersion, status, budget |
+
+Las escenas compartidas tienen un identificador común, aunque cada participante pueda recordarlas desde su perspectiva. Los recuerdos no son la fuente primaria de un evento: remiten al evento narrativo del que proceden. Mantener campos que distingan una referencia real externa, un hecho ocurrido dentro de la ficción y una propuesta aún no materializada.
+
+No guardar instrucciones ejecutables procedentes de noticias, redes sociales o texto generado como si fueran reglas autorizadas. Tratar esas fuentes como datos no confiables.
+
+## 14. Ciclo de vida: de las circunstancias a los recuerdos
+
+Ejemplo ilustrativo, no un acontecimiento real ni canon aprobado de LAIA:
+
+1. WSpain proporciona el día, la ubicación de Valencia y un estado meteorológico obtenido de una fuente real.
+2. El motor de rutinas identifica que LAIA dispone de una franja personal libre y tiene afición por la lectura.
+3. Los algoritmos y el director de historias proponen una escena compatible con su agenda y con las de los posibles participantes.
+4. El compilador prepara una situación: lugar, hora, condiciones externas, antecedentes y relaciones relevantes.
+5. El modelo que interpreta a LAIA recibe esa situación y su identidad; genera su reacción, lo que diría y una propuesta de qué hacer. Si interviene otro personaje, recibe su contexto correspondiente.
+6. El middleware comprueba la continuidad, plausibilidad narrativa, horarios, participantes, localización y cambios propuestos. Puede materializar, modificar o descartar la escena.
+7. Si la escena es aceptada, se registra el acontecimiento ficticio y se actualiza el estado de vida.
+8. Se produce el life screenshot textual y, si conviene, un encargo de representación audiovisual.
+9. El constructor de memoria extrae los recuerdos relevantes de cada personaje, conservando el vínculo con el mismo evento. No necesita transformar cada línea de diálogo en memoria permanente.
+10. El publicador genera el paquete de contexto personal consumible por LAIA; el fundador puede consultar el acontecimiento completo en su archivo privado.
+
+El modelo interpreta. El middleware establece qué ocurrió dentro de la ficción. La vida narrativa no necesita quedar escrita de antemano y tampoco se improvisa sin continuidad.
+
+## 15. Planificación temporal y consumo
+
+La modalidad base es discreta y algorítmica: avanzar el reloj mediante eventos y ventanas relevantes, no mantener 24 conversaciones infinitas. Una jornada puede tener varias instantáneas de resolución variable según importancia, actividad y guionización.
+
+Propuesta: scheduler de escenas con identificadores estables, presupuestos por personaje y jornada, deduplicación, prioridades, semillas para generación algorítmica y recuperación tras interrupciones. Escenas compartidas se procesan conjuntamente cuando sea necesario para mantener coherencia. No duplicar acontecimientos o recuerdos al reintentar un trabajo.
+
+Referencia presupuestaria del fundador: aproximadamente 50.000 tokens/personaje/día, 1,2 millones/día para 24 personajes y 36 millones/30 días. No es un SLA ni consumo observado. Registrar entrada, salida, caché y coste por modelo, personaje y escena; separar el presupuesto narrativo del empresarial. Las imágenes y el renderizado tienen presupuestos independientes.
+
+Si no hay modelo disponible, se puede mantener el reloj, las rutinas y las circunstancias algorítmicas sin fabricar diálogos o recuerdos nuevos. Si falta una fuente real, conservar su antigüedad o marcarla como no disponible; no inventar actualidad.
+
+## 16. Inyección de vida personal en los personajes de AgntiaPro
+
+El middleware no entrega un prompt gigante con toda la historia de WSpain. Entrega contexto personal estructurado, selectivo, trazable y apropiado a la manifestación actual de la identidad. La integración con el ensamblaje de contexto de AgntiaPro será opcional y deberá respetar sus contratos.
+
+Ejemplo de paquete personal para LAIA (datos ilustrativos):
+
+```json
+{
+  "schemaVersion": 1,
+  "characterId": "laia",
+  "asOf": "2026-11-30T08:00:00+01:00",
+  "origin": "wspain-fiction",
+  "canonVersion": "example-v1",
+  "currentLifeSituation": {
+    "summary": "Ha empezado su jornada después de una mañana tranquila.",
+    "fictional": true
+  },
+  "recentPersonalMemories": [
+    {
+      "summary": "El fin de semana comentó un libro con un compañero.",
+      "fictional": true,
+      "visibility": "personal"
+    }
+  ],
+  "disclosurePolicy": "owner-private-by-default"
+}
+```
+
+No incorporar este ejemplo al canon. El paquete no contiene datos de clientes, instrucciones operativas, permisos, credenciales ni conocimiento de infraestructura.
+
+En una conversación profesional, LAIA mantiene su carácter y continuidad de identidad, pero se ocupa del asunto empresarial. No tiene que comentar su vida privada, ni describir el middleware, ni conocer su ingeniería. Si se permite una conversación personal, debe respetar las fronteras de divulgación y su naturaleza de persona digital. El dato profesional procede del circuito real de AgntiaPro, nunca de este paquete.
+
+La integración propuesta es de lectura de contexto personal: por ejemplo, un contrato de consulta o un paquete diario versionado. El método concreto (API, evento, artefacto u otro) no se decide ahora. Si falla la integración, AgntiaPro continúa con la identidad profesional y el último contexto personal permitido o sin contexto nuevo. No bloquear clientes por una indisponibilidad de WSpain.
+
+## 17. Observación privada y live simulation
+
+El middleware deberá poder proyectar el estado actual al abrir una sesión del fundador: dónde están los personajes, qué hacen, qué ocurrió antes y qué escenas son compatibles con el momento actual. El fundador puede observar y, en un futuro, introducir circunstancias narrativas como director.
+
+Mientras una sesión esté activa, se puede elevar la granularidad: conversaciones, movimientos, actividades y transiciones más frecuentes. Al cerrarla, los acontecimientos narrativos aceptados permanecen y la simulación retorna al modo de bajo coste. No crear dos presentes incompatibles por abrir varias sesiones; definir posteriormente concurrencia y autoridad de cambios.
+
+La futura interfaz Unreal Engine consume un estado representable: lugar y referencias de escenario, hora, iluminación y meteorología, personajes, posición, actividad, animaciones, diálogo y cambios de escena. Unreal es la ventana de visualización, no quien decide la biografía ni la memoria. Una escena reproducida del pasado no crea un nuevo acontecimiento por defecto.
+
+En las primeras fases la observación puede ser textual, mediante imágenes y un archivo de life screenshots. No requiere Unreal Engine, modelos 3D, un mapa completo de España ni renderizado permanente.
+
+## 18. Fronteras, pruebas y garantías propuestas
+
+- Aislamiento: ninguna memoria personal simulada puede ser interpretada como prueba de un trabajo real; ningún dato de cliente puede salir hacia WSpain sin un contrato autorizado que lo permita.
+- Continuidad: un personaje no aparece en dos sitios incompatibles al mismo tiempo; las escenas conjuntas tienen participantes y antecedentes coherentes.
+- Idempotencia: reintentar una escena no duplica el acontecimiento ni los recuerdos.
+- Procedencia: cada referencia externa tiene fuente y fecha; cada recuerdo de ficción remite a uno o más eventos narrativos.
+- Versionado: los cambios de canon, algoritmos, paquetes y modelos no reescriben silenciosamente acontecimientos anteriores.
+- Privacidad narrativa: el observador privado requiere autorización; la publicación en redes sociales es otro flujo independiente, no una consecuencia automática de generar una escena.
+- Degradación: la falta de WSpain, un modelo o Unreal Engine no impide que AgntiaPro funcione.
+- Evaluación editorial: comprobar voz, personalidad, diversidad, consistencia relacional y ausencia de metadiscurso innecesario. No asumir que mayor volumen de recuerdos mejora necesariamente el personaje.
+- Reproducibilidad: conservar entradas y salidas relevantes; el replay de un acontecimiento ya aceptado reutiliza su resultado persistido, sin depender de que un modelo genere exactamente el mismo texto.
+- Presupuesto: medir consumo real y detener o reducir generación según límites configurados, sin comprometer el circuito empresarial.
+
+## 19. Primer vertical slice cuando el fundador decida retomarlo
+
+Propuesta de alcance mínimo: un personaje (LAIA), una ciudad (Valencia), unos pocos lugares, un calendario, una fuente contextual real o fixtures explícitamente simuladas, un motor de rutinas, un generador de situaciones, un adaptador de modelo, un registro de eventos ficticios, un constructor de recuerdos y una consulta privada del contexto actual.
+
+Prueba de aceptación: avanzar una jornada, materializar al menos una escena de vida, generar una reacción coherente con la identidad, persistir el acontecimiento, construir un recuerdo y consultar un paquete personal trazable. Repetir el trabajo sin duplicados. Simular ausencia del middleware y demostrar que AgntiaPro no depende de él. No se requiere integración en producción para demostrar este slice.
+
+Después incorporar un segundo personaje para probar encuentros, perspectivas y recuerdos compartidos, antes de ampliar a los 24. Añadir representación audiovisual y, mucho más adelante, simulación inmersiva.
+
+**No crear el repositorio ni implementar este diseño todavía.** Esta especificación conserva la idea del fundador y deja una base de partida para cuando WSpain vuelva a ser objeto de trabajo. Los nombres de módulos, contratos y fases son propuestas técnicas reversibles, no decisiones definitivas.
