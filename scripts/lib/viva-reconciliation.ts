@@ -87,7 +87,7 @@ export async function buildReconciliation(raw:unknown,read:Read=async p=>readGit
    screen:c.screen,category:c.id,field:name,semanticKey:null,maturity:"conceptual",resolution:"producer-binding-unverified",destination:"existing ActorScreenReader / authorized native sources"})));
  exact(fieldRows.map(r=>r.nativeId),fieldRows.map(r=>r.nativeId),"RECONCILIATION_FIELD_DUPLICATE");
  const definitions=[...source("c01c05").matchAll(/^\s*(?:-\s*)?(C\d{2}-H\d{2})\s/gm),...source("c06c10").matchAll(/^\s*(?:-\s*)?(C\d{2}-H\d{2})\s/gm)].map(x=>x[1]!);
- const waveRows=source("roadmap").split("\n").filter(l=>/^W[0-7]:/.test(l)).flatMap(l=>[...l.matchAll(/C(\d{2})-H(\d{2})((?:,H\d{2})*)/g)].flatMap(m=>[m[2]!,...m[3]!.split(",H").filter(Boolean)].map(n=>({id:"C"+m[1]+"-H"+n,wave:l.slice(0,2)}))));
+ const waveRows=source("roadmap").split("\n").filter(l=>/^W[0-7]:/.test(l)).flatMap(l=>[...l.split(".")[0]!.matchAll(/C(\d{2})-H(\d{2})((?:,H\d{2})*)/g)].flatMap(m=>[m[2]!,...m[3]!.split(",H").filter(Boolean)].map(n=>({id:"C"+m[1]+"-H"+n,wave:l.slice(0,2)}))));
  exact(definitions,waveRows.map(x=>x.id),"RECONCILIATION_PATCHSET_WAVES");
  ensure(definitions.length===53,"RECONCILIATION_PATCHSET_COUNT");
  for(const b of input.unresolved)ensure(b.patchsets.every(id=>definitions.includes(id)),"RECONCILIATION_BLOCKER_PATCHSET");
