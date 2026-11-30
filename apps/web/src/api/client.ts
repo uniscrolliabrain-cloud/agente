@@ -121,7 +121,7 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
   const { session, assertCurrent } = captureSession();
-  const scoped=/^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$))/.test(path);
+  const scoped=/^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\?|$)|workspace(?:\?|$))/.test(path);
   if(scoped&&!session?.tenantId)throw new ApiError(403,"Empresa de sesión no resuelta");
   options.signal?.throwIfAborted();
   const headers=new Headers(options.headers);
