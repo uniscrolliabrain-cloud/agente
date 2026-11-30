@@ -157,7 +157,7 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     if(evidence.conversation)throw Error("OBSERVER_METADATA_ONLY");
     await runtime.context.assertAuthorized(actor);
     c.req.raw.signal.throwIfAborted();
-    return c.json({evidence,dossier:buildObserverDossier(evidence),authority:"none"});
+    return c.json({corpus:query,evidence,dossier:buildObserverDossier(evidence),authority:"none"});
   });
   app.post("/turn-evidence", async (c) => {
     const actor = await identity(c);
