@@ -41,6 +41,7 @@ export class CognitionV2Runtime {
   readonly projector: CognitiveProjector;
   readonly kernelReceipts: KernelReceiptProjector;
   readonly slow: SlowCognitionQueue;
+  readonly verifyHumanOrigin:NonNullable<SlowCognitionQueue["verifyOrigin"]>;
   readonly prompts: PromptRegistry;
   readonly fast: InferenceLane;
   readonly memories: FiveMemories;
@@ -80,7 +81,7 @@ export class CognitionV2Runtime {
     this.projector = new CognitiveProjector(this.context.projections);
     this.kernelReceipts = new KernelReceiptProjector(db, records, tenants);
     this.slow = new SlowCognitionQueue(db, this.sink, this.context, { infer: (input, signal) => provider.infer ? provider.infer(input, signal) : Promise.reject(Error("SLOW_PROVIDER_UNCONFIGURED")) }, typeof classifier === "function" ? classifier(this.context) : classifier);
-    this.slow.verifyOrigin = async (identity, origin) => {
+    this.verifyHumanOrigin = async (identity, origin) => {
       const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
       if (!human || human.payload.runId !== origin.runId) return false;
       // Slow must not resume a persona-bound turn after the approved profile
@@ -103,6 +104,7 @@ export class CognitionV2Runtime {
         return digest({profile,professionalContext})===run.persona_digest;
       } catch { return false; }
     };
+    this.slow.verifyOrigin=this.verifyHumanOrigin;
     this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context,records===db?undefined:(tenant,owner)=>{if(!tenant||tenant.includes(":"))throw Error("TENANT_STORAGE_SCOPE_MISMATCH");return tenant+":"+owner;}), async (identity, origin) => {
       await this.context.assertAuthorized(identity);
       const result = await readRepresentationReceipts(db, identity, origin, this.humanTurns);
