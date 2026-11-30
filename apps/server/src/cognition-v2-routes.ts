@@ -59,6 +59,18 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     // Do not expose candidates until the authorized selection port is wired.
     return c.json({error:"Representacion autorizada no disponible",code:"REPRESENTATION_POLICY_REQUIRED"},503);
   });
+  // Read-only projection of the common runtime's published actor profile.
+  // Never replace a missing source with demo data or expose private thoughts.
+  app.get("/actors/:personaId/screens/:screen",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const actor=await identity(c);
+    if(!runtime.personaRegistry||!runtime.reconcilePersonaActivation)
+      return c.json({error:"Representacion profesional no disponible",code:"ACTOR_SCREEN_SOURCE_REQUIRED"},503);
+    const {ActorScreenReader}=await import("./engine/agents/personas/screen-reader.ts");
+    const result=await new ActorScreenReader(runtime.context,runtime.personaRegistry,runtime.reconcilePersonaActivation)
+      .read(actor,c.req.param("personaId"),c.req.param("screen"));
+    return result?c.json(result):c.json({error:"No disponible"},404);
+  });
   app.get("/graph/:id", async (c) => {
     const { CognitiveGraphQuery } = await import("./engine/cognition/v2/graph.ts");
     const result = await new CognitiveGraphQuery(runtime.context).neighbors(await identity(c), c.req.param("id"), 2);
