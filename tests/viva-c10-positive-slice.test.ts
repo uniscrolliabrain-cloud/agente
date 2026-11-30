@@ -224,6 +224,25 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     // No false claim that a general representation policy exists.
     await http("/api/cognition-v2/representation/discover","POST",{family:"actor",key:identityId},503);
     assert.equal(fastCalls,1);assert.equal(slowCalls,1);
+    t.diagnostic("07 negative boundaries in same composed slice");
+    const denied=await app.request("/api/cognition-v2/turn-dossier",{method:"POST",
+      headers:{Authorization:"Bearer "+token,"Content-Type":"application/json","X-Tenant-Id":"foreign-tenant"},body:JSON.stringify(origin)});
+    assert.equal(denied.status,403);
+    const queued=await http("/api/agent/tasks","POST",{kind:"sop",prompt:"Execute originally admitted definition",roleId:role.id,input:{sopId},origin},201);
+    await db.put(tenantId+":"+owner.id,"sops",{...sop,name:"Changed after admission"});
+    await server.agent.worker.tick();
+    const changedTask=await db.get<AgentTask>(tenantId+":"+owner.id,"tasks",queued.id);
+    assert.ok(changedTask);assert.notEqual(changedTask.status,"succeeded");
+    assert.equal((await db.list<{taskId:string}>(tenantId+":"+owner.id,"agent-artifacts")).filter(a=>a.taskId===queued.id).length,0);
+    await db.put(tenantId+":"+owner.id,"sops",sop);
+    const disable={...activation,approvalId:"actor-activation:c10-revoke",enabled:false,owners:[],sopIds:[]};
+    const disableRequest=await http("/api/actor-activation/requests","POST",{...disable,reason:"Synthetic C10 revocation"});
+    await http("/api/actor-activation/decisions","POST",{owner:owner.id,approvalId:disable.approvalId,digest:disableRequest.payload.digest,decision:"approve"});
+    await http("/api/actor-activation/apply","POST",disable);
+    assert.equal(await scope(()=>runtime.verifyHumanOrigin(identity,origin)),false);
+    const countBefore=await db.count(tenantId+":"+owner.id,"tasks");
+    await assert.rejects(scope(()=>server!.agent.createTask(owner.id,{kind:"sop",prompt:"Revoked origin",roleId:role.id,input:{sopId}},undefined,false,origin)));
+    assert.equal(await db.count(tenantId+":"+owner.id,"tasks"),countBefore);
   }finally{
     try{await server?.agent.stop();}finally{await db.close();}
   }
