@@ -129,6 +129,21 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
   });
   // Local authorized diagnostic evidence, independent of Observer LLM/egress.
+  app.get("/telemetry-health",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const actor=await identity(c);
+    // Global counters are not tenant metrics. Explicit deployment-operator binding.
+    if(!process.env.AGENTE_TELEMETRY_OPERATOR_TENANT||!process.env.AGENTE_TELEMETRY_OPERATOR_ACTOR||
+       actor.tenantId!==process.env.AGENTE_TELEMETRY_OPERATOR_TENANT||
+       actor.actorId!==process.env.AGENTE_TELEMETRY_OPERATOR_ACTOR)
+      return c.json({error:"No disponible"},403);
+    const member=await runtime.memberships.findMembership(actor.actorId,actor.tenantId);
+    if(!member||!["owner","admin"].includes(member.role))return c.json({error:"No disponible"},403);
+    const {readProcessTelemetryHealth}=await import("./engine/observability/lifecycle.ts");
+    await runtime.context.assertAuthorized(actor);
+    const health=readProcessTelemetryHealth();
+    return health?c.json(health):c.json({error:"No disponible"},503);
+  });
   app.post("/turn-dossier",async(c)=>{
     c.header("Cache-Control","no-store");
     const actor=await identity(c);
