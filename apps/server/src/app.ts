@@ -356,9 +356,13 @@ export async function createApp(
   const { authzMiddleware } = await import("./engine/authz/pep.ts");
   const { defaultPolicies: defaultPols, buildPoliciesFromAgentRole: buildPols } = await import("./engine/authz/policies.ts");
   const authzPolicies = [...defaultPols()];
-  const pdp = new PDPCtor(authzPolicies, { engine: policy, getAgentRole: async (tenantId: string, roleId: string) => db.get(tenantId, "agent-roles", roleId) });
+  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", getAgentRole: async (tenantId: string, roleId: string) => {
+    if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
+    if(currentTenantScope()?.tenantId!==tenantId)return null;
+    return tdb.get(tenantId,"agent-roles",roleId);
+  } });
   // APP_GOVERNANCE_PDP_V2 - governance con pdp inyectado (antes se construia sin pdp).
-  const governance = new AgentGovernance(policy, bus, pdp);
+  const governance = new AgentGovernance(policy, bus, pdp,compositionMode!=="legacy");
   // APP_FIELD_FILTER_WIRE_V1 - instancia FieldFilter y lo pasa a handlers.
   const { FieldFilter } = await import("./engine/authz/field-filter.ts");
   const fieldFilter = new FieldFilter(pdp);
