@@ -96,6 +96,8 @@ export async function createApp(
     // Trusted bootstrap policy; never populated from an HTTP body or model.
     jevEgressPolicies?: ReadonlyMap<string, import("./engine/cognition/v2/jev-egress.ts").JevEgressPolicy>;
     jevTransport?: typeof fetch;
+    // Trusted in-process provider injection for deterministic integration tests.
+    cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
   // Validate strict profile before creating providers or bootstrapping stores.
@@ -174,7 +176,7 @@ export async function createApp(
   const cognitionV2Tenants = new Set(configuredTenants);
   const cognitionV2 = cognitionV2Tenants.size
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2Tenants, tenantService, rag,
-      options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined)
+      options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
@@ -851,7 +853,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
   app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
   const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
-  const actorActivation = createScopedActorActivationService(db);
+  const actorActivation = createScopedActorActivationService(db,undefined,bus);
   const activationApprovalId = z.string().min(1).max(100);
   const activationInput = z.object({
     publicationId: z.string().regex(/^[a-f0-9]{64}$/),
