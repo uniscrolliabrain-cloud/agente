@@ -76,6 +76,7 @@ const collect=(events:Observable<BaseEvent>)=>new Promise<BaseEvent[]>((resolve,
 test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effect)",{timeout:90000},async t=>{
   const directory=await mkdtemp(join(tmpdir(),"viva-c10-"));
   const old={...process.env};
+  t.after(async()=>{for(const key of Object.keys(process.env))delete process.env[key];Object.assign(process.env,old);await rm(directory,{recursive:true,force:true});});
   for(const key of Object.keys(process.env))if(!["PATH","HOME","TMPDIR","TMP","TEMP","SYSTEMROOT","WINDIR","LANG","LC_ALL","TZ"].includes(key))delete process.env[key];
   const tenantId="agencia-c10";
   Object.assign(process.env,{WORKSPACE_MODE:"sample",ALLOW_NETWORK:"0",TASK_WORKER_ENABLED:"false",
@@ -224,9 +225,27 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     await http("/api/cognition-v2/representation/discover","POST",{family:"actor",key:identityId},503);
     assert.equal(fastCalls,1);assert.equal(slowCalls,1);
   }finally{
-    try{await server?.agent.stop();}finally{try{await db.close();}finally{
-      for(const key of Object.keys(process.env))delete process.env[key];Object.assign(process.env,old);
-      await rm(directory,{recursive:true,force:true});
-    }}
+    try{await server?.agent.stop();}finally{await db.close();}
   }
+});
+
+import {PolicyDecisionPoint} from "../apps/server/src/engine/authz/pdp.ts";
+import {agentActor} from "../packages/domain/src/actor.ts";
+test("governed PDP requires current exact operation, permission and role, including after asynchronous evaluation",async()=>{
+  const actor=agentActor({tenantId:"A",actorId:"human",roleId:"role"});
+  const role=agentRoleSchema.parse({id:"role",name:"Role",allowedTools:["save_artifact"],permissions:[{resource:"action",actions:["execute"]}]});
+  let current=role,changeDuringEvaluation=false;
+  const pdp=new PolicyDecisionPoint([],{
+    requireExplicitAgentPermission:true,getAgentRole:async()=>current,
+    engine:{can:async()=>{if(changeDuringEvaluation)current={...current,allowedTools:[]};return {allowed:true};}},
+  });
+  const can=(capabilityId?:string)=>pdp.can({tenantId:"A",actor},"execute","action",undefined,{ownerId:"human",capabilityId});
+  assert.equal(await can("save_artifact"),"allow");
+  assert.equal(await can("send_email"),"deny");
+  assert.equal(await can(),"deny");
+  assert.equal(await pdp.can({tenantId:"B",actor},"execute","action",undefined,{ownerId:"human",capabilityId:"save_artifact"}),"deny");
+  changeDuringEvaluation=true;
+  assert.equal(await can("save_artifact"),"deny");
+  current={...role,permissions:[]};changeDuringEvaluation=false;
+  assert.equal(await can("save_artifact"),"deny");
 });
