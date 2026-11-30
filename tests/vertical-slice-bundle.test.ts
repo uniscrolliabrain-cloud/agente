@@ -179,3 +179,35 @@ test("permite varias conexiones del mismo proveedor con ids distintos", async ()
   const ids = planVerticalSlice(parsed.bundle).operations.map(op => op.id);
   assert.equal(new Set(ids).size, ids.length);
 });
+
+
+test("G02: owner existente puede compilar una empresa sin empleados adicionales ni automatizaciones", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({
+    ...base, installationMode: "existing-owner", persons: [], memberships: [],
+    automations: [], personaAssignments: { laia: ["owner"] },
+  });
+  assert.equal(parsed.ok, true, JSON.stringify(parsed.errors));
+  if (!parsed.ok) return;
+  const plan = planVerticalSlice(parsed.bundle);
+  assert.equal(plan.blocked, false);
+  assert.equal(plan.operations.filter(op => op.kind === "membership" || op.kind === "automation").length, 0);
+});
+
+test("G02: perfil empresarial rechaza campos que romperían el bootstrap", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({
+    ...base, profile: { ...base.profile, offer: 123, boundaries: "texto", pricing: [null] },
+  });
+  assert.equal(parsed.ok, false);
+  for (const code of ["PERFIL_CAMPO_INVALIDO", "PERFIL_LIMITES_INVALIDOS", "PERFIL_PRECIOS_INVALIDOS"]) {
+    assert.ok(parsed.errors.some(error => error.code === code));
+  }
+});
+
+test("G02: una asignación profesional no repite la misma persona", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({ ...base, personaAssignments: { laia: ["owner", "owner"] } });
+  assert.equal(parsed.ok, false);
+  assert.ok(parsed.errors.some(error => error.code === "ASIGNACION_DUPLICADA"));
+});

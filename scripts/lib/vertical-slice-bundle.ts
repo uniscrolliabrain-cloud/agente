@@ -196,6 +196,26 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     fail("PERFIL_SIN_NOMBRE", "profile.displayName vacio");
   }
 
+  if (isRecord(raw.profile)) {
+    const profile = raw.profile;
+    for (const field of ["domain", "offer", "icp", "tone"] as const) {
+      if (profile[field] !== undefined && typeof profile[field] !== "string") {
+        fail("PERFIL_CAMPO_INVALIDO", `profile.${field} debe ser texto`);
+      }
+    }
+    if (profile.boundaries !== undefined &&
+        (!Array.isArray(profile.boundaries) || profile.boundaries.some(value => typeof value !== "string"))) {
+      fail("PERFIL_LIMITES_INVALIDOS", "profile.boundaries debe ser una lista de textos");
+    }
+    if (profile.pricing !== undefined &&
+        (!Array.isArray(profile.pricing) || profile.pricing.some(tier =>
+          !isRecord(tier) || typeof tier.name !== "string" || !tier.name.trim() ||
+          typeof tier.price !== "string" || !tier.price.trim() ||
+          (tier.includes !== undefined && typeof tier.includes !== "string")))) {
+      fail("PERFIL_PRECIOS_INVALIDOS", "profile.pricing contiene una tarifa inválida");
+    }
+  }
+
   const persons = Array.isArray(raw.persons) ? raw.persons : [];
   const memberships = Array.isArray(raw.memberships) ? raw.memberships : [];
   const automations = Array.isArray(raw.automations) ? raw.automations : [];
@@ -257,6 +277,7 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     if (!isRecord(raw.personaAssignments)) fail("ASIGNACIONES_INVALIDAS", "se requiere un mapa de personas IA");
     else for (const [id, people] of Object.entries(raw.personaAssignments)) {
       if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id) || ["__proto__","constructor","prototype"].includes(id) || !Array.isArray(people) || people.some(person => typeof person !== "string" || (person !== "owner" && !personIds.has(person)))) fail("ASIGNACION_INVALIDA", `asignacion invalida: ${id}`);
+      else if (new Set(people).size !== people.length) fail("ASIGNACION_DUPLICADA", `personas repetidas en asignacion: ${id}`);
     }
   }
   const automationIds = new Set<string>();
