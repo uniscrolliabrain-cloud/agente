@@ -11,10 +11,17 @@ function notifySessionChange() {
 }
 
 // One listener per browser tab, not one revision increment per subscriber.
-if(typeof window!=="undefined")window.addEventListener("storage",event=>{
-  if(event.key===null||event.key===AUTH_KEY)notifySessionChange();
-});
+const observedWindows=new WeakSet<EventTarget>();
+function observeStorage(){
+  if(typeof window==="undefined"||observedWindows.has(window))return;
+  observedWindows.add(window);
+  window.addEventListener("storage",event=>{
+    if(event.key===null||event.key===AUTH_KEY)notifySessionChange();
+  });
+}
+observeStorage();
 export function subscribeToSessionChanges(listener:()=>void){
+  observeStorage();
   sessionListeners.add(listener);
   return ()=>{sessionListeners.delete(listener);};
 }
@@ -25,6 +32,7 @@ export interface AuthSession {
   tenantId?:string;
 }
 export function captureSession(){
+  observeStorage();
   const session=getSession(),revision=sessionRevision;
   const isCurrent=()=>{
     const current=getSession();
@@ -116,9 +124,6 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   const scoped=/^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$))/.test(path);
   if(scoped&&!session?.tenantId)throw new ApiError(403,"Empresa de sesión no resuelta");
   options.signal?.throwIfAborted();
-  if (session?.token === DEMO_TOKEN) {
-    return demoRequest<T>(path, options).finally(assertCurrent);
-  }
   const headers=new Headers(options.headers);
   headers.set("Content-Type","application/json");
   if(session?.token)headers.set("Authorization",`Bearer ${session.token}`);
@@ -130,9 +135,14 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     headers.set("X-Tenant-Id",session!.tenantId!);
   }
 
+  if(session?.token===DEMO_TOKEN){
+    const result=await demoRequest<T>(path,options).finally(assertCurrent);
+    options.signal?.throwIfAborted();return result;
+  }
   const res = await fetch(path, {
     ...options,
     headers,
+    ...(scoped?{cache:"no-store" as const}:{}),
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   }).catch((error) => { assertCurrent(); throw error; });
 
