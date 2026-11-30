@@ -94,6 +94,21 @@ export class PersonaRegistry {
     return entry;
   }
 
+  /** Descriptive instance reference only; cache presence is not durable publication
+   * or permission evidence. Consumers must revalidate through native governed reads.
+   */
+  describeIdentityInstance(tenantId: string, identityId: string, expected: { revision: number; digest: string }) {
+    if (!tenantId || tenantId === "system" || tenantId.includes(":")) throw Error("ACTOR_INSTANCE_SCOPE");
+    const entry = this.resolveIdentity(tenantId, identityId, expected);
+    if (!entry) return undefined;
+    return Object.freeze({
+      tenantId, identityId, personaId: entry.persona.id,
+      revision: expected.revision, manifestDigest: expected.digest,
+      cachedEnabled: entry.activation.enabled,
+      authority: "none" as const, evidence: "registry-cache" as const,
+    });
+  }
+
   activation(tenantId: string, personaId: string): PersonaActivation | undefined {
     return this.byTenant.get(tenantId)?.get(personaId)?.activation;
   }

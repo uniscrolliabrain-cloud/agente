@@ -40,3 +40,6 @@
 
 
 2026-11-30 — G05.02 / ORG04 SEM04, base e0133827123f2a11dccc7b78567fd94b86c9606b. Pure tenant-specific mixed organization proposal, positions independent of principals, human profile revision/position binding, agent archetype eligibility, root/parent/cycle/duplicate checks, digest. No membership verification, instance resolution, persistence, authorization or grants. Tests authored NOT_RUN. Profile revision binding assumes immutable reviewed revisions; native publication/semantic integration pending. Proceed G06.
+
+
+2026-11-30 — G06.01 / ORG05, base 63744fcd7d27a74d7ffcdfcef88017458beab5b7. Native PersonaRegistry already implements exact identity/revision/digest resolution, ambiguity rejection and tenant eviction; preserve these. Add descriptive immutable instance reference with explicit cache evidence and no authority, plus two-tenant/revision/eviction test. NOT_RUN. Durable publication and activation remain native; no new registry or publication path. Next wire mixed organization consumer to governed instance evidence.
