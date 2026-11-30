@@ -28,3 +28,6 @@
 
 
 2026-11-30 — G04.01 / ORG03, base ad76074d12a337b1d84e68a63d0f6aaaf8610693. Exact editorial catalog copied from b4158e9a0bb85325267cbee5363b792944ca0ba8:docs/actors/fractal/identity-reconciliation.json; pure strict reconciliation validation, canonical digest, unique IDs, separate quarantine and unresolved evidence. No name merge, no source-byte verification, no manifest publication or activation. Test authored NOT_RUN. Next reconcile catalog against native manifests and organization; no wholesale FRACTAL merge. Rollback revert.
+
+
+2026-11-30 — G04.02 / ORG03, base d19db7c9914083bbc6e87be61a3b4703b27b6391. Bind native manifest to reconciled exact identity, family and pinned source path/commit/blob reference; quarantine denied. Return canonical manifest digest and no authority. Native compileActor/compileActorCandidate still verify actual source bytes and component integrity; no new compiler or publication. Tests authored NOT_RUN. Dossier materialization and real manifest mapping pending. Founder directs continued implementation waves before dedicated audit/testing. No live effects.
