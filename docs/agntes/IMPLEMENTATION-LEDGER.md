@@ -16,3 +16,6 @@
 
 
 2026-11-30 — G03.01 / A02 ORG02, base 37a577a576c376a7a1158e8425ca7be1a4748d55. Preserve UserService, TenantService, ActorService and JWT. Add descriptive tenant/user professional profile contract and internal self-context reader using fresh membership, active user and tenant suspension checks, no legacy fallback. Dedicated collection is a proposed native Store extension, not a second identity registry. No writer or route; caller must bind authenticated principal. Schema test authored, NOT_RUN; persistence, governed publication, schedule/relationship resolution and two-tenant revocation integration tests pending. G03 partial. No main/deploy changes.
+
+
+2026-11-30 — G03.02 / ORG02, base af48ec5fb3ddec03e137411b5426b69c44d6c305. Bind self reader to native tenant scope; add internal reviewed persistence port with mandatory approval callback, strict schema, fresh target membership, active user, tenant state and revision CAS/insertIfAbsent. Callback is an integration seam, not a PDP or durable approval receipt; no route or production caller. Integration test authored for two tenants, stale revision and revocation; NOT_RUN. Atomic authorization against concurrent revocation and approval receipt binding remain pending before exposure. No auth/runtime modifications.
