@@ -1,87 +1,51 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-  cachedUser,
-  loginDemo as loginDemoTenant,
-  loginWithCredentials,
-  logoutServer,
-  me,
-  type AuthUser,
-} from "../api/auth";
-import { setUnauthorizedHandler } from "../api/client";
-import { currentSession } from "../api/session";
+import {useCallback,useEffect,useState,useSyncExternalStore} from "react";
+import {loginDemo as loginDemoTenant,loginWithCredentials,logoutServer,me,type AuthUser} from "../api/auth";
+import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
 
 export interface AuthState {
-  isAuthenticated: boolean;
-  mode: "sample" | "live" | null;
-  user: AuthUser | null;
+  isAuthenticated:boolean;
+  mode:"sample"|"live"|null;
+  user:AuthUser|null;
 }
-
-export function useAuth() {
-  const [state, setState] = useState<AuthState>(() => {
-    const session = currentSession();
-    const user = cachedUser();
-    return {
-      isAuthenticated: Boolean(session && user),
-      mode: session?.mode ?? null,
-      user,
-    };
-  });
-  const [error, setError] = useState<string | null>(null);
-  const [booting, setBooting] = useState(true);
-
-  useEffect(() => {
-    const session = currentSession();
-    const user = cachedUser();
-    if (!session || !user) {
-      setBooting(false);
-      setState({ isAuthenticated: false, mode: null, user: null });
-      return;
-    }
-    let cancelled = false;
-    me()
-      .then((fresh) => {
-        if (cancelled) return;
-        localStorage.setItem("agente_user", JSON.stringify(fresh));
-        setState({ isAuthenticated: true, mode: session.mode, user: fresh });
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setState({ isAuthenticated: false, mode: null, user: null });
-      })
-      .finally(() => {
-        if (!cancelled) setBooting(false);
-      });
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    // Cualquier 401 (token caducado o sesion revocada) devuelve la app al login.
-    setUnauthorizedHandler(() => setState({ isAuthenticated: false, mode: null, user: null }));
-    return () => setUnauthorizedHandler(null);
-  }, []);
-
-  const login = useCallback(async (email: string, password: string) => {
+const signedOut:AuthState={isAuthenticated:false,mode:null,user:null};
+export function useAuth(){
+  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  const [state,setState]=useState<{revision:number;auth:AuthState;booting:boolean}|null>(null);
+  const [error,setError]=useState<string|null>(null);
+  useEffect(()=>{
+    const pending=captureSession(),session=pending.session;
+    if(!session){setState({revision,auth:signedOut,booting:false});return;}
+    let cancelled=false;
+    setState(previous=>previous?.revision===revision?previous:{revision,auth:signedOut,booting:true});
+    void me().then(fresh=>{
+      if(cancelled||!pending.isCurrent())return;
+      localStorage.setItem("agente_user",JSON.stringify(fresh));
+      setState({revision,auth:{isAuthenticated:true,mode:session.mode,user:fresh},booting:false});
+    }).catch(()=>{
+      if(!cancelled&&pending.isCurrent())setState({revision,auth:signedOut,booting:false});
+    });
+    return ()=>{cancelled=true;};
+  },[revision]);
+  const login=useCallback(async(email:string,password:string)=>{
     setError(null);
-    try {
-      const res = await loginWithCredentials(email, password);
-      setState({ isAuthenticated: true, mode: res.mode, user: res.user });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Error inesperado");
+    const pending=captureSession();
+    try{
+      const res=await loginWithCredentials(email,password);
+      const current=captureSession();
+      if(current.session?.token===res.token)
+        setState({revision:current.revision,auth:{isAuthenticated:true,mode:res.mode,user:res.user},booting:false});
+    }catch(err){
+      if(pending.isCurrent())setError(err instanceof Error?err.message:"Error inesperado");
       throw err;
     }
-  }, []);
-
-  const logout = useCallback(async () => {
-    await logoutServer();
-    setState({ isAuthenticated: false, mode: null, user: null });
-  }, []);
-
-  // DEMO_TENANT_LOGIN_V1 - entra al tenant sintetico sin backend.
-  const loginDemo = useCallback(async () => {
+  },[]);
+  const logout=useCallback(async()=>{await logoutServer();},[]);
+  const loginDemo=useCallback(async()=>{
     setError(null);
-    const res = await loginDemoTenant();
-    setState({ isAuthenticated: true, mode: res.mode, user: res.user });
-  }, []);
-
-  return { ...state, error, booting, login, loginDemo, logout };
+    const res=await loginDemoTenant(),current=captureSession();
+    if(current.session?.token===res.token)
+      setState({revision:current.revision,auth:{isAuthenticated:true,mode:res.mode,user:res.user},booting:false});
+  },[]);
+  const current=state?.revision===revision?state:null;
+  return {...(current?.auth??signedOut),error,booting:current?.booting??true,login,loginDemo,logout};
 }
