@@ -211,3 +211,26 @@ test("G02: una asignación profesional no repite la misma persona", async () => 
   assert.equal(parsed.ok, false);
   assert.ok(parsed.errors.some(error => error.code === "ASIGNACION_DUPLICADA"));
 });
+
+
+test("G02.03: rechaza versiones fuera del rango entero seguro", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({ ...base, version: Number.MAX_SAFE_INTEGER + 1 });
+  assert.equal(parsed.ok, false);
+  assert.ok(parsed.errors.some(e => e.code === "BUNDLE_VERSION_INVALIDA"));
+});
+
+test("G02.03: un snapshot de otra plantilla no permite reasignar tenant", async () => {
+  const base = await example();
+  const plan = planVerticalSlice(base, { templateId: "tpl_otra_plantilla_01", version: base.version });
+  assert.equal(plan.blocked, true);
+  assert.ok(plan.errors.some(e => e.code === "TEMPLATE_DIVERGENTE"));
+  assert.equal(plan.operations.find(o => o.kind === "tenant")?.action, "skip");
+});
+
+test("G02.03: las propiedades heredadas no son nombres reclamados", async () => {
+  const base = await example();
+  const bundle = { ...base, profile: { ...base.profile, displayName: "constructor" } };
+  assert.equal(planVerticalSlice(bundle, { claimedNames: {} }).blocked, false);
+  assert.equal(planVerticalSlice(bundle, { claimedNames: { constructor: "tpl_otra_plantilla_01" } }).blocked, true);
+});

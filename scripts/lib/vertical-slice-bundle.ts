@@ -157,7 +157,7 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
   if (raw.schema !== BUNDLE_SCHEMA) {
     fail("BUNDLE_SCHEMA_INVALIDO", `se esperaba schema ${BUNDLE_SCHEMA}`);
   }
-  if (typeof raw.version !== "number" || !Number.isInteger(raw.version) || raw.version < 1) {
+  if (typeof raw.version !== "number" || !Number.isSafeInteger(raw.version) || raw.version < 1) {
     fail("BUNDLE_VERSION_INVALIDA", "version debe ser un entero >= 1");
   }
 
@@ -377,13 +377,18 @@ export function planVerticalSlice(bundle: VerticalSliceBundle, snapshot: BundleS
   const customized = new Set(snapshot.customized ?? []);
 
   // Nombre ya reclamado por otra plantilla: se rechaza, no se reasigna.
-  const claimed = (snapshot.claimedNames ?? {})[normalizeCompanyName(bundle.profile.displayName)];
+  const normalizedName = normalizeCompanyName(bundle.profile.displayName);
+  const claims = snapshot.claimedNames ?? {};
+  const claimed = Object.hasOwn(claims, normalizedName) ? claims[normalizedName] : undefined;
   const duplicateName = Boolean(claimed && claimed !== bundle.template.id);
   if (duplicateName) {
     errors.push({
       code: "NOMBRE_DUPLICADO",
       message: `${bundle.profile.displayName} ya pertenece a la plantilla ${claimed}`,
     });
+  }
+  if (snapshot.templateId !== undefined && !sameTemplate) {
+    errors.push({ code: "TEMPLATE_DIVERGENTE", message: "el snapshot pertenece a otra plantilla" });
   }
   if (sameTemplate && snapshot.displayName) {
     const current = normalizeCompanyName(snapshot.displayName);
@@ -415,7 +420,7 @@ export function planVerticalSlice(bundle: VerticalSliceBundle, snapshot: BundleS
   push(
     "tenant",
     bundle.template.slug,
-    duplicateName ? "skip" : sameTemplate ? "update" : "create",
+    (duplicateName || (snapshot.templateId !== undefined && !sameTemplate)) ? "skip" : sameTemplate ? "update" : "create",
     duplicateName ? { reason: "nombre ya reclamado por otra plantilla" } : {},
   );
   push("profile", bundle.profile.displayName, sameTemplate ? "update" : "create");
