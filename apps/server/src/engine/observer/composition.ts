@@ -1,17 +1,19 @@
 import { DiagnosticSession, type DiagnosticPorts } from "./diagnostic-session.ts";
 import { createObserverGeminiTransport } from "./gemini-provider.ts";
+import type {ObserverCorpus} from "./egress-policy.ts";
 import { digest } from "../cognition/v2/storage.ts";
 
 type Input = Parameters<DiagnosticPorts["inferAuthorized"]>[0];
 export interface ObserverAdmission {
   /** Must atomically authorize egress, reserve quota and account for this exact payload. */
-  run(input: { tenantId: string; actorId: string; policyRevision: string; payloadDigest: string },
+  run(input: { tenantId: string; actorId: string; policyRevision: string; payloadDigest: string;corpus:ObserverCorpus;consentDigest:string },
     operation: (signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<string>;
 }
 
 export function composeObserver(deps: {
   authorize: DiagnosticPorts["authorize"];
   read: DiagnosticPorts["read"];
+  // No cross-turn diagnostic history is sent to the provider.
   history?: DiagnosticPorts["history"];
   admission: ObserverAdmission;
   env?: NodeJS.ProcessEnv;
@@ -25,10 +27,12 @@ export function composeObserver(deps: {
     async inferAuthorized(input: Input, signal) {
       await deps.authorize(input.identity);
       signal.throwIfAborted();
-      const payloadDigest = digest({ instructions: input.instructions, question: input.question, evidence: input.evidence, history: input.history ?? [] });
+      if(!input.consentDigest||!input.corpus)throw Error("OBSERVER_EGRESS_DENIED");
+      if(input.history?.length)throw Error("OBSERVER_HISTORY_EGRESS_DENIED");
+      const payloadDigest = digest({ instructions: input.instructions, question: input.question, evidence: input.evidence, history: [] });
       return deps.admission.run({
         tenantId: input.identity.tenantId, actorId: input.identity.actorId,
-        policyRevision: input.identity.policyRevision, payloadDigest,
+        policyRevision: input.identity.policyRevision, payloadDigest,corpus:input.corpus,consentDigest:input.consentDigest,
       }, async admittedSignal => {
         await deps.authorize(input.identity);
         admittedSignal.throwIfAborted();
