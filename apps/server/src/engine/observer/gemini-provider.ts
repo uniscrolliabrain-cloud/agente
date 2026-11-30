@@ -9,11 +9,19 @@ export function createObserverGeminiTransport(env: NodeJS.ProcessEnv = process.e
   const apiKey = env.OBSERVER_LLM_API_KEY?.trim();
   const model = env.OBSERVER_LLM_MODEL?.trim();
   if (!apiKey || !model || !/^gemini-[a-zA-Z0-9.-]{1,100}$/.test(model)) throw Error("OBSERVER_PROFILE_INVALID");
-  const client = languageModelForProfile({ provider: "google", model, apiKey }, transport);
+  const send=transport??fetch;
+  const guardedTransport:typeof fetch=async(resource,init)=>{
+    const endpoint=new URL(resource instanceof Request?resource.url:String(resource));
+    if(endpoint.origin!=="https://generativelanguage.googleapis.com"||endpoint.username||endpoint.password||
+      !endpoint.pathname.endsWith("/models/"+model+":streamGenerateContent"))throw Error("OBSERVER_DESTINATION_DENIED");
+    init?.signal?.throwIfAborted();
+    return send(resource,{...init,redirect:"error"});
+  };
+  const client = languageModelForProfile({ provider: "google", model, apiKey }, guardedTransport);
   return async (input: Input, signal: AbortSignal): Promise<string> => {
     signal.throwIfAborted();
     const data = JSON.stringify({ question: input.question, evidence: input.evidence, history: input.history ?? [] });
-    if (Buffer.byteLength(data, "utf8") > 64000) throw Error("OBSERVER_INPUT_BUDGET");
+    if (Buffer.byteLength(data, "utf8")+Buffer.byteLength(input.instructions,"utf8") > 64000) throw Error("OBSERVER_INPUT_BUDGET");
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(30000)]);
     try {
       const result = await client.doStream({ prompt: [
