@@ -10,15 +10,20 @@ export function createObserverGeminiTransport(env: NodeJS.ProcessEnv = process.e
   const model = env.OBSERVER_LLM_MODEL?.trim();
   if (!apiKey || !model || !/^gemini-[a-zA-Z0-9.-]{1,100}$/.test(model)) throw Error("OBSERVER_PROFILE_INVALID");
   const send=transport??fetch;
-  const guardedTransport:typeof fetch=async(resource,init)=>{
-    const endpoint=new URL(resource instanceof Request?resource.url:String(resource));
-    if(endpoint.origin!=="https://generativelanguage.googleapis.com"||endpoint.username||endpoint.password||
-      !endpoint.pathname.endsWith("/models/"+model+":streamGenerateContent"))throw Error("OBSERVER_DESTINATION_DENIED");
-    init?.signal?.throwIfAborted();
-    return send(resource,{...init,redirect:"error"});
-  };
-  const client = languageModelForProfile({ provider: "google", model, apiKey }, guardedTransport);
-  return async (input: Input, signal: AbortSignal): Promise<string> => {
+  return async (input: Input, signal: AbortSignal, beforeDispatch?:()=>Promise<void>): Promise<string> => {
+    let dispatched=false;
+    const guardedTransport:typeof fetch=async(resource,init)=>{
+      const endpoint=new URL(resource instanceof Request?resource.url:String(resource));
+      if(endpoint.origin!=="https://generativelanguage.googleapis.com"||endpoint.username||endpoint.password||
+        !endpoint.pathname.endsWith("/models/"+model+":streamGenerateContent"))throw Error("OBSERVER_DESTINATION_DENIED");
+      if(dispatched)throw Error("OBSERVER_ADMISSION_ALREADY_USED");
+      await beforeDispatch?.();
+      signal.throwIfAborted();init?.signal?.throwIfAborted();
+      if(dispatched)throw Error("OBSERVER_ADMISSION_ALREADY_USED");
+      dispatched=true;
+      return send(resource,{...init,redirect:"error"});
+    };
+    const client=languageModelForProfile({provider:"google",model,apiKey},guardedTransport);
     signal.throwIfAborted();
     const data = JSON.stringify({ question: input.question, evidence: input.evidence, history: input.history ?? [] });
     if (Buffer.byteLength(data, "utf8")+Buffer.byteLength(input.instructions,"utf8") > 64000) throw Error("OBSERVER_INPUT_BUDGET");
