@@ -38,7 +38,7 @@ export function bindObserver(runtime:CognitionV2Runtime,
     const {humanText,assistantText,fastPromptEvent:_fastPromptEvent,...metadata}=evidence;
     return {...metadata,conversation:{humanText,assistantText}};
   };
-  const session=composeObserver({authorize,read,admission:createObserverAdmission(runtime.db,policy,limits),env,transport});
+  const session=composeObserver({authorize,read,assertCurrent:policy.assertCurrent,admission:createObserverAdmission(runtime.db,policy,limits),env,transport});
   const identityForScope=async()=>{
     const scope=currentTenantScope();if(!scope)throw Error("OBSERVER_SCOPE_DENIED");
     const identity=await runtime.identity(scope.tenantId,scope.actorId,scope.actorId,"chat");
