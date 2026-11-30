@@ -6,7 +6,7 @@ type Entry={stage:string;code:string;classification:"recorded"|"derived"|"missin
 export type Dossier={schemaVersion:"1.0";sourceDigest:string;coverage:"partial";authority:"none";
   modelAnswerClassification:"unverified-interpretation";statements:Entry[];gaps:Entry[]};
 export type DossierResult={corpus:ObserverOrigin;authority:"none";evidence:unknown;dossier:Dossier};
-export type DiagnosticResult=DossierResult&{answer:string;messageId:string};
+export type DiagnosticResult=DossierResult&{answer:string;messageId:string;purpose:ObserverPurpose};
 type HistoryMessage=ObserverOrigin&{id:string;question:string;answer:string;tenantId:string;purpose:ObserverPurpose};
 type ExportStats={observed:number;received:number;accepted:number;exported:number;rejected:number;discarded:number;
   uncertain:number;queued:number;inFlight:number;transportInFlight:number;retained:number;capacity:number;filtered:number;
@@ -44,10 +44,10 @@ export async function readDossier(origin:ObserverOrigin,signal:AbortSignal){
   if((result.evidence as {conversation?:unknown}).conversation!==undefined)throw Error("Expediente local no debe incluir conversación");
   return result;
 }
-export async function askObserver(origin:ObserverOrigin,question:string,signal:AbortSignal){
-  const raw=await request<DiagnosticResult>("/api/observer/ask","POST",signal,{...origin,question});
+export async function askObserver(origin:ObserverOrigin,purpose:ObserverPurpose,question:string,signal:AbortSignal){
+  const raw=await request<DiagnosticResult>("/api/observer/ask","POST",signal,{...origin,purpose,question});
   validateDossierResult(raw,origin);
-  if(typeof raw.answer!=="string"||!raw.answer.trim()||raw.answer.length>24000||typeof raw.messageId!=="string"||!raw.messageId)throw Error("Respuesta diagnóstica inválida");
+  if(raw.purpose!==purpose||typeof raw.answer!=="string"||!raw.answer.trim()||raw.answer.length>24000||typeof raw.messageId!=="string"||!raw.messageId)throw Error("Respuesta diagnóstica inválida");
   return raw;
 }
 export async function setObserverConsent(origin:ObserverOrigin,purpose:ObserverPurpose,enabled:boolean,signal:AbortSignal){
