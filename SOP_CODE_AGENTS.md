@@ -1,6 +1,6 @@
 # SOP_CODE_AGENTS — Treasure Hunt: pipelines documentales para agentes de desarrollo
 
-**Mandato del fundador · 30/11/2026 · v1.0**
+**Mandato del fundador · 30/11/2026 · v1.1**
 
 Estándar de trabajo para diseñar campañas de ingeniería que puedan recorrerse durante tiempos prolongados mediante documentación persistente, microprompts encadenadas, boilerplates, informes, simulaciones de patchsets, diagnósticos, correcciones, gates, implementación y handoffs.
 
@@ -330,3 +330,238 @@ La correspondencia es conceptual, no equivalencia de seguridad: un gate escrito 
 ## 15. Estado de esta entrega
 
 Este SOP preserva la conversación del fundador y formaliza las propuestas de microprompts, boilerplates, bucles, gates, manifiesto, handoff y futura validación. Los nombres de estados, estructura de carpetas y límites de iteración son propuestas operativas adaptables, no contratos de código existentes. No se ha implementado un validador ni aplicado aún el estándar a los recorridos específicos de las cuatro ramas. No autoriza iniciar esas campañas. Base de incorporación: b83b8467fc212eaf34a657a653dc28a7bb8d0ed2. Solo documentación.
+
+## 16. Ampliación del mandato: microprompts ultragranulares de aplicación de código
+
+El fundador precisa que **cada prompt debe decir exactamente qué documentación leer, qué archivos crear, qué archivos modificar, qué patchsets aplicar y qué hacer inmediatamente después**. En un Treasure Hunt de aplicación de código, el agente recibe un itinerario de ingeniería preparado, no una invitación a inventar su propio plan general.
+
+Granularidad significa precisión de instrucciones, no proliferación de turnos humanos. Un macroturno puede abarcar muchos nodos y patchsets dependientes, hasta una barrera real de autorización, presupuesto, capacidad o seguridad. No detenerse después de cada documento para preguntar «¿sigo?». Tampoco saltar documentos obligatorios para ganar velocidad. La profundidad del análisis se ajusta al problema, pero el siguiente destino nunca depende de recordar el chat.
+
+Distinguir dos trabajos:
+- **Diseñador del recorrido:** investiga y comprende código y documentación, formula patchsets aplicables, fija contratos, crea destinos y redacta microprompts específicas. No delega al ejecutor la responsabilidad de averiguar qué quería decir el diseñador.
+- **Ejecutor del recorrido:** verifica que la base y los contratos siguen siendo válidos, lee las fuentes asignadas, aplica o adapta estrictamente los cambios autorizados, prueba, registra y continúa. Razona para resolver problemas locales y puede impugnar un patchset incorrecto; no sustituye el objetivo por su propio proyecto.
+
+Una microprompt es una unidad de trabajo autocontenida por referencias, no necesariamente un archivo pequeño ni una única llamada LLM. Puede dirigir una operación compleja con varios hunks y pruebas. Dividir cuando exista una frontera real de dependencias, riesgo, verificación, propietario o contexto; agrupar tareas que necesitan el mismo contexto y no requieren una barrera intermedia.
+
+## 17. Tipos de Treasure Hunt y sus entregables
+
+| Tipo | Entrada imprescindible | Salida verificable | Límite |
+|---|---|---|---|
+| RESEARCH | Pregunta y fuentes exactas o estrategia de búsqueda acotada | Report de evidencia, referencias, diferencias y consecuencias | No inventar fuentes ni convertir analogía en código |
+| AUDIT | SHA, alcance, símbolos y contratos | Hallazgos reproducibles con ruta, causa, impacto y prueba | No corregir código salvo autorización |
+| DESIGN | Requisitos, invariantes, arquitectura y resultados de investigación | Contratos, alternativas, composición, decisión y dependencias | No declarar arquitectura aprobada por escribirla |
+| SIMULATION | Diseño y código de base real | Patchsets granulares, hunks, pruebas y rollback propuestos | No aplicar al producto |
+| IMPLEMENTATION | Patchset aprobado, SHA y dependencias satisfechas | Diff efectivo, tests y receipts de ejecución | No ampliar alcance por conveniencia |
+| HARDENING | Código existente, defectos concretos y evidencias | Correcciones mínimas, regresiones cubiertas y límites | No reescribir todo el subsistema |
+| TESTING | Comportamientos, comandos y fixtures | Resultados reales, diagnóstico de fallos y fixes autorizados | No alterar tests para obtener verde artificial |
+| INTEGRATION | Interfaces, productor, consumidor, versiones y wiring | Recorrido efectivo, compatibilidad y pruebas de frontera | Importar una librería no demuestra integración |
+| CERTIFICATION | Base estable, criterios y entorno representativo | Matriz de gates con evidencia y GO/NO-GO | No confundir prueba local con disponibilidad productiva |
+
+Una campaña puede encadenar cualquiera de estos tipos. No imponer todos cuando no aportan valor. Si un patchset ya fue investigado, simulado y auditado con evidencia válida, iniciar su aplicación sin repetir la investigación. Si una nueva revisión invalida su premisa, volver al nodo afectado. Diferenciar profundidad de investigación de cantidad de documentos.
+
+## 18. Preparar un recorrido de aplicación de código, antes de ejecutarlo
+
+El diseñador debe completar la siguiente preparación en el repositorio y rama autorizados.
+
+1. Congelar el mandato, el ámbito, la base SHA y las versiones de las fuentes relevantes. Inventariar código existente, estado de ramas, interfaces y consumidores. Si una fuente externa cambia, registrar versión/fecha y material exacto consultado.
+2. Identificar defectos o funcionalidades mediante evidencia. Construir un mapa requisito → contrato → productor → consumidor → prueba. No empezar por un listado de archivos imaginarios.
+3. Separar dependencias fuertes y trabajo independiente. Construir un grafo de patchsets pequeños pero completos: cada uno tiene resultado funcional comprobable o una preparación explícita consumida por otro identificado.
+4. Redactar cada patchset con rutas, símbolos, precondiciones, operaciones de edición, invariantes, casos límite, pruebas, salida, rollback y presupuesto. Incluir código/diff cuando se haya validado contra la base y tenga sentido; cuando no, instrucciones semánticas precisas y las decisiones locales permitidas.
+5. Crear los archivos de instrucciones, report, simulación, diagnóstico, aplicación, pruebas y handoff que realmente se necesitarán. Los destinos están preparados y contienen su propia microprompt de escritura y transición.
+6. Auditar el recorrido antes de entregarlo: enlaces resolubles, sin prerequisitos circulares, sin pasos huérfanos, sin dos escritores sobre el mismo ámbito, sin transiciones que crucen una barrera de autoridad, sin un contrato nuevo sin consumidor o prueba. Verificar que cada requisito tiene cobertura.
+7. Definir orden normal, rutas de error, criterios de reanudación, criterios de no-op si ya se aplicó, y condiciones de cierre. El ejecutor no tiene que diseñar la campaña desde cero.
+
+Entregar una campaña de aplicación únicamente cuando sus patchsets estén suficientemente definidos para aplicarse. Un listado de temas, una tabla de macrofases o un esqueleto vacío no es un Treasure Hunt de código preparado.
+
+## 19. Contrato ultragranular de una microprompt de aplicación
+
+El siguiente boilerplate amplía el contrato general del capítulo 5. Rellenar cada campo con información específica, no dejar placeholders en una microprompt entregada como ejecutable. Marcar NO_APLICA con justificación cuando proceda.
+
+```markdown
+# <ID> — <Verbo y resultado concreto>
+TIPO: IMPLEMENTATION | HARDENING | INTEGRATION | TESTING
+MANDATO: <ruta, sección y revisión autorizada>
+REPO / RAMA / BASE: <identificadores comprobados>
+PATCHSET: <ID, revisión, ruta y digest si existe>
+DEPENDENCIAS: <IDs, resultados, SHA/artefactos requeridos>
+
+## 1. Lee esto primero (en este orden)
+1. <ruta de documento exacta, sección, propósito de lectura>
+2. <ruta de código existente, símbolo exacto, contrato que debes entender>
+3. <ruta del consumidor y caso que debe seguir funcionando>
+4. <ruta del test existente y comportamiento que demuestra>
+5. <referencia externa exacta y versión, solo si necesaria>
+No sustituyas estas lecturas por el resumen de otro agente.
+
+## 2. Verifica antes de escribir
+- HEAD, git status, cambios ajenos, base y dependencias.
+- Existencia de rutas, símbolos, firmas, contratos y consumidores.
+- Estado de pruebas de baseline pertinente; registra fallos previos.
+- El problema aún existe y este patchset no está ya aplicado.
+- Permisos, presupuesto, entorno y alcance de edición.
+
+## 3. Aplica exclusivamente este patchset
+<lista de operaciones por archivo, ordenadas y completas>
+
+## 4. Invariantes y prohibiciones
+<contratos que preservar, archivos fuera de alcance, cambios prohibidos,
+límites de decisiones, autoridad, aislamiento, efectos y compatibilidad>
+
+## 5. Pruebas y verificaciones
+<tests a crear, archivos/símbolos y casos exactos, comandos y resultados esperados>
+<pruebas negativas, recuperación, regresiones y recorrido de consumidor>
+
+## 6. Entregables
+<rutas exactas de diff/commit, evidencia, report, checkpoint>
+<campos de salida, criterio de completitud, sección que se puede editar>
+
+## 7. Gate
+<criterios obligatorios y evidencia exigida para cada uno>
+
+## 8. Microprompt de transición (al final del archivo)
+Si PASS y autorización vigente, persiste evidencia y checkpoint.
+Abre <ruta literal del siguiente documento> y ejecútalo.
+Si FAIL reparable dentro del alcance, abre <ruta literal de diagnóstico>.
+Si premisa/base inválida, abre <ruta literal de revisión de patchset>.
+Si ya aplicado, verifica <criterio de equivalencia y pruebas>, registra NO_OP
+y continúa solo por la transición aprobada.
+Si BLOCKED, escribe <ruta de bloqueo> y sigue <ruta independiente> si autorizada.
+No preguntes por cada transición; detente únicamente ante las barreras definidas.
+```
+
+La ruta de lectura debe indicar por qué se lee cada fuente y qué debe extraerse de ella. Evitar «lee todo el repo» como mandato recurrente. Usar mapa de navegación, símbolos, consumidores y secciones precisas para acotar contexto, sin reemplazar fuentes originales críticas por un resumen.
+
+## 20. Formato de un patchset que realmente se puede aplicar
+
+Un patchset no es un objetivo abstracto. Es una unidad de cambio especificada contra una revisión conocida, verificable y recuperable. Identificador estable, revisión y propósito inequívocos. Debe contener:
+
+| Campo | Especificación exigida |
+|---|---|
+| Alcance | Resultado observable, requisito cubierto y exclusiones |
+| Preimagen | SHA/base, archivo, símbolo, contexto suficiente y estado esperado |
+| Operación | CREATE, MODIFY, DELETE o RENAME con autorización explícita |
+| Cambio | Diff/hunk validado o transformación semántica precisa |
+| Postcondición | Comportamiento, contrato y consumidores después del cambio |
+| Dependencias | Patchsets previos, módulos, versiones y orden |
+| Pruebas | Comando, caso, fixture, aserción y criterio de éxito |
+| Riesgo y rollback | Efectos, compatibilidad, migraciones y restauración |
+| Transición | Destino de evidencia, gate y siguiente microprompt |
+
+### Operaciones por archivo
+
+CREATE: ruta completa, razón de necesidad, contenido/estructura esperada, exports, tipos, validación, consumidores y tests que importarán/ejercitarán el archivo. Comprobar que no existe un equivalente reutilizable.
+
+MODIFY: ruta completa, símbolo, preimagen/ancla semántica, comportamiento actual comprobado, comportamiento nuevo, bloque/hunk concreto, interfaces que deben permanecer estables y efecto esperado sobre consumidores. No usar un número de línea como única ancla: puede desplazarse con commits previos.
+
+DELETE: identificar referencias, consumidores, migraciones y pruebas de ausencia. Nunca borrar código para resolver un error de compilación sin justificar la eliminación. Exige permiso explícito dentro del patchset.
+
+RENAME: origen, destino, referencias/imports a actualizar, compatibilidad y estrategia de migración. No renombrar por gusto en medio de un fix.
+
+### Ejemplo de especificación por operación (ficticio, no aplicar)
+
+```yaml
+patchset: P-017
+revision: 2
+mode: SEMANTIC
+base_sha: <SHA comprobado>
+requires: [P-016]
+operations:
+  - op: MODIFY
+    path: <ruta real al consumidor>
+    symbol: <funcion real>
+    precondition: <contrato y comportamiento observados>
+    transformation: <cambio exacto de validacion en frontera>
+    preserve: [<firma>, <efecto autorizado>, <semantica de error>]
+  - op: CREATE
+    path: <ruta nueva justificada de test>
+    covers:
+      - <caso valido con asercion concreta>
+      - <caso denegado sin efecto>
+      - <duplicado/replay con resultado esperado>
+allowed_writes:
+  - <ruta real al consumidor>
+  - <ruta nueva de test>
+  - <ruta exacta del report>
+gate: <ruta literal>
+on_pass: <ruta literal siguiente>
+on_conflict: <ruta literal de diagnostico>
+```
+
+Los placeholders son demostrativos y no un patchset de AgntiaPro. En una campaña real el diseñador debe sustituirlos por datos comprobados.
+
+## 21. Tres modalidades de aplicación de patchsets
+
+- **EXACT_DIFF:** se entrega un diff unificado completo o archivo .patch precreado, anclado a una base verificada. El agente comprueba que aplica limpiamente (por ejemplo git apply --check en un entorno autorizado), inspecciona el diff, aplica, revisa y prueba. Un diff que aplica no es automáticamente correcto.
+- **SEMANTIC:** se entrega transformación exacta por símbolos, contrato y pruebas; permite que el agente adapte sintaxis o hunk a la base actual dentro del alcance. Útil cuando otros patchsets cambian líneas pero no la semántica. No concede libertad de rediseñar.
+- **HYBRID:** hunks preparados para cambios estables y operaciones semánticas para zonas dependientes de integración. Cada operación declara cuál es su modalidad y sus límites.
+
+No aplicar a ciegas patches sobre HEAD distinto. Comprobar si cambios intermedios son compatibles. Si existe conflicto semántico, falta símbolo, cambia contrato, o un hunk toca trabajo ajeno, detener esa operación, registrar evidencia y volver a simulación/diagnóstico. No forzar aplicación, ignorar errores, usar un reset destructivo, descartar cambios ajenos o ampliar la lista de escritura sin autorización. Si el mismo cambio ya está aplicado, comprobar equivalencia y pruebas; marcar NO_OP_VERIFIED, no duplicarlo. Si está parcialmente aplicado, diagnosticar diferencia y reconciliar antes de repetir.
+
+Un patchset incompleto es una propuesta no preparada, no una orden de implementar. Si falta información que el diseñador no podía conocer, la microprompt debe indicar el descubrimiento exacto necesario y la ruta para actualizar el artefacto antes de aplicar.
+
+## 22. Ejecución prolongada: macroturnos, recuperación y cambios de modelo
+
+Regla del ejecutor: **leer → verificar → realizar → probar → persistir → transicionar → repetir**, hasta una barrera real. No interrumpir al fundador por la mera finalización de una microprompt. Tampoco continuar más allá del tiempo, permisos o herramientas efectivamente disponibles.
+
+Un macroturno declara alcance, conjunto de nodos, dependencias, presupuesto (si está disponible), barreras y entregable final. Puede contener decenas de instrucciones concretas; las microprompts son unidades de contexto y control, no unidades de conversación. Reutilizar resultados válidos de nodos previos sin leer de nuevo fuentes irrelevantes; reabrir el original si una decisión crítica depende de él.
+
+Antes de cada escritura, verificar estado actual y permisos. Después de cada patchset coherente, persistir resultado, evidencia y checkpoint. No marcar aplicado si solo se ha generado un diff. Si se usa un agente sin terminal, puede publicar documentación o cambios autorizados mediante GitHub, pero debe registrar las pruebas como NOT_RUN hasta su ejecución real. No inventar disponibilidad de herramientas, trabajo en segundo plano ni ejecución futura.
+
+En la reanudación:
+1. Leer mandato, manifiesto, STATE y último handoff.
+2. Verificar HEAD, artefactos, diff pendiente, dependencias y vigencia de gates.
+3. Si había un efecto o escritura inciertos, reconciliar antes de repetir.
+4. Reanudar en el nodo pendiente exacto; no reiniciar todo ni autoaprobar un gate anterior.
+5. Si cambia el modelo, conservar las instrucciones y evidencia, no suponer que hereda el razonamiento privado del anterior.
+
+En paralelo: asignar propiedad de archivos, dependencias y un punto de integración. Los agentes de un frente no escriben el checkpoint de otro. Un supervisor consolida evidencias y verifica compatibilidad antes de aprobar la convergencia. No fusionar por silencio o por una declaración de éxito.
+
+## 23. Ejemplo completo de treasure hunt de código (plantilla ilustrativa)
+
+Recorrido hipotético P01 para un defecto de validación de frontera; no identifica un defecto real del repo. Los destinos se crean antes de iniciar y cada uno conserva su propia microprompt.
+
+| Nodo y ruta ilustrativa | Encargo preciso | Siguiente ruta |
+|---|---|---|
+| execution/00-START.md | Verificar mandato, rama, HEAD y estado; leer requisitos | research/P01-INSTRUCTIONS.md |
+| execution/research/P01-INSTRUCTIONS.md | Abrir especificaciones y código de productor/consumidor identificados, localizar caso negativo | P01-REPORT.md |
+| execution/research/P01-REPORT.md | Escribir evidencia en secciones precreadas; comprobar cobertura | ../simulation/PATCHSET-P01.md |
+| execution/simulation/PATCHSET-P01.md | Preparar cambios por archivo y símbolo, test y rollback, sin aplicar | ../diagnosis/PATCHSET-P01.md |
+| execution/diagnosis/PATCHSET-P01.md | Buscar bypass, regresión, contrato huérfano; registrar hallazgos | ../simulation/PATCHSET-P01.md o ../gates/P01-DESIGN.md |
+| execution/gates/P01-DESIGN.md | Validar revisión exacta y autorización; comprobar destinos | ../implementation/PATCHSET-P01.md |
+| execution/implementation/PATCHSET-P01.md | Leer fuentes concretas, preflight, aplicar solo operaciones autorizadas | ../testing/P01.md |
+| execution/testing/P01.md | Ejecutar los comandos previstos, registrar resultado real | ../evidence/P01-REPORT.md o ../diagnosis/P01-FAILURE.md |
+| execution/diagnosis/P01-FAILURE.md | Comparar baseline y resultado, localizar fallo, proponer fix acotado | ../implementation/PATCHSET-P01.md o ../simulation/PATCHSET-P01.md |
+| execution/evidence/P01-REPORT.md | Registrar diff, tests, SHA, límites y rollback | ../gates/P01-EXECUTION.md |
+| execution/gates/P01-EXECUTION.md | Comprobar postcondiciones, consumidores, pruebas y alcance | ../handoff/P01.md |
+| execution/handoff/P01.md | Actualizar checkpoint, revalidar dependencias de P02 | ../implementation/PATCHSET-P02.md o FINAL.md |
+
+Esta tabla describe destinos ilustrativos; no son archivos existentes ni órdenes de ejecución. En una campaña real, cada ruta literal debe existir y cada condición de bifurcación debe ser precisa. El handoff P01 no puede apuntar a P02 si P02 no está preparado o autorizado. Un agente puede recorrer todo el flujo en un macroturno, si las herramientas y el mandato lo permiten.
+
+## 24. Control de calidad del diseñador: cuándo una microprompt es buena
+
+Antes de entregar un recorrido de aplicación, revisar cada nodo contra estos criterios:
+
+| Criterio | Pregunta de revisión |
+|---|---|
+| Precisión | ¿Identifica exactamente qué leer, crear, modificar y aplicar? |
+| Contexto | ¿Puede ejecutarlo otro modelo sin el chat, recuperando fuentes completas? |
+| Granularidad | ¿Cada cambio tiene una razón y una postcondición, no solo un tema? |
+| Realidad | ¿Rutas, símbolos, contratos y base fueron inspeccionados? |
+| Cobertura | ¿Todos los requisitos tienen patchset, consumidor y prueba? |
+| Autoridad | ¿Las escrituras y transiciones están delimitadas y autorizadas? |
+| Refutabilidad | ¿Hay prueba negativa y una ruta de diagnóstico si falla? |
+| Continuidad | ¿El siguiente archivo y el destino del resultado existen? |
+| Recuperación | ¿Puede reanudar sin duplicar efectos ni perder cambios ajenos? |
+| Economía | ¿Evita repetir lecturas y auditorías sin valor, sin sacrificar evidencia? |
+
+No usar una puntuación subjetiva como sustituto de estos criterios. Si falta cualquiera de los requisitos críticos, reparar el recorrido antes de enviarlo a un agente. La calidad del pipeline se mide también por el código, pruebas y resultados que permite producir, no por cantidad de palabras o archivos.
+
+## 25. Preparación futura de los cuatro Treasure Hunts
+
+En ORACLE, NEWS, NOWAIT y TRAINING, la documentación conceptual existente constituye el mandato y el contexto, no la simulación de código definitiva. Crear recorridos específicos: investigar fuentes y contratos relevantes para cada frente, escribir reports precreados, simular patchsets con rutas reales, diagnosticar y refinar, y preparar aplicaciones de código que enumeren archivos y hunks. No convertir estas cuatro campañas en cuatro copias de un boilerplate sin contenido. No iniciar ejecución funcional hasta que su dependencia de core y autorización estén resueltas.
+
+El SOP central es el estándar de diseño; cada campaña contendrá sus propios datos, preguntas, rutas, patchsets, gates y prompts. El diseñador puede crear y revisar múltiples nodos en un macroturno. El ejecutor podrá recorrerlos por tiempos prolongados sin esperar una nueva prompt del fundador tras cada paso.
+
+**La precisión de las microprompts permite dedicar la inteligencia al problema, en vez de gastarla descubriendo qué hacer después. La libertad de razonamiento se conserva dentro del ámbito autorizado; la navegación y las condiciones de aceptación quedan explícitas.**
+
+Estado de la ampliación v1.1: documentación del método, no implementación de un orquestador ni de las cuatro campañas. Los ejemplos de patchset y árbol son ilustrativos, no código ni rutas reales certificadas.
