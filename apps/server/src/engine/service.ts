@@ -94,7 +94,7 @@ import { RateLimiter } from "../rate-limit.ts";
 import { planForKind } from "./task-plans.ts";
 import { globalMetrics } from "../metrics/registry.ts";
 // CAPABILITY_REGISTRY_V1 - capacidades del sistema.
-import { CapabilityRegistry, TenantScopedCapabilityRegistry, capabilityScopeMode, dispatchCapabilityProvider, type CapabilityBundleResolver } from "./capabilities/registry.ts";
+import { CapabilityRegistry, TenantScopedCapabilityRegistry, capabilityScopeMode, capabilityRunnerProfile, dispatchCapabilityProvider, type CapabilityBundleResolver } from "./capabilities/registry.ts";
 import { bootstrapCapabilities } from "./capabilities/bootstrap.ts";
 // PLANNER_V1 - genera planes.
 import { StubPlanner } from "./planner/planner.ts";
@@ -352,8 +352,8 @@ export class AgentService {
     // explicita y reversible. `governed_v2` exige autoridad tambien para
     // lecturas; el valor por defecto conserva V1. Las capabilities con efecto
     // externo o aprobacion ya son gobernadas en cualquier perfil.
-    const capabilityProfile =
-      process.env.CAPABILITY_RUNNER_PROFILE === "governed_v2" ? "governed_v2" : "legacy_v1";
+    const capabilityProfile=capabilityRunnerProfile(capabilityMode);
+    if(capabilityMode!=="legacy"&&(!this.tenantService||!this.kernel))throw Error("CAPABILITY_GOVERNED_COMPOSITION_REQUIRED");
     const capabilityRunner = new CapabilityRunner(
       this.capabilities,
       toolExecutors,
