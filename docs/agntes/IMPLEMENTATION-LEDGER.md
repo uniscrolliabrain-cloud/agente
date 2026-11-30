@@ -25,3 +25,6 @@
 
 
 2026-11-30 — G03.04 / ORG02, base f26b740d44818b6fd8fcea21ffda80571236a1ce. Reviewer must have active durable membership in current tenant before and after approval callback, inside existing Store transaction. No role grants; callback remains trusted internal authorization seam, not a durable native receipt. Added scope-denial and deterministic draft/binding tests. NOT_RUN. Structural contract/reader/compiler/persistence port implemented; G03 production integration remains pending (native approval receipt, atomic revocation coordination, caller wiring, relationship/schedule resolution). Do not expose port as endpoint or mark verified. Proceed G04 independently. No live effects.
+
+
+2026-11-30 — G04.01 / ORG03, base ad76074d12a337b1d84e68a63d0f6aaaf8610693. Exact editorial catalog copied from b4158e9a0bb85325267cbee5363b792944ca0ba8:docs/actors/fractal/identity-reconciliation.json; pure strict reconciliation validation, canonical digest, unique IDs, separate quarantine and unresolved evidence. No name merge, no source-byte verification, no manifest publication or activation. Test authored NOT_RUN. Next reconcile catalog against native manifests and organization; no wholesale FRACTAL merge. Rollback revert.
