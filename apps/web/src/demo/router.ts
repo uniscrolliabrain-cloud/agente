@@ -573,21 +573,31 @@ export async function demoRequest<T>(
   const wsViewMatch = p.match(/^\/api\/workspaces\/([^/]+)\/view$/);
   if (wsViewMatch && method === "POST") {
     const workspaceId = decodeURIComponent(wsViewMatch[1]);
-    const kind = String(body.viewId ?? "dashboard");
+    const entry=store.workspaces.find(item=>item.id===workspaceId);
+    if(!entry)throw Error("Workspace de demostración no disponible");
+    const kind=String(body.viewId??"dashboard");
+    if(!workspaceDetail(entry).viewDefinitions.some(view=>view.id===kind))throw Error("Vista de demostración no disponible");
     return clone({ view: makeEnvelope(workspaceId, kind) }) as T;
   }
   const wsMatch = p.match(/^\/api\/workspaces\/([^/]+)$/);
   if (wsMatch && method === "GET") {
     const workspaceId = decodeURIComponent(wsMatch[1]);
     const entry =
-      store.workspaces.find((item) => item.id === workspaceId) ?? store.workspaces[0];
+      store.workspaces.find((item) => item.id === workspaceId);
+    if(!entry)throw Error("Workspace de demostración no disponible");
     return clone(workspaceDetail(entry)) as T;
   }
 
   /* ------------------------------------------------------ panel contextual */
   if (p === "/api/views/resolve" && method === "POST") {
     const intent = String(body.intent ?? "");
-    return clone({ view: makeEnvelope("interfaz-resolve", kindFromIntent(intent)) }) as T;
+    const workspaceId=typeof body.workspaceId==="string"?body.workspaceId:"interfaz-resolve";
+    const entry=store.workspaces.find(item=>item.id===workspaceId);
+    if(body.workspaceId&&!entry)return clone({view:null}) as T;
+    if(body.entityId)return clone({view:null}) as T; // no exact fixture entity binding
+    const kind=typeof body.viewId==="string"?body.viewId:kindFromIntent(intent);
+    if(body.viewId&&(!entry||!workspaceDetail(entry).viewDefinitions.some(view=>view.id===kind)))return clone({view:null}) as T;
+    return clone({ view: makeEnvelope(workspaceId,kind) }) as T;
   }
 
   if (method === "GET") {
