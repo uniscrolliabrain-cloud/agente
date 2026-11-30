@@ -160,6 +160,18 @@ export class TenantService {
    * Devuelve si había algo que quitar, para que el panel distinga revocar de
    * intentar revocar dos veces.
    */
+  /** Conservative human admission: member delegation needs an explicit
+   * tenant-scoped grant contract; the global user setup is not that grant. */
+  async canRequestGovernedSop(tenantId:string,actorId:string,owner:string):Promise<boolean>{
+    if(actorId!==owner)return false;
+    const membership=await this.findMembership(actorId,tenantId);
+    if(!membership||!["owner","admin"].includes(membership.role)||(await this.tenantState(tenantId)).suspended)return false;
+    const user=await this.db.get<{id:string;data:{id:string;active:boolean}}>("system","users",actorId);
+    if(user?.id!==actorId||user.data?.id!==actorId||user.data.active!==true)return false;
+    const current=await this.findMembership(actorId,tenantId);
+    return Boolean(current&&["owner","admin"].includes(current.role)&&!(await this.tenantState(tenantId)).suspended);
+  }
+
   async removeMembership(userId: string, tenantId: string): Promise<boolean> {
     const existing = await this.findMembership(userId, tenantId);
     if(existing)await this.db.insertIfAbsent("system","tenant-membership-mode",{id:tenantId,durable:true});
