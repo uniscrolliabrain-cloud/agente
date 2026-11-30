@@ -134,7 +134,9 @@ import {
 } from "./worker.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
 import type { EventBus } from "./events/index.ts";
-import type { SOP } from "../../../../packages/domain/src/sop.ts";
+import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
+import {sopCapabilityFence} from "./execution/sop-fence.ts";
+import {digest as canonicalDigest} from "./cognition/v2/storage.ts";
 
 // EVENTBUS_TASK_EMIT_V1
 // EVENTBUS_MONITOR_EMIT_V1
@@ -403,7 +405,13 @@ export class AgentService {
           const scope=currentTenantScope(),roleId=task.state.roleId;
           if(!scope||scope.tenantId!==task.tenantId||!task.assignedBy||scope.actorId!==task.assignedBy||
             !this.tenantService||typeof roleId!=="string"||task.assignedTo!==roleId)return false;
-          if(!await this.tenantService.findMembership(task.assignedBy,task.tenantId)||!await this.tenantService.findMembership(owner,task.tenantId))return false;
+          if(!await this.tenantService.canRequestGovernedSop(task.tenantId,task.assignedBy,owner))return false;
+          if(task.state.humanOrigin!==undefined){
+            const parsed=z.strictObject({threadId:z.string().min(1).max(200),runId:z.string().min(1).max(200),inputEventId:z.string().min(1).max(200)}).safeParse(task.state.humanOrigin);
+            if(!parsed.success||!this.cognitionV2)return false;
+            const identity=await this.cognitionV2.identity(task.tenantId,task.assignedBy,owner,"chat");
+            if(!await this.cognitionV2.verifyHumanOrigin(identity,parsed.data))return false;
+          }
           const role=await this.db.get<AgentRole>(task.tenantId,"agent-roles",roleId);
           return Boolean(role&&role.id===roleId&&role.active!==false&&task.kind==="sop"&&typeof task.input.sopId==="string"&&role.sops.includes(task.input.sopId));
         }
@@ -1334,7 +1342,7 @@ export class AgentService {
       if (!scope || scope.actorId !== owner || !this.cognitionV2) throw new AppError("Task origin denied", 403);
       const identity = await this.cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat");
       const event = await this.cognitionV2.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
-      if (!event || event.payload.runId !== origin.runId) throw new AppError("Task origin denied", 403);
+      if (!event || event.payload.runId !== origin.runId || (this.capabilityMode!=="legacy"&&!await this.cognitionV2.verifyHumanOrigin(identity,origin))) throw new AppError("Task origin denied", 403);
     };
     await verifyOrigin();
     const assertOrigin = (task: AgentTask) => {
@@ -1344,7 +1352,7 @@ export class AgentService {
     };
     const input: CreateTaskInput = createTaskSchema.parse(raw);
     if(this.capabilityMode!=="legacy"){
-      if(!scope||!this.tenantService||!await this.tenantService.findMembership(scope.actorId,scope.tenantId)||!await this.tenantService.findMembership(owner,scope.tenantId))throw new AppError("TASK_PRINCIPAL_DENIED",403);
+      if(!scope||!this.tenantService||!await this.tenantService.canRequestGovernedSop(scope.tenantId,scope.actorId,owner))throw new AppError("TASK_PRINCIPAL_DENIED",403);
       if(input.kind!=="sop")throw new AppError("TASK_GOVERNED_ADAPTER_REQUIRED",409);
     }
     if (input.goalId && !(await this.db.get(owner, "goals", input.goalId)))
@@ -1427,10 +1435,21 @@ export class AgentService {
         );
       }
     }
+    let admissionFence:Record<string,unknown>={};
     if(this.capabilityMode!=="legacy"){
       if(!resolvedRoleId||!scope|| (input.assignedTo&&input.assignedTo!==resolvedRoleId))throw new AppError("TASK_DELEGATION_DENIED",403);
       const role=await this.db.get<AgentRole>(scope.tenantId,"agent-roles",resolvedRoleId);
       if(!role||role.id!==resolvedRoleId||role.active===false||!role.sops.includes(String(input.input.sopId)))throw new AppError("TASK_DELEGATION_DENIED",403);
+      const parsed=sopSchema.safeParse(await this.db.get(owner,"sops",String(input.input.sopId)));
+      if(!parsed.success||!parsed.data.active||parsed.data.id!==input.input.sopId)throw new AppError("SOP_DEFINITION_UNAVAILABLE",409);
+      const sop=parsed.data;
+      if(sop.steps.some(step=>!role.allowedTools?.includes(step.tool)))throw new AppError("TASK_DELEGATION_DENIED",403);
+      const fence=sopCapabilityFence(sop,await this.patternCatalog.snapshot(scope.tenantId));
+      const publications=await this.db.select<{data:unknown}>(`SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
+        AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[scope.tenantId,owner,sop.id]);
+      if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
+      admissionFence={sopVersion:sop.updatedAt,sopDefinitionDigest:hash(JSON.stringify(sop)),sopCapabilityFence:fence,
+        sopPublicationDigest:publications.length?canonicalDigest(publications[0]!.data):null};
     }
     const task: AgentTask = {
       id,
@@ -1453,6 +1472,7 @@ export class AgentService {
       state: {
         connectionId: (await this.workspace.connection(owner))?.id ?? null,
         ...(resolvedRoleId ? { roleId: resolvedRoleId } : {}),
+        ...admissionFence,
         ...(origin ? { humanOrigin: { threadId: origin.threadId, runId: origin.runId, inputEventId: origin.inputEventId } } : {}),
         // CREATE_TASK_THREAD_V1 - conserva el hilo del chat que delego para
         // que la tarjeta del slow vuelva a ese hilo, no a uno inventado.
@@ -1477,6 +1497,7 @@ export class AgentService {
     };
     await this.ensure(owner);
     await verifyOrigin();
+    if(this.capabilityMode!=="legacy"&&(!scope||!this.tenantService||!await this.tenantService.canRequestGovernedSop(scope.tenantId,scope.actorId,owner)))throw new AppError("TASK_PRINCIPAL_DENIED",403);
     const inserted = await this.db.insertIfAbsent(owner, "tasks", task);
     // Only the insert winner announces a new task. Concurrent webhook retries
     // must not emit duplicate task.created events for the same operation.
