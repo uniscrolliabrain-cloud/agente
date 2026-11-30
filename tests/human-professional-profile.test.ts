@@ -46,3 +46,10 @@ test("G03.02: tenant-specific profiles, revision conflict and revocation", async
     });
   } finally { await db.close(); await rm(directory, { recursive: true, force: true }); }
 });
+
+
+test("G03.04: profile reader requires a matching authenticated scope", async () => {
+  // No store access is permitted when scope is absent.
+  const unavailable = new Proxy({}, { get() { throw Error("unexpected store access"); } });
+  assert.equal(await readOwnProfessionalProfile(unavailable as Parameters<typeof readOwnProfessionalProfile>[0], unavailable as Parameters<typeof readOwnProfessionalProfile>[1], { tenantId: "company-a", userId: "u1" }), null);
+});

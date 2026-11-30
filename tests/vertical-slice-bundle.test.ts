@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
+  compileProfessionalProfileDrafts,
   findSecretPaths,
   normalizeCompanyName,
   parseVerticalSliceBundle,
@@ -242,4 +243,17 @@ test("professional bundle rejects authority fields", async () => {
   const profile = { profession: "Diseño", positionRefs: [], responsibilities: [], competencies: [] };
   const input = { ...bundle, persons: bundle.persons.map(p => ({ ...p, professionalProfile: { ...profile, role: "owner" } })) };
   assert.equal(parseVerticalSliceBundle(input).ok, false);
+});
+
+
+test("G03.04: professional draft compilation is stable and requires exact bindings", async () => {
+  const bundle = await example();
+  bundle.persons = bundle.persons.map((person, i) => ({ ...person, professionalProfile: { profession: "Profesión " + i, positionRefs: [], responsibilities: [], competencies: [] } }));
+  const bindings = new Map(bundle.persons.map((person, i) => [person.id, "user-" + i]));
+  const drafts = compileProfessionalProfileDrafts(bundle, bindings);
+  assert.equal(drafts.length, 2);
+  assert.equal(drafts[0].tenantId, bundle.template.slug);
+  assert.deepEqual(drafts, compileProfessionalProfileDrafts(bundle, bindings));
+  assert.throws(() => compileProfessionalProfileDrafts(bundle, new Map()), /AGNTES_PROFILE_BINDING_INVALID/);
+  assert.throws(() => compileProfessionalProfileDrafts(bundle, new Map(bundle.persons.map(person => [person.id, "same-user"]))), /AGNTES_PROFILE_BINDING_INVALID/);
 });

@@ -43,9 +43,17 @@ export async function persistReviewedProfessionalProfile(
   if (!scope || scope.tenantId !== tenantId || tenantId.includes(":") || tenantId === "system" ||
       profile.id !== userId || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
       profile.revision !== expectedRevision + 1) throw Error("AGNTES_PROFILE_INVALID_REVISION_OR_SCOPE");
-  await assertApproved(humanProfessionalProfileSchema.parse(profile), expectedRevision);
   return db.transaction(async tx => {
     const tenants = new TenantService(tx, config);
+    const assertReviewer = async () => {
+      const reviewer = await new UserService(tx).getById(scope.actorId);
+      const membership = await tenants.findMembership(scope.actorId, tenantId);
+      if (!reviewer?.active || !membership || (await tenants.tenantState(tenantId)).suspended)
+        throw Error("AGNTES_PROFILE_REVIEWER_MEMBERSHIP_REQUIRED");
+    };
+    await assertReviewer();
+    await assertApproved(humanProfessionalProfileSchema.parse(profile), expectedRevision);
+    await assertReviewer();
     if (!(await new UserService(tx).getById(userId))?.active ||
         !await tenants.findMembership(userId, tenantId) ||
         (await tenants.tenantState(tenantId)).suspended) throw Error("AGNTES_PROFILE_MEMBERSHIP_REQUIRED");

@@ -22,3 +22,6 @@
 
 
 2026-11-30 — G03.03 / ORG02, base 4cf7853a93a95f215cd575cd98b7276a231e3c12. Optional descriptive profile in BundlePerson, validated by native domain schema subset; pure compiler binds person IDs to installed user IDs and returns initial revision drafts. No automatic persistence, grants or activation. Missing/duplicate bindings fail closed for profiled persons. Existing bundles remain compatible. Draft revision 1 is for initial publication only; upgrades require CAS and approved revision. Test authored NOT_RUN. Production receipt/PDP integration remains pending; no claim of operational authorization. Revert commit for rollback.
+
+
+2026-11-30 — G03.04 / ORG02, base f26b740d44818b6fd8fcea21ffda80571236a1ce. Reviewer must have active durable membership in current tenant before and after approval callback, inside existing Store transaction. No role grants; callback remains trusted internal authorization seam, not a durable native receipt. Added scope-denial and deterministic draft/binding tests. NOT_RUN. Structural contract/reader/compiler/persistence port implemented; G03 production integration remains pending (native approval receipt, atomic revocation coordination, caller wiring, relationship/schedule resolution). Do not expose port as endpoint or mark verified. Proceed G04 independently. No live effects.
