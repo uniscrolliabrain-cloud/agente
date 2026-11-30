@@ -16,6 +16,7 @@ export function composeObserver(deps: {
   // No cross-turn diagnostic history is sent to the provider.
   history?: DiagnosticPorts["history"];
   admission: ObserverAdmission;
+  assertCurrent?: (request:Parameters<ObserverAdmission["run"]>[0])=>Promise<void>;
   env?: NodeJS.ProcessEnv;
   transport?: typeof fetch;
 }) {
@@ -30,13 +31,15 @@ export function composeObserver(deps: {
       if(!input.consentDigest||!input.corpus)throw Error("OBSERVER_EGRESS_DENIED");
       if(input.history?.length)throw Error("OBSERVER_HISTORY_EGRESS_DENIED");
       const payloadDigest = digest({ instructions: input.instructions, question: input.question, evidence: input.evidence, history: [] });
-      return deps.admission.run({
+      const request={
         tenantId: input.identity.tenantId, actorId: input.identity.actorId,
         policyRevision: input.identity.policyRevision, payloadDigest,corpus:input.corpus,consentDigest:input.consentDigest,
-      }, async admittedSignal => {
+      };
+      if(!deps.assertCurrent)throw Error("OBSERVER_EGRESS_POLICY_REQUIRED");
+      return deps.admission.run(request, async admittedSignal => {
         await deps.authorize(input.identity);
         admittedSignal.throwIfAborted();
-        return infer(input, admittedSignal);
+        return infer(input, admittedSignal,()=>deps.assertCurrent!(request));
       }, signal);
     },
   });
