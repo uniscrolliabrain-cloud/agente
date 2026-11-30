@@ -316,7 +316,11 @@ export class AgentService {
       },
       capabilities: {
         list: async (filter) => {
-          const list = await this.capabilities.list(filter);
+          const scope=currentTenantScope();
+          if(capabilityMode!=="legacy"&&!scope)throw Error("CAPABILITY_SCOPE_REQUIRED");
+          const list=capabilityMode==="legacy"?await this.capabilities.list(filter):
+            (await this.tenantCapabilities.resolveBundle(scope!.tenantId,true)).capabilities.filter(c=>
+              (!filter?.kind||c.kind===filter.kind)&&(!filter?.tag||c.tags.includes(filter.tag))&&(!filter?.risk||c.risk===filter.risk));
           return list.map((c) => ({ id: c.id, kind: c.kind }));
         },
       },
@@ -353,7 +357,7 @@ export class AgentService {
     // lecturas; el valor por defecto conserva V1. Las capabilities con efecto
     // externo o aprobacion ya son gobernadas en cualquier perfil.
     const capabilityProfile=capabilityRunnerProfile(capabilityMode);
-    if(capabilityMode!=="legacy"&&(!this.tenantService||!this.kernel))throw Error("CAPABILITY_GOVERNED_COMPOSITION_REQUIRED");
+    if(capabilityMode!=="legacy"&&(!this.tenantService||!this.kernel||!this.governance||!this.bus))throw Error("CAPABILITY_GOVERNED_COMPOSITION_REQUIRED");
     const capabilityRunner = new CapabilityRunner(
       this.capabilities,
       toolExecutors,
