@@ -49,3 +49,6 @@
 
 
 2026-11-30 — G07.01 / ORG09 W01, base 245c536c09b55f74d33786932783caa7859b7d8f. Preserve native activation approval, transactional receipts and actor.activation.changed event. Revalidate observed registry identity pins after final principal check; reject eviction, replacement or changed cached enabled state. Test authored NOT_RUN. This is a local cache fence only, not durable revocation fencing or dispatch authorization. Native assignment revocation and event consumer integration remain pending. No live effects.
+
+
+2026-11-30 — G08.01 / SEM01, base 4ef95604286041654fed3ee738ae7ad2939971d6. M02 nine professional domain candidates; extensible tenant proposal with subdomains, many-to-many position assignment, reference/cycle/duplicate validation and normalized digest. Preserve taxonomy.ts technical families unchanged. Position IDs are supplied by caller, not durable tenant proof; composition binding and crosswalk provenance pending. Tests authored NOT_RUN. No grants or live effects. FRACTAL 03-ORGANIZATION.md guessed path returned 404 and was not used; M02 is the source for this unit.
