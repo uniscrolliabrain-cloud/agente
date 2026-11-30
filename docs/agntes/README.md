@@ -39,6 +39,9 @@ La representación activa está en apps/web: cuatro megaapps de 18 workspaces (p
 - Diseñar desde el resultado holístico, contrastar contratos nativos y escribir el mínimo código necesario. Auditoría focal solo para resolver una decisión. No reiniciar auditorías generales.
 - Preparar dogfooding con empresas reales, verticales comerciales, pruebas, refactorización y hardenización posterior. No confundir cierre estructural con certificación beta.
 
+## Handoff entrante FRACTAL (2026-11-30)
+Antes de granularizar los patchsets relacionados con información y representación, consultar [el diferencial FRACTAL → AGNTES](HANDOFF-FRACTAL-INFORMATIONAL.md). Es una referencia subordinada a esta misión: refinamientos de A01–A40, no nuevo backlog ni cambio de alcance.
+
 ## Lectura y autoridad
 Este README es el punto de entrada rector. 01–04 son borradores técnicos subordinados; A01–A40 son hipótesis revisables, no obligaciones. audits/ conserva evidencias estáticas de snapshots, no certificación ni backlog. M13 es histórico. Las notas de interpretación prevalecen sobre conclusiones locales. Trans07 pendiente de localizar y HEAD/deploy pendientes de comprobar cuando afecten una decisión.
 
