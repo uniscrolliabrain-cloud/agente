@@ -17,8 +17,9 @@ export function createObserverAdmission(db: Store, policy: ObserverEgressPolicy,
   return {
     async run(request, operation, signal) {
       if (!request.tenantId || !request.actorId || !request.policyRevision ||
-          !/^[a-f0-9]{64}$/.test(request.payloadDigest)) throw Error("OBSERVER_ADMISSION_INVALID");
-      const bound = Object.freeze({ ...request });
+          !/^[a-f0-9]{64}$/.test(request.payloadDigest)||!/^[a-f0-9]{64}$/.test(request.consentDigest)||
+          !request.corpus?.threadId||!request.corpus?.runId||!request.corpus?.inputEventId) throw Error("OBSERVER_ADMISSION_INVALID");
+      const bound = Object.freeze({ ...request,corpus:Object.freeze({...request.corpus}) });
       signal.throwIfAborted();
       await policy.assertCurrent(bound);
       let finalize: FinalizeAdmission | undefined;
@@ -38,6 +39,7 @@ export function createObserverAdmission(db: Store, policy: ObserverEgressPolicy,
             await policy.assertCurrent(bound);
             admittedSignal.throwIfAborted();
             await finalize("provider_completed");
+            await policy.assertCurrent(bound);
             admittedSignal.throwIfAborted();
             return answer;
           } catch (error) {
