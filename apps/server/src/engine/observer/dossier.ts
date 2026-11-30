@@ -3,7 +3,7 @@ import {digest} from "../cognition/v2/storage.ts";
 
 type Stage="human"|"fast"|"slow"|"kernel"|"business"|"representation";
 type Statement={stage:Stage;code:string;classification:"recorded"|"derived"|"missing";refs:string[]};
-type Gap={stage:Stage;code:string;refs:string[]};
+type Gap={stage:Stage;code:string;classification:"missing";refs:string[]};
 /** Deterministic read projection, not a second evidence store.
  * A recorded statement describes what the retained record says, not independent
  * verification of an external effect. Free-form model output is never a fact. */
@@ -12,7 +12,7 @@ export function buildObserverDossier(evidence:DiagnosticEvidence){
   const add=(stage:Stage,code:string,classification:Statement["classification"],refs:string[])=>{
     statements.push({stage,code,classification,refs:[...new Set(refs)].sort()});
   };
-  const gap=(stage:Stage,code:string,refs:string[]=[])=>gaps.push({stage,code,refs:[...new Set(refs)].sort()});
+  const gap=(stage:Stage,code:string,refs:string[]=[])=>gaps.push({stage,code,classification:"missing",refs:[...new Set(refs)].sort()});
   add("human","human_input_event_bound","recorded",[evidence.inputEventId]);
   for(const prompt of evidence.prompts){
     const stage=prompt.lane;
@@ -20,8 +20,15 @@ export function buildObserverDossier(evidence:DiagnosticEvidence){
     if(prompt.snapshotStatus==="verified")add(stage,"snapshot_digest_matched","derived",[prompt.id,prompt.snapshotId]);
     else gap(stage,"snapshot_unavailable",[prompt.id,prompt.snapshotId]);
   }
-  if(evidence.prompts.length===100)gap("fast","prompt_read_limit_reached");
-  if(evidence.prompts.length===100)gap("slow","prompt_read_limit_reached");
+  if(evidence.promptsIncomplete!==false||evidence.prompts.length===100){
+    gap("fast","prompt_read_incomplete");gap("slow","prompt_read_incomplete");
+  }
+  if(evidence.fastEvent){
+    const event=evidence.fastEvent;
+    add("fast","prompt_rendered_event_recorded","recorded",[event.eventId]);
+    if(event.retention==="event-only")gap("fast","prompt_envelope_unavailable",[event.eventId,event.promptId]);
+    else add("fast","prompt_event_envelope_binding_matched","derived",[event.eventId,event.promptId]);
+  }else gap("fast","prompt_rendered_event_unavailable");
   if(evidence.receipt)add("fast","server_consumer_receipt_recorded","recorded",[evidence.receipt.id]);
   else gap("fast","server_receipt_missing");
   gap("fast","browser_delivery_not_established");
