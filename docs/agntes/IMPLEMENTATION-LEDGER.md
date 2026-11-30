@@ -43,3 +43,6 @@
 
 
 2026-11-30 — G06.01 / ORG05, base 63744fcd7d27a74d7ffcdfcef88017458beab5b7. Native PersonaRegistry already implements exact identity/revision/digest resolution, ambiguity rejection and tenant eviction; preserve these. Add descriptive immutable instance reference with explicit cache evidence and no authority, plus two-tenant/revision/eviction test. NOT_RUN. Durable publication and activation remain native; no new registry or publication path. Next wire mixed organization consumer to governed instance evidence.
+
+
+2026-11-30 — G06.02 / ORG05, base f6ab853d08b4be0c6ec0119b5ca16eaede6878d3. Internal organization instance projection joins compiled mixed composition to exact registry pins and native durable professional-context evidence. Distinguishes unresolved, absent, cache-disabled and publication-evidence; no grants, no activation, no knowledge content returned. Scope check and principal authorization callback before/after; caller wiring and actual PDP/membership callback pending, no endpoint. Per-instance reads are not a common MVCC snapshot. Test authored NOT_RUN. Proceed G07.

@@ -1,0 +1,40 @@
+import type { Store } from "../../../db.ts";
+import type { PersonaRegistry } from "./registry.ts";
+import { readPublishedActorProfessionalContext } from "./actor-knowledge.ts";
+import { currentTenantScope } from "../../../tenant-scope.ts";
+import type { compileMixedOrganization } from "../../../../../../packages/domain/src/actors/mixed-organization.ts";
+
+type Composition = ReturnType<typeof compileMixedOrganization>;
+type ExpectedIdentity = { revision: number; digest: string };
+
+/** Internal read projection. Caller must authorize the human principal before
+ * and after the read, as required by the native professional-context reader.
+ * Missing evidence never becomes a positive operational status.
+ */
+export async function readOrganizationInstances(
+  db: Pick<Store, "select">, registry: PersonaRegistry,
+  scope: { tenantId: string; actorId: string }, composition: Composition,
+  expected: ReadonlyMap<string, ExpectedIdentity>,
+  assertPrincipal: () => Promise<void>,
+) {
+  const current = currentTenantScope();
+  if (!current || current.tenantId !== scope.tenantId || current.actorId !== scope.actorId ||
+      composition.tenantId !== scope.tenantId) throw Error("AGNTES_ORG_SCOPE");
+  await assertPrincipal();
+  const ids = [...new Set(composition.positions.flatMap(p => p.occupants.flatMap(o => o.kind === "agent" ? [o.identityId] : [])))].sort();
+  const instances = [];
+  for (const identityId of ids) {
+    const pin = expected.get(identityId);
+    if (!pin) { instances.push({ identityId, status: "unresolved" as const }); continue; }
+    const instance = registry.describeIdentityInstance(scope.tenantId, identityId, pin);
+    if (!instance) { instances.push({ identityId, status: "not-registered" as const }); continue; }
+    if (!instance.cachedEnabled) { instances.push({ identityId, status: "cache-disabled" as const }); continue; }
+    const evidence = await readPublishedActorProfessionalContext(db, registry, scope, instance.personaId);
+    if (!evidence) throw Error("AGNTES_ORG_PUBLICATION_REQUIRED");
+    instances.push({ identityId, personaId: instance.personaId, status: "publication-evidence" as const,
+      publicationId: evidence.publicationId, activationRevision: evidence.activationRevision,
+      activationReceiptId: evidence.activationReceiptId });
+  }
+  await assertPrincipal();
+  return { tenantId: scope.tenantId, compositionDigest: composition.digest, instances, authority: "none" as const };
+}
