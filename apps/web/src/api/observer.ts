@@ -5,7 +5,7 @@ export type ObserverPurpose="observer"|"observer-semantic";
 type Entry={stage:string;code:string;classification:"recorded"|"derived"|"missing";refs:string[]};
 export type Dossier={schemaVersion:"1.0";sourceDigest:string;coverage:"partial";authority:"none";
   modelAnswerClassification:"unverified-interpretation";statements:Entry[];gaps:Entry[]};
-export type DossierResult={authority:"none";evidence:unknown;dossier:Dossier};
+export type DossierResult={corpus:ObserverOrigin;authority:"none";evidence:unknown;dossier:Dossier};
 export type DiagnosticResult=DossierResult&{answer:string;messageId:string};
 type HistoryMessage=ObserverOrigin&{id:string;question:string;answer:string;tenantId:string;purpose:ObserverPurpose};
 type ExportStats={observed:number;received:number;accepted:number;exported:number;rejected:number;discarded:number;
@@ -25,7 +25,7 @@ function entry(value:unknown,missing:boolean):value is Entry{
 export function validateDossierResult(raw:unknown,origin:ObserverOrigin):DossierResult{
   const result=raw as DossierResult;
   const d=result?.dossier,e=result?.evidence as {inputEventId?:string;coverage?:string;authority?:string;runKey?:string}|undefined;
-  if(result?.authority!=="none"||e?.inputEventId!==origin.inputEventId||e.coverage!=="partial"||e.authority!=="none"||
+  if(result?.authority!=="none"||!result.corpus||!Object.keys(origin).every(k=>result.corpus[k as keyof ObserverOrigin]===origin[k as keyof ObserverOrigin])||e?.inputEventId!==origin.inputEventId||e.coverage!=="partial"||e.authority!=="none"||
     typeof e.runKey!=="string"||!d||d.authority!=="none"||d.schemaVersion!=="1.0"||d.coverage!=="partial"||
     d.modelAnswerClassification!=="unverified-interpretation"||! /^[a-f0-9]{64}$/.test(d.sourceDigest)||
     !Array.isArray(d.statements)||!Array.isArray(d.gaps)||d.statements.length>2000||d.gaps.length>2000||
