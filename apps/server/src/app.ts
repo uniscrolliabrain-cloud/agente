@@ -370,6 +370,17 @@ export async function createApp(
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
   }
+  // Required published bundles must resolve through the same registry used at dispatch.
+  if(agent.capabilityMode==="published"){
+    if(!cognitionV2||!cognitionV2Tenants.size)throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
+    if(!bus.usesTransactionStore(db))throw Error("VIVA_REQUIRED_SHARED_TRANSACTION_STORE");
+    for(const tenantId of cognitionV2Tenants){
+      if((await tenantService.tenantState(tenantId)).suspended)throw Error("VIVA_REQUIRED_TENANT_SUSPENDED");
+      const bundle=await agent.tenantCapabilities.resolveBundle(tenantId,true);
+      if(!bundle.publicationDigest)throw Error("VIVA_REQUIRED_DOMAIN_PUBLICATION");
+      await reconcilePersonaActivation(tenantId);
+    }
+  }
   // ONTOLOGY_VALIDATE_WIRE_V1 - valida el vocabulario del tenant contra el
   // metamodelo. Fail-soft: si falla, se loguea y se sigue.
   try {
