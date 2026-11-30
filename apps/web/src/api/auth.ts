@@ -73,7 +73,8 @@ export async function logoutServer(): Promise<void> {
 
 export async function me(): Promise<AuthUser> {
   const pending=captureSession();
-  const user=await apiFetch<AuthUser>("/api/auth/me");
+  const user=await apiFetch<AuthUser>("/api/auth/me",pending.session?.tenantId?{headers:{"X-Tenant-Id":pending.session.tenantId}}:{});
+  if(!user||typeof user.id!=="string"||!user.id)throw Error("Identidad de sesión inválida");
   bindSessionTenant(pending,user.tenantId);
   return user;
 }
