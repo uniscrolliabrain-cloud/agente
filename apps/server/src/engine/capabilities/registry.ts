@@ -4,12 +4,21 @@ import type { CapabilityContract } from "../../../../../packages/domain/src/capa
 
 /** One configuration decision for both discovery and dispatch. */
 export function capabilityScopeMode(env: Readonly<Record<string,string|undefined>> = process.env): "published" | "tenant" | "legacy" {
+  if(env.VIVA_DOMAIN_PUBLICATION_REQUIRED!==undefined&&!["","true","false"].includes(env.VIVA_DOMAIN_PUBLICATION_REQUIRED))throw Error("CAPABILITY_PUBLICATION_FLAG_INVALID");
+  if(env.TENANT_CAPABILITY_BUNDLES!==undefined&&!["","required","legacy","optional"].includes(env.TENANT_CAPABILITY_BUNDLES))throw Error("CAPABILITY_BUNDLE_FLAG_INVALID");
   return env.VIVA_DOMAIN_PUBLICATION_REQUIRED === "true" ? "published" :
     env.TENANT_CAPABILITY_BUNDLES === "required" ? "tenant" : "legacy";
 }
 
 export function dispatchCapabilityProvider(mode: ReturnType<typeof capabilityScopeMode>, provider: CapabilityProvider): CapabilityProvider | undefined {
   return mode === "legacy" ? undefined : provider;
+}
+
+export function capabilityRunnerProfile(mode:ReturnType<typeof capabilityScopeMode>,env:Readonly<Record<string,string|undefined>>=process.env){
+  const profile=env.CAPABILITY_RUNNER_PROFILE;
+  if(profile!==undefined&&profile!==""&&profile!=="legacy_v1"&&profile!=="governed_v2")throw Error("CAPABILITY_RUNNER_PROFILE_INVALID");
+  if(mode!=="legacy"&&profile==="legacy_v1")throw Error("CAPABILITY_GOVERNED_PROFILE_REQUIRED");
+  return mode!=="legacy"||profile==="governed_v2"?"governed_v2" as const:"legacy_v1" as const;
 }
 
 export interface CapabilityProvider {
