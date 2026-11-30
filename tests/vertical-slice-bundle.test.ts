@@ -234,3 +234,12 @@ test("G02.03: las propiedades heredadas no son nombres reclamados", async () => 
   assert.equal(planVerticalSlice(bundle, { claimedNames: {} }).blocked, false);
   assert.equal(planVerticalSlice(bundle, { claimedNames: { constructor: "tpl_otra_plantilla_01" } }).blocked, true);
 });
+
+
+// G03.03: compiler produces descriptive drafts, never grants.
+test("professional bundle rejects authority fields", async () => {
+  const bundle = await example();
+  const profile = { profession: "Diseño", positionRefs: [], responsibilities: [], competencies: [] };
+  const input = { ...bundle, persons: bundle.persons.map(p => ({ ...p, professionalProfile: { ...profile, role: "owner" } })) };
+  assert.equal(parseVerticalSliceBundle(input).ok, false);
+});

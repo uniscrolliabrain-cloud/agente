@@ -11,6 +11,7 @@
 //   - Un nombre de empresa ya reclamado por otra plantilla se rechaza; jamás se
 //     reasigna la empresa existente a la plantilla nueva.
 
+import { humanProfessionalProfileSchema, type HumanProfessionalProfile } from "../../packages/domain/src/actor.ts";
 import type { AgencyProfile } from "./agency-bootstrap.ts";
 
 export const BUNDLE_SCHEMA = "VERTICAL_SLICE_BUNDLE_V1" as const;
@@ -39,10 +40,14 @@ export interface BundleProfile {
   boundaries?: string[];
 }
 
+export const bundleProfessionalProfileSchema = humanProfessionalProfileSchema.omit({ id: true, tenantId: true, userId: true, revision: true });
+export type BundleProfessionalProfile = Omit<HumanProfessionalProfile, "id" | "tenantId" | "userId" | "revision">;
+
 export interface BundlePerson {
   id: string;
   name: string;
   email?: string;
+  professionalProfile?: BundleProfessionalProfile;
 }
 
 export type BundleRole = "owner" | "admin" | "member";
@@ -245,6 +250,9 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
       const email = typeof person.email === "string" ? person.email.trim().toLowerCase() : "";
       if (person.id === "owner" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || emails.has(email)) fail("PERSONA_IDENTIDAD_INVALIDA", person.id);
       emails.add(email);
+    }
+    if (person.professionalProfile !== undefined && !bundleProfessionalProfileSchema.safeParse(person.professionalProfile).success) {
+      fail("PERFIL_PROFESIONAL_INVALIDO", `perfil profesional invalido: ${person.id}`);
     }
     if (typeof person.name !== "string" || !person.name.trim()) {
       fail("PERSONA_SIN_NOMBRE", `${person.id} sin nombre`);
@@ -483,4 +491,22 @@ export function bundleToAgencyProfile(bundle: VerticalSliceBundle): AgencyProfil
     ...(bundle.profile.tone ? { tone: bundle.profile.tone } : {}),
     ...(bundle.profile.boundaries ? { boundaries: bundle.profile.boundaries } : {}),
   };
+}
+
+/** Pure compilation: resolves a template person to an already installed user.
+ * Does not publish profiles, allocate users or grant membership.
+ */
+export function compileProfessionalProfileDrafts(bundle: VerticalSliceBundle, bindings: ReadonlyMap<string, string>): HumanProfessionalProfile[] {
+  const parsed = parseVerticalSliceBundle(bundle);
+  if (!parsed.ok) throw Error("AGNTES_PROFILE_BUNDLE_INVALID");
+  const drafts: HumanProfessionalProfile[] = [];
+  const users = new Set<string>();
+  for (const person of parsed.bundle.persons) {
+    if (!person.professionalProfile) continue;
+    const userId = bindings.get(person.id);
+    if (!userId || users.has(userId)) throw Error("AGNTES_PROFILE_BINDING_INVALID");
+    users.add(userId);
+    drafts.push(humanProfessionalProfileSchema.parse({ ...person.professionalProfile, id: userId, userId, tenantId: bundle.template.slug, revision: 1 }));
+  }
+  return drafts.sort((a, b) => a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0);
 }
