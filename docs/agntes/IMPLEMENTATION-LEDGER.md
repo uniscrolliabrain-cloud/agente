@@ -55,3 +55,6 @@
 
 
 2026-11-30 — G09.01 / SEM02, base 744ac96110599f2c3980a9c31dbd136658ad1c8b. Materialize M02 18 taxonomy ordinal keys and compile selected many-to-many classification of native ontology entity/relation kinds. Strict tenant/version/vocabulary/reference validation, normalized digest; no new kinds, tables, grants or publication. Native ontology and compileTenantDomain unchanged. Actual tenant mapping and instance relations remain pending G10/G13. Tests authored NOT_RUN.
+
+
+2026-12-01 — G10.01 / SEM03, base 8cc6a71e6d184925b63834c75642b57ac1869573. Pure source reference index using native semanticReferenceSchema, tenant and source allowlist, one-to-one instance/native reference, deterministic digest. No actual persistence adapters wired; fixture source only, not verified evidence. Tests NOT_RUN. Founder clarification: LAIA is a digital person aware of being AI; persistent professional roleplaying, natural communication, simulated biography and personal life, professional competence without engineering self-description, real contrasted business results. Synthetic consciousness is narrative/functional continuity, not phenomenal claim. Apply to G14–18 and G41–44; never treat narrative as operational evidence. No changes to kernel or runtime.
