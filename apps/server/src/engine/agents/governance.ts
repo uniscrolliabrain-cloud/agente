@@ -40,7 +40,7 @@ export class AgentGovernance {
     // AGENT_GOVERNANCE_PDP_V2 - Regla 2 con PDP si esta inyectado; fallback a PolicyEngine.can.
     if (this.pdp) {
       const policyCtx: PolicyContext = { tenantId: actor.tenantId, actor };
-      const target = { ownerId: owner };
+      const target = { ownerId: owner,capabilityId:tool };
       const decision = await this.pdp.can(policyCtx, "execute", "action", undefined, target);
       if (decision === "deny") return { allowed: false, reason: "PDP denied tool " + tool };
       return { allowed: true };
@@ -60,7 +60,7 @@ export class AgentGovernance {
     // AGENT_GOVERNANCE_PDP_V2 - canExecuteAction con PDP si esta inyectado; fallback a PolicyEngine.can.
     if (this.pdp) {
       const policyCtx: PolicyContext = { tenantId: actor.tenantId, actor };
-      const target = { ownerId: owner };
+      const target = { ownerId: owner,capabilityId:action };
       const decision = await this.pdp.can(policyCtx, policyAction, "action", undefined, target);
       if (decision === "deny") return { allowed: false, reason: "PDP denied action " + action };
       return { allowed: true };
