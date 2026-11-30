@@ -161,3 +161,21 @@ test("referencias faltantes bloquean y respetan las divergencias locales", async
   assert.equal(plan.divergences.length, 1);
   assert.equal(plan.operations.find((o) => o.kind === "profile")?.action, "skip");
 });
+
+
+test("rechaza conexiones con identidad duplicada aunque cambie el proveedor", async () => {
+  const base = await example();
+  const connection = base.connections[0];
+  const parsed = parseVerticalSliceBundle({ ...base, connections: [...base.connections, { ...connection, provider: "otro-proveedor" }] });
+  assert.equal(parsed.ok, false);
+  assert.ok(parsed.errors.some(e => e.code === "CONEXION_DUPLICADA"));
+});
+
+test("permite varias conexiones del mismo proveedor con ids distintos", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({ ...base, connections: [...base.connections, { ...base.connections[0], id: "connection-extra-g02" }] });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  const ids = planVerticalSlice(parsed.bundle).operations.map(op => op.id);
+  assert.equal(new Set(ids).size, ids.length);
+});

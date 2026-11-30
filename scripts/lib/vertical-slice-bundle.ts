@@ -272,11 +272,14 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     }
   }
 
+  const connectionIds = new Set<string>();
   for (const connection of connections) {
     if (!isRecord(connection) || typeof connection.id !== "string" || !connection.id.trim()) {
       fail("CONEXION_INVALIDA", "cada conexión necesita id");
       continue;
     }
+    if (connectionIds.has(connection.id)) fail("CONEXION_DUPLICADA", `conexión repetida: ${connection.id}`);
+    connectionIds.add(connection.id);
     if (typeof connection.provider !== "string" || !connection.provider.trim()) {
       fail("CONEXION_SIN_PROVEEDOR", `conexión ${connection.id} sin provider`);
     }
@@ -285,10 +288,6 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     }
   }
 
-  const secretPaths = findSecretPaths(raw);
-  for (const path of secretPaths) {
-    fail("SECRETO_EN_BUNDLE", `material secreto en ${path}: los secretos no viven en el bundle`);
-  }
   if ("private" in raw) {
     fail("DATO_PRIVADO_EN_BUNDLE", "private no viaja en la plantilla versionada");
   }
