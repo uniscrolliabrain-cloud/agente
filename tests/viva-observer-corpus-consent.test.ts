@@ -107,10 +107,10 @@ test("runtime denies non-admin grant and missing or foreign corpus before transp
   await assert.rejects(run(()=>observer.consent(input)),/OBSERVER_ADMIN_REQUIRED/);
   role="admin";
   await assert.rejects(run(()=>observer.consent({...input,corpus:{...corpus,threadId:"foreign"}})),/OBSERVER_EVIDENCE_UNAVAILABLE/);
-  await assert.rejects(run(()=>observer.ask({...corpus,question:"test"},new AbortController().signal)),/OBSERVER_EGRESS_DENIED/);
+  await assert.rejects(run(()=>observer.ask({...corpus,purpose:"observer",question:"test"},new AbortController().signal)),/OBSERVER_EGRESS_DENIED/);
   await run(()=>observer.consent(input));
-  await assert.rejects(run(()=>observer.ask({...corpus,runId:"foreign",question:"test"},new AbortController().signal)),/OBSERVER_EGRESS_DENIED/);
+  await assert.rejects(run(()=>observer.ask({...corpus,runId:"foreign",purpose:"observer",question:"test"},new AbortController().signal)),/OBSERVER_EGRESS_DENIED/);
   await run(()=>observer.consent({enabled:false,purpose:"observer",corpus}));
-  await assert.rejects(run(()=>observer.ask({...corpus,question:"test"},new AbortController().signal)),/OBSERVER_EGRESS_DENIED/);
+  await assert.rejects(run(()=>observer.ask({...corpus,purpose:"observer",question:"test"},new AbortController().signal)),/OBSERVER_EGRESS_DENIED/);
   assert.equal(calls,0);
 });
