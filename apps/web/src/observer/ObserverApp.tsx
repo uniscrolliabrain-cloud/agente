@@ -49,7 +49,7 @@ function ObserverSession(){
     <section className="chat"><h2>Conversación diagnóstica</h2><div className="messages" aria-live="polite">{messages.length===0?<p>Consulta primero la evidencia local. La inferencia externa requiere consentimiento.</p>:messages.map(m=><article key={m.id}><p className="question">{m.question}</p><small>Interpretación del modelo · no verificada</small><p className="answer">{m.answer}</p></article>)}</div>
     {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     <form onSubmit={e=>{e.preventDefault();const q=question.trim();if(!q||!grant||Date.parse(grant.expiresAt)<=Date.now())return;
-      setMessages([]);setResult(null);void run(s=>askObserver(origin,q,s),r=>{setMessages([{id:r.messageId,question:q,answer:r.answer}]);setResult(r);setQuestion("");});}}>
+      setMessages([]);setResult(null);void run(s=>askObserver(origin,purpose,q,s),r=>{setMessages([{id:r.messageId,question:q,answer:r.answer}]);setResult(r);setQuestion("");});}}>
     <textarea aria-label="Pregunta diagnóstica" disabled={busy} maxLength={4000} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="¿Qué evidencia existe de este turno?"/>
     <button disabled={!ready||busy||!question.trim()||!grant||Date.parse(grant.expiresAt)<=Date.now()}>{busy?"Consultando…":"Consultar Gemini"}</button></form>
     {busy&&<button onClick={cancel}>Cancelar consulta</button>}</section>
