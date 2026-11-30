@@ -37,3 +37,6 @@
 
 
 2026-11-30 — G05.01 / ORG04 SEM04, base b1411a89998342137c78142e79c55b5793b217b8. Reuse FRACTAL organization compiler and exact organization catalog from b4158e9a0bb85325267cbee5363b792944ca0ba8; join complete candidate/quarantine sets to reconciled identities, preserve descriptive taxonomy/workspace references and peers, bind both digests. No membership, grants or activation. Test authored NOT_RUN. Tenant-specific mixed human/agent composition and semantic resolution pending G05.02/G09. No live effects.
+
+
+2026-11-30 — G05.02 / ORG04 SEM04, base e0133827123f2a11dccc7b78567fd94b86c9606b. Pure tenant-specific mixed organization proposal, positions independent of principals, human profile revision/position binding, agent archetype eligibility, root/parent/cycle/duplicate checks, digest. No membership verification, instance resolution, persistence, authorization or grants. Tests authored NOT_RUN. Profile revision binding assumes immutable reviewed revisions; native publication/semantic integration pending. Proceed G06.
