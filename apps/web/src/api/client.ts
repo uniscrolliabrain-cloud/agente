@@ -1,5 +1,5 @@
 import { demoRequest } from "../demo/router";
-import { DEMO_TOKEN } from "../demo/tenant";
+import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 
 const AUTH_KEY = "agente_auth";
 let sessionRevision = 0;
@@ -10,57 +10,62 @@ function notifySessionChange() {
   for (const listener of sessionListeners) listener();
 }
 
-export function subscribeToSessionChanges(listener: () => void) {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === AUTH_KEY) listener();
-  };
+// One listener per browser tab, not one revision increment per subscriber.
+if(typeof window!=="undefined")window.addEventListener("storage",event=>{
+  if(event.key===null||event.key===AUTH_KEY)notifySessionChange();
+});
+export function subscribeToSessionChanges(listener:()=>void){
   sessionListeners.add(listener);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    sessionListeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
+  return ()=>{sessionListeners.delete(listener);};
 }
-
-export function captureSession() {
-  const session = getSession();
-  const revision = sessionRevision;
-  const isCurrent = () => {
-    const current = getSession();
-    return revision === sessionRevision && current?.token === session?.token && current?.mode === session?.mode;
-  };
-  return {
-    session,
-    isCurrent,
-    assertCurrent() {
-      if (!isCurrent()) throw new ApiError(409, "La sesión cambió durante la consulta");
-    },
-  };
-}
-
+export function getSessionRevision(){return sessionRevision;}
 export interface AuthSession {
-  token: string;
-  mode: "sample" | "live";
+  token:string;
+  mode:"sample"|"live";
+  tenantId?:string;
 }
-
-export function getSession(): AuthSession | null {
-  const raw = localStorage.getItem(AUTH_KEY);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    if (typeof parsed?.token === "string" && (parsed.mode === "sample" || parsed.mode === "live")) {
-      return parsed as AuthSession;
-    }
-    return null;
-  } catch {
-    return null;
+export function captureSession(){
+  const session=getSession(),revision=sessionRevision;
+  const isCurrent=()=>{
+    const current=getSession();
+    return revision===sessionRevision&&current?.token===session?.token&&current?.mode===session?.mode&&current?.tenantId===session?.tenantId;
+  };
+  return {session,revision,isCurrent,assertCurrent(){
+    if(!isCurrent())throw new ApiError(409,"La sesión cambió durante la consulta");
+  }};
+}
+function validTenant(value:unknown):value is string{
+  return typeof value==="string"&&value.length>0&&value.length<=100&&value.trim()===value&&!value.includes(":")&&!/[\u0000-\u001f\u007f]/.test(value);
+}
+export function getSession():AuthSession|null{
+  const raw=localStorage.getItem(AUTH_KEY);
+  if(!raw)return null;
+  try{
+    const parsed=JSON.parse(raw);
+    if(typeof parsed?.token!=="string"||!parsed.token||!["sample","live"].includes(parsed.mode))return null;
+    if(parsed.token===DEMO_TOKEN)return parsed.mode==="sample"?{token:DEMO_TOKEN,mode:"sample",tenantId:DEMO_TENANT_ID}:null;
+    return {token:parsed.token,mode:parsed.mode,...(validTenant(parsed.tenantId)?{tenantId:parsed.tenantId}:{})};
+  }catch{return null;}
+}
+export function setSession(session:AuthSession):void{
+  const tenantId=session.token===DEMO_TOKEN?DEMO_TENANT_ID:session.tenantId;
+  if(!session.token||!["sample","live"].includes(session.mode)||(session.token===DEMO_TOKEN&&session.mode!=="sample")||
+    (tenantId!==undefined&&!validTenant(tenantId)))throw new ApiError(409,"Sesión inválida");
+  localStorage.setItem(AUTH_KEY,JSON.stringify({token:session.token,mode:session.mode,...(tenantId?{tenantId}:{})}));
+  notifySessionChange();
+}
+/** Only call with tenant returned by authenticated server /me or login.
+ * Never adopt a response header from a workspace as the selected company. */
+export function bindSessionTenant(captured:ReturnType<typeof captureSession>,tenantId:unknown){
+  captured.assertCurrent();
+  const session=captured.session;
+  if(!session)return;
+  if(session.token===DEMO_TOKEN)return;
+  if(!validTenant(tenantId)){
+    if(session.tenantId)setSession({token:session.token,mode:session.mode});
+    return;
   }
-}
-
-export function setSession(session: AuthSession): void {
-  const previous = getSession();
-  localStorage.setItem(AUTH_KEY, JSON.stringify(session));
-  if (previous?.token !== session.token || previous.mode !== session.mode) notifySessionChange();
+  if(session.tenantId!==tenantId)setSession({...session,tenantId});
 }
 
 /** El tenant demo se reconoce por su token: no hay otro estado que limpiar. */
@@ -108,14 +113,22 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
   const { session, assertCurrent } = captureSession();
+  const scoped=/^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$))/.test(path);
+  if(scoped&&!session?.tenantId)throw new ApiError(403,"Empresa de sesión no resuelta");
+  options.signal?.throwIfAborted();
   if (session?.token === DEMO_TOKEN) {
     return demoRequest<T>(path, options).finally(assertCurrent);
   }
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...((options.headers as Record<string, string>) ?? {}),
-  };
-  if (session?.token) headers.Authorization = `Bearer ${session.token}`;
+  const headers=new Headers(options.headers);
+  headers.set("Content-Type","application/json");
+  if(session?.token)headers.set("Authorization",`Bearer ${session.token}`);
+  if(scoped){
+    const requested=headers.get("X-Tenant-Id");
+    const queryTenant=new URL(path,"http://local.invalid").searchParams.get("tenantId");
+    if((requested!==null&&requested!==session!.tenantId)||(queryTenant!==null&&queryTenant!==session!.tenantId))
+      throw new ApiError(403,"Empresa solicitada no coincide con la sesión");
+    headers.set("X-Tenant-Id",session!.tenantId!);
+  }
 
   const res = await fetch(path, {
     ...options,
@@ -123,6 +136,8 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   }).catch((error) => { assertCurrent(); throw error; });
 
+  assertCurrent();
+  options.signal?.throwIfAborted();
   if (res.status === 401) {
     // Un 401 sin Authorization no es una sesión caducada: es una llamada que se adelantó al
     // login (los hooks de arranque corren en paralelo con useAuth). Borrar el token ahí dejaba
@@ -148,8 +163,11 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     throw new ApiError(res.status, detail, fields);
   }
 
+  if(scoped&&res.headers.get("X-Tenant-Id")!==session?.tenantId)
+    throw new ApiError(409,"Respuesta de empresa no verificada");
   const contentType = res.headers.get("content-type") ?? "";
   const result = res.status === 204 ? undefined : contentType.includes("application/json") ? await res.json().finally(assertCurrent) : await res.text().finally(assertCurrent);
   assertCurrent();
+  options.signal?.throwIfAborted();
   return result as T;
 }
