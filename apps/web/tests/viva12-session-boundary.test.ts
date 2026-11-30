@@ -26,10 +26,10 @@ function mockBrowser(t: TestContext) {
 test("a previous session's 401 cannot close the current session", async (t) => {
   mockBrowser(t);
   t.mock.method(globalThis, "fetch", async () => {
-    setSession({ token: "synthetic-next", mode: "live" });
+    setSession({ token: "synthetic-next", mode: "live",tenantId:"B" });
     return new Response(null, { status: 401 });
   });
-  setSession({ token: "synthetic-previous", mode: "live" });
+  setSession({ token: "synthetic-previous", mode: "live",tenantId:"A" });
   await assert.rejects(apiFetch("/api/workspaces"), { status: 409 });
   assert.equal(getSession()?.token, "synthetic-next");
 });
@@ -56,4 +56,68 @@ test("logout invalidates the old stream even when the same token is restored", a
   } finally {
     unsubscribe();
   }
+});
+
+test("same-token company change rejects late workspace response",async t=>{
+  mockBrowser(t);
+  setSession({token:"same",mode:"live",tenantId:"A"});
+  const before=captureSession();
+  t.mock.method(globalThis,"fetch",async(_path:unknown,init:RequestInit)=>{
+    assert.equal(new Headers(init.headers).get("X-Tenant-Id"),"A");
+    setSession({token:"same",mode:"live",tenantId:"B"});
+    return new Response("[]",{headers:{"Content-Type":"application/json","X-Tenant-Id":"A"}});
+  });
+  await assert.rejects(apiFetch("/api/workspaces"),{status:409});
+  assert.equal(before.isCurrent(),false);
+  assert.equal(getSession()?.tenantId,"B");
+});
+test("missing and foreign tenant response headers fail closed; denied response never becomes a fixture",async t=>{
+  mockBrowser(t);
+  setSession({token:"live",mode:"live",tenantId:"A"});
+  let status=200,tenant:string|null=null,calls=0;
+  t.mock.method(globalThis,"fetch",async()=>{
+    calls++;
+    return new Response("{}",{status,headers:{"Content-Type":"application/json",...(tenant?{"X-Tenant-Id":tenant}:{})}});
+  });
+  await assert.rejects(apiFetch("/api/views/resolve"),{status:409});
+  tenant="B";await assert.rejects(apiFetch("/api/views/resolve"),{status:409});
+  tenant="A";assert.deepEqual(await apiFetch("/api/views/resolve"),{});
+  status=403;await assert.rejects(apiFetch("/api/views/resolve"),{status:403});
+  await assert.rejects(apiFetch("/api/workspaces?tenantId=B"),{status:403});
+  await assert.rejects(apiFetch("/api/workspaces",{headers:{"x-tenant-id":"B"}}),{status:403});
+  assert.equal(calls,4);
+});
+test("storage event invalidates generations even if token and tenant return to their previous values",t=>{
+  mockBrowser(t);
+  setSession({token:"same",mode:"live",tenantId:"A"});
+  const captured=captureSession();
+  let calls=0;
+  const a=subscribeToSessionChanges(()=>{calls++;});
+  const b=subscribeToSessionChanges(()=>{calls++;});
+  try{
+    const event=Object.assign(new Event("storage"),{key:"agente_auth"});
+    window.dispatchEvent(event);
+    assert.equal(captured.isCurrent(),false);
+    assert.equal(calls,2);
+  }finally{a();b();}
+});
+test("cancelled and unbound workspace requests cannot publish data",async t=>{
+  mockBrowser(t);
+  setSession({token:"live",mode:"live"});
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async()=>{calls++;return new Response("{}");});
+  await assert.rejects(apiFetch("/api/workspaces"),{status:403});
+  setSession({token:"live",mode:"live",tenantId:"A"});
+  const controller=new AbortController();controller.abort();
+  await assert.rejects(apiFetch("/api/workspaces",{signal:controller.signal}),{name:"AbortError"});
+  assert.equal(calls,0);
+});
+test("synthetic mode rejects a different workspace or tenant without calling the live backend",async t=>{
+  mockBrowser(t);
+  setSession({token:"demo:interfaz",mode:"sample"});
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async()=>{calls++;return new Response("{}");});
+  await assert.rejects(apiFetch("/api/workspaces/nonexistent"));
+  await assert.rejects(apiFetch("/api/workspaces?tenantId=live"),{status:403});
+  assert.equal(calls,0);
 });
