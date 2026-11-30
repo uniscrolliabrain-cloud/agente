@@ -21,7 +21,8 @@ export type BusinessOperation = z.infer<typeof operationSchema>;
 /** Private claim evidence, not a proof of causal origin or an execution authorization. */
 export class BusinessReceiptReader {
   constructor(private readonly db: Store,
-    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections">) {}
+    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections">,
+    private readonly physicalOwner:(tenantId:string,owner:string)=>string=(_tenant,owner)=>owner) {}
 
   async readTurn(identity: CognitiveIdentity, origin: { threadId: string; runId: string; inputEventId: string }) {
     await this.context.assertAuthorized(identity);
@@ -31,13 +32,13 @@ export class BusinessReceiptReader {
       `SELECT id,data FROM records WHERE owner=$1 AND kind='tasks'
        AND data->>'tenantId'=$2 AND data->>'assignedBy'=$3
        AND data->'state'->'humanOrigin'=$4::jsonb ORDER BY id LIMIT 11`,
-      [identity.owner, identity.tenantId, identity.actorId, JSON.stringify(exact)]);
+      [this.physicalOwner(identity.tenantId,identity.owner), identity.tenantId, identity.actorId, JSON.stringify(exact)]);
     const tasks = [];
     let incomplete = false;
     for (const row of rows.slice(0,10)) {
       if (!id.safeParse(row.id).success || row.data.id!==row.id || await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
       const result = await this.read(identity, { kind: "task", id: row.id });
-      const current = await this.db.get<typeof row.data>(identity.owner,"tasks",row.id);
+      const current = await this.db.get<typeof row.data>(this.physicalOwner(identity.tenantId,identity.owner),"tasks",row.id);
       if (!current || current.id!==row.id || current.tenantId !== identity.tenantId || current.assignedBy !== identity.actorId ||
           !originSchema.safeParse(current.state?.humanOrigin).success || digest(current.state.humanOrigin) !== digest(exact) ||
           await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
@@ -53,9 +54,9 @@ export class BusinessReceiptReader {
     if (identity.actorId !== identity.owner) throw Error("BUSINESS_RECEIPT_DENIED");
     const rows = await this.db.select<{ id: string; data: unknown }>(
       `SELECT id,data FROM records WHERE owner=$1 AND kind='idempotency-claims'
-       AND data->>'tenantId'=$1 AND data->>'owner'=$2 AND data->'operation'=$3::jsonb
+       AND data->>'tenantId'=$4 AND data->>'owner'=$2 AND data->'operation'=$3::jsonb
        ORDER BY id LIMIT 101`,
-      [identity.tenantId, identity.owner, JSON.stringify(operation)]);
+      [this.physicalOwner(identity.tenantId,identity.tenantId), identity.owner, JSON.stringify(operation),identity.tenantId]);
     const receipts = [];
     let incomplete = false;
     for (const row of rows.slice(0,100)) {
@@ -64,7 +65,7 @@ export class BusinessReceiptReader {
           parsed.data.tenantId !== identity.tenantId || parsed.data.owner !== identity.owner ||
           parsed.data.operation.kind !== operation.kind || parsed.data.operation.id !== operation.id ||
           await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
-      const current=await this.db.get<unknown>(identity.tenantId,"idempotency-claims",row.id);
+      const current=await this.db.get<unknown>(this.physicalOwner(identity.tenantId,identity.tenantId),"idempotency-claims",row.id);
       if(digest(current)!==digest(row.data) || await this.context.projections.revoked(identity.tenantId,row.id)) { incomplete=true; continue; }
       const { id, stepId, capabilityId, status, fence, attemptId, outcome } = parsed.data;
       receipts.push({ id, stepId, capabilityId, status, fence, attemptId,
