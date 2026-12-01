@@ -32,6 +32,8 @@ export type CapabilityRunnerProfile = "legacy_v1" | "governed_v2";
 interface ClaimRecord {
   id: string;
   tenantId: string;
+  owner?:string;
+  operation?:{kind:string;id:string};
   stepId: string;
   capabilityId: string;
   status?: string;
@@ -248,6 +250,11 @@ export class CapabilityRunner implements StepRunner {
       const existing = (await this.db.get(ctx.tenantId, "idempotency-claims", claimId)) as ClaimRecord | null;
       let activeFence = 1;
       if (existing) {
+        const expectedOperation=ctx.taskId?{kind:"task",id:ctx.taskId}:ctx.turnId?{kind:"turn",id:ctx.turnId}:{kind:"request",id:ctx.requestId};
+        if(existing.id!==claimId||existing.tenantId!==ctx.tenantId||existing.owner!==ctx.owner||
+          existing.stepId!==step.id||existing.capabilityId!==capability.id||digest(existing.operation??null)!==digest(expectedOperation)||
+          !Number.isSafeInteger(existing.fence)||existing.fence!<1||typeof existing.attemptId!=="string"||!existing.attemptId.trim())
+          throw Error("CLAIM_IDENTITY_RECONCILE");
         if (existing.keyVersion !== 2 || existing.bindingDigest !== operationBindingDigest)
           throw new Error("CLAIM_BINDING_CHANGED_RECONCILE");
         const previousFence = typeof existing.fence === "number" ? existing.fence : 0;
@@ -256,6 +263,10 @@ export class CapabilityRunner implements StepRunner {
           if(existing.outcome!=="confirmed")throw Error("CLAIM_OUTCOME_RECONCILE");
           if(options)await options.beforeDispatch();
           await assertCapabilityCurrent();
+          if(requiresAuthority)await this.authorize(ctx,capability,startedAt);
+          if(capability.requiresApproval)await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId);
+          const current=await this.db.get(ctx.tenantId,"idempotency-claims",claimId);
+          if(digest(current)!==digest(existing))throw Error("CLAIM_REPLAY_CHANGED");
           if(!options)return;
           const receipt=existing.structuredResult;
           if(!receipt||existing.structuredResultDigest!==digest(receipt)||receipt.outcome!=="confirmed"||
@@ -277,12 +288,12 @@ export class CapabilityRunner implements StepRunner {
           // CAPABILITY_RUNNER_RETRY_EVIDENCE_V1 - reintentar un fallo solo con
           // evidencia declarada de que no hubo efecto (`retrySafe`) y fencing
           // presente. Claims antiguos sin fence quedan para conciliacion.
-          if (!isRetryableClaim(existing))
+          if (!isRetryableClaim(existing) || !["not_dispatched","rejected_before_dispatch","failed_without_effect"].includes(existing.outcome??""))
             throw new Error(`idempotent: failed claim requires reconciliation ${claimId}`);
           const resumed = await this.transition(
             ctx.tenantId,
             claimId,
-            { status: "failed", fence: previousFence, retrySafe: true, attemptId: existing.attemptId },
+            { status: "failed", fence: previousFence, retrySafe: true, attemptId: existing.attemptId, outcome:existing.outcome },
             {
               status: "claimed",
               fence: previousFence + 1,
@@ -291,6 +302,7 @@ export class CapabilityRunner implements StepRunner {
               retrySafe: false,
               dispatchPhase:"reserved",
               dispatchStartedAt:null,
+              outcome:null,
               error: null,
             },
           );
@@ -298,8 +310,10 @@ export class CapabilityRunner implements StepRunner {
           activeFence = previousFence + 1;
         } else if (existing.status === "claimed") {
           // B10.2 - si es reciente, in progress; si es viejo, marcar outcome_unknown.
-          const ageMs = Date.now() - Date.parse(existing.claimedAt ?? "1970-01-01");
-          if (!Number.isFinite(ageMs) || ageMs < 5 * 60 * 1000) {
+          const claimedTime=Date.parse(existing.claimedAt??"");
+          if(!Number.isFinite(claimedTime)||claimedTime>Date.now())throw Error("CLAIM_TIME_RECONCILE");
+          const ageMs = Date.now() - claimedTime;
+          if (ageMs < 5 * 60 * 1000) {
             throw new Error(`idempotent: in progress ${claimId}`);
           }
           // A reservation can be recovered only if the durable dispatch
@@ -383,6 +397,26 @@ export class CapabilityRunner implements StepRunner {
         {status:"claimed",fence:activeFence,attemptId,dispatchPhase:"reserved"},
         {dispatchPhase:"dispatching",dispatchStartedAt:new Date().toISOString()});
       if(!dispatchOwned)throw Error("CLAIM_FENCE_LOST "+claimId);
+      // Revalidate after acquiring the durable dispatch marker. A crash here
+      // remains uncertain; only this live attempt can attest no adapter call.
+      try {
+        if(requiresAuthority)await this.authorize(ctx,capability,startedAt);
+        if(capability.requiresApproval)await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId);
+        if(options)await options.beforeDispatch();
+        await assertCapabilityCurrent();
+        const current=await this.db.get(ctx.tenantId,"idempotency-claims",claimId) as ClaimRecord|null;
+        if(!current||current.id!==claimId||current.status!=="claimed"||current.dispatchPhase!=="dispatching"||
+          current.fence!==activeFence||current.attemptId!==attemptId||current.bindingDigest!==operationBindingDigest||
+           current.tenantId!==ctx.tenantId||current.owner!==ctx.owner||current.stepId!==step.id||current.capabilityId!==capability.id||current.keyVersion!==2||
+           digest(current.operation??null)!==digest(ctx.taskId?{kind:"task",id:ctx.taskId}:ctx.turnId?{kind:"turn",id:ctx.turnId}:{kind:"request",id:ctx.requestId}))
+          throw Error("CLAIM_FENCE_LOST "+claimId);
+      } catch(error) {
+        const settled=await this.transition(ctx.tenantId,claimId,
+          {status:"claimed",fence:activeFence,attemptId,dispatchPhase:"dispatching",bindingDigest:operationBindingDigest},
+          {status:"failed",retrySafe:true,outcome:"not_dispatched",failedAt:new Date().toISOString(),error:"dispatch_check_failed"});
+        if(!settled)throw Error("CLAIM_FENCE_LOST "+claimId);
+        throw error;
+      }
       let result: unknown;
       try {
         result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
@@ -594,7 +628,7 @@ export class CapabilityRunner implements StepRunner {
     // CAPABILITY_RUNNER_APPROVAL_OWNER_V1 - el store compone la clave como
     // `${tenant}:${owner}`; la accion se guarda con el owner real.
     const approval = (await this.db.get(ctx.owner, "actions", approvalId)) as ApprovalRecord | null;
-    if (!approval) throw new Error(`approval not found: ${approvalId}`);
+    if (!approval || approval.id!==approvalId) throw new Error(`approval not found: ${approvalId}`);
     if (!approval.status || !["executing", "succeeded"].includes(approval.status)) {
       throw new Error(`approval not valid: ${approvalId} status=${approval.status ?? "unknown"}`);
     }
@@ -661,6 +695,9 @@ export class CapabilityRunner implements StepRunner {
           `approval connection rotated: ${approvalId} ${approval.connectionGeneration} != ${generation}`,
         );
     }
+    const current=await this.db.get(ctx.owner,"actions",approvalId);
+    if(digest(current)!==digest(approval)||Date.parse(approval.expiresAt!)<=Date.now())
+      throw Error("APPROVAL_CHANGED_BEFORE_DISPATCH");
   }
 
   /**
