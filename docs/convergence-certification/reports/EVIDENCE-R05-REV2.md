@@ -78,7 +78,7 @@ slice: podcast.mp4
 ERR VIDEO_OUTPUT_SCOPE
 ```
 
-Literal real en el fuente: `^(podcast|clip-\\\\d{2})\\\\.mp4$` → exige barra invertida literal.
+Literal real en el fuente: `^(podcast|clip-\\d{2})\\.mp4$` → exige barra invertida literal.
 
 ### 3.2 FRACTAL (`tests/actors/*.test.ts`)
 
