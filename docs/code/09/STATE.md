@@ -14,3 +14,5 @@ Node 06 static cross-contract diagnosis recorded in 06-CROSS-CONTRACT-DIAGNOSIS.
 Node 07 authored planning DAG checked for cycles/missing dependencies; 07-DEPENDENCY-SIMULATION.md. Next 08. Independent review and executable integration pending.
 
 Node 08 handoff prepared: [execution manifest](execution/MANIFEST.md), [entry](execution/01-BASELINE.md), [checkpoint](execution/STATE.md). Design consolidation closed; executable hunks, independent review, child gates, actual 77-to-64 mapping and converged integration remain pending. GO controlled testing preparation; NO_GO production. No merge/deploy authorization.
+
+Founder correction: design closure revoked for granular hunks. CODE owner retains mapping and exact hunk consolidation; certification agent only verifies/tests and corrects demonstrated defects within mandate. Next C09.09 mapping and source-bound hunk preparation. No executable parent edits before convergence/authorization.
