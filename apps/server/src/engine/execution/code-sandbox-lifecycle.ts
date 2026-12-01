@@ -36,8 +36,8 @@ export class CodeSandboxLifecycle {
   const record=await this.store.get(id);
   if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
   const operation=toSandboxOperation(record.session,raw,this.now());
-  // Only inspection and isolated tests admitted; no repository mutations.
-  if(operation.kind!=="status"&&operation.kind!=="diff"&&operation.kind!=="read"&&operation.kind!=="test")throw Error("CODE_OPERATION_NOT_ADMITTED");
+  // Private checkout replacement requires live host authorization; commit/push remain disabled.
+  if(operation.kind!=="status"&&operation.kind!=="diff"&&operation.kind!=="read"&&operation.kind!=="test"&&operation.kind!=="replace")throw Error("CODE_OPERATION_NOT_ADMITTED");
   if(!await this.authorize(structuredClone(record.session),operation.kind,structuredClone(operation)))throw Error("CODE_DENIED");
   const mapped=toSandboxSession(record.session,this.now());
   const busy=await this.store.transition(id,record.version,"busy",{attemptId:operation.operationId});
@@ -48,6 +48,19 @@ export class CodeSandboxLifecycle {
     if(result.exitCode!==0||result.truncated)throw Error("CODE_READ_INCOMPLETE");
     const file=z.strictObject({state:z.literal("read"),text:z.string(),sha256:z.string().regex(/^[a-f0-9]{64}$/)}).parse(JSON.parse(result.output));
     if(Buffer.byteLength(file.text)>65536||createHash("sha256").update(file.text,"utf8").digest("hex")!==file.sha256)throw Error("CODE_READ_DIGEST_MISMATCH");
+   }
+   if(operation.kind==="replace"){
+    if(result.truncated)throw Error("CODE_EDIT_INCOMPLETE");
+    const edit=z.discriminatedUnion("state",[z.strictObject({state:z.literal("conflict")}),z.strictObject({state:z.literal("staged"),sha256:z.string().regex(/^[a-f0-9]{64}$/)})]).parse(JSON.parse(result.output));
+    if(edit.state==="conflict"){
+     if(result.exitCode!==1)throw Error("CODE_EDIT_INVALID");
+    }else{
+     if(result.exitCode!==0||edit.sha256!==createHash("sha256").update(operation.text,"utf8").digest("hex"))throw Error("CODE_EDIT_DIGEST_MISMATCH");
+     // Independent readback under the same session reservation. Not a commit receipt.
+     const read=z.strictObject({exitCode:z.literal(0),output:z.string().max(131072),truncated:z.literal(false)}).parse(await this.provider.execute(record.providerId,mapped,{kind:"read",sessionId:operation.sessionId,operationId:operation.operationId,path:operation.path}));
+     const observed=z.strictObject({state:z.literal("read"),text:z.string(),sha256:z.string()}).parse(JSON.parse(read.output));
+     if(observed.sha256!==edit.sha256||observed.text!==operation.text)throw Error("CODE_EDIT_READBACK_MISMATCH");
+    }
    }
    await this.store.transition(id,busy.version,"ready");
    return result;
@@ -60,13 +73,13 @@ export class CodeSandboxLifecycle {
   if(this.receipts)return this.runRecorded(id,raw);
   throw Error("CODE_RECEIPTS_REQUIRED");
  }
- // Mutations remain disabled until a provider with verified evidence is admitted.
+ // Private checkout edits only; no external publication.
  async runRecorded(id:string,raw:unknown){
   if(!this.receipts)throw Error("CODE_RECEIPTS_REQUIRED");
   const record=await this.store.get(id);
   if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
   const op=toSandboxOperation(record.session,raw,this.now());
-  if(op.kind!=="status"&&op.kind!=="diff"&&op.kind!=="read"&&op.kind!=="test")throw Error("CODE_OPERATION_NOT_ADMITTED");
+  if(op.kind!=="status"&&op.kind!=="diff"&&op.kind!=="read"&&op.kind!=="test"&&op.kind!=="replace")throw Error("CODE_OPERATION_NOT_ADMITTED");
   if(!await this.authorize(structuredClone(record.session),op.kind,structuredClone(op)))throw Error("CODE_DENIED");
   const claim=await this.receipts.claim(record.session,raw);
   if(!claim.dispatch)return {replayed:true as const,receipt:claim.receipt};
