@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/comunicaciones/ (telefono/TelefonoWorkspace.tsx)
 ## Qué dice ahora
 SMS de empresa / AGENDA SINTÉTICA / Simular llamada / Llamada ficticia iniciada. Sin telefonía ni audio real.
 
-## Qué proponemos que diga al inicio
-Contactos: importar agenda autorizada cuando esté disponible. SMS y llamada saliente: no conectados. Mantener marcador únicamente en modo de diseño hasta proveedor validado.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Contactos**
+
+Agenda empresarial pendiente de incorporar.
+
+SMS de empresa: sin mensajes incorporados.
+
+Marcador: canal sin conectar.
+
+## 4. Cómo evolucionará
+
+Se podrán consultar contactos de empresa, iniciar comunicaciones cuando proceda y mantener el historial relacionado con cada expediente.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Identidad de contacto, canal, consentimiento y autorización; llamadas/SMS con recibo del proveedor, costes y estado.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

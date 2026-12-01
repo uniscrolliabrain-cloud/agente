@@ -9,10 +9,23 @@ Fuente: apps/web/src/workspaces/comunicaciones/ (telefono/TelefonoWorkspace.tsx)
 ## Qué dice ahora
 Audio no disponible · Solo transcripción sintética / Transcripción / Vista previa de audio.
 
-## Qué proponemos que diga al inicio
-Sin grabaciones disponibles. Cuando exista una llamada autorizada, mostrar transcripción, fuente, fecha y acceso al audio si existe.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Transcripción**
+
+No hay grabaciones de llamadas incorporadas.
+
+Cuando exista una llamada, consultar su audio o transcripción según disponibilidad y condiciones de tratamiento.
+
+## 4. Cómo evolucionará
+
+Se podrán revisar fragmentos, corregir transcripciones y extraer compromisos o preguntas recurrentes para mejorar la atención.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Vincular grabación y transcripción al ID de llamada, procedencia, permisos y política de tratamiento; no generar diálogo como si fuera grabado.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

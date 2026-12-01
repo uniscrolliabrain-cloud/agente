@@ -9,10 +9,27 @@ Fuente: apps/web/src/workspaces/comunicaciones/ (RealWhatsAppInbox.tsx). Los eje
 ## Qué dice ahora
 BANDEJA REAL / Conversaciones / Consultando mensajes… / Cargar anteriores / Todavía no hay mensajes reales recibidos.
 
-## Qué proponemos que diga al inicio
-WhatsApp · recepción de prueba verificada históricamente. Mostrar número de conversaciones recuperadas, remitente y último mensaje real. Si no hay datos: Todavía no hay mensajes recibidos en esta cuenta.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Bandeja de entrada**
+
+WhatsApp · cuenta de prueba.
+
+Última situación conocida: recepción comprobada.
+
+Actualizar mensajes · Buscar conversación · Cargar anteriores.
+
+Contenido de la bandeja: pendiente de incorporar a la fotografía.
+
+## 4. Cómo evolucionará
+
+Se mostrará el historial conforme se reciban mensajes. La selección y búsqueda permitirán continuar el trabajo sin perder contexto.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Conservar piloto read-only y paginación deduplicada; distinguir cuenta provisionada, salud de conexión y evidencia de recepción.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

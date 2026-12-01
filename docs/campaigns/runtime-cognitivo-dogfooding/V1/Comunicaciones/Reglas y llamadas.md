@@ -10,12 +10,25 @@ Fuente inspeccionada: apps/web/src/workspaces/comunicaciones/ComunicacionesWorks
 ## 2. Qué dice ahora
 Solicitudes de precio / Intervención humana / Consentimiento; Esta pestaña está reservada. No hay integración activa.
 
-## 3. Qué proponemos que diga al inicio
-Reglas candidatas: precio requiere revisión; solicitud humana detiene automatización; campaña requiere autorización. Slack y llamadas: conexión pendiente de verificar.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Criterios iniciales de comunicación**
 
-## 4. Cómo funcionaría en runtime
+- No confirmar precios que no estén definidos.
+- No prometer entregas sin comprobar disponibilidad.
+- Respetar solicitudes de atención humana.
+- No iniciar campañas sin revisar destinatarios y condiciones de contacto.
+- Mantener diferenciadas la atención entrante y la captación comercial.
+
+## 4. Cómo evolucionará
+
+Las reglas evolucionarán con los casos de atención, las decisiones comerciales y los aprendizajes. El titular podrá revisarlas antes de convertirlas en procedimientos.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Políticas y SOP versionados; no activar por editar UI.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

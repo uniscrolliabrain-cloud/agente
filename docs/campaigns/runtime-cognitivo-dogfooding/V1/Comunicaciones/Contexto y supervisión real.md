@@ -9,10 +9,29 @@ Fuente: apps/web/src/workspaces/comunicaciones/ (RealWhatsAppInbox.tsx). Los eje
 ## Qué dice ahora
 CANAL / WhatsApp Business / MENSAJE DE ENTRADA / CONTROL HUMANO / Envío deshabilitado en esta vista.
 
-## Qué proponemos que diga al inicio
-Remitente y origen reales. Vinculación comercial: pendiente si no hay contacto identificado. Salida pendiente de validar circuito de respuesta supervisada.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Contexto**
+
+Canal: WhatsApp Business.
+
+Fase: pruebas de recepción.
+
+Contacto: sin selección.
+
+Expediente comercial: sin vincular.
+
+Siguiente acción prevista: completar requisitos de respuesta supervisada.
+
+## 4. Cómo evolucionará
+
+El contexto incluirá contacto, empresa, intención, oferta relevante, documentos y seguimiento. Se editará y completará conforme se conozca al interlocutor.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Vincular contacto por identidad autorizada, conservar evidencia de entrada; mantener restricciones actuales hasta gates.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

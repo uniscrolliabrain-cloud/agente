@@ -10,12 +10,25 @@ Fuente inspeccionada: apps/web/src/workspaces/comunicaciones/ComunicacionesWorks
 ## 2. Qué dice ahora
 RESPUESTA SUPERVISADA · Solo demo; Aprobación registrada en la demo; no se ha enviado ninguna propuesta.
 
-## 3. Qué proponemos que diga al inicio
-Envío no disponible. Pendiente: preparar borrador, validar destinatario, autorizar y enviar por el worker. [Ver requisito]
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Preparar respuesta**
 
-## 4. Cómo funcionaría en runtime
+Salida de WhatsApp pendiente de habilitación.
+
+Procedimiento previsto: leer consulta → comprobar contexto → redactar → revisar → enviar.
+
+Primeros tipos de respuesta por preparar: consulta sobre servicios; envío de enlace de auditoría; solicitud de información; seguimiento de una propuesta.
+
+## 4. Cómo evolucionará
+
+El titular podrá editar los borradores y decidir qué enviar. Con el uso se añadirán modelos de respuesta, excepciones y criterios de supervisión.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Slow propone texto; kernel valida destinatario, consentimiento y permiso; runtime envía y registra recibo.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

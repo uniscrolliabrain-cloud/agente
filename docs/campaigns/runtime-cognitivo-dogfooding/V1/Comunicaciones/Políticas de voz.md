@@ -9,10 +9,29 @@ Fuente: apps/web/src/workspaces/comunicaciones/ (telefono/TelefonoWorkspace.tsx)
 ## Qué dice ahora
 POLÍTICAS SIMULADAS / Autonomía gradual · Reglas de voz / Estos interruptores no modifican SOPs ni políticas reales.
 
-## Qué proponemos que diga al inicio
-Reglas candidatas: no confirmar precios sin oferta aprobada; no prometer plazos sin consultar trabajo; respetar solicitud de intervención humana.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Reglas de atención telefónica**
+
+Horario: por definir para el canal.
+
+Precios: consultar oferta vigente.
+
+Compromisos: verificar alcance y disponibilidad.
+
+Atención humana: respetar solicitud del interlocutor.
+
+Grabación y transcripción: revisar condiciones antes de utilizar.
+
+## 4. Cómo evolucionará
+
+Se podrán editar criterios de atención, horarios, límites y excepciones conforme se decida el funcionamiento de la telefonía.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Versionar política y SOP, validar aplicabilidad y permisos; edición no equivale a habilitación.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

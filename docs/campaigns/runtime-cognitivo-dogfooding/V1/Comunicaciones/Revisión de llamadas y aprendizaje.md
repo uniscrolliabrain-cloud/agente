@@ -9,10 +9,23 @@ Fuente: apps/web/src/workspaces/comunicaciones/ (telefono/TelefonoWorkspace.tsx)
 ## Qué dice ahora
 SUPERVISIÓN DE LAIA / Lo que ha ocurrido / Mejora sugerida / Proponer mejora de memoria / Validar / Descartar.
 
-## Qué proponemos que diga al inicio
-Propuesta de procedimiento: si el interlocutor solicita una persona, transferir o registrar solicitud sin prometer transferencia inexistente. Aprendizajes de llamadas: sin evidencia todavía.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Supervisión de LAIA**
+
+Primeros aspectos a revisar cuando haya conversaciones: claridad de la oferta, preguntas de cualificación, objeciones, compromisos, derivación a una persona.
+
+Mejoras propuestas: ninguna procedente de llamadas reales todavía.
+
+## 4. Cómo evolucionará
+
+Cada revisión podrá producir una mejora de guion o procedimiento. Las observaciones útiles pasarán al conocimiento profesional después de revisarlas.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 TRAINING recibe propuestas referenciadas a evidencia; aprobación y evaluación antes de incorporar memoria o SOP; no escribir memoria por toggle local.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

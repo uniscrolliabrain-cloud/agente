@@ -10,12 +10,27 @@ Fuente inspeccionada: apps/web/src/workspaces/comunicaciones/ComunicacionesWorks
 ## 2. Qué dice ahora
 Elena Martín / Taller Bruma; Clara Ruiz / Estudio Caliza; WhatsApp real · solo lectura.
 
-## 3. Qué proponemos que diga al inicio
-WhatsApp Business · número de prueba · mensajes reales recibidos. Gmail/Slack: mostrar disponibilidad comprobada, no conversaciones ficticias.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+WhatsApp Business · número de prueba
 
-## 4. Cómo funcionaría en runtime
+Recepción: comprobada en las pruebas anteriores.
+
+Conversaciones: consultar mensajes de prueba incorporados. No hay cartera de clientes cargada en esta fotografía.
+
+Salida: pendiente.
+
+Canales: WhatsApp · Llamadas y SMS (por conectar) · Slack (por conectar).
+
+## 4. Cómo evolucionará
+
+Se incorporarán conversaciones reales, contactos identificados, asuntos pendientes y seguimiento comercial. El usuario podrá organizar la bandeja y seleccionar qué conversaciones requieren atención.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Ingesta y paginación tenant-scoped; agrupar por proveedor/remitente, no fingir thread ID.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

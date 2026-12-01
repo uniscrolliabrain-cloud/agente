@@ -10,12 +10,27 @@ Fuente inspeccionada: apps/web/src/workspaces/comunicaciones/ComunicacionesWorks
 ## 2. Qué dice ahora
 HOY · DATOS SINTÉTICOS; EVENTO DEL RUNTIME · SIMULADO; Conversación bajo supervisión humana.
 
-## 3. Qué proponemos que diga al inicio
-Mostrar texto, remitente, hora y origen reales. Contexto: sin ficha de cliente vinculada hasta que se identifique.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**WhatsApp Business — recepción de prueba**
 
-## 4. Cómo funcionaría en runtime
+Selecciona un mensaje recibido para consultar su contenido, remitente y fecha.
+
+No se reproduce aquí el contenido de mensajes que no han sido importados.
+
+Contacto empresarial: pendiente de identificar.
+
+Respuesta: no disponible todavía.
+
+## 4. Cómo evolucionará
+
+Al empezar a conversar con empresas, cada hilo incorporará contexto comercial, compromisos, documentos y próximas acciones. La conversación podrá relacionarse con su expediente.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Relacionar mensajes, contacto y expediente mediante IDs verificados.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

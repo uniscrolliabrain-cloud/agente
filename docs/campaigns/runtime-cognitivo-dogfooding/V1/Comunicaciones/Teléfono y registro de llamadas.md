@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/comunicaciones/ (telefono/TelefonoWorkspace.tsx)
 ## Qué dice ahora
 REGISTRO DE LLAMADAS / Por supervisar / Elena Martín · Taller Bruma / Datos sintéticos · Sin llamadas reales.
 
-## Qué proponemos que diga al inicio
-Telefonía: pendiente de proveedor e integración. Sin llamadas reales registradas. Preparar requisitos de recepción, identificación y transferencia humana.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Teléfono**
+
+Registro de llamadas: sin llamadas incorporadas.
+
+Preparación del canal: definir número, proveedor, costes, atención entrante, horarios y derivación humana.
+
+No contratar telefonía todavía por el mero hecho de disponer de esta pantalla.
+
+## 4. Cómo evolucionará
+
+Se incorporarán llamadas reales y su clasificación, motivos de contacto y compromisos. El registro podrá relacionarse con oportunidades y clientes.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Ingesta de eventos de voz autorizada; registros, consentimiento aplicable y retención; ninguna llamada automática sin política.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 
