@@ -370,6 +370,8 @@ export class SOPExecutor {
         { dedupeKey: `sop.step_started:${task.id}:${sop.id}:${step.id}:${index}` },
       );
 
+      assertSopResumeBinding(task.state, step.id, step.tool);
+
       // Laia when: skip step if condition is falsy
       if (typeof step.when === "string" && step.when.trim() !== "") {
         // SOP_EXECUTOR_WHEN_TEMPLATE_V1 - si el template queda vacio tras
@@ -378,7 +380,7 @@ export class SOPExecutor {
         const raw = interpolate(step.when, task, results);
         const condition = (typeof raw === "string" ? raw : String(raw ?? "")).trim().toLowerCase();
         const falsy = condition === "" || condition === "0" || condition === "false";
-        if (falsy) {
+        if (falsy && task.state.pendingInputStepId !== step.id && task.state.pendingApprovalStepId !== step.id) {
           results[step.id] = { skipped: true, reason: `when: ${step.when}` };
           await ctx.busEvent("sop.step_skipped", {
             sopId: sop.id,
@@ -471,7 +473,8 @@ export class SOPExecutor {
       }
 
       const consumedAnswer =
-        outcome && typeof outcome === "object" && "consumed" in outcome && (outcome as any).consumed === true;
+        step.tool === "ask_user" && task.state.pendingInputStepId === step.id &&
+        outcome && typeof outcome === "object" && "consumed" in outcome && outcome.consumed === true;
 
       if (
         outcome &&
@@ -1083,4 +1086,15 @@ export class SOPExecutor {
     }
     return result;
   }
+}
+
+/** A pending interaction belongs to exactly one step and one interaction kind. */
+export function assertSopResumeBinding(state:Record<string,unknown>,stepId:string,tool:string):void {
+  const input=state.pendingInputStepId, approval=state.pendingApprovalStepId;
+  if ((input!==undefined && (input!==stepId || tool!=="ask_user")) ||
+      (approval!==undefined && (approval!==stepId || !["prepare_email","prepare_event"].includes(tool))) ||
+      (input!==undefined && approval!==undefined) ||
+      (state.answer!==undefined && input===undefined) ||
+      (state.approvalResult!==undefined && approval===undefined))
+    throw new AppError("SOP_RESUME_BINDING_MISMATCH",409);
 }

@@ -100,3 +100,6 @@
 
 
 2026-12-01 — G24.01. Compose native skillPackageSchema and workspaceTemplateSchema into inactive descriptive template with exact registered skill/role references and unique workspace mapping. No new marketplace, installation or role grants. Caller supplies trusted tenant-local registered IDs; versioned source provenance, SOP composition and marketplace publication pending. Tests authored NOT_RUN.
+
+
+2026-12-01 — G27.01. Native SOP executor rejects stale/cross-kind interaction state before conditional skip, preserves pending interaction through condition changes, restricts answer consumption to ask_user. No new task engine. Durable approval receipt verification and resume endpoint CAS remain pending; legacy tasks with unbound answers may reject and need migration review. G25/G26 unresolved. Tests authored NOT_RUN.
