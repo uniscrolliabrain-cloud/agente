@@ -92,7 +92,7 @@ Regla: **nada se aplica en `main`**. Todo en `convergence/rondaII`, con un commi
 - **Postimagen**: `/^(podcast|clip-\d{2})\.mp4$/`
 - **Prueba**: `G38` verde y, además, caso negativo (`…/otro.mp4`, duplicado, `srt` desalineado) sigue rechazando.
 - **Rollback**: revert (1 carácter).
-- **Nota de causa**: es la **tercera** aparición del mismo patrón (escape escrito para un literal de cadena, aplicado a una regex; antes `ESCAPE '\\\\'` y el `$` de `db.ts`). Merece una regla de revisión, no solo un parche.
+- **Nota de causa**: es la **tercera** aparición del mismo patrón (escape escrito para un literal de cadena, aplicado a una regex; antes `ESCAPE '\\'` y el `$` de `db.ts`). Merece una regla de revisión, no solo un parche.
 
 ### PS-12 · Tipos únicos y headers estándar — P2 (nuevo)
 - **Preimagen**:
