@@ -45,6 +45,21 @@ export class CodeJournal {
     return { inserted, notice };
   }
 
+  async eventsFor(sessionId: string): Promise<CodeProgress[]> {
+    const directory = join(this.root, "events");
+    const files = await readdir(directory).catch(e => {
+      if (isMissing(e)) return [];
+      throw e;
+    });
+    const events: CodeProgress[] = [];
+    for (const file of files.filter(f => /^[a-f0-9]{64}\.json$/.test(f))) {
+      const row = JSON.parse(await readFile(join(directory, file), "utf8")) as RecordEntry;
+      const event = codeProgressSchema.parse(row.event);
+      if (event.sessionId === sessionId) events.push(event);
+    }
+    return events.sort((a,b) => Date.parse(a.timestamp) - Date.parse(b.timestamp) || a.eventId.localeCompare(b.eventId));
+  }
+
   async pendingNotices(sessionId: string): Promise<CodeNotice[]> {
     const directory = join(this.root, "events");
     const files = await readdir(directory).catch(e => {
