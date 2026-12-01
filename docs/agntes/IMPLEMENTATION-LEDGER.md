@@ -154,3 +154,6 @@
 
 
 2026-12-01 — G44.01. Native screen reader projects current retained SOP assignment revision/count, declared scope restriction and current identity revision in evolution; no inferred learning, history, effective permission or execution. Existing authorization and reload retained. Historical receipts, evaluations, pattern drafts and UI consumers pending. Tests not authored/run.
+
+
+2026-12-01 — G45.01. Native workspace API validates catalog rows and unique IDs, rejects stale session responses, validates view query/action declarations and duplicate actions. No new workspace mapping or grants; existing UI preserved. Strict nonempty fields chosen from current interface; compatibility with all demo/live producers needs tests. Tests not authored/run.

@@ -38,7 +38,14 @@ export interface WorkspaceDetail {
 }
 
 export async function listWorkspaces(): Promise<WorkspaceListEntry[]> {
-  return apiFetch<WorkspaceListEntry[]>("/api/workspaces");
+  const pending=captureSession();
+  const result=await apiFetch<WorkspaceListEntry[]>("/api/workspaces");
+  pending.assertCurrent();
+  if(!Array.isArray(result)||result.some(row=>!row||
+    [row.id,row.slug,row.family,row.title,row.reference].some(value=>typeof value!=="string"||!value.trim()))||
+    new Set(result.map(row=>row.id)).size!==result.length)
+    throw Error("Catálogo de workspaces inválido");
+  return result;
 }
 
 export async function getWorkspaceDetail(id:string,signal?:AbortSignal):Promise<WorkspaceDetail>{
@@ -46,7 +53,8 @@ export async function getWorkspaceDetail(id:string,signal?:AbortSignal):Promise<
   const result=await apiFetch<WorkspaceDetail>(`/api/workspaces/${encodeURIComponent(id)}`,{signal});
   pending.assertCurrent();
   if(!result||result.manifest?.id!==id||!Array.isArray(result.viewDefinitions)||
-    result.viewDefinitions.some(v=>!v||typeof v.id!=="string"||!v.id||typeof v.query!=="string")||
+    result.viewDefinitions.some(v=>!v||typeof v.id!=="string"||!v.id||typeof v.query!=="string"||!v.query.trim()||!Array.isArray(v.actions)||
+      v.actions.some(a=>typeof a!=="string"||!a.trim())||new Set(v.actions).size!==v.actions.length)||
     new Set(result.viewDefinitions.map(v=>v.id)).size!==result.viewDefinitions.length)
     throw Error("Definición de workspace inválida");
   return result;
