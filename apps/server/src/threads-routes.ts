@@ -16,6 +16,7 @@ interface Thread {
   id: string;
   title: string;
   version?: number;
+  tenantId?: string;
   createdAt: string;
   updatedAt: string;
   messageCount: number;
@@ -88,6 +89,7 @@ export function threadRoutes(
     const now = new Date().toISOString();
     const thread: Thread = {
       id,
+      ...(currentTenantScope() ? { tenantId: currentTenantScope()!.tenantId } : {}),
       title: body.title || "Nuevo chat",
       createdAt: now,
       updatedAt: now,
