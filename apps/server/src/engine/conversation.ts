@@ -1101,7 +1101,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         // this conversational inference. Never mutate the tenant's Fast/Slow.
         const codeScope = currentTenantScope();
         const codeSelection = codeScope && this.service.codeThreadModels
-          ? await this.service.codeThreadModels(codeScope.tenantId, this.owner).resolve(input.threadId)
+          ? await this.service.codeThreadModels(codeScope.tenantId, this.owner).resolve(input.threadId, input.runId)
           : null;
         if (codeSelection) {
           chatModelChain = ["openrouter/" + codeSelection.profile.model];
@@ -1135,7 +1135,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             activeModel = model;
             const apiKey = codeSelection?.profile.apiKey ?? modelApiKeys.get(normalizeModelSpec(model)) ?? envApiKeyFor(model);
             return new BuiltInAgent({
-              model: codeSelection ? languageModelForProfile(codeSelection.profile) : configuredModelForSpec(model, [modelProfiles.get(normalizeModelSpec(model))]) ?? model, // MAX_STEPS_CONFIG_V1 - configurable.
+              model: codeSelection ? languageModelForProfile(codeSelection.profile, codeSelection.transport) : configuredModelForSpec(model, [modelProfiles.get(normalizeModelSpec(model))]) ?? model, // MAX_STEPS_CONFIG_V1 - configurable.
               ...(apiKey ? { apiKey } : {}),
               // CONV_MAX_STEPS_TENANT_V1 - maxSteps por tenant (fallback env).
               maxSteps:
