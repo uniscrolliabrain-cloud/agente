@@ -1,0 +1,66 @@
+import { CodeSessionStore } from "./code-session-store.ts";
+import { toSandboxSession, toSandboxOperation } from "./code-sandbox-adapter.ts";
+import { codeSandboxSessionSchema, type CodeSandboxSession } from "../../../../../packages/domain/src/code-sandbox-session.ts";
+import { z } from "zod";
+type Session = ReturnType<typeof toSandboxSession>;
+type Operation = ReturnType<typeof toSandboxOperation>;
+export interface CodeSandboxProvider {
+ prepare(session:Session):Promise<string>;
+ execute(providerId:string,session:Session,operation:Operation):Promise<unknown>;
+ destroy(providerId:string):Promise<void>;
+}
+// Trusted host callback must resolve live kernel authority and repository binding.
+// No default allow, no browser exposure. Lifecycle CAS is not an effect receipt.
+export class CodeSandboxLifecycle {
+ constructor(private readonly store:CodeSessionStore,private readonly provider:CodeSandboxProvider,
+ private readonly authorize:(session:CodeSandboxSession,action:string,operation?:Operation)=>Promise<boolean>,
+ private readonly now:()=>number=Date.now){}
+ async open(raw:unknown){
+  const session=codeSandboxSessionSchema.parse(raw);
+  toSandboxSession(session,this.now());
+  if(!await this.authorize(structuredClone(session),"open"))throw Error("CODE_DENIED");
+  const mapped=toSandboxSession(session,this.now());
+  const record=await this.store.create(session);
+  try{
+   const providerId=z.string().trim().min(1).max(256).parse(await this.provider.prepare(mapped));
+   return await this.store.transition(record.id,record.version,"ready",{providerId});
+  }catch{
+   await this.store.transition(record.id,record.version,"unknown");
+   throw Error("CODE_PREPARE_UNKNOWN");
+  }
+ }
+ async run(id:string,raw:unknown){
+  const record=await this.store.get(id);
+  if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
+  const operation=toSandboxOperation(record.session,raw,this.now());
+  // Legacy child has no durable operation receipt. Restrict this lane to read-only status/diff.
+  if(operation.kind!=="status"&&operation.kind!=="diff")throw Error("CODE_OPERATION_NOT_ADMITTED");
+  if(!await this.authorize(structuredClone(record.session),operation.kind,structuredClone(operation)))throw Error("CODE_DENIED");
+  const mapped=toSandboxSession(record.session,this.now());
+  const busy=await this.store.transition(id,record.version,"busy",{attemptId:operation.operationId});
+  try{
+   const result=z.strictObject({exitCode:z.number().int().min(0).max(255),output:z.string(),truncated:z.boolean()}).parse(await this.provider.execute(record.providerId,mapped,operation));
+   if(Buffer.byteLength(result.output)>131072)throw Error("CODE_OUTPUT_LIMIT");
+   await this.store.transition(id,busy.version,"ready");
+   return result;
+  }catch{
+   await this.store.transition(id,busy.version,"unknown");
+   throw Error("CODE_EXECUTION_UNKNOWN");
+  }
+ }
+ async close(id:string){
+  const record=await this.store.get(id);
+  if(!record)throw Error("CODE_SESSION_UNAVAILABLE");
+  if(!await this.authorize(structuredClone(record.session),"close"))throw Error("CODE_DENIED");
+  if(record.state==="closed")return record;
+  if(record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
+  const closing=await this.store.transition(id,record.version,"closing");
+  try{
+   await this.provider.destroy(record.providerId);
+   return await this.store.transition(id,closing.version,"closed");
+  }catch{
+   await this.store.transition(id,closing.version,"unknown");
+   throw Error("CODE_DESTROY_UNKNOWN");
+  }
+ }
+}
