@@ -1,6 +1,6 @@
 import {z} from "zod";
 const id=z.string().regex(/^[0-9]{1,30}$/);
-const discovered=z.strictObject({repositoryId:id,repository:z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),defaultBranch:z.string().min(1).max(255),archived:z.boolean()});
+const discovered=z.strictObject({repositoryId:id,repository:z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),defaultBranch:z.string().min(1).max(255),archived:z.boolean(),commitSha:z.string().regex(/^[a-f0-9]{40}$/).optional()});
 const grant=z.strictObject({tenantId:z.string().min(1),repositoryId:id,connectionId:z.string().min(1),connectionGeneration:z.number().int().nonnegative(),enabled:z.boolean()});
 // Discovery is not authorization. Grants must originate from the trusted host.
 export function reconcileRepositoryInventory(tenantId:string,rawDiscovery:unknown,rawGrants:unknown){
