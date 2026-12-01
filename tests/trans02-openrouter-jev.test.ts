@@ -113,10 +113,11 @@ test("old underscored OpenRouter key never silently funds JEV", async () => {
     () => openRouterJevFromEnvironment(gate, new Set(["A"]), { OPEN_ROUTER_API_KEY: "slow-key" }),
     /UNCONFIGURED/,
   );
+  assert.throws(() => openRouterJevFromEnvironment(gate, new Set(["A"]), { OPENROUTER_API_KEY: "generic-key" }), /UNCONFIGURED/);
   const adapter = openRouterJevFromEnvironment(
     gate,
     new Set(["A"]),
-    { OPENROUTER_API_KEY: "jev-key", OPEN_ROUTER_API_KEY: "slow-key" },
+    { JEV_OPENROUTER_API_KEY: "jev-key", OPENROUTER_API_KEY: "generic-key", OPEN_ROUTER_API_KEY: "slow-key" },
     async (_url, options) => {
       assert.equal(new Headers(options?.headers).get("Authorization"), "Bearer jev-key");
       return Response.json(answer(JSON.parse(String(options?.body))));
@@ -266,7 +267,7 @@ test("runtime composition invokes OpenRouter only through the supplied tenant co
           },
         ],
       ]),
-      { OPENROUTER_API_KEY: "jev-only-key" },
+      { JEV_OPENROUTER_API_KEY: "jev-only-key" },
       async (_url, options) => {
         calls++;
         return Response.json(answer(JSON.parse(String(options?.body))));

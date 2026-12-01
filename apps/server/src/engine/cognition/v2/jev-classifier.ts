@@ -120,7 +120,7 @@ export class OpenRouterJevClassifier extends TypesafeJevClassifier {
 }
 /** Explicit composition only; the legacy underscored key belongs to Slow. */
 export function openRouterJevFromEnvironment(egress:JevEgressGate,allowedTenants:ReadonlySet<string>,env:NodeJS.ProcessEnv=process.env,transport:typeof fetch=fetch) {
- const apiKey=env.JEV_OPENROUTER_API_KEY?.trim()||env.OPENROUTER_API_KEY?.trim();
+ const apiKey=env.JEV_OPENROUTER_API_KEY?.trim();
  if(!apiKey)throw Error('JEV_OPENROUTER_UNCONFIGURED');
  const model=z.enum(['typesafe/jev-1.14','typesafe/jev-1.13']).parse(env.JEV_MODEL?.trim()||'typesafe/jev-1.14');
  return new OpenRouterJevClassifier({apiKey,model,allowedTenants},egress,transport);

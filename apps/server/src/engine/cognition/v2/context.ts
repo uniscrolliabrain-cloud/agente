@@ -133,6 +133,9 @@ export class ContextServingFacade {
       await this.assertProjectionSource(identity, record);
       for (const evidence of [...record.evidence, ...(record.inferenceDependencies ?? [])]) {
         if (await this.projections.revoked(identity.tenantId, evidence.id)) throw Error("EVIDENCE_REVOKED");
+        if(evidence.kind==="event"&&evidence.id.startsWith("human:")&&record.inferenceDependencies?.some(ref=>ref.kind==="event"&&ref.id===evidence.id)){
+          if(!await this.resolveInferenceEvidence(identity,evidence))throw Error("EVIDENCE_UNAVAILABLE");
+        }
         if (evidence.kind === "card" || evidence.kind === "memory") {
           const [parent] = await this.projections.db.rawQuery<{ data: CognitiveRecord }>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 ORDER BY revision DESC LIMIT 1`, [identity.tenantId, evidence.id]);
           if (!parent || parent.data.id!==evidence.id || parent.data.kind!==evidence.kind || parent.data.revision !== evidence.revision) throw Error("EVIDENCE_UNAVAILABLE");
@@ -152,6 +155,32 @@ export class ContextServingFacade {
     const pack = await this.longitudinal.context(identity, options);
     await this.assertAuthorized(identity);
     return pack;
+  }
+
+  /** Slow evidence is either an authorized projection or a bound, private human journal event.
+   * Event content must be reconstructed from the verified longitudinal store. */
+  async resolveInferenceEvidence(identity:CognitiveIdentity,ref:{tenantId:string;kind:string;id:string;revision:number}):Promise<{id:string;body:string;epistemic:string}|null>{
+    await this.assertAuthorized(identity);
+    if(ref.tenantId!==identity.tenantId)return null;
+    if(ref.kind==="card"||ref.kind==="memory"){
+      const record=await this.resolve(identity,ref.id,ref.revision);
+      return record&&record.kind===ref.kind?{id:record.id,body:record.body,epistemic:record.epistemic}:null;
+    }
+    if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:")||!this.longitudinal?.resolveSegment)return null;
+    if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    const chunks:string[]=[];
+    for(let i=0;i<16;i++){
+      const segment=await this.longitudinal.resolveSegment(identity,ref.id+"#"+i);
+      if(!segment){if(i===0)return null;break;}
+      if(segment.sourceEventId!==ref.id)return null;
+      chunks.push(segment.text);
+    }
+    // A missing later segment must not silently change the inference binding.
+    const body=JSON.stringify(chunks);
+    if(Buffer.byteLength(body,"utf8")>16000)return null;
+    await this.assertAuthorized(identity);
+    if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    return {id:ref.id,body,epistemic:"untrusted_journal_excerpt"};
   }
 
   async resolve(identity: CognitiveIdentity, id: string, revision?: number): Promise<CognitiveRecord | null> {

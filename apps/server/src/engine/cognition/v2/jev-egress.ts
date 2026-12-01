@@ -45,7 +45,7 @@ export class DurableJevEgressGate implements JevEgressGate {
     if (!jevTargetSchema.safeParse({provider:target.provider,model:target.model}).success || target.ontologyId !== "agntiapro.cards" || target.ontologyVersion !== "1.0.0") throw Error("JEV_EGRESS_DENIED");
     await this.context.assertAuthorized(scope.identity);
     for (const ref of scope.evidence) {
-      if (ref.tenantId !== this.tenant || !["card", "memory"].includes(ref.kind) || !await this.context.resolve(scope.identity, ref.id, ref.revision)) throw Error("JEV_EGRESS_DENIED");
+      if (ref.tenantId !== this.tenant || !["card", "memory"].includes(ref.kind) || !await this.context.resolveInferenceEvidence(scope.identity, ref)) throw Error("JEV_EGRESS_DENIED");
     }
     const decision = decisionSchema.parse(await abortable(this.policy.authorize(scope, target, signal), signal));
     signal.throwIfAborted();

@@ -57,8 +57,8 @@ export class SlowCognitionQueue {
     const input = jobInput.parse(raw); await this.context.assertAuthorized(input.identity);
     if (input.origin && (!this.verifyOrigin || !await this.verifyOrigin(input.identity, input.origin))) throw Error("SLOW_ORIGIN_DENIED");
     for (const ref of input.evidence) {
-      if (ref.kind !== "card" && ref.kind !== "memory") throw Error("UNRESOLVABLE_EVIDENCE");
-      if (!await this.context.resolve(input.identity, ref.id, ref.revision)) throw Error("EVIDENCE_DENIED");
+      if (ref.kind !== "card" && ref.kind !== "memory" && ref.kind !== "event") throw Error("UNRESOLVABLE_EVIDENCE");
+      if (!await this.context.resolveInferenceEvidence(input.identity, ref)) throw Error("EVIDENCE_DENIED");
     }
     await this.ontology.install();
     const id = digest([input.identity.tenantId, input.identity.actorId, key]);
@@ -92,7 +92,7 @@ export class SlowCognitionQueue {
       const context: NonNullable<SlowInferenceInput["context"]> = [];
       let available = true;
       for (const ref of parsed.data.evidence) {
-        const source=await this.context.resolve(identity, ref.id, ref.revision);
+        const source=await this.context.resolveInferenceEvidence(identity, ref);
         if (!source) { available = false; break; }
         context.push({id:source.id,body:source.body,epistemic:source.epistemic});
       }
@@ -205,7 +205,7 @@ export class SlowCognitionQueue {
             lastAuthorization = this.clock();
             await this.context.assertAuthorized(job.data.identity);
             if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity,job.data.origin))) cancellation.abort();
-            for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity, ref.id, ref.revision)) cancellation.abort();
+            for (const ref of job.data.evidence) if (!await this.context.resolveInferenceEvidence(job.data.identity, ref)) cancellation.abort();
           }
         })
         .catch(() => cancellation.abort()).finally(() => { checking = false; });
@@ -215,7 +215,7 @@ export class SlowCognitionQueue {
       if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
       const preparedContext: NonNullable<SlowInferenceInput["context"]> = [];
       for (const ref of job.data.evidence) {
-        const record = await this.context.resolve(job.data.identity, ref.id, ref.revision);
+        const record = await this.context.resolveInferenceEvidence(job.data.identity, ref);
         if (!record) throw Error("EVIDENCE_REVOKED");
         preparedContext.push({ id: record.id, body: record.body, epistemic: record.epistemic });
       }
@@ -226,7 +226,7 @@ export class SlowCognitionQueue {
         throw Error("SLOW_OUTPUT_BINDING_CHANGED");
       const raw = job.output ?? await this.lane.run(tenant, async (signal) => {
         await this.context.assertAuthorized(job.data.identity);
-        for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity, ref.id, ref.revision)) throw Error("EVIDENCE_REVOKED");
+        for (const ref of job.data.evidence) if (!await this.context.resolveInferenceEvidence(job.data.identity, ref)) throw Error("EVIDENCE_REVOKED");
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         signal.throwIfAborted();
         return this.provider.infer({ ...job.data, context: preparedContext, contextDigest }, signal);
@@ -237,7 +237,7 @@ export class SlowCognitionQueue {
       // of a legacy/unbound output, even when a worker lease expires.
       await this.context.assertAuthorized(job.data.identity);
       if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity,job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
-      for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity,ref.id,ref.revision)) throw Error("EVIDENCE_REVOKED");
+      for (const ref of job.data.evidence) if (!await this.context.resolveInferenceEvidence(job.data.identity,ref)) throw Error("EVIDENCE_REVOKED");
       const outputDigest=digest(output);
       const saved = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET output=$4::jsonb,output_context_digest=$6,output_digest=$7 WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' AND lease_until>$5 RETURNING id`,
         [tenant, job.id, job.fence, JSON.stringify(output), new Date(this.clock()).toISOString(),contextDigest,outputDigest]);
@@ -269,7 +269,7 @@ export class SlowCognitionQueue {
         const [current] = await this.db.rawQuery<{ fence: string; state: string; valid: boolean }>(`SELECT fence,state,lease_until>$3 AS valid FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2 FOR UPDATE`, [tenant, job.id, new Date(this.clock()).toISOString()]);
         if (!current || current.state !== "running" || current.fence !== job.fence || !current.valid) throw Error("STALE_SLOW_FENCE");
         await this.context.assertAuthorized(job.data.identity);
-        for (const ref of job.data.evidence) if (!await this.context.resolve(job.data.identity, ref.id, ref.revision)) throw Error("EVIDENCE_REVOKED");
+        for (const ref of job.data.evidence) if (!await this.context.resolveInferenceEvidence(job.data.identity, ref)) throw Error("EVIDENCE_REVOKED");
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity,job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         if (!this.capture) throw Error("KERNEL_CAPTURE_UNCONFIGURED");
         const createdAt = new Date(this.clock()).toISOString();
