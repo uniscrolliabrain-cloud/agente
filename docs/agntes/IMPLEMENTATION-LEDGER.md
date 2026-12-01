@@ -148,3 +148,6 @@
 
 
 2026-12-01 — G42.01. TasksView restricts synthetic task rows and approval banner to explicit demo session with empty unfiltered roster; disables sample review action. Real empty lists no longer fabricate invoices or completed work. Existing layout preserved. Upstream loading/error, agenda and actor Hoy reader pending; tests not authored/run.
+
+
+2026-12-01 — G43.01. Native ActorScreenReader projects bounded published professional topics/trust/memory class/truncation into inteligencia-13 alcance and declaration revision into inteligencia-01 revisión, retaining exact provenance and existing authorization/reload. No narrative fields added; no document retrieval, competence claim, new store or frontend wiring. Tests not authored/run.
