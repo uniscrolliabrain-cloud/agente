@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {createHash} from "node:crypto";
 import type {ToolExecutor} from "./tool-executors.ts";
 import type {CodeOnboardingPlanStore} from "./code-onboarding-plan-store.ts";
 import {codeOnboardingStages,type CodeOnboardingReceipts} from "./code-onboarding-receipts.ts";
@@ -10,6 +11,8 @@ export interface OnboardingExecutorDependencies{
  stores(tenantId:string,owner:string):{plans:CodeOnboardingPlanStore;receipts:CodeOnboardingReceipts};
  authorizeReviewedPlan?(ctx:Parameters<ToolExecutor["run"]>[0],plan:Plan):Promise<boolean>;
  prepareVerified(plan:Plan,operationKey:string):Promise<unknown>;
+ guardStage?(ctx:Parameters<ToolExecutor["run"]>[0]):Promise<void>;
+ executeStage?(ctx:Parameters<ToolExecutor["run"]>[0],plan:Plan,stage:typeof codeOnboardingStages[number],attemptId:string,operationKey:string):Promise<unknown>;
 }
 export function codeOnboardingExecutor(deps:OnboardingExecutorDependencies):ToolExecutor{
  return {async run(ctx,capabilityId,raw,key){
@@ -20,13 +23,33 @@ export function codeOnboardingExecutor(deps:OnboardingExecutorDependencies):Tool
   if(plan.state!=="candidate"||plan.repositoryId!==input.repositoryId||plan.revision!==input.revision||plan.tenantId!==ctx.tenantId)throw Error("CODE_PLAN_NOT_ADMITTED");
   if(!deps.authorizeReviewedPlan||!await deps.authorizeReviewedPlan(ctx,plan))throw Error("CODE_PLAN_REVIEW_REQUIRED");
   const binding={tenantId:ctx.tenantId,owner:ctx.owner,taskId:ctx.taskId,...input};
-  for(const stage of codeOnboardingStages.slice(0,3))if((await stores.receipts.readStage(binding,stage))?.state!=="confirmed")throw Error("CODE_PRE_DISPATCH_STAGE_UNCONFIRMED");
-  const evidence=evidenceSchema.parse(await deps.prepareVerified(plan,key.key));
-  if(evidence.operationKey!==key.key||evidence.planDigest!==plan.planDigest||evidence.revision!==plan.revision||evidence.units.length!==plan.units.length)throw Error("CODE_PROVIDER_EVIDENCE_MISMATCH");
-  const observed=new Map(evidence.units.map(u=>[JSON.stringify([u.root,u.toolchain]),u]));
-  if(observed.size!==plan.units.length||plan.units.some(u=>observed.get(JSON.stringify([u.root,u.toolchain]))?.lockDigest!==u.lockDigest))throw Error("CODE_PROVIDER_UNIT_MISMATCH");
-  for(const stage of codeOnboardingStages)if((await stores.receipts.readStage(binding,stage))?.state!=="confirmed")throw Error("CODE_FINAL_STAGE_UNCONFIRMED");
-  const receipt=await stores.receipts.record({binding,receiptId:evidence.receiptId,state:"confirmed"});
+  if(!deps.guardStage||!deps.executeStage)throw Error("CODE_STAGE_EXECUTOR_NOT_CONFIGURED");
+  const receipts=[];
+  for(const stage of codeOnboardingStages){
+   await deps.guardStage(ctx);
+   if(!await deps.authorizeReviewedPlan(ctx,plan))throw Error("CODE_PLAN_REVIEW_REQUIRED");
+   const reservation=await stores.receipts.claimStage(binding,stage);
+   if(!reservation.dispatch){
+    if(reservation.receipt.state!=="confirmed")throw Error("CODE_STAGE_RECONCILIATION_REQUIRED");
+    receipts.push(reservation.receipt);
+    continue;
+   }
+   await deps.guardStage(ctx);
+   const attemptId=reservation.claim.attemptId;
+   const operationKey=createHash("sha256").update(JSON.stringify([key.key,stage,attemptId])).digest("hex");
+   const evidence=z.strictObject({operationKey:z.literal(operationKey),attemptId:z.literal(attemptId),stage:z.literal(stage),planDigest:z.literal(plan.planDigest),revision:z.literal(plan.revision),receiptId:z.string().min(1),evidenceDigest:z.string().regex(/^[a-f0-9]{64}$/),state:z.enum(["confirmed","blocked","unknown"]),installation:evidenceSchema.optional()}).parse(await deps.executeStage(ctx,plan,stage,attemptId,operationKey));
+   if(stage==="install"&&evidence.state==="confirmed"){
+    const installed=evidenceSchema.parse(evidence.installation);
+    const observed=new Map(installed.units.map(u=>[JSON.stringify([u.root,u.toolchain]),u]));
+    if(installed.operationKey!==operationKey||installed.planDigest!==plan.planDigest||installed.revision!==plan.revision||installed.units.length!==plan.units.length||observed.size!==plan.units.length||plan.units.some(u=>observed.get(JSON.stringify([u.root,u.toolchain]))?.lockDigest!==u.lockDigest))throw Error("CODE_PROVIDER_UNIT_MISMATCH");
+   }
+   await deps.guardStage(ctx);
+   const recorded=await stores.receipts.recordStage({binding,stage,receiptId:evidence.receiptId,evidenceDigest:evidence.evidenceDigest,state:evidence.state},attemptId);
+   if(recorded.state!=="confirmed")throw Error("CODE_STAGE_RECONCILIATION_REQUIRED");
+   receipts.push(recorded);
+  }
+  await deps.guardStage(ctx);
+  const receipt=await stores.receipts.record({binding,receiptId:createHash("sha256").update(JSON.stringify(receipts)).digest("hex"),state:"confirmed"});
   return confirmed(receipt);
  }};
 }
