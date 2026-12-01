@@ -39,6 +39,7 @@ export class CognitionV2Runtime {
   readonly memories: FiveMemories;
   readonly attention: GlobalAttentionWorkspace;
   preparedRag?: PreparedRagContext;
+  codeThreadModels?: (tenantId: string, owner: string) => import("../../code-thread-models.ts").CodeThreadModels;
   constructor(readonly db: Store, records: Store | TenantScopedStore, readonly tenants: ReadonlySet<string>,
     readonly memberships: TenantService, readonly provider: StreamingProvider & Partial<SlowProvider> = new CopilotInferenceProvider(), classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
     this.sink = new DurableEventSink(db, records, tenants);
@@ -170,7 +171,15 @@ export class CognitionV2Runtime {
           const response = await this.fast.run(identity.tenantId, async (signal) => {
             if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
             signal.throwIfAborted();
-            return this.provider.stream({ ...request,
+            // Explicit CODE selection uses the same admitted Fast lane and
+            // text-only stream, never the default provider on selection failure.
+            const selected = this.codeThreadModels
+              ? await this.codeThreadModels(identity.tenantId, owner).resolve(request.threadId)
+              : null;
+            signal.throwIfAborted();
+            if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
+            const provider = selected ? new CopilotInferenceProvider(selected.profile) : this.provider;
+            return provider.stream({ ...request,
             messages: dispatched,
             state: {}, tools: [], context: [], forwardedProps: {} }, prompt.text, "fast", signal, (event) => {
               if (signal.aborted) return;
