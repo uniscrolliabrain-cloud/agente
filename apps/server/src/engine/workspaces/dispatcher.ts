@@ -28,6 +28,11 @@ const sharedKinds:Readonly<Record<string,Readonly<Record<string,string>>>> = {
   "acme-suministros":{"suministros.resumen":"actions","suministros.pedidos":"actions","suministros.aprobaciones":"actions","suministros.ficha":"actions","suministros.avisos":"notifications","suministros.documentos":"files"},
 };
 
+export function workspaceSharedKind(workspaceId:string,queryId:string,version:number):string|undefined {
+  const kinds=Object.hasOwn(sharedKinds,workspaceId)?sharedKinds[workspaceId]:undefined;
+  return version===1&&kinds&&Object.hasOwn(kinds,queryId)?kinds[queryId]:undefined;
+}
+
 export class WorkspaceDispatcher {
   constructor(private readonly services:WorkspaceServices,private readonly ports?:Ports){}
   async authorizeRead(principal:WorkspacePrincipal){
@@ -63,8 +68,7 @@ export class WorkspaceDispatcher {
         throw Error("WORKSPACE_QUERY_SCOPE_DENIED");
     };
     const deny=async()=>{throw Error("WORKSPACE_QUERY_READ_ONLY");};
-    const kinds=Object.hasOwn(sharedKinds,module.manifest.id)?sharedKinds[module.manifest.id]:undefined;
-    const sharedKind=envelope.version===1&&kinds&&Object.hasOwn(kinds,envelope.query)?kinds[envelope.query]:undefined;
+    const sharedKind=workspaceSharedKind(module.manifest.id,envelope.query,envelope.version);
     if(sharedKind&&!this.ports?.readSharedProjection)return forbidden();
     const sharedRead=async <T>(kind:string,tenantId:string,limit?:number):Promise<{owner:string;value:T}[]>=>{
       const bounded=limit??envelope.limit;
