@@ -21,3 +21,5 @@ Cada fase contiene tres microturnos mínimos (investigación/ejecución/report) 
 
 ## Revisión de dependencias
 C06 es una dependencia informativa no bloqueante: report PARTIAL/DEFERRED_CODE válido si documenta límites; jamás condición de integración de CODE. C11 certifica únicamente alcance sin CODE, sin dogfooding real.
+
+[Recuperación del patrimonio TRANS](TRANS-PRESERVATION.md) y [cartografía transversal](CARTOGRAPHY.md) son entradas obligatorias C01/C02/C07. La primera ronda termina en R05 antes de C08 salvo autorización expresa del paquete concreto.

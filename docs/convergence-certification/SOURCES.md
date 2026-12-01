@@ -14,7 +14,7 @@ HEADs del padre reconsultados directamente en GitHub en esta sesión. El freeze 
 | Trans00 | [d455f0e6308c55e6f5b1ba49d2f7c55837a9797f](https://github.com/uniscrolliabrain-cloud/agente/commit/d455f0e6308c55e6f5b1ba49d2f7c55837a9797f) |
 | Trans01 | [61b76ac514039fd9d3188dffc33abf2a2c28016a](https://github.com/uniscrolliabrain-cloud/agente/commit/61b76ac514039fd9d3188dffc33abf2a2c28016a) |
 | Trans02 | [5fc0ec4a90c3ce22755cb87b57c3d224664d2018](https://github.com/uniscrolliabrain-cloud/agente/commit/5fc0ec4a90c3ce22755cb87b57c3d224664d2018) |
-| Trans03 | [7e847bf86c46b192d79d76e8d791af52a21bd6](https://github.com/uniscrolliabrain-cloud/agente/commit/7e847bf86c46b192d79d76e8d791af52a21bd6) |
+| Trans03 | [7e847bf86c46b192d79d76e96ed791af52a21bd6](https://github.com/uniscrolliabrain-cloud/agente/commit/7e847bf86c46b192d79d76e96ed791af52a21bd6) |
 | Trans04 | [7c422f9a0f6d5686434466669c7df2f12255311e](https://github.com/uniscrolliabrain-cloud/agente/commit/7c422f9a0f6d5686434466669c7df2f12255311e) |
 | Trans05 | [46529cabd8479c9e1be6da8459485137999f40f2](https://github.com/uniscrolliabrain-cloud/agente/commit/46529cabd8479c9e1be6da8459485137999f40f2) |
 | Trans06 | [db5da93775401fe0d582d3cffe30f8d33a8b21c6](https://github.com/uniscrolliabrain-cloud/agente/commit/db5da93775401fe0d582d3cffe30f8d33a8b21c6) |
@@ -24,3 +24,6 @@ Trans07 literal no resuelto en revisión histórica; localizar informe final en 
 Hijos comunicados por founder, pendientes de revalidación: agnte-sandbox 37221d6808724fbf115ead15702fb78bc9cce9bf; agntia-iadev ea8afe5ceeddaa6e67cc049925153631ba620fb7; agntia-ciberseguridad 5d48121ae85c56eafc1b74f30409c77c55f78b3d; agntia-webstudio 913e4c791cc6630fbd37a42d0e13f87b29f5bd5b; agntia-iamotion TYPO-MOTION 627f3167738596ffcf7711321568f729bff4c964. Contratos IAMotion b4aa5e48fd658f6d0571a27560099dfef5ab5ebd y vídeo c7b75534f88a4f0a565ff8b826a164f89bfabd18 en docs/AGNTIA-INTEGRATION.md de sus repos. Verificar árboles y contratos. 
 
 SOP original: https://github.com/uniscrolliabrain-cloud/agente/blob/8257d6699eaca2b2951cefc3ac360e49405b1a7a/SOP_CODE_AGENTS.md (v1.2, 34 secciones). Fuentes adicionales: README.md, readme_actual.md, agntes_readme.md y coherencia_transversal.md del mismo SHA; no usar sus cifras históricas como actuales. La matriz adjunta del founder se conserva fuera de Git; su contenido técnico se consolida en CONTEXT.md sin transcribir conversación privada.
+
+## Fuentes adicionales localizadas
+Trans07: docs/convergencia-operativa-12x4/00-coordinacion-multiagente/Trans07/EJECUCION/INFORME-CONVERGENCIA-FINAL.md y MATRIZ-REQUISITOS.json en main. Merge histórico 6df1cb56 (PR #37), candidato de pruebas 9340cbc4. No confundir rama literal con informe. Dogfooding: docs/campaigns/runtime-cognitivo-dogfooding/README.md y MATRIZ-200.md; docs/operacion/CAMPANA-VERTICAL-AGNTIA.md; apps/ui-lab/docs/dashboards/19-general/campana-promocion-dogfooding-v1/00-MANDATO-FOUNDER.md. Solo orientación futura. CODE: pin histórico no congela el desarrollo; registrar SHA observado y no incorporar.
