@@ -1,7 +1,6 @@
 // VIEW_RESOLUTION_HTTP_V1 - las vistas se resuelven por HTTP; el turno del
 // chat no emite specs de vista ni eventos view.resolved.
-import { configuredModelForSpec, languageModelForProfile } from "./language-model.ts";
-import { currentTenantScope } from "../tenant-scope.ts";
+import { configuredModelForSpec } from "./language-model.ts";
 import "../config.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { AbstractAgent } from "@ag-ui/client";
@@ -1097,19 +1096,10 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
         } catch {
           // FAST_SLOW_CONFIG_WIRE_V1 - best-effort.
         }
-        // CODE_SELECTED_MODEL_V1: explicit persisted selection replaces only
-        // this conversational inference. Never mutate the tenant's Fast/Slow.
-        const codeScope = currentTenantScope();
-        const codeSelection = codeScope && this.service.codeThreadModels
-          ? await this.service.codeThreadModels(codeScope.tenantId, this.owner).resolve(input.threadId, input.runId)
-          : null;
-        if (codeSelection) {
-          chatModelChain = ["openrouter/" + codeSelection.profile.model];
-        }
         // FIX 24 - cuota antes de inferir: tokens, coste y velocidad.
         if (this.service.guardrails) {
           try {
-            const tenantIdForQuota = codeScope?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner)) ?? "default";
+            const tenantIdForQuota = (await this.service.tenantService?.tenantIdFor(this.owner)) ?? "default";
             const usage = await this.service.db.list<{ date: string; speed?: string; inputTokens?: number; outputTokens?: number; costEur?: number }>(this.owner, "llm-usage");
             const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
             const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -1121,8 +1111,8 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             await this.service.guardrails.checkCost(tenantIdForQuota, costToday);
             await this.service.guardrails.checkSpeedQuota(tenantIdForQuota, "fast", callsThisHour);
           } catch (error) {
-            if (codeSelection || (error instanceof Error && error.message.includes("limite de"))) {
-              subscriber.next({ type: EventType.RUN_ERROR, message: error instanceof Error ? error.message : "Quota check failed" });
+            if (error instanceof Error && error.message.includes("limite de")) {
+              subscriber.next({ type: EventType.RUN_ERROR, message: error.message });
               subscriber.complete();
               return;
             }
@@ -1133,9 +1123,9 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           chatModelChain,
           (model) => {
             activeModel = model;
-            const apiKey = codeSelection?.profile.apiKey ?? modelApiKeys.get(normalizeModelSpec(model)) ?? envApiKeyFor(model);
+            const apiKey = modelApiKeys.get(normalizeModelSpec(model)) ?? envApiKeyFor(model);
             return new BuiltInAgent({
-              model: codeSelection ? languageModelForProfile(codeSelection.profile, codeSelection.transport) : configuredModelForSpec(model, [modelProfiles.get(normalizeModelSpec(model))]) ?? model, // MAX_STEPS_CONFIG_V1 - configurable.
+              model: configuredModelForSpec(model, [modelProfiles.get(normalizeModelSpec(model))]) ?? model, // MAX_STEPS_CONFIG_V1 - configurable.
               ...(apiKey ? { apiKey } : {}),
               // CONV_MAX_STEPS_TENANT_V1 - maxSteps por tenant (fallback env).
               maxSteps:
