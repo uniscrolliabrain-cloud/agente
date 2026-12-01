@@ -1,0 +1,3 @@
+# V1 — desde los workspaces
+
+Fuente exclusiva de interfaz: apps/web/src/App.tsx y config/visual-composition.tsx. Doce entradas montadas identificadas; faltan seis por reconciliar con inventario canónico. No contabilizar metaapps o módulos especializados para completar artificialmente. Cada documento describe bloques observados, contenido inicial candidato y comportamiento futuro, no implementación certificada. No sustituir datos operativos reales por texto fijo; cuando falten mostrar pendiente/no disponible. Redacción LAIA concisa, cálida sin adornos; alta densidad de información útil, no repetir estrategia conocida. Cada acción debe abrir su ficha/contexto real. Datos de V2 por ID estable; los documentos son editables, no fixtures definitivas.
