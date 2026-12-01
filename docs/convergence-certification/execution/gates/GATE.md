@@ -1,0 +1,9 @@
+# Gates y autoridad (preservar instrucciones)
+
+Por cada fase, verificar que report tiene fuentes reales, SHA, criterios y evidencia, límites y transiciones. PASS de completitud no equivale a PASS operativo. DESIGN_READY C07 exige patchsets completos, dependencias, paths y consumidores comprobados, pruebas y rollback, diagnóstico resuelto y permisos; no implica permiso de aplicación. Antes de C08 exigir autorización founder sobre revisión exacta y candidato separado. C10 fixes requieren autoridad vigente. Certificación C11 exige nueve gates definidos en C11 y no trasladar resultados entre SHA. Si cualquier gate crítico falla, NO_GO para alcance afectado; puede avanzar auditoría independiente sin ocultarlo.
+
+## Resultados
+NOT_STARTED. Registrar ID, criterio, SHA, evidencia, estado, limitaciones, revisor, decisión y autoridad.
+
+## Transición
+REVISE → ../simulation/PATCHSETS.md; NEED_EVIDENCE → fase origen en ../STATE.md; BLOCKED → ../STATE.md; PASS → siguiente fase literal indicada en su report. C11 → ../handoff/FINAL.md. No inventar autorizaciones.

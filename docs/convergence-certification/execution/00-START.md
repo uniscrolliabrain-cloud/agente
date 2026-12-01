@@ -1,0 +1,3 @@
+# Entrada ejecutable
+
+Leer ../00-MANDATO.md, ../CONTEXT.md, ../SOURCES.md, ../../../SOP_CODE_AGENTS.md, MANIFEST.md y STATE.md. Comprobar autorización, HEAD, herramientas y trabajo concurrente. Esta rama es control documental; los checkouts de pruebas son aislados. No empezar por merge. Si estás retomando, verificar último report y SHA, seguir next_node de STATE. Si no hay estado previo, abrir phases/C00.md. No pedir «sigue» tras cada nodo; recorrer los independientes hasta barrera real. Si no hay terminal, producir únicamente evidencia estática y registrar NOT_RUN. Si una fuente cambió, volver a C00 con delta.
