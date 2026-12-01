@@ -34,6 +34,7 @@ import { agentRoutes } from "./engine/routes.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
 import { AgentService } from "./engine/service.ts";
+import {capabilityScopeMode,capabilityRunnerProfile} from "./engine/capabilities/registry.ts";
 import { EventBus } from "./engine/events/index.ts";
 import { eventsRoutes } from "./events-routes.ts";
 import { AppError } from "./errors.ts";
@@ -97,6 +98,15 @@ export async function createApp(
     jevTransport?: typeof fetch;
   } = {},
 ) {
+  // Validate strict profile before creating providers or bootstrapping stores.
+  const compositionMode=capabilityScopeMode();
+  capabilityRunnerProfile(compositionMode);
+  const configuredTenants=(process.env.COGNITION_V2_TENANTS??"").split(",").map(t=>t.trim()).filter(Boolean);
+  if(configuredTenants.length>100||new Set(configuredTenants).size!==configuredTenants.length||
+     configuredTenants.some(t=>t.length>100||t.includes(":")||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
+  if((compositionMode==="published"||process.env.OBSERVER_LLM_ENABLED==="true")&&!configuredTenants.length)
+    throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
+  if(configuredTenants.length&&process.env.MULTI_TENANT_SHARED==="true")throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
   // SERVICE_TENANT_DB_V2
 // resto de servicios con tdb. Antes se constru
 // Files/Rag/Workspace escrib
@@ -161,7 +171,7 @@ export async function createApp(
   // BUSINESS_OS_FIXED_V1
   // EVENTBUS_TENANT_RESOLVER_V1 - fuera de una peticion no hay scope; el bus
   // resuelve el tenant real del owner en vez de usar owner como tenant.
-  const cognitionV2Tenants = new Set((process.env.COGNITION_V2_TENANTS ?? "").split(",").map((x) => x.trim()).filter(Boolean));
+  const cognitionV2Tenants = new Set(configuredTenants);
   const cognitionV2 = cognitionV2Tenants.size
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2Tenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined)
@@ -344,9 +354,13 @@ export async function createApp(
   const { authzMiddleware } = await import("./engine/authz/pep.ts");
   const { defaultPolicies: defaultPols, buildPoliciesFromAgentRole: buildPols } = await import("./engine/authz/policies.ts");
   const authzPolicies = [...defaultPols()];
-  const pdp = new PDPCtor(authzPolicies, { engine: policy, getAgentRole: async (tenantId: string, roleId: string) => db.get(tenantId, "agent-roles", roleId) });
+  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", getAgentRole: async (tenantId: string, roleId: string) => {
+    if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
+    if(currentTenantScope()?.tenantId!==tenantId)return null;
+    return tdb.get(tenantId,"agent-roles",roleId);
+  } });
   // APP_GOVERNANCE_PDP_V2 - governance con pdp inyectado (antes se construia sin pdp).
-  const governance = new AgentGovernance(policy, bus, pdp);
+  const governance = new AgentGovernance(policy, bus, pdp,compositionMode!=="legacy");
   // APP_FIELD_FILTER_WIRE_V1 - instancia FieldFilter y lo pasa a handlers.
   const { FieldFilter } = await import("./engine/authz/field-filter.ts");
   const fieldFilter = new FieldFilter(pdp);
@@ -369,6 +383,18 @@ export async function createApp(
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
+  }
+  // Required published bundles must resolve through the same registry used at dispatch.
+  if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
+  if(agent.capabilityMode==="published"){
+    if(!cognitionV2||!cognitionV2Tenants.size)throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
+    if(!bus.usesTransactionStore(db))throw Error("VIVA_REQUIRED_SHARED_TRANSACTION_STORE");
+    for(const tenantId of cognitionV2Tenants){
+      if((await tenantService.tenantState(tenantId)).suspended)throw Error("VIVA_REQUIRED_TENANT_SUSPENDED");
+      const bundle=await agent.tenantCapabilities.resolveBundle(tenantId,true);
+      if(!bundle.publicationDigest)throw Error("VIVA_REQUIRED_DOMAIN_PUBLICATION");
+      await reconcilePersonaActivation(tenantId);
+    }
   }
   // ONTOLOGY_VALIDATE_WIRE_V1 - valida el vocabulario del tenant contra el
   // metamodelo. Fail-soft: si falla, se loguea y se sigue.
@@ -822,7 +848,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
   app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
   const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
-  const actorActivation = createScopedActorActivationService(db);
+  const actorActivation = createScopedActorActivationService(db,undefined,bus);
   const activationApprovalId = z.string().min(1).max(100);
   const activationInput = z.object({
     publicationId: z.string().regex(/^[a-f0-9]{64}$/),

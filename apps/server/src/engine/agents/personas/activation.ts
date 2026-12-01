@@ -227,7 +227,7 @@ export async function decideActorActivationApproval(db:Store,principal:{userId:s
 }
 
 /** Server-facing facade: identity and tenant are derived from authenticated request scope. */
-export function createScopedActorActivationService(db:Store,assertAssignments?:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>){
+export function createScopedActorActivationService(db:Store,assertAssignments?:(tenantId:string,owners:string[],sopIds:string[],transaction:Store)=>Promise<void>,eventBus?:EventBus){
   function requireScope(){
     const scope=currentTenantScope();
     if(!scope?.tenantId||!scope.actorId)throw Error("ACTOR_AUTHENTICATED_SCOPE_REQUIRED");
@@ -252,7 +252,9 @@ export function createScopedActorActivationService(db:Store,assertAssignments?:(
         await assertAssignments?.(tenantId,owners,sopIds,transaction);
       }, async (change, transaction) => {
         const scoped = new TenantScopedStore(transaction, async () => scope.tenantId);
-        const event = await new EventBus(scoped).emit(
+        const bus=eventBus??new EventBus(scoped);
+        if(eventBus&&!eventBus.usesTransactionStore(transaction))throw Error("ACTOR_ACTIVATION_TRANSACTION_STORE_MISMATCH");
+        const event = await bus.emit(
           scope.actorId, "actor.activation.changed", { kind: "persona", id: change.personaId },
           change, { tenantId: scope.tenantId, correlationId: change.receiptId, causal: { kind: "root" } },
         );
