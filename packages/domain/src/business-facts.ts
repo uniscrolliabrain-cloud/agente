@@ -38,3 +38,19 @@ export function partitionBusinessFacts(tenantId: string, raw: readonly unknown[]
   return { tenantId, asOf: new Date(cutoff).toISOString(), groups,
     authority: "none" as const, evidence: "unverified-references" as const };
 }
+
+/** Exact arithmetic over an explicitly selected modality and currency.
+ * References are not verified; this is a calculation, not an accounting balance.
+ */
+export function calculateMonetaryFacts(tenantId:string,raw:readonly unknown[],asOf:string,modality:"observed"|"planned"|"forecast",currency:string){
+ if(!["observed","planned","forecast"].includes(modality)||! /^[A-Z]{3}$/.test(currency))throw Error("AGNTES_MONEY_SCOPE");
+ const partition=partitionBusinessFacts(tenantId,raw,asOf);
+ const seen=new Set<string>();let total=0n;let count=0;
+ for(const fact of partition.groups[modality]){
+  if(!fact.money||fact.money.currency!==currency)throw Error("AGNTES_MONEY_CURRENCY");
+  const key=JSON.stringify([fact.subject.semantic.family,fact.subject.semantic.key,fact.subject.instanceId]);
+  if(seen.has(key))throw Error("AGNTES_MONEY_DUPLICATE_SUBJECT");
+  seen.add(key);total+=BigInt(fact.money.minorUnits);count++;
+ }
+ return {tenantId,asOf:partition.asOf,modality,currency,minorUnits:total.toString(),count,authority:"none" as const,evidence:"unverified-references" as const};
+}

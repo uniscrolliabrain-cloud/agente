@@ -130,3 +130,6 @@
 
 
 2026-12-01 — G36.01. Native BusinessGraph rejects losing entity/relation insertIfAbsent races with 409 instead of returning fabricated success; entity.created emitted only after successful insert. No new CRM. Natural-key dedup concurrency and event atomicity remain pending; relation duplicate behavior changes to conflict. Social route queried 404; child commercial operations not integrated. Tests not authored or run.
+
+
+2026-12-01 — G37.01. Exact BigInt calculation on native business fact partition, explicit modality/currency, rejects duplicate semantic subjects and missing/mixed currency amounts. No accounting balance or verified evidence asserted. Caller must select homogeneous additive facts; no ledger, FX, fiscal or legal engine, no child integration. Tests authored NOT_RUN.
