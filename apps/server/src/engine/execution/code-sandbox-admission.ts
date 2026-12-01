@@ -11,3 +11,15 @@ export type CodeSandboxAdmission=z.infer<typeof admission>;
 // Structural validation only. The canonical runner and trusted provider must
 // independently authorize, provision, inspect and reconcile the actual resource.
 export function parseCodeSandboxAdmission(raw:unknown){return admission.parse(raw);}
+
+import {codeSandboxSessionSchema} from "../../../../../packages/domain/src/code-sandbox-session.ts";
+import {toSandboxSession} from "./code-sandbox-adapter.ts";
+import type {CodeOnboardingPlanStore} from "./code-onboarding-plan-store.ts";
+type Plan=Awaited<ReturnType<CodeOnboardingPlanStore["get"]>>;
+// Trusted host supplies the stored plan and resolved session, never client claims.
+export function bindCodeSandboxAdmission(raw:unknown,sessionRaw:unknown,plan:Plan,now=Date.now()){
+ const a=parseCodeSandboxAdmission(raw),s=codeSandboxSessionSchema.parse(sessionRaw);
+ if(a.sessionId!==s.id||a.tenantId!==s.scope.tenantId||a.owner!==s.scope.owner||a.repositoryId!==s.scope.repositoryId||a.revision!==s.scope.revision)throw Error("CODE_SANDBOX_SCOPE_MISMATCH");
+ if(plan.state!=="candidate"||plan.tenantId!==a.tenantId||plan.repositoryId!==a.repositoryId||plan.revision!==a.revision||plan.planDigest!==a.planDigest||plan.missingManifestInspection.length||plan.units.some(u=>u.toolchain==="python"))throw Error("CODE_SANDBOX_PLAN_MISMATCH");
+ return {admission:a,session:toSandboxSession(s,now)};
+}
