@@ -70,3 +70,23 @@ export async function updateThread(
 export async function deleteThread(id: string): Promise<void> {
   await apiFetch(`/api/threads/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+export interface CodeModelSelection {
+  modelId: string;
+  priceClass: "free" | "paid";
+}
+export interface CodeThreadModelState {
+  version: number;
+  selection: CodeModelSelection | null;
+}
+export interface CodeThreadModelCatalog extends CodeThreadModelState {
+  models: Array<{ id: string; name: string; priceClass: "free" | "paid" }>;
+}
+export function getCodeThreadModels(id: string): Promise<CodeThreadModelCatalog> {
+  return apiFetch<CodeThreadModelCatalog>(`/api/threads/${encodeURIComponent(id)}/code-models`);
+}
+export function setCodeThreadModel(id: string, selection: CodeModelSelection | null, expectedVersion: number): Promise<CodeThreadModelState> {
+  return apiFetch<CodeThreadModelState>(`/api/threads/${encodeURIComponent(id)}/code-model`, {
+    method: "PUT", body: { selection, expectedVersion },
+  });
+}
