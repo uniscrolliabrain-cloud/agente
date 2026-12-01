@@ -1,0 +1,8 @@
+# Founder-first dogfooding
+Founder decision 2026-12-01: one human founder/worker, five digital professional personas; no additional human employees required for initial operation. Preserve existing multi-tenant and human profile primitives; defer nonessential HR workflows.
+Initial business units (working labels, not legal entities): AgntiaPro product and sales, web agency, community management/marketing agency, AI automation agency. Actual tenant/legal boundaries require founder confirmation.
+Proposed five-person roster: LAIA coordination/customer attention; Marcos commercial/marketing; Pedro technology/digital production; Antonio finance; Juan administration/legal/training. Shared capabilities, not grants; founder retains authorization. No personal narrative in professional UI.
+First usable workflows: lead to proposal, approved client project, task execution and evidence, delivery, invoice/cost tracking, daily review. Start with real authorized work, not invented history.
+Child repositories: document desired vertical capability contracts in each existing repository after inspecting its native scope; distinguish desired/implemented/verified, inputs/outputs, evidence, dependencies and parent runtime integration. Do not finish all children before dogfood. Prioritize operations needed for first paid services. Do not create competing runtimes, install dependencies automatically or expose credentials.
+Real work generates business data; reviewed evidence and knowledge feed future TRAINING. Preserve tenant boundaries and distinguish observed/planned/forecast/simulated/narrative.
+This supersedes the earlier three-human fixture as a product onboarding target, not as a regression fixture. No live provisioning or grants authorized by this document.
