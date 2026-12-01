@@ -50,10 +50,21 @@ export const DEFAULT_WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
 export class WorkspaceRegistry {
   constructor(
     private readonly templates: readonly WorkspaceTemplate[] = DEFAULT_WORKSPACE_TEMPLATES,
-  ) {}
+  ) {
+    const parsed = templates.map(template => workspaceTemplateSchema.parse(template));
+    if (new Set(parsed.map(template => template.roleId)).size !== parsed.length)
+      throw Error("WORKSPACE_ROLE_AMBIGUOUS");
+    this.templates = Object.freeze(parsed.map(template => Object.freeze(template)));
+  }
+
+  /** Exact registered presentation mapping; no fallback or authority inference. */
+  registeredForRole(roleId: string): WorkspaceTemplate | null {
+    const found = this.templates.find(template => template.roleId === roleId);
+    return found ? { ...found } : null;
+  }
 
   forRole(roleId: string): WorkspaceTemplate {
-    const found = this.templates.find((template) => template.roleId === roleId);
+    const found = this.registeredForRole(roleId);
     return found ?? { roleId, defaultView: "chat", label: roleId };
   }
 

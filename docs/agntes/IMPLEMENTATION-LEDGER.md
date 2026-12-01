@@ -106,3 +106,6 @@
 
 
 2026-12-01 — G28.01. Legacy ConversationAgent no longer copies client roleId into kernel personaId. Preserve authenticated owner/actor, thread and correlation. V2 cutover untouched. Durable authorized professional profile and prompt registry wiring still pending; legacy kernel turns now omit persona attribution intentionally. No runtime tests executed; regression test pending.
+
+
+2026-12-01 — G29.01. Native WorkspaceRegistry validates and freezes registered templates, rejects duplicate roles, exposes exact registeredForRole lookup separate from legacy chat fallback. Presentation only; no command authorization. Dispatcher/workspace-adapter paths queried returned 404; actual query/command wiring remains pending. Tests authored NOT_RUN.
