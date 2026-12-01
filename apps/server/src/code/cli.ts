@@ -1,8 +1,8 @@
 // Trusted local Computer entrypoint. No public API or enterprise credentials.
 // Invoke via tsx in the persistent checkout. CLI arguments following --
 // belong to the selected installed coding engine.
-import { realpath, stat } from "node:fs/promises";
-import { resolve, relative, isAbsolute } from "node:path";
+import { realpath, stat, mkdir, open, unlink } from "node:fs/promises";
+import { resolve, relative, isAbsolute, join } from "node:path";
 import { CodeRunner, type CodeEngine } from "./runner.ts";
 import { CodeJournal } from "./cognition/journal.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
@@ -22,11 +22,22 @@ async function main() {
   }
   const session = new CodeCognitiveSession(new CodeJournal("/workspace/home/.code-pmv"),
     { tenantId: "code", owner: "founder", sessionId });
+  // A single machine-wide writer lease. A crash leaves the lease in place:
+  // inspect running processes before manually removing it; never auto-steal.
+  const stateRoot = "/workspace/home/.code-pmv";
+  await mkdir(stateRoot, { recursive: true, mode: 0o700 });
+  const leasePath = join(stateRoot, "writer.lock");
+  const lease = await open(leasePath, "wx", 0o600).catch(error => {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw Error("CODE_WRITER_LEASE_HELD");
+    throw error;
+  });
   const abort = new AbortController();
   const stop = () => abort.abort();
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   try {
+    await lease.writeFile(JSON.stringify({ pid: process.pid, sessionId, engine, cwd }));
+    await lease.sync();
     const result = await new CodeRunner(session).run({
       engine: engine as CodeEngine, sessionId, cwd, args, signal: abort.signal,
       onOutput: (stream, chunk) => {
@@ -38,6 +49,8 @@ async function main() {
   } finally {
     process.off("SIGINT", stop);
     process.off("SIGTERM", stop);
+    await lease.close();
+    await unlink(leasePath);
   }
 }
 main().catch(error => {
