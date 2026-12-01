@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import type {ToolExecutor} from "./tool-executors.ts";
 import type {CodeOnboardingPlanStore} from "./code-onboarding-plan-store.ts";
 import {codeOnboardingStages,type CodeOnboardingReceipts} from "./code-onboarding-receipts.ts";
+import {verifyCodeBuildEvidence} from "./code-onboarding-build-evidence.ts";
 import {confirmed} from "./outcome.ts";
 const inputsSchema=z.strictObject({repositoryId:z.string().min(1),revision:z.string().regex(/^[a-f0-9]{40}$/),planDigest:z.string().regex(/^[a-f0-9]{64}$/)});
 type Plan=Awaited<ReturnType<CodeOnboardingPlanStore["get"]>>;
@@ -37,11 +38,15 @@ export function codeOnboardingExecutor(deps:OnboardingExecutorDependencies):Tool
    await deps.guardStage(ctx);
    const attemptId=reservation.claim.attemptId;
    const operationKey=createHash("sha256").update(JSON.stringify([key.key,stage,attemptId])).digest("hex");
-   const evidence=z.strictObject({operationKey:z.literal(operationKey),attemptId:z.literal(attemptId),stage:z.literal(stage),planDigest:z.literal(plan.planDigest),revision:z.literal(plan.revision),receiptId:z.string().min(1),evidenceDigest:z.string().regex(/^[a-f0-9]{64}$/),state:z.enum(["confirmed","blocked","unknown"]),installation:evidenceSchema.optional()}).parse(await deps.executeStage(ctx,plan,stage,attemptId,operationKey));
+   const evidence=z.strictObject({operationKey:z.literal(operationKey),attemptId:z.literal(attemptId),stage:z.literal(stage),planDigest:z.literal(plan.planDigest),revision:z.literal(plan.revision),receiptId:z.string().min(1),evidenceDigest:z.string().regex(/^[a-f0-9]{64}$/),state:z.enum(["confirmed","blocked","unknown"]),installation:evidenceSchema.optional(),buildEvidence:z.unknown().optional()}).parse(await deps.executeStage(ctx,plan,stage,attemptId,operationKey));
    if(stage==="install"&&evidence.state==="confirmed"){
     const installed=evidenceSchema.parse(evidence.installation);
     const observed=new Map(installed.units.map(u=>[JSON.stringify([u.root,u.toolchain]),u]));
     if(installed.operationKey!==operationKey||installed.planDigest!==plan.planDigest||installed.revision!==plan.revision||installed.units.length!==plan.units.length||observed.size!==plan.units.length||plan.units.some(u=>observed.get(JSON.stringify([u.root,u.toolchain]))?.lockDigest!==u.lockDigest))throw Error("CODE_PROVIDER_UNIT_MISMATCH");
+   }
+   if((stage==="build"||stage==="test")&&evidence.state==="confirmed"){
+    const verified=verifyCodeBuildEvidence(evidence.buildEvidence,{stage,operationKey,revision:plan.revision,planDigest:plan.planDigest,units:plan.units});
+    if(createHash("sha256").update(JSON.stringify(verified)).digest("hex")!==evidence.evidenceDigest)throw Error("CODE_BUILD_EVIDENCE_DIGEST_MISMATCH");
    }
    await deps.guardStage(ctx);
    const recorded=await stores.receipts.recordStage({binding,stage,receiptId:evidence.receiptId,evidenceDigest:evidence.evidenceDigest,state:evidence.state},attemptId);
