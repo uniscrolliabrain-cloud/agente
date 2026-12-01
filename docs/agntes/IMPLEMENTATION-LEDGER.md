@@ -73,3 +73,6 @@
 
 
 2026-12-01 — G15.01 / KNOW03. Add pure document-reference resolution in native actor-knowledge module; exact tenant/identity, indexed verified professional/company-policy metadata, ambiguous/retired/pending/personal refs unresolved. Existing publication/activation reader unchanged. Caller-authorized metadata and declared refs required; no wiring to durable reader or RagService yet, no proof of current revision. Tests authored NOT_RUN.
+
+
+2026-12-01 — G16.01 / KNOW05. Optional professional pin filter in native PreparedRagContext, exact source version, maximum five hits, empty allowlist no retrieval, authorization callback before preparation/write/return. Existing owner scope retained; search ranks owner corpus before filtering (recall limitation), no shared corpus grants. Callback and pins require trusted caller wiring, no durable professional revocation fence or G15 adapter yet; existing private memory lifecycle unchanged. Tests authored NOT_RUN.
