@@ -10,10 +10,33 @@ Fuente: apps/web/src/workspaces/business-command-studio/Timeline.tsx; model.ts. 
 ## Qué dice ahora
 La jornada, conectada. / Dom, 22 nov · Demo / Personas y agentes / Procesos de negocio / Proyectos y clientes / Datos e integraciones / Riesgos y aprobaciones.
 
-## Qué proponemos que diga al inicio
-Antecedentes: recepción WhatsApp y pruebas Google. Previsto: lectura Gmail → documentos Drive → conocimiento; definir oferta → preparar auditoría → piloto comercial. Sin horas inventadas.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**La jornada, conectada.**
+
+| Pista | Antecedentes | Trabajo preparado |
+|---|---|---|
+| Personas y profesionales | Definición de funciones | Organizar primera jornada |
+| Procesos empresariales | Modelo comercial definido | Preparar auditoría, oferta y captación |
+| Proyectos | Preparación DOGFOODING | Conexiones, marca, oferta |
+| Datos e integraciones | Pruebas Google y WhatsApp | Gmail, Drive, Calendar |
+| Riesgos y decisiones | Salida WhatsApp pendiente | Alcance de intervención y criterios de mercado |
+
+Pasado: antecedentes documentados.
+Presente: preparación del lanzamiento.
+Previsto: trabajo por ordenar y asignar.
+
+Sin horas de jornada comprometidas todavía.
+
+## 4. Cómo evolucionará
+
+Se podrán situar actividades en el tiempo, ajustar su duración y observar dependencias. La jornada irá reflejando compromisos, trabajo preparado, entregas y cambios efectivamente registrados.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Unificar eventos y planificación con IDs y timestamps; conservar pistas y distinguir previsto de observado. No mezclar reloj de simulación con el real.
 
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. No activar ni inventar resultados. Mantener relación con V2 y evidencia.

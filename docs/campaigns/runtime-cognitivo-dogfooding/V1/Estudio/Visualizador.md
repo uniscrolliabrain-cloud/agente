@@ -10,12 +10,31 @@ Fuente inspeccionada: apps/web/src/workspaces/business-command-studio/BusinessCo
 ## 2. Qué dice ahora
 ACME · Entorno demo; Observar. Dirigir. Conectar.
 
-## 3. Qué proponemos que diga al inicio
-AgntiaPro · Preparación del lanzamiento. Proyectos internos y relaciones reales: Gmail → documentación → conocimiento; oferta → auditoría → captación.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**AgntiaPro · Preparación del lanzamiento**
 
-## 4. Cómo funcionaría en runtime
+Observar · Dirigir · Conectar
+
+Ámbito: Toda la empresa.
+
+Vistas: Kanban · Grafo · Digital Twin · Empresa 360°.
+
+Proyectos: Conexiones empresariales · Identidad y organización · Marca y presencia digital · Oferta y auditoría · Prospección piloto · Operación de clientes · Replicación.
+
+Actividad seleccionada: recuperar el primer documento real de Drive.
+
+Contexto: comprobar acceso y seleccionar documentación inicial. Entrega prevista: documento consultable desde el espacio empresarial.
+
+## 4. Cómo evolucionará
+
+El visualizador permitirá elegir proyectos, actividades y profesionales, cambiar de perspectiva y observar relaciones. El titular podrá reorganizar elementos cuando llegue la etapa de interacción manual.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Proyectar grafo empresarial y roadmap, navegación a entidad; simulación explícita.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 
