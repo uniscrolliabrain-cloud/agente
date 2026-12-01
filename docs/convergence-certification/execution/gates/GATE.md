@@ -7,3 +7,6 @@ NOT_STARTED. Registrar ID, criterio, SHA, evidencia, estado, limitaciones, revis
 
 ## Transición
 REVISE → ../simulation/PATCHSETS.md; NEED_EVIDENCE → fase origen en ../STATE.md; BLOCKED → ../STATE.md; PASS → siguiente fase literal indicada en su report. C11 → ../handoff/FINAL.md. No inventar autorizaciones.
+
+## Gates de alcance revisados
+C06: READ_ONLY y report informativo, no bloqueo de núcleo. C07: operaciones acotadas sin CODE. C11: nueve gates de alcance CORE definidos en C11. Dogfooding no ejecutado y CODE diferido son exclusiones explícitas, no fallos ocultos. Nunca promover un timeout/skip a PASS.

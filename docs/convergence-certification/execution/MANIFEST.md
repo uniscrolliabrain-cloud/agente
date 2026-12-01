@@ -18,3 +18,6 @@ Cada fase contiene tres microturnos mínimos (investigación/ejecución/report) 
 | C11 | C10 | [Certificación final y handoff](phases/C11.md) | [C11](reports/C11.md) |
 
 [Diagnóstico](diagnosis/REVIEW.md) · [Simulación](simulation/PATCHSETS.md) · [Gate](gates/GATE.md) · [Calendario y report](REPORTING.md) · [Evidencia](evidence/README.md) · [Handoff](handoff/FINAL.md). 
+
+## Revisión de dependencias
+C06 es una dependencia informativa no bloqueante: report PARTIAL/DEFERRED_CODE válido si documenta límites; jamás condición de integración de CODE. C11 certifica únicamente alcance sin CODE, sin dogfooding real.

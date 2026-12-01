@@ -7,3 +7,7 @@ Autoridad de esta entrega: lectura de fuentes, documentación de campaña, dise�
 Invariantes: Slow propone, kernel valida/autoriza, runtime ejecuta, Fast comunica; Observer observa; JEV evalúa. Humanos y representaciones profesionales no son grants. Hijos aportan software, no autoridad. Identidad, tenant, actor causal, correlación, versiones, aprobación, intento, receipt y procedencia preservados. Reutilizar primitivas; universo empresarial abierto, contenedores delimitados. No confundir código publicado, prueba verificada y operación real.
 
 Siguiente: execution/00-START.md.
+
+## Revisión vinculante del alcance
+**CODE_READ_ONLY:** campaign/code y sus hijos son fuentes móviles de consulta, no miembros del candidato. No instalar, compilar, ejecutar tests de CODE, modificar, aplicar patches, merge, rebase ni incorporar sus deltas. Solo leer contratos y documentar incompatibilidades futuras. La certificación del resto no espera a CODE; registrar DEFERRED_CODE y recertificar las fronteras afectadas después de autorización y freeze.
+Dogfooding y TRAINING son consumidores futuros, no entregables de implementación ni gates de operación real. Alcance certificable: TRANS00–06/Cognition V2/VIVA/FRACTAL/AGNTES. Los cambios de integración requieren aprobación posterior del paquete exacto. No borrar ramas ni archivos históricos. Preservar el patrimonio funcional, no meramente el historial Git. El cartógrafo diseña; el ejecutor prueba y reporta. Esta revisión prevalece sobre instrucciones anteriores incompatibles.

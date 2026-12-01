@@ -7,3 +7,5 @@ NOT_STARTED; no hay candidato certificado.
 
 ## Transición
 Actualizar ../STATE.md, registrar cierre o bloqueo, entregar al founder. No merge/deploy/TRAINING por este handoff.
+
+Separar GO_CORE/NO_GO_CORE por SHA, CODE_DEFERRED y DOGFOODING_NOT_RUN_OUT_OF_SCOPE. Handoff a futuras campañas, sin activarlas. Preservar matriz de equivalencias y evidencia original.
