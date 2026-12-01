@@ -64,3 +64,6 @@
 
 
 2026-12-01 — G12.01 / SEM06. Resolve professional manifest domain/capability/SOP/skill aliases against pinned native semantic lexicon revision and digest, exact bidirectional resolution, reject missing/ambiguous/unused aliases. Preserve opaque native IDs and manifest slug constraints. Caller must supply tenant-authorized lexicon; no durable tenant binding or knowledge reference resolution yet. No grants, native lexicon unchanged. Tests authored NOT_RUN.
+
+
+2026-12-01 — G13.01 / SEM08. Compose native compileTenantDomain unchanged with G05/G08/G09/G10 descriptive proposals; validate tenant and source instance/kind against native batch, digest composite. No publication payload changes, no live effects. G12 professional aliases and G11 facts not wired into this proposal; source adapters, durable membership and publication pending. Tests authored NOT_RUN. O1 structural first pass, not closed operationally.

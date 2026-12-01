@@ -43,3 +43,32 @@ export function compileTenantDomain(input:unknown, registered:readonly unknown[]
     validation,authority:"none" as const};
   return {...plan,digest:canonicalDigest(plan)};
 }
+
+// AGNTES G13: descriptive extension, not a publication payload.
+import { compileBusinessTaxonomies } from "../../packages/domain/src/business-taxonomies.ts";
+import { compileProfessionalDomains } from "../../packages/domain/src/professional-domains.ts";
+import { compileEntitySourceIndex } from "../../packages/domain/src/entity-source-index.ts";
+import { compileMixedOrganization } from "../../packages/domain/src/actors/mixed-organization.ts";
+
+export function compileEnterpriseDomain(
+  input: unknown, registered: readonly unknown[],
+  editorial: { organization: unknown; catalog: unknown; catalogDigest: string;
+    profiles: readonly unknown[]; domains: unknown; taxonomies: unknown; sources: unknown },
+  allowedSources: readonly string[],
+) {
+  const native = compileTenantDomain(input, registered);
+  const organization = compileMixedOrganization(editorial.organization, editorial.catalog,
+    editorial.catalogDigest, editorial.profiles);
+  const domains = compileProfessionalDomains(editorial.domains, organization.positions.map(p => p.id));
+  const taxonomies = compileBusinessTaxonomies(editorial.taxonomies, native.ontology);
+  const sources = compileEntitySourceIndex(editorial.sources, allowedSources);
+  if ([organization, domains, taxonomies, sources].some(p => p.tenantId !== native.tenantId))
+    throw Error("AGNTES_ENTERPRISE_SCOPE");
+  const entities = new Map(native.entities.map(e => [e.id, e.kind]));
+  for (const b of sources.bindings)
+    if (entities.get(b.reference.instanceId) !== b.reference.semantic.key)
+      throw Error("AGNTES_ENTERPRISE_ENTITY_REFERENCE");
+  const plan = { kind: "enterprise-domain-proposal", tenantId: native.tenantId,
+    native, organization, domains, taxonomies, sources, authority: "none", installable: false } as const;
+  return { ...plan, digest: canonicalDigest(plan) };
+}
