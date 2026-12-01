@@ -99,9 +99,11 @@ test("ruta 2: aprobar dos veces ejecuta el efecto una vez", async () => {
 
 const capability = {
   id: "cap-cobrar",
+  name: "cap-cobrar",
+  kind: "tool",
   requiresApproval: false,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "external_write" }],
+  sideEffects: [{ kind: "external_write", target: "test-resource", reversible: false }],
 };
 
 // KERNEL_AUTHORITY_V1 - un efecto externo exige principal, rol y PDP en

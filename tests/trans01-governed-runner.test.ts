@@ -18,9 +18,11 @@ after(async () => {
 
 const capability = {
   id: "cap-trans01-governed",
+  name: "cap-trans01-governed",
+  kind: "tool",
   requiresApproval: false,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "external_write" }],
+  sideEffects: [{ kind: "external_write", target: "test-resource", reversible: false }],
 };
 
 function runnerFor(
@@ -149,9 +151,11 @@ test("el perfil legacy conserva la ruta sin principal para una lectura", async (
   const effects = { count: 0 };
   const readCapability = {
     id: "cap-trans01-read",
+    name: "cap-trans01-read",
+    kind: "tool",
     requiresApproval: false,
     idempotency: "idempotent",
-    sideEffects: [{ kind: "read" }],
+    sideEffects: [{ kind: "read", target: "test-resource", reversible: false }],
   };
   const runner = runnerFor(effects, {
     store: db,

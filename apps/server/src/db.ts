@@ -309,7 +309,7 @@ export class Store {
     if(ownerPrefix!==undefined){
       if(!ownerPrefix||!ownerPrefix.endsWith(":"))throw Error("Invalid owner prefix");
       params.push(ownerPrefix);
-      sql+=` AND left(owner,length(${params.length}::text))=${params.length}::text`;
+      sql+=` AND left(owner,length($${params.length}::text))=$${params.length}::text`;
     }
     if (cursorUpdatedAt && cursorId) {
       params.push(cursorUpdatedAt, cursorId);

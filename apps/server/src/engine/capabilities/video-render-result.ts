@@ -11,8 +11,8 @@ export function projectVideoRender(raw:unknown,expected:{projectId:string;jobId:
  const prefix="/api/projects/"+job.project_id+"/renders/"+job.id+"/";
  const seen=new Set<string>();
  const outputs=job.outputs.map(output=>{
-  if(!output.url.startsWith(prefix)||! /^(podcast|clip-\\d{2})\\.mp4$/.test(output.url.slice(prefix.length))||seen.has(output.url))throw Error("VIDEO_OUTPUT_SCOPE");
-  if(output.srt!==null&&output.srt!==output.url.replace(/\\.mp4$/,".srt"))throw Error("VIDEO_OUTPUT_SCOPE");
+  if(!output.url.startsWith(prefix)||! /^(podcast|clip-\d{2})\.mp4$/.test(output.url.slice(prefix.length))||seen.has(output.url))throw Error("VIDEO_OUTPUT_SCOPE");
+  if(output.srt!==null&&output.srt!==output.url.replace(/\.mp4$/,".srt"))throw Error("VIDEO_OUTPUT_SCOPE");
   seen.add(output.url);return output;
  });
  return {status:"reported-done" as const,outputs};

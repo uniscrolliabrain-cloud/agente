@@ -19,9 +19,11 @@ after(async () => {
 
 const capability = {
   id: "cap-trans01-claim",
+  name: "cap-trans01-claim",
+  kind: "tool",
   requiresApproval: false,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "external_write" }],
+  sideEffects: [{ kind: "external_write", target: "test-resource", reversible: false }],
 };
 
 const step = (id: string): PlanStep => ({
@@ -172,9 +174,11 @@ test("sin CAS el runner deniega en vez de escribir el claim a ciegas", async () 
 test("una capability declarada idempotente con efectos exige claim", async () => {
   const writeCapability = {
     id: "cap-trans01-write",
+    name: "cap-trans01-write",
+    kind: "tool",
     requiresApproval: false,
     idempotency: "idempotent",
-    sideEffects: [{ kind: "write" }],
+    sideEffects: [{ kind: "write", target: "test-resource", reversible: false }],
   };
   let calls = 0;
   const registry = { get: async () => writeCapability };

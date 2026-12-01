@@ -7,10 +7,12 @@ import { makeIdempotencyKey } from "../apps/server/src/engine/idempotency.ts";
 import type { ExecutionContext, PlanStep } from "../packages/domain/src/index.ts";
 const capability = {
   id: "scope-write",
+  name: "scope-write",
+  kind: "tool",
   version: "1.0.0",
   requiresApproval: false,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "write" }],
+  sideEffects: [{ kind: "write", target: "test-resource", reversible: false }],
 };
 const ctx: ExecutionContext = {
   tenantId: "a",

@@ -19,9 +19,11 @@ after(async () => {
 
 const capability = {
   id: "cap-trans01-approval",
+  name: "cap-trans01-approval",
+  kind: "tool",
   requiresApproval: true,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "external_write" }],
+  sideEffects: [{ kind: "external_write", target: "test-resource", reversible: false }],
 };
 
 const draft = {
