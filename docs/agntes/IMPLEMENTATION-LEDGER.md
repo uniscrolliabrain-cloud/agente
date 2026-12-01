@@ -79,3 +79,6 @@
 
 
 2026-12-01 — G17.01 / KNOW04. Native conversation profile renderer adds explicit Fast/Slow guidance, digital-person identity, natural communication, simulated biography vs business facts, evidence-based attribution and no authority. Authorized cache selection uses same entry snapshot and rejects system/colon tenant. Default Fast preserves signature compatibility; Slow caller wiring and durable authorization pending. Tests authored NOT_RUN.
+
+
+2026-12-01 — G18.01 / KNOW07. Add composition adapter over native ContextServingFacade.prepared/readSnapshot and PromptRegistry.record, lane profile, publication/activation digest provenance, UTF-8 byte budget, snapshot/profile revalidation. No remote RAG or new storage. Trusted durable profile callback and runtime call-site integration pending; revalidation not atomic with registry write, no new event schema. Budget test authored NOT_RUN; integration/revocation tests pending.
