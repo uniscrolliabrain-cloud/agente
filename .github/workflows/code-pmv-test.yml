@@ -1,0 +1,26 @@
+name: CODE PMV isolated tests
+on:
+  push:
+    branches: [campaign/code-pmv]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cognition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: Install isolated test dependencies
+        run: |
+          scratch="$(mktemp -d)"
+          npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund zod@4.1.13 tsx@4.20.6
+          test ! -e node_modules
+          ln -s "$scratch/node_modules" node_modules
+      - name: Run CODE tests
+        run: node --import tsx --test apps/server/src/code/cognition/*.test.ts
