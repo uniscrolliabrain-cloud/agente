@@ -76,7 +76,8 @@ export class ActorScreenReader {
         "alcance":declared(persona.capabilities.scope,"Descriptive professional scope")},
       "programacion-06":{"procedimiento":declared(activation.sopIds,"Assigned SOP identifiers; availability, version and execution permission not established",activationSource)},
       "programacion-17":{"revisión":verified(binding.revision,"Current manifest revision only; not a history")},
-      "evolucion-13":{},
+      "evolucion-13":{"revisión":verified(binding.revision,"Current published identity revision; not a historical change or learning event")},
+      "programacion-13":{"restricción":declared(persona.capabilities.scope,"Declared professional scope; not an effective policy or permission")},
     };
     if(persona.avatar){
       // Editorial asset declaration only. Never fetch the URL or assert availability.
@@ -94,6 +95,10 @@ export class ActorScreenReader {
       values["inteligencia-14"]={"laguna":declared({unresolvedKnowledgeCount:proof.context.unresolvedKnowledgeCount,truncated:proof.context.truncated},
         "Unresolved declared references, not a measured competence deficit",professional)};
     }
+    // A current activation receipt proves assignment state, not SOP execution or learning.
+    values["programacion-06"]={...values["programacion-06"],
+      "estado":{status:"verified",value:{assignmentRevision:proof.activationRevision,assignedCount:activation.sopIds.length},
+        source:activationSource,meaning:"Current retained activation assignment; individual SOP lifecycle and execution remain unknown"}};
     const categories=projectActorScreen(screen,values);
     if(digest(await load())!==digest(first))throw Error("ACTOR_SCREEN_CHANGED_RETRY");
     await authorize();

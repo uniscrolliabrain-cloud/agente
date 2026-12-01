@@ -151,3 +151,6 @@
 
 
 2026-12-01 — G43.01. Native ActorScreenReader projects bounded published professional topics/trust/memory class/truncation into inteligencia-13 alcance and declaration revision into inteligencia-01 revisión, retaining exact provenance and existing authorization/reload. No narrative fields added; no document retrieval, competence claim, new store or frontend wiring. Tests not authored/run.
+
+
+2026-12-01 — G44.01. Native screen reader projects current retained SOP assignment revision/count, declared scope restriction and current identity revision in evolution; no inferred learning, history, effective permission or execution. Existing authorization and reload retained. Historical receipts, evaluations, pattern drafts and UI consumers pending. Tests not authored/run.
