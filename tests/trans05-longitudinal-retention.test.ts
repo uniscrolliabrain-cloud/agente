@@ -65,7 +65,7 @@ test("retencion y borrado por tenant: acotado a la identidad, con criterio oblig
 
   // Supresion total: solo el tenant que la pide.
   const all = await memory.purge(B, { everything: true });
-  assert.equal(all.scope, "tenant");
+  assert.equal(all.scope, "actor");
   assert.equal(all.deleted, b1.segments);
   assert.equal((await memory.segments(B, { limit: 1000 })).length, 0);
 
@@ -73,4 +73,21 @@ test("retencion y borrado por tenant: acotado a la identidad, con criterio oblig
   const after = await memory.ingest(A, { sourceEventId: "evt-a-3", text: "Nueva memoria tras la supresion." });
   assert.equal(after.created, after.segments);
   assert.ok((await memory.context(A, { budget: 9_000 })).items.length >= 1);
+});
+
+test("private longitudinal memory isolates actors within the same company", async () => {
+  const db = await createStore();
+  try {
+    await installLongitudinal(db);
+    const memory = new LongitudinalMemory(db);
+    const peer = { ...A, actorId: "carol", owner: "carol" };
+    await memory.ingest(A, { sourceEventId: "shared-id", text: "private alice" });
+    await memory.ingest(peer, { sourceEventId: "shared-id", text: "private carol" });
+    assert.deepEqual((await memory.segments(A)).map(x=>x.text), ["private alice"]);
+    assert.deepEqual((await memory.segments(peer)).map(x=>x.text), ["private carol"]);
+    await assert.rejects(memory.segments({...A, owner:"carol"}), /LONGITUDINAL_IDENTITY_REQUIRED/);
+    await memory.purge(peer,{everything:true});
+    assert.equal((await memory.segments(A)).length,1);
+    assert.equal((await memory.segments(peer)).length,0);
+  } finally { await db.close(); }
 });

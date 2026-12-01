@@ -6,7 +6,7 @@
 // (evento -> segmentos con procedencia -> persistencia idempotente -> seleccion ->
 // contexto), con tres reglas no negociables:
 //   1. el tenant sale SIEMPRE de la identidad autenticada, nunca de un parametro;
-//   2. reprocesar el mismo evento no duplica: la clave es (tenant, evento, indice)
+//   2. reprocesar el mismo evento no duplica: la clave es (tenant, actor, owner, evento, indice)
 //      y un contenido distinto con la misma clave es un conflicto, no una sobrescritura;
 //   3. el pack que se entrega es el que valida packLongitudinalContext, con su
 //      presupuesto y sus cuotas; nada de concatenar texto a mano.
@@ -43,13 +43,13 @@ export interface LongitudinalPurge {
   olderThanDays?: number;
   /** Supresion de un evento concreto (todas sus filas del tenant). */
   sourceEventId?: string;
-  /** Supresion total de la memoria del tenant. */
+  /** Supresion total de la memoria privada del actor. */
   everything?: boolean;
 }
 
 export interface LongitudinalPurgeResult {
   deleted: number;
-  scope: "older_than" | "source_event" | "tenant";
+  scope: "older_than" | "source_event" | "actor";
   cutoff?: string;
 }
 
@@ -76,6 +76,8 @@ export async function installLongitudinal(db: Store): Promise<void> {
   for (const sql of [
     `CREATE TABLE IF NOT EXISTS cognition_v2_longitudinal_segments (
       tenant text NOT NULL,
+      actor text NOT NULL,
+      owner text NOT NULL,
       source_event_id text NOT NULL,
       segment_index integer NOT NULL,
       source_digest text NOT NULL,
@@ -84,7 +86,11 @@ export async function installLongitudinal(db: Store): Promise<void> {
       end_offset integer NOT NULL,
       text text NOT NULL,
       created_at timestamptz NOT NULL,
-      PRIMARY KEY(tenant, source_event_id, segment_index))`,
+      PRIMARY KEY(tenant, actor, owner, source_event_id, segment_index))`,
+    `ALTER TABLE cognition_v2_longitudinal_segments ADD COLUMN IF NOT EXISTS actor text`,
+    `ALTER TABLE cognition_v2_longitudinal_segments ADD COLUMN IF NOT EXISTS owner text`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS cognition_v2_longitudinal_identity_key
+      ON cognition_v2_longitudinal_segments(tenant, actor, owner, source_event_id, segment_index)`,
     `CREATE INDEX IF NOT EXISTS cognition_v2_longitudinal_recent
       ON cognition_v2_longitudinal_segments(tenant, created_at DESC)`,
   ])
@@ -102,7 +108,8 @@ function assertIdentity(identity: LongitudinalIdentity): LongitudinalIdentity {
     typeof identity.actorId !== "string" ||
     identity.actorId.length === 0 ||
     typeof identity.owner !== "string" ||
-    identity.owner.length === 0
+    identity.owner.length === 0 || identity.actorId !== identity.owner ||
+    identity.actorId.length > 200
   )
     throw Error("LONGITUDINAL_IDENTITY_REQUIRED");
   return identity;
@@ -126,16 +133,17 @@ export class LongitudinalMemory {
       throw Error("LONGITUDINAL_SOURCE_CHANGED");
     const segments: ProvenanceSegment[] = segmentText(source.text);
     const now = new Date().toISOString();
+    return this.db.transaction(async () => {
     let created = 0;
     for (let index = 0; index < segments.length; index++) {
       const segment = segments[index];
       const inserted = await this.db.rawQuery<{ segment_index: number }>(
         `INSERT INTO cognition_v2_longitudinal_segments
-          (tenant, source_event_id, segment_index, source_digest, digest, start_offset, end_offset, text, created_at)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
-         ON CONFLICT (tenant, source_event_id, segment_index) DO NOTHING
+          (tenant, source_event_id, segment_index, source_digest, digest, start_offset, end_offset, text, created_at, actor, owner)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         ON CONFLICT DO NOTHING
          RETURNING segment_index`,
-        [identity.tenantId, source.sourceEventId, index, sourceDigest, segment.digest, segment.start, segment.end, segment.text, now],
+        [identity.tenantId, source.sourceEventId, index, sourceDigest, segment.digest, segment.start, segment.end, segment.text, now, identity.actorId, identity.owner],
       );
       if (inserted.length > 0) {
         created++;
@@ -144,17 +152,18 @@ export class LongitudinalMemory {
       // Ya existia: solo es idempotencia si el contenido coincide.
       const [existing] = await this.db.rawQuery<{ digest: string; source_digest: string }>(
         `SELECT digest, source_digest FROM cognition_v2_longitudinal_segments
-         WHERE tenant=$1 AND source_event_id=$2 AND segment_index=$3`,
-        [identity.tenantId, source.sourceEventId, index],
+         WHERE tenant=$1 AND source_event_id=$2 AND segment_index=$3 AND actor=$4 AND owner=$5`,
+        [identity.tenantId, source.sourceEventId, index, identity.actorId, identity.owner],
       );
       if (!existing || existing.digest !== segment.digest || existing.source_digest !== sourceDigest)
         throw Error("LONGITUDINAL_SEGMENT_CONFLICT");
     }
     return { segments: segments.length, created, sourceDigest };
+    });
   }
 
   /**
-   * Borrado por tenant: retencion por antiguedad y supresion (evento o tenant).
+   * Borrado privado por tenant y actor: retencion y supresion.
    * Siempre acotado a la identidad autenticada; no existe variante sin tenant.
    * Exige exactamente un criterio: un DELETE sin criterio se rechaza en vez de
    * vaciar la tabla por error.
@@ -174,9 +183,9 @@ export class LongitudinalMemory {
       const cutoff = new Date(Date.now() - days * 86_400_000).toISOString();
       const removed = await this.db.rawQuery<{ segment_index: number }>(
         `DELETE FROM cognition_v2_longitudinal_segments
-         WHERE tenant=$1 AND created_at < $2::timestamptz
+         WHERE tenant=$1 AND created_at < $2::timestamptz AND actor=$3 AND owner=$4
          RETURNING segment_index`,
-        [identity.tenantId, cutoff],
+        [identity.tenantId, cutoff, identity.actorId, identity.owner],
       );
       return { deleted: removed.length, scope: "older_than", cutoff };
     }
@@ -190,19 +199,19 @@ export class LongitudinalMemory {
         throw Error("LONGITUDINAL_PURGE_INVALID");
       const removed = await this.db.rawQuery<{ segment_index: number }>(
         `DELETE FROM cognition_v2_longitudinal_segments
-         WHERE tenant=$1 AND source_event_id=$2
+         WHERE tenant=$1 AND source_event_id=$2 AND actor=$3 AND owner=$4
          RETURNING segment_index`,
-        [identity.tenantId, criteria.sourceEventId],
+        [identity.tenantId, criteria.sourceEventId, identity.actorId, identity.owner],
       );
       return { deleted: removed.length, scope: "source_event" };
     }
 
     if (criteria.everything !== true) throw Error("LONGITUDINAL_PURGE_INVALID");
     const removed = await this.db.rawQuery<{ segment_index: number }>(
-      `DELETE FROM cognition_v2_longitudinal_segments WHERE tenant=$1 RETURNING segment_index`,
-      [identity.tenantId],
+      `DELETE FROM cognition_v2_longitudinal_segments WHERE tenant=$1 AND actor=$2 AND owner=$3 RETURNING segment_index`,
+      [identity.tenantId, identity.actorId, identity.owner],
     );
-    return { deleted: removed.length, scope: "tenant" };
+    return { deleted: removed.length, scope: "actor" };
   }
 
   /** Segmentos del tenant, del mas reciente al mas antiguo, filtrados por consulta. */
@@ -220,10 +229,10 @@ export class LongitudinalMemory {
     }>(
       `SELECT source_event_id, segment_index, text, created_at
        FROM cognition_v2_longitudinal_segments
-       WHERE tenant=$1 AND ($2::text = '' OR strpos(lower(text), $2::text) > 0)
+       WHERE tenant=$1 AND ($2::text = '' OR strpos(lower(text), $2::text) > 0) AND actor=$4 AND owner=$5
        ORDER BY created_at DESC, source_event_id ASC, segment_index ASC
        LIMIT $3`,
-      [identity.tenantId, needle, limit],
+      [identity.tenantId, needle, limit, identity.actorId, identity.owner],
     );
     const seen = new Set<string>();
     const items: ContextPackItem[] = [];
