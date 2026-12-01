@@ -127,7 +127,8 @@ export class BusinessGraph {
         ...(input.confidence !== undefined ? { confidence: input.confidence } : {}),
       },
     });
-    await this.db.insertIfAbsent(owner, ENTITY_KIND, entity);
+    const inserted = await this.db.insertIfAbsent(owner, ENTITY_KIND, entity);
+    if (!inserted) throw new AppError(`Entity already exists: ${id}`, 409);
     await this.bus?.emit(owner, "entity.created", { kind: "entity", id: entity.id }, {
       entityId: entity.id,
       entityType: entity.type,
@@ -367,6 +368,7 @@ export class BusinessGraph {
         relationType: relation.type,
       });
     }
+    if (!inserted) throw new AppError(`Relation already exists: ${id}`, 409);
     return relation;
   }
 

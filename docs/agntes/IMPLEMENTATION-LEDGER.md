@@ -127,3 +127,6 @@
 
 
 2026-12-01 — G35.01. Native email/calendar SOP proposal keys bind task, SOP revision, step and canonical data digest; no raw message contents in new keys. Existing approval path unchanged. Legacy pending proposals may need reconciliation across key migration; no provider dispatch. WhatsApp route path queried 404; child operations and founder selection pending. Tests authored NOT_RUN.
+
+
+2026-12-01 — G36.01. Native BusinessGraph rejects losing entity/relation insertIfAbsent races with 409 instead of returning fabricated success; entity.created emitted only after successful insert. No new CRM. Natural-key dedup concurrency and event atomicity remain pending; relation duplicate behavior changes to conflict. Social route queried 404; child commercial operations not integrated. Tests not authored or run.
