@@ -67,3 +67,6 @@
 
 
 2026-12-01 — G13.01 / SEM08. Compose native compileTenantDomain unchanged with G05/G08/G09/G10 descriptive proposals; validate tenant and source instance/kind against native batch, digest composite. No publication payload changes, no live effects. G12 professional aliases and G11 facts not wired into this proposal; source adapters, durable membership and publication pending. Tests authored NOT_RUN. O1 structural first pass, not closed operationally.
+
+
+2026-12-01 — G14.01 / KNOW01–02. Compile tenant editorial corpus using native dossier/source verification, shared source deduplication, explicit domain and identity refs, personal classification fences and deterministic digest. No RAG indexing or serving; company policy source authorization and complete FRACTAL corpus recovery pending. Classification checks cover supplied dossiers only; source integrity is not truth or authorization. Tests authored NOT_RUN. No live effects.

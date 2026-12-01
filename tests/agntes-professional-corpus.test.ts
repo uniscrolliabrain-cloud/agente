@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
+import { compileProfessionalCorpus } from "../packages/domain/src/actors/professional-corpus.ts";
+test("G14 shared corpus references one verified source without granting access", async()=>{
+  const catalog=JSON.parse(await readFile(new URL("../docs/agntes/fractal/identity-reconciliation.json",import.meta.url),"utf8"));
+  const bytes=Buffer.from("fixture professional manual");
+  const blob=createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
+  const doc={id:"manual",source:{path:"docs/manual.md",commit:"a".repeat(40),blob},classification:"professional",domainRefs:["finanzas"],identityRefs:[]};
+  const input={tenantId:"company-a",revision:1,documents:[doc]};
+  const compile=(raw:unknown)=>compileProfessionalCorpus(raw,[],catalog,sha256(canonical(catalog)),["finanzas"],async()=>({blob,bytes}));
+  const plan=await compile(input);
+  assert.equal(plan.promptReady,false);
+  assert.deepEqual(plan,await compile(input));
+  await assert.rejects(compile({...input,documents:[doc,{...doc,id:"copy"}]}),/CORPUS_DUPLICATE/);
+  await assert.rejects(compile({...input,documents:[{...doc,classification:"narrative"}]}),/PERSONAL_SCOPE/);
+  await assert.rejects(compile({...input,documents:[{...doc,domainRefs:["missing"]}]}),/CORPUS_REFERENCE/);
+});
