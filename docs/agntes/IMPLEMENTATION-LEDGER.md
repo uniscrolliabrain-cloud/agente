@@ -97,3 +97,6 @@
 
 
 2026-12-01 — G23.01. Reuse native skill schema and owner-scoped skills store for pinned metadata projection, exact version/digest, active status, repeated read and caller authorization. No installation, prompt or entrypoint exposure. Marketplace and SOP consumer wiring pending; scope convention must be verified by trusted caller. Tests authored NOT_RUN.
+
+
+2026-12-01 — G24.01. Compose native skillPackageSchema and workspaceTemplateSchema into inactive descriptive template with exact registered skill/role references and unique workspace mapping. No new marketplace, installation or role grants. Caller supplies trusted tenant-local registered IDs; versioned source provenance, SOP composition and marketplace publication pending. Tests authored NOT_RUN.
