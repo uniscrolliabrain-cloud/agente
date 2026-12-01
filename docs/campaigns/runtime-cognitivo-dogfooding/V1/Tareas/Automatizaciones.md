@@ -10,12 +10,31 @@ Fuente inspeccionada: apps/web/src/workspaces/tasks-automations-v1/AutomationStu
 ## 2. Qué dice ahora
 Nuevo lead ACME; Feedback cliente; Factura pagada; POST /demo/acme · no operativo.
 
-## 3. Qué proponemos que diga al inicio
-Flujo candidato: nuevo lead → comprobar fuente y criterios → preparar auditoría → revisión humana → guardar evidencia. Estado: diseño, no activo.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+# Automatizaciones
 
-## 4. Cómo funcionaría en runtime
+**Procedimientos que queremos preparar**
+
+- Recibir y organizar mensajes de WhatsApp.
+- Recuperar y clasificar correo empresarial.
+- Incorporar documentos desde Drive.
+- Preparar auditoría de una empresa cualificada.
+- Revisar y entregar una propuesta comercial.
+
+Estado de todos los flujos: diseño inicial.
+
+No hay automatizaciones habilitadas por esta fotografía.
+
+## 4. Cómo evolucionará
+
+Los procedimientos evolucionarán con el trabajo real y las revisiones del titular. Podremos editar pasos, condiciones, resultados esperados y relaciones sin activar nada durante la preparación.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Compilar SOP y triggers al runtime existente; validar capacidad, política, aprobación, reintentos y recibo.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

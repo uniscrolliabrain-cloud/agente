@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/tasks-automations-v1/ (AutomationStudio.tsx).
 ## Qué dice ahora
 LAIA · propuesta demo / Propuesta simulada: revisar datos antes de preparar el SOP. No activa ningún flujo.
 
-## Qué proponemos que diga al inicio
-Para habilitar respuesta WhatsApp faltan propuesta contextual, autorización y recibo de envío. Preparar especificación del flujo; no activar todavía.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**LAIA · propuesta de mejora**
+
+Para preparar la auditoría necesitamos una ficha de oportunidad con fuentes y criterios suficientemente claros. Si no podemos justificar un hallazgo, la auditoría debe identificarlo como pendiente de comprobación en lugar de presentarlo como un hecho.
+
+**Propuesta:** añadir una revisión de calidad antes de preparar la página individual.
+
+Estado: sugerencia editorial de preparación.
+
+## 4. Cómo evolucionará
+
+Las sugerencias se podrán revisar y convertir en cambios del procedimiento. El usuario podrá aceptar, corregir o descartar una propuesta antes de incorporar la modificación.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Slow formula propuesta sobre capacidad y evidencia; kernel valida cambios; runtime ejecuta solo versión autorizada; Fast comunica.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 
