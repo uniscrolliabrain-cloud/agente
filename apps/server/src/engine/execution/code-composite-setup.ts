@@ -47,6 +47,20 @@ export function compileCompositeSetup(raw:unknown){
  }
  const nodeManifests=[...manifestReports.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0);
  const missingManifestInspection=[...files.keys()].filter(p=>/(^|\/)package\.json$/.test(p)&&!manifestReports.has(p)).sort();
- const body={inventoryDigest,requirements,requirementsCoverage:requirements?"declared":"unknown",nodeManifests,missingManifestInspection,tenantId:i.tenantId,repositoryId:i.repositoryId,revision:i.revision,workspaceMembership:[...members.entries()].sort(([a],[b])=>a.localeCompare(b)),units,state:!i.complete||units.some(u=>u.state==="blocked")?"blocked":units.length?"candidate":"unclassified",requiresDependencyReview:true,requiresManifestReview:missingManifestInspection.length>0||nodeManifests.some(([,m])=>!m.managerVersion||m.requiresScriptReview)};
+ const packageRoots=new Map<string,string>();
+ for(const [p,m] of nodeManifests){if(!m.packageName)continue;if(packageRoots.has(m.packageName))throw Error("DUPLICATE_PACKAGE_NAME");packageRoots.set(m.packageName,p);}
+ const dependencyEdges:{from:string;to:string}[]=[];
+ const unresolvedDependencies:{from:string;name:string}[]=[];
+ for(const [p,m] of nodeManifests)for(const name of m.workspaceDependencies){
+  const target=packageRoots.get(name);
+  if(target)dependencyEdges.push({from:p,to:target});else unresolvedDependencies.push({from:p,name});
+ }
+ const pending=new Set(nodeManifests.map(([p])=>p)),orderedManifests:string[]=[];
+ while(pending.size){
+  const ready=[...pending].filter(p=>!dependencyEdges.some(e=>e.from===p&&pending.has(e.to))).sort();
+  if(!ready.length)break;
+  for(const p of ready){pending.delete(p);orderedManifests.push(p);}
+ }
+ const body={dependencyEdges,unresolvedDependencies,orderedManifests,cyclicOrDependentManifests:[...pending].sort(),inventoryDigest,requirements,requirementsCoverage:requirements?"declared":"unknown",nodeManifests,missingManifestInspection,tenantId:i.tenantId,repositoryId:i.repositoryId,revision:i.revision,workspaceMembership:[...members.entries()].sort(([a],[b])=>a.localeCompare(b)),units,state:!i.complete||pending.size>0||unresolvedDependencies.length>0||units.some(u=>u.state==="blocked")?"blocked":units.length?"candidate":"unclassified",requiresDependencyReview:true,requiresManifestReview:missingManifestInspection.length>0||nodeManifests.some(([,m])=>!m.managerVersion||m.requiresScriptReview)};
  return {...body,planDigest:createHash("sha256").update(JSON.stringify(body)).digest("hex")};
 }
