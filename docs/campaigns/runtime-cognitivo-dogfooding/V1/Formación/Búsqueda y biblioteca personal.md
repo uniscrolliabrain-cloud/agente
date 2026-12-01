@@ -9,10 +9,27 @@ Fuente: apps/web/src/workspaces/formation-v4/ (FormationV4Workspace.tsx). Los ej
 ## Qué dice ahora
 ¿Qué te gustaría descubrir? / Tu biblioteca empieza aquí / Guardar para después.
 
-## Qué proponemos que diga al inicio
-Buscar Gmail, Drive, autorización, auditoría o procedimientos. Guardados según elección personal; no inventar historial.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**¿Qué te gustaría descubrir?**
+
+Buscar ideas, temas y lecciones…
+
+Temas sugeridos: Gmail · Drive · WhatsApp · Organización de tareas · Auditoría digital · Revisión de entregables.
+
+**Tu biblioteca:** todavía sin lecciones guardadas.
+
+Guardar una lección no equivale a haberla completado.
+
+## 4. Cómo evolucionará
+
+El catálogo permitirá localizar lecciones por tema, procedimiento o necesidad profesional. Los guardados y el aprendizaje realizado se irán formando mediante el uso.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Indexar catálogo publicado y persistir guardados por usuario; progreso separado de favorito.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

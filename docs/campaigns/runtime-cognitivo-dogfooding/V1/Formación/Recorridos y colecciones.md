@@ -9,10 +9,27 @@ Fuente: apps/web/src/workspaces/formation-v4/ (FormationV4Workspace.tsx). Los ej
 ## Qué dice ahora
 Empieza por aquí / Tu trabajo, más ligero / Nuevas posibilidades.
 
-## Qué proponemos que diga al inicio
-Empieza por aquí: conectar canales y organizar documentos. Tu trabajo: tareas, aprobaciones, evidencias. Nuevas posibilidades: auditoría comercial, marca y automatizaciones. Contenidos a producir, no cursos ya publicados.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+| Recorrido | Lecciones iniciales propuestas | Resultado práctico |
+|---|---|---|
+| Conecta tu empresa | Gmail, Drive, Calendar, WhatsApp | Distinguir conexión, dato disponible y operación |
+| Organiza tu empresa | Fichas, tareas, proyectos, conocimiento | Saber dónde consultar y editar cada asunto |
+| Prepara una auditoría | Criterios, fuentes, hallazgos, entrega | Producir y revisar una auditoría útil |
+| Trabaja con tu equipo | Responsabilidades, propuestas, revisión, entregas | Organizar colaboración humana y profesional digital |
+| Mejora tu empresa | Observación, costes, procedimientos, aprendizaje | Convertir experiencia en mejores formas de trabajar |
+
+Catálogo candidato; las tres colecciones editoriales de la portada pueden agrupar estos recorridos.
+
+## 4. Cómo evolucionará
+
+Cada recorrido incorporará casos reales, materiales y ejercicios. Se podrá revisar qué falta aprender para una actividad concreta y ajustar las lecciones.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Relacionar colecciones con SOPs, objetivos y prerrequisitos; validar contenido antes de publicación.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

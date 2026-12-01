@@ -10,12 +10,29 @@ Fuente inspeccionada: apps/web/src/workspaces/formation-v4/FormationV4Workspace.
 ## 2. Qué dice ahora
 Tu biblioteca. 12 lecciones seleccionadas · Biblioteca de demostración · Sin vídeos publicados.
 
-## 3. Qué proponemos que diga al inicio
-Biblioteca de uso interno: guías y procedimientos publicados cuando estén listos; guardados reales. Sin vídeos publicados hasta disponer de activos.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Tu biblioteca**
 
-## 4. Cómo funcionaría en runtime
+Material inicial por preparar:
+- Guía de conexiones empresariales.
+- Guía de organización de la primera jornada.
+- Plantilla de auditoría digital.
+- Guía de revisión de propuestas y entregables.
+- Procedimiento de incorporación de clientes.
+
+Guardados: sin selección personal todavía.
+Vídeos publicados: sin incorporar a esta fotografía.
+
+## 4. Cómo evolucionará
+
+La biblioteca crecerá con lecciones y materiales reales. El usuario podrá guardar guías útiles, retomar estudios y distinguir material publicado de borradores.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Persistir favoritos y progreso únicamente cuando implementado.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 
