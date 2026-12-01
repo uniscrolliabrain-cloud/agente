@@ -10,12 +10,29 @@ Fuente inspeccionada: apps/web/src/components/ChatPanel.tsx. Las citas siguiente
 ## 2. Qué dice ahora
 Composición alternativa: ¿En qué te ayudo hoy?; texto de portada activa pendiente de inspección.
 
-## 3. Qué proponemos que diga al inicio
-¿Qué quieres avanzar? Continuar conexión Gmail / revisar pendientes WhatsApp / preparar ficha de auditoría.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Nuevo chat**
 
-## 4. Cómo funcionaría en runtime
+Conversaciones iniciales sugeridas:
+
+- Dirección — organización de la primera jornada.
+- Comercial — nichos y criterios de cualificación.
+- Tecnología — conexiones y presencia digital.
+- Finanzas — costes, presupuesto y precios.
+- Gestoría — documentación y expedientes.
+
+No se inventan conversaciones anteriores ni respuestas de los profesionales.
+
+## 4. Cómo evolucionará
+
+Los chats se irán formando mediante el trabajo real; podrán continuar asuntos anteriores, abrir documentos y relacionarse con proyectos.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Mismo hilo, contexto tenant y archivos autorizados; no duplicar conversación.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

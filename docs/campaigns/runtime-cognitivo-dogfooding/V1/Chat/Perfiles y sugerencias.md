@@ -10,12 +10,25 @@ Fuente inspeccionada: apps/web/src/components/ChatPanel.tsx. Las citas siguiente
 ## 2. Qué dice ahora
 Resumen de mi negocio / Redactar un email / Analizar un documento; Analizar un lead / Preparar propuesta.
 
-## 3. Qué proponemos que diga al inicio
-Preparar lectura Gmail / Revisar la oferta de auditoría / Consultar coste de APIs / Organizar documentación. Adaptar al contexto y rol.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+| Profesional | Consultas sugeridas |
+|---|---|
+| LAIA | Ordenar prioridades · Preparar jornada · Revisar decisiones pendientes |
+| Marcos | Elegir nicho · Definir cualificación · Preparar auditoría |
+| Pedro | Revisar Gmail y Drive · Organizar activos de marca · Preparar web |
+| Antonio | Estimar coste por auditoría · Revisar precios · Preparar presupuesto |
+| Juan | Organizar expediente · Revisar documentación · Preparar onboarding |
 
-## 4. Cómo funcionaría en runtime
+## 4. Cómo evolucionará
+
+Las sugerencias se harán más específicas según la responsabilidad, el proyecto, la documentación y el trabajo que corresponda a cada profesional.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Sugerencias desde tareas elegibles, permisos y capacidades; no comandos automáticos.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

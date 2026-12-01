@@ -10,12 +10,23 @@ Fuente inspeccionada: apps/web/src/components/ChatPanel.tsx. Las citas siguiente
 ## 2. Qué dice ahora
 Etiquetas de timeline y composición activa pendientes de inspección.
 
-## 3. Qué proponemos que diga al inicio
-Mostrar propuesta, autorización, ejecución y evidencia únicamente cuando existen; abrir ficha del trabajo.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Contexto de trabajo**
 
-## 4. Cómo funcionaría en runtime
+Sin propuesta o resultado seleccionado.
+
+Al abrir un asunto: objetivo, decisiones, información disponible, cuestiones pendientes y documentos relacionados.
+
+## 4. Cómo evolucionará
+
+La conversación irá presentando las fichas pertinentes de la empresa y permitirá alternar entre el chat y el workspace correspondiente, sin perder el contexto.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 ViewEnvelope y eventos reales; Fast comunica, no atribuir ejecución a personaje.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

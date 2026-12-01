@@ -10,10 +10,26 @@ Fuente: apps/web/src/components/chat-ux-v2/ChatComposerUX.tsx. Etiquetas y ejemp
 ## Qué dice ahora
 Pregunta lo que quieras o pide que ejecute un SOP... / Adjuntar archivo / Transcribir voz / Detener respuesta.
 
-## Qué proponemos que diga al inicio
-Mantener el campo libre. Si hay tarea abierta: Trabajando sobre [tarea]. Adjuntar evidencia · Consultar procedimiento.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Cuéntame qué quieres preparar…**
+
+Adjuntar documento · Dictar · Enviar
+
+Ejemplos de entrada:
+- «Organiza el trabajo de conexiones antes de preparar captación».
+- «Desarrolla la ficha de la auditoría gratuita».
+- «Revisa qué documentos necesitamos para empezar».
+
+## 4. Cómo evolucionará
+
+El compositor admitirá consultas, ediciones, propuestas de organización y peticiones relacionadas con las fichas visibles. Se conservará el contexto del trabajo.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Preservar hilo y borrador; validar adjuntos y autorización de ejecución; cancelar según estado real.
 
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. No activar ni inventar resultados. Mantener relación con V2 y evidencia.

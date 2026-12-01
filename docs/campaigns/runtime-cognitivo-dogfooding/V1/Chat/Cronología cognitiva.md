@@ -10,10 +10,23 @@ Fuente: apps/web/src/components/chat/CognitionTimeline.tsx. Etiquetas y ejemplos
 ## Qué dice ahora
 Tus análisis recientes / Análisis en cola / Análisis iniciado / Análisis guardado / Análisis fallido / Análisis cancelado.
 
-## Qué proponemos que diga al inicio
-Análisis de auditoría de [empresa] · pendiente de datos / propuesta preparada / evidencia disponible, solo si hay registro. Si no: Sin análisis registrados.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Tus análisis recientes**
+
+Sin análisis registrados en esta fotografía inicial.
+
+Próximos asuntos que podremos estudiar: selección de nicho, coste de auditoría, inventario de aplicaciones gratuitas y alcance de intervención de entrada.
+
+## 4. Cómo evolucionará
+
+Aparecerán los análisis solicitados, las preguntas abiertas, las conclusiones y las referencias que permitan retomar cada asunto.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Proyectar estados persistidos de cognition; paginación con cursor; separar análisis de ejecución y aprobación.
 
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. No activar ni inventar resultados. Mantener relación con V2 y evidencia.
