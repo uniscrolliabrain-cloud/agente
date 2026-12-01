@@ -5,6 +5,8 @@ const input=z.strictObject({tenantId:z.string().min(1),repositoryId:z.string().m
 export function compileCompositeSetup(raw:unknown){
  const i=input.parse(raw),files=new Map(i.files.map(f=>[f.path,f.sha256]));
  if(files.size!==i.files.length)throw Error("DUPLICATE_PATH");
+ for(const p of files.keys())if(/[\\:\x00-\x1f\x7f]/.test(p)||p.split("/").some(s=>!s||s==="."||s===".."||s.toLowerCase()===".git"))throw Error("INVALID_INVENTORY_PATH");
+ const inventoryDigest=createHash("sha256").update(JSON.stringify([...files.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0))).digest("hex");
  const members=new Map<string,string>();
  for(const m of i.workspaceMembership){
   const prefix=m.root==="."?"":m.root+"/";
@@ -26,6 +28,6 @@ export function compileCompositeSetup(raw:unknown){
   }
   if(files.has(at("pyproject.toml"))||files.has(at("requirements.txt")))add("python",files.has(at("uv.lock"))?at("uv.lock"):null);
  }
- const body={tenantId:i.tenantId,repositoryId:i.repositoryId,revision:i.revision,workspaceMembership:[...members.entries()].sort(([a],[b])=>a.localeCompare(b)),units,state:!i.complete||units.some(u=>u.state==="blocked")?"blocked":units.length?"candidate":"unclassified",requiresDependencyReview:true};
+ const body={inventoryDigest,tenantId:i.tenantId,repositoryId:i.repositoryId,revision:i.revision,workspaceMembership:[...members.entries()].sort(([a],[b])=>a.localeCompare(b)),units,state:!i.complete||units.some(u=>u.state==="blocked")?"blocked":units.length?"candidate":"unclassified",requiresDependencyReview:true};
  return {...body,planDigest:createHash("sha256").update(JSON.stringify(body)).digest("hex")};
 }
