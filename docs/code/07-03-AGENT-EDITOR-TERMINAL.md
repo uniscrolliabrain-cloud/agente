@@ -1,0 +1,12 @@
+# C07.03 — Agent, editor, terminal
+Observed CodeApp.tsx at 16180389. Preserve existing layout. Design only.
+## Agent()
+Hardcoded fichas-17 run, completed tag, five done steps, main push and diff counts; repeat/diff/commit buttons not wired. Replace with canonical task/step/claim/receipt projection, actual timestamps and diff artifact, pending approval and uncertain states. Repeat creates new proposal referencing previous run, never replays effects blindly. Commit/push separate scoped authorization and expected HEAD/diff. Persona presents; runtime executes. Selected OpenRouter alias from C07.02B affects conversation inference only, not authority. Show actual model receipt where available.
+## Editor()
+Files synthesized from repo.docs and manifest; useState selected file; snippet is metadata regardless of selected file. Replace with paginated pinned tree and authorized file read; tabs keyed by repository/session/path/revision, draft separate from persisted bytes. CAS save with expected digest, actual diff, conflict review; stale response discarded on selection change. No arbitrary path or secret reads; binary/oversize explicit. Read-only until C02 read and isolation gates pass. Dirty tab close confirmation; keyboard/accessibility; no browser Git credentials.
+## TerminalView()
+Local lines/history/cursor, submit echoes command and demo notice; manifest buttons append synthetic lines. Replace with typed fixed profile commands via parent runtime, session-scoped output receipts, bounded sequenced stream and reconnect cursor, actual exit/truncation/timeout/unknown. Manifest strings informational, never directly executable. Arbitrary interactive shell separate future PTY gate. History scoped and redacted, no credential capture. Cancel request distinct from confirmed termination; unknown quarantines. Replace documentation/test/deploy percentages with actual evidence or unknown.
+## Dependencies
+C02 sandbox provider read/test, durable sessions/receipts, Docker isolation, checkpoint and Git broker gates; C06 D03/D04/D07/D08; parent kernel/runtime convergence. No fake success or synthetic fallback in real tenant.
+## Acceptance
+Cross-tenant session/file denial, stale selection, CAS conflict, dirty tab, missing file, symlink escape, command injection, profile denial, output truncation, reconnect gap, cancellation uncertainty, duplicate repeat, stale approval, real diff and commit evidence. Tests not implemented/run. No executable changes or parallel campaign writes.
