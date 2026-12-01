@@ -7,6 +7,6 @@ export function reconcileRepositoryInventory(tenantId:string,rawDiscovery:unknow
  const entries=z.array(discovered).max(10000).parse(rawDiscovery),grants=z.array(grant).max(10000).parse(rawGrants);
  if(!tenantId||grants.some(g=>g.tenantId!==tenantId))throw Error("TENANT_SCOPE_DENIED");
  const byId=new Map(grants.map(g=>[g.repositoryId,g]));
- if(byId.size!==grants.length||new Set(entries.map(e=>e.repositoryId)).size!==entries.length)throw Error("DUPLICATE_REPOSITORY");
+ if(byId.size!==grants.length||new Set(entries.map(e=>e.repositoryId)).size!==entries.length||new Set(entries.map(e=>e.repository.toLowerCase())).size!==entries.length)throw Error("DUPLICATE_REPOSITORY");
  return entries.map(e=>{const g=byId.get(e.repositoryId);return {...e,state:e.archived?"archived":g?.enabled?"eligible_for_onboarding":"authorization_required",connectionId:g?.enabled?g.connectionId:undefined,connectionGeneration:g?.enabled?g.connectionGeneration:undefined};});
 }
