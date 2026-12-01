@@ -1,4 +1,4 @@
-import { requireLaneProfile } from "../../../llm-config.ts";
+import { type LaneProfile, requireLaneProfile } from "../../../llm-config.ts";
 import { languageModelForProfile } from "../../language-model.ts";
 import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { EventType, type BaseEvent, type RunAgentInput } from "@ag-ui/core";
@@ -10,9 +10,11 @@ export interface StreamingProvider {
     onEvent: (event: BaseEvent) => void): Promise<string>;
 }
 export class CopilotInferenceProvider implements StreamingProvider, SlowProvider {
+  constructor(private readonly selectedProfile?: LaneProfile) {}
   async stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
     onEvent: (event: BaseEvent) => void): Promise<string> {
-    const languageModel = languageModelForProfile(requireLaneProfile(profile));
+    if (this.selectedProfile && profile !== "fast") throw Error("CODE_MODEL_LANE_DENIED");
+    const languageModel = languageModelForProfile(this.selectedProfile ?? requireLaneProfile(profile));
     // Classic mode injects AG-UI state tools even with tools:[]. The supported
     // custom factory keeps the same lifecycle while making one text-only call.
     const agent = new BuiltInAgent({ type: "custom", factory: async function* ({ input: runInput, abortSignal }) {
