@@ -1,3 +1,5 @@
-# V2 — TODO empresarial
+# V2 — plan empresarial activo
 
-Conectar nuestra empresa / Construir nuestra empresa / Lanzar nuestra empresa / Operar nuestra empresa / Replicar nuestra empresa. Actividades reales completas, sin separar negocio y tecnología. Cada ficha integra objetivo, datos, trabajo humano, runtime futuro, evidencias, dependencias y proyecciones de V1. Priorizar en conjunto posteriormente; no fingir fechas, asignaciones ni ejecución. El arranque es AgntiaPro; Agntia IA Dev y Yo Vendo IA reutilizan aprendizajes con aislamiento de tenants. Las campañas VIVA, FRACTAL, AGNTES, CODE, TRAINING son dependencias transversales, no categorías nuevas.
+Cinco carpetas aprobadas: Conectar nuestra empresa, Construir nuestra empresa, Lanzar nuestra empresa, Operar nuestra empresa y Replicar nuestra empresa. No añadir categorías principales. Cada actividad describe situación de partida, objetivo, pasos, materiales, decisiones, dependencias, criterios de finalización e información inicial para la empresa compilada.
+
+Primero AgntiaPro; Agntia IA Dev y Yo Vendo IA reutilizarán aprendizajes en sus propios tenants. V1 es legacy y prep conserva antecedentes. No implementar runtime, wiring, despliegues, cuentas ni automatizaciones todavía. No inventar resultados, fechas ni asignaciones efectivas. VIVA, FRACTAL, AGNTES, CODE y TRAINING son dependencias transversales cuando corresponda.
