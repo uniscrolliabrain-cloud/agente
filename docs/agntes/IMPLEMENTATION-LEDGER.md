@@ -61,3 +61,6 @@
 
 
 2026-12-01 — G11.01 / SEM05. Separate observed references, plans, forecasts, simulation and narrative; effective/recorded time, as-of cutoff, tenant scope and exact minor-unit monetary representation. Pure classification, not receipt verification; native operational-facts reader unchanged. Currency syntax only, no ISO membership or aggregation. Tests authored NOT_RUN. Native source adapters and evidence verification pending G31/G48. No live effects.
+
+
+2026-12-01 — G12.01 / SEM06. Resolve professional manifest domain/capability/SOP/skill aliases against pinned native semantic lexicon revision and digest, exact bidirectional resolution, reject missing/ambiguous/unused aliases. Preserve opaque native IDs and manifest slug constraints. Caller must supply tenant-authorized lexicon; no durable tenant binding or knowledge reference resolution yet. No grants, native lexicon unchanged. Tests authored NOT_RUN.
