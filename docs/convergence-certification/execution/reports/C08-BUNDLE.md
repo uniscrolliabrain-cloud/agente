@@ -1,34 +1,34 @@
-# Anclaje de entrega — candidato `convergence/rondaII`
+# Anclaje de entrega — candidato `convergence/rondaII` (v2)
 
-Cifras definitivas del bundle entregado con el macroturno 1 de C08.
+> El artefacto v1 queda **retirado**: su merge tenía un solo padre y `main` no
+era ancestro. Véase `C08-ERRATA.md`.
 
 | Dato | Valor |
 | --- | --- |
 | Fichero | `convergence-rondaII.bundle` |
-| Bytes | 137 521 156 |
-| SHA-256 | `ecee5ddd7e7fec156b5cc1a26f7dcf9f5208b9c51f8e9b21add4738c41453c00` |
-| Ref única | `refs/heads/convergence/rondaII` |
-| HEAD | `df8185b791468b1853b41f5a2ec9123219e8506e` |
+| Bytes | 137 565 532 |
+| SHA-256 | `eb420fa655806dc0269a637e684b017ea47c46c22ce5847193b45081281d3ec5` |
+| Refs | `refs/heads/convergence/rondaII` y `HEAD` |
+| HEAD | `6607b0c48e36403c97cb0ec58c03678291c712ee` |
+| Merge | `2a17701e37819834685e8f6a805356a1452ca118`, dos padres |
+| Árbol tras reparar | `27375004c99853e0d6e8adbce54e8ce68aae9cfa`, idéntico al previo |
 
 `git bundle verify` lo declara correcto, con historia completa y algoritmo
-sha1; `git bundle list-heads` devuelve una sola línea, la del HEAD anterior.
+sha1. Incluye `HEAD`, de modo que `git clone` monta la rama directamente.
 
-## Por qué el HEAD no es el de los commits de código
+## Reproducción independiente
 
-El HEAD incluye dos commits documentales (`bafb38e2`, `df8185b7`) posteriores a
-la última reparación (`ab1d29be`). El bundle se regeneró después del último de
-ellos, de modo que el ref que contiene es exactamente la punta de la rama: no
-hay desfase entre bundle y rama.
+Sobre un clon limpio del bundle, no sobre el árbol de trabajo del integrador:
 
-## Relación con `C08.md`
-
-La copia de `C08.md` que viaja dentro del bundle es la versión vigente en
-`df8185b7`. Este fichero y la versión publicada de `C08.md` en esta rama
-documental recogen las cifras del bundle regenerado y sustituyen a las del
-primer bundle creado durante el macroturno.
+```
+pnpm install --frozen-lockfile      5,2 s, exit 0
+pnpm exec tsc --noEmit              exit 0, 0 errores
+tests focales (agntes-* + observer)  38/38
+```
 
 ## Invariantes
 
 - `main` sigue en `8257d6699eaca2b2951cefc3ac360e49405b1a7a`.
 - `integration/agntes` sigue en `c890918189766e3ab6b52e5ca85aefe41c563c25`.
-- Ninguna rama fuente fue modificada, y no hubo despliegue.
+- Rama previa a la reparación conservada en `convergence/rondaII-pre-repair`.
+- Ningún despliegue.
