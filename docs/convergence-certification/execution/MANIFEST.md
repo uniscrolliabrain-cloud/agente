@@ -23,3 +23,5 @@ Cada fase contiene tres microturnos mínimos (investigación/ejecución/report) 
 C06 es una dependencia informativa no bloqueante: report PARTIAL/DEFERRED_CODE válido si documenta límites; jamás condición de integración de CODE. C11 certifica únicamente alcance sin CODE, sin dogfooding real.
 
 [Recuperación del patrimonio TRANS](TRANS-PRESERVATION.md) y [cartografía transversal](CARTOGRAPHY.md) son entradas obligatorias C01/C02/C07. La primera ronda termina en R05 antes de C08 salvo autorización expresa del paquete concreto.
+
+[Fronteras S00–S07](SEAMS.md) · [Rutas T00–T07](TEST-ROUTES.md) · [Ledger de pruebas](reports/SEAM-TESTS.md). C02–C05 consumen las rutas focales; C07 reconcilia S00–S07 y matriz; C09–C10 ejecutan candidato y recertifican. R05 es barrera de autorización de cambios.

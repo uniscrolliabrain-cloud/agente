@@ -36,3 +36,5 @@ Estados de publicación PARTIAL/READY/BLOCKED/FAILED/COMPLETE; gates NOT_STARTED
 
 ## Siete entregas al founder
 R01 C00–C01 patrimonio y recuperación TRANS; R02 C02–C03 núcleo y VIVA; R03 C04–C05 composición; R04 C06 CODE_READ_ONLY (informativo, puede llegar en paralelo); R05 C07 paquete y decisión de autorización C08; R06 C08–C10 candidato, pruebas y hardening (incluye checkpoints de autorización de fixes); R07 C11 dictamen final. Consumir reports internos exactos por ID/revisión/SHA, no duplicarlos. Cada R: scope, cutoff real, gates PASS/FAIL/NOT_RUN, hallazgos críticos, decisiones, siguiente paso, enlaces a artefactos. Sin horarios asignados; por dependencias. El ejecutor no espera respuesta salvo barrera real. Preparar ronda siguiente por delta, no repetir pruebas vigentes sin causa.
+
+R01–R07 deben citar ../execution/reports/SEAM-TESTS.md cuando corresponda; conservar resultados focales y separar observación estática, hipótesis, ejecución, montaje, conexión, propagación y certificación. R05 incluye decisiones por S00–S07 y propuesta de orden, R06 incluye revalidaciones por T00–T07.

@@ -5,3 +5,5 @@ Leer ../00-MANDATO.md, ../CONTEXT.md, ../SOURCES.md, ../../../SOP_CODE_AGENTS.md
 Antes de C00, leer revisión de alcance en ../00-MANDATO.md. **CODE_READ_ONLY:** campaign/code y sus hijos son fuentes móviles de consulta, no miembros del candidato. No instalar, compilar, ejecutar tests de CODE, modificar, aplicar patches, merge, rebase ni incorporar sus deltas. Solo leer contratos y documentar incompatibilidades futuras. La certificación del resto no espera a CODE; registrar DEFERRED_CODE y recertificar las fronteras afectadas después de autorización y freeze. Detener antes de C08 hasta aprobar paquete C07.
 
 Leer [TRANS-PRESERVATION](TRANS-PRESERVATION.md) y [CARTOGRAPHY](CARTOGRAPHY.md) antes de C00. El siguiente paso debe seguir STATE.md y los gates efectivos.
+
+Leer [SEAMS](SEAMS.md) y [TEST-ROUTES](TEST-ROUTES.md) antes de C01. El ledger [SEAM-TESTS](reports/SEAM-TESTS.md) es destino persistente de resultados.
