@@ -37,13 +37,18 @@ export class CodeSandboxLifecycle {
   if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
   const operation=toSandboxOperation(record.session,raw,this.now());
   // Legacy child has no durable operation receipt. Restrict this lane to read-only status/diff.
-  if(operation.kind!=="status"&&operation.kind!=="diff")throw Error("CODE_OPERATION_NOT_ADMITTED");
+  if(operation.kind!=="status"&&operation.kind!=="diff"&&operation.kind!=="read")throw Error("CODE_OPERATION_NOT_ADMITTED");
   if(!await this.authorize(structuredClone(record.session),operation.kind,structuredClone(operation)))throw Error("CODE_DENIED");
   const mapped=toSandboxSession(record.session,this.now());
   const busy=await this.store.transition(id,record.version,"busy",{attemptId:operation.operationId});
   try{
    const result=z.strictObject({exitCode:z.number().int().min(0).max(255),output:z.string(),truncated:z.boolean()}).parse(await this.provider.execute(record.providerId,mapped,operation));
    if(Buffer.byteLength(result.output)>131072)throw Error("CODE_OUTPUT_LIMIT");
+   if(operation.kind==="read"){
+    if(result.exitCode!==0||result.truncated)throw Error("CODE_READ_INCOMPLETE");
+    const file=z.strictObject({state:z.literal("read"),text:z.string(),sha256:z.string().regex(/^[a-f0-9]{64}$/)}).parse(JSON.parse(result.output));
+    if(Buffer.byteLength(file.text)>65536||createHash("sha256").update(file.text,"utf8").digest("hex")!==file.sha256)throw Error("CODE_READ_DIGEST_MISMATCH");
+   }
    await this.store.transition(id,busy.version,"ready");
    return result;
   }catch{
@@ -57,7 +62,7 @@ export class CodeSandboxLifecycle {
   const record=await this.store.get(id);
   if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
   const op=toSandboxOperation(record.session,raw,this.now());
-  if(op.kind!=="status"&&op.kind!=="diff")throw Error("CODE_OPERATION_NOT_ADMITTED");
+  if(op.kind!=="status"&&op.kind!=="diff"&&op.kind!=="read")throw Error("CODE_OPERATION_NOT_ADMITTED");
   if(!await this.authorize(structuredClone(record.session),op.kind,structuredClone(op)))throw Error("CODE_DENIED");
   const claim=await this.receipts.claim(record.session,op);
   if(!claim.dispatch)return {replayed:true as const,receipt:claim.receipt};
