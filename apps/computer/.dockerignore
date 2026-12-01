@@ -3,3 +3,5 @@
 !files.py
 !wheels
 !wheels/**
+!coder-entrypoint.sh
+!coder-smoke.sh
