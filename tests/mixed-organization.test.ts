@@ -19,3 +19,18 @@ test("G05.02: mixed organization binds descriptive positions, not grants", async
   assert.throws(() => compile(input, []), /HUMAN_POSITION/);
   assert.throws(() => compile({ ...input, positions: [input.positions[0], { ...input.positions[1], occupants: [{ kind: "agent", identityId: "agntia-juan-finanzas" }] }] }), /AGENT_UNAVAILABLE/);
 });
+
+import { mixedCompanyFixture } from "./fixtures/agntes-mixed-company.ts";
+test("G47.01: independent mixed company proposals", async () => {
+  const catalog=JSON.parse(await readFile(new URL("../docs/agntes/fractal/identity-reconciliation.json",import.meta.url),"utf8"));
+  const digest=sha256(canonical(catalog));
+  const a=mixedCompanyFixture("fixture-company-a"), b=mixedCompanyFixture("fixture-company-b");
+  const compile=(f:ReturnType<typeof mixedCompanyFixture>)=>compileMixedOrganization(f.input,catalog,digest,f.profiles);
+  const first=compile(a),second=compile(b);
+  assert.deepEqual(first,compile(a));
+  assert.notEqual(first.digest,second.digest);
+  assert.equal(first.authority,"none");
+  assert.equal(first.installable,false);
+  assert.equal(first.positions.flatMap(p=>p.occupants).length,5);
+  assert.throws(()=>compileMixedOrganization(a.input,catalog,digest,b.profiles),/HUMAN_SCOPE/);
+});

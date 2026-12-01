@@ -160,3 +160,6 @@
 
 
 2026-12-01 — G46.01. TeamView keyed by native session revision; session capture and latest-request fence prevent stale roster responses and callbacks; verifies company tenant ID, guards add/toggle/demo activation. No global session audit or tests run. Server authorization remains authoritative.
+
+
+2026-12-01 — G47.01. Reusable synthetic mixed company fixture (3 humans, LAIA and Marcos, 3 positions) and two-tenant deterministic compiler acceptance test. No persistence, membership, activation, real data or runtime effects. Tests authored NOT_RUN; operational dogfood pending.
