@@ -10,12 +10,25 @@ Fuente inspeccionada: apps/web/src/workspaces/documents-explorer/DocumentsExplor
 ## 2. Qué dice ahora
 Nuevo / Subir archivos / Mover a / Restaurar / Guardar nombre.
 
-## 3. Qué proponemos que diga al inicio
-Importar documentación empresarial autorizada desde Drive. Crear estructura DOGFOODING; revisar archivos sin clasificar. Mostrar acción sólo si disponible.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Trabajo documental pendiente**
 
-## 4. Cómo funcionaría en runtime
+1. Elegir los documentos vigentes de la empresa.
+2. Incorporar el primer archivo real desde Drive.
+3. Ordenar por área, proyecto y procedimiento.
+4. Vincular documentos a fichas profesionales y tareas.
+5. Revisar duplicados y versiones.
+
+## 4. Cómo evolucionará
+
+El trabajo documental se irá convirtiendo en operaciones habituales y sus resultados aparecerán tanto en las fichas como en el explorador.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Persistencia tenant-scoped, permisos, versión, recibo y sincronización; sin fingir carga.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

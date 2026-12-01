@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/documents-explorer/ (DocumentPreview.tsx).
 ## Qué dice ahora
 Vista de demostración / Valores ficticios / Diapositiva de ejemplo / Página 1 · muestra sintética / Solo metadatos del archivo local en esta demo.
 
-## Qué proponemos que diga al inicio
-Vista previa del documento real, con versión y origen. Si no se puede renderizar: Vista previa no disponible · Abrir original autorizado. No mostrar tablas ni páginas inventadas.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Vista previa — documentación inicial**
+
+Selecciona un documento para leerlo.
+
+Si todavía no se ha incorporado: «Contenido pendiente de importar. Consultar fuente original».
+
+No mostrar una hoja financiera, página PDF o diapositiva ficticia en sustitución del documento.
+
+## 4. Cómo evolucionará
+
+Se podrán leer, revisar y comparar versiones de documentos reales, utilizar sus fragmentos en otros espacios y consultar los materiales relacionados.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Obtener bytes o representación autorizada por formato; manejo seguro de archivos, permisos y errores; no simular lectura.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 

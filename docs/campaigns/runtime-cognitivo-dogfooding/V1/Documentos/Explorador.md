@@ -10,12 +10,30 @@ Fuente inspeccionada: apps/web/src/workspaces/documents-explorer/DocumentsExplor
 ## 2. Qué dice ahora
 Empresa / Equipo humano / Agentes IA / Proyectos / Clientes / SOPs; Propuesta comercial — ACME.pdf; Informe financiero mensual.xlsx.
 
-## 3. Qué proponemos que diga al inicio
-Empresa: identidad y organización; Proyectos: DOGFOODING y lanzamiento; SOPs: atención WhatsApp, lectura Gmail, auditoría y onboarding (borradores); Clientes: vacío hasta incorporar datos reales.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Documentos.** Todo el trabajo de AgntiaPro, en su lugar.
 
-## 4. Cómo funcionaría en runtime
+| Carpeta | Contenido que vamos a organizar |
+|---|---|
+| Empresa | Identidad, oferta, marca, administración |
+| Equipo humano | Dirección, venta y gestión |
+| Agentes IA | LAIA, Marcos, Pedro, Antonio y Juan |
+| Proyectos | Conexiones, lanzamiento, implantación, replicación |
+| Clientes | Expedientes comerciales y de servicio |
+| SOPs | Conexión de canales, auditoría, venta, entrega y seguimiento |
+
+**Documentación prioritaria para incorporar:** matriz de coherencia transversal; documentación de DOGFOODING; dossier profesional de LAIA; materiales de marca; decisiones de lanzamiento.
+
+## 4. Cómo evolucionará
+
+Las carpetas empiezan como estructura de trabajo; al importar archivos aparecen nombres, fechas y autores reales. Se reorganizan con la evolución de proyectos y expedientes.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Indexar documentos existentes y propuestos por separado; nombre, tamaño, autor y fecha desde metadatos reales.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

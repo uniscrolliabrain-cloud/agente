@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/documents-explorer/ (useExplorer.ts; ExplorerPar
 ## Qué dice ahora
 Mover a papelera / Añadir a favoritos / Mover a / Restaurar / Renombrar / Guardar nombre.
 
-## Qué proponemos que diga al inicio
-Conservar etiquetas. Aplicar sobre documento real; identificar destino y si el cambio afecta a Drive o solo al espejo. Confirmar según política; mostrar resultado.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Acciones:** Renombrar · Mover a · Añadir a favoritos · Mover a papelera
+
+**Favoritos:** sin selección inicial.
+
+**Compartidos:** sin documentos incorporados.
+
+**Papelera:** sin elementos en la fotografía inicial.
+
+## 4. Cómo evolucionará
+
+Favoritos, documentos compartidos y papelera se irán formando mediante decisiones reales del usuario. Se distinguirá reorganizar una copia de trabajo de modificar el original.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Comandos con IDs, permisos, versión esperada, recibo y reconciliación proveedor; favoritos personales; no borrar fuentes por mover una proyección.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 

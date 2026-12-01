@@ -9,10 +9,23 @@ Fuente: apps/web/src/workspaces/documents-explorer/ (useExplorer.ts; DocumentsEx
 ## Qué dice ahora
 Nueva carpeta / Seleccionar archivos / Carpeta de destino / Archivo local: solo metadatos en esta demo.
 
-## Qué proponemos que diga al inicio
-Importar los documentos empresariales seleccionados. Mostrar destino, tamaño real, estado de transferencia y resultado. Si solo existe metadata: Contenido pendiente de importar.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Nuevo** · Subir archivos · Nueva carpeta
+
+Destino inicial sugerido: Empresa / Proyectos, según el contenido.
+
+Primer lote por seleccionar: documentación de arquitectura y campañas, materiales de marca, conversaciones con decisiones empresariales y procedimientos de conexión.
+
+## 4. Cómo evolucionará
+
+El titular irá incorporando archivos y creando documentación desde las distintas actividades. Se podrá clasificar y reorganizar cada archivo después de revisarlo.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Upload/import idempotente, validación de formato, cuotas, almacenamiento y recibo; no declarar archivo cargado antes de persistencia.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 

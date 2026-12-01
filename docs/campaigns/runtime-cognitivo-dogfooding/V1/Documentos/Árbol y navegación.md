@@ -9,10 +9,45 @@ Fuente: apps/web/src/workspaces/documents-explorer/ (DocumentsExplorer.tsx; useE
 ## Qué dice ahora
 Inicio / Recientes / Favoritos / Compartidos / Papelera / Explorar mi empresa.
 
-## Qué proponemos que diga al inicio
-Empresa: identidad, marca, oferta, administración. Proyectos: DOGFOODING, lanzamiento y conexiones. SOPs: WhatsApp, correo, auditoría y onboarding. Clientes: sin registros importados. Mantener navegación actual.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+- Empresa
+  - Identidad y organización
+  - Marca y comunicación
+  - Productos y precios
+  - Administración y finanzas
+- Equipo humano
+  - Dirección
+  - Venta
+  - Gestión
+- Agentes IA
+  - LAIA
+  - Marcos
+  - Pedro
+  - Antonio
+  - Juan
+- Proyectos
+  - Conectar nuestra empresa
+  - Construir nuestra empresa
+  - Lanzar nuestra empresa
+  - Operar nuestra empresa
+  - Replicar nuestra empresa
+- Clientes
+- SOPs
+  - Integraciones y canales
+  - Auditorías y captación
+  - Venta y onboarding
+  - Entrega y soporte
+
+## 4. Cómo evolucionará
+
+El titular podrá añadir, mover y renombrar carpetas conforme trabaje. El árbol irá reflejando expedientes, entregables y procedimientos sin multiplicar copias innecesarias.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Mapear carpetas reales y referencias a V2; permisos heredados, IDs estables, historial local de navegación; no crear árbol paralelo si Drive es fuente.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 

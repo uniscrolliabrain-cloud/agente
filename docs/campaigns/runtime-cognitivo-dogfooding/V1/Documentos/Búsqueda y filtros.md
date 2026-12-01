@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/documents-explorer/ (useExplorer.ts; DocumentsEx
 ## Qué dice ahora
 Buscar archivos, carpetas o contenido / Filtros / Recientes / Nombre A–Z / Mayor tamaño / Ver resultados.
 
-## Qué proponemos que diga al inicio
-Buscar: WhatsApp, OAuth, auditoría gratuita o identidad LAIA. Resultados solo de fuentes indexadas y accesibles; distinguir coincidencia en título/contenido.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Buscar archivos, carpetas o contenido**
+
+Accesos sugeridos: DOGFOODING · Gmail · WhatsApp · Brandbook · Auditoría · LAIA.
+
+Filtros: ubicación, autor y formato. Orden: recientes, nombre o tamaño.
+
+Sin resultados hasta disponer de documentos incorporados a la búsqueda.
+
+## 4. Cómo evolucionará
+
+Las búsquedas encontrarán tanto documentos como su contenido cuando esté disponible. El usuario podrá guardar consultas y localizar materiales por proyecto.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Índice tenant-scoped; paginación, extracción por formato, fragmentos y procedencia; preservar filtros.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 
