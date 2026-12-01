@@ -88,3 +88,6 @@
 
 
 2026-12-01 — G20.01. Native CapabilityRunner validates selected contract for every dispatch path and rejects mismatched IDs and ambiguous tenant bundles at initial and fresh reads. Existing PDP, claims, approvals and executor selection unchanged. No professional inventory dispatch bridge or input/output schema interpreter yet. Tests authored NOT_RUN.
+
+
+2026-12-01 — G21.01. Compose native G05 organization proposal and G19 inventory into descriptive position assignments, retain mixed occupants and unresolved declarations, validate tenant and inventory digest. No permission grants, individual competency verification, live membership or activation checks; trusted compiled organization input required. Tests authored NOT_RUN.
