@@ -34,4 +34,12 @@ describe("CODE context adapter", () => {
     const result = prepareCodeContext({ ...input, cards: Array.from({ length: 10 }, (_, i) => ({ ...card, id: "c" + i })) });
     assert.equal(result.cardRefs.length, 3);
   });
+  it("does not resurrect a superseded revision", () => {
+    const result = prepareCodeContext({ ...input, cards: [card, { ...card, version: 2, status: "superseded" }] });
+    assert.equal(result.block, "");
+  });
+  it("ranks relevant context using the V1 scorer", () => {
+    const result = prepareCodeContext({ ...input, query: "migration", cards: [card, { ...card, id: "c2", title: "migration", body: "migration evidence" }] });
+    assert.equal(result.cardRefs[0]?.id, "c2");
+  });
 });
