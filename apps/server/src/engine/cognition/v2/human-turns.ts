@@ -4,6 +4,7 @@ import {
   type CognitiveIdentity,
 } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { SystemEvent } from "../../events/types.ts";
+import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import type { Store } from "../../../db.ts";
 import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
@@ -14,6 +15,7 @@ export class HumanTurnJournal {
     private readonly db: Store,
     private readonly sink: DurableEventSink,
     private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections">,
+    private readonly longitudinal?: Pick<LongitudinalMemory, "ingest">,
   ) {}
 
   private boundEvent(
@@ -88,6 +90,7 @@ export class HumanTurnJournal {
       payload,
     };
     await this.sink.write(event);
+    if (this.longitudinal) await this.longitudinal.ingest(identity, {sourceEventId:id,text:payload.text});
     return id;
   }
 

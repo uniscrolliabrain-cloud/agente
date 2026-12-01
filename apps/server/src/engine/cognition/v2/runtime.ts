@@ -17,6 +17,7 @@ import { ContextServingFacade, CardDeliveryLedger } from "./context.ts";
 import { CognitiveProjector } from "./projector.ts";
 import { PreparedRagContext, type PreparedRagPort } from "./rag.ts";
 import { FiveMemories } from "./memory.ts";
+import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
 import { GlobalAttentionWorkspace } from "./attention.ts";
 import { InferenceLane } from "./inference.ts";
 import { SlowCognitionQueue, type SlowProvider, type SemanticClassifier } from "./slow.ts";
@@ -45,15 +46,24 @@ export class CognitionV2Runtime {
   readonly prompts: PromptRegistry;
   readonly fast: InferenceLane;
   readonly memories: FiveMemories;
+  readonly longitudinal?: LongitudinalMemory;
   readonly attention: GlobalAttentionWorkspace;
   preparedRag?: PreparedRagContext;
   personaRegistry?: Pick<PersonaRegistry, "get">;
   reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
   constructor(readonly db: Store, records: Store | TenantScopedStore, readonly tenants: ReadonlySet<string>,
-    readonly memberships: TenantService, readonly provider: StreamingProvider & Partial<SlowProvider> = new CopilotInferenceProvider(), classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
+    readonly memberships: TenantService, readonly provider: StreamingProvider & Partial<SlowProvider> = new CopilotInferenceProvider(), classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier), longitudinalEnabled = false) {
     this.sink = new DurableEventSink(db, records, tenants);
     if(!this.sink.usesTransactionStore(db))throw Error("COGNITION_V2_TRANSACTION_STORE_MISMATCH");
     this.ontology = new CardOntologyService(db);
+    if (longitudinalEnabled) this.longitudinal = new LongitudinalMemory(db, async (identity,eventId) => {
+      const fresh = await this.identity(identity.tenantId,identity.actorId,identity.owner,"chat");
+      const [row] = await db.rawQuery<{thread_id:string}>(`SELECT event->'payload'->>'threadId' AS thread_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'actorId'=$3`,[identity.tenantId,eventId,identity.actorId]);
+      if (!row?.thread_id) return null;
+      const event = await this.humanTurns.resolve(fresh,row.thread_id,eventId);
+      if (!event || event.payload.identity.policyRevision !== fresh.policyRevision) return null;
+      return event.payload.text;
+    });
     this.context = new ContextServingFacade(new CognitiveProjectionStore(db), { authorize: async (identity, record) => {
       const fresh = await this.identity(identity.tenantId, identity.actorId, identity.owner, identity.purpose).catch(() => null);
       // Default V2 policy is private self-read. Sharing needs a separate PDP
@@ -67,9 +77,9 @@ export class CognitionV2Runtime {
       }
       return Boolean(fresh && fresh.policyRevision === identity.policyRevision &&
         (!record || (record.visibility.scope === "private" && record.visibility.ownerActorId === identity.actorId)));
-    } });
+    } }, undefined, undefined, this.longitudinal);
     this.prompts = new PromptRegistry(db, this.sink, this.context);
-    this.humanTurns = new HumanTurnJournal(db, this.sink, this.context);
+    this.humanTurns = new HumanTurnJournal(db, this.sink, this.context, this.longitudinal);
     this.memories = new FiveMemories(this.context, this.sink);
     this.legacyBackfill = new LegacyCardBackfill(db, this.context, this.sink, legacyEvidenceResolver(this.context));
     this.attention = new GlobalAttentionWorkspace(this.context);
@@ -119,7 +129,9 @@ export class CognitionV2Runtime {
     if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
     await installCognitionV2(db);
     await new CardOntologyService(db).install();
-    const runtime = new CognitionV2Runtime(db, records, tenants, memberships, undefined, classifier);
+    const longitudinalEnabled = process.env.COGNITION_V2_LONGITUDINAL_ENABLED === "true";
+    if (longitudinalEnabled) await installLongitudinal(db);
+    const runtime = new CognitionV2Runtime(db, records, tenants, memberships, undefined, classifier, longitudinalEnabled);
     if (rag) runtime.preparedRag = new PreparedRagContext(runtime.context, runtime.sink, rag);
     return runtime;
   }

@@ -120,7 +120,8 @@ function assertIdentity(identity: LongitudinalIdentity): LongitudinalIdentity {
  * devuelve packs de contexto autorizados. No decide verdad ni publica cards.
  */
 export class LongitudinalMemory {
-  constructor(private readonly db: Store) {}
+  constructor(private readonly db: Store,
+    private readonly verifySource?: (identity: LongitudinalIdentity, eventId: string) => Promise<string | null>) {}
 
   /** Escribe los segmentos de una fuente; reprocesar no duplica. */
   async ingest(identity: LongitudinalIdentity, source: LongitudinalSource): Promise<LongitudinalIngestResult> {
@@ -128,6 +129,8 @@ export class LongitudinalMemory {
     if (typeof source?.sourceEventId !== "string" || source.sourceEventId.length === 0 || source.sourceEventId.length > 200)
       throw Error("LONGITUDINAL_SOURCE_INVALID");
     if (typeof source.text !== "string" || source.text.length === 0) throw Error("LONGITUDINAL_SOURCE_INVALID");
+    if (this.verifySource && await this.verifySource(identity, source.sourceEventId) !== source.text)
+      throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     const sourceDigest = sha256(source.text);
     if (source.sourceDigest !== undefined && source.sourceDigest !== sourceDigest)
       throw Error("LONGITUDINAL_SOURCE_CHANGED");
@@ -225,9 +228,13 @@ export class LongitudinalMemory {
       source_event_id: string;
       segment_index: number;
       text: string;
+      digest: string;
+      source_digest: string;
+      start_offset: number;
+      end_offset: number;
       created_at: string;
     }>(
-      `SELECT source_event_id, segment_index, text, created_at
+      `SELECT source_event_id, segment_index, text, digest, source_digest, start_offset, end_offset, created_at
        FROM cognition_v2_longitudinal_segments
        WHERE tenant=$1 AND ($2::text = '' OR strpos(lower(text), $2::text) > 0) AND actor=$4 AND owner=$5
        ORDER BY created_at DESC, source_event_id ASC, segment_index ASC
@@ -237,6 +244,14 @@ export class LongitudinalMemory {
     const seen = new Set<string>();
     const items: ContextPackItem[] = [];
     for (const row of rows) {
+      if (sha256(row.text) !== row.digest) continue;
+      if (this.verifySource) {
+        const source = await this.verifySource(identity, row.source_event_id);
+        if (source === null || sha256(source) !== row.source_digest) continue;
+        const segment = segmentText(source)[row.segment_index];
+        if (!segment || segment.text !== row.text || segment.digest !== row.digest ||
+            segment.start !== row.start_offset || segment.end !== row.end_offset) continue;
+      }
       const ref = cognitiveRefSchema.parse({
         tenantId: identity.tenantId,
         kind: "event",
