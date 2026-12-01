@@ -4,7 +4,7 @@ import type { Store } from "../db.ts";
 import { AppError } from "../errors.ts";
 import type { AuthzDeps } from "../engine/authz/pdp.ts";
 
-const skillSchema = z.object({
+export const skillSchema = z.object({
   id: z.string().min(1).max(100),
   name: z.string().min(1).max(160),
   description: z.string().max(4000).default(""),

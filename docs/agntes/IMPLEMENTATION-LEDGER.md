@@ -94,3 +94,6 @@
 
 
 2026-12-01 — G22.01. Bind native SOP snapshots to G21 positions with exact revision/digest, explicit timestamps and active flag, tool allowlist and tenant validation. Descriptive only; trusted snapshots required. PatternCompiler search returned no results; compiler/executor integration deferred to next pass, no replacement introduced. Tests authored NOT_RUN.
+
+
+2026-12-01 — G23.01. Reuse native skill schema and owner-scoped skills store for pinned metadata projection, exact version/digest, active status, repeated read and caller authorization. No installation, prompt or entrypoint exposure. Marketplace and SOP consumer wiring pending; scope convention must be verified by trusted caller. Tests authored NOT_RUN.
