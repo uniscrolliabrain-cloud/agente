@@ -9,10 +9,29 @@ Fuente: apps/web/src/workspaces/apps-launcher/ (RestScreen.tsx; launcher-catalog
 ## Qué dice ahora
 Interfaz · Fundador de AgntiaPro / Tres decisiones esperan tu criterio. El resto del día está en marcha. / El cierre de caja está al 80 % / Comité de operaciones a las 09:30.
 
-## Qué proponemos que diga al inicio
-AgntiaPro · sesión actual. WhatsApp: salida pendiente. Próximo trabajo propuesto: lectura Gmail y Drive. Notificaciones solo de eventos o decisiones registradas; sin horas ni contadores ficticios.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**AgntiaPro**
+
+Sistema operativo empresarial
+
+**Trabajo preparado:** correo y documentación.
+
+**Decisiones pendientes:** intervención de entrada y criterios de prospección.
+
+Preguntar a LAIA · Entrar al escritorio.
+
+No presentar estas líneas como notificaciones recibidas ni inventar horas.
+
+## 4. Cómo evolucionará
+
+La pantalla de reposo mostrará novedades útiles, decisiones que requieren atención y recordatorios reales. No repetirá el briefing completo.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Resolver tenant y sesión, feed autorizado y reloj local; diferenciar bloqueo visual de autenticación.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

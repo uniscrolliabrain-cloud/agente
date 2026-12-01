@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/apps-launcher/ (LauncherWidgets.tsx; launcher-ca
 ## Qué dice ahora
 09:30 Comité de operaciones / 12:00 Revisión con cliente Nortia / 16:15 Cierre de nómina.
 
-## Qué proponemos que diga al inicio
-Agenda: sin compromisos confirmados en esta fuente. Conectar Calendar y consultar calendario autorizado. No confundir propuesta de sprint con cita.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Agenda**
+
+Sin citas incorporadas.
+
+Trabajo por organizar: revisión de conexiones, documentación y oferta.
+
+Ver agenda.
+
+## 4. Cómo evolucionará
+
+Al incorporar Calendar y planificar el trabajo se mostrarán reuniones, bloques de tiempo y compromisos. No se asignarán horas hasta acordarlas.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Leer eventos reales, zona horaria, permisos, origen; separar agenda y tareas.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

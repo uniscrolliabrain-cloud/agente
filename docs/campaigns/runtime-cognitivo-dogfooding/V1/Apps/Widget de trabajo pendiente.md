@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/apps-launcher/ (LauncherWidgets.tsx; launcher-ca
 ## Qué dice ahora
 Aprobaciones 3 / En marcha 6 / Facturas 12.
 
-## Qué proponemos que diga al inicio
-Aprobaciones y trabajos en marcha: mostrar cifras solo si se consultan registros. Próximos pendientes: lectura Gmail, Drive y oferta de auditoría.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Trabajo pendiente**
+
+- Conexiones: Gmail y Drive.
+- Documentación: selección e incorporación.
+- Oferta: alcance y precio de intervención.
+- Marca: kit comercial.
+- Captación: criterios y muestra piloto.
+
+## 4. Cómo evolucionará
+
+El widget mostrará prioridades concretas y cantidades reales cuando exista un backlog consolidado; se actualizará al reorganizar tareas.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Consulta compartida con tareas/centro de mando; estado desconocido no es cero.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

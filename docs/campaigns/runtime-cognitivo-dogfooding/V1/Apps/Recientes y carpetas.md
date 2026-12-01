@@ -10,12 +10,27 @@ Fuente inspeccionada: apps/web/src/workspaces/apps-launcher/LauncherHome.tsx. La
 ## 2. Qué dice ahora
 Recientes / Carpetas / Actividad de la empresa.
 
-## 3. Qué proponemos que diga al inicio
-Accesos a WhatsApp, Gmail, Drive y tareas cuando existan; recientes según uso real.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Recientes:** sin aplicaciones abiertas en esta fotografía.
 
-## 4. Cómo funcionaría en runtime
+**Carpetas**
+- Comunicación: correo, WhatsApp, contactos.
+- Trabajo: documentos, agenda, tareas y conocimiento.
+- Finanzas: facturación, costes, tesorería y pagos.
+- Operaciones: procedimientos, proyectos e integraciones.
+- Equipo: perfiles y formación.
+- Inteligencia: consultas, investigación y análisis.
+
+## 4. Cómo evolucionará
+
+Las carpetas y recientes irán adaptándose al uso real. El titular podrá personalizar accesos y orden.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Registrar navegación y favoritos por usuario; no inventar sesiones.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

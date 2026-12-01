@@ -9,10 +9,23 @@ Fuente: apps/web/src/workspaces/apps-launcher/ (LauncherWidgets.tsx; launcher-ca
 ## Qué dice ahora
 Tres decisiones esperan tu criterio y el cierre de tesorería está al 80 %. La agenda de hoy deja dos horas libres por la tarde.
 
-## Qué proponemos que diga al inicio
-Gmail y Drive: siguiente recorrido empresarial. WhatsApp: recepción probada, salida pendiente. [Abrir Centro de mando].
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Briefing**
+
+Gmail y Drive: siguientes conexiones empresariales. WhatsApp recibe en pruebas. Preparar oferta, auditoría y activos comerciales antes de iniciar la prospección.
+
+Abrir Centro de mando.
+
+## 4. Cómo evolucionará
+
+Este resumen cambiará con el trabajo diario y será una versión breve del mismo briefing, no un plan independiente.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Usar la misma proyección de briefing que Centro de mando, versión corta y enlazada; no generar otro estado.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

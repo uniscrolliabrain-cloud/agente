@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/apps-launcher/ (DesktopIcons.tsx; LauncherFolder
 ## Qué dice ahora
 Mis aplicaciones / Organizar iconos / Finanzas / Operaciones / Equipo / Abrir LAIA.
 
-## Qué proponemos que diga al inicio
-Selección inicial candidata: Gmail, WhatsApp, Drive, Calendar y Centro de mando. Mantener organización personalizada y estado de conexión visible.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Mis aplicaciones — propuesta inicial**
+
+Correo · WhatsApp · Drive · Agenda · Centro de mando · Tareas.
+
+Dock: LAIA · Correo · Agenda · Centro de mando.
+
+Organizar iconos · Listo.
+
+## 4. Cómo evolucionará
+
+El usuario podrá fijar, quitar, arrastrar y ordenar accesos. La composición evolucionará según su jornada, no mediante una selección impuesta.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Persistir preferencias por usuario/tenant cuando corresponda; conservar gestos y teclado; catálogo y acceso separados.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

@@ -9,10 +9,31 @@ Fuente: apps/web/src/workspaces/apps-launcher/ (AppDrawer.tsx; launcher-search.t
 ## Qué dice ahora
 Ver las 35 aplicaciones / Busca por app o por lo que quieres hacer / Facturas por cobrar / Cuánto stock queda.
 
-## Qué proponemos que diga al inicio
-Buscar correo, documentos, auditoría o cobros. Mostrar referencia funcional, conexión y disponibilidad por separado; si no está operativa, indicar diseño o pendiente.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Aplicaciones**
+
+Buscar por aplicación o por trabajo: leer correo, organizar documentos, preparar auditoría, gestionar cobros.
+
+| Acceso | Situación conocida |
+|---|---|
+| Gmail | API probada; lectura empresarial pendiente |
+| WhatsApp | Recepción de prueba comprobada |
+| Drive | API probada; incorporación documental pendiente |
+| Calendar y Meet | APIs probadas; recorrido empresarial pendiente |
+| Stripe, Composio, Airtable, Buffer, Slack y Notion | Cuentas, modalidades gratuitas y conexiones por evaluar |
+
+El resto del catálogo conserva su carácter de referencia funcional.
+
+## 4. Cómo evolucionará
+
+El cajón irá diferenciando las aplicaciones disponibles, las conectadas y las que realmente utilizamos. Podremos seleccionar nuevos accesos cuando los necesitemos.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Resolver catálogo y capacidades del tenant; no equiparar app de referencia a integración real; navegación a destino autorizado.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 
