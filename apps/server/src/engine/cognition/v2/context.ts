@@ -47,7 +47,7 @@ export interface CognitivePolicy {
 }
 export interface ContextSnapshotV2 {
   schemaVersion: "2.0"; id: string; identity: CognitiveIdentity;
-  refs: { id: string; revision: number; sourceEventId: string }[];
+  refs: { id: string; revision: number; sourceEventId: string; kind?: "longitudinal" }[];
   segments: { refId: string; text: string; trust: "untrusted_data"; tokens: number }[];
   watermark: string; usedTokens: number; maxTokens: number; createdAt: string;
   expiresAt: string; digest: string; truncated: boolean;
@@ -63,7 +63,7 @@ export class ContextServingFacade {
     private readonly countTokens = (text: string) => Buffer.byteLength(text, "utf8"),
     // LONGITUDINAL_CONTEXT_V1 - memoria longitudinal montada. Opcional: sin ella
     // la atencion no inventa contexto narrativo, falla cerrado.
-    private readonly longitudinal?: Pick<LongitudinalMemory, "context">) {}
+    private readonly longitudinal?: Pick<LongitudinalMemory, "context"> & Partial<Pick<LongitudinalMemory,"resolveSegment">>) {}
   /** A journal-bound projection is not evidence if its source was lost.
    * Legacy/direct imports without a projection event remain descriptive;
    * their separate provenance contracts are not upgraded by this check. */
@@ -193,9 +193,30 @@ export class ContextServingFacade {
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
+    // Narrative excerpts are untrusted journal evidence, never cards or instructions.
+    // Use only remaining capacity, capped at a quarter of the total snapshot.
+    if(this.longitudinal?.resolveSegment && refs.length<options.maxRefs){
+      const budget=Math.min(Math.floor(options.maxTokens/4),options.maxTokens-usedTokens);
+      const pack=await this.longitudinalContext(identity,{query:options.query.slice(0,500),budget,limit:40});
+      for(const item of pack.items){
+        if(refs.length>=options.maxRefs)break;
+        const id="longitudinal:"+item.ref.id;
+        if(refs.some(ref=>ref.id===id))continue;
+        const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
+        if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
+        const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
+        const tokens=this.countTokens(text);
+        if(tokens+usedTokens>options.maxTokens)continue;
+        refs.push({id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"});
+        segments.push({refId:id,text,trust:"untrusted_data",tokens});usedTokens+=tokens;
+      }
+    }
     // Every chosen revision is revalidated at the serving boundary.
     for (const ref of refs) {
-      if (!await this.resolve(identity, ref.id, ref.revision)) throw Error("CONTEXT_CHANGED_RETRY");
+      if(ref.kind==="longitudinal"){
+        const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
+        if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))throw Error("CONTEXT_CHANGED_RETRY");
+      }else if (!await this.resolve(identity, ref.id, ref.revision)) throw Error("CONTEXT_CHANGED_RETRY");
     }
     // Revalidation catches a membership/policy change during preparation.
     await this.assertAuthorized(identity);
@@ -212,6 +233,7 @@ export class ContextServingFacade {
   async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10): Promise<ContextSnapshotV2> {
     await this.assertAuthorized(identity);
     contextRequestV2Schema.parse({query,maxTokens,maxRefs});
+    if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs});
     const generation = await this.sourceGeneration(identity.tenantId);
     const candidates = await this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
       AND data->'identity'->>'policyRevision'=$3 AND (data->>'expiresAt')::timestamptz>$4 AND data->>'queryDigest'=$5
@@ -242,8 +264,15 @@ export class ContextServingFacade {
       if (!ref || !segment || typeof ref.id !== "string" || !Number.isSafeInteger(ref.revision) ||
           ref.revision < 1 || seen.has(ref.id) || segment.refId !== ref.id || segment.trust !== "untrusted_data") return null;
       seen.add(ref.id);
-      const record = await this.resolve(identity, ref.id, ref.revision);
-      if (!record || record.sourceEventId !== ref.sourceEventId || segment.text !== renderRecord(record)) return null;
+      if(ref.kind==="longitudinal"){
+        if(ref.revision!==1||!ref.id.startsWith("longitudinal:"))return null;
+        const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
+        if(!bound||bound.sourceEventId!==ref.sourceEventId||segment.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))return null;
+      }else{
+        if(ref.kind!==undefined)return null;
+        const record = await this.resolve(identity, ref.id, ref.revision);
+        if (!record || record.sourceEventId !== ref.sourceEventId || segment.text !== renderRecord(record)) return null;
+      }
       const measured = this.countTokens(segment.text);
       if (measured !== segment.tokens) return null;
       tokens += measured;

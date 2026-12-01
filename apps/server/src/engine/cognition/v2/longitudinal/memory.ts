@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import type { Store } from "../../../../db.ts";
 import { cognitiveRefSchema } from "../../../../../../../packages/domain/src/cognitive-reference.ts";
 import { packLongitudinalContext, type ContextPackItem } from "./pack.ts";
-import { segmentText, type ProvenanceSegment } from "./segments.ts";
+import { segmentText, provenanceSegmentDigest, type ProvenanceSegment } from "./segments.ts";
 
 /** Identidad autenticada. El tenant no se acepta como argumento suelto. */
 export interface LongitudinalIdentity {
@@ -244,7 +244,7 @@ export class LongitudinalMemory {
     const seen = new Set<string>();
     const items: ContextPackItem[] = [];
     for (const row of rows) {
-      if (sha256(row.text) !== row.digest) continue;
+      if (provenanceSegmentDigest(row.start_offset,row.end_offset,row.text) !== row.digest) continue;
       if (this.verifySource) {
         const source = await this.verifySource(identity, row.source_event_id);
         if (source === null || sha256(source) !== row.source_digest) continue;
@@ -264,6 +264,25 @@ export class LongitudinalMemory {
       items.push({ ref, text: row.text, priority: 50, group: "narrative", mandatory: false });
     }
     return items;
+  }
+
+  /** Exact reference lookup for snapshot replay. Only journal-verified stores can serve it. */
+  async resolveSegment(identity: LongitudinalIdentity, refId: string): Promise<{sourceEventId:string;text:string}|null> {
+    assertIdentity(identity);
+    if (!this.verifySource) return null;
+    const match=/^(.+)#(0|[1-9][0-9]{0,4})$/.exec(refId);
+    if (!match) return null;
+    const sourceEventId=match[1]!, index=Number(match[2]);
+    const [row]=await this.db.rawQuery<{text:string;digest:string;source_digest:string;start_offset:number;end_offset:number}>(
+      `SELECT text,digest,source_digest,start_offset,end_offset FROM cognition_v2_longitudinal_segments
+        WHERE tenant=$1 AND actor=$2 AND owner=$3 AND source_event_id=$4 AND segment_index=$5`,
+      [identity.tenantId,identity.actorId,identity.owner,sourceEventId,index]);
+    if(!row)return null;
+    const source=await this.verifySource(identity,sourceEventId);
+    if(source===null||sha256(source)!==row.source_digest)return null;
+    const segment=segmentText(source)[index];
+    if(!segment||segment.digest!==row.digest||segment.text!==row.text||segment.start!==row.start_offset||segment.end!==row.end_offset)return null;
+    return {sourceEventId,text:row.text};
   }
 
   /** Pack listo para la atencion: mismo validador que usa el nucleo. */

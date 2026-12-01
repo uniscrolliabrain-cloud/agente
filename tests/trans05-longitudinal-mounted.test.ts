@@ -91,3 +91,20 @@ test("recorrido montado: evento, segmentos, persistencia idempotente, seleccion 
   const unmounted = new ContextServingFacade(new CognitiveProjectionStore(db), { authorize: async () => true });
   await assert.rejects(() => unmounted.longitudinalContext(identityA), /LONGITUDINAL_MEMORY_NOT_MOUNTED/);
 });
+
+test("verified longitudinal reference fails closed after source revocation or purge",async()=>{
+ const db=await createStore();
+ try{
+  await installLongitudinal(db);
+  let current:string|null="private journal text";
+  const memory=new LongitudinalMemory(db,async(identity,id)=>identity.actorId==="alice"&&id==="evt"?current:null);
+  await memory.ingest(A,{sourceEventId:"evt",text:current});
+  assert.deepEqual(await memory.resolveSegment(A,"evt#0"),{sourceEventId:"evt",text:current});
+  assert.equal(await memory.resolveSegment({...A,actorId:"other",owner:"other"},"evt#0"),null);
+  current=null;
+  assert.equal(await memory.resolveSegment(A,"evt#0"),null);
+  current="private journal text";
+  await memory.purge(A,{sourceEventId:"evt"});
+  assert.equal(await memory.resolveSegment(A,"evt#0"),null);
+ }finally{await db.close();}
+});
