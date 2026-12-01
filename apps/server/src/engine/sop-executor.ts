@@ -274,6 +274,8 @@ export class SOPExecutor {
     if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
     const strict=this.scopeMode!=="legacy"||publications.length>0;
     if(strict&&!this.service.patternCatalog)throw new AppError("SOP_CAPABILITY_REGISTRY_REQUIRED",503);
+    if(this.scopeMode!=="legacy"&&(storedVersion===undefined||pinnedDigest===undefined||task.state.sopCapabilityFence===undefined||task.state.sopPublicationDigest===undefined))
+      throw new AppError("SOP_ADMISSION_FENCE_REQUIRED",409);
     const initialSnapshot=strict?await this.service.patternCatalog.snapshot(tenantId):null;
     const fence=initialSnapshot?sopCapabilityFence(sop,initialSnapshot):null;
     if(strict&&task.state.sopCapabilityFence!==undefined&&canonicalDigest(task.state.sopCapabilityFence)!==canonicalDigest(fence))
@@ -319,6 +321,9 @@ export class SOPExecutor {
     };
     if(strict&&sop.skillId)throw new AppError("SOP_GOVERNED_SKILL_ADAPTER_REQUIRED",409);
     if(strict)await assertCurrent();
+    // Reject orphaned or misbound interactions before opening a turn or writing a checkpoint.
+    const resumeStep = sop.steps[stepIndex];
+    assertSopResumeBinding(task.state, resumeStep?.id ?? "", resumeStep?.tool ?? "");
     // Only open the cognitive turn after admission and procedure validation.
     const kernelTurn = await this.openSopTurn(owner, sop, task);
 
@@ -349,6 +354,7 @@ export class SOPExecutor {
     while (index < sop.steps.length) {
       await ctx.guard();
       const step = sop.steps[index];
+      assertSopResumeBinding(task.state, step.id, step.tool);
       if(strict)await assertCurrent(step);
       const planRunning = task.plan.map((p, i) =>
         i === index ? { ...p, status: "running" as const } : p,
@@ -568,6 +574,8 @@ export class SOPExecutor {
       index++;
     }
 
+    // A completed procedure must not retain an unconsumed human interaction.
+    assertSopResumeBinding(task.state, "", "");
     // Record a structural evidence entry so the task satisfies finish()'s evidence check.
     task = await ctx.checkpoint({
       evidence: [
