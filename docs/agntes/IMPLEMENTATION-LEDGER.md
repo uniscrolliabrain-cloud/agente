@@ -82,3 +82,6 @@
 
 
 2026-12-01 — G18.01 / KNOW07. Add composition adapter over native ContextServingFacade.prepared/readSnapshot and PromptRegistry.record, lane profile, publication/activation digest provenance, UTF-8 byte budget, snapshot/profile revalidation. No remote RAG or new storage. Trusted durable profile callback and runtime call-site integration pending; revalidation not atomic with registry write, no new event schema. Budget test authored NOT_RUN; integration/revocation tests pending.
+
+
+2026-12-01 — G19.01. Reconcile descriptive candidates against fresh native CapabilityProvider.resolveBundle and pinned semantic lexicon/publication, exact IDs and contract versions/digests, unresolved candidates retained. No dispatch or registration. Caller authorization and full FRACTAL 217-row crosswalk adapter pending; no inventory endpoint. Uses native cognition digest convention. Tests authored NOT_RUN.
