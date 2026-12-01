@@ -48,6 +48,8 @@ import { authRoutes } from "./auth-routes.ts";
 import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
+import { CodeThreadModels } from "./engine/code-thread-models.ts";
+import { codeModelPolicyFromEnvironment } from "./engine/code-thread-model-policy.ts";
 import { projectRoutes } from "./projects-routes.ts";
 import { PersonaRegistry, bootstrapPersonas } from "./engine/agents/personas/index.ts";
 import { loadInstalledPersonas } from "./kernel/personas-bootstrap.ts";
@@ -393,6 +395,21 @@ export async function createApp(
     console.warn("[ontology] bundle no cargado:", error instanceof Error ? error.message : error);
   }
 
+  // CODE_THREAD_MODELS_V1: legacy thread storage remains unchanged. Only a
+  // thread explicitly bound to the active tenant may acquire a CODE selection.
+  const configuredCodePolicy = codeModelPolicyFromEnvironment();
+  const codeModels = (tenantId: string, owner: string) => new CodeThreadModels(
+    tdb, tenantId, owner, async (tid, actor) => {
+      const membership = await tenantService.findMembership(actor, tid);
+      const state = await tenantService.tenantState(tid);
+      if (!membership || state.suspended) return null;
+      return configuredCodePolicy(tid, actor);
+    }, fetch, async id => {
+      const thread = await db.get<{ id: string; tenantId?: string }>(owner, "threads", id);
+      return thread?.id === id && thread.tenantId === tenantId;
+    },
+  );
+  agent.codeThreadModels = codeModels;
   const runtime = makeRuntime(config, agent, auth);
   // APP_CTX_VARIABLES_V1 - app.ts pone `ctx` y `actor` como variables, pero solo
   // `owner` estaba declarado, asi que c.set("ctx", ...) no tenia overload valido.
@@ -793,7 +810,7 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — rag recibe tenantService para rate limit real.
   app.route("/api/rag", ragRoutes(rag, db, files, tenantLimiter, tenantService, { pdp, fieldFilter }));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
-  app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
+  app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }, config.agentBackend === "agui" || config.agentBackend === "sample" ? undefined : codeModels));
   app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
   // PERSONAS_WIRE_V1 - endpoints de personas del tenant.
   // APP_PERSONAS_KERNEL_V1 - pasa el kernel a personasRoutes.
