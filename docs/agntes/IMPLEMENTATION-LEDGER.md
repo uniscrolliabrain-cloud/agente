@@ -58,3 +58,6 @@
 
 
 2026-12-01 — G10.01 / SEM03, base 8cc6a71e6d184925b63834c75642b57ac1869573. Pure source reference index using native semanticReferenceSchema, tenant and source allowlist, one-to-one instance/native reference, deterministic digest. No actual persistence adapters wired; fixture source only, not verified evidence. Tests NOT_RUN. Founder clarification: LAIA is a digital person aware of being AI; persistent professional roleplaying, natural communication, simulated biography and personal life, professional competence without engineering self-description, real contrasted business results. Synthetic consciousness is narrative/functional continuity, not phenomenal claim. Apply to G14–18 and G41–44; never treat narrative as operational evidence. No changes to kernel or runtime.
+
+
+2026-12-01 — G11.01 / SEM05. Separate observed references, plans, forecasts, simulation and narrative; effective/recorded time, as-of cutoff, tenant scope and exact minor-unit monetary representation. Pure classification, not receipt verification; native operational-facts reader unchanged. Currency syntax only, no ISO membership or aggregation. Tests authored NOT_RUN. Native source adapters and evidence verification pending G31/G48. No live effects.
