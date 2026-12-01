@@ -1,7 +1,7 @@
 import {z} from "zod";
 import type {ToolExecutor} from "./tool-executors.ts";
 import type {CodeOnboardingPlanStore} from "./code-onboarding-plan-store.ts";
-import type {CodeOnboardingReceipts} from "./code-onboarding-receipts.ts";
+import {codeOnboardingStages,type CodeOnboardingReceipts} from "./code-onboarding-receipts.ts";
 import {confirmed} from "./outcome.ts";
 const inputsSchema=z.strictObject({repositoryId:z.string().min(1),revision:z.string().regex(/^[a-f0-9]{40}$/),planDigest:z.string().regex(/^[a-f0-9]{64}$/)});
 type Plan=Awaited<ReturnType<CodeOnboardingPlanStore["get"]>>;
@@ -19,11 +19,14 @@ export function codeOnboardingExecutor(deps:OnboardingExecutorDependencies):Tool
   if(plan.missingManifestInspection.length||plan.units.some(u=>u.toolchain==="python"))throw Error("CODE_PLAN_INSPECTION_INCOMPLETE");
   if(plan.state!=="candidate"||plan.repositoryId!==input.repositoryId||plan.revision!==input.revision||plan.tenantId!==ctx.tenantId)throw Error("CODE_PLAN_NOT_ADMITTED");
   if(!deps.authorizeReviewedPlan||!await deps.authorizeReviewedPlan(ctx,plan))throw Error("CODE_PLAN_REVIEW_REQUIRED");
+  const binding={tenantId:ctx.tenantId,owner:ctx.owner,taskId:ctx.taskId,...input};
+  for(const stage of codeOnboardingStages.slice(0,3))if((await stores.receipts.readStage(binding,stage))?.state!=="confirmed")throw Error("CODE_PRE_DISPATCH_STAGE_UNCONFIRMED");
   const evidence=evidenceSchema.parse(await deps.prepareVerified(plan,key.key));
   if(evidence.operationKey!==key.key||evidence.planDigest!==plan.planDigest||evidence.revision!==plan.revision||evidence.units.length!==plan.units.length)throw Error("CODE_PROVIDER_EVIDENCE_MISMATCH");
   const observed=new Map(evidence.units.map(u=>[JSON.stringify([u.root,u.toolchain]),u]));
   if(observed.size!==plan.units.length||plan.units.some(u=>observed.get(JSON.stringify([u.root,u.toolchain]))?.lockDigest!==u.lockDigest))throw Error("CODE_PROVIDER_UNIT_MISMATCH");
-  const receipt=await stores.receipts.record({binding:{tenantId:ctx.tenantId,owner:ctx.owner,taskId:ctx.taskId,...input},receiptId:evidence.receiptId,state:"confirmed"});
+  for(const stage of codeOnboardingStages)if((await stores.receipts.readStage(binding,stage))?.state!=="confirmed")throw Error("CODE_FINAL_STAGE_UNCONFIRMED");
+  const receipt=await stores.receipts.record({binding,receiptId:evidence.receiptId,state:"confirmed"});
   return confirmed(receipt);
  }};
 }
