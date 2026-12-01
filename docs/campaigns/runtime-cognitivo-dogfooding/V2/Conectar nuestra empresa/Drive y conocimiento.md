@@ -1,12 +1,56 @@
 # Drive y conocimiento
 
-Estado: preparación documental; pendiente de validación y ejecución.
+## Situación de partida
+API Drive probada; documentos de trabajo y conversaciones dispersos. Incorporación empresarial pendiente.
 
-## Trabajo y datos iniciales
-Conectar Drive, recuperar documentos reales, metadatos, permisos, versiones y carpetas; espejo de trabajo cuando proceda, sin duplicar autoridad. Clasificar conversaciones y docs, RAG y cards. Evidencia: documento recuperable con procedencia y acceso correcto.
+## Objetivo
+Disponer de documentación real, organizada y consultable; transformar lo útil en conocimiento revisado.
 
-## Operación futura
-Descomponer en tareas humanas y trabajos del runtime con IDs estables, dependencias, responsable autorizado y criterio de aceptación. Slow propone, Kernel valida, Runtime ejecuta, Fast comunica. Registrar evidencia, resultado, costes cuando proceda y cambios de estado; no habilitar capacidades por prompt.
+## Pasos
+### Seleccionar fuentes
+- [ ] Localizar cuenta y carpetas autorizadas.
+- [ ] Seleccionar identidad, marca, oferta, planificación y expedientes profesionales.
+- [ ] Seleccionar matriz de coherencia, campañas, procedimientos y documentación de producto.
+- [ ] Recuperar conversaciones con decisiones empresariales y aprendizajes.
+- [ ] Separar versiones vigentes, históricas, borradores y duplicados.
 
-## Representación
-Vincular al bloque pertinente de V1, roadmap, cartera, tareas/Kanban, conocimiento y briefing cuando sea relevante. No duplicar registros. Pendiente concretar contratos existentes y gates en la rama convergente.
+### Incorporar primer archivo
+- [ ] Elegir archivo real y registrar nombre, origen, ubicación y versión.
+- [ ] Comprobar permisos y recuperar contenido.
+- [ ] Revisar representación según formato.
+- [ ] Comprobar acceso al original.
+- [ ] Decidir qué conservar como referencia y qué como copia de trabajo.
+
+### Estructurar documentación
+- [ ] Organizar empresa, equipo, proyectos, clientes y SOPs.
+- [ ] Preparar expediente por proyecto y posteriormente por cliente.
+- [ ] Listar documentos pendientes: ficha comercial, plantilla de auditoría, guías, onboarding, seguimiento y entrega.
+- [ ] Resolver duplicados y versiones incompatibles.
+- [ ] Definir criterio de espejo con Drive, manteniendo claro cuál es el original.
+
+### Construir conocimiento
+- [ ] Extraer decisiones concretas y referenciar sus fuentes.
+- [ ] Crear artículos de modelo comercial, oportunidad, oferta, procedimientos, organización y arquitectura.
+- [ ] Distinguir hechos, decisiones, hipótesis y preguntas pendientes.
+- [ ] Relacionar artículos, documentos, perfiles y tareas.
+- [ ] Preparar cuadernos: nichos, economía de auditoría, aplicaciones gratuitas y patrones de implantación.
+- [ ] Revisar qué contenidos se convierten en SOPs, plantillas y formación.
+
+### Evolucionar
+- [ ] Revisar vigencia y versiones.
+- [ ] Incorporar experiencia y resultados comprobados.
+- [ ] Preparar recuperación por fragmentos, RAG y tarjetas cognitivas cuando corresponda a la fase técnica.
+
+## Materiales
+Inventario documental, árbol empresarial, registro de fuentes, artículos, cuadernos y criterios de revisión.
+
+## Criterios de finalización
+Primer archivo real consultable con procedencia; lote inicial organizado; artículo útil que referencia su fuente. No hace falta importar todo antes de avanzar.
+
+## Dependencias
+Google, identidad, permisos, documentación empresarial y técnica. Alimenta oferta, equipo, procedimientos y formación.
+
+## Información para la empresa compilada
+Drive: proveedor probado; primer documento pendiente. Biblioteca: estructura inicial y artículos por preparar. Relación con V1/Documentos y Conocimiento.
+
+Preparación documental; ninguna casilla supone ejecución.
