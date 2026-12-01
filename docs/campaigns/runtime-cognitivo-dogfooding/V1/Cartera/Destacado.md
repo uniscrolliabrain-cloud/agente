@@ -9,10 +9,29 @@ Fuente: apps/web/src/workspaces/cartera-v1/ (PortfolioWorkspace.tsx; catalog.ts)
 ## Qué dice ahora
 DESTACADO · Proyecto; Lanzamiento web ACME; La nueva web está preparada para la revisión de lanzamiento; 42.000 €; Pendiente; 78%.
 
-## Qué proponemos que diga al inicio
-Conectar AgntiaPro · Preparación. WhatsApp recibe en pruebas; Gmail y Drive necesitan recorrido empresarial. Siguiente entrega: primer documento recuperable desde Drive con fuente y permisos. Sin importe comercial ni porcentaje calculado.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+DESTACADO · PROYECTO INTERNO
+
+# Conexiones empresariales
+
+Lleva las conexiones ya probadas al espacio de trabajo: recupera un hilo de Gmail, incorpora un documento de Drive y prepara la salida supervisada de WhatsApp.
+
+AgntiaPro · Preparación
+
+**Revisar ahora** · Añadir a mi lista
+
+Sin precio de venta ni porcentaje de avance atribuido al proyecto.
+
+## 4. Cómo evolucionará
+
+El destacado podrá cambiar según el trabajo que el titular decida priorizar. El resumen mostrará el resultado siguiente y la situación real, sin convertir un proyecto interno en facturación.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Seleccionar destacado por siguiente hito elegible o elección del usuario; importe nullable, progreso por criterios comprobados; abrir proyecto persistido.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 
