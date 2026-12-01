@@ -7,3 +7,5 @@ Antes de C00, leer revisión de alcance en ../00-MANDATO.md. **CODE_READ_ONLY:**
 Leer [TRANS-PRESERVATION](TRANS-PRESERVATION.md) y [CARTOGRAPHY](CARTOGRAPHY.md) antes de C00. El siguiente paso debe seguir STATE.md y los gates efectivos.
 
 Leer [SEAMS](SEAMS.md) y [TEST-ROUTES](TEST-ROUTES.md) antes de C01. El ledger [SEAM-TESTS](reports/SEAM-TESTS.md) es destino persistente de resultados.
+
+Entrada definitiva de lanzamiento: [LAUNCH.md](LAUNCH.md). Leer [DESIGN-REVIEW.md](DESIGN-REVIEW.md) para criterios de precedencia y estados. Mandato y revisión final prevalecen frente a textos históricos; si una discrepancia no está resuelta, registrar bloqueo específico.

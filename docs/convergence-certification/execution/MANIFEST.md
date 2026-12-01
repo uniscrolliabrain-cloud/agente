@@ -11,7 +11,7 @@ Cada fase contiene tres microturnos mínimos (investigación/ejecución/report) 
 | C04 | C01 | [FRACTAL y representación](phases/C04.md) | [C04](reports/C04.md) |
 | C05 | C02, C04 | [AGNTES G01–G49](phases/C05.md) | [C05](reports/C05.md) |
 | C06 | C01 | [CODE y verticales](phases/C06.md) | [C06](reports/C06.md) |
-| C07 | C02, C03, C04, C05, C06 | [Diseño de convergencia](phases/C07.md) | [C07](reports/C07.md) |
+| C07 | C02, C03, C04, C05; C06 informativo | [Diseño de convergencia](phases/C07.md) | [C07](reports/C07.md) |
 | C08 | C07 | [Integración controlada](phases/C08.md) | [C08](reports/C08.md) |
 | C09 | C08 | [Testing integral](phases/C09.md) | [C09](reports/C09.md) |
 | C10 | C09 | [Hardening y reauditoría](phases/C10.md) | [C10](reports/C10.md) |

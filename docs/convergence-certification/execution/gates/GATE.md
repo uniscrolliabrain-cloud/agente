@@ -10,3 +10,5 @@ REVISE → ../simulation/PATCHSETS.md; NEED_EVIDENCE → fase origen en ../STATE
 
 ## Gates de alcance revisados
 C06: READ_ONLY y report informativo, no bloqueo de núcleo. C07: operaciones acotadas sin CODE. C11: nueve gates de alcance CORE definidos en C11. Dogfooding no ejecutado y CODE diferido son exclusiones explícitas, no fallos ocultos. Nunca promover un timeout/skip a PASS.
+
+Separar obligatoriamente REPORT_COMPLETE (inventario y hallazgos suficientemente documentados para planificar), FUNCTIONAL_PASS/FAIL/NOT_RUN (por requisito y SHA), DESIGN_READY (paquete aplicable), AUTHORIZED (aprobación humana exacta). Un FAIL reproducido no impide diseñar su corrección en C07; un hueco de patrimonio desconocido impide DESIGN_READY si afecta al alcance. Un NO_GO puede concluir y reportarse sin falsear PASS. C06 no es dependencia dura. Prohibido autoaprobar.

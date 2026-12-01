@@ -1,0 +1,15 @@
+# Revisión final de diseño — alcance y precedencia
+Estado: diseño preparado para validación humana y lanzamiento de ronda I; ejecución NOT_STARTED. No equivale a DESIGN_READY de patchsets ni certificación. El cartógrafo verificó árbol documental, fuentes seleccionadas, blobs de seis componentes TRANS y tres seams compartidos, y scripts raíz del baseline. No ejecutó pruebas, no inspeccionó exhaustivamente callgraphs ni todos los pins externos. El ejecutor debe cerrar evidencia.
+## Correcciones de revisión
+1. C06 es informativo, nunca bloquea C07 por CODE activo. C00 no exige su cierre.
+2. C05 se etiqueta AUDIT/TESTING en ronda I; ninguna aplicación de producto antes de R05.
+3. Separar completitud de reporte, resultado funcional, diseño aplicable y autorización. Un test rojo puede alimentar patchset, pero no certificar. Un bloqueo de evidencia no puede disfrazarse de PASS.
+4. C03 no presupone vigencia del candidato histórico; revalidar árbol funcional y SHA.
+5. Confirmados en baseline package.json: typecheck, build:server, test, gate, verify:slice, test:cognition-v2, gate:cognition-v2, infra:readiness y infra:readiness:test. Readiness strict offline no verifica proveedor real. Variable COGNITION_TEST_POSTGRES_URL localizada en test de PG. No usar secretos reales.
+6. R01–R07 tienen destino persistente y barreras claras. R05 requiere autorización exacta, R06 correcciones materiales requieren nueva aprobación. El report negativo es una salida válida.
+## Grafo operativo
+C00→C01; C01→C02/C04/C06; C02→C03; C02+C04→C05; C02+C03+C04+C05→C07; C06 informativo. Una dependencia de diagnóstico se satisface por report suficientemente completo para diseñar, aun con FAIL documentado; nunca por PASS ficticio. Si falta evidencia crítica, R05 parcial/bloqueado, no DESIGN_READY. C07+autorización→C08→C09→C10→C11. C10 puede volver a diagnóstico y C09; no es ciclo de dependencias inicial, es revalidación por revisión. Si no existe candidato o persisten fallos, emitir NO_GO/PARTIAL y no simular integración.
+## Precedencia
+Mandato founder y restricciones CODE_READ_ONLY > revisión de alcance y autorización de ronda > SOP_CODE_AGENTS para método > instrucciones de fase > ledgers históricos. No cambiar instrucciones durante ejecución; proponer enmienda versionada. Datos históricos no son prueba vigente. Ronda I C00–C07 no escribe código productivo; ronda II solo allowlist aprobada. Sin main, despliegue, borrado de ramas, proveedores reales ni datos reales. 
+## Límite del diseño
+Las rutas de testing citan anclas reales y algunas rutas de suites que requieren verificación en el SHA; no son garantía de existencia en todas las ramas. Las 66 intersecciones son plantilla por rellenar. Se requiere runner con Git completo, pnpm, Node, DB sintética y capacidad de guardar evidencias. No existe todavía resultado de testing, patchset autorizado ni candidato final.
