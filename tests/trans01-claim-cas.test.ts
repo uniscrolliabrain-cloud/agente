@@ -1,3 +1,4 @@
+import { capabilityContractSchema } from "../packages/domain/src/capability.ts";
 // TRANS01_A03_CLAIM_CAS_V1 - el claim de un efecto externo se transiciona con
 // CAS y fencing: un worker tardio no pisa `done`, un timeout conserva la
 // ambiguedad y un fallo sin evidencia no se reintenta a ciegas.
@@ -17,12 +18,14 @@ after(async () => {
   await db.close();
 });
 
-const capability = {
+const capability = capabilityContractSchema.parse({
   id: "cap-trans01-claim",
+  name: "cap-trans01-claim",
+  kind: "tool",
   requiresApproval: false,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "external_write" }],
-};
+  sideEffects: [{ kind: "external_write", target: "fixture-resource", reversible: false }],
+});
 
 const step = (id: string): PlanStep => ({
   id,
@@ -170,12 +173,14 @@ test("sin CAS el runner deniega en vez de escribir el claim a ciegas", async () 
 });
 
 test("una capability declarada idempotente con efectos exige claim", async () => {
-  const writeCapability = {
+  const writeCapability = capabilityContractSchema.parse({
     id: "cap-trans01-write",
+    name: "cap-trans01-write",
+    kind: "tool",
     requiresApproval: false,
     idempotency: "idempotent",
-    sideEffects: [{ kind: "write" }],
-  };
+    sideEffects: [{ kind: "write", target: "fixture-resource", reversible: false }],
+  });
   let calls = 0;
   const registry = { get: async () => writeCapability };
   const executors = new Map([

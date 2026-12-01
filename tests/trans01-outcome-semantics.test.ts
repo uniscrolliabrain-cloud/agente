@@ -1,3 +1,4 @@
+import { capabilityContractSchema } from "../packages/domain/src/capability.ts";
 // TRANS01_K01_OUTCOME_SEMANTICS_V1 - la ausencia de evidencia sobre un efecto
 // externo no demuestra su ausencia. Solo una declaracion positiva del adaptador
 // permite reintentar; todo lo demas queda pendiente de conciliacion.
@@ -16,12 +17,14 @@ after(async () => {
   await db.close();
 });
 
-const capability = {
+const capability = capabilityContractSchema.parse({
   id: "cap-trans01-outcome",
+  name: "cap-trans01-outcome",
+  kind: "tool",
   requiresApproval: false,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "external_write" }],
-};
+  sideEffects: [{ kind: "external_write", target: "fixture-resource", reversible: false }],
+});
 
 const governance = {
   canExecuteTool: async () => ({ allowed: true }),

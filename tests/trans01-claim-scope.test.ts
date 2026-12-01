@@ -1,3 +1,4 @@
+import { capabilityContractSchema } from "../packages/domain/src/capability.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createStore } from "../apps/server/src/db.ts";
@@ -5,13 +6,15 @@ import { CapabilityRunner } from "../apps/server/src/engine/execution/capability
 import { confirmed } from "../apps/server/src/engine/execution/outcome.ts";
 import { makeIdempotencyKey } from "../apps/server/src/engine/idempotency.ts";
 import type { ExecutionContext, PlanStep } from "../packages/domain/src/index.ts";
-const capability = {
+const capability = capabilityContractSchema.parse({
   id: "scope-write",
+  name: "scope-write",
+  kind: "tool",
   version: "1.0.0",
   requiresApproval: false,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "write" }],
-};
+  sideEffects: [{ kind: "write", target: "fixture-resource", reversible: false }],
+});
 const ctx: ExecutionContext = {
   tenantId: "a",
   owner: "owner",
