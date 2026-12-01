@@ -32,12 +32,12 @@ export class CodeSandboxLifecycle {
    throw Error("CODE_PREPARE_UNKNOWN");
   }
  }
- async run(id:string,raw:unknown){
+ private async dispatch(id:string,raw:unknown){
   const record=await this.store.get(id);
   if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
   const operation=toSandboxOperation(record.session,raw,this.now());
-  // Legacy child has no durable operation receipt. Restrict this lane to read-only status/diff.
-  if(operation.kind!=="status"&&operation.kind!=="diff"&&operation.kind!=="read")throw Error("CODE_OPERATION_NOT_ADMITTED");
+  // Only inspection and isolated tests admitted; no repository mutations.
+  if(operation.kind!=="status"&&operation.kind!=="diff"&&operation.kind!=="read"&&operation.kind!=="test")throw Error("CODE_OPERATION_NOT_ADMITTED");
   if(!await this.authorize(structuredClone(record.session),operation.kind,structuredClone(operation)))throw Error("CODE_DENIED");
   const mapped=toSandboxSession(record.session,this.now());
   const busy=await this.store.transition(id,record.version,"busy",{attemptId:operation.operationId});
@@ -56,19 +56,23 @@ export class CodeSandboxLifecycle {
    throw Error("CODE_EXECUTION_UNKNOWN");
   }
  }
+ async run(id:string,raw:unknown){
+  if(this.receipts)return this.runRecorded(id,raw);
+  throw Error("CODE_RECEIPTS_REQUIRED");
+ }
  // Mutations remain disabled until a provider with verified evidence is admitted.
  async runRecorded(id:string,raw:unknown){
   if(!this.receipts)throw Error("CODE_RECEIPTS_REQUIRED");
   const record=await this.store.get(id);
   if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
   const op=toSandboxOperation(record.session,raw,this.now());
-  if(op.kind!=="status"&&op.kind!=="diff"&&op.kind!=="read")throw Error("CODE_OPERATION_NOT_ADMITTED");
+  if(op.kind!=="status"&&op.kind!=="diff"&&op.kind!=="read"&&op.kind!=="test")throw Error("CODE_OPERATION_NOT_ADMITTED");
   if(!await this.authorize(structuredClone(record.session),op.kind,structuredClone(op)))throw Error("CODE_DENIED");
-  const claim=await this.receipts.claim(record.session,op);
+  const claim=await this.receipts.claim(record.session,raw);
   if(!claim.dispatch)return {replayed:true as const,receipt:claim.receipt};
-  let result:Awaited<ReturnType<CodeSandboxLifecycle["run"]>>;
+  let result:Awaited<ReturnType<CodeSandboxLifecycle["dispatch"]>>;
   try{
-   result=await this.run(id,op);
+   result=await this.dispatch(id,raw);
   }catch(error){
    await this.receipts.finish(claim.receipt,{state:"unknown"});
    throw error;
