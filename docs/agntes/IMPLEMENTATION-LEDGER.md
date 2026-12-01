@@ -172,3 +172,6 @@
 
 
 2026-12-01 — C02.01. Organization instance reader snapshots composition and expected pins before async authorization; recomputes native mixed composition digest and checks descriptive authority/installable flags. Prevents caller mutation from changing projection mid-read. Digest is integrity only, not publication proof; durable composition/membership consumer remains pending. Tests not run or authored.
+
+
+2026-12-01 — D01.01. Founder-first organization compiler delegates to native mixed organization compiler; one explicit human founder and five exact eligible catalog identities (including agntia-juan-gestoria, not conflicted finance identity). Caller supplies reviewed founder profile and catalog pin. No membership, tenant provisioning, activation or permission grants. Proposed roster pending founder review; tests NOT_RUN.
