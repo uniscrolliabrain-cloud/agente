@@ -157,3 +157,6 @@
 
 
 2026-12-01 — G45.01. Native workspace API validates catalog rows and unique IDs, rejects stale session responses, validates view query/action declarations and duplicate actions. No new workspace mapping or grants; existing UI preserved. Strict nonempty fields chosen from current interface; compatibility with all demo/live producers needs tests. Tests not authored/run.
+
+
+2026-12-01 — G46.01. TeamView keyed by native session revision; session capture and latest-request fence prevent stale roster responses and callbacks; verifies company tenant ID, guards add/toggle/demo activation. No global session audit or tests run. Server authorization remains authoritative.

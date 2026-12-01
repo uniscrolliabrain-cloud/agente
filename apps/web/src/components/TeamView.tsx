@@ -7,9 +7,9 @@
 // alta de persona (POST /api/company/members) y el alta de agente
 // (POST /api/agent/roles). El interruptor activo/pausa solo funciona con los
 // datos de ejemplo: falta el endpoint de cambio de estado.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useRef } from "react";
 import { AlertCircle, Loader2, Plus, RefreshCw, Search } from "lucide-react";
-import { isDemoSession } from "../api/client";
+import { isDemoSession, captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { addCompanyMember, getCompanyOverview, type CompanyOverview } from "../api/company";
 import { listAgents } from "../api/agents";
 import AgentCreateModal from "./AgentCreateModal";
@@ -29,7 +29,14 @@ interface Props {
   onOpenChat?: () => void;
 }
 
-export default function TeamView({ onOpenChat }: Props) {
+export default function TeamView(props: Props) {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  return <SessionTeamView key={revision} {...props} />;
+}
+
+function SessionTeamView({ onOpenChat }: Props) {
+  const [session] = useState(captureSession);
+  const request = useRef(0);
   const demo = isDemoSession();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [overview, setOverview] = useState<CompanyOverview | null>(null);
@@ -44,6 +51,9 @@ export default function TeamView({ onOpenChat }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async (background = false) => {
+    if (!session.isCurrent()) return;
+    const generation = ++request.current;
+    const active = () => session.isCurrent() && generation === request.current;
     if (background) setRefreshing(true);
     else setLoading(true);
     try {
@@ -51,10 +61,13 @@ export default function TeamView({ onOpenChat }: Props) {
         getCompanyOverview(),
         listAgents(),
       ]);
+      if (!active()) return;
+      if (company.tenant.id !== session.session?.tenantId) throw Error("Empresa del equipo no verificada");
       setOverview(company);
       setMembers(teamFromOverview(company, roles));
       setError(null);
     } catch (err) {
+      if (!active()) return;
       setOverview(null);
       setMembers([]);
       setDetailId(null);
@@ -62,10 +75,9 @@ export default function TeamView({ onOpenChat }: Props) {
       setAgentModal(false);
       setError(err instanceof Error ? err.message : "No se pudo cargar el equipo");
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (active()) { setLoading(false); setRefreshing(false); }
     }
-  }, []);
+  }, [session]);
 
   useEffect(() => {
     if (demo) {
@@ -108,7 +120,7 @@ export default function TeamView({ onOpenChat }: Props) {
   const tenantName = demo ? "Interfaz" : overview?.tenant.name ?? "Tu empresa";
 
   const toggle = (member: TeamMember) => {
-    if (!demo) return;
+    if (!demo || !session.isCurrent()) return;
     setMembers((current) =>
       current.map((item) =>
         item.id === member.id
@@ -129,6 +141,7 @@ export default function TeamView({ onOpenChat }: Props) {
     roleLabel: string;
     role: "admin" | "member";
   }) => {
+    session.assertCurrent();
     if (demo) {
       // La alta pasa por el mismo store sintetico que el centro de mando: asi
       // el equipo nuevo aparece en las dos pantallas, no solo en esta.
@@ -137,6 +150,7 @@ export default function TeamView({ onOpenChat }: Props) {
         role: person.role,
         ...(person.name ? { name: person.name } : {}),
       });
+      session.assertCurrent();
       setMembers(demoTeam());
       setNotice(`${person.name || person.email} se ha unido al equipo de ejemplo`);
       return;
@@ -147,11 +161,14 @@ export default function TeamView({ onOpenChat }: Props) {
       role: person.role,
       ...(person.name ? { name: person.name } : {}),
     });
+    session.assertCurrent();
     setNotice(`${person.name || person.email} se ha añadido a la empresa`);
     await load(true);
   };
 
   const activateAgent = (agent: TeamMember) => {
+    session.assertCurrent();
+    if (!demo) return;
     activateDemoAgent(agent);
     setMembers(demoTeam());
     setNotice(`${agent.name} se ha activado en el equipo`);
@@ -331,6 +348,7 @@ export default function TeamView({ onOpenChat }: Props) {
         <AgentCreateModal
           onClose={() => setAgentModal(false)}
           onCreated={(role) => {
+            if (!session.isCurrent()) return;
             setMembers((current) => [...current, teamMemberFromRole(role)]);
             setNotice(`${role.name} se ha activado en el equipo`);
             setAgentModal(false);
