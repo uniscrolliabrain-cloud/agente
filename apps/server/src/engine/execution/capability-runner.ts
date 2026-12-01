@@ -277,7 +277,7 @@ export class CapabilityRunner implements StepRunner {
           // CAPABILITY_RUNNER_RETRY_EVIDENCE_V1 - reintentar un fallo solo con
           // evidencia declarada de que no hubo efecto (`retrySafe`) y fencing
           // presente. Claims antiguos sin fence quedan para conciliacion.
-          if (existing.retrySafe !== true || typeof existing.fence !== "number")
+          if (!isRetryableClaim(existing))
             throw new Error(`idempotent: failed claim requires reconciliation ${claimId}`);
           const resumed = await this.transition(
             ctx.tenantId,
@@ -299,7 +299,7 @@ export class CapabilityRunner implements StepRunner {
         } else if (existing.status === "claimed") {
           // B10.2 - si es reciente, in progress; si es viejo, marcar outcome_unknown.
           const ageMs = Date.now() - Date.parse(existing.claimedAt ?? "1970-01-01");
-          if (ageMs < 5 * 60 * 1000) {
+          if (!Number.isFinite(ageMs) || ageMs < 5 * 60 * 1000) {
             throw new Error(`idempotent: in progress ${claimId}`);
           }
           // A reservation can be recovered only if the durable dispatch
@@ -616,7 +616,7 @@ export class CapabilityRunner implements StepRunner {
     }
     if (!approval.hash || !approval.revision)
       throw new Error(`approval is not bound to a reviewed revision: ${approvalId}`);
-    if (!approval.expiresAt || Date.parse(approval.expiresAt) <= Date.now())
+    if (!approval.expiresAt || !Number.isFinite(Date.parse(approval.expiresAt)) || Date.parse(approval.expiresAt) <= Date.now())
       throw new Error(`approval expired: ${approvalId}`);
     if (!approval.principal || ![ctx.actorId, ctx.owner].includes(approval.principal))
       throw new Error(`approval principal mismatch: ${approvalId}`);
@@ -707,4 +707,10 @@ function stableStringify(value: unknown): string {
 }
 function safeResultPreview(value:unknown):string {
   try{return typeof value==="string"?value.slice(0,2000):(JSON.stringify(value??null)??"null").slice(0,2000);}catch{return "[unserializable adapter result]";}
+}
+
+/** Only a bounded, identified attempt with explicit retry evidence can advance its fence. */
+export function isRetryableClaim(claim: {retrySafe?:unknown;fence?:unknown;attemptId?:unknown}):boolean {
+  return claim.retrySafe===true && typeof claim.fence==="number" && Number.isSafeInteger(claim.fence) &&
+    claim.fence>0 && claim.fence<Number.MAX_SAFE_INTEGER && typeof claim.attemptId==="string" && claim.attemptId.trim().length>0;
 }

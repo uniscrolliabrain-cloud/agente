@@ -109,3 +109,6 @@
 
 
 2026-12-01 — G29.01. Native WorkspaceRegistry validates and freezes registered templates, rejects duplicate roles, exposes exact registeredForRole lookup separate from legacy chat fallback. Presentation only; no command authorization. Dispatcher/workspace-adapter paths queried returned 404; actual query/command wiring remains pending. Tests authored NOT_RUN.
+
+
+2026-12-01 — G30.01. Native CapabilityRunner rejects retry claims with missing attempt identity or invalid/overflow fence; invalid claim timestamps cannot trigger stale recovery; invalid approval expiry denies. Existing CAS and outcome reconciliation retained. Legacy malformed claims require manual reconciliation. Tests authored NOT_RUN; no provider effects.
