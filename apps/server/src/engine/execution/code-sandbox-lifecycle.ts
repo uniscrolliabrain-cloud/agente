@@ -2,6 +2,8 @@ import { CodeSessionStore } from "./code-session-store.ts";
 import { toSandboxSession, toSandboxOperation } from "./code-sandbox-adapter.ts";
 import { codeSandboxSessionSchema, type CodeSandboxSession } from "../../../../../packages/domain/src/code-sandbox-session.ts";
 import { z } from "zod";
+import type { CodeOperationReceipts } from "./code-operation-receipts.ts";
+import { createHash } from "node:crypto";
 type Session = ReturnType<typeof toSandboxSession>;
 type Operation = ReturnType<typeof toSandboxOperation>;
 export interface CodeSandboxProvider {
@@ -14,7 +16,8 @@ export interface CodeSandboxProvider {
 export class CodeSandboxLifecycle {
  constructor(private readonly store:CodeSessionStore,private readonly provider:CodeSandboxProvider,
  private readonly authorize:(session:CodeSandboxSession,action:string,operation?:Operation)=>Promise<boolean>,
- private readonly now:()=>number=Date.now){}
+ private readonly now:()=>number=Date.now,
+ private readonly receipts?:CodeOperationReceipts){}
  async open(raw:unknown){
   const session=codeSandboxSessionSchema.parse(raw);
   toSandboxSession(session,this.now());
@@ -47,6 +50,28 @@ export class CodeSandboxLifecycle {
    await this.store.transition(id,busy.version,"unknown");
    throw Error("CODE_EXECUTION_UNKNOWN");
   }
+ }
+ // Mutations remain disabled until a provider with verified evidence is admitted.
+ async runRecorded(id:string,raw:unknown){
+  if(!this.receipts)throw Error("CODE_RECEIPTS_REQUIRED");
+  const record=await this.store.get(id);
+  if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
+  const op=toSandboxOperation(record.session,raw,this.now());
+  if(op.kind!=="status"&&op.kind!=="diff")throw Error("CODE_OPERATION_NOT_ADMITTED");
+  if(!await this.authorize(structuredClone(record.session),op.kind,structuredClone(op)))throw Error("CODE_DENIED");
+  const claim=await this.receipts.claim(record.session,op);
+  if(!claim.dispatch)return {replayed:true as const,receipt:claim.receipt};
+  let result:Awaited<ReturnType<CodeSandboxLifecycle["run"]>>;
+  try{
+   result=await this.run(id,op);
+  }catch(error){
+   await this.receipts.finish(claim.receipt,{state:"unknown"});
+   throw error;
+  }
+  // Digest is local observation only; legacy provider cannot prove an effect.
+  const observationDigest=createHash("sha256").update(JSON.stringify(result)).digest("hex");
+  const receipt=await this.receipts.finish(claim.receipt,{state:"unknown"});
+  return {replayed:false as const,receipt,result,observationDigest};
  }
  async close(id:string){
   const record=await this.store.get(id);
