@@ -335,7 +335,7 @@ export async function createApp(
       const membership=await tenantService.findMembership(actorId,tenantId);
       const state=await tenantService.tenantState(tenantId);
       const user=await db.get<{data:{active:boolean}}>("system","users",actorId);
-      return Boolean(membership&&!state.suspended&&user?.data.active===true);
+      return tenantAccess({membership,state,permission:"records.read"}).ok&&user?.data?.active===true;
     },
   });
   // log roto eliminado
@@ -680,7 +680,7 @@ app.get("/api/health", async (c) => {
     });
     if (!principalResolution.ok) {
       return c.json(
-        { error: principalResolution.message, code: principalResolution.code },
+        { error: principalResolution.message, code: principalResolution.code, fields: { code: principalResolution.code } },
         principalResolution.status,
       );
     }
