@@ -90,6 +90,7 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
     if (body.workspaceId) {
       const module = registry.get(body.workspaceId);
       if (!module) return c.json({ error: "workspace not found" }, 404);
+      // W01.02: explicit view resolution must never substitute an unrelated view.
       const declaration = body.viewId
         ? module.views.find((view) => view.id === body.viewId)
         : findDeclaration(module.views, body.intent);
@@ -112,9 +113,18 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
         parameters: body.entityId ? { entityId: body.entityId } : {},
         limit: 50,
       };
-      const result = await dispatcher.dispatchQuery(module, context, envelope);
+      // The canonical QueryResult currently has only ok/empty/forbidden.
+      // An absent handler is not an observed empty result.
+      if (!Object.hasOwn(module.queries, declaration.query) || !module.queries[declaration.query]) {
+        return c.json({ error: "Consulta no registrada", code: "VIEW_QUERY_UNAVAILABLE" }, 503);
+      }
+      const result = await dispatcher.dispatchQuery(module, context, envelope).catch(() => null);
+      if (!result) return c.json({ error: "Consulta no disponible", code: "VIEW_QUERY_FAILED" }, 503);
       if (result.status === "forbidden") {
         return c.json({ error: "No tienes permiso para ver esta vista" }, 403);
+      }
+      if (result.status !== "ok" && result.status !== "empty") {
+        return c.json({ error: "Estado de consulta no reconocido", code: "VIEW_QUERY_INVALID" }, 502);
       }
       const view = adaptWorkspaceView({
         tenantId,
