@@ -1,0 +1,86 @@
+// Local Computer process adapter. Trusted founder-only callers; no HTTP exposure.
+// Engine-specific arguments are supplied by the internal adapter, never a shell.
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { CodeCognitiveSession } from "./cognition/session.ts";
+
+export type CodeEngine = "opencode" | "pi";
+export interface CodeCommand {
+  sessionId: string;
+  engine: CodeEngine;
+  cwd: string;
+  args: readonly string[];
+  signal?: AbortSignal;
+  onOutput?: (stream: "stdout" | "stderr", chunk: Buffer) => void;
+}
+
+export class CodeRunner {
+  private active = false;
+  constructor(
+    private readonly session: CodeCognitiveSession,
+    private readonly binaries: Record<CodeEngine, string> = { opencode: "opencode", pi: "pi" },
+  ) {}
+
+  async run(command: CodeCommand) {
+    if (this.active) throw Error("CODE_RUNNER_BUSY");
+    this.active = true;
+    const runId = randomUUID();
+    const emit = async (suffix: string, kind: "progress" | "failed" | "macroturn_completed", message: string) => {
+      const timestamp = new Date().toISOString();
+      await this.session.ingest({ sessionId: command.sessionId, eventId: runId + ":" + suffix,
+        engine: command.engine, kind, message, timestamp }, timestamp);
+    };
+    try {
+      await emit("start", "progress", "Coding process requested");
+      if (command.signal?.aborted) {
+        await emit("exit", "failed", "Coding process cancelled before launch");
+        return { runId, code: null, signal: null, cancelled: true };
+      }
+      const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; cancelled: boolean }>((resolve, reject) => {
+        const child = spawn(this.binaries[command.engine], [...command.args], {
+          cwd: command.cwd, shell: false, stdio: ["ignore", "pipe", "pipe"], detached: true,
+        });
+        let cancelled = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let outputError: unknown;
+        const kill = (signal: NodeJS.Signals) => {
+          if (!child.pid) return;
+          try { process.kill(-child.pid, signal); }
+          catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") outputError ??= error; }
+        };
+        const abort = () => {
+          if (cancelled) return;
+          cancelled = true;
+          kill("SIGTERM");
+          timer = setTimeout(() => kill("SIGKILL"), 5000);
+          timer.unref();
+        };
+        const output = (stream: "stdout" | "stderr", chunk: Buffer) => {
+          try { command.onOutput?.(stream, chunk); } catch (error) { outputError = error; abort(); }
+        };
+        child.stdout.on("data", chunk => output("stdout", chunk));
+        child.stderr.on("data", chunk => output("stderr", chunk));
+        command.signal?.addEventListener("abort", abort, { once: true });
+        if (command.signal?.aborted) abort();
+        const cleanup = () => {
+          command.signal?.removeEventListener("abort", abort);
+          if (timer) clearTimeout(timer);
+        };
+        child.once("error", error => { cleanup(); reject(error); });
+        child.once("close", (code, signal) => {
+          cleanup();
+          if (outputError) reject(outputError);
+          else resolve({ code, signal, cancelled });
+        });
+      }).catch(async error => {
+        await emit("exit", "failed", "Coding process failed to launch or stream");
+        throw error;
+      });
+      const success = result.code === 0 && !result.cancelled;
+      await emit("exit", success ? "macroturn_completed" : "failed",
+        success ? "Coding process exited successfully; acceptance not yet verified" :
+        result.cancelled ? "Coding process cancelled" : "Coding process exited unsuccessfully");
+      return { runId, ...result };
+    } finally { this.active = false; }
+  }
+}
