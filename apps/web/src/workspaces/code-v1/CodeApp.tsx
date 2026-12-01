@@ -57,6 +57,7 @@ import {
   type SmartShortcut,
 } from "../smart-ux/smart-ux";
 import "./code.css";
+import { changeCodeSelection, type CodeSelection } from "./code-selection";
 import {
   ACTIVITY,
   JOURNAL,
@@ -139,8 +140,8 @@ const SECTIONS: Section[] = [
 
 const SECTION_IDS = SECTIONS.map((section) => section.id);
 
-const RepoCtx = createContext<Repo>(REPOS[0]);
-const useRepo = () => useContext(RepoCtx);
+const RepoCtx = createContext<Repo | null>(null);
+const useRepo = () => { const repo = useContext(RepoCtx); if (!repo) throw Error("CODE_REPO_CONTEXT_REQUIRED"); return repo; };
 
 const initials = (value: string) => value.slice(0, 2).toUpperCase();
 
@@ -1354,7 +1355,11 @@ const VARIANTS: Record<Variant, ReactNode> = {
 
 /* -------------------------------------------------------------------- shell */
 
-export default function CodeApp({ onClose }: { onClose: () => void }) {
+export default function CodeApp({ onClose, mode }: { onClose: () => void; mode?: "demo" | "real" }) {
+  if (mode !== "demo") return <section className="ac-page"><h1>Agntia Code</h1><p>Inventario autorizado todavía no disponible.</p><button onClick={onClose}>Volver</button></section>;
+  return <DemoCodeApp onClose={onClose} />;
+}
+function DemoCodeApp({ onClose }: { onClose: () => void }) {
   const {
     sectionId,
     go,
@@ -1385,7 +1390,7 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
   // SPLIT_PANE_V1 - el workspace que se mira al lado; sin él no hay panel.
   const [splitId, setSplitId] = useState<SectionId | null>(null);
   const splitSection = splitId ? (SECTIONS.find((entry) => entry.id === splitId) ?? null) : null;
-  const [repoName, setRepoName] = useState(() => {
+  const [initialRepoName] = useState(() => {
     try {
       const stored = window.localStorage.getItem("agntia_code_repo");
       return stored && REPOS.some((entry) => entry.name === stored) ? stored : "agente";
@@ -1393,6 +1398,9 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
       return "agente";
     }
   });
+  const [selection,setSelection]=useState<CodeSelection>(()=>({generation:0,scope:{tenantId:"demo",projectId:null,repositoryId:initialRepoName,revision:null,sessionId:null}}));
+  const repoName=selection.scope.repositoryId ?? initialRepoName;
+  const setRepoName=(name:string)=>{if(!REPOS.some(r=>r.name===name))return;setSelection(prev=>changeCodeSelection(prev,{...prev.scope,repositoryId:name}));setSessionId(null);};
   const [projectOpen, setProjectOpen] = useState(false);
   const [sessionId,setSessionId]=useState<string|null>(null);
   const [sessionTitles,setSessionTitles]=useState<Record<string,string>>({});
@@ -1669,7 +1677,7 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
             )}
           </div>
 
-          <MetaChats namespace="agntia_code" items={sessionItems} active={sessionId} onSelect={id=>{setSessionId(id);const session=SESSIONS[Number(id)];if(session&&REPOS.some(r=>r.name===session[1]))setRepoName(session[1]);choose("chats")}} onRename={(id,title)=>setSessionTitles(prev=>({...prev,[id]:title}))}/>
+          <MetaChats namespace="agntia_code" items={sessionItems} active={sessionId} onSelect={id=>{const session=SESSIONS[Number(id)];if(session&&REPOS.some(r=>r.name===session[1])){setRepoName(session[1]);setSessionId(id);choose("chats")}}} onRename={(id,title)=>setSessionTitles(prev=>({...prev,[id]:title}))}/>
           <nav className="ac-nav" aria-label="Workspaces de Agntia Code">
             {pins.length > 0 && (
               <div className="ac-nav-group ac-nav-group--pins">
