@@ -118,3 +118,6 @@
 
 
 2026-12-01 — G32.01. Native CognitiveProjector projects evidence edges for verified Slow terminal outcome and reported meta hint within one transaction, including cancelled outcome without hint. Reuses existing evidence graph and receipt verifier. Business capability receipt projection remains pending G31; transaction/replay/revocation regression tests pending NOT_RUN. No new memory store.
+
+
+2026-12-01 — G33.01. Materialized M05 exact 16-child inventory with strict descriptive compiler. Observed main package manifests for IAMotion and video at pinned commits; cybersecurity parent vendor dependency observed, child package read 404; iadev package read 404. Other children unverified. No operation verified, no install/dispatch, no child changes. G34 founder selection pending; tests NOT_RUN and not authored.
