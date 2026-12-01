@@ -30,6 +30,15 @@ export const viewSourceSchema = z.object({
   entityId: z.string().max(200).optional(),
 });
 
+// W01.01: optional for historical envelopes; absence means unknown coverage.
+export const viewCoverageSchema = z.strictObject({
+  state: z.enum(["complete", "partial", "unknown"]),
+  reason: z.string().min(1).max(200).optional(),
+});
+export const viewRevisionSchema = z.strictObject({
+  repositoryId: z.string().min(1).max(200),
+  commitSha: z.string().regex(/^[a-f0-9]{40}$/),
+});
 export const viewEnvelopeSchema = z.object({
   id: z.string().min(1).max(240),
   tenantId: z.string().min(1).max(100),
@@ -39,6 +48,8 @@ export const viewEnvelopeSchema = z.object({
   freshness: viewFreshnessSchema,
   permissions: viewPermissionsSchema,
   source: viewSourceSchema,
+  coverage: viewCoverageSchema.optional(),
+  sourceRevision: viewRevisionSchema.optional(),
   generatedAt: z.iso.datetime({ offset: true }),
 });
 
