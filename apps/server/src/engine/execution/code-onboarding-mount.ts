@@ -14,7 +14,7 @@ export async function mountCodeOnboarding(deps:{
  const id=codeOnboardingCapability.id;
  if(deps.executors.has(id))throw Error("CODE_EXECUTOR_ALREADY_MOUNTED");
  const executor=codeOnboardingExecutor(deps.executor);
- const handler=codeOnboardingHandler({...deps.authority,execute:onboardingRunner(deps.runner)});
+ const handler=codeOnboardingHandler({...deps.authority,execute:onboardingRunner(deps.runner),readStage:(binding,stage)=>deps.executor.stores(binding.tenantId,binding.owner).receipts.readStage(binding,stage)});
  await registerCodeOnboarding(deps.registry);
  deps.executors.set(id,executor);
  return handler;
