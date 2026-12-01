@@ -70,3 +70,6 @@
 
 
 2026-12-01 — G14.01 / KNOW01–02. Compile tenant editorial corpus using native dossier/source verification, shared source deduplication, explicit domain and identity refs, personal classification fences and deterministic digest. No RAG indexing or serving; company policy source authorization and complete FRACTAL corpus recovery pending. Classification checks cover supplied dossiers only; source integrity is not truth or authorization. Tests authored NOT_RUN. No live effects.
+
+
+2026-12-01 — G15.01 / KNOW03. Add pure document-reference resolution in native actor-knowledge module; exact tenant/identity, indexed verified professional/company-policy metadata, ambiguous/retired/pending/personal refs unresolved. Existing publication/activation reader unchanged. Caller-authorized metadata and declared refs required; no wiring to durable reader or RagService yet, no proof of current revision. Tests authored NOT_RUN.

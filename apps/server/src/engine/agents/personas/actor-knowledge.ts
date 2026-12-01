@@ -113,3 +113,42 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
   return {context, publicationId:pub.id, publicationDigest:pub.approvalDigest,
     activationRevision:head.revision, activationReceiptId:receipt.id, authority:"none" as const};
 }
+
+
+const documentBindingSchema = z.strictObject({
+  ref: actorIdSchema, tenantId: id, identityId: actorIdSchema,
+  documentId: id, revision, status: z.enum(["indexed","retired","pending"]),
+  verified: z.boolean(), classification: z.enum(["professional","company-policy","identity","narrative"]),
+});
+
+/** Resolve only declared references against caller-authorized document metadata.
+ * No document text, retrieval, permission expansion or durable publication. */
+export function resolvePublishedKnowledgeReferences(
+  tenantId: string, identityId: string, refs: readonly string[], rawBindings: readonly unknown[],
+) {
+  if (!tenantId || tenantId === "system" || tenantId.includes(":") || refs.length > 100 || rawBindings.length > 10000)
+    throw Error("AGNTES_KNOWLEDGE_SCOPE");
+  actorIdSchema.parse(identityId);
+  const declared = new Set(refs.map(ref => actorIdSchema.parse(ref)));
+  if (declared.size !== refs.length) throw Error("AGNTES_KNOWLEDGE_DUPLICATE");
+  const candidates = new Map<string, z.infer<typeof documentBindingSchema>[]>();
+  for (const raw of rawBindings) {
+    const b = documentBindingSchema.parse(raw);
+    if (b.tenantId !== tenantId || b.identityId !== identityId) throw Error("AGNTES_KNOWLEDGE_SCOPE");
+    if (!declared.has(b.ref)) continue;
+    const group = candidates.get(b.ref) ?? [];
+    group.push(b); candidates.set(b.ref, group);
+  }
+  const resolved: {ref:string;documentId:string;revision:number}[] = [];
+  const unresolved: string[] = [];
+  for (const ref of [...declared].sort()) {
+    const group = candidates.get(ref) ?? [];
+    const b = group[0];
+    if (group.length !== 1 || !b.verified || b.status !== "indexed" ||
+        (b.classification !== "professional" && b.classification !== "company-policy")) {
+      unresolved.push(ref); continue;
+    }
+    resolved.push({ref,documentId:b.documentId,revision:b.revision});
+  }
+  return {resolved,unresolved,authority:"none" as const};
+}
