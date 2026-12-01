@@ -10,7 +10,7 @@ import { digest } from "./storage.ts";
 type TurnEvidenceQuery = { threadId: string; runId: string; inputEventId: string };
 type Stage = "unavailable" | "absent" | "partial" | "confirmed" | "uncertain";
 type StageInput = {
-  fastEvent: boolean; fastBound: boolean; receipt: boolean;
+  fastEvent: boolean; fastBound: boolean; receipt: boolean; promptsIncomplete?:boolean;
   slow?: Awaited<ReturnType<SlowCognitionQueue["readOrigin"]>>;
   business?: Awaited<ReturnType<BusinessReceiptReader["readTurn"]>>;
   representations?: Awaited<ReturnType<typeof readRepresentationReceipts>>;
@@ -18,7 +18,7 @@ type StageInput = {
 /** Confirmed is local to a stage; no claim of full turn or provider execution. */
 export function classifyTurnStages(input: StageInput) {
   const {slow,business,representations}=input;
-  const fast = !input.fastEvent && !input.fastBound && !input.receipt ? "absent" :
+  const fast = input.promptsIncomplete ? "partial" : !input.fastEvent && !input.fastBound && !input.receipt ? "absent" :
     input.fastEvent && input.fastBound && input.receipt ? "confirmed" : "partial";
   let slowStage: Stage = "unavailable";
   if (slow) {
@@ -27,11 +27,11 @@ export function classifyTurnStages(input: StageInput) {
     else slowStage=slow.jobs.length ? "confirmed" : "absent";
   }
   const kernel = !slow ? "unavailable" : slow.kernelEventsTruncated ? "partial" :
-    slow.kernelEvents?.length ? "confirmed" : "absent";
+    !slow.kernelEvents ? "unavailable" : slow.kernelEvents.length ? "confirmed" : "absent";
   let businessStage: Stage = "unavailable";
   if (business) {
     const receipts=business.tasks.flatMap(t=>t.receipts);
-    if (receipts.some(r=>r.effectState==="uncertain" || r.effectState==="accepted_unconfirmed")) businessStage="uncertain";
+    if (receipts.some(r=>!r.effectState || r.effectState==="uncertain" || r.effectState==="accepted_unconfirmed")) businessStage="uncertain";
     else if (business.truncated || business.tasks.some(t=>t.truncated || !t.receipts.length) || receipts.some(r=>r.effectState==="pending")) businessStage="partial";
     else businessStage=receipts.length ? "confirmed" : "absent";
   }
@@ -46,7 +46,7 @@ export class TurnEvidenceReader {
   constructor(
     private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "readSnapshot">,
     private readonly journal: Pick<HumanTurnJournal, "resolve" | "readReceipt" | "readCompletedResponse">,
-    private readonly prompts: Pick<PromptRegistry, "list" | "readFastPromptEvent">,
+    private readonly prompts: Pick<PromptRegistry, "list" | "readFastPromptEvent"> & Partial<Pick<PromptRegistry,"listEvidence">>,
     private readonly slow?: Pick<SlowCognitionQueue, "readOrigin">,
     private readonly business?: Pick<BusinessReceiptReader, "readTurn">,
     private readonly representations?: (identity:CognitiveIdentity,origin:TurnEvidenceQuery)=>ReturnType<typeof readRepresentationReceipts>,
@@ -61,14 +61,16 @@ export class TurnEvidenceReader {
     const runKey = digest([identity.tenantId, identity.actorId, input.threadId, input.runId]);
     const origin = { threadId: input.threadId, runId: input.runId, inputEventId: input.inputEventId };
     const readStages = async () => {
-      const envelopes = await this.prompts.list(identity, runKey, 100);
+      const listing=this.prompts.listEvidence?await this.prompts.listEvidence(identity,runKey,100):{envelopes:await this.prompts.list(identity,runKey,100),incomplete:true};
+      const envelopes=listing.envelopes;
+      let promptsIncomplete=listing.incomplete;
       const prompts = [];
       for (const envelope of envelopes) {
         if (envelope.tenantId !== identity.tenantId || envelope.actorId !== identity.actorId ||
             envelope.runKey !== runKey || envelope.threadId !== input.threadId ||
             envelope.runId !== input.runId || envelope.identity.tenantId !== identity.tenantId ||
             envelope.identity.actorId !== identity.actorId || envelope.identity.owner !== identity.owner ||
-            envelope.identity.policyRevision !== identity.policyRevision) continue;
+            envelope.identity.policyRevision !== identity.policyRevision) {promptsIncomplete=true;continue;}
         const snapshot = await this.context.readSnapshot(identity, envelope.snapshotId);
         prompts.push({
           id: envelope.id, lane: envelope.lane, digest: envelope.digest,
@@ -92,8 +94,8 @@ export class TurnEvidenceReader {
       }
       const business=await this.business?.readTurn(identity,origin);
       const representations=await this.representations?.(identity,origin);
-      return {prompts,published,receipt,slow:slow??null,business:business??null,representations:representations??null,
-        stages:classifyTurnStages({fastEvent:Boolean(published),fastBound:Boolean(bound),receipt:Boolean(receipt),slow,business,representations})};
+      return {prompts,promptsIncomplete,published,fastEvent:published?{eventId:published.eventId,promptId:published.promptId,snapshotId:published.snapshotId,promptDigest:published.promptDigest,retention:bound?"envelope-bound" as const:"event-only" as const}:null,receipt,slow:slow??null,business:business??null,representations:representations??null,
+        stages:classifyTurnStages({fastEvent:Boolean(published),fastBound:Boolean(bound),receipt:Boolean(receipt),promptsIncomplete,slow,business,representations})};
     };
     const evidence=await readStages();
     const currentHuman=await this.journal.resolve(identity,input.threadId,input.inputEventId);
@@ -103,8 +105,8 @@ export class TurnEvidenceReader {
     const finalHuman=await this.journal.resolve(identity,input.threadId,input.inputEventId);
     if (!finalHuman || digest(finalHuman)!==digest(human)) return null;
     await this.context.assertAuthorized(identity);
-    const {prompts,receipt,slow,business,representations,stages}=evidence;
-    return { schemaVersion:"1.0" as const,runKey,inputEventId:human.id,prompts,receipt,
+    const {prompts,promptsIncomplete,fastEvent,receipt,slow,business,representations,stages}=evidence;
+    return { schemaVersion:"1.0" as const,runKey,inputEventId:human.id,prompts,promptsIncomplete,fastEvent,receipt,
       ...(slow ? {slow} : {}), ...(business ? {business} : {}), ...(representations ? {representations} : {}),
       stages,coverage:"partial" as const,authority:"none" as const };
   }

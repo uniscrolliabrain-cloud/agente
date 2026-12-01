@@ -229,24 +229,33 @@ export class PromptRegistry {
     return { eventId, promptId, snapshotId: binding.snapshot_id, promptDigest: payload.data.digest };
   }
 
-  /** Historial de prompts de un run/turno, para la traza completa. */
-  async list(identity: CognitiveIdentity, runKey: string, limit = 20): Promise<PromptEnvelopeV2[]> {
+  /** Evidence read distinguishes omitted rows from an empty matching history. */
+  async listEvidence(identity:CognitiveIdentity,runKey:string,limit=20){
     await this.context.assertAuthorized(identity);
-    const rows = await this.db.rawQuery<{ data: unknown }>(
-      `SELECT data FROM cognition_v2_prompts WHERE tenant=$1 AND actor=$2 AND data->>'runKey'=$3
-       ORDER BY created_at DESC LIMIT $4`,
-      [identity.tenantId, identity.actorId, runKey, Math.max(1, Math.min(100, limit))],
-    );
-    return rows
-      .map((row) => promptEnvelopeV2Schema.safeParse(row.data))
-      .filter((parsed): parsed is { success: true; data: PromptEnvelopeV2 } => parsed.success)
-      .map((parsed) => parsed.data)
-      .filter((envelope) =>
-        envelope.tenantId === identity.tenantId &&
-        envelope.actorId === identity.actorId &&
-        envelope.runKey === runKey &&
-        Date.parse(envelope.expiresAt) > this.clock() &&
-        envelope.digest === digest({ text: envelope.text, messages: envelope.messages }),
-      );
+    if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw Error("PROMPT_LIMIT_INVALID");
+    const rows=await this.db.rawQuery<{id:string;lane:string;snapshot_id:string;digest:string;data:unknown;revoked:boolean}>(
+      `SELECT p.id,p.lane,p.snapshot_id,p.digest,p.data,EXISTS(
+        SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=p.tenant AND r.source IN (p.id,p.snapshot_id)
+      ) AS revoked FROM cognition_v2_prompts p
+      WHERE p.tenant=$1 AND p.actor=$2 AND p.data->>'runKey'=$3 ORDER BY p.created_at DESC,p.id LIMIT $4`,
+      [identity.tenantId,identity.actorId,runKey,limit+1]);
+    const envelopes:PromptEnvelopeV2[]=[];
+    let incomplete=rows.length>limit;
+    for(const row of rows.slice(0,limit)){
+      const parsed=promptEnvelopeV2Schema.safeParse(row.data);
+      if(!parsed.success){incomplete=true;continue;}
+      const e=parsed.data;
+      if(row.revoked!==false||row.id!==e.id||row.lane!==e.lane||row.snapshot_id!==e.snapshotId||row.digest!==e.digest||
+         e.tenantId!==identity.tenantId||e.actorId!==identity.actorId||e.runKey!==runKey||
+         e.identity.tenantId!==identity.tenantId||e.identity.actorId!==identity.actorId||e.identity.owner!==identity.owner||
+         e.identity.policyRevision!==identity.policyRevision||Date.parse(e.expiresAt)<=this.clock()||
+         e.digest!==digest({text:e.text,messages:e.messages})){incomplete=true;continue;}
+      envelopes.push(e);
+    }
+    await this.context.assertAuthorized(identity);
+    return {envelopes,incomplete};
+  }
+  async list(identity:CognitiveIdentity,runKey:string,limit=20):Promise<PromptEnvelopeV2[]>{
+    return (await this.listEvidence(identity,runKey,Math.max(1,Math.min(100,limit)))).envelopes;
   }
 }

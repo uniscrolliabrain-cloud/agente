@@ -103,7 +103,7 @@ export class CognitionV2Runtime {
         return digest({profile,professionalContext})===run.persona_digest;
       } catch { return false; }
     };
-    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context), async (identity, origin) => {
+    this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context,records===db?undefined:(tenant,owner)=>{if(!tenant||tenant.includes(":"))throw Error("TENANT_STORAGE_SCOPE_MISMATCH");return tenant+":"+owner;}), async (identity, origin) => {
       await this.context.assertAuthorized(identity);
       const result = await readRepresentationReceipts(db, identity, origin, this.humanTurns);
       await this.context.assertAuthorized(identity);
