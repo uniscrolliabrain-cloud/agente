@@ -166,3 +166,6 @@
 
 
 2026-12-01 — G48.01. Native business facts observed boolean ratio, explicit half-open effective period and recorded cutoff, numerator/denominator, null empty population, duplicate subject and nonboolean rejection. Caller selects homogeneous population; no evidence verification, completeness, Observer wiring or tests run. No new store.
+
+
+2026-12-01 — G49.01. First-pass continuation index and explicit NO_GO acceptance boundary. G25/G26 and production consumer connections remain development work, not tester-only work. No tests run, no merge/deploy. Continue implementation before final handoff.
