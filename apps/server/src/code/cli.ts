@@ -6,6 +6,7 @@ import { resolve, relative, isAbsolute, join } from "node:path";
 import { CodeRunner, type CodeEngine } from "./runner.ts";
 import { CodeJournal } from "./cognition/journal.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
+import { buildCodePrompt } from "./cognition/prompt.ts";
 
 async function main() {
   const [engine, sessionId, checkout, separator, ...args] = process.argv.slice(2);
@@ -38,8 +39,16 @@ async function main() {
   try {
     await lease.writeFile(JSON.stringify({ pid: process.pid, sessionId, engine, cwd }));
     await lease.sync();
+    // Explicit opt-in marker: replace exactly one prompt argument with recovered context.
+    const marker = args.indexOf("--code-context");
+    let engineArgs = args;
+    if (marker !== -1) {
+      if (marker !== args.length - 2 || args.lastIndexOf("--code-context") !== marker) throw Error("CODE_CONTEXT_REQUIRES_FINAL_PROMPT");
+      const built = await buildCodePrompt(session, args[marker + 1]!, new Date().toISOString());
+      engineArgs = [...args.slice(0, marker), built.prompt];
+    }
     const result = await new CodeRunner(session).run({
-      engine: engine as CodeEngine, sessionId, cwd, args, signal: abort.signal,
+      engine: engine as CodeEngine, sessionId, cwd, args: engineArgs, signal: abort.signal,
       onOutput: (stream, chunk) => {
         if (stream === "stdout") process.stdout.write(chunk);
         else process.stderr.write(chunk);
