@@ -166,6 +166,9 @@ import { mountCodeOnboarding } from "./execution/code-onboarding-mount.ts";
 import type { ToolExecutor } from "./execution/tool-executors.ts";
 
 export class AgentService {
+  // Trusted bootstrap resolves a per-thread profile, separate from cognitive lanes.
+  codeThreadModels?: (tenantId: string, owner: string) => import("./code-thread-models.ts").CodeThreadModels;
+
   private codeOnboardingHandler?: import("./worker.ts").TaskHandler;
   private codeOnboardingMountStarted = false;
   private readonly codeToolExecutors: Map<string, ToolExecutor>;
