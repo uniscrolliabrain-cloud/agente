@@ -1,32 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
 import { observeCodeProgress, type CodeProgress } from "./observer.ts";
-
 const now = "2026-12-01T22:00:00Z";
-const base: CodeProgress = {
-  sessionId: "session-1", eventId: "event-1", engine: "pi",
-  kind: "progress", message: "Working", timestamp: now,
-};
+const base: CodeProgress = { sessionId: "session-1", eventId: "event-1", engine: "pi", kind: "progress", message: "Working", timestamp: now };
 describe("CODE V1 observer", () => {
-  it.each(["progress", "macroturn_completed"] as const)("keeps %s silent", kind => {
-    expect(observeCodeProgress({ ...base, kind }, now)).toBeUndefined();
-  });
-  it.each(["failed", "approval_required"] as const)("requires intervention for %s", kind => {
-    expect(observeCodeProgress({ ...base, kind }, now)?.level).toBe("intervention");
-  });
+  for (const kind of ["progress", "macroturn_completed"] as const) {
+    it("keeps " + kind + " silent", () => assert.equal(observeCodeProgress({ ...base, kind }, now), undefined));
+  }
+  for (const kind of ["failed", "approval_required"] as const) {
+    it("requires intervention for " + kind, () => assert.equal(observeCodeProgress({ ...base, kind }, now)?.level, "intervention"));
+  }
   it("reports campaign completion", () => {
-    expect(observeCodeProgress({ ...base, kind: "campaign_completed" }, now)).toEqual({
-      id: JSON.stringify(["session-1", "event-1"]), sessionId: "session-1",
-      level: "milestone", message: "Working",
+    assert.deepEqual(observeCodeProgress({ ...base, kind: "campaign_completed" }, now), {
+      id: JSON.stringify(["session-1", "event-1"]), sessionId: "session-1", level: "milestone", message: "Working",
     });
   });
   it("rejects future or malformed events", () => {
-    expect(() => observeCodeProgress({ ...base, timestamp: "2026-12-02T00:00:00Z" }, now)).toThrow();
-    expect(() => observeCodeProgress({ ...base, engine: "unknown" }, now)).toThrow();
+    assert.throws(() => observeCodeProgress({ ...base, timestamp: "2026-12-02T00:00:00Z" }, now));
+    assert.throws(() => observeCodeProgress({ ...base, engine: "unknown" }, now));
   });
-  it("uses stable scoped IDs without claiming delivery deduplication", () => {
+  it("uses stable scoped IDs", () => {
     const event = { ...base, kind: "failed" };
-    expect(observeCodeProgress(event, now)).toEqual(observeCodeProgress(event, now));
-    expect(observeCodeProgress({ ...event, sessionId: "session-2" }, now)?.id)
-      .not.toBe(observeCodeProgress(event, now)?.id);
+    assert.deepEqual(observeCodeProgress(event, now), observeCodeProgress(event, now));
+    assert.notEqual(observeCodeProgress({ ...event, sessionId: "session-2" }, now)?.id, observeCodeProgress(event, now)?.id);
   });
 });
