@@ -163,3 +163,6 @@
 
 
 2026-12-01 — G47.01. Reusable synthetic mixed company fixture (3 humans, LAIA and Marcos, 3 positions) and two-tenant deterministic compiler acceptance test. No persistence, membership, activation, real data or runtime effects. Tests authored NOT_RUN; operational dogfood pending.
+
+
+2026-12-01 — G48.01. Native business facts observed boolean ratio, explicit half-open effective period and recorded cutoff, numerator/denominator, null empty population, duplicate subject and nonboolean rejection. Caller selects homogeneous population; no evidence verification, completeness, Observer wiring or tests run. No new store.

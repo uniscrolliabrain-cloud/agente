@@ -54,3 +54,26 @@ export function calculateMonetaryFacts(tenantId:string,raw:readonly unknown[],as
  }
  return {tenantId,asOf:partition.asOf,modality,currency,minorUnits:total.toString(),count,authority:"none" as const,evidence:"unverified-references" as const};
 }
+
+/** Count explicitly selected boolean observations in a half-open effective period.
+ * The caller supplies a homogeneous indicator population, not arbitrary facts.
+ * No evidence verification, completeness or Observer publication is implied.
+ */
+export function calculateObservedRatio(tenantId:string,raw:readonly unknown[],asOf:string,from:string,to:string){
+ const start=Date.parse(instant.parse(from)),end=Date.parse(instant.parse(to));
+ const partition=partitionBusinessFacts(tenantId,raw,asOf);
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end||end>Date.parse(partition.asOf))
+  throw Error("AGNTES_RATIO_PERIOD");
+ const seen=new Set<string>();let numerator=0,denominator=0;
+ for(const fact of partition.groups.observed){
+  const time=Date.parse(fact.effectiveAt);
+  if(time<start||time>=end)continue;
+  if(typeof fact.value!=="boolean")throw Error("AGNTES_RATIO_VALUE");
+  const key=JSON.stringify([fact.subject.semantic.family,fact.subject.semantic.key,fact.subject.instanceId]);
+  if(seen.has(key))throw Error("AGNTES_RATIO_DUPLICATE_SUBJECT");
+  seen.add(key);denominator++;if(fact.value)numerator++;
+ }
+ return {tenantId,asOf:partition.asOf,from:new Date(start).toISOString(),to:new Date(end).toISOString(),
+  numerator,denominator,ratio:denominator===0?null:numerator/denominator,
+  authority:"none" as const,evidence:"unverified-references" as const,coverage:"supplied-population" as const};
+}
