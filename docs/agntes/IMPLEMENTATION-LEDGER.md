@@ -103,3 +103,6 @@
 
 
 2026-12-01 — G27.01. Native SOP executor rejects stale/cross-kind interaction state before conditional skip, preserves pending interaction through condition changes, restricts answer consumption to ask_user. No new task engine. Durable approval receipt verification and resume endpoint CAS remain pending; legacy tasks with unbound answers may reject and need migration review. G25/G26 unresolved. Tests authored NOT_RUN.
+
+
+2026-12-01 — G28.01. Legacy ConversationAgent no longer copies client roleId into kernel personaId. Preserve authenticated owner/actor, thread and correlation. V2 cutover untouched. Durable authorized professional profile and prompt registry wiring still pending; legacy kernel turns now omit persona attribution intentionally. No runtime tests executed; regression test pending.

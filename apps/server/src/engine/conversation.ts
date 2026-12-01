@@ -241,13 +241,8 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           const tenantId = svc.tenantService
             ? await svc.tenantService.tenantIdFor(owner)
             : "default";
-          // CONVERSATION_PERSONA_V1 - si el frontend manda roleId y existe una
-          // persona con ese id, se usa como personaId. Si no, el turno se abre
-          // sin persona (comportamiento actual).
-          const stateRoleId =
-            typeof (input.state as Record<string, unknown>)?.roleId === "string"
-              ? String((input.state as Record<string, unknown>).roleId)
-              : undefined;
+          // Client role/persona selection is presentation data, not a kernel identity.
+          // Until a durable authorized persona resolver is wired, open the legacy turn without personaId.
           // CONVERSATION_ACTOR_V1 — actorId desde owner (auth real llega en authMiddleware).
           const ctx = kernelContextSchema.parse({
             tenantId,
@@ -257,7 +252,6 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
             threadId: input.threadId,
             correlationId: input.runId,
             actorId: owner,
-            ...(stateRoleId ? { personaId: stateRoleId } : {}),
           });
           // AGENT_RUNTIME_WIRE_V2 - spawn del runtime antes de abrir el turno.
           const runtimeHandle = await svc
