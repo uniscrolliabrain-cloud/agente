@@ -136,3 +136,6 @@
 
 
 2026-12-01 — G38.01. Read pinned video 0.4.0 client/types and IAMotion public exports. Added local video Job projection, exact project/job and terminal revision/mode, bounded output paths, pending vs reported-done vs unknown. Assumes render kind and render path job ID; server implementation not verified, must reconcile before wiring. No artifact byte verification, dependency installation or child edits. Tests authored NOT_RUN.
+
+
+2026-12-01 — G39.01. Reused native C14 CyberSdkBridge; snapshot delegation fields before asynchronous authorization, reject malformed token type, recheck parent authorization after result minimization. No new SDK, dispatch or child changes. Snapshot shallow (trusted client reference retained); no atomic revocation fence. Formation and IADev wiring pending; tests not authored/run.
