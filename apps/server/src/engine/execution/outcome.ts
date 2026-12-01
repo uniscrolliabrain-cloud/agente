@@ -57,6 +57,10 @@ function declarationOf(error: unknown): AdapterOutcomeDeclaration | undefined {
 export function classifyAdapterFailure(error: unknown): AdapterFailureClassification {
   const declared = declarationOf(error);
   const outcome = declared?.outcome;
+  // Contradictory uncertainty markers dominate positive declarations.
+  if (declared?.outcomeUnknown === true || declared?.code === "outcome_unknown") {
+    return { outcome: "unknown", retrySafe: false, reason: "adapter declared unknown outcome" };
+  }
   if (outcome && POSITIVE_NO_EFFECT.has(outcome)) {
     return {
       outcome,
@@ -67,7 +71,7 @@ export function classifyAdapterFailure(error: unknown): AdapterFailureClassifica
   if (outcome === "accepted") {
     return { outcome: "accepted", retrySafe: false, reason: "adapter declared accepted" };
   }
-  if (outcome === "unknown" || declared?.outcomeUnknown === true || declared?.code === "outcome_unknown") {
+  if (outcome === "unknown") {
     return { outcome: "unknown", retrySafe: false, reason: "adapter declared unknown outcome" };
   }
   // Un error generico posterior al despacho, o una declaracion contradictoria
@@ -109,7 +113,9 @@ export function accepted<T>(value?: T): DeclaredOutcome<T> {
  */
 export function classifyAdapterResult(result: unknown): AdapterOutcomeClass {
   if (result && typeof result === "object") {
-    const declared = (result as { outcome?: unknown }).outcome;
+    const declaration = declarationOf(result);
+    if (declaration?.outcomeUnknown === true || declaration?.code === "outcome_unknown") return "unknown";
+    const declared = declaration?.outcome;
     if (declared === "accepted" || declared === "confirmed" || declared === "unknown") {
       return declared;
     }

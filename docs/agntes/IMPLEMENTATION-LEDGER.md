@@ -112,3 +112,6 @@
 
 
 2026-12-01 — G30.01. Native CapabilityRunner rejects retry claims with missing attempt identity or invalid/overflow fence; invalid claim timestamps cannot trigger stale recovery; invalid approval expiry denies. Existing CAS and outcome reconciliation retained. Legacy malformed claims require manual reconciliation. Tests authored NOT_RUN; no provider effects.
+
+
+2026-12-01 — G31.01. Native outcome classifier prioritizes explicit uncertainty markers over contradictory confirmed/accepted/no-effect declarations, preventing false confirmation and unsafe retry. Existing outcome taxonomy unchanged. RuntimeOutcomeProjector currently verifies Slow receipts only; business claim-to-evidence projection remains pending. Tests authored NOT_RUN.
