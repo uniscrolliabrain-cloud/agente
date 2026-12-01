@@ -10,3 +10,5 @@ Node 04 static consolidation recorded in 04-INFRA-DATA-TESTS.md. Next 05. Indepe
 Node 05 static consolidation recorded in 05-OBSERVABILITY-SCRIBES-ACADEMY.md. Next 06. Independent review and executable simulation pending.
 
 Node 06 static cross-contract diagnosis recorded in 06-CROSS-CONTRACT-DIAGNOSIS.md. Next 07. Independent review and executable simulation pending.
+
+Node 07 authored planning DAG checked for cycles/missing dependencies; 07-DEPENDENCY-SIMULATION.md. Next 08. Independent review and executable integration pending.
