@@ -4,3 +4,5 @@ Design consolidation only. Eight nodes: 01 sandbox/IADev; 02 cyber/design; 03 pr
 Node 02 static consolidation recorded in 02-CYBER-DIGITAL.md. Next 03. Independent review and executable simulation pending.
 
 Node 03 static consolidation recorded in 03-PROJECTS-CHAT-REPOS.md. Next 04. Independent review and executable simulation pending.
+
+Node 04 static consolidation recorded in 04-INFRA-DATA-TESTS.md. Next 05. Independent review and executable simulation pending.
