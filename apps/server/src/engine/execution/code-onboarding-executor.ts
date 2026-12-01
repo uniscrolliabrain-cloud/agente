@@ -8,6 +8,7 @@ type Plan=Awaited<ReturnType<CodeOnboardingPlanStore["get"]>>;
 const evidenceSchema=z.strictObject({operationKey:z.string(),planDigest:z.string(),revision:z.string(),receiptId:z.string().min(1),units:z.array(z.strictObject({root:z.string(),toolchain:z.string(),lockDigest:z.string(),installed:z.literal(true),evidenceDigest:z.string().regex(/^[a-f0-9]{64}$/)})).max(256)});
 export interface OnboardingExecutorDependencies{
  stores(tenantId:string,owner:string):{plans:CodeOnboardingPlanStore;receipts:CodeOnboardingReceipts};
+ authorizeReviewedPlan?(ctx:Parameters<ToolExecutor["run"]>[0],plan:Plan):Promise<boolean>;
  prepareVerified(plan:Plan,operationKey:string):Promise<unknown>;
 }
 export function codeOnboardingExecutor(deps:OnboardingExecutorDependencies):ToolExecutor{
@@ -15,7 +16,9 @@ export function codeOnboardingExecutor(deps:OnboardingExecutorDependencies):Tool
   if(capabilityId!=="code.repository.onboard"||!ctx.taskId||!key)throw Error("CODE_EXECUTION_BINDING_REQUIRED");
   const input=inputsSchema.parse(raw),stores=deps.stores(ctx.tenantId,ctx.owner);
   const plan=await stores.plans.get(input.planDigest);
+  if(plan.missingManifestInspection.length||plan.units.some(u=>u.toolchain==="python"))throw Error("CODE_PLAN_INSPECTION_INCOMPLETE");
   if(plan.state!=="candidate"||plan.repositoryId!==input.repositoryId||plan.revision!==input.revision||plan.tenantId!==ctx.tenantId)throw Error("CODE_PLAN_NOT_ADMITTED");
+  if(!deps.authorizeReviewedPlan||!await deps.authorizeReviewedPlan(ctx,plan))throw Error("CODE_PLAN_REVIEW_REQUIRED");
   const evidence=evidenceSchema.parse(await deps.prepareVerified(plan,key.key));
   if(evidence.operationKey!==key.key||evidence.planDigest!==plan.planDigest||evidence.revision!==plan.revision||evidence.units.length!==plan.units.length)throw Error("CODE_PROVIDER_EVIDENCE_MISMATCH");
   const observed=new Map(evidence.units.map(u=>[JSON.stringify([u.root,u.toolchain]),u]));
