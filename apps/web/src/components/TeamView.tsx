@@ -49,12 +49,17 @@ export default function TeamView({ onOpenChat }: Props) {
     try {
       const [company, roles] = await Promise.all([
         getCompanyOverview(),
-        listAgents().catch(() => []),
+        listAgents(),
       ]);
       setOverview(company);
       setMembers(teamFromOverview(company, roles));
       setError(null);
     } catch (err) {
+      setOverview(null);
+      setMembers([]);
+      setDetailId(null);
+      setAddOpen(false);
+      setAgentModal(false);
       setError(err instanceof Error ? err.message : "No se pudo cargar el equipo");
     } finally {
       setLoading(false);
@@ -190,7 +195,7 @@ export default function TeamView({ onOpenChat }: Props) {
             {tenantName} — {demo ? "Estudio digital" : "Equipo"}
           </strong>
           <small>
-            Equipo humano + digital · {demo ? "Datos de ejemplo" : `${members.length} miembros`}
+            Equipo humano + digital · {demo ? "Datos de ejemplo" : error || loading ? "Datos no disponibles" : `${members.length} miembros`}
           </small>
         </div>
       </div>
@@ -201,7 +206,7 @@ export default function TeamView({ onOpenChat }: Props) {
           className="team-kpi"
           onClick={() => setFilter("all")}
         >
-          <b>{members.length}</b>
+          <b>{error || loading ? "—" : members.length}</b>
           <span>Miembros</span>
         </button>
         <button
@@ -209,7 +214,7 @@ export default function TeamView({ onOpenChat }: Props) {
           className={`team-kpi ${filter === "human" ? "active" : ""}`}
           onClick={() => setFilter("human")}
         >
-          <b>{humans}</b>
+          <b>{error || loading ? "—" : humans}</b>
           <span>Personas</span>
         </button>
         <button
@@ -217,7 +222,7 @@ export default function TeamView({ onOpenChat }: Props) {
           className={`team-kpi ${filter === "ai" ? "active" : ""}`}
           onClick={() => setFilter("ai")}
         >
-          <b>{agents}</b>
+          <b>{error || loading ? "—" : agents}</b>
           <span>Agentes IA</span>
         </button>
         <div className="team-kpi static">
@@ -255,7 +260,7 @@ export default function TeamView({ onOpenChat }: Props) {
           />
         </label>
         <span className="team-count">
-          {visible.length} {visible.length === 1 ? "miembro" : "miembros"}
+          {error || loading ? "—" : `${visible.length} ${visible.length === 1 ? "miembro" : "miembros"}`}
         </span>
       </div>
 
@@ -269,6 +274,8 @@ export default function TeamView({ onOpenChat }: Props) {
         <div className="team-loading">
           <Loader2 size={16} className="team-spin" /> Cargando equipo…
         </div>
+      ) : error ? (
+        <div className="team-empty">No se dispone de información verificable del equipo.</div>
       ) : visible.length === 0 ? (
         <div className="team-empty">
           {members.length === 0

@@ -142,3 +142,6 @@
 
 
 2026-12-01 — G40.01. Read-only reconciliation of explicit child selection pins with fresh native published capability bundle and contract digests; duplicate bindings rejected, authorization checked before/after, bundle reread. No runtime wiring, artifact verification, installation or rollback execution. Caller-supplied inventory/bindings are descriptive; no proof of implementation. Tests not authored/run. O4 first pass only.
+
+
+2026-12-01 — G41.01. Existing apps/web TeamView no longer converts role API failure to empty team. Clears stale roster/overview/detail/modals on failed load and marks counters and empty state unavailable. All-or-nothing load chosen; demo unchanged in normal flow. No actor screen-reader wiring, session race fence or profile/universe integration yet. Tests not authored/run.
