@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/analytics-v1/ (AnalyticsWorkspace.tsx). Los ejem
 ## Qué dice ahora
 Tu empresa, en perspectiva. / La conversión ilustrativa es del 3,39 % (21 cierres de 620 leads). / Definición y fuente operativa pendientes de validación.
 
-## Qué proponemos que diga al inicio
-Todavía no hay una cohorte comercial medida. El primer piloto debe registrar coste por empresa examinada y por auditoría útil antes de aumentar volumen. En detalle: fórmula, fuente, periodo y registros disponibles.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Tu empresa, en perspectiva.**
+
+Antes de ampliar la captación necesitamos saber cuánto cuesta examinar una empresa y producir una auditoría que supere nuestra revisión. El primer piloto debe dejarnos esa información, junto con la respuesta comercial.
+
+Prioridades de medición: coste por auditoría útil, criterios que mejor cualifican oportunidades y tiempo de entrega.
+
+Sin análisis estadístico de resultados todavía.
+
+## 4. Cómo evolucionará
+
+LAIA irá interpretando los datos disponibles y señalando diferencias, incertidumbres y posibles decisiones. Las explicaciones deberán permitir consultar los resultados que las sustentan.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 LLM interpreta métricas calculadas y limitaciones, no inventa cifras; drill-down a registros y evidencia; separar recomendación de resultado.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto; conservar estado único y separación tenant/demo.
 

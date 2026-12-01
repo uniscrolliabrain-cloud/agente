@@ -10,12 +10,31 @@ Fuente inspeccionada: apps/web/src/workspaces/analytics-v1/AnalyticsWorkspace.ts
 ## 2. Qué dice ahora
 1–30 noviembre 2026 · escenario sintético fijo; Nov · 52.450 €; Automatizado · 78 %.
 
-## 3. Qué proponemos que diga al inicio
-Periodo: desde inicio de dogfooding. Ingresos/cobros: sin datos registrados. Coste de APIs: pendiente de medición. Captación: aún sin piloto medido.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+# Analítica.
 
-## 4. Cómo funcionaría en runtime
+**Periodo:** preparación del lanzamiento.
+
+| Área | Situación inicial | Qué necesitamos conocer |
+|---|---|---|
+| Finanzas | Presupuesto de arranque | Coste de conexiones, modelos y producción |
+| Comercial | Preparación del piloto | Calidad de oportunidades y respuesta |
+| Marketing | Activos y canales por organizar | Rendimiento de contenidos y campañas |
+| Operaciones | Primeros recorridos empresariales | Tiempo, calidad y coste de cada entrega |
+| Equipo | Una persona, tres funciones y cinco perfiles previstos | Carga y capacidad de trabajo |
+
+**Primera pregunta:** ¿Cuánto nos cuesta encontrar una oportunidad cualificada y producir una auditoría que merezca la pena entregar?
+
+## 4. Cómo evolucionará
+
+La visión general irá pasando de preparación a seguimiento de resultados; los indicadores prioritarios cambiarán conforme la empresa pase de construir a captar, entregar y operar.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Consultas agregadas con periodo, unidad, origen y cobertura; cero distinto de desconocido.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

@@ -10,12 +10,31 @@ Fuente inspeccionada: apps/web/src/workspaces/analytics-v1/AnalyticsWorkspace.ts
 ## 2. Qué dice ahora
 Finanzas, Comercial, Marketing, Operaciones, Equipo, Dirección; Leads · 620; Oportunidades · 148.
 
-## 3. Qué proponemos que diga al inicio
-Comercial: leads cualificados, auditorías revisadas, respuestas, reuniones y cierres. Operaciones: éxito de recorridos, bloqueos y coste por ejecución. Finanzas: gasto real, cobros y margen.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Indicador seleccionado: coste de auditoría útil**
 
-## 4. Cómo funcionaría en runtime
+Qué queremos conocer: cuánto cuesta producir una auditoría que supera nuestra revisión.
+
+Componentes: consultas de fuentes, tokens, generación de activos, tiempo humano, revisión y publicación.
+
+Fórmula candidata: coste total atribuible al piloto / auditorías revisadas y aceptadas.
+
+Unidad: euros por auditoría útil.
+Periodo: primera muestra.
+Valor: pendiente de medir.
+
+Relacionados: criterio de calidad, plantilla, prospección y precio de intervención.
+
+## 4. Cómo evolucionará
+
+La ficha de cada indicador irá incorporando su definición acordada, datos, comparaciones y explicaciones. Se podrá revisar qué se está midiendo antes de extraer conclusiones.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Medir desde eventos y registros, fórmula versionada, drill-down a evidencias; excluir fixtures.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 
