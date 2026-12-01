@@ -36,6 +36,11 @@ export class CodeThreadModels {
   return r;
  }
  async get(id:string){const r=await this.read(id);return {version:r?.version??0,selection:r?.selection??null};}
+ async available(id:string){
+  await this.assertThread(id);
+  const p=policySchema.parse(await this.policy(this.tenantId,this.owner));
+  return (await readCodeModelCatalog(this.transport)).filter(m=>p.allowedModels.includes(m.id)&&(p.allowPaid||m.priceClass==="free"));
+ }
  private async permitted(s:CodeModelSelection):Promise<ProviderSpec>{
   const p=policySchema.parse(await this.policy(this.tenantId,this.owner));
   if(!p.allowedModels.includes(s.modelId)||(!p.allowPaid&&s.priceClass==="paid"))throw Error("CODE_MODEL_DENIED");
