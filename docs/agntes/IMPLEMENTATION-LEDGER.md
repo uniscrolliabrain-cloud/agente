@@ -91,3 +91,6 @@
 
 
 2026-12-01 — G21.01. Compose native G05 organization proposal and G19 inventory into descriptive position assignments, retain mixed occupants and unresolved declarations, validate tenant and inventory digest. No permission grants, individual competency verification, live membership or activation checks; trusted compiled organization input required. Tests authored NOT_RUN.
+
+
+2026-12-01 — G22.01. Bind native SOP snapshots to G21 positions with exact revision/digest, explicit timestamps and active flag, tool allowlist and tenant validation. Descriptive only; trusted snapshots required. PatternCompiler search returned no results; compiler/executor integration deferred to next pass, no replacement introduced. Tests authored NOT_RUN.
