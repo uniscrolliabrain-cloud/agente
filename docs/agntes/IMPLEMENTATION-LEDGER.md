@@ -115,3 +115,6 @@
 
 
 2026-12-01 — G31.01. Native outcome classifier prioritizes explicit uncertainty markers over contradictory confirmed/accepted/no-effect declarations, preventing false confirmation and unsafe retry. Existing outcome taxonomy unchanged. RuntimeOutcomeProjector currently verifies Slow receipts only; business claim-to-evidence projection remains pending. Tests authored NOT_RUN.
+
+
+2026-12-01 — G32.01. Native CognitiveProjector projects evidence edges for verified Slow terminal outcome and reported meta hint within one transaction, including cancelled outcome without hint. Reuses existing evidence graph and receipt verifier. Business capability receipt projection remains pending G31; transaction/replay/revocation regression tests pending NOT_RUN. No new memory store.
