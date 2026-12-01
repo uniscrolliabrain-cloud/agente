@@ -409,7 +409,7 @@ export async function createApp(
       return thread?.id === id && thread.tenantId === tenantId;
     },
   );
-  agent.codeThreadModels = codeModels;
+
   const runtime = makeRuntime(config, agent, auth);
   // APP_CTX_VARIABLES_V1 - app.ts pone `ctx` y `actor` como variables, pero solo
   // `owner` estaba declarado, asi que c.set("ctx", ...) no tenia overload valido.
@@ -811,7 +811,10 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — rag recibe tenantService para rate limit real.
   app.route("/api/rag", ragRoutes(rag, db, files, tenantLimiter, tenantService, { pdp, fieldFilter }));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
-  app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }, config.agentBackend === "agui" || config.agentBackend === "sample" ? undefined : codeModels));
+  app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }, cognitionV2 && config.agentBackend !== "agui" && config.agentBackend !== "sample" ? (tenantId, owner) => {
+    if (!cognitionV2.tenants.has(tenantId)) throw new AppError("CODE requires Cognition V2", 503);
+    return codeModels(tenantId, owner);
+  } : undefined));
   app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
   // PERSONAS_WIRE_V1 - endpoints de personas del tenant.
   // APP_PERSONAS_KERNEL_V1 - pasa el kernel a personasRoutes.
