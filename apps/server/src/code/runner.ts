@@ -2,6 +2,9 @@
 // Engine-specific arguments are supplied by the internal adapter, never a shell.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { mkdir, open } from "node:fs/promises";
+import { join } from "node:path";
+import type { FileHandle } from "node:fs/promises";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 
 export type CodeEngine = "opencode" | "pi";
@@ -11,6 +14,7 @@ export interface CodeCommand {
   cwd: string;
   args: readonly string[];
   signal?: AbortSignal;
+  outputRoot?: string;
   onOutput?: (stream: "stdout" | "stderr", chunk: Buffer) => void;
 }
 
@@ -30,7 +34,12 @@ export class CodeRunner {
       await this.session.ingest({ sessionId: command.sessionId, eventId: runId + ":" + suffix,
         engine: command.engine, kind, message, timestamp }, timestamp);
     };
+    let log: FileHandle | undefined;
     try {
+      if (command.outputRoot) {
+        await mkdir(command.outputRoot, { recursive: true, mode: 0o700 });
+        log = await open(join(command.outputRoot, runId + ".jsonl"), "wx", 0o600);
+      }
       await emit("start", "progress", "Coding process requested");
       if (command.signal?.aborted) {
         await emit("exit", "failed", "Coding process cancelled before launch");
@@ -43,6 +52,10 @@ export class CodeRunner {
         let cancelled = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
         let outputError: unknown;
+        let pending = Promise.resolve();
+        let sequence = 0;
+        let storedBytes = 0;
+        const maxStoredBytes = 64 * 1024 * 1024;
         const kill = (signal: NodeJS.Signals) => {
           if (!child.pid) return;
           try { process.kill(-child.pid, signal); }
@@ -57,6 +70,14 @@ export class CodeRunner {
         };
         const output = (stream: "stdout" | "stderr", chunk: Buffer) => {
           try { command.onOutput?.(stream, chunk); } catch (error) { outputError = error; abort(); }
+          if (!log || outputError) return;
+          const line = JSON.stringify({ seq: ++sequence, stream, data: chunk.toString("base64") }) + "\n";
+          storedBytes += Buffer.byteLength(line);
+          if (storedBytes > maxStoredBytes) { outputError = Error("CODE_OUTPUT_LIMIT"); abort(); return; }
+          child.stdout.pause(); child.stderr.pause();
+          pending = pending.then(async () => { await log!.writeFile(line); }).catch(error => {
+            outputError ??= error; abort();
+          }).finally(() => { child.stdout.resume(); child.stderr.resume(); });
         };
         child.stdout.on("data", chunk => output("stdout", chunk));
         child.stderr.on("data", chunk => output("stderr", chunk));
@@ -69,8 +90,10 @@ export class CodeRunner {
         child.once("error", error => { cleanup(); reject(error); });
         child.once("close", (code, signal) => {
           cleanup();
-          if (outputError) reject(outputError);
-          else resolve({ code, signal, cancelled });
+          void pending.then(() => {
+            if (outputError) reject(outputError);
+            else resolve({ code, signal, cancelled });
+          });
         });
       }).catch(async error => {
         await emit("exit", "failed", "Coding process failed to launch or stream");
@@ -81,6 +104,9 @@ export class CodeRunner {
         success ? "Coding process exited successfully; acceptance not yet verified" :
         result.cancelled ? "Coding process cancelled" : "Coding process exited unsuccessfully");
       return { runId, ...result };
-    } finally { this.active = false; }
+    } finally {
+      try { if (log) { try { await log.sync(); } finally { await log.close(); } } }
+      finally { this.active = false; }
+    }
   }
 }
