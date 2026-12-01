@@ -174,11 +174,11 @@ export class CognitionV2Runtime {
             // Explicit CODE selection uses the same admitted Fast lane and
             // text-only stream, never the default provider on selection failure.
             const selected = this.codeThreadModels
-              ? await this.codeThreadModels(identity.tenantId, owner).resolve(request.threadId)
+              ? await this.codeThreadModels(identity.tenantId, owner).resolve(request.threadId, request.runId)
               : null;
             signal.throwIfAborted();
             if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
-            const provider = selected ? new CopilotInferenceProvider(selected.profile) : this.provider;
+            const provider = selected ? new CopilotInferenceProvider(selected.profile, selected.transport) : this.provider;
             return provider.stream({ ...request,
             messages: dispatched,
             state: {}, tools: [], context: [], forwardedProps: {} }, prompt.text, "fast", signal, (event) => {
