@@ -169,3 +169,6 @@
 
 
 2026-12-01 — G49.01. First-pass continuation index and explicit NO_GO acceptance boundary. G25/G26 and production consumer connections remain development work, not tester-only work. No tests run, no merge/deploy. Continue implementation before final handoff.
+
+
+2026-12-01 — C02.01. Organization instance reader snapshots composition and expected pins before async authorization; recomputes native mixed composition digest and checks descriptive authority/installable flags. Prevents caller mutation from changing projection mid-read. Digest is integrity only, not publication proof; durable composition/membership consumer remains pending. Tests not run or authored.
