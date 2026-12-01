@@ -1,12 +1,53 @@
 # Correo
 
-Estado: preparación documental; pendiente de validación y ejecución.
+## Situación de partida
+Google OAuth y Gmail probados en proveedor; recorrido empresarial de lectura y representación pendiente.
 
-## Trabajo y datos iniciales
-Google OAuth y Gmail probados en proveedor; falta recorrido lectura/representación. Configurar correo corporativo, sincronización incremental, hilos y adjuntos, clasificación, borradores y aprobación de envío. Evidencia: mensaje real recuperado y respuesta autorizada.
+## Objetivo
+Leer, organizar y trabajar sobre mensajes de AgntiaPro; después redactar y enviar con revisión.
 
-## Operación futura
-Descomponer en tareas humanas y trabajos del runtime con IDs estables, dependencias, responsable autorizado y criterio de aceptación. Slow propone, Kernel valida, Runtime ejecuta, Fast comunica. Registrar evidencia, resultado, costes cuando proceda y cambios de estado; no habilitar capacidades por prompt.
+## Pasos
+### Organizar cuentas
+- [ ] Inventariar cuentas de dirección, venta y gestión; son funciones de una persona, no tres empleados.
+- [ ] Confirmar cuenta y buzón por empresa.
+- [ ] Decidir identidad de remitente, alias, firma y alojamiento de correo corporativo si falta.
+- [ ] Registrar autorización y permisos sin almacenar credenciales en documentos.
 
-## Representación
-Vincular al bloque pertinente de V1, roadmap, cartera, tareas/Kanban, conocimiento y briefing cuando sea relevante. No duplicar registros. Pendiente concretar contratos existentes y gates en la rama convergente.
+### Leer el primer mensaje
+- [ ] Seleccionar cuenta y mensaje reales de prueba.
+- [ ] Recuperar asunto, remitente, fecha, cuerpo e identificador del hilo.
+- [ ] Comprobar acceso al original y adjuntos.
+- [ ] Identificar qué falta para pasar de prueba de proveedor a lectura empresarial.
+
+### Organizar el trabajo
+- [ ] Clasificar clientes y oportunidades, proveedores, administración, comunicaciones de producto, documentación y avisos.
+- [ ] Preparar criterios para mensajes dudosos.
+- [ ] Identificar solicitudes, compromisos, documentos y tareas.
+- [ ] Relacionar hilos con contactos, expedientes y proyectos.
+- [ ] Preparar resumen de pendientes y seguimiento de correos sin respuesta.
+
+### Preparar salida
+- [ ] Redactar firmas y plantillas de correo comercial, administrativo y de soporte.
+- [ ] Preparar mensaje de auditoría personalizada, seguimiento y propuesta.
+- [ ] Definir revisión de destinatarios, adjuntos, contenido y autorización.
+- [ ] Probar borrador antes de habilitar envío; documentar resultado y errores.
+- [ ] Revisar requisitos de privacidad, contacto comercial y bajas antes de captar.
+
+### Ampliar
+- [ ] Definir frecuencia de actualización y tratamiento de duplicados.
+- [ ] Preparar clasificación de adjuntos.
+- [ ] Incorporar otras cuentas tras comprobar separación empresarial.
+
+## Materiales
+Mapa de cuentas, firmas, categorías, guía de lectura, plantillas y procedimiento de revisión.
+
+## Criterios de finalización
+Primer hito: hilo real consultable con origen y cuenta correctos. Segundo: organización útil. Tercero: borrador y envío de prueba autorizado.
+
+## Dependencias
+Identidad, organización, documentación, oferta, contactos y requisitos técnicos pendientes.
+
+## Información para la empresa compilada
+Gmail: proveedor probado; lectura empresarial pendiente. Siguiente paso: recuperar primer hilo. Relación con V1/Apps, Tareas, Chat y Centro de mando.
+
+Preparación documental; ninguna casilla supone ejecución.
