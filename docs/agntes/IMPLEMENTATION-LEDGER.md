@@ -145,3 +145,6 @@
 
 
 2026-12-01 — G41.01. Existing apps/web TeamView no longer converts role API failure to empty team. Clears stale roster/overview/detail/modals on failed load and marks counters and empty state unavailable. All-or-nothing load chosen; demo unchanged in normal flow. No actor screen-reader wiring, session race fence or profile/universe integration yet. Tests not authored/run.
+
+
+2026-12-01 — G42.01. TasksView restricts synthetic task rows and approval banner to explicit demo session with empty unfiltered roster; disables sample review action. Real empty lists no longer fabricate invoices or completed work. Existing layout preserved. Upstream loading/error, agenda and actor Hoy reader pending; tests not authored/run.
