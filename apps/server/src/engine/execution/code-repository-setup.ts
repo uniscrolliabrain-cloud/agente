@@ -7,7 +7,9 @@ export function compileRepositorySetup(raw:unknown){
  const inventory=inventorySchema.parse(raw);
  const files=new Map(inventory.files.map(f=>[f.path,f.sha256]));
  if(files.size!==inventory.files.length)throw Error("DUPLICATE_PATH");
- const base={tenantId:inventory.tenantId,repositoryId:inventory.repositoryId,revision:inventory.revision};
+ for(const p of files.keys())if(/[\\:\x00-\x1f\x7f]/.test(p)||p.split("/").some(s=>!s||s==="."||s===".."||s.toLowerCase()===".git"))throw Error("INVALID_INVENTORY_PATH");
+ const inventoryDigest=createHash("sha256").update(JSON.stringify([...files.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0))).digest("hex");
+ const base={inventoryDigest,tenantId:inventory.tenantId,repositoryId:inventory.repositoryId,revision:inventory.revision};
  const plan=(state:"blocked"|"empty"|"documentation"|"candidate",reason:string,toolchain?:string,lockfile?:string)=>{const body={...base,state,reason,toolchain,lockfile,lockDigest:lockfile?files.get(lockfile):undefined};return {...body,planDigest:createHash("sha256").update(JSON.stringify(body)).digest("hex")};};
  if(!inventory.complete)return plan("blocked","INCOMPLETE_INVENTORY");
  if(!files.size)return plan("empty","SCAFFOLD_APPROVAL_REQUIRED");
