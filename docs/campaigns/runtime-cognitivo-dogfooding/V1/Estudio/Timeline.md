@@ -1,23 +1,22 @@
 # Estudio · Timeline
 
-Estado: especificación de preparación, no implementación ni dato operativo certificado.
+Estado: preparación documental.
 
-## 1. Qué hace actualmente
-Timeline del escenario; subcomponente pendiente de lectura.
+## Qué hace actualmente
+Timeline multicapa con reloj local reproducible, pasado/presente/previsto y selección.
 
-Fuente inspeccionada: apps/web/src/workspaces/business-command-studio/BusinessCommandStudio.tsx (Timeline importado). Las citas siguientes son etiquetas o ejemplos del código, no captura de sesión real.
+Fuente: apps/web/src/workspaces/business-command-studio/Timeline.tsx; model.ts. Etiquetas y ejemplos del código, no captura de sesión.
 
-## 2. Qué dice ahora
-Texto interno no verificado; cabecera general ACME · Entorno demo.
+## Qué dice ahora
+La jornada, conectada. / Dom, 22 nov · Demo / Personas y agentes / Procesos de negocio / Proyectos y clientes / Datos e integraciones / Riesgos y aprobaciones.
 
-## 3. Qué proponemos que diga al inicio
-Antecedentes: pruebas Google y recepción WhatsApp; próximos hitos propuestos, sin fechas inventadas.
+## Qué proponemos que diga al inicio
+Antecedentes: recepción WhatsApp y pruebas Google. Previsto: lectura Gmail → documentos Drive → conocimiento; definir oferta → preparar auditoría → piloto comercial. Sin horas inventadas.
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+## Runtime futuro
+Unificar eventos y planificación con IDs y timestamps; conservar pistas y distinguir previsto de observado. No mezclar reloj de simulación con el real.
 
-## 4. Cómo funcionaría en runtime
-Eventos y etapas diferenciados, posición actual derivada de evidencia.
-Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
+Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. No activar ni inventar resultados. Mantener relación con V2 y evidencia.
 
-## 5. Aceptación
-El bloque conserva su finalidad; el contenido distingue hechos, propuestas y pendientes, permite localizar el siguiente trabajo y no muestra fixtures como realidad. Pruebas focales y recorrido real pendientes.
+## Aceptación
+Contenido contextual, permisos, fuente y estado verificables; sin fixtures en tenant real. Pruebas y wiring pendientes.

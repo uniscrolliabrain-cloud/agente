@@ -1,23 +1,22 @@
 # Equipo · Ficha profesional
 
-Estado: especificación de preparación, no implementación ni dato operativo certificado.
+Estado: preparación documental.
 
-## 1. Qué hace actualmente
-Abre ficha del miembro; detalle interno todavía no inspeccionado.
+## Qué hace actualmente
+Drawer con perfil, responsabilidades, carga, trabajo, contacto, capacidades, memoria, actividad, compañeros y acciones.
 
-Fuente inspeccionada: apps/web/src/workspaces/team-v1/TeamWorkspace.tsx (TeamDrawer importado). Las citas siguientes son etiquetas o ejemplos del código, no captura de sesión real.
+Fuente: apps/web/src/workspaces/team-v1/TeamDrawer.tsx; demo/team.ts. Etiquetas y ejemplos del código, no captura de sesión.
 
-## 2. Qué dice ahora
-Texto interno del drawer pendiente de lectura; no atribuir etiquetas no comprobadas.
+## Qué dice ahora
+Acerca de / Responsabilidades y contexto / Carga de hoy · demo / Trabajo actual / Contacto / Capacidades · SOPs / Memoria / Actividad reciente / Explorar equipo / Abrir tareas / Abrir chat general.
 
-## 3. Qué proponemos que diga al inicio
-LAIA · Dirección y supervisión. Próximo trabajo: preparar briefing y ordenar dependencias. Capacidades: consultar disponibilidad real. Pedro · Integraciones: lectura Gmail y Drive pendiente.
+## Qué proponemos que diga al inicio
+LAIA · Dirección y supervisión. Responsabilidades: ordenar compromisos, preparar decisiones, comunicar avances. Próximo trabajo: preparar briefing a partir de backlog inicial. Capacidades: consultar catálogo y disponibilidad. Memoria: decisiones de lanzamiento y oferta. Actividad: sin registros del día 1. Contacto: chat, según disponibilidad.
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+## Runtime futuro
+Resolver identidad FRACTAL/AGNTES, tenant, asignaciones y capacidades; estados de actividad desde evidencia; permitir navegación sin afirmar relaciones jerárquicas no definidas.
 
-## 4. Cómo funcionaría en runtime
-Ficha profesional de FRACTAL/AGNTES vinculada a asignación; diferenciar propuestas de trabajo y ejecución.
-Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
+Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. No activar ni inventar resultados. Mantener relación con V2 y evidencia.
 
-## 5. Aceptación
-El bloque conserva su finalidad; el contenido distingue hechos, propuestas y pendientes, permite localizar el siguiente trabajo y no muestra fixtures como realidad. Pruebas focales y recorrido real pendientes.
+## Aceptación
+Contenido contextual, permisos, fuente y estado verificables; sin fixtures en tenant real. Pruebas y wiring pendientes.

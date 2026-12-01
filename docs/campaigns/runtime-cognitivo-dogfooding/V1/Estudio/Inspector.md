@@ -1,23 +1,22 @@
 # Estudio · Inspector
 
-Estado: especificación de preparación, no implementación ni dato operativo certificado.
+Estado: preparación documental.
 
-## 1. Qué hace actualmente
-Inspector y edición local Game Master/Observar.
+## Qué hace actualmente
+Inspecciona y crea/edita actividades locales con responsable, proyecto, horario, prioridad y entrega.
 
-Fuente inspeccionada: apps/web/src/workspaces/business-command-studio/BusinessCommandStudio.tsx (Inspector importado). Las citas siguientes son etiquetas o ejemplos del código, no captura de sesión real.
+Fuente: apps/web/src/workspaces/business-command-studio/Inspector.tsx. Etiquetas y ejemplos del código, no captura de sesión.
 
-## 2. Qué dice ahora
-Modo Game Master / Modo Observar; Nueva actividad.
+## Qué dice ahora
+CREAR Y ORGANIZAR / ¿Qué hay que hacer? / Entrega por definir / Crear en la demo / Se añade al escenario local. No ejecuta trabajo real.
 
-## 3. Qué proponemos que diga al inicio
-Consultar entidad seleccionada: objetivo, dependencias, trabajo pendiente, evidencia. Edición solo autorizada.
+## Qué proponemos que diga al inicio
+Actividad: validar lectura Gmail. Proyecto: Conectar nuestra empresa. Entrega: primer mensaje real recuperable con origen y permisos. Dependencia: OAuth y wiring. Responsable y horario por asignar.
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+## Runtime futuro
+Crear propuesta de tarea con criterio de salida; autorización y persistencia real solo cuando exista contrato; conservar demo aislada.
 
-## 4. Cómo funcionaría en runtime
-Comandos reales por kernel/runtime; simulación aislada, no mutación por modo visual.
-Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
+Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. No activar ni inventar resultados. Mantener relación con V2 y evidencia.
 
-## 5. Aceptación
-El bloque conserva su finalidad; el contenido distingue hechos, propuestas y pendientes, permite localizar el siguiente trabajo y no muestra fixtures como realidad. Pruebas focales y recorrido real pendientes.
+## Aceptación
+Contenido contextual, permisos, fuente y estado verificables; sin fixtures en tenant real. Pruebas y wiring pendientes.
