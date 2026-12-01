@@ -122,10 +122,14 @@ export class CapabilityRunner implements StepRunner {
     const startedAt = Date.now();
     if (!step.capabilityId) throw new Error(`Step ${step.id} has no capabilityId`);
     const snapshot = this.tenantRegistry?.resolveBundle ? await this.tenantRegistry.resolveBundle(ctx.tenantId,true) : undefined;
+    if (snapshot && new Set(snapshot.capabilities.map(c=>c.id)).size !== snapshot.capabilities.length)
+      throw Error("CAPABILITY_BUNDLE_DUPLICATE");
     const capability = structuredClone(snapshot ? snapshot.capabilities.find(c=>c.id===step.capabilityId) :
       await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
-    const contractDigest=options?digest(capabilityContractSchema.parse(capability)):undefined;
+    const validated = capabilityContractSchema.parse(capability);
+    if (validated.id !== step.capabilityId) throw Error("CAPABILITY_ID_MISMATCH");
+    const contractDigest=options?digest(validated):undefined;
     if(options&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==options.expectedContractDigest))
       throw Error("CAPABILITY_RESULT_BINDING_CHANGED");
     const assertCapabilityCurrent = async () => {
@@ -137,6 +141,8 @@ export class CapabilityRunner implements StepRunner {
       let current;
       if (snapshot && this.tenantRegistry.resolveBundle) {
         const next = await this.tenantRegistry.resolveBundle(ctx.tenantId,true);
+        if (new Set(next.capabilities.map(c=>c.id)).size !== next.capabilities.length)
+          throw Error("CAPABILITY_BUNDLE_DUPLICATE");
         if (next.version!==snapshot.version || next.publicationDigest!==snapshot.publicationDigest)
           throw Error("TENANT_CAPABILITY_REVISION_CHANGED");
         current = next.capabilities.find(c=>c.id===capability.id);

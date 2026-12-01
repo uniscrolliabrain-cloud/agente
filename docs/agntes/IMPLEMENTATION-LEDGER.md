@@ -85,3 +85,6 @@
 
 
 2026-12-01 — G19.01. Reconcile descriptive candidates against fresh native CapabilityProvider.resolveBundle and pinned semantic lexicon/publication, exact IDs and contract versions/digests, unresolved candidates retained. No dispatch or registration. Caller authorization and full FRACTAL 217-row crosswalk adapter pending; no inventory endpoint. Uses native cognition digest convention. Tests authored NOT_RUN.
+
+
+2026-12-01 — G20.01. Native CapabilityRunner validates selected contract for every dispatch path and rejects mismatched IDs and ambiguous tenant bundles at initial and fresh reads. Existing PDP, claims, approvals and executor selection unchanged. No professional inventory dispatch bridge or input/output schema interpreter yet. Tests authored NOT_RUN.
