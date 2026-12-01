@@ -10,6 +10,8 @@ export interface CodeSandboxProvider {
  prepare(session:Session):Promise<string>;
  execute(providerId:string,session:Session,operation:Operation):Promise<unknown>;
  destroy(providerId:string):Promise<void>;
+ // Trusted provider must independently verify absence in the same resource namespace.
+ verifyDestroyed?(providerId:string,session:CodeSandboxSession):Promise<boolean>;
 }
 // Trusted host callback must resolve live kernel authority and repository binding.
 // No default allow, no browser exposure. Lifecycle CAS is not an effect receipt.
@@ -106,6 +108,7 @@ export class CodeSandboxLifecycle {
   const closing=await this.store.transition(id,record.version,"closing");
   try{
    await this.provider.destroy(record.providerId);
+   if(!this.provider.verifyDestroyed||!await this.provider.verifyDestroyed(record.providerId,structuredClone(record.session)))throw Error("CODE_TERMINATION_UNVERIFIED");
    return await this.store.transition(id,closing.version,"closed");
   }catch{
    await this.store.transition(id,closing.version,"unknown");
