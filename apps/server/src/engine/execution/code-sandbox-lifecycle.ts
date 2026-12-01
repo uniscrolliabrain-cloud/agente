@@ -3,7 +3,7 @@ import { toSandboxSession, toSandboxOperation } from "./code-sandbox-adapter.ts"
 import { codeSandboxSessionSchema, type CodeSandboxSession } from "../../../../../packages/domain/src/code-sandbox-session.ts";
 import { z } from "zod";
 import type { CodeOperationReceipts } from "./code-operation-receipts.ts";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 type Session = ReturnType<typeof toSandboxSession>;
 type Operation = ReturnType<typeof toSandboxOperation>;
 export interface CodeSandboxProvider {
@@ -32,16 +32,18 @@ export class CodeSandboxLifecycle {
    throw Error("CODE_PREPARE_UNKNOWN");
   }
  }
- private async dispatch(id:string,raw:unknown){
+ private async dispatch(id:string,raw:unknown,expectedVersion:number){
   const record=await this.store.get(id);
   if(!record||record.state!=="ready"||!record.providerId)throw Error("CODE_SESSION_UNAVAILABLE");
+  if(record.version!==expectedVersion)throw Error("CODE_SESSION_CHANGED");
   const operation=toSandboxOperation(record.session,raw,this.now());
   // Private checkout replacement requires live host authorization; commit/push remain disabled.
   if(operation.kind!=="status"&&operation.kind!=="diff"&&operation.kind!=="read"&&operation.kind!=="test"&&operation.kind!=="replace")throw Error("CODE_OPERATION_NOT_ADMITTED");
   if(!await this.authorize(structuredClone(record.session),operation.kind,structuredClone(operation)))throw Error("CODE_DENIED");
-  const mapped=toSandboxSession(record.session,this.now());
   const busy=await this.store.transition(id,record.version,"busy",{attemptId:operation.operationId});
   try{
+   if(!await this.authorize(structuredClone(record.session),operation.kind,structuredClone(operation)))throw Error("CODE_DENIED_AFTER_RESERVATION");
+   const mapped=toSandboxSession(record.session,this.now());
    const result=z.strictObject({exitCode:z.number().int().min(0).max(255),output:z.string(),truncated:z.boolean()}).parse(await this.provider.execute(record.providerId,mapped,operation));
    if(Buffer.byteLength(result.output)>131072)throw Error("CODE_OUTPUT_LIMIT");
    if(operation.kind==="read"){
@@ -57,7 +59,7 @@ export class CodeSandboxLifecycle {
     }else{
      if(result.exitCode!==0||edit.sha256!==createHash("sha256").update(operation.text,"utf8").digest("hex"))throw Error("CODE_EDIT_DIGEST_MISMATCH");
      // Independent readback under the same session reservation. Not a commit receipt.
-     const read=z.strictObject({exitCode:z.literal(0),output:z.string().max(131072),truncated:z.literal(false)}).parse(await this.provider.execute(record.providerId,mapped,{kind:"read",sessionId:operation.sessionId,operationId:operation.operationId,path:operation.path}));
+     const read=z.strictObject({exitCode:z.literal(0),output:z.string().max(131072),truncated:z.literal(false)}).parse(await this.provider.execute(record.providerId,mapped,{kind:"read",sessionId:operation.sessionId,operationId:randomUUID(),path:operation.path}));
      const observed=z.strictObject({state:z.literal("read"),text:z.string(),sha256:z.string()}).parse(JSON.parse(read.output));
      if(observed.sha256!==edit.sha256||observed.text!==operation.text)throw Error("CODE_EDIT_READBACK_MISMATCH");
     }
@@ -85,7 +87,7 @@ export class CodeSandboxLifecycle {
   if(!claim.dispatch)return {replayed:true as const,receipt:claim.receipt};
   let result:Awaited<ReturnType<CodeSandboxLifecycle["dispatch"]>>;
   try{
-   result=await this.dispatch(id,raw);
+   result=await this.dispatch(id,raw,record.version);
   }catch(error){
    await this.receipts.finish(claim.receipt,{state:"unknown"});
    throw error;
