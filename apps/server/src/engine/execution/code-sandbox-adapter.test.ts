@@ -1,0 +1,12 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {toSandboxSession,toSandboxOperation,legacySandboxOutcome} from "./code-sandbox-adapter.ts";
+const id="123e4567-e89b-42d3-a456-426614174000";
+const s={id,repository:"org/repo",expiresAt:"2030-01-01T00:00:00Z",scope:{tenantId:"t",owner:"o",actorId:"a",connectionId:"c",connectionGeneration:"1",repositoryId:"r",correlationId:"x",revision:"a".repeat(40)}};
+const op={sessionId:id,operationId:id,kind:"read",path:"src/a.ts"};
+test("maps pinned child branch",()=>assert.equal(toSandboxSession(s,0).branch,"sandbox/"+id));
+test("expired session",()=>assert.throws(()=>toSandboxSession(s,Date.parse(s.expiresAt))));
+test("reject traversal",()=>assert.throws(()=>toSandboxOperation(s,{...op,path:"../a"},0)));
+test("reject different session",()=>assert.throws(()=>toSandboxOperation(s,{...op,sessionId:"123e4567-e89b-42d3-a456-426614174001"},0)));
+test("reject arbitrary command",()=>assert.throws(()=>toSandboxOperation(s,{...op,kind:"shell"},0)));
+test("legacy exit not confirmation",()=>assert.equal(legacySandboxOutcome({exitCode:0}).outcome,"unknown"));
