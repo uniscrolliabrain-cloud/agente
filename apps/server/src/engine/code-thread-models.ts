@@ -22,10 +22,10 @@ const policySchema=z.strictObject({allowedModels:z.array(modelId).max(10000),all
 const kind="code_thread_model";
 const row=z.strictObject({id:z.string(),tenantId:z.string(),owner:z.string(),version:z.number().int().positive(),selection:selection.nullable()});
 export class CodeThreadModels {
- constructor(private readonly db:Pick<TenantScopedStore,"get"|"insertIfAbsent"|"compareAndSwap">,private readonly tenantId:string,private readonly owner:string,private readonly policy:CodeModelPolicyResolver,private readonly transport:typeof fetch=fetch){}
+ constructor(private readonly db:Pick<TenantScopedStore,"get"|"insertIfAbsent"|"compareAndSwap">,private readonly tenantId:string,private readonly owner:string,private readonly policy:CodeModelPolicyResolver,private readonly transport:typeof fetch=fetch,private readonly threadBinding?: (id:string)=>Promise<boolean>){}
  private async assertThread(id:string){
   if(currentTenantScope()?.tenantId!==this.tenantId||!this.owner)throw Error("CODE_MODEL_SCOPE_DENIED");
-  if(!await this.db.get(this.owner,"threads",id))throw Error("CODE_THREAD_NOT_FOUND");
+  if(this.threadBinding ? !await this.threadBinding(id) : !await this.db.get(this.owner,"threads",id))throw Error("CODE_THREAD_NOT_FOUND");
  }
  private async read(id:string){
   await this.assertThread(id);
@@ -60,6 +60,10 @@ export class CodeThreadModels {
  }
  // Resolve once per run; no fallback to another model or lane on denial.
  async resolve(id:string){
+  if(currentTenantScope()?.tenantId!==this.tenantId||currentTenantScope()?.actorId!==this.owner)throw Error("CODE_MODEL_SCOPE_DENIED");
+  // Ordinary legacy conversations have no selection; only existing selections require a thread binding.
+  const raw=await this.db.get(this.owner,kind,id);
+  if(!raw)return null;
   const r=await this.read(id);
   if(!r?.selection)return null;
   return {version:r.version,profile:await this.permitted(r.selection),selection:r.selection};
