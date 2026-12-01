@@ -12,3 +12,5 @@ Node 05 static consolidation recorded in 05-OBSERVABILITY-SCRIBES-ACADEMY.md. Ne
 Node 06 static cross-contract diagnosis recorded in 06-CROSS-CONTRACT-DIAGNOSIS.md. Next 07. Independent review and executable simulation pending.
 
 Node 07 authored planning DAG checked for cycles/missing dependencies; 07-DEPENDENCY-SIMULATION.md. Next 08. Independent review and executable integration pending.
+
+Node 08 handoff prepared: [execution manifest](execution/MANIFEST.md), [entry](execution/01-BASELINE.md), [checkpoint](execution/STATE.md). Design consolidation closed; executable hunks, independent review, child gates, actual 77-to-64 mapping and converged integration remain pending. GO controlled testing preparation; NO_GO production. No merge/deploy authorization.
