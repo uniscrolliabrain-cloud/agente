@@ -10,12 +10,42 @@ Fuente inspeccionada: apps/web/src/workspaces/tasks-automations-v1/TaskBoard.tsx
 ## 2. Qué dice ahora
 Revisar propuesta ACME; Validar factura Verifactu; Preparar propuesta ACME Q4; Informe Beta — revisión; Conciliar cobros Delta.
 
-## 3. Qué proponemos que diga al inicio
-Pendiente: conectar lectura Gmail; importar documentos Drive; cerrar ficha de auditoría gratuita; definir criterios de cualificación; consolidar brandbook. Revisión: verificar circuito WhatsApp de salida (cuando exista).
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+### Pendiente · conexiones
+- Verificar lectura Gmail desde la empresa.
+- Recuperar un documento Drive y organizar su carpeta.
+- Preparar requisitos de salida WhatsApp.
+- Comprobar Calendar, Meet, Tasks y People en uso empresarial.
+- Inventariar cuentas gratuitas y requisitos de conexión.
 
-## 4. Cómo funcionaría en runtime
+### Pendiente · construcción
+- Completar identidad y asignaciones profesionales.
+- Consolidar brandbook y activos imprescindibles.
+- Preparar web, perfiles sociales y calendario editorial.
+- Definir alcance de auditoría gratuita y servicio de entrada.
+- Estimar coste de producción y precio de intervención.
+- Organizar decisiones, documentos y procedimientos.
+
+### Pendiente · lanzamiento
+- Elegir nicho de primera prospección.
+- Definir criterios de cualificación y exclusión.
+- Preparar plantilla de auditoría y página individual.
+- Diseñar contacto, seguimiento y propuesta comercial.
+- Preparar una muestra piloto antes de ampliar volumen.
+
+### En curso / revisión / completadas
+Sin registros de trabajo de esta jornada todavía. Los antecedentes no cuentan como tareas completadas del primer día.
+
+## 4. Cómo evolucionará
+
+El usuario podrá editar las tarjetas, moverlas, añadir pasos, asignarlas y ajustar prioridades. El resto de la empresa irá reflejando la nueva organización; la implementación queda fuera de esta fase.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática; conservada para después):
+
+
 Generar backlog y sprint propuesto desde V2; fechas, asignaciones y estados sólo al persistirlos.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

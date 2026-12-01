@@ -10,12 +10,21 @@ Fuente inspeccionada: apps/web/src/workspaces/command-center-editorial/component
 ## 2. Qué dice ahora
 En marcha ahora / En curso / Sin trabajo en curso.
 
-## 3. Qué proponemos que diga al inicio
-Sin ejecuciones confirmadas. Próximo trabajo preparado: conectar lectura Gmail y Drive.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+Trabajo en marcha: todavía sin planificación de jornada confirmada.
 
-## 4. Cómo funcionaría en runtime
+**Trabajo preparado:** recuperar un hilo Gmail; seleccionar documentos Drive; cerrar ficha de oferta; preparar criterios de auditoría.
+
+## 4. Cómo evolucionará
+
+Al comenzar una actividad pasará de trabajo preparado a trabajo en marcha; se mostrará el avance y el siguiente paso, no solamente el título.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática; conservada para después):
+
+
 No usar trabajos planificados como running; abrir tarea y trazas.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

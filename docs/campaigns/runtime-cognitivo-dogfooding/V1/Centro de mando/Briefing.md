@@ -10,12 +10,22 @@ Fuente inspeccionada: apps/web/src/workspaces/command-center-editorial/component
 ## 2. Qué dice ahora
 Briefing de LAIA. «Todavía no hay actividad registrada en ...» o N tareas en marcha, N esperando autorización, N fallidas, N cerradas y número de agentes/personas.
 
-## 3. Qué proponemos que diga al inicio
-Hoy: dejar Gmail listo para leer desde AgntiaPro y recuperar los primeros documentos de Drive. WhatsApp ya recibe; la salida sigue pendiente del circuito de autorización. Antes de abrir captación, cerrar la oferta de auditoría y preparar los criterios de búsqueda. [Abrir trabajo de hoy]
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+## Fotografía inicial
+Gmail y Drive son las siguientes conexiones que debemos llevar a uso real. En paralelo: cerrar el alcance y precio de la intervención de entrada, preparar la plantilla de auditoría y terminar los activos imprescindibles de marca. WhatsApp recibe en pruebas; mantenemos el envío pendiente. Antes de gastar crédito en captación, elegimos nicho y criterio de cualificación.
 
-## 4. Cómo funcionaría en runtime
+Acción visible: Abrir trabajo de hoy.
+
+## 4. Cómo evolucionará
+
+El briefing irá cambiando con las decisiones, los trabajos terminados, los nuevos bloqueos y la planificación de cada jornada. No recitará la estrategia que ya conocemos.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática; conservada para después):
+
+
 Briefing generado sobre tareas elegibles, estado de conexiones, dependencias y decisiones; LLM redacta con referencias a entidades, no calcula estados.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

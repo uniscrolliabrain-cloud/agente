@@ -10,12 +10,27 @@ Fuente inspeccionada: apps/web/src/workspaces/command-center-editorial/component
 ## 2. Qué dice ahora
 Sin personas todavía / Sin agentes todavía / Activo / En pausa.
 
-## 3. Qué proponemos que diga al inicio
-Dirección, venta y gestión · un titular. LAIA, Marcos, Pedro, Antonio y Juan · perfiles previstos, asignaciones pendientes de confirmar.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+| Perfil | Área | Trabajo inicial propuesto |
+|---|---|---|
+| LAIA | Dirección | Ordenar dependencias y trabajo diario |
+| Marcos | Comercial y operaciones | Criterios de cualificación y auditoría |
+| Pedro | Tecnología y diseño | Conexiones, web y activos de marca |
+| Antonio | Finanzas | Coste de auditoría, presupuesto y precios |
+| Juan | Gestoría y administración | Expediente y documentación empresarial |
 
-## 4. Cómo funcionaría en runtime
+Titular humano: dirección, venta y gestión. Los cinco perfiles son previstos; no se afirma que estén trabajando.
+
+## 4. Cómo evolucionará
+
+Las fichas incorporarán responsabilidades, trabajos, conocimientos y resultados reales. El titular podrá reorganizar asignaciones y revisar la carga.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática; conservada para después):
+
+
 Resolver miembros, roles, persona y asignación reales; no activar por aparecer en ficha.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

@@ -10,12 +10,25 @@ Fuente inspeccionada: apps/web/src/workspaces/command-center-editorial/component
 ## 2. Qué dice ahora
 Requiere tu atención; Abrir tarea; Ver contexto; Nada esperando tu decisión ahora mismo.
 
-## 3. Qué proponemos que diga al inicio
-WhatsApp — salida bloqueada hasta disponer de propuesta, autorización y envío verificable. Oferta de entrada — concretar entregable y precio antes de prospectar.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+| Asunto | Decisión o siguiente paso |
+|---|---|
+| Intervención de entrada | Cerrar alcance, entregable y precio. |
+| Prospección piloto | Elegir nicho, criterios y tamaño de primera muestra. |
+| Documentación de empresa | Seleccionar conversaciones y documentos iniciales. |
+| WhatsApp | Mantener recepción de prueba; preparar requisitos de salida. |
+| Marca | Seleccionar activos imprescindibles para web, perfiles y auditorías. |
 
-## 4. Cómo funcionaría en runtime
+## 4. Cómo evolucionará
+
+Al resolver un asunto desaparece de atención o se convierte en trabajo planificado. Las decisiones nuevas aparecen con su contexto, no como alertas repetidas.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática; conservada para después):
+
+
 No confundir decisiones propuestas con aprobaciones existentes; enlazar expediente y alternativas.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

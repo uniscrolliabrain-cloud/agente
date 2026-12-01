@@ -1,3 +1,11 @@
-# V1 — desde los workspaces
+# V1 — fotografía inicial de la empresa compilada
 
-Fuente exclusiva de interfaz: apps/web/src/App.tsx y config/visual-composition.tsx. Doce entradas montadas identificadas; faltan seis por reconciliar con inventario canónico. No contabilizar metaapps o módulos especializados para completar artificialmente. Cada documento describe bloques observados, contenido inicial candidato y comportamiento futuro, no implementación certificada. No sustituir datos operativos reales por texto fijo; cuando falten mostrar pendiente/no disponible. Redacción LAIA concisa, cálida sin adornos; alta densidad de información útil, no repetir estrategia conocida. Cada acción debe abrir su ficha/contexto real. Datos de V2 por ID estable; los documentos son editables, no fixtures definitivas.
+Objetivo: recorrer los workspaces de apps/web y leer exactamente lo que aparecería al comenzar AgntiaPro. Es una composición estática, no una operación real ni una implementación. Primero se valida la selección y densidad informacional, la coherencia entre pantallas y la utilidad empresarial. Los textos son candidatos editables por el titular.
+
+Cada bloque: qué hace; qué muestra ahora; contenido inicial imprimible; cómo evolucionará funcional e informacionalmente. La evolución describe edición manual, organización y comprensión futura, sin diseñar wiring ni runtime en esta fase. Los apartados técnicos anteriores quedan como referencia secundaria y no condicionan la revisión editorial.
+
+V2 contiene los pasos empresariales de las cinco carpetas acordadas. Prep conserva antecedentes. No sustituir el diseño existente innecesariamente; no usar fixtures como actividad real. Mostrar trabajo previsto como previsto. No inventar importes, citas, fechas, clientes, resultados ni asignaciones efectivas. No introducir discursos de marca o personalidad en lugar de información accionable.
+
+Primera revisión editorial: [Centro de mando](Centro%20de%20mando/INICIO-ESTATICO.md), [Tareas](Tareas/Tablero.md), [Cartera](Cartera/Catálogo.md).
+
+Inventario de alcance: 12 destinos canónicos identificados y seis superficies transversales documentadas por separado; reconciliar los 18 sin inventar destinos. UI Lab legacy y metaapps excluidos de esta primera revisión.

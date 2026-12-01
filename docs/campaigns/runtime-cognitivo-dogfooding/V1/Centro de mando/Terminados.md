@@ -10,12 +10,21 @@ Fuente inspeccionada: apps/web/src/workspaces/command-center-editorial/component
 ## 2. Qué dice ahora
 Qué hizo tu OS agéntico / Ver prueba / Todavía no hay trabajo cerrado que mostrar.
 
-## 3. Qué proponemos que diga al inicio
-Todavía no hay resultados del sprint inicial registrados. Consultar antecedentes de las pruebas de WhatsApp y Google.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+Todavía no hay entregas del primer día.
 
-## 4. Cómo funcionaría en runtime
+Antecedentes disponibles: pruebas de Google y recepción de WhatsApp.
+
+## 4. Cómo evolucionará
+
+Se irá formando un historial de entregables, documentos, decisiones y resultados que pueda consultarse.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática; conservada para después):
+
+
 Recibo y resultado acreditado; separar antecedentes históricos de actividad del tenant.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

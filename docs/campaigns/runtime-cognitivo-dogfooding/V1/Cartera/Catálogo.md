@@ -10,12 +10,29 @@ Fuente inspeccionada: apps/web/src/workspaces/cartera-v1/PortfolioWorkspace.tsx 
 ## 2. Qué dice ahora
 Lanzamiento web ACME · 42.000 € · 78%; Automatización de ventas · 58.000 € · 64%; Auditoría de operaciones · 9.500 € · 91%.
 
-## 3. Qué proponemos que diga al inicio
-Proyectos internos: Conectar AgntiaPro; Identidad y presencia comercial; Auditoría gratuita; Prospección piloto; Implantación de primeros clientes. Sin importes ni porcentajes no calculados.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+| Proyecto inicial | Estado | Siguiente entrega |
+|---|---|---|
+| Conexiones empresariales | Preparación | Primer hilo y documento reales |
+| Identidad y organización | Preparación | Fichas y roles de trabajo |
+| Marca y presencia digital | Preparación | Kit comercial y web |
+| Oferta y auditoría gratuita | Preparación | Ficha de oferta y plantilla de auditoría |
+| Prospección piloto | Preparación | Primera muestra cualificada |
+| Operación de clientes | Por preparar | Procedimiento de onboarding y entrega |
+| Replicación empresarial | Posterior | Patrones reutilizables para las otras empresas |
 
-## 4. Cómo funcionaría en runtime
+Clientes, propuestas, facturas y cobros: sin registros incorporados a esta fotografía.
+
+## 4. Cómo evolucionará
+
+La cartera incorporará proyectos, leads, clientes, propuestas y entregas conforme se generen. Podremos editar etapas y relaciones sin crear otra planificación independiente.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática; conservada para después):
+
+
 Proyectar proyectos, campañas y leads reales; mantener tipos y evitar sumar presupuesto interno a ventas.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

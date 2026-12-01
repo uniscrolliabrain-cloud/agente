@@ -10,12 +10,23 @@ Fuente inspeccionada: apps/web/src/workspaces/command-center-editorial/component
 ## 2. Qué dice ahora
 Lo que te has perdido.
 
-## 3. Qué proponemos que diga al inicio
-WhatsApp: recepción de prueba verificada. Google: APIs probadas; falta recorrido empresarial en la interfaz. Mostrar fecha y evidencia si están disponibles.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+- WhatsApp: recepción de mensajes de prueba comprobada.
+- Google: OAuth y APIs principales probados.
+- DOGFOODING: documentación inicial de empresa en preparación.
 
-## 4. Cómo funcionaría en runtime
+Estos son antecedentes, no actividad ocurrida hoy.
+
+## 4. Cómo evolucionará
+
+Mostrará cambios recientes, entregas, decisiones y novedades de las áreas donde se esté trabajando.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática; conservada para después):
+
+
 Feed de cambios significativos desde eventos; agrupar por entidad y última visita.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 
