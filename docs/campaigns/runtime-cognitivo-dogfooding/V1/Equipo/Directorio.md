@@ -10,12 +10,33 @@ Fuente inspeccionada: apps/web/src/workspaces/team-v1/TeamWorkspace.tsx. Las cit
 ## 2. Qué dice ahora
 Equipo. Humanos y agentes que hacen funcionar tu empresa. Trabajando ahora / Disponibles / En pausa.
 
-## 3. Qué proponemos que diga al inicio
-Titular: founder, vendedor y gestor. Perfiles previstos: LAIA, Marcos, Pedro, Antonio, Juan. Estado: asignación y disponibilidad por verificar.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Equipo.**
 
-## 4. Cómo funcionaría en runtime
+Titular humano: tres funciones — Founder (F), Vendedor (V), Gestor (G). Una persona, no tres empleados.
+
+| Profesional digital | Área propuesta | Primer trabajo preparado |
+|---|---|---|
+| LAIA | Dirección y coordinación | Organizar el trabajo de arranque |
+| Marcos | Comercial y operaciones | Cualificación y preparación de auditorías |
+| Pedro | Tecnología y diseño | Conexiones, presencia web y activos |
+| Antonio | Finanzas | Presupuesto, costes y precios |
+| Juan | Gestoría y administración | Expediente y procedimientos administrativos |
+
+**Trabajando ahora:** sin trabajo confirmado de esta jornada.
+
+**Disponibilidad:** por confirmar al organizar las asignaciones.
+
+## 4. Cómo evolucionará
+
+Los profesionales tendrán fichas y trabajos vinculados a sus funciones; el titular podrá modificar responsabilidades, asignaciones y planificación sin confundir identidad con ejecución.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Separar persona, rol, cuenta, asignación, disponibilidad y estado real.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 
