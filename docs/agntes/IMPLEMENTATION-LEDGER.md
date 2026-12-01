@@ -124,3 +124,6 @@
 
 
 2026-12-01 — G34.01. Compile explicit tenant child selection against G33 inventory, exact commit/version and unique priorities; empty selection valid. No founder priority assumed, no operation verified, no install or grants. Inventory provenance remains caller-supplied; actual distribution verification and durable approval pending. Tests authored NOT_RUN.
+
+
+2026-12-01 — G35.01. Native email/calendar SOP proposal keys bind task, SOP revision, step and canonical data digest; no raw message contents in new keys. Existing approval path unchanged. Legacy pending proposals may need reconciliation across key migration; no provider dispatch. WhatsApp route path queried 404; child operations and founder selection pending. Tests authored NOT_RUN.

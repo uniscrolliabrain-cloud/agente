@@ -746,7 +746,7 @@ export class SOPExecutor {
           owner,
           task,
           { kind: "email.send", data },
-          `sop:${sop.id}:${step.id}:${JSON.stringify(data)}`,
+          communicationProposalKey(task.id,sop.id,sop.version,step.id,data),
           ctx,
         );
         return { status: "waiting_approval", actionId: proposal.id, stepId: step.id };
@@ -769,7 +769,7 @@ export class SOPExecutor {
           owner,
           task,
           { kind: "calendar.create", data },
-          `sop:${sop.id}:${step.id}:${JSON.stringify(data)}`,
+          communicationProposalKey(task.id,sop.id,sop.version,step.id,data),
           ctx,
         );
         return { status: "waiting_approval", actionId: proposal.id, stepId: step.id };
@@ -1097,4 +1097,9 @@ export function assertSopResumeBinding(state:Record<string,unknown>,stepId:strin
       (state.answer!==undefined && input===undefined) ||
       (state.approvalResult!==undefined && approval===undefined))
     throw new AppError("SOP_RESUME_BINDING_MISMATCH",409);
+}
+
+/** Scope draft deduplication to the task and procedure revision; do not embed message contents in keys. */
+export function communicationProposalKey(taskId:string,sopId:string,version:number,stepId:string,data:unknown):string {
+ return "sop:communication:v2:"+canonicalDigest([taskId,sopId,version,stepId,data]);
 }
