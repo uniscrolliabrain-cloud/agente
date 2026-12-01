@@ -121,3 +121,6 @@
 
 
 2026-12-01 — G33.01. Materialized M05 exact 16-child inventory with strict descriptive compiler. Observed main package manifests for IAMotion and video at pinned commits; cybersecurity parent vendor dependency observed, child package read 404; iadev package read 404. Other children unverified. No operation verified, no install/dispatch, no child changes. G34 founder selection pending; tests NOT_RUN and not authored.
+
+
+2026-12-01 — G34.01. Compile explicit tenant child selection against G33 inventory, exact commit/version and unique priorities; empty selection valid. No founder priority assumed, no operation verified, no install or grants. Inventory provenance remains caller-supplied; actual distribution verification and durable approval pending. Tests authored NOT_RUN.
