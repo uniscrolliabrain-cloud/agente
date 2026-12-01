@@ -7,6 +7,8 @@ import type { RateLimiter } from "./rate-limit.ts";
 import { globalPresence } from "./engine/presence.ts";
 import { globalEditLock } from "./engine/edit-lock.ts"; // TYPE_FIX_EDIT_LOCK_IMPORT_V1
 import type { AuthzDeps } from "./engine/authz/pdp.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
+import type { CodeThreadModels } from "./engine/code-thread-models.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 // THREADS_EDIT_LOCK_FIX_V1
 
@@ -29,8 +31,33 @@ export function threadRoutes(
   limiter: RateLimiter,
   tenantService?: { tenantIdFor: (owner: string) => Promise<string> },
   authz?: AuthzDeps,
+  codeModels?: (tenantId: string, owner: string) => CodeThreadModels,
 ) {
   const app = new Hono<{ Variables: { owner: string } }>();
+
+  const modelsFor = (owner: string) => {
+    const scope = currentTenantScope();
+    if (!scope || scope.actorId !== owner || !codeModels) throw new AppError("Code model selection unavailable", 403);
+    return codeModels(scope.tenantId, owner);
+  };
+  app.get("/:id/code-models", async c => {
+    const owner = c.get("owner");
+    const models = modelsFor(owner);
+    return c.json({ ...(await models.get(c.req.param("id"))), models: await models.available(c.req.param("id")) });
+  });
+  app.put("/:id/code-model", async c => {
+    const owner = c.get("owner");
+    const scope = currentTenantScope();
+    if (!scope) throw new AppError("Tenant required", 403);
+    if (!limiter.takeForTenant(scope.tenantId, owner, "threads.code-model").allowed) throw new AppError("Rate limit", 429);
+    const body = z.strictObject({ selection: z.unknown(), expectedVersion: z.number().int().nonnegative() }).parse(await c.req.json());
+    try {
+      return c.json(await modelsFor(owner).set(c.req.param("id"), body.selection, body.expectedVersion));
+    } catch (error) {
+      if (error instanceof Error && error.message === "CODE_MODEL_VERSION_CONFLICT") throw new AppError("Model selection changed", 409);
+      throw error;
+    }
+  });
 
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => {
