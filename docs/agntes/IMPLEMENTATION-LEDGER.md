@@ -133,3 +133,6 @@
 
 
 2026-12-01 — G37.01. Exact BigInt calculation on native business fact partition, explicit modality/currency, rejects duplicate semantic subjects and missing/mixed currency amounts. No accounting balance or verified evidence asserted. Caller must select homogeneous additive facts; no ledger, FX, fiscal or legal engine, no child integration. Tests authored NOT_RUN.
+
+
+2026-12-01 — G38.01. Read pinned video 0.4.0 client/types and IAMotion public exports. Added local video Job projection, exact project/job and terminal revision/mode, bounded output paths, pending vs reported-done vs unknown. Assumes render kind and render path job ID; server implementation not verified, must reconcile before wiring. No artifact byte verification, dependency installation or child edits. Tests authored NOT_RUN.
