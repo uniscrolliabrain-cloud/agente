@@ -139,3 +139,6 @@
 
 
 2026-12-01 — G39.01. Reused native C14 CyberSdkBridge; snapshot delegation fields before asynchronous authorization, reject malformed token type, recheck parent authorization after result minimization. No new SDK, dispatch or child changes. Snapshot shallow (trusted client reference retained); no atomic revocation fence. Formation and IADev wiring pending; tests not authored/run.
+
+
+2026-12-01 — G40.01. Read-only reconciliation of explicit child selection pins with fresh native published capability bundle and contract digests; duplicate bindings rejected, authorization checked before/after, bundle reread. No runtime wiring, artifact verification, installation or rollback execution. Caller-supplied inventory/bindings are descriptive; no proof of implementation. Tests not authored/run. O4 first pass only.
