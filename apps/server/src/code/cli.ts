@@ -49,6 +49,7 @@ async function main() {
     }
     const result = await new CodeRunner(session).run({
       engine: engine as CodeEngine, sessionId, cwd, args: engineArgs, signal: abort.signal,
+      outputRoot: join(stateRoot, "output", sessionId),
       onOutput: (stream, chunk) => {
         if (stream === "stdout") process.stdout.write(chunk);
         else process.stderr.write(chunk);
