@@ -10,11 +10,11 @@ export interface StreamingProvider {
     onEvent: (event: BaseEvent) => void): Promise<string>;
 }
 export class CopilotInferenceProvider implements StreamingProvider, SlowProvider {
-  constructor(private readonly selectedProfile?: LaneProfile) {}
+  constructor(private readonly selectedProfile?: LaneProfile, private readonly selectedTransport?: typeof fetch) {}
   async stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
     onEvent: (event: BaseEvent) => void): Promise<string> {
     if (this.selectedProfile && profile !== "fast") throw Error("CODE_MODEL_LANE_DENIED");
-    const languageModel = languageModelForProfile(this.selectedProfile ?? requireLaneProfile(profile));
+    const languageModel = languageModelForProfile(this.selectedProfile ?? requireLaneProfile(profile), this.selectedTransport);
     // Classic mode injects AG-UI state tools even with tools:[]. The supported
     // custom factory keeps the same lifecycle while making one text-only call.
     const agent = new BuiltInAgent({ type: "custom", factory: async function* ({ input: runInput, abortSignal }) {
