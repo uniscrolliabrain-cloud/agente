@@ -742,6 +742,7 @@ app.get("/api/health", async (c) => {
     cognitionV2.slow.capture = (identity, input) => kernel.captureAsyncResult({
       tenantId: identity.tenantId, owner: identity.owner, actorId: identity.actorId, role: "system", requestId: input.operationId,
     }, input);
+    cognitionV2.codeThreadModels = codeModels;
     agent.cognitionV2 = cognitionV2;
   }
   app.get("/api/workspace", async (c) => {
