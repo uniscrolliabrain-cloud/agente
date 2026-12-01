@@ -161,7 +161,34 @@ export interface BusinessOsServices {
   workspaceDispatcher?: import("./workspaces/dispatcher.ts").WorkspaceDispatcher;
 }
 
+import { CODE_ONBOARDING_SOP } from "./execution/code-onboarding-admission.ts";
+import { mountCodeOnboarding } from "./execution/code-onboarding-mount.ts";
+import type { ToolExecutor } from "./execution/tool-executors.ts";
+
 export class AgentService {
+  private codeOnboardingHandler?: import("./worker.ts").TaskHandler;
+  private codeOnboardingMountStarted = false;
+  private readonly codeToolExecutors: Map<string, ToolExecutor>;
+  private readonly codeCapabilityRunner: CapabilityRunner;
+
+  // Trusted bootstrap only. No public route grants authority to mount a provider.
+  async configureCodeOnboarding(deps: Omit<Parameters<typeof mountCodeOnboarding>[0], "registry" | "executors" | "runner"> & {
+    runner: Omit<Parameters<typeof mountCodeOnboarding>[0]["runner"], "runner">;
+  }): Promise<void> {
+    if (this.codeOnboardingMountStarted) throw new Error("CODE_ONBOARDING_MOUNT_ALREADY_STARTED");
+    this.codeOnboardingMountStarted = true;
+    this.codeOnboardingHandler = await mountCodeOnboarding({
+      ...deps,
+      registry: this.capabilities,
+      executors: this.codeToolExecutors,
+      runner: { ...deps.runner, runner: this.codeCapabilityRunner },
+    });
+  }
+
+  get codeOnboardingReady(): boolean {
+    return this.codeOnboardingHandler !== undefined;
+  }
+
   readonly worker: TaskWorker;
   readonly business: BusinessDataService;
   readonly learning: LearningService;
@@ -332,6 +359,7 @@ export class AgentService {
     // EXECUTOR_WIRE_V1 - el runner ejecuta capabilities del registry.
     // SERVICE_TOOL_EXECUTORS_V1 - executors reales.
     const toolExecutors = buildToolExecutors(this);
+    this.codeToolExecutors = toolExecutors;
     // SERVICE_CAPABILITY_RUNNER_WIRE_V1 - inyecta governance + getAgentRole en CapabilityRunner.
     // SERVICE_CAPABILITY_RUNNER_PROFILE_V1 - el perfil se elige de forma
     // explicita y reversible. `governed_v2` exige autoridad tambien para
@@ -359,6 +387,7 @@ export class AgentService {
         },
       },
     );
+    this.codeCapabilityRunner = capabilityRunner;
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
     this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry);
@@ -2142,6 +2171,12 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       else return { status: "waiting_approval" };
     }
     if (task.kind === "sop") {
+      if (task.input.sopId === CODE_ONBOARDING_SOP || task.state.sopId === CODE_ONBOARDING_SOP) {
+        if (task.input.sopId !== CODE_ONBOARDING_SOP || task.state.sopId !== CODE_ONBOARDING_SOP)
+          throw new Error("CODE_ONBOARDING_TASK_BINDING_MISMATCH");
+        if (!this.codeOnboardingHandler) throw new Error("CODE_ONBOARDING_NOT_CONFIGURED");
+        return this.codeOnboardingHandler(owner, task, context);
+      }
       // LEAD_INVESTIGATION_DISPATCH_V1 - el SOP tipado no pasa por el executor
       // generico: entrada, salida y verificacion por campo viven en el worker.
       if (isLeadInvestigation(task)) return executeLeadInvestigation(this, owner, task, context);
