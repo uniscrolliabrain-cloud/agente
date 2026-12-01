@@ -13,8 +13,8 @@ const request=z.strictObject({repositoryId:z.string().regex(/^[0-9]{1,30}$/),rev
 type Request=z.infer<typeof request>;
 type Scope={tenantId:string;owner:string};
 type Deps={
- tasks:Pick<AgentService,"createTask">;
- db:Pick<TenantScopedStore,"get">;
+ tasks:Pick<AgentService,"createTask"|"codeOnboardingReady">;
+ db:Pick<TenantScopedStore,"get"|"compareAndSwap">;
  revisions:CodeRepositoryRevisionStore;
  plans:CodeOnboardingPlanStore;
  // Trusted policy resolver must re-read the current grant and connection.
@@ -57,6 +57,22 @@ export class CodeOnboardingAdmission {
   const actual=this.parseTask(task);
   if(this.key(actual)!==key)throw Error("CODE_TASK_BINDING_MISMATCH");
   return task;
+ }
+ // Only trusted host calls this after configuring the canonical handler.
+ // Never reactivate completed, cancelled or previously attempted work.
+ async activate(taskId:string){
+  this.assertScope();
+  if(!this.deps.tasks.codeOnboardingReady)throw Error("CODE_ONBOARDING_NOT_CONFIGURED");
+  const task=await this.deps.db.get<AgentTask>(this.scope.owner,"tasks",taskId);
+  if(!task||task.id!==taskId)throw Error("CODE_TASK_NOT_FOUND");
+  const input=this.parseTask(task);
+  await this.check(input);
+  if(task.status!=="paused"||task.attempts!==0||task.leaseId||task.actionId)throw Error("CODE_TASK_NOT_ACTIVATABLE");
+  const next=await this.deps.db.compareAndSwap<AgentTask>(this.scope.owner,"tasks",taskId,
+   {status:"paused",attempts:0,leaseId:task.leaseId??null,input:task.input,state:task.state},
+   {status:"queued",updatedAt:new Date().toISOString()});
+  if(!next)throw Error("CODE_TASK_ACTIVATION_CONFLICT");
+  return next;
  }
  async resolve(owner:string,taskId:string){
   this.assertScope();
