@@ -1,0 +1,23 @@
+import {z} from "zod";
+import {createHash} from "node:crypto";
+const path=z.string().max(1024).refine(p=>p.length>0&&!p.includes("\\")&&!p.split("/").some(s=>!s||s==="."||s===".."));
+const input=z.strictObject({tenantId:z.string().min(1),repositoryId:z.string().min(1),revision:z.string().regex(/^[a-f0-9]{40}$/),complete:z.boolean(),files:z.array(z.strictObject({path,sha256:z.string().regex(/^[a-f0-9]{64}$/)})).max(10000)});
+export function compileCompositeSetup(raw:unknown){
+ const i=input.parse(raw),files=new Map(i.files.map(f=>[f.path,f.sha256]));
+ if(files.size!==i.files.length)throw Error("DUPLICATE_PATH");
+ const units:{root:string;toolchain:string;lockfile:string|null;lockDigest:string|null;state:"candidate"|"blocked"}[]=[];
+ const roots=new Set<string>();
+ for(const p of files.keys())if(/(^|\/)(package\.json|pyproject\.toml|requirements\.txt)$/.test(p))roots.add(p.includes("/")?p.slice(0,p.lastIndexOf("/")):".");
+ if(roots.size>128)throw Error("TOOLCHAIN_LIMIT");
+ for(const root of [...roots].sort()){
+  const at=(p:string)=>root==="."?p:root+"/"+p;
+  const add=(toolchain:string,lock:string|null)=>units.push({root,toolchain,lockfile:lock,lockDigest:lock?files.get(lock)??null:null,state:lock&&i.complete?"candidate":"blocked"});
+  if(files.has(at("package.json"))){
+   const locks=[["pnpm","pnpm-lock.yaml"],["npm","package-lock.json"],["yarn","yarn.lock"]].filter(([,p])=>files.has(at(p)));
+   if(locks.length===1)add(locks[0][0],at(locks[0][1]));else add("node",null);
+  }
+  if(files.has(at("pyproject.toml"))||files.has(at("requirements.txt")))add("python",files.has(at("uv.lock"))?at("uv.lock"):null);
+ }
+ const body={tenantId:i.tenantId,repositoryId:i.repositoryId,revision:i.revision,units,state:!i.complete||units.some(u=>u.state==="blocked")?"blocked":units.length?"candidate":"unclassified",requiresDependencyReview:true};
+ return {...body,planDigest:createHash("sha256").update(JSON.stringify(body)).digest("hex")};
+}
