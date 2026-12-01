@@ -18,7 +18,7 @@ type StageInput = {
 /** Confirmed is local to a stage; no claim of full turn or provider execution. */
 export function classifyTurnStages(input: StageInput) {
   const {slow,business,representations}=input;
-  const fast = input.promptsIncomplete ? "partial" : !input.fastEvent && !input.fastBound && !input.receipt ? "absent" :
+  const fast: "absent"|"partial"|"confirmed" = input.promptsIncomplete ? "partial" : !input.fastEvent && !input.fastBound && !input.receipt ? "absent" :
     input.fastEvent && input.fastBound && input.receipt ? "confirmed" : "partial";
   let slowStage: Stage = "unavailable";
   if (slow) {
@@ -26,7 +26,7 @@ export function classifyTurnStages(input: StageInput) {
     else if (slow.truncated || slow.jobs.some(j=>!j.runtimeReceipt?.projected || (j.state==="completed" && (!j.capture || !j.projection || j.projection.truncated)))) slowStage="partial";
     else slowStage=slow.jobs.length ? "confirmed" : "absent";
   }
-  const kernel = !slow ? "unavailable" : slow.kernelEventsTruncated ? "partial" :
+  const kernel: "unavailable"|"absent"|"partial"|"confirmed" = !slow ? "unavailable" : slow.kernelEventsTruncated ? "partial" :
     !slow.kernelEvents ? "unavailable" : slow.kernelEvents.length ? "confirmed" : "absent";
   let businessStage: Stage = "unavailable";
   if (business) {

@@ -93,7 +93,8 @@ export function bindObserver(runtime:CognitionV2Runtime,
     async ask(input:unknown,signal:AbortSignal){
       signal.throwIfAborted();
       const identity=await identityForScope();
-      const query=observerCorpusSchema.extend({question:z.string().trim().min(1).max(4000)}).parse(input);
+      const {purpose:requestedPurpose,...query}=observerCorpusSchema.extend({question:z.string().trim().min(1).max(4000),purpose:z.enum(["observer","observer-semantic"])}).parse(input);
+      if(requestedPurpose!==purpose)throw Error("OBSERVER_EGRESS_DENIED");
       const {question,...corpus}=query;
       const scope={...identity,corpus};
       const consentDigest=await policy.pin(scope);
@@ -107,7 +108,7 @@ export function bindObserver(runtime:CognitionV2Runtime,
       await guard();
       const messageId=await history.append(identity,query,result,{purpose,consentDigest},guard,signal);
       await guard();
-      return {...result,messageId};
+      return {...result,corpus,purpose,messageId};
     },
   };
 }
