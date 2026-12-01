@@ -274,6 +274,8 @@ export class SOPExecutor {
     if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
     const strict=this.scopeMode!=="legacy"||publications.length>0;
     if(strict&&!this.service.patternCatalog)throw new AppError("SOP_CAPABILITY_REGISTRY_REQUIRED",503);
+    if(this.scopeMode!=="legacy"&&(storedVersion===undefined||pinnedDigest===undefined||task.state.sopCapabilityFence===undefined||task.state.sopPublicationDigest===undefined))
+      throw new AppError("SOP_ADMISSION_FENCE_REQUIRED",409);
     const initialSnapshot=strict?await this.service.patternCatalog.snapshot(tenantId):null;
     const fence=initialSnapshot?sopCapabilityFence(sop,initialSnapshot):null;
     if(strict&&task.state.sopCapabilityFence!==undefined&&canonicalDigest(task.state.sopCapabilityFence)!==canonicalDigest(fence))
