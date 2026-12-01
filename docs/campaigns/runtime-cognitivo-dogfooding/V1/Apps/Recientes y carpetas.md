@@ -1,13 +1,23 @@
 # Apps · Recientes y carpetas
 
-## Contenido inicial candidato
-Accesos y actividad real, distinguir proveedor pendiente de conectado.
+Estado: especificación de preparación, no implementación ni dato operativo certificado.
 
-## Comportamiento
-Mostrar información específica, contextual y accionable. Acceso a ficha y contexto real cuando exista. Edición manual y conversación deben operar sobre los mismos registros; no inventar interacciones disponibles.
+## 1. Qué hace actualmente
+Agrupa accesos y actividad.
 
-## Runtime futuro
-Resolver lectura tenant-scoped de entidades V2 y evidencia; proyectar estado, fuente y vigencia. Cambios mediante propuesta, validación de kernel, ejecución del runtime y recibo; Fast/LAIA comunica. Si no hay wiring, mostrar pendiente, no simular resultado. Contratos y rutas exactas pendientes de inspección de subcomponentes y convergencia.
+Fuente inspeccionada: apps/web/src/workspaces/apps-launcher/LauncherHome.tsx. Las citas siguientes son etiquetas o ejemplos del código, no captura de sesión real.
 
-## Aceptación
-Sin datos sintéticos en tenant real; sin resultados inventados; coherencia con otras vistas; navegación y mutaciones autorizadas; verificar con datos reales y pruebas focales.
+## 2. Qué dice ahora
+Recientes / Carpetas / Actividad de la empresa.
+
+## 3. Qué proponemos que diga al inicio
+Accesos a WhatsApp, Gmail, Drive y tareas cuando existan; recientes según uso real.
+
+Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+
+## 4. Cómo funcionaría en runtime
+Registrar navegación y favoritos por usuario; no inventar sesiones.
+Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
+
+## 5. Aceptación
+El bloque conserva su finalidad; el contenido distingue hechos, propuestas y pendientes, permite localizar el siguiente trabajo y no muestra fixtures como realidad. Pruebas focales y recorrido real pendientes.
