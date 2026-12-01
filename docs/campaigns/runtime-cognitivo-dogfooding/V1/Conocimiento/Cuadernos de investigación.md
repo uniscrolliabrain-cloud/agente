@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/knowledge-v1/ (LibraryHome.tsx; KnowledgeWorkspa
 ## Qué dice ahora
 Cuadernos de investigación / Cuaderno demo.
 
-## Qué proponemos que diga al inicio
-Cuadernos propuestos: nichos con demanda IA; coste de auditoría por lead; proveedores y APIs gratuitas; patrones de implantación. Cada uno contiene pregunta, fuentes, resultados pendientes y decisiones.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+| Cuaderno | Pregunta que debemos resolver | Resultado pendiente |
+|---|---|---|
+| Nichos y señales de IA | ¿Dónde encontramos necesidades verificables y oferta adecuada? | Primera muestra cualificada |
+| Economía de la auditoría | ¿Cuánto cuesta producir una auditoría útil? | Medición de tiempo, tokens y coste |
+| Conexiones empresariales | ¿Qué aplicaciones podemos usar con sus modalidades gratuitas? | Inventario y límites comprobados |
+| Implantación | ¿Qué dos servicios iniciales producen valor demostrable? | Criterios de selección y entrega |
+| Replicación | ¿Qué partes sirven para las otras dos empresas? | Patrones revisados |
+
+## 4. Cómo evolucionará
+
+Se añaden notas, fuentes, resultados y decisiones. Cuando una investigación se consolida, su conclusión pasa a los artículos empresariales correspondientes.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Separar investigación y conocimiento validado; guardar fuentes y resultados con evidencia, revisión antes de promover a canon.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 

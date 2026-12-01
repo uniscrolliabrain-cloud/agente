@@ -9,10 +9,27 @@ Fuente: apps/web/src/workspaces/knowledge-v1/ (KnowledgeWorkspace.tsx; model.ts)
 ## Qué dice ahora
 Mapa de conocimiento / Sin conexiones salientes.
 
-## Qué proponemos que diga al inicio
-Oferta de auditoría → criterios de cualificación → SOP de auditoría → plantilla → evidencia. Arquitectura → capacidades → procedimientos. Mostrar relaciones registradas, no mapa decorativo.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Mapa inicial de conocimiento**
+
+Modelo comercial → Auditoría gratuita → Intervención de entrada → Implantación AgntiaPro
+
+Criterios de oportunidad → Cualificación → Auditoría → Propuesta
+
+Identidad profesional → Responsabilidades → Procedimientos → Experiencia de trabajo
+
+Conexiones → Documentos → Fuentes → Conocimiento
+
+## 4. Cómo evolucionará
+
+El mapa irá incorporando relaciones confirmadas y nuevas áreas conforme se creen y editen los artículos. Es un mapa de conceptos y relaciones, no una pantalla de ejecución.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Proyección del grafo de conocimiento con aristas tipadas; no inferir relación confirmada por proximidad visual.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 

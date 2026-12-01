@@ -9,10 +9,23 @@ Fuente: apps/web/src/workspaces/knowledge-v1/ (KnowledgeWorkspace.tsx).
 ## Qué dice ahora
 Favoritos / Actividad.
 
-## Qué proponemos que diga al inicio
-Favoritos según selección del titular. Actividad: importaciones, revisiones y decisiones realmente registradas; sin actividad si no hay eventos.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**Favoritos:** selección personal pendiente.
+
+**Actividad:** sin revisiones de artículos registradas en esta fotografía.
+
+**Próximas revisiones:** oferta de intervención, procedimiento de auditoría, criterios de mercado y fuentes de documentación.
+
+## 4. Cómo evolucionará
+
+Los favoritos serán los elegidos por el usuario. La actividad distinguirá artículos creados, revisados, modificados y pendientes de actualización.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Persistir favoritos por usuario; feed desde eventos de conocimiento; no inventar actualización.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 

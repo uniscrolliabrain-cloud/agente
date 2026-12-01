@@ -10,12 +10,23 @@ Fuente inspeccionada: apps/web/src/workspaces/knowledge-v1/KnowledgeWorkspace.ts
 ## 2. Qué dice ahora
 Nueva página; Añadir bloque; Referencias entrantes.
 
-## 3. Qué proponemos que diga al inicio
-Página: Auditoría digital gratuita. Objetivo: detectar carencias comprobables. Fuentes: web, GBP y redes. Pendiente: definir plantilla y criterio de calidad.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Editar artículo** — Auditoría digital gratuita
 
-## 4. Cómo funcionaría en runtime
+Bloques iniciales: propósito, criterios, fuentes, entregable, decisiones pendientes y páginas relacionadas.
+
+Tipos disponibles en el diseño: párrafo, encabezado, nota, lista, cita y página vinculada.
+
+## 4. Cómo evolucionará
+
+El titular podrá corregir, mover, duplicar y ampliar los bloques. Una decisión nueva deberá reflejarse también en la oferta y los procedimientos relacionados, sin diseñar todavía esa automatización.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Versionar bloques y enlaces; actualización con control de permisos y procedencia.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

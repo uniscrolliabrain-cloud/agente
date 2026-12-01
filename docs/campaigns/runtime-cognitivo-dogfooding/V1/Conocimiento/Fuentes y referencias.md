@@ -9,10 +9,25 @@ Fuente: apps/web/src/workspaces/knowledge-v1/ (ArticleEditor.tsx).
 ## Qué dice ahora
 En esta página / Relaciones / Referencias entrantes / Fuentes / No se han vinculado fuentes documentales en esta demo.
 
-## Qué proponemos que diga al inicio
-Fuentes: decisiones documentadas de DOGFOODING y documentos técnicos autorizados; enlazar versión concreta cuando se importe. Si falta fuente: Pendiente de vincular.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-## Runtime futuro
+**En esta página:** Propósito · Señales · Entrega · Decisiones pendientes.
+
+**Relaciones:** oferta de entrada; cualificación; procedimiento de auditoría.
+
+**Fuentes por vincular:** decisiones de DOGFOODING y documentación comercial seleccionada.
+
+**Referencias entrantes:** aparecerán al incorporar las páginas que utilicen estos criterios.
+
+## 4. Cómo evolucionará
+
+Los artículos tendrán fuentes consultables y referencias cruzadas. Se podrá revisar qué otros contenidos dependen de una decisión antes de cambiarla.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Provenance por bloque, referencia a documento/fragmento, versión, vigencia y acceso; impedir enlaces a otro tenant.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. V2 aporta contexto empresarial; no constituye una segunda fuente de estado.
 

@@ -10,12 +10,26 @@ Fuente inspeccionada: apps/web/src/workspaces/knowledge-v1/KnowledgeWorkspace.ts
 ## 2. Qué dice ahora
 LAIA · Demo; Consulta registrada en esta demostración; Sin conexiones salientes.
 
-## 3. Qué proponemos que diga al inicio
-Buscar: ¿qué falta para enviar WhatsApp? Respuesta esperada: circuito de propuesta, autorización y envío aún pendiente, con enlaces a documentación.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Preguntar a LAIA**
 
-## 4. Cómo funcionaría en runtime
+- ¿Qué hemos decidido sobre la oferta de entrada?
+- ¿Qué necesitamos verificar antes de enviar WhatsApp?
+- ¿Dónde están los criterios para elegir oportunidades?
+- ¿Qué documentación falta para empezar?
+
+Consultas sugeridas; no respuestas de una conversación realizada.
+
+## 4. Cómo evolucionará
+
+Las preguntas podrán recuperar los artículos relacionados y abrir su contexto. Las respuestas y correcciones útiles podrán convertirse en nuevo conocimiento revisado.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Recuperación RAG autorizada, citas y grafo; no generar respuesta ficticia si backend ausente.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 

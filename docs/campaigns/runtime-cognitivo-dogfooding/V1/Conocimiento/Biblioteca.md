@@ -10,12 +10,34 @@ Fuente inspeccionada: apps/web/src/workspaces/knowledge-v1/KnowledgeWorkspace.ts
 ## 2. Qué dice ahora
 Aquí reunimos nuestras ideas, experiencia, investigaciones y formas de trabajar. ACME; Incorporación de nuevos clientes; Investigación de mercado.
 
-## 3. Qué proponemos que diga al inicio
-Empresa: modelo comercial y decisiones. Tecnología: arquitectura y campañas. Procesos: procedimientos candidatos. Mercado: criterios de cualificación. Productos: oferta y auditoría. Formación: aprendizajes de uso.
+## 3. Qué mostrará al iniciar AgntiaPro
 
-Copy candidato para revisión del owner. No inventar resultados, métricas, fechas ni asignaciones. Si la condición no está verificada, mostrar pendiente.
+**Nuestra empresa**
 
-## 4. Cómo funcionaría en runtime
+| Área | Primeros artículos |
+|---|---|
+| Empresa | Modelo comercial; lanzamiento; decisiones de dirección |
+| Equipo humano | Dirección, venta y gestión |
+| Agentes IA | Identidades, responsabilidades y conocimiento profesional |
+| Clientes | Cliente objetivo; incorporación y seguimiento |
+| Proyectos | Cinco áreas de DOGFOODING |
+| Procesos y SOPs | Correo, Drive, WhatsApp, auditoría, venta y entrega |
+| Productos y servicios | Auditoría gratuita; intervención; AgntiaPro |
+| Mercado e industria | Nichos, señales de oportunidad y cualificación |
+| Tecnología | Arquitectura, capacidades y conexiones |
+| Normativa | Obligaciones y cuestiones por revisar |
+| Ideas e innovación | Patrones empresariales reutilizables |
+| Formación | Recorridos de aprendizaje y uso real |
+
+## 4. Cómo evolucionará
+
+Cada área incorporará decisiones, fuentes, experiencias y procedimientos. Los artículos pasarán de propuestas iniciales a conocimiento revisado.
+
+---
+
+Referencia técnica anterior (fuera de la fase estática):
+
+
 Importar fuentes autorizadas con autor, fecha y referencia; separar documentos de conocimiento derivado.
 Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Lecturas y cambios respetan tenant, permisos, procedencia y estado real. Relacionar registros con V2; no duplicar datos. Contratos y wiring pendientes de convergencia.
 
