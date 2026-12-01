@@ -24,7 +24,7 @@ const row=z.strictObject({id:z.string(),tenantId:z.string(),owner:z.string(),ver
 export class CodeThreadModels {
  constructor(private readonly db:Pick<TenantScopedStore,"get"|"insertIfAbsent"|"compareAndSwap">,private readonly tenantId:string,private readonly owner:string,private readonly policy:CodeModelPolicyResolver,private readonly transport:typeof fetch=fetch,private readonly threadBinding?: (id:string)=>Promise<boolean>){}
  private async assertThread(id:string){
-  if(currentTenantScope()?.tenantId!==this.tenantId||!this.owner)throw Error("CODE_MODEL_SCOPE_DENIED");
+  if(currentTenantScope()?.tenantId!==this.tenantId||currentTenantScope()?.actorId!==this.owner||!this.owner)throw Error("CODE_MODEL_SCOPE_DENIED");
   if(this.threadBinding ? !await this.threadBinding(id) : !await this.db.get(this.owner,"threads",id))throw Error("CODE_THREAD_NOT_FOUND");
  }
  private async read(id:string){
@@ -43,9 +43,10 @@ export class CodeThreadModels {
  }
  private async permitted(s:CodeModelSelection):Promise<ProviderSpec>{
   const p=policySchema.parse(await this.policy(this.tenantId,this.owner));
-  if(!p.allowedModels.includes(s.modelId)||(!p.allowPaid&&s.priceClass==="paid"))throw Error("CODE_MODEL_DENIED");
+  if(!p.allowedModels.includes(s.modelId)||(!p.allowPaid&&s.priceClass==="paid")||s.modelId==="openrouter/free"||s.modelId==="openrouter/auto")throw Error("CODE_MODEL_DENIED");
   const m=(await readCodeModelCatalog(this.transport)).find(m=>m.id===s.modelId);
   if(!m||m.priceClass!==s.priceClass)throw Error("CODE_MODEL_UNAVAILABLE_OR_PRICE_CHANGED");
+  if(s.priceClass==="free"&&!s.modelId.endsWith(":free"))throw Error("CODE_FREE_MODEL_NOT_PINNED");
   return {provider:"openrouter",model:s.modelId,apiKey:p.apiKey,baseUrl:OPENROUTER_BASE_URL};
  }
  async set(id:string,raw:unknown,expectedVersion:number){
