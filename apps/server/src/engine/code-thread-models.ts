@@ -2,7 +2,9 @@ import {z} from "zod";
 import {OPENROUTER_BASE_URL} from "../llm-config.ts";
 import type {ProviderSpec} from "../kernel/config/provider-spec.ts";
 import type {TenantScopedStore} from "../db-tenant.ts";
-import {currentTenantScope} from "../tenant-scope.ts";
+import {currentTenantScope,runInTenantScope} from "../tenant-scope.ts";
+import {CodeUsageLedger} from "./code-usage-ledger.ts";
+import {codeMeteredTransport} from "./code-metered-transport.ts";
 
 const modelId=z.string().max(200).regex(/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:-]+$/).refine(id=>!id.startsWith("openrouter/"));
 const selection=z.strictObject({modelId,priceClass:z.enum(["free","paid"])});
@@ -22,7 +24,7 @@ const policySchema=z.strictObject({allowedModels:z.array(modelId).max(10000),all
 const kind="code_thread_model";
 const row=z.strictObject({id:z.string(),tenantId:z.string(),owner:z.string(),version:z.number().int().positive(),selection:selection.nullable()});
 export class CodeThreadModels {
- constructor(private readonly db:Pick<TenantScopedStore,"get"|"insertIfAbsent"|"compareAndSwap">,private readonly tenantId:string,private readonly owner:string,private readonly policy:CodeModelPolicyResolver,private readonly transport:typeof fetch=fetch,private readonly threadBinding?: (id:string)=>Promise<boolean>){}
+ constructor(private readonly db:Pick<TenantScopedStore,"get"|"insertIfAbsent"|"compareAndSwap">,private readonly tenantId:string,private readonly owner:string,private readonly policy:CodeModelPolicyResolver,private readonly transport:typeof fetch=fetch,private readonly threadBinding?: (id:string)=>Promise<boolean>,private readonly attribution?: (id:string)=>Promise<{projectId:string|null;campaignId:string|null}>){}
  private async assertThread(id:string){
   if(currentTenantScope()?.tenantId!==this.tenantId||currentTenantScope()?.actorId!==this.owner||!this.owner)throw Error("CODE_MODEL_SCOPE_DENIED");
   if(this.threadBinding ? !await this.threadBinding(id) : !await this.db.get(this.owner,"threads",id))throw Error("CODE_THREAD_NOT_FOUND");
@@ -60,13 +62,19 @@ export class CodeThreadModels {
   return {version:value.version,selection:next};
  }
  // Resolve once per run; no fallback to another model or lane on denial.
- async resolve(id:string){
+ async resolve(id:string,runId?:string){
   if(currentTenantScope()?.tenantId!==this.tenantId||currentTenantScope()?.actorId!==this.owner)throw Error("CODE_MODEL_SCOPE_DENIED");
   // Ordinary legacy conversations have no selection; only existing selections require a thread binding.
   const raw=await this.db.get(this.owner,kind,id);
   if(!raw)return null;
   const r=await this.read(id);
   if(!r?.selection)return null;
-  return {version:r.version,profile:await this.permitted(r.selection),selection:r.selection};
+  const profile=await this.permitted(r.selection);
+  const scope={tenantId:this.tenantId,actorId:this.owner};
+  const attribution=runId&&this.attribution?await this.attribution(id):{projectId:null,campaignId:null};
+  const ledger=new CodeUsageLedger(this.db,this.tenantId,this.owner);
+  const transport=runId?codeMeteredTransport(profile.model,r.selection.priceClass,measurement=>
+   runInTenantScope(scope,()=>ledger.record({tenantId:this.tenantId,owner:this.owner,threadId:id,runId,modelId:profile.model,selectionVersion:r.version,...attribution},measurement)),this.transport):undefined;
+  return {version:r.version,profile,selection:r.selection,transport};
  }
 }
