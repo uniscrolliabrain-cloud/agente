@@ -19,6 +19,7 @@ type Deps={
  plans:CodeOnboardingPlanStore;
  // Trusted policy resolver must re-read the current grant and connection.
  authorize(scope:Scope,input:Request):Promise<boolean>;
+ authorizeReviewedPlan?(scope:Scope,input:Request):Promise<boolean>;
 };
 export class CodeOnboardingAdmission {
  constructor(private readonly scope:Scope,private readonly deps:Deps){}
@@ -32,7 +33,9 @@ export class CodeOnboardingAdmission {
   const {planDigest,...observation}=input;
   if(!head||Object.entries(observation).some(([k,v])=>head.observation[k as keyof typeof observation]!==v))throw Error("CODE_TASK_REVISION_STALE");
   const plan=await this.deps.plans.get(planDigest);
+  if(plan.missingManifestInspection.length||plan.units.some(u=>u.toolchain==="python"))throw Error("CODE_PLAN_INSPECTION_INCOMPLETE");
   if(plan.state!=="candidate"||plan.tenantId!==this.scope.tenantId||plan.repositoryId!==input.repositoryId||plan.revision!==input.revision)throw Error("CODE_TASK_PLAN_NOT_ADMITTED");
+  if(!this.deps.authorizeReviewedPlan||!await this.deps.authorizeReviewedPlan(this.scope,input))throw Error("CODE_PLAN_REVIEW_REQUIRED");
  }
  private key(input:Request){
   const {planDigest,...observation}=input;
