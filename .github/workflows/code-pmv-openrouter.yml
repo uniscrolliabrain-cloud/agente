@@ -87,7 +87,7 @@ jobs:
           # Solo metadatos: nombre y fecha de alta, nunca el valor.
           flyctl secrets list -a "$APP" --json | python3 -c 'import json,sys
           for s in json.load(sys.stdin):
-              print("secret_name=" + str(s.get("Name") or s.get("name")) + " created_at=" + str(s.get("CreatedAt") or s.get("createdAt")))'
+              print("secret_name=" + str(s.get("Name") or s.get("name")) + " created_at=" + str(s.get("CreatedAt") or s.get("created_at") or s.get("createdAt")))'
 
       # flyctl import espera pares NAME=VALUE (no JSON) y, si la linea es
       # invalida, la imprime en el error. Por eso el valor no viaja a argv, la
@@ -117,7 +117,7 @@ jobs:
           set -uo pipefail
           value=$(doppler secrets get OPENROUTER_API_KEY --plain --config "$DOPPLER_CONFIG")
           if [ -z "${value//[[:space:]]/}" ]; then echo "Doppler devolvio OPENROUTER_API_KEY vacia"; exit 1; fi
-          out=$(flyctl machine update "$MACHINE" -a "$APP" -e "OPENROUTER_API_KEY=$value" 2>&1) && rc=0 || rc=$?
+          out=$(flyctl machine update "$MACHINE" -a "$APP" -e "OPENROUTER_API_KEY=$value" --yes 2>&1) && rc=0 || rc=$?
           printf '%s\n' "$out" | sed -E 's/sk-[A-Za-z0-9._-]+/[redacted]/g'
           unset value out
           if [ "$rc" -ne 0 ]; then echo "flyctl machine update fallo (rc=$rc)"; exit 1; fi
