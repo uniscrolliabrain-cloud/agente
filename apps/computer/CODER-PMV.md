@@ -41,6 +41,33 @@ credentials or their values into chat. Do not run both writers concurrently.
 For CLI persistence across an SSH disconnect use tmux as node.
 Do not assume automatic stop/restart preserves in-flight inference.
 
+## Clave de OpenRouter (runtime)
+
+The bridge and both engines read the single runtime name `OPENROUTER_API_KEY`
+(`apps/server/src/code/bridge.ts` fails closed without it: `/models` reports
+`configured=false` and `/runs` answers 503). It is a Fly app secret, never a
+build argument: `coder-smoke` does not need it and the image bakes no key.
+
+Existing sources, checked 2026-12-02:
+
+- Doppler project `agntiapro`, config `prd` -> `OPENROUTER_API_KEY` (the JEV
+  lane key the runtime already uses). It is the source the PMV reuses.
+- GitHub repository secrets hold `OPEN_ROUTER_API_KEY` (the Slow lane account,
+  a different name and a different account) and **no** `OPENROUTER_API_KEY`;
+  the `production` environment holds no secrets. The deploy bindings in
+  `.github/workflows/deploy.yml` therefore resolve that name from Doppler.
+
+Connecting it is a manual dispatch of `.github/workflows/code-pmv-openrouter.yml`:
+it reads the existing Doppler value, imports only that one key into
+`agente-eb4t4a` through flyctl stdin, and waits for the PMV machine. It never
+prints the value and never writes to `agntiapro-api` or `agntiapro-worker`.
+
+The same run verifies, printing results only: presence in the PID 1 environment,
+inheritance by an unprivileged node process (the bridge runs as `node`),
+`GET https://openrouter.ai/api/v1/key` HTTP status, one real completion per
+engine, and, when `/workspace/repos/agente` has dependencies, the bridge's
+`/health` and `/models` (`configured`).
+
 ## Stage gates
 1. Image build + CLI smoke + persistent file survives restart.
 2. Authorized checkout + dependency installation + one actual model/tool

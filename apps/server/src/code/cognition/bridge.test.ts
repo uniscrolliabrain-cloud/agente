@@ -33,6 +33,20 @@ describe("private CODE bridge", () => {
       assert.equal(response.status, 400);
     }
   });
+  it("reports the provider as configured exactly when the process key is present", async () => {
+    const saved = process.env.OPENROUTER_API_KEY;
+    try {
+      delete process.env.OPENROUTER_API_KEY;
+      const absent = createCodeBridge(token, models);
+      assert.equal((await (await absent.request("/models", { headers: auth })).json()).configured, false);
+      process.env.OPENROUTER_API_KEY = "synthetic-not-a-real-key";
+      const present = createCodeBridge(token, models);
+      assert.equal((await (await present.request("/models", { headers: auth })).json()).configured, true);
+    } finally {
+      if (saved === undefined) delete process.env.OPENROUTER_API_KEY;
+      else process.env.OPENROUTER_API_KEY = saved;
+    }
+  });
   it("fails closed on missing bridge configuration", () => {
     assert.throws(() => createCodeBridge("", models), /CODE_BRIDGE_CONFIG_REQUIRED/);
     assert.throws(() => createCodeBridge(token, { pi: "", opencode: "vendor/model" }), /CODE_BRIDGE_CONFIG_REQUIRED/);

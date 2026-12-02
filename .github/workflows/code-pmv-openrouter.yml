@@ -1,0 +1,98 @@
+name: CODE PMV OpenRouter
+
+# CODE_PMV_OPENROUTER_V1 - conecta al Computer experimental del PMV la clave que
+# YA existe en Doppler como runtime `OPENROUTER_API_KEY`.
+#
+# No crea una variable ni una clave nuevas: lee la existente del config de
+# Doppler que usa el runtime y la importa como secreto de la app del PMV.
+# El valor viaja por stdin (nunca argv, log ni fichero del runner) y este
+# workflow no toca `agntiapro-api` ni `agntiapro-worker`.
+#
+# Manual a proposito: escribir un secreto no debe ocurrir en cada push.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Modelo OpenRouter para la prueba real de cada motor"
+        required: true
+        default: "google/gemini-3.6-flash"
+        type: string
+
+concurrency:
+  group: code-pmv-openrouter
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP: agente-eb4t4a
+  MACHINE: 8e422ec7167558
+  DOPPLER_CONFIG: ${{ vars.DOPPLER_CONFIG || 'prd' }}
+  MODEL: ${{ inputs.model }}
+
+jobs:
+  connect:
+    name: conectar y verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: rechazar cualquier destino que no sea el PMV
+        run: |
+          set -euo pipefail
+          test "$APP" = "agente-eb4t4a"
+          test "$MACHINE" = "8e422ec7167558"
+          printf '%s' "$MODEL" | grep -qE '^[a-z0-9._-]+/[a-z0-9._:-]+$'
+          echo "target=app:$APP machine:$MACHINE model=$MODEL"
+
+      - name: instalar Doppler CLI
+        run: |
+          curl -sL https://cli.doppler.com/install.sh | sh -s -- --install-path "$HOME/.local/bin" >/dev/null
+          "$HOME/.local/bin/doppler" --version
+
+      - name: importar OPENROUTER_API_KEY en la app del PMV
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          payload=$(doppler secrets get OPENROUTER_API_KEY --plain --config "$DOPPLER_CONFIG" \
+            | python3 -c 'import json,sys; v=sys.stdin.read().strip(); sys.exit("Doppler devolvio OPENROUTER_API_KEY vacia") if not v else print(json.dumps({"OPENROUTER_API_KEY": v}))')
+          printf '%s' "$payload" | flyctl secrets import -a "$APP" >/dev/null
+          unset payload
+          echo "secret=OPENROUTER_API_KEY app=$APP source=doppler:$DOPPLER_CONFIG"
+
+      # flyctl reinicia las maquinas en marcha al importar secretos; se espera a
+      # que la del PMV vuelva antes de verificar. La maquina vieja esta parada.
+      - name: esperar a la maquina del PMV
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 40); do
+            state=$(flyctl machine list -a "$APP" --json | python3 -c 'import json,sys; print(next((m.get("state","unknown") for m in json.load(sys.stdin) if m.get("id")=="'"$MACHINE"'"), "absent"))')
+            echo "machine_state=$state"
+            if [ "$state" = "started" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "la maquina no volvio a started" >&2
+          exit 1
+
+      # Solo resultados: presencia booleana, codigos HTTP y salida redactada.
+      - name: verificar clave, bridge y ambos motores
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          remote=$(cat apps/computer/verify-openrouter.sh)
+          remote=${remote//__MODEL__/$MODEL}
+          # base64 evita cualquier problema de quoting entre runner, flyctl y sshd.
+          encoded=$(printf '%s' "$remote" | base64 -w0)
+          flyctl ssh console -a "$APP" --machine "$MACHINE" -C "bash -c 'echo $encoded | base64 -d | bash'"
