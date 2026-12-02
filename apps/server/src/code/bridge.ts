@@ -35,7 +35,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   // Static shell contains no credentials or private data; all API calls require auth.
   app.get("/", async c => {
     c.header("Cache-Control", "no-store");
-    c.header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+    c.header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self' https://agntiapro.com https://www.agntiapro.com http://localhost:* http://127.0.0.1:*; base-uri 'none'");
     return c.html(await readFile(new URL("./chat.html", import.meta.url), "utf8"));
   });
   app.use("*", async (c, next) => {
