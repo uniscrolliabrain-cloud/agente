@@ -30,7 +30,7 @@ export type Operation=keyof typeof operations;
 const operation=z.enum(Object.keys(operations) as [Operation,...Operation[]]);
 const mode=z.enum(["deny","ask","auto"]);
 const policySchema=z.partialRecord(operation,mode);
-const entry=z.strictObject({id:z.string().uuid(),operation,status:z.enum(["pending","running","denied","completed","failed"]),createdAt:z.string(),exit:z.number().int().nullable().optional()});
+const entry=z.strictObject({id:z.string().uuid(),operation,status:z.enum(["pending","running","denied","completed","failed"]),createdAt:z.string(),sessionId:z.string().optional(),output:z.string().max(8000).optional(),exit:z.number().int().nullable().optional()});
 const stored=z.strictObject({policy:policySchema,requests:z.array(entry)});
 type State=z.infer<typeof stored>;
 export class ToolGateway{
@@ -44,14 +44,16 @@ export class ToolGateway{
  private async save(s:State){await mkdir(this.root,{recursive:true,mode:0o700});const tmp=join(this.root,randomUUID()+".tmp");await writeFile(tmp,JSON.stringify(s),{mode:0o600,flush:true});await rename(tmp,join(this.root,"tools.json"));}
  async view(){return this.locked(async()=>{const s=await this.load();return {...s,operations:Object.keys(operations)};});}
  async setPolicy(raw:unknown){return this.locked(async()=>{const input=z.strictObject({operation,mode}).parse(raw);const s=await this.load();s.policy[input.operation]=input.mode;for(const r of s.requests)if(r.operation===input.operation&&r.status==="pending")r.status="denied";await this.save(s);return s.policy;});}
- async request(raw:unknown){return this.locked(async()=>{const op=operation.parse(raw);const s=await this.load();if((s.policy[op]??"deny")==="deny")throw Error("TOOL_DENIED");if(s.requests.length>=1000)throw Error("TOOL_JOURNAL_LIMIT");const r:z.infer<typeof entry>={id:randomUUID(),operation:op,status:"pending",createdAt:new Date().toISOString()};s.requests.push(r);await this.save(s);return s.policy[op]==="auto"?this.execute(s,r):r;});}
+ async request(raw:unknown,sessionId?:string){return this.locked(async()=>{const op=operation.parse(raw);const s=await this.load();if((s.policy[op]??"deny")==="deny")throw Error("TOOL_DENIED");if(s.requests.length>=1000)throw Error("TOOL_JOURNAL_LIMIT");const r:z.infer<typeof entry>={id:randomUUID(),operation:op,status:"pending",createdAt:new Date().toISOString(),...(sessionId?{sessionId}:{})};s.requests.push(r);await this.save(s);return s.policy[op]==="auto"?this.execute(s,r):r;});}
+ async receipt(id:string,sessionId:string){return this.locked(async()=>{const s=await this.load();return s.requests.find(r=>r.id===id&&r.sessionId===sessionId)??null;});}
+ async cancelSession(sessionId:string){return this.locked(async()=>{const s=await this.load();for(const r of s.requests)if(r.sessionId===sessionId&&r.status==="pending")r.status="denied";await this.save(s);});}
  async decide(raw:unknown){return this.locked(async()=>{const {id,approve}=z.strictObject({id:z.string().uuid(),approve:z.boolean()}).parse(raw);const s=await this.load();const r=s.requests.find(x=>x.id===id);if(!r||r.status!=="pending")throw Error("TOOL_NOT_PENDING");if(!approve||(s.policy[r.operation]??"deny")==="deny"){r.status="denied";await this.save(s);return r;}return this.execute(s,r);});}
  private async execute(s:State,r:z.infer<typeof entry>){
   r.status="running";await this.save(s);
   const [bin,args]=operations[r.operation];
   // Fixed readonly commands; credentials are not inherited from the bridge.
   // Local CLI configuration may still contain credentials. No output persistence.
-  try{const result=await exec(bin,[...args],{env:codingEnvironment(process.env),timeout:30000,maxBuffer:65536});r.status="completed";r.exit=0;await this.save(s);return {...r,output:result.stdout.slice(0,8000)};}
+  try{const result=await exec(bin,[...args],{env:codingEnvironment(process.env),timeout:30000,maxBuffer:65536});r.status="completed";r.exit=0;if(r.sessionId)r.output=result.stdout.slice(0,8000);await this.save(s);return {...r,output:result.stdout.slice(0,8000)};}
   catch{r.status="failed";r.exit=1;await this.save(s);return r;}
  }
 }
