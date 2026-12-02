@@ -14,6 +14,9 @@
 <label><span><input id="allowSprint" type="checkbox"> Sprints automáticos acotados</span></label>
 <button id="saveControls" type="button" disabled>Guardar controles reales</button>
 </div><p id="controlStatus" role="status"></p>
+<h3>Gateway · permisos efectivos</h3>
+<p>Operaciones concretas del gateway. La disponibilidad de cada CLI y sus credenciales se comprueba al ejecutarla. No controla herramientas internas del motor.</p>
+<div id="gatewayControls"></div><pre id="gatewayResult" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></pre>
 <h3>Integraciones · DEMO de configuración</h3>
 <p>Los siguientes permisos no se aplican al runtime. No conceden ni revocan acceso real.</p>
 <div id="demoControls"></div>
@@ -23,7 +26,7 @@
 </dialog><p>Computer privado · Founder PMV</p>
 <div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><label>Sesión<input id="session" value="founder-code"></label><label>Checkout<input id="checkout" value="agente"></label><label>Motor<select id="engine"><option>opencode</option><option>pi</option></select></label><label>Modelo OpenRouter<select id="model" disabled></select></label></div>
 <div class="row"><button id="connect">Conectar / recuperar</button><button id="cancel" disabled>Cancelar ejecución</button><span id="status" role="status">Desconectado</span></div>
-<pre id="transcript" aria-label="Salida del motor"></pre><div id="notices" role="status"></div>
+<pre id="transcript" aria-label="Salida del motor"></pre><div id="notices" role="status"></div><section id="toolApprovals" aria-label="Aprobaciones reales del gateway"></section>
 <form id="composer"><div class="row"><label>Sprint<select id="sprintMinutes"><option value="0">Una instrucción</option><option value="20">20 min</option><option value="50">50 min</option><option value="90">1,5 horas</option><option value="180">3 horas</option></select></label><label>Máximo de turnos<input id="sprintTurns" type="number" min="1" max="12" value="4"></label></div><label>Mandato de continuidad (solo sprint)<textarea id="sprintContinuation" rows="2" maxlength="4000" placeholder="Sigue el mandato autorizado. Comprueba el progreso y no amplíes alcance."></textarea></label><p id="sprintStatus" role="status"></p><textarea id="prompt" rows="4" maxlength="32000" required placeholder="¿Qué desarrollamos?"></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button><span id="continuityHint" style="color:#6a6180;align-self:center">La siguiente instrucción («sigue») continúa la conversación nativa de esta sesión, motor y checkout.</span></div></form>
 <section aria-label="Terminal Linux">
 <h2>Terminal · Computer</h2>
@@ -62,6 +65,7 @@ async function poll(){
  const conn=connection, gen=generation, prefix='/sessions/'+encodeURIComponent(conn.session);
  try{
  const health=await api('/health',undefined,conn);
+ await refreshGateway(conn,gen,false);
  const sp=await api('/sprint',undefined,conn);if(gen!==generation)return;sprintState=sp;renderSprint();
  const events=await api(prefix+'/events',undefined,conn);
  const notices=await api(prefix+'/notices',undefined,conn);
@@ -148,9 +152,47 @@ function renderSprint(){const s=sprintState;el('sprintStatus').textContent=s?'Sp
 el('sprintMinutes').onchange=controls;
 el('openControls').onclick=async()=>{
  el('controlDialog').showModal();el('controlStatus').textContent='Conecta primero';
- if(connection)try{policy=await api('/controls');el('allowEngine').checked=policy.engineRuns;el('allowTerminal').checked=policy.terminal;el('allowSprint').checked=policy.sprints;el('controlStatus').textContent='Configuración del bridge';controls()}catch(e){el('controlStatus').textContent=e.message}
+ if(connection)try{policy=await api('/controls');el('allowEngine').checked=policy.engineRuns;el('allowTerminal').checked=policy.terminal;el('allowSprint').checked=policy.sprints;el('controlStatus').textContent='Configuración del bridge';controls();await refreshGateway(connection,generation,true)}catch(e){el('controlStatus').textContent=e.message}
 };
 el('closeControls').onclick=()=>el('controlDialog').close();
 el('saveControls').onclick=async()=>{try{policy=await api('/controls',{engineRuns:el('allowEngine').checked,terminal:el('allowTerminal').checked,sprints:el('allowSprint').checked});el('controlStatus').textContent='Guardado';controls()}catch(e){el('controlStatus').textContent=e.message}};
+let gatewayBusy=false;
+async function gatewayAction(path,body){
+ if(!connection||gatewayBusy)return;
+ gatewayBusy=true;const conn=connection,gen=generation;
+ try{
+  const result=await api(path,body,conn);
+  if(gen!==generation)return;
+  el('gatewayResult').textContent=result.output??result.status??'Política guardada';
+  await refreshGateway(conn,gen,true);
+ }catch(e){if(gen===generation)el('gatewayResult').textContent=e.message}
+ finally{gatewayBusy=false}
+}
+async function refreshGateway(conn,gen,showSettings){
+ const data=await api('/tools',undefined,conn);
+ if(gen!==generation)return;
+ const approvals=el('toolApprovals');approvals.replaceChildren();
+ for(const request of data.requests.filter(r=>r.status==='pending')){
+  const row=document.createElement('div');row.className='row';
+  const label=document.createElement('span');label.textContent='Autorización requerida: '+request.operation;row.append(label);
+  for(const [text,approve] of [['Autorizar una vez',true],['Denegar',false]]){
+   const b=document.createElement('button');b.textContent=text;b.type='button';
+   b.onclick=()=>gatewayAction('/tools/decision',{id:request.id,approve});row.append(b);
+  }approvals.append(row);
+ }
+ if(!showSettings)return;
+ const target=el('gatewayControls');target.replaceChildren();
+ const groups=new Map();
+ for(const operation of data.operations){
+  const name=operation.split('.')[0];
+  if(!groups.has(name)){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=name+' ⚙';details.append(summary);target.append(details);groups.set(name,details);}
+  const row=document.createElement('div');row.className='row';
+  const label=document.createElement('label');label.textContent=operation;
+  const select=document.createElement('select');
+  for(const [value,text] of [['deny','Prohibido'],['ask','Preguntar'],['auto','Automático']]){const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o)}
+  select.value=data.policy[operation]??'deny';select.onchange=()=>gatewayAction('/tools/policy',{operation,mode:select.value});label.append(select);row.append(label);
+  const b=document.createElement('button');b.type='button';b.textContent='Solicitar';b.disabled=select.value==='deny';b.onclick=()=>gatewayAction('/tools/request',{operation});row.append(b);groups.get(name).append(row);
+ }
+}
 setInterval(renderSprint,1000);
 </script></html>
