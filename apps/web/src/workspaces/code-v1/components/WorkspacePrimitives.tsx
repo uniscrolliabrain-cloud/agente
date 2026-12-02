@@ -22,3 +22,9 @@ export function WorkspaceDetails({title,children}:{title:string;children:ReactNo
 export function WorkspaceEmpty({title,description,action}:{title:string;description?:string;action?:ReactNode}){return <div className="acw-empty"><strong>{title}</strong>{description&&<p>{description}</p>}{action}</div>}
 export function WorkspaceAction({children,onClick,disabled=false,primary=false}:{children:ReactNode;onClick?:()=>void;disabled?:boolean;primary?:boolean}){return <button type="button" className={"acw-action"+(primary?" acw-primary":"")} disabled={disabled||!onClick} onClick={onClick}>{children}</button>}
 export function WorkspaceStatus({children,tone="neutral"}:{children:ReactNode;tone?:"neutral"|"success"|"warning"|"error"}){return <span className={"acw-status acw-"+tone}>{children}</span>}
+
+/** Editorial compositions: share tokens, not a single page layout. */
+export function WorkspaceSplit({navigation,children}:{navigation:ReactNode;children:ReactNode}){return <div className="acw-split"><aside>{navigation}</aside><div className="acw-split-detail">{children}</div></div>}
+export function WorkspaceFeature({icon,title,description,children}:{icon?:ReactNode;title:string;description?:string;children?:ReactNode}){return <section className="acw-feature">{icon&&<span className="acw-feature-icon">{icon}</span>}<div><h2>{title}</h2>{description&&<p>{description}</p>}{children}</div></section>}
+export function WorkspaceTimeline({children}:{children:ReactNode}){return <ol className="acw-timeline">{children}</ol>}
+export function WorkspaceEvent({title,description,meta}:{title:string;description?:string;meta?:ReactNode}){return <li><span className="acw-event-dot"/><div><strong>{title}</strong>{description&&<p>{description}</p>}</div>{meta&&<small>{meta}</small>}</li>}
