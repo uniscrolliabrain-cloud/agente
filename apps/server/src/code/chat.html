@@ -70,17 +70,17 @@ async function api(path,body,conn=connection){
  if(!r.ok){const detail=await r.json().catch(()=>({}));throw Error(detail.error||('HTTP '+r.status));}
  return r.json();
 }
-function red(){return loopState?.sessionId===connection?.session&&loopState.status==='running'&&!loopState.stop}
+function red(){return Boolean(connection&&loopState&&loopState.sessionId===connection.session&&loopState.status==='running'&&!loopState.stop)}
 function controls(){
  const loop=red(), ready=Boolean(connection&&catalog?.muse&&catalog?.enabled&&policy?.engineRuns&&el('trustedHeadless').checked&&el('contributorConsent').checked);
  el('send').disabled=submitting||(!loop&&!busy&&(!ready||otherBusy||!el('prompt').value.trim()));
  el('send').dataset.loop=String(loop);el('send').dataset.busy=String(busy);el('send').textContent=loop?'↻':busy?'■':'↑';
  el('send').setAttribute('aria-label',loop?'Detener continuación automática':busy?'Cancelar ejecución':'Enviar mensaje');
  el('hint').textContent=loop?'Continuación automática activa · pulsa para detener':busy?'Ejecutando · pulsa para cancelar':'Pulsa para enviar · mantén 1 s para continuar con «sigue»';
- el('prompt').disabled=!connection||busy||otherBusy||submitting;el('newChat').disabled=!connection;el('openControls').disabled=!connection;
+ el('prompt').disabled=!connection||busy||otherBusy||submitting;el('newChat').disabled=!connection||submitting;el('openControls').disabled=!connection;
 }
 function selectChat(id){
- if(!connection)return;generation++;connection={...connection,session:id};remember(id);turnViews.clear();el('conversation').replaceChildren();busy=false;otherBusy=false;loopState=null;controls();renderSessions();void poll();
+ if(!connection||submitting)return;generation++;connection={...connection,session:id};remember(id);turnViews.clear();el('conversation').replaceChildren();busy=false;otherBusy=false;loopState=null;controls();renderSessions();void poll();
 }
 function renderSessions(){
  const target=el('sessions');target.replaceChildren();
