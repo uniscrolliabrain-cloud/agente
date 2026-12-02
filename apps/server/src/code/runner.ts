@@ -16,6 +16,7 @@ export interface CodeCommand {
   signal?: AbortSignal;
   env?: NodeJS.ProcessEnv;
   outputRoot?: string;
+  runId?: string;
   onOutput?: (stream: "stdout" | "stderr", chunk: Buffer) => void;
 }
 
@@ -29,7 +30,8 @@ export class CodeRunner {
   async run(command: CodeCommand) {
     if (this.active) throw Error("CODE_RUNNER_BUSY");
     this.active = true;
-    const runId = randomUUID();
+    const runId = command.runId ?? randomUUID();
+    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(runId)) { this.active=false; throw Error("INVALID_RUN_ID"); }
     const emit = async (suffix: string, kind: "progress" | "failed" | "macroturn_completed", message: string) => {
       const timestamp = new Date().toISOString();
       await this.session.ingest({ sessionId: command.sessionId, eventId: runId + ":" + suffix,
