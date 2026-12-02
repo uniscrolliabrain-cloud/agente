@@ -16,11 +16,14 @@ import { terminalExists, openTerminal, terminalSnapshot, terminalInput, closeTer
 import { codeBridgeHost, codeBridgePort, codeReposRoot, codeStateRoot } from "./state.ts";
 import { inspectLease } from "./lease.ts";
 import { readSessionNative } from "./native-session.ts";
+import { readControls, writeControls, controlsSchema, sprintSchema, nextSprintAction } from "./control.ts";
+import { mkdir, writeFile, rename } from "node:fs/promises";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode"]),
   prompt: z.string().min(1).max(32000),
   model: z.string().max(200).optional(),
+  sprint: sprintSchema.optional(),
 });
 const digest = (s: string) => createHash("sha256").update(s).digest();
 export function createCodeBridge(token: string, models: { pi: string; opencode: string }, allowedModels: string[] = []) {
@@ -33,6 +36,19 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   const journal = new CodeJournal(state);
   let active: { sessionId: string; child: ChildProcess } | undefined;
   let launching = false;
+  let sprint: {sessionId:string; deadline:number; turn:number; maxTurns:number; status:string; cancelled:boolean} | undefined;
+  let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+  const sprintFile=join(state,"sprint.json");
+  const saveSprint=async()=> {
+    if(!sprint)return;
+    await mkdir(state,{recursive:true,mode:0o700});
+    const tmp=sprintFile+".tmp";
+    await writeFile(tmp,JSON.stringify(sprint),{mode:0o600,flush:true});
+    await rename(tmp,sprintFile);
+  };
+  const cancelSprint=()=>{
+    if(sprint?.status==="running") {sprint.cancelled=true;active?.child.kill("SIGTERM");}
+  };
   let terminalBusy = false;
   let lastExit: { sessionId: string; code: number | null; signal: string | null } | undefined;
   const session = (sessionId: string) => new CodeCognitiveSession(journal, { tenantId: "code", owner: "founder", sessionId });
@@ -50,16 +66,31 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
   app.get("/health", async c => c.json({ ok: true, activeSession: active?.sessionId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
+  app.get("/controls", async c=>c.json(await readControls(state)));
+  app.post("/controls",async c=>{
+    const value=controlsSchema.parse(await c.req.json());
+    if(active||launching||terminalBusy||sprint?.status==="running"||await terminalExists()) return c.json({error:"stop_active_work_first"},409);
+    return c.json(await writeControls(state,value));
+  });
+  app.get("/sprint",async c=>{
+    if(sprint)return c.json(sprint);
+    try {
+      const previous=JSON.parse(await readFile(sprintFile,"utf8"));
+      return c.json({...previous,status:previous.status==="running"?"interrupted":previous.status});
+    } catch(e) {if((e as NodeJS.ErrnoException).code==="ENOENT")return c.json(null);throw e;}
+  });
   app.get("/models", c => c.json({ provider: "openrouter", configured: Boolean(process.env.OPENROUTER_API_KEY), defaults, models: allowed }));
   // Continuity evidence without exposing anything but engine session identifiers.
   app.get("/sessions/:id/native", async c => c.json({ native: await readSessionNative(state, id.parse(c.req.param("id"))) ?? null }));
   app.post("/runs", async c => {
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
-    if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
+    if (active || launching || terminalBusy || sprint?.status==="running") return c.json({ error: "busy" }, 409);
     launching = true;
     try {
       const x = input.data;
+      const policy=await readControls(state);
+      if(!policy.engineRuns || (x.sprint&&!policy.sprints))return c.json({error:"operation_disabled"},403);
       if (await terminalExists()) return c.json({ error: "terminal_open" }, 409);
       if (!process.env.OPENROUTER_API_KEY) return c.json({ error: "openrouter_key_missing" }, 503);
       const model = x.model ?? defaults[x.engine];
@@ -77,21 +108,54 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         ? ["--mode", "json", "-p", "--provider", "openrouter", "--model", model]
         : ["run", "--format", "json", "--model", "openrouter/" + model];
       lastExit = undefined;
-      const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
-        x.engine, x.sessionId, cwd, "--", ...args, "--code-context", x.prompt], {
-        stdio: "ignore", shell: false,
-        env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "CODE_BRIDGE_TOKEN")),
-      });
-      active = { sessionId: x.sessionId, child };
-      const clear = () => { if (active?.child === child) active = undefined; };
-      child.once("error", () => { lastExit = { sessionId: x.sessionId, code: null, signal: null }; clear(); });
-      child.once("close", (code, signal) => { lastExit = { sessionId: x.sessionId, code, signal }; clear(); });
+      const plan=x.sprint;
+      if(plan){
+        sprint={sessionId:x.sessionId,deadline:Date.now()+plan.minutes*60_000,turn:1,maxTurns:plan.maxTurns,status:"running",cancelled:false};
+        await saveSprint();
+        deadlineTimer=setTimeout(()=>{if(sprint?.status==="running"){active?.child.kill("SIGTERM");}},plan.minutes*60_000);
+        deadlineTimer.unref();
+      }else sprint=undefined;
+      const finish=async(status:string)=>{
+        if(deadlineTimer)clearTimeout(deadlineTimer);
+        if(sprint){sprint.status=status;await saveSprint();}
+      };
+      const launch=(prompt:string)=>{
+        const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
+          x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
+          stdio: "ignore", shell: false,
+          env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "CODE_BRIDGE_TOKEN")),
+        });
+        active = { sessionId: x.sessionId, child };
+        let settled=false;
+        const complete=async(code:number|null,signal:string|null)=>{
+          if(settled)return;settled=true;
+          lastExit={sessionId:x.sessionId,code,signal};
+          if(!plan||!sprint){if(active?.child===child)active=undefined;return;}
+          try{
+            const p=await readControls(state);
+            const action=nextSprintAction({deadline:sprint.deadline,now:Date.now(),turn:sprint.turn,maxTurns:sprint.maxTurns,exit:code,cancelled:sprint.cancelled,enabled:p.engineRuns&&p.sprints});
+            if(action!=="continue"){await finish(action);return;}
+            if(await terminalExists()){await finish("terminal_open");return;}
+            try{await access(join(state,"writer.lock"));await finish("lease_held");return;}
+            catch(e){if((e as NodeJS.ErrnoException).code!=="ENOENT")throw e;}
+            if(sprint.cancelled||Date.now()>=sprint.deadline){await finish(sprint.cancelled?"cancelled":"expired");return;}
+            sprint.turn++;await saveSprint();
+            if(sprint.cancelled||Date.now()>=sprint.deadline){await finish(sprint.cancelled?"cancelled":"expired");return;}
+            launch(plan.continuation);
+          }catch{await finish("failed").catch(()=>{});}
+          finally{if(active?.child===child)active=undefined;}
+        };
+        child.once("error",()=>{void complete(null,null);});
+        child.once("close",(code,signal)=>{void complete(code,signal);});
+      };
+      try{launch(x.prompt);}catch(e){await finish("failed");throw e;}
       return c.json({ accepted: true, sessionId: x.sessionId }, 202);
     } finally { launching = false; }
   });
   app.get("/terminal", async c => c.json(await terminalSnapshot()));
   app.post("/terminal/open", async c => {
     const body = z.strictObject({ checkout: id }).parse(await c.req.json());
+    if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403);
     if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
     try {
@@ -102,6 +166,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     } finally { terminalBusy = false; }
   });
   app.post("/terminal/input", async c => {
+    if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403);
     const body = z.strictObject({ text: z.string().max(4096), key: z.enum(["Enter", "C-c", "Tab", "Up", "Down", "Escape", "BSpace"]) }).parse(await c.req.json());
     if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
@@ -116,6 +181,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.post("/sessions/:id/cancel", c => {
     if (!active || active.sessionId !== c.req.param("id")) return c.json({ error: "not_active" }, 404);
+    if(sprint?.status==="running"&&sprint.sessionId===active.sessionId)cancelSprint();
     return c.json({ requested: active.child.kill("SIGTERM") });
   });
   app.get("/sessions/:id/events", async c => c.json(await journal.eventsFor(id.parse(c.req.param("id")))));
