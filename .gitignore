@@ -42,3 +42,5 @@ apps/server/src/engine/service.ts
 *.corrupt.bak
 
 .qa/
+__pycache__/
+*.pyc

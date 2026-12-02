@@ -137,6 +137,18 @@ jobs:
           echo "la maquina no volvio a started" >&2
           exit 1
 
+      # Prepara el checkout autorizado y sus dependencias en la maquina para que
+      # la verificacion pueda ejercer el bridge real y la continuidad nativa.
+      # No es fatal: si falla, la verificacion informa blocked y el resto sigue.
+      - name: preparar checkout y dependencias del PMV
+        continue-on-error: true
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          remote=$(base64 -w0 < apps/computer/pmv-bootstrap.sh)
+          flyctl ssh console -a "$APP" --machine "$MACHINE" -C "bash -c 'echo $remote | base64 -d > /tmp/pmv-bootstrap.sh && chmod 700 /tmp/pmv-bootstrap.sh && /usr/local/bin/coder-entrypoint bash /tmp/pmv-bootstrap.sh setup'"
+
       # Solo resultados: presencia booleana, codigos HTTP y salida redactada.
       - name: verificar clave, bridge y ambos motores
         env:

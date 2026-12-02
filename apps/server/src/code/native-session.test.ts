@@ -1,0 +1,75 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  NativeSessionScanner, readNativeBinding, readSessionNative, resumeArguments,
+  withResume, writeNativeBinding,
+} from "./native-session.ts";
+
+const opencodeId = "ses_dcbcbbd51ffefpl6krSSpH5Ex8";
+const piId = "01a23434-4b91-73c3-9b4c-06144a6d1d77";
+
+describe("native engine continuity", () => {
+  it("reads opencode session ids from split JSONL chunks and ignores noise", () => {
+    const seen: string[] = [];
+    const scanner = new NativeSessionScanner("opencode", id => seen.push(id));
+    scanner.push("not json\n{\"type\":\"step_start\",\"sess");
+    assert.deepEqual(seen, []);
+    scanner.push(`ionID":"${opencodeId}"}\n`);
+    scanner.push(`{"type":"text","sessionID":"${opencodeId}"}\n`);
+    assert.deepEqual(seen, [opencodeId, opencodeId]);
+  });
+
+  it("reads pi session ids only from its session event", () => {
+    const seen: string[] = [];
+    const scanner = new NativeSessionScanner("pi", id => seen.push(id));
+    scanner.push(`{"type":"agent_start"}\n{"type":"session","id":"${piId}"}\n`);
+    scanner.push('{"type":"message_update","id":"not-a-session"}\n');
+    scanner.push('{"type":"session","id":"ses_abcdefgh12345678"}\n');
+    assert.deepEqual(seen, [piId]);
+  });
+
+  it("resumes with the flag of the installed CLI", () => {
+    assert.deepEqual(resumeArguments("opencode", opencodeId), ["--session", opencodeId]);
+    assert.deepEqual(resumeArguments("pi", piId), ["--session-id", piId]);
+    assert.throws(() => resumeArguments("pi", "--continue"), /CODE_NATIVE_SESSION_ID_INVALID/);
+  });
+
+  it("keeps the engine subcommand first and the prompt last", () => {
+    const opencode = withResume("opencode", ["run", "--format", "json", "prompt"], opencodeId);
+    assert.deepEqual(opencode, ["run", "--session", opencodeId, "--format", "json", "prompt"]);
+    const pi = withResume("pi", ["--mode", "json", "-p", "prompt"], piId);
+    assert.deepEqual(pi, ["--session-id", piId, "--mode", "json", "-p", "prompt"]);
+  });
+
+  it("binds one native conversation per session, engine and checkout", async () => {
+    const root = await mkdtemp(join(tmpdir(), "code-native-"));
+    try {
+      const identity = { sessionId: "s1", engine: "pi" as const, checkout: "/workspace/repos/agente" };
+      assert.equal(await readNativeBinding(root, identity), undefined);
+      await writeNativeBinding(root, { ...identity, nativeId: piId });
+      assert.equal((await readNativeBinding(root, identity))?.nativeId, piId);
+      assert.equal(await readNativeBinding(root, { ...identity, engine: "opencode" }), undefined);
+      assert.equal(await readNativeBinding(root, { ...identity, checkout: "/workspace/repos/other" }), undefined);
+      assert.equal(await readNativeBinding(root, { ...identity, sessionId: "s2" }), undefined);
+      assert.equal((await readSessionNative(root, "s1"))?.checkout, identity.checkout);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
+  it("starts fresh instead of trusting a corrupt binding", async () => {
+    const root = await mkdtemp(join(tmpdir(), "code-native-"));
+    try {
+      const directory = join(root, "sessions", "s1");
+      await mkdir(directory, { recursive: true });
+      await writeFile(join(directory, "native.json"), "{not json");
+      const identity = { sessionId: "s1", engine: "opencode" as const, checkout: "/r/a" };
+      assert.equal(await readNativeBinding(root, identity), undefined);
+      await writeNativeBinding(root, { ...identity, nativeId: opencodeId });
+      const stored = JSON.parse(await readFile(join(directory, "native.json"), "utf8"));
+      assert.equal(stored.nativeId, opencodeId);
+      assert.equal(stored.engine, "opencode");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+});

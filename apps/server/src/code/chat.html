@@ -8,7 +8,7 @@
 <div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><label>Sesión<input id="session" value="founder-code"></label><label>Checkout<input id="checkout" value="agente"></label><label>Motor<select id="engine"><option>opencode</option><option>pi</option></select></label><label>Modelo OpenRouter<select id="model" disabled></select></label></div>
 <div class="row"><button id="connect">Conectar / recuperar</button><button id="cancel" disabled>Cancelar ejecución</button><span id="status" role="status">Desconectado</span></div>
 <pre id="transcript" aria-label="Salida del motor"></pre><div id="notices" role="status"></div>
-<form id="composer"><textarea id="prompt" rows="4" maxlength="32000" required placeholder="¿Qué desarrollamos?"></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button></div></form>
+<form id="composer"><textarea id="prompt" rows="4" maxlength="32000" required placeholder="¿Qué desarrollamos?"></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button><span id="continuityHint" style="color:#6a6180;align-self:center">La siguiente instrucción («sigue») continúa la conversación nativa de esta sesión, motor y checkout.</span></div></form>
 <section aria-label="Terminal Linux">
 <h2>Terminal · Computer</h2>
 <p>Sesión tmux persistente. Cierra el terminal antes de iniciar otro trabajo del motor.</p>
@@ -20,7 +20,11 @@
 </main>
 <script type="module">
 const el=id=>document.getElementById(id);
-let terminalOpen=false, terminalPending=false, otherRun=false, catalog=null, connection=null, busy=false, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
+// Only non-secret workspace choices survive a browser reload; the token never does.
+const saved=(k,d)=>{try{return localStorage.getItem('code.pmv.'+k)??d}catch{return d}};
+const remember=(k,v)=>{try{localStorage.setItem('code.pmv.'+k,v)}catch{}};
+el('session').value=saved('session',el('session').value);el('checkout').value=saved('checkout',el('checkout').value);el('engine').value=saved('engine',el('engine').value);
+let terminalOpen=false, terminalPending=false, otherRun=false, catalog=null, connection=null, busy=false, wasBusy=false, continuity=null, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
 const say=s=>{el('transcript').append(document.createTextNode(s+'\n'));el('transcript').scrollTop=el('transcript').scrollHeight};
 async function api(path,body,conn=connection){
  if(!conn)throw Error('Conecta primero');
@@ -32,9 +36,11 @@ function controls(){el('send').disabled=!connection||!catalog?.configured||busy|
 function selectModels(){
  el('model').replaceChildren();
  for(const model of catalog?.models??[]){const o=document.createElement('option');o.value=model;o.textContent=model;el('model').append(o)}
- if(catalog)el('model').value=catalog.defaults[el('engine').value];
+ const preferred=saved('model',catalog?catalog.defaults[el('engine').value]:'');
+ if(catalog)el('model').value=(catalog.models??[]).includes(preferred)?preferred:catalog.defaults[el('engine').value];
 }
-el('engine').onchange=selectModels;
+el('engine').onchange=()=>{remember('engine',el('engine').value);selectModels();controls();};
+el('model').onchange=()=>remember('model',el('model').value);
 async function poll(){
  if(!connection||polling)return;polling=true;
  const conn=connection, gen=generation, prefix='/sessions/'+encodeURIComponent(conn.session);
@@ -44,9 +50,12 @@ async function poll(){
  const notices=await api(prefix+'/notices',undefined,conn);
  if(gen!==generation)return;
  busy=health.activeSession===conn.session;otherRun=!!health.activeSession&&!busy;controls();
+ if(wasBusy&&!busy){wasBusy=false;const n=await api(prefix+'/native',undefined,conn).catch(()=>null);if(n?.native)continuity=n.native;}
+ if(busy)wasBusy=true;
  await refreshTerminal(conn,gen);if(gen!==generation)return;
- el('status').textContent=!catalog?.configured?'Falta configurar OpenRouter en Computer':busy?'Ejecutando':health.activeSession?'Otra sesión activa':health.lastExit?.sessionId===conn.session?'Salida: '+health.lastExit.code:'Conectado';
- const runs=new Set(events.filter(e=>e.eventId.endsWith(':start')).map(e=>e.eventId.slice(0,-6)));
+ el('status').textContent=(!catalog?.configured?'Falta configurar OpenRouter en Computer':busy?'Ejecutando':health.activeSession?'Otra sesión activa':health.lastExit?.sessionId===conn.session?'Salida: '+health.lastExit.code:'Conectado')+(continuity?' · nativa '+continuity.engine+' '+continuity.nativeId.slice(0,14):'');
+ // Replay only the most recent runs: a long-lived session must stay usable after a reload.
+ const runs=[...new Set(events.filter(e=>e.eventId.endsWith(':start')).map(e=>e.eventId.slice(0,-6)))].slice(-4);
  for(const run of runs){
    const cursor=cursors.get(run)||0;
    const page=await api(prefix+'/output/'+encodeURIComponent(run)+'?after='+cursor,undefined,conn).catch(()=>null);
@@ -71,7 +80,7 @@ el('connect').onclick=async()=>{
  generation++;const gen=generation;
  const conn={token:el('token').value,session:el('session').value};
  connection=null;catalog=null;terminalOpen=false;otherRun=false;el('termOutput').textContent='';el('termStatus').textContent='Sin conexión';controls();clearInterval(timer);
- try{await api('/health',undefined,conn);const models=await api('/models',undefined,conn);if(gen!==generation)return;catalog=models;selectModels();connection=conn;busy=false;cursors.clear();decoders.clear();renderedEvents.clear();el('transcript').textContent='';el('token').value='';controls();timer=setInterval(poll,1200);await poll()}catch(e){el('status').textContent=e.message}
+ try{await api('/health',undefined,conn);const models=await api('/models',undefined,conn);if(gen!==generation)return;catalog=models;selectModels();connection=conn;busy=false;wasBusy=false;continuity=null;cursors.clear();decoders.clear();renderedEvents.clear();el('transcript').textContent='';el('token').value='';remember('session',conn.session);remember('checkout',el('checkout').value);remember('engine',el('engine').value);remember('model',el('model').value);controls();timer=setInterval(poll,1200);await poll()}catch(e){el('status').textContent=e.message}
 };
 el('composer').onsubmit=async e=>{
  e.preventDefault();if(!connection||!catalog?.configured||busy||otherRun||submitting||terminalOpen||terminalPending)return;submitting=true;controls();const conn=connection;

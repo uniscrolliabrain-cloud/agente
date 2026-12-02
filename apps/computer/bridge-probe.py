@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""CODE_PMV_BRIDGE_PROBE_V1 - prueba real del bridge privado.
+
+Dos instrucciones por motor: la segunda ("sigue") debe continuar la primera
+conversacion nativa. Imprime solo resultados; nunca la clave del bridge.
+"""
+import argparse
+import base64
+import json
+import sys
+import time
+import urllib.request
+
+ALPHA = "ALFA"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", default="http://127.0.0.1:8789")
+    parser.add_argument("--token", required=True)
+    parser.add_argument("--model", required=True)
+    parser.add_argument("--checkout", default="agente")
+    parser.add_argument("--engines", default="opencode,pi")
+    parser.add_argument("--timeout", type=int, default=300)
+    args = parser.parse_args()
+
+    def call(path, body=None):
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(
+            args.base + path, method="GET" if body is None else "POST", data=data,
+            headers={"Authorization": "Bearer " + args.token, "Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.load(response)
+
+    def idle():
+        for _ in range(args.timeout):
+            health = call("/health")
+            if not health.get("activeSession"):
+                return health.get("lastExit") or {}
+            time.sleep(1)
+        raise SystemExit("probe_failed=timeout")
+
+    def output(session):
+        events = call("/sessions/" + session + "/events")
+        runs = [e["eventId"].rsplit(":", 1)[0] for e in events if e["eventId"].endswith(":start")]
+        page = call("/sessions/" + session + "/output/" + runs[-1] + "?after=0")
+        return "".join(base64.b64decode(row["data"]).decode("utf-8", "replace") for row in page["records"])
+
+    failed = 0
+    stamp = str(int(time.time()))
+    for engine in [e.strip() for e in args.engines.split(",") if e.strip()]:
+        session = "probe-" + engine + "-" + stamp
+        try:
+            call("/runs", {"sessionId": session, "checkout": args.checkout, "engine": engine,
+                           "model": args.model,
+                           "prompt": "Responde solo con la palabra " + ALPHA + ", sin nada mas."})
+            first = idle()
+            before = call("/sessions/" + session + "/native")["native"]
+            call("/runs", {"sessionId": session, "checkout": args.checkout, "engine": engine,
+                           "model": args.model,
+                           "prompt": "sigue: repite exactamente la palabra que te pedi en mi instruccion anterior, sin nada mas."})
+            second = idle()
+            after = call("/sessions/" + session + "/native")["native"]
+            continued = ALPHA in output(session).upper()
+            stable = bool(before and after and before["nativeId"] == after["nativeId"])
+            print("bridge_engine=" + engine +
+                  " native=" + ("present" if before else "missing") +
+                  " stable=" + str(stable).lower() +
+                  " continued=" + str(continued).lower() +
+                  " exit=" + str(first.get("code")) + "/" + str(second.get("code")))
+            if not (before and stable and continued and first.get("code") == 0 and second.get("code") == 0):
+                print("bridge_continuity_failed=" + engine)
+                failed = 1
+        except Exception as error:  # noqa: BLE001 - el informe debe seguir con el otro motor
+            print("bridge_engine=" + engine + " error=" + type(error).__name__)
+            failed = 1
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -8,6 +8,8 @@ import { CodeJournal } from "./cognition/journal.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 import { buildCodePrompt } from "./cognition/prompt.ts";
 import { bindCodeSession } from "./continuity.ts";
+import { codeReposRoot, codeStateRoot } from "./state.ts";
+import { NativeSessionScanner, readNativeBinding, withResume, writeNativeBinding, type NativeIdentity } from "./native-session.ts";
 
 async function main() {
   const [engine, sessionId, checkout, separator, ...args] = process.argv.slice(2);
@@ -16,17 +18,17 @@ async function main() {
     throw Error("Usage: code-pmv <pi|opencode> <session-id> <checkout> -- <engine arguments>");
   }
   if (process.getuid?.() === 0) throw Error("CODE_REQUIRES_UNPRIVILEGED_USER");
-  const repos = await realpath("/workspace/repos");
+  const repos = await realpath(codeReposRoot());
   const cwd = await realpath(resolve(checkout));
   const rel = relative(repos, cwd);
   if (!rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) || !(await stat(cwd)).isDirectory()) {
     throw Error("CODE_CHECKOUT_OUTSIDE_WORKSPACE");
   }
-  const session = new CodeCognitiveSession(new CodeJournal("/workspace/home/.code-pmv"),
+  const stateRoot = codeStateRoot();
+  const session = new CodeCognitiveSession(new CodeJournal(stateRoot),
     { tenantId: "code", owner: "founder", sessionId });
   // A single machine-wide writer lease. A crash leaves the lease in place:
   // inspect running processes before manually removing it; never auto-steal.
-  const stateRoot = "/workspace/home/.code-pmv";
   await mkdir(stateRoot, { recursive: true, mode: 0o700 });
   const leasePath = join(stateRoot, "writer.lock");
   const lease = await open(leasePath, "wx", 0o600).catch(error => {
@@ -49,15 +51,31 @@ async function main() {
       const built = await buildCodePrompt(session, args[marker + 1]!, new Date().toISOString());
       engineArgs = [...args.slice(0, marker), built.prompt];
     }
+    // Native continuity: resume this exact engine conversation only when it was
+    // recorded for this session, engine and checkout. A first run starts fresh.
+    const identity: NativeIdentity = { sessionId, engine: engine as CodeEngine, checkout: cwd };
+    const native = await readNativeBinding(stateRoot, identity);
+    if (native) engineArgs = withResume(engine, engineArgs, native.nativeId);
+    let persist: Promise<unknown> = Promise.resolve();
+    let persistError: unknown;
+    const scanner = new NativeSessionScanner(engine, nativeId => {
+      persist = persist.then(() => writeNativeBinding(stateRoot, { ...identity, nativeId })).catch(error => { persistError ??= error; });
+    });
     const result = await new CodeRunner(session).run({
       engine: engine as CodeEngine, sessionId, cwd, args: engineArgs, signal: abort.signal,
       outputRoot: join(stateRoot, "output", sessionId),
       onOutput: (stream, chunk) => {
-        if (stream === "stdout") process.stdout.write(chunk);
+        if (stream === "stdout") { scanner.push(chunk); process.stdout.write(chunk); }
         else process.stderr.write(chunk);
       },
     });
-    process.exitCode = result.cancelled ? 130 : result.code ?? 1;
+    await persist;
+    if (persistError) {
+      process.stderr.write("CODE_NATIVE_SESSION_PERSIST_FAILED\n");
+      process.exitCode = 1;
+    } else {
+      process.exitCode = result.cancelled ? 130 : result.code ?? 1;
+    }
   } finally {
     process.off("SIGINT", stop);
     process.off("SIGTERM", stop);

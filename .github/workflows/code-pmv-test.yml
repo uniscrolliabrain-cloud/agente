@@ -23,4 +23,4 @@ jobs:
           test ! -e node_modules
           ln -s "$scratch/node_modules" node_modules
       - name: Run CODE tests
-        run: node --import tsx --test apps/server/src/code/cognition/*.test.ts
+        run: node --import tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts
