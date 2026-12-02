@@ -1,6 +1,6 @@
 // Founder-only private Computer bridge. Bind to loopback; reach it over SSH tunnel.
 // Separate process from the enterprise API. No arbitrary engine arguments over HTTP.
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual, randomBytes } from "node:crypto";
 import { realpath, stat, access, readFile } from "node:fs/promises";
 import { resolve, relative, isAbsolute, join } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -38,7 +38,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   const state = codeStateRoot();
   const journal = new CodeJournal(state);
   const tools = new ToolGateway(state);
-  let active: { sessionId: string; child: ChildProcess } | undefined;
+  let active: { sessionId: string; child: ChildProcess; toolToken: string } | undefined;
   let launching = false;
   let sprint: {sessionId:string; deadline:number; turn:number; maxTurns:number; status:string; cancelled:boolean} | undefined;
   let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
@@ -65,12 +65,30 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.use("*", async (c, next) => {
     const auth = c.req.header("authorization") ?? "";
+    if(c.req.path.startsWith("/engine-tools/")){
+      if(!active||!timingSafeEqual(digest(auth),digest("Bearer "+active.toolToken)))return c.json({error:"unauthorized"},401);
+      c.header("Cache-Control","no-store");await next();return;
+    }
     if (!timingSafeEqual(digest(auth), digest("Bearer " + token))) return c.json({ error: "unauthorized" }, 401);
     c.header("Cache-Control", "no-store");
     await next();
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
   app.get("/health", async c => c.json({ ok: true, activeSession: active?.sessionId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
+  app.post("/engine-tools/request",async c=>{
+    const run=active;
+    if(!run)return c.json({error:"not_active"},409);
+    const body=z.strictObject({operation:z.string()}).parse(await c.req.json());
+    if(active!==run)return c.json({error:"not_active"},409);
+    try{return c.json(await tools.request(body.operation,run.sessionId));}
+    catch(e){if(e instanceof Error&&e.message==="TOOL_DENIED")return c.json({error:"tool_denied"},403);throw e;}
+  });
+  app.get("/engine-tools/receipt/:id",async c=>{
+    const run=active;
+    if(!run)return c.json({error:"not_active"},409);
+    const result=await tools.receipt(z.string().uuid().parse(c.req.param("id")),run.sessionId);
+    return result?c.json(result):c.json({error:"not_found"},404);
+  });
   app.get("/tools",async c=>c.json(await tools.view()));
   app.post("/tools/policy",async c=>c.json(await tools.setPolicy(await c.req.json())));
   app.post("/tools/request",async c=>{
@@ -137,16 +155,18 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         if(plan&&sprint){sprint.status=status;await saveSprint();}
       };
       const launch=(prompt:string)=>{
+        const toolToken=randomBytes(32).toString("hex");
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: codingEnvironment(process.env,true),
+          env: {...codingEnvironment(process.env,true),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
-        active = { sessionId: x.sessionId, child };
+        active = { sessionId: x.sessionId, child, toolToken };
         let settled=false;
         const complete=async(code:number|null,signal:string|null)=>{
           if(settled)return;settled=true;
           lastExit={sessionId:x.sessionId,code,signal};
+          try{await tools.cancelSession(x.sessionId);}catch{code=null;}
           if(!plan||!sprint){if(active?.child===child)active=undefined;return;}
           try{
             const p=await readControls(state);
@@ -169,7 +189,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         child.once("error",()=>{void complete(null,null);});
         child.once("close",(code,signal)=>{void complete(code,signal);});
       };
-      try{const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}launch(initial);}catch(e){await finish("failed");throw e;}
+      try{const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.");}catch(e){await finish("failed");throw e;}
       return c.json({ accepted: true, sessionId: x.sessionId }, 202);
     } finally { launching = false; }
   });
