@@ -70,7 +70,7 @@ setup() {
   cat > "$ENVF" <<EOF
 CODE_PI_MODEL=$MODEL
 CODE_OPENCODE_MODEL=$MODEL
-CODE_OPENROUTER_MODELS=$MODEL
+CODE_OPENROUTER_MODELS=$MODEL,qwen/qwen3-coder-next,deepseek/deepseek-v3.2,openai/gpt-6-luna,openai/gpt-6.2-sol
 CODE_STATE_ROOT=$STATE
 CODE_REPOS_ROOT=/workspace/repos
 CODE_BRIDGE_HOST=fly-local-6pn
@@ -84,9 +84,9 @@ start() {
   [ -d "$CHECKOUT/node_modules/tsx" ] || { say "start=blocked(deps_missing: ejecuta setup)"; return 1; }
   if tmux -L "$SOCKET" has-session -t =bridge 2>/dev/null; then say "bridge=already_running"; status; return $?; fi
   unset OPENROUTER_API_KEY MUSE_API_KEY CODE_OPENHANDS_ENABLED CODE_MUSE_ENABLED
-  local mode="${1:-openrouter}" key
-  case "$mode" in openrouter|muse) ;; *) return 2 ;; esac
-  if [ "$mode" = muse ]; then
+  local mode="${1:-openrouter}" key second=""
+  case "$mode" in openrouter|muse|all) ;; *) return 2 ;; esac
+  if [ "$mode" = muse ] || [ "$mode" = all ]; then
     export PATH="$HOME/code-bin:$PATH"
     command -v openhands >/dev/null || { say "start=blocked(openhands_missing)"; return 1; }
   fi
@@ -95,6 +95,10 @@ start() {
     echo
   else
     IFS= read -r key || { say "start=blocked(key_required_on_stdin)"; return 1; }
+  fi
+  if [ "$mode" = all ]; then
+    if [ -t 0 ]; then IFS= read -rs -p "Muse provider key: " second || return 1; echo; else IFS= read -r second || return 1; fi
+    [ -n "$second" ] || { say "start=blocked(empty_muse_key)"; return 1; }
   fi
   [ -n "$key" ] || { say "start=blocked(empty_key)"; return 1; }
   [ -s "$STATE/bridge.token" ] && [ -f "$ENVF" ] || { say "start=blocked(setup_required)"; return 1; }
@@ -105,11 +109,15 @@ start() {
     export MUSE_API_KEY="$key" CODE_OPENHANDS_ENABLED=1 CODE_MUSE_ENABLED=1
     install -d -m 0700 /workspace/repos/muse-smoke || return 1
     export CODE_MUSE_CHECKOUT=muse-smoke
+  elif [ "$mode" = all ]; then
+    export OPENROUTER_API_KEY="$key" MUSE_API_KEY="$second" CODE_OPENHANDS_ENABLED=1 CODE_MUSE_ENABLED=1
+    install -d -m 0700 /workspace/repos/muse-smoke || return 1
+    export CODE_MUSE_CHECKOUT=muse-smoke
   else
     export OPENROUTER_API_KEY="$key"
   fi
   export CODE_BRIDGE_TOKEN="$(token)"
-  unset key
+  unset key second
   tmux -L "$SOCKET" kill-server 2>/dev/null || true
   tmux -L "$SOCKET" new-session -d -s bridge -c "$CHECKOUT" \
     "exec node --import tsx apps/server/src/code/bridge.ts >> '$LOG' 2>&1"
@@ -152,9 +160,10 @@ case "${1:-status}" in
   setup) setup ;;
   start) start openrouter ;;
   start-muse) start muse ;;
+  start-all) start all ;;
   stop) stop ;;
   status) status ;;
   smoke) smoke ;;
   token) token ;;
-  *) say "uso: $0 setup|start|stop|status|smoke|token"; exit 2 ;;
+  *) say "uso: $0 setup|start|start-muse|start-all|stop|status|smoke|token"; exit 2 ;;
 esac
