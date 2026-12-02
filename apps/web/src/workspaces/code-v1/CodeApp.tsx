@@ -1376,7 +1376,7 @@ const VARIANTS: Record<Variant, ReactNode> = {
 
 /* -------------------------------------------------------------------- shell */
 
-export default function CodeApp({ onClose, founder = false }: { onClose: () => void; founder?: boolean }) {
+function LegacyCodeApp({ onClose, founder = false }: { onClose: () => void; founder?: boolean }) {
   const {
     sectionId,
     go,
@@ -1940,4 +1940,17 @@ export default function CodeApp({ onClose, founder = false }: { onClose: () => v
       </div>
     </RepoCtx.Provider></FounderCtx.Provider>
   );
+}
+
+/** Founder PMV: one real chat surface. All legacy workspaces remain available only in the demo. */
+export default function CodeApp({onClose,founder=false}:{onClose:()=>void;founder?:boolean}){
+  if(!founder)return <LegacyCodeApp onClose={onClose}/>;
+  return <div className="ac-root" role="dialog" aria-modal="true" aria-label="Agntia CODE privado" style={{display:"flex",flexDirection:"column",height:"100dvh"}}>
+    <header className="ac-top" style={{flexShrink:0}}>
+      <button type="button" className="ac-btn ac-btn--ghost" onClick={onClose}><ArrowLeft size={15}/> Volver</button>
+      <strong>Agntia CODE</strong>
+      <a className="ac-btn ac-btn--ghost" href="http://127.0.0.1:8789/" target="_blank" rel="noopener noreferrer" style={{marginLeft:"auto"}}>Abrir chat privado <ArrowUpRight size={13}/></a>
+    </header>
+    <iframe title="Conversaciones de Agntia CODE" src="http://127.0.0.1:8789/" sandbox="allow-scripts allow-same-origin allow-modals" referrerPolicy="no-referrer" style={{flex:1,minHeight:0,width:"100%",border:0,background:"#fcfaf6"}}/>
+  </div>;
 }
