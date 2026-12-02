@@ -51,7 +51,9 @@ export class CodeRunner {
       const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; cancelled: boolean }>((resolve, reject) => {
         const binary=this.binaries[command.engine];
         if(!binary){reject(Error("CODE_ENGINE_UNCONFIGURED"));return;}
-        const child = spawn(binary, [...command.args], {
+        const sandbox=process.env.CODE_SANDBOX_LAUNCHER;
+        if(process.env.CODE_SANDBOX_REQUIRED==="1"&&!sandbox){reject(Error("CODE_SANDBOX_REQUIRED"));return;}
+        const child = spawn(sandbox?"bash":binary, sandbox?[sandbox,binary,...command.args]:[...command.args], {
           cwd: command.cwd, env:command.env, shell: false, stdio: ["ignore", "pipe", "pipe"], detached: true,
         });
         let cancelled = false;
