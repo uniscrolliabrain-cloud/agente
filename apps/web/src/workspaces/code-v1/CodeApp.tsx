@@ -392,8 +392,16 @@ function Projects() {
 
 function Chats() {
   const repo = useRepo();
+  const [privateChat, setPrivateChat] = useState(false);
   return (
     <>
+      <Panel title="CODE · Computer privado" meta="Founder PMV · OpenRouter">
+        <p>Conecta el túnel local al Computer antes de abrir el chat real. Las sesiones de demostración de abajo no ejecutan código.</p>
+        <button type="button" className="ac-btn ac-btn--solid" onClick={() => setPrivateChat(v => !v)}>
+          {privateChat ? "Ocultar acceso privado" : "Abrir chat real"}
+        </button>
+        {privateChat && <p><a href="http://127.0.0.1:8789/" target="_blank" rel="noopener noreferrer">Abrir sesión de Computer <ArrowUpRight size={13} /></a></p>}
+      </Panel>
       <div className="ac-composer">
         <Sparkles size={16} />
         <input placeholder="Pide un cambio, una pantalla o una integración…" aria-label="Nueva conversación" />
