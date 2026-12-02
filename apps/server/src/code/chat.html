@@ -9,18 +9,26 @@
 <div class="row"><button id="connect">Conectar / recuperar</button><button id="cancel" disabled>Cancelar ejecución</button><span id="status" role="status">Desconectado</span></div>
 <pre id="transcript" aria-label="Salida del motor"></pre><div id="notices" role="status"></div>
 <form id="composer"><textarea id="prompt" rows="4" maxlength="32000" required placeholder="¿Qué desarrollamos?"></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button></div></form>
+<section aria-label="Terminal Linux">
+<h2>Terminal · Computer</h2>
+<p>Sesión tmux persistente. Cierra el terminal antes de iniciar otro trabajo del motor.</p>
+<div class="row"><button id="termOpen" disabled>Abrir / recuperar terminal</button><button id="termClose" disabled>Cerrar sesión</button><span id="termStatus" role="status">Sin conexión</span></div>
+<pre id="termOutput" style="height:34vh;overflow:auto;background:#23212a;color:#eee;padding:14px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere" aria-label="Salida del terminal"></pre>
+<form id="termForm" class="row"><label>Comando<input id="termText" maxlength="4096" autocomplete="off" disabled></label><button id="termSend" disabled>Enter</button></form>
+<div class="row" id="termKeys"><button type="button" data-key="C-c" disabled>Ctrl+C</button><button type="button" data-key="Tab" disabled>Tab</button><button type="button" data-key="Up" disabled>↑</button><button type="button" data-key="Down" disabled>↓</button><button type="button" data-key="Escape" disabled>Esc</button><button type="button" data-key="BSpace" disabled>Retroceso</button></div>
+</section>
 </main>
 <script type="module">
 const el=id=>document.getElementById(id);
-let catalog=null, connection=null, busy=false, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
+let terminalOpen=false, terminalPending=false, otherRun=false, catalog=null, connection=null, busy=false, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
 const say=s=>{el('transcript').append(document.createTextNode(s+'\n'));el('transcript').scrollTop=el('transcript').scrollHeight};
 async function api(path,body,conn=connection){
  if(!conn)throw Error('Conecta primero');
  const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+conn.token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store'});
- if(!r.ok)throw Error('HTTP '+r.status);
+ if(!r.ok){const detail=await r.json().catch(()=>({}));throw Error(detail.error||('HTTP '+r.status));}
  return r.json();
 }
-function controls(){el('send').disabled=!connection||!catalog?.configured||busy||submitting;el('model').disabled=!connection||busy||submitting;el('cancel').disabled=!connection||!busy;el('connect').disabled=submitting;}
+function controls(){el('send').disabled=!connection||!catalog?.configured||busy||otherRun||submitting||terminalOpen||terminalPending;el('model').disabled=!connection||busy||submitting;el('cancel').disabled=!connection||!busy;el('connect').disabled=submitting||terminalPending;el('termOpen').disabled=!connection||busy||otherRun||submitting||terminalPending||terminalOpen;el('termClose').disabled=!connection||!terminalOpen||terminalPending;el('termText').disabled=!connection||!terminalOpen||terminalPending;el('termSend').disabled=el('termText').disabled;for(const b of el('termKeys').querySelectorAll('button'))b.disabled=el('termText').disabled;}
 function selectModels(){
  el('model').replaceChildren();
  for(const model of catalog?.models??[]){const o=document.createElement('option');o.value=model;o.textContent=model;el('model').append(o)}
@@ -35,7 +43,8 @@ async function poll(){
  const events=await api(prefix+'/events',undefined,conn);
  const notices=await api(prefix+'/notices',undefined,conn);
  if(gen!==generation)return;
- busy=health.activeSession===conn.session;controls();
+ busy=health.activeSession===conn.session;otherRun=!!health.activeSession&&!busy;controls();
+ await refreshTerminal(conn,gen);if(gen!==generation)return;
  el('status').textContent=!catalog?.configured?'Falta configurar OpenRouter en Computer':busy?'Ejecutando':health.activeSession?'Otra sesión activa':health.lastExit?.sessionId===conn.session?'Salida: '+health.lastExit.code:'Conectado';
  const runs=new Set(events.filter(e=>e.eventId.endsWith(':start')).map(e=>e.eventId.slice(0,-6)));
  for(const run of runs){
@@ -61,13 +70,34 @@ el('connect').onclick=async()=>{
  if(!/^[a-zA-Z0-9_-]{1,80}$/.test(el('session').value)||!el('token').value){el('status').textContent='Token y sesión válidos requeridos';return}
  generation++;const gen=generation;
  const conn={token:el('token').value,session:el('session').value};
- connection=null;catalog=null;controls();clearInterval(timer);
+ connection=null;catalog=null;terminalOpen=false;otherRun=false;el('termOutput').textContent='';el('termStatus').textContent='Sin conexión';controls();clearInterval(timer);
  try{await api('/health',undefined,conn);const models=await api('/models',undefined,conn);if(gen!==generation)return;catalog=models;selectModels();connection=conn;busy=false;cursors.clear();decoders.clear();renderedEvents.clear();el('transcript').textContent='';el('token').value='';controls();timer=setInterval(poll,1200);await poll()}catch(e){el('status').textContent=e.message}
 };
 el('composer').onsubmit=async e=>{
- e.preventDefault();if(!connection||!catalog?.configured||busy||submitting)return;submitting=true;controls();const conn=connection;
+ e.preventDefault();if(!connection||!catalog?.configured||busy||otherRun||submitting||terminalOpen||terminalPending)return;submitting=true;controls();const conn=connection;
  const prompt=el('prompt').value;
  try{await api('/runs',{sessionId:conn.session,checkout:el('checkout').value,engine:el('engine').value,model:el('model').value,prompt},conn);busy=true;say('Tú: '+prompt);el('prompt').value='';await poll()}catch(e){el('status').textContent=e.message}finally{submitting=false;controls()}
 };
 el('cancel').onclick=async()=>{if(!connection)return;try{await api('/sessions/'+encodeURIComponent(connection.session)+'/cancel',{});await poll()}catch(e){el('status').textContent=e.message}};
+async function refreshTerminal(conn=connection,gen=generation){
+ if(!conn)return;
+ try{
+ const snapshot=await api('/terminal',undefined,conn);
+ if(gen!==generation)return;
+ terminalOpen=snapshot.open;el('termStatus').textContent=terminalOpen?'Sesión activa':'Terminal cerrado';
+ if(el('termOutput').textContent!==snapshot.output){el('termOutput').textContent=snapshot.output;el('termOutput').scrollTop=el('termOutput').scrollHeight}
+ controls();
+ }catch(e){if(gen===generation){el('termStatus').textContent=e.message;controls()}}
+}
+async function terminalAction(path,body){
+ if(!connection||terminalPending||submitting)return false;
+ terminalPending=true;controls();const conn=connection,gen=generation;
+ try{await api(path,body,conn);await refreshTerminal(conn,gen);return true}
+ catch(e){if(gen===generation)el('termStatus').textContent=e.message;return false}
+ finally{terminalPending=false;controls()}
+}
+el('termOpen').onclick=()=>terminalAction('/terminal/open',{checkout:el('checkout').value});
+el('termClose').onclick=()=>{if(confirm('Cerrar la sesión tmux y sus procesos activos?'))void terminalAction('/terminal/close',{})};
+el('termForm').onsubmit=async e=>{e.preventDefault();if(!terminalOpen)return;const text=el('termText').value;if(await terminalAction('/terminal/input',{text,key:'Enter'}))el('termText').value=''};
+for(const b of el('termKeys').querySelectorAll('button'))b.onclick=()=>terminalAction('/terminal/input',{text:'',key:b.dataset.key});
 </script></html>
