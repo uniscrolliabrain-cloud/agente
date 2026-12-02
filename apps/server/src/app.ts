@@ -729,7 +729,10 @@ app.get("/api/health", async (c) => {
     agent.cognitionV2 = cognitionV2;
   }
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
-  app.all("/api/code/*", bodyLimit({ maxSize: 160000 }), async (c) => {
+  app.all("/api/code/*", bodyLimit({
+    maxSize: 160000,
+    onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
     const principal = c.get("ctx");
     if (config.mode === "sample" || principal.tenantId !== CANONICAL_TENANT_ID ||
         principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) {

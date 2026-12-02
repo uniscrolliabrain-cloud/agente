@@ -111,14 +111,15 @@ try {
  await mp.route("**/api/**", route => route.abort());
  await mp.goto(base + "/?acceso=1", { waitUntil: "domcontentloaded" });
  await mp.getByRole("button", { name: "Entrar en el espacio de ejemplo" }).click();
- await mp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ await mp.getByRole("button", { name: "Abrir menú", exact: true }).click();
+ await mp.getByRole("button", { name: "Ajustes y cuenta", exact: true }).click();
  await mp.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
  const code = mp.getByRole("region", { name: "Agntia Code" });
  await code.getByRole("button", { name: "Alternar menú" }).click();
  await code.getByRole("button", { name: "Nueva conversación" }).click();
  await code.getByRole("textbox", { name: "Instrucción" }).fill("Prueba de interfaz móvil");
  await code.getByRole("button", { name: "Enviar instrucción" }).tap();
- await code.getByText("Prueba de interfaz móvil", { exact: true }).waitFor();
+ await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor();
  await code.getByRole("button", { name: "Alternar menú" }).click();
  await code.getByRole("button", { name: "Volver a la app" }).click();
  await code.waitFor({ state: "detached" });
