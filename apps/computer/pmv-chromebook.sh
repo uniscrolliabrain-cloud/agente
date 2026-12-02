@@ -18,7 +18,8 @@ MACHINE=8e422ec7167558
 HOST="$MACHINE.vm.$APP.internal"
 BRIDGE_PORT=8789
 HERE=$(cd "$(dirname "$0")" && pwd)
-REMOTE=/tmp/pmv-bootstrap.sh
+REMOTE=/workspace/home/.code-pmv/pmv-bootstrap.sh
+MODEL="${CODE_PMV_MODEL:-google/gemini-3.6-flash}"
 
 die() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -37,8 +38,18 @@ send() {
   [ -f "$source" ] || die "no existe $source"
   local encoded
   encoded=$(base64 < "$source" | tr -d '\n')
+  # El fichero pertenece a node: coder-entrypoint baja privilegios y un script
+  # en root:700 seria ilegible para el usuario que ejecuta los motores.
   flyctl ssh console -a "$APP" --machine "$MACHINE" -C \
-    "bash -c 'echo $encoded | base64 -d > $name && chmod 700 $name && /usr/local/bin/coder-entrypoint bash $name $*'"
+    "bash -c 'install -d -o node -g node -m 0700 /workspace/home/.code-pmv && echo $encoded | base64 -d > $name && chown node:node $name && chmod 700 $name && /usr/local/bin/coder-entrypoint bash $name $*'"
+}
+
+# La verificacion corre como root (necesita bajar privilegios con setpriv).
+send_root() {
+  local encoded
+  encoded=$(base64 < "$1" | tr -d '\n')
+  flyctl ssh console -a "$APP" --machine "$MACHINE" -C \
+    "bash -c 'echo $encoded | base64 -d > /tmp/pmv-verify.sh && CODE_PMV_MODEL=$MODEL bash /tmp/pmv-verify.sh'"
 }
 
 case "${1:-help}" in
@@ -64,7 +75,7 @@ case "${1:-help}" in
     ;;
   verify)
     preflight
-    send "$HERE/verify-openrouter.sh" /tmp/pmv-verify.sh
+    send_root "$HERE/verify-openrouter.sh"
     ;;
   token)
     preflight

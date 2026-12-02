@@ -147,7 +147,8 @@ jobs:
         run: |
           set -uo pipefail
           remote=$(base64 -w0 < apps/computer/pmv-bootstrap.sh)
-          flyctl ssh console -a "$APP" --machine "$MACHINE" -C "bash -c 'echo $remote | base64 -d > /tmp/pmv-bootstrap.sh && chmod 700 /tmp/pmv-bootstrap.sh && /usr/local/bin/coder-entrypoint bash /tmp/pmv-bootstrap.sh setup'"
+          # El fichero debe pertenecer a node: coder-entrypoint baja privilegios.
+          flyctl ssh console -a "$APP" --machine "$MACHINE" -C "bash -c 'install -d -o node -g node -m 0700 /workspace/home/.code-pmv && echo $remote | base64 -d > /workspace/home/.code-pmv/pmv-bootstrap.sh && chown node:node /workspace/home/.code-pmv/pmv-bootstrap.sh && chmod 700 /workspace/home/.code-pmv/pmv-bootstrap.sh && /usr/local/bin/coder-entrypoint bash /workspace/home/.code-pmv/pmv-bootstrap.sh setup'"
 
       # Solo resultados: presencia booleana, codigos HTTP y salida redactada.
       - name: verificar clave, bridge y ambos motores
