@@ -68,16 +68,21 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/doppler" --version
 
+      # flyctl import espera pares NAME=VALUE (no JSON) y, si la linea es
+      # invalida, la imprime en el error. Por eso el valor no viaja a argv, la
+      # salida se captura y se redacta antes de publicarla en el log.
       - name: importar OPENROUTER_API_KEY en la app del PMV
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
-          set -euo pipefail
-          payload=$(doppler secrets get OPENROUTER_API_KEY --plain --config "$DOPPLER_CONFIG" \
-            | python3 -c 'import json,sys; v=sys.stdin.read().strip(); sys.exit("Doppler devolvio OPENROUTER_API_KEY vacia") if not v else print(json.dumps({"OPENROUTER_API_KEY": v}))')
-          printf '%s' "$payload" | flyctl secrets import -a "$APP" >/dev/null
-          unset payload
+          set -uo pipefail
+          value=$(doppler secrets get OPENROUTER_API_KEY --plain --config "$DOPPLER_CONFIG")
+          if [ -z "${value//[[:space:]]/}" ]; then echo "Doppler devolvio OPENROUTER_API_KEY vacia"; exit 1; fi
+          out=$(printf 'OPENROUTER_API_KEY=%s\n' "$value" | flyctl secrets import -a "$APP" 2>&1) && rc=0 || rc=$?
+          printf '%s\n' "$out" | sed -E 's/sk-[A-Za-z0-9._-]+/[redacted]/g'
+          unset value out
+          if [ "$rc" -ne 0 ]; then echo "flyctl secrets import fallo (rc=$rc)"; exit 1; fi
           echo "secret=OPENROUTER_API_KEY app=$APP source=doppler:$DOPPLER_CONFIG"
 
       # flyctl reinicia las maquinas en marcha al importar secretos; se espera a
