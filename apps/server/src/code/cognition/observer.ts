@@ -6,7 +6,7 @@ import { progressEventSchema } from "../../kernel/graph/progress.ts";
 export const codeProgressSchema = z.strictObject({
   sessionId: z.string().min(1).max(100),
   eventId: z.string().min(1).max(100),
-  engine: z.enum(["opencode", "pi"]),
+  engine: z.enum(["opencode", "pi", "openhands"]),
   kind: z.enum(["progress", "macroturn_completed", "campaign_completed", "failed", "approval_required"]),
   message: z.string().min(1).max(500),
   timestamp: z.iso.datetime({ offset: true }),
