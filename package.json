@@ -44,7 +44,7 @@
     "audit:coherence": "tsx scripts/audits/coherence.ts",
     "// GATE_SINGLE_ENTRYPOINT_V1": "un solo comando para typecheck + tests + los 7 audits; escribe artifacts/gate/",
     "gate": "tsx scripts/gate-report.ts",
-    "// VERTICAL_SLICE_VERIFY_V1": "arranque + HTTP autenticado del vertical slice sin proveedores reales; no sustituye a gate",
+    "// VERTICAL_SLICE_VERIFY_V1": "contrato + HTTP autenticado del vertical slice sin proveedores reales; no sustituye a gate",
     "verify:slice": "tsx scripts/verify-vertical-slice.ts",
     "secrets:check": "tsx scripts/secrets-check.ts",
     "// CONNECTIONS_CLI_V1": "contrato + sondas en vivo de cada conexion; no imprime valores",
@@ -70,7 +70,7 @@
     "dev:cognition-worker": "tsx apps/server/src/cognition-worker-entry.ts",
     "test:cognition-v2": "node --import tsx --import ./tests/setup.ts --test --test-isolation=none --test-timeout=90000 tests/cognition-v2-*.test.ts",
     "gate:cognition-v2": "node --import tsx scripts/gate-cognition-v2.ts",
-    "test:code-pmv": "tsx --test apps/server/src/code/cognition/*.test.ts",
+    "test:code-pmv": "tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts",
     "code:pmv": "tsx apps/server/src/code/cli.ts",
     "code:inspect": "tsx apps/server/src/code/inspect.ts",
     "code:bridge": "tsx apps/server/src/code/bridge.ts"
