@@ -6,11 +6,11 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 
-export type NativeEngine = "pi" | "opencode";
+export type NativeEngine = "pi" | "opencode" | "openhands";
 const nativeId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{7,120}$/);
 const binding = z.strictObject({
   sessionId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
-  engine: z.enum(["pi", "opencode"]),
+  engine: z.enum(["pi", "opencode", "openhands"]),
   checkout: z.string().min(1).max(400),
   nativeId,
   updatedAt: z.iso.datetime({ offset: true }),
@@ -22,12 +22,16 @@ export interface NativeIdentity { sessionId: string; engine: NativeEngine; check
 // UUIDs. Anything else is ignored rather than trusted or persisted.
 const accepted: Record<NativeEngine, RegExp> = {
   opencode: /^ses_[A-Za-z0-9]{8,}$/,
+  openhands: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
   pi: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
 };
 
 // Engine output is a JSONL stream on stdout; a chunk may split a line in half.
 export class NativeSessionScanner {
   private buffer = "";
+  private openhandsSummary?: string;
+  private openhandsId?: string;
+  finish(success: boolean) { if (success && this.engine === "openhands" && this.openhandsId) this.seen(this.openhandsId); }
   constructor(private readonly engine: NativeEngine, private readonly seen: (id: string) => void) {}
 
   push(chunk: Buffer | string) {
@@ -44,6 +48,14 @@ export class NativeSessionScanner {
   }
 
   private inspect(line: string) {
+    if (this.engine === "openhands") {
+      // Only accept the paired CLI summary lines, never a MessageEvent id.
+      const summary = /^Conversation ID: ([0-9a-f]{32})$/.exec(line);
+      if (summary) { this.openhandsSummary = summary[1]; return; }
+      const hint = /^Hint: run openhands --resume ([0-9a-f-]{36}) to resume this$/.exec(line);
+      if (hint && accepted.openhands.test(hint[1]!) && hint[1]!.replaceAll("-", "") === this.openhandsSummary) this.openhandsId = hint[1];
+      return;
+    }
     let row: unknown;
     try { row = JSON.parse(line); } catch { return; }
     if (!row || typeof row !== "object") return;
@@ -58,7 +70,7 @@ export class NativeSessionScanner {
 
 export function resumeArguments(engine: NativeEngine, id: string) {
   if (!accepted[engine].test(id)) throw Error("CODE_NATIVE_SESSION_ID_INVALID");
-  return engine === "opencode" ? ["--session", id] : ["--session-id", id];
+  return engine === "opencode" ? ["--session", id] : engine === "openhands" ? ["--resume", id] : ["--session-id", id];
 }
 
 // `opencode run <flags> <message>`; pi takes global flags before the message.
