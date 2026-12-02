@@ -18,13 +18,20 @@ ALPHA = "ALFA"
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="http://127.0.0.1:8789")
-    parser.add_argument("--token", required=True)
+    credentials = parser.add_mutually_exclusive_group(required=True)
+    credentials.add_argument("--token-file")
+    credentials.add_argument("--token", help="legacy; avoid process arguments for credentials")
     parser.add_argument("--model", required=True)
     parser.add_argument("--checkout", default="agente")
     parser.add_argument("--engines", default="opencode,pi")
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--terminal", action="store_true", default=True)
     args = parser.parse_args()
+    if args.token_file:
+        with open(args.token_file) as file:
+            args.token = file.read().strip()
+    if not args.token or len(args.token) < 32:
+        raise SystemExit("probe_failed=invalid_token")
 
     def call(path, body=None, method=None):
         data = None if body is None else json.dumps(body).encode()
