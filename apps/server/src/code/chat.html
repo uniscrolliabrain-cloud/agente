@@ -3,27 +3,51 @@
 <title>Agntia CODE · Founder</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f5f0;color:#282431;font:15px system-ui}main{max-width:900px;margin:auto;padding:24px}h1{font-size:25px}input,select,textarea,button{font:inherit;border:1px solid #d5cedf;border-radius:10px;padding:12px;background:white;color:inherit}label{display:grid;gap:6px;flex:1;min-width:140px}.row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}textarea{width:100%;resize:vertical}button{cursor:pointer}button.primary{background:#65508e;color:white}button:disabled{opacity:.5}#transcript{height:46vh;overflow:auto;background:white;border:1px solid #ddd6e5;border-radius:14px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,monospace}#status{color:#65508e}#notices{white-space:pre-wrap}
+
+:root{--paper:#fcfaf6;--surface:#fff;--soft:#f2efe8;--ink:#242421;--muted:#6e6c66;--line:#e6e1d8;--violet:#6550dd;--lilac:#f0ecfc;--gold:#b49665}
+body{background:var(--paper);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
+button,input,select,textarea{border-color:var(--line);min-height:44px}
+button.primary{background:var(--violet);border-color:var(--violet);color:white}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+#controlDialog{width:min(780px,94vw)!important;border-color:var(--line)!important;background:var(--paper)!important;padding:0!important;box-shadow:0 20px 70px #24242126}
+#controlDialog::backdrop{background:#24242155}
+.perm-head{position:sticky;top:0;z-index:2;background:var(--paper);padding:20px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.perm-head h2{margin:0;font:500 26px Georgia,serif}.perm-head small,.perm-copy{color:var(--muted)}
+.perm-body{padding:20px 24px}.perm-body h3{font-size:15px;margin:20px 0 8px}
+.perm-group{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:8px 0;overflow:hidden}
+.perm-group summary{cursor:pointer;min-height:56px;padding:12px 16px;list-style:none;display:flex;align-items:center;gap:12px;font-weight:650}
+.perm-group summary::-webkit-details-marker{display:none}.perm-group summary::after{content:"⚙";margin-left:auto;color:var(--violet);font-size:20px}
+.perm-group[open] summary{background:var(--soft);border-bottom:1px solid var(--line)}
+.perm-op{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.perm-op:last-child{border-bottom:0}.perm-op small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.perm-buttons{display:flex;flex-wrap:wrap;gap:4px}.perm-buttons button{padding:8px 10px;border-radius:8px;font-size:12px}
+.perm-buttons button[aria-pressed=true]{background:var(--lilac);border-color:var(--violet);color:var(--violet);font-weight:700}
+.perm-probe{font-size:12px;padding:8px 12px}.perm-pending{border:1px solid var(--line);border-left:3px solid var(--gold);padding:12px;border-radius:10px;margin:8px 0;background:white;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.perm-pending span{flex:1;min-width:160px}.perm-pending button{font-size:13px}
+#realControls{background:white;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+#realControls label{padding:8px 0;min-height:44px;border-bottom:1px solid var(--line)}
+#realControls input{min-height:0;accent-color:var(--violet);width:18px;height:18px;vertical-align:middle;margin-right:8px}
+#saveControls{margin-top:12px}.perm-unavailable{padding:12px 16px;color:var(--muted);font-size:13px}
+@media(max-width:600px){main{padding:12px}.perm-body{padding:12px}.perm-head{padding:12px}.perm-op{grid-template-columns:1fr}.perm-buttons button{flex:1}.perm-head h2{font-size:21px}}
 </style>
 <main><div class="row"><h1 style="flex:1">Agntia CODE</h1><button id="openControls" type="button">⚙ Control de CODE</button></div>
 <dialog id="controlDialog" style="width:min(720px,94vw);max-height:85vh;overflow:auto;border:1px solid #d5cedf;border-radius:16px;padding:24px;color:inherit;background:#f7f5f0">
-<div class="row"><h2 style="flex:1">Permisos y autonomía</h2><button id="closeControls" type="button">Cerrar</button></div>
-<p>Controles reales del bridge. No aíslan los comandos internos de los motores; no son una barrera de seguridad del sistema operativo.</p>
+<header class="perm-head"><div><h2>Permisos y autonomía</h2><small>CODE · Computer privado</small></div><button id="closeControls" type="button" aria-label="Cerrar permisos">Cerrar</button></header>
+<div class="perm-body">
+<p class="perm-copy">Gobierna las operaciones del bridge. Los motores nativos aún no están aislados por estas políticas.</p>
+<h3>Autonomía de CODE</h3>
 <div id="realControls">
-<label><span><input id="allowEngine" type="checkbox"> Ejecuciones del motor por el bridge</span></label>
-<label><span><input id="allowTerminal" type="checkbox"> Terminal del fundador por el bridge</span></label>
-<label><span><input id="allowSprint" type="checkbox"> Sprints automáticos acotados</span></label>
-<button id="saveControls" type="button" disabled>Guardar controles reales</button>
+<label><span><input id="allowEngine" type="checkbox"> Ejecuciones del motor</span></label>
+<label><span><input id="allowTerminal" type="checkbox"> Terminal del fundador</span></label>
+<label><span><input id="allowSprint" type="checkbox"> Sprints automáticos</span></label>
+<button id="saveControls" class="primary" type="button" disabled>Guardar autonomía</button>
 </div><p id="controlStatus" role="status"></p>
-<h3>Gateway · permisos efectivos</h3>
-<p>Operaciones concretas del gateway. La disponibilidad de cada CLI y sus credenciales se comprueba al ejecutarla. No controla herramientas internas del motor.</p>
-<div id="gatewayControls"></div><pre id="gatewayResult" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></pre>
-<h3>Integraciones · DEMO de configuración</h3>
-<p>Los siguientes permisos no se aplican al runtime. No conceden ni revocan acceso real.</p>
-<div id="demoControls"></div>
-<h3>Aprobaciones · DEMO</h3>
-<p>Ejemplo: el motor solicita instalar Chromium. La ejecución real no queda suspendida por esta tarjeta.</p>
-<div class="row"><button id="demoApprove">Autorizar una vez</button><button id="demoDeny">Denegar</button><span id="demoDecision"></span></div>
-</dialog><p>Computer privado · Founder PMV</p>
+<h3>Integraciones y herramientas</h3>
+<p class="perm-copy">Prohibir, preguntar o ejecutar automáticamente. Cada permiso se guarda por operación.</p>
+<div id="gatewayControls"><p class="perm-copy">Conecta el Computer para consultar permisos.</p></div>
+<pre id="gatewayResult" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></pre>
+<details class="perm-group"><summary>Capacidades pendientes</summary><div class="perm-unavailable">Escritura y despliegues de infraestructura, control interno de herramientas de los motores, conexión Linux local completa y operaciones MCP adicionales requieren implementación o verificación. No tienen permisos activos aquí.</div></details>
+</div></dialog><p>Computer privado · Founder PMV</p>
 <div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><label>Sesión<input id="session" value="founder-code"></label><label>Checkout<input id="checkout" value="agente"></label><label>Motor<select id="engine"><option>opencode</option><option>pi</option></select></label><label>Modelo OpenRouter<select id="model" disabled></select></label></div>
 <div class="row"><button id="connect">Conectar / recuperar</button><button id="cancel" disabled>Cancelar ejecución</button><span id="status" role="status">Desconectado</span></div>
 <pre id="transcript" aria-label="Salida del motor"></pre><div id="notices" role="status"></div><section id="toolApprovals" aria-label="Aprobaciones reales del gateway"></section>
@@ -130,24 +154,6 @@ el('termOpen').onclick=()=>terminalAction('/terminal/open',{checkout:el('checkou
 el('termClose').onclick=()=>{if(confirm('Cerrar la sesión tmux y sus procesos activos?'))void terminalAction('/terminal/close',{})};
 el('termForm').onsubmit=async e=>{e.preventDefault();if(!terminalOpen)return;const text=el('termText').value;if(await terminalAction('/terminal/input',{text,key:'Enter'}))el('termText').value=''};
 for(const b of el('termKeys').querySelectorAll('button'))b.onclick=()=>terminalAction('/terminal/input',{text:'',key:b.dataset.key});
-const demoGroups={
- 'Git / GitHub':['Lectura','Crear ramas','Commit','Push','Merge','Eliminar ramas'],
- 'Doppler':['Nombres','Inyectar secretos','Modificar secretos','Administrar tokens'],
- 'Fly.io':['Consultar','SSH','Arrancar/detener','Deploy','Secretos'],
- 'Vercel':['Consultar','Preview','Producción','Dominios'],
- 'MCP':['Consultar','Lectura','Escritura','Instalar servidores'],
- 'Linux local':['Leer','Escribir','Ejecutar comandos','Administrar'],
- 'Chromium / Playwright':['Navegar','Capturas','Formularios','Sesiones autenticadas'],
- 'OpenHands':['Ejecutar','Herramientas','Aprobaciones'],
- 'Muse Contributor':['Inferencia','Presupuesto','Tratamiento de datos']
-};
-for(const [name,ops] of Object.entries(demoGroups)){
- const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=name+' ⚙ · DEMO';details.append(summary);
- for(const op of ops){const label=document.createElement('label'),select=document.createElement('select');label.textContent=op;for(const choice of ['Prohibido','Preguntar','Solo lectura','Automático']){const o=document.createElement('option');o.textContent=choice;select.append(o)}label.append(select);details.append(label)}
- el('demoControls').append(details);
-}
-el('demoApprove').onclick=()=>el('demoDecision').textContent='DEMO: autorizada';
-el('demoDeny').onclick=()=>el('demoDecision').textContent='DEMO: denegada';
 function renderSprint(){const s=sprintState;el('sprintStatus').textContent=s?'Sprint '+s.sessionId+' · '+s.status+' · turno '+s.turn+'/'+s.maxTurns+(s.status==='running'?' · '+Math.max(0,Math.ceil((s.deadline-Date.now())/1000))+' s restantes':''):'';}
 el('sprintMinutes').onchange=controls;
 el('openControls').onclick=async()=>{
@@ -173,25 +179,37 @@ async function refreshGateway(conn,gen,showSettings){
  if(gen!==generation)return;
  const approvals=el('toolApprovals');approvals.replaceChildren();
  for(const request of data.requests.filter(r=>r.status==='pending')){
-  const row=document.createElement('div');row.className='row';
-  const label=document.createElement('span');label.textContent='Autorización requerida: '+request.operation;row.append(label);
+  const row=document.createElement('div');row.className='perm-pending';
+  const label=document.createElement('span');label.textContent='Autorización requerida: '+request.operation+(request.sessionId?' · '+request.sessionId:'');row.append(label);
   for(const [text,approve] of [['Autorizar una vez',true],['Denegar',false]]){
-   const b=document.createElement('button');b.textContent=text;b.type='button';
+   const b=document.createElement('button');b.textContent=text;b.type='button';if(approve)b.className='primary';
    b.onclick=()=>gatewayAction('/tools/decision',{id:request.id,approve});row.append(b);
   }approvals.append(row);
  }
  if(!showSettings)return;
- const target=el('gatewayControls');target.replaceChildren();
+ const target=el('gatewayControls');
+ const opened=new Set([...target.querySelectorAll('details[open]')].map(x=>x.dataset.group));
+ target.replaceChildren();
  const groups=new Map();
+ const names={github:'GitHub',doppler:'Doppler',fly:'Fly.io',vercel:'Vercel',linux:'Linux',chromium:'Chromium / Playwright',playwright:'Chromium / Playwright',browser:'Chromium / Playwright',mcp:'MCP',openhands:'OpenHands',muse:'Muse Contributor'};
+ const labels={'github.identity':'Identidad GitHub','github.repo.read':'Consultar repositorio','github.branches.read':'Consultar ramas','github.prs.read':'Consultar pull requests','doppler.names':'Consultar nombres de secretos','doppler.configs.read':'Consultar configuraciones','fly.machines.read':'Consultar máquinas','vercel.projects.read':'Consultar proyectos','linux.info':'Consultar Computer','linux.local.info':'Comprobar Linux local','chromium.version':'Versión Chromium','playwright.version':'Versión Playwright','browser.smoke':'Prueba de navegador','mcp.local.ping':'Comprobar MCP local','openhands.version':'Versión OpenHands'};
  for(const operation of data.operations){
-  const name=operation.split('.')[0];
-  if(!groups.has(name)){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=name+' ⚙';details.append(summary);target.append(details);groups.set(name,details);}
-  const row=document.createElement('div');row.className='row';
-  const label=document.createElement('label');label.textContent=operation;
-  const select=document.createElement('select');
-  for(const [value,text] of [['deny','Prohibido'],['ask','Preguntar'],['auto','Automático']]){const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o)}
-  select.value=data.policy[operation]??'deny';select.onchange=()=>gatewayAction('/tools/policy',{operation,mode:select.value});label.append(select);row.append(label);
-  const b=document.createElement('button');b.type='button';b.textContent='Solicitar';b.disabled=select.value==='deny';b.onclick=()=>gatewayAction('/tools/request',{operation});row.append(b);groups.get(name).append(row);
+  const prefix=operation.split('.')[0],name=names[prefix]??prefix;
+  if(!groups.has(name)){
+   const details=document.createElement('details'),summary=document.createElement('summary');details.className='perm-group';details.dataset.group=name;details.open=opened.has(name);summary.textContent=name;details.append(summary);target.append(details);groups.set(name,details);
+  }
+  const row=document.createElement('div');row.className='perm-op';
+  const label=document.createElement('div');label.textContent=labels[operation]??operation;
+  const code=document.createElement('small');code.textContent=operation;label.append(code);row.append(label);
+  const actions=document.createElement('div');actions.className='perm-buttons';actions.setAttribute('role','group');actions.setAttribute('aria-label','Política de '+operation);
+  for(const [mode,text] of [['deny','Prohibir'],['ask','Preguntar'],['auto','Automático']]){
+   const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-pressed',String((data.policy[operation]??'deny')===mode));b.onclick=()=>gatewayAction('/tools/policy',{operation,mode});actions.append(b);
+  }
+  const probe=document.createElement('button');probe.type='button';probe.className='perm-probe';probe.textContent='Probar';probe.disabled=(data.policy[operation]??'deny')==='deny';probe.onclick=()=>gatewayAction('/tools/request',{operation});actions.append(probe);
+  row.append(actions);groups.get(name).append(row);
+ }
+ if(!groups.has('Muse Contributor')){
+  const details=document.createElement('details');details.className='perm-group';const summary=document.createElement('summary');summary.textContent='Muse Contributor';const text=document.createElement('div');text.className='perm-unavailable';text.textContent='Configuración del proveedor pendiente de verificar; sin operaciones de gateway disponibles.';details.append(summary,text);target.append(details);
  }
 }
 setInterval(renderSprint,1000);
