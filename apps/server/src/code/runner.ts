@@ -7,13 +7,14 @@ import { join } from "node:path";
 import type { FileHandle } from "node:fs/promises";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 
-export type CodeEngine = "opencode" | "pi";
+export type CodeEngine = "opencode" | "pi" | "openhands";
 export interface CodeCommand {
   sessionId: string;
   engine: CodeEngine;
   cwd: string;
   args: readonly string[];
   signal?: AbortSignal;
+  env?: NodeJS.ProcessEnv;
   outputRoot?: string;
   onOutput?: (stream: "stdout" | "stderr", chunk: Buffer) => void;
 }
@@ -22,7 +23,7 @@ export class CodeRunner {
   private active = false;
   constructor(
     private readonly session: CodeCognitiveSession,
-    private readonly binaries: Record<CodeEngine, string> = { opencode: "opencode", pi: "pi" },
+    private readonly binaries: Partial<Record<CodeEngine, string>> = { opencode: "opencode", pi: "pi", openhands: "openhands" },
   ) {}
 
   async run(command: CodeCommand) {
@@ -46,8 +47,10 @@ export class CodeRunner {
         return { runId, code: null, signal: null, cancelled: true };
       }
       const result = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; cancelled: boolean }>((resolve, reject) => {
-        const child = spawn(this.binaries[command.engine], [...command.args], {
-          cwd: command.cwd, shell: false, stdio: ["ignore", "pipe", "pipe"], detached: true,
+        const binary=this.binaries[command.engine];
+        if(!binary){reject(Error("CODE_ENGINE_UNCONFIGURED"));return;}
+        const child = spawn(binary, [...command.args], {
+          cwd: command.cwd, env:command.env, shell: false, stdio: ["ignore", "pipe", "pipe"], detached: true,
         });
         let cancelled = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
