@@ -21,7 +21,8 @@ export OPENROUTER_API_KEY="$key"
 echo "app_env=present"
 
 model="${CODE_PMV_MODEL:-__MODEL__}"
-as_node() { /usr/local/bin/coder-entrypoint "$@"; }
+# stdin cerrado: un motor que lea stdin no debe consumir el resto del script.
+as_node() { /usr/local/bin/coder-entrypoint "$@" </dev/null; }
 
 # Un proceso no privilegiado (el bridge corre como node) hereda la clave.
 as_node node -e 'process.stdout.write("node_env="+(process.env.OPENROUTER_API_KEY?"present":"missing")+"\n")' || failed=1

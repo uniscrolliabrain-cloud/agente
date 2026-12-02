@@ -145,6 +145,7 @@ jobs:
           set -euo pipefail
           remote=$(cat apps/computer/verify-openrouter.sh)
           remote=${remote//__MODEL__/$MODEL}
-          # base64 evita cualquier problema de quoting entre runner, flyctl y sshd.
+          # base64 evita problemas de quoting; se escribe a fichero y se ejecuta
+          # desde ahi para que ningun motor herede el script por stdin.
           encoded=$(printf '%s' "$remote" | base64 -w0)
-          flyctl ssh console -a "$APP" --machine "$MACHINE" -C "bash -c 'echo $encoded | base64 -d | bash'"
+          flyctl ssh console -a "$APP" --machine "$MACHINE" -C "bash -c 'echo $encoded | base64 -d > /tmp/code-pmv-verify.sh && bash /tmp/code-pmv-verify.sh'"
