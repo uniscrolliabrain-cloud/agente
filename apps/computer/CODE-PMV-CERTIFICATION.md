@@ -1,75 +1,58 @@
-# CODE PMV — cierre de cinco macroturnos y gate de certificación
+# CODE PMV — bitácora y gate
 
-Estado: candidato para ejecutar certificación, NO_GO hasta obtener evidencias.
-Rama: campaign/code-pmv. No modificar main, producción ni credenciales durante el gate.
-El scope es founder-only; no hay certificación de sandbox multi-tenant.
+## Evidencia 2026-12-02
+Candidato a65e013131c83329652622a6908e80f627eb126c.
+Evidencia: salidas de terminal aportadas por el founder en la sesión de trabajo.
+No son ejecuciones realizadas por el agente que redacta esta bitácora.
 
-## Contrato de alcance
-- Real: bridge privado, autenticación, modelos OpenRouter para Pi/OpenCode,
-  continuidad nativa, journal, replay, terminal founder, lease, controles
-  persistentes de admisión, sprint 20/50/90/180 minutos, máximo 1–12 turnos,
-  cancelación, lectura acotada de documentos de campaña.
-- Demo explícita: permisos granulares Git/GitHub, Doppler, Fly, Vercel, MCP,
-  Linux local, Chromium/Playwright, OpenHands, Muse y aprobaciones internas.
-  Ningún control demo concede autoridad.
-- No implementado: aislamiento OS, broker de secretos, control de herramientas
-  internas, aprobación suspendible, presupuesto real por sprint, ejecución de
-  scripts de campaña, aceptación objetiva automática, recuperación automática
-  tras caída del bridge. Un exit 0 no implica cumplimiento.
-- El scheduler local no es el kernel empresarial. Reutiliza continuidad y
-  eventos CODE; integrar con autoridad empresarial queda fuera del PMV.
+| Comprobación | Chromebook | Computer Fly |
+| --- | --- | --- |
+| SHA | a65e0131 | a65e0131 |
+| Checkout antes de actualización | limpio | limpio |
+| Dependencias | 594 instaladas tras reintentos de red | ya instaladas, frozen lockfile OK |
+| Typecheck servidor y worker | PASS | PASS |
+| Build servidor | PASS | PASS |
+| Tests PMV | 54/54, 13 suites, 0 omitidos | 54/54, 13 suites, 0 omitidos |
+| Duración tests | 20661.704242 ms | 10574.543416 ms |
 
-## Gate offline (sin secretos)
-Registrar SHA exacto y entorno. Ejecutar en clon limpio, sin credenciales de
-infraestructura, sin modificar rama ni usar Freebuff.
-```bash
-git rev-parse HEAD
-git status --porcelain
-node --version
-pnpm --version
-pnpm install --frozen-lockfile
-pnpm test:code-pmv
-pnpm typecheck
-pnpm build:server
-bash -n apps/computer/pmv-bootstrap.sh
-bash -n apps/computer/pmv-chromebook.sh
-python3 -m py_compile apps/computer/bridge-probe.py
-```
-Registrar códigos de salida, número de pruebas y fallos. Si falla el repo
-base, comparar con baseline del mismo entorno; no ocultar regresiones.
+GO técnico del SHA registrado; NO_GO operativo hasta cerrar gates funcionales.
+El test de CLI usa procesos de prueba; no certifica inferencia real de todos
+los proveedores. Los tests tampoco prueban una barrera OS ni permisos GitHub
+efectivos. El typecheck y build indicados no sustituyen build web.
 
-## Gate funcional con Computer (solo founder)
-Precondición: revocar clave expuesta en proveedor, cerrar workflow y accesos,
-confirmar retirada de configuración antigua en Fly sin exponer valores.
-Clave CODE separada con límite de gasto. No usar secretos PRD.
-Verificar SSH privado y ausencia de eco con dato sintético antes de clave real.
-Verificar el modelo permitido y disponibilidad de ambos motores.
-1. Setup en checkout limpio, rama correcta, bridge detenido.
-2. Start manual, status, tunnel, token privado para interfaz local.
-3. Smoke de Pi/OpenCode: dos instrucciones, misma sesión nativa, salida 0/0,
-   terminal excluyente. No imprimir tokens o salida sensible.
-4. UI: popup, guardar controles, recargar, comprobar persistencia; API sin auth
-   401, operaciones desactivadas 403, conflicto de escritor 409.
-5. Sprint de 20 min con 2 turnos y mandato inocuo; verificar dos runs, mismo
-   nativeId, estado turn_limit; repetir cancelación y comprobar ausencia de
-   nuevos runs. Probar deadline real con tarea controlada; no confundir límite
-   de tiempo con objetivo cumplido. Probar errores, lease y restart sin auto-resume.
-6. Verificar documentos de campaña en checkout autorizado, ausencia de
-   ampliación automática de permisos, demo identificada, sin rutas a PRD.
-7. Probar cierre de terminal y detención de bridge sin procesos pendientes.
+## Gate de repetición
+En el SHA de integración, ejecutar:
+    pnpm install --frozen-lockfile
+    pnpm typecheck
+    pnpm build:server
+    pnpm test:code-pmv
+    pnpm --filter @agente/web build
+    bash -n apps/computer/pmv-bootstrap.sh
+    bash -n apps/computer/pmv-chromebook.sh
+    python3 -m py_compile apps/computer/bridge-probe.py
+Registrar SHA y exit codes. Separar regresiones PMV de fallos legacy.
+Los cambios solo documentales no alteran las pruebas anteriores, pero no
+constituyen una nueva ejecución.
 
-## Evidencias y veredicto
-Cada gate: PASS/FAIL/NOT_RUN, SHA, comando, exit, evidencia no secreta.
-GO solo para scope founder-only si todos los gates offline y funcionales pasan.
-NO_GO ante exposición, regresión, procesos huérfanos, continuación tras cancelación,
-demo presentada como permiso real, o evidencia ausente.
-No promover main automáticamente. No afirmar certificación global del repo.
+## Gate operativo pendiente
+1. Confirmar revocación de la clave expuesta, retirada de configuración antigua,
+   cierre del workflow y accesos; clave CODE exclusiva con presupuesto.
+2. Setup/start/status/tunnel; autenticación, ausencia de exposición pública.
+3. Smoke real Pi/OpenCode con dos instrucciones, misma sesión nativa, replay,
+   cancelación y exclusión terminal. Registrar evidencia sin secretos.
+4. UI founder y no-founder, popup, persistencia, aprobación/denegación real;
+   401 sin token, 403 para controles desactivados, 409 para escritor concurrente.
+5. Sprint acotado y cancelación sin nuevos runs; comprobar deadline y restart.
+6. Selector Muse/OpenHands, propagación del modelo y proveedor, prueba real
+   opcional tras verificar instalación, endpoint y consentimiento.
+7. Configurar y probar Linux local, MCP y navegador sin credenciales amplias.
+8. Enforce worktree, rama y credenciales limitadas; prueba negativa de push a
+   main, merge, cambios fuera de sandbox y acceso a secretos.
+9. Cierre del bridge sin procesos pendientes.
 
-## Limitaciones explícitas
-Los motores son procesos de confianza con mismo UID; pueden leer archivos,
-ejecutar comandos y acceder a red fuera del bridge. La allowlist del entorno
-reduce herencia accidental, no garantiza aislamiento. El límite temporal
-solicita cancelación; procesos que escapen del grupo no están garantizados.
-El estado del sprint guarda metadatos, no reanudación durable de mandato.
-La lectura de campaña no ejecuta scripts ni concede autoridad.
-Las pruebas de este candidato no han sido ejecutadas durante su publicación.
+## Historial preservado
+Los documentos previos están en el árbol de a65e0131 (CODER-PMV.md y
+CODE-PMV-CERTIFICATION.md). El run histórico 46784227694 sobre 20fbd5b5
+reportó Pi/OpenCode con continuidad y exit 0/0; no certifica el candidato actual.
+No se borran ramas del CODE definitivo en esta fase. Main requiere PR y
+validación del candidato de integración; el merge pertenece al founder.
