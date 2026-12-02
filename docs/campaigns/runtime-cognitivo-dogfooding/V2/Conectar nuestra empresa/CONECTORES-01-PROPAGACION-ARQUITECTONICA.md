@@ -38,3 +38,30 @@ Estos campos deben reconciliarse con contratos ya existentes antes de crear tipo
 ## 5. Invariantes de aceptación
 Cuenta ajena o revocada denegada; cambio de contrato exige republicación; lectura no dispara escritura; aprobación ligada a efecto y cuenta; timeout tras despacho no duplica; webhook repetido no duplica entidad; replay no vuelve a llamar proveedor; evidencia incompleta no produce éxito; proyección respeta ACL/frescura; revocación invalida contexto y acceso; cambio de adaptador no cambia entidad canónica sin reconciliación.
 No se ejecutaron tests ni llamadas reales. El alcance es estático y selectivo, no auditoría exhaustiva de todas las ramas.
+
+## 6. Composición de conectores en SOP: frontera real de VIVA
+Ampliación 2026-12-02, código fijado a integration/viva-codex @ a56c04648612ffa7f64f6165dd1c63ffb0eef338. No implementación.
+
+**Hallazgo decisivo:** packages/domain/src/sop.ts (5b21c8e) define un enum cerrado de 15 tools para step.tool y allowedTools, con máximo 50 pasos, IDs únicos, parámetros, when y required. No admite directamente email.send, crm.move_stage, payment.record ni la mayoría de las capacidades de workspace del informe 06. El catálogo no debe presentarse como SOP ejecutable: PatternCatalog (engine/execution/pattern-catalog.ts, 83608bb) calcula sopCompatible mediante safeParse del enum, conserva schemas/efectos/permisos/digests y reconcilia referencias mediante léxico; distingue unmapped, unavailable, catalog-match y not-sop-compatible. Generalizar la composición mediante contratos canónicos validados y ejecución gobernada, no mediante strings arbitrarios ni tools de Composio expuestas al LLM.
+
+**Publicación:** PatternDraftStore (pattern-drafts.ts, a700cb1) recompila y verifica digest dentro de transacción; stageApprovedPattern (pattern-publication.ts, 121ca5d) exige aprobación exacta y SOP inactivo. activateApprovedPattern requiere una segunda aprobación distinta, valida dependencia, versión, procedureDigest y publica estado activo con authority:none. Activar procedimiento no concede autoridad de ejecución ni acceso a cuenta externa.
+
+**Ejecución:** sop-fence.ts (fef305e) fija bundleRevision, publicationDigest y digests de capacidades. En modo gobernado, el switch directo solo permite ask_user, read_workspace, read_mail_thread, inspect_pdf, recall_memory, query_business con contrato de lectura idempotente y sin aprobación. El primer adaptador de efecto explícitamente gobernado es save_artifact (write a artifacts, sin aprobación); no se ha encontrado un despachador genérico de las 48 integraciones en esta ruta. SOPExecutor (engine/sop-executor.ts, 7213197, líneas 250–318, 327–559) verifica digest de procedimiento, fence y publicación, conserva índice y resultados mediante checkpoints, usa runWithResult para save_artifact y registra claimId/receiptDigest; publica eventos de paso. No extrapolar la ruta de artefacto a pagos, correo o despliegue. El patrón existente permite extenderla por capacidad, con evidencia y reanudación, sin sustituir el kernel.
+
+**Activación por evento:** SOPTriggerEvaluator (engine/sop-triggers.ts, cf4f7be) admite cron y disparadores de correo, conserva estado por SOP y crea tareas; no equivale a consumidor universal de webhooks. El vínculo de eventos a tareas/SOP debe reutilizar las reacciones e inbox durables descritos en 07 y 11, verificando autorización e idempotencia del trigger.
+
+### Recorrido de lanzamiento: composición conceptual, no SOP instalable
+| Fase | Capacidad/entidad de referencia | Resultado exigible y destino |
+|---|---|---|
+| Investigación | read_web / proveedor de búsqueda; oportunidad candidata | Fuentes atribuidas, fecha y evidencia; grafo y contexto de investigación |
+| Auditoría | query_business, llm_generate, save_artifact | Propuesta revisada y artefacto con ID/digest; documento y expediente. llm_generate no está en la allowlist directa gobernada observada |
+| Cartera | crm.upsert_lead / crm.create_opportunity | Identidad canónica y estado confirmado; CRM, trabajo, briefing |
+| Comunicación | prepare_email / email.send o messaging.send | Borrador y aprobación separados del efecto de envío; recibo del proveedor |
+| Reunión | prepare_event / calendar.create | Evento confirmado, zona y participantes autorizados; agenda y oportunidad |
+| Facturación/cobro | invoice.issue / payment.record | Factura emitida distinta de pago confirmado; conciliación y finanzas |
+| Entrega | capacidad vertical del hijo, save_artifact o CODE | Resultado verificado y relación con contrato/tarea; conocimiento y seguimiento |
+
+Los IDs de workspace son declaraciones reales del informe 06; no se afirma que sean compatibles actualmente con SOP. Cada fila puede ser un procedimiento separado; no imponer una automatización monolítica ni contacto masivo. La necesidad y prioridad comercial siguen en las fichas de Lanzar nuestra empresa.
+
+### Gate transversal de composición
+Antes de incorporar un proveedor a un SOP: resolver léxico y contrato publicado, comprobar compatibilidad real y ejecutor, fijar revisión/digest, aprobar publicación y activación cuando proceda, resolver cuenta/scopes/principal al despacho, persistir claim de efecto y outcome, reanudar sin repetir efectos confirmados, conservar referencias entre resultados de pasos (no secretos), propagar únicamente hechos con evidencia. Cambio de contrato, cuenta o política obliga a revalidar; accepted/unknown detiene el paso dependiente cuando necesita confirmación. Probar replay, cancelación, cambio de versión y fallo entre efecto y checkpoint. No se han ejecutado estas pruebas. La UX sigue siendo demo intencionada y queda fuera de esta intervención.
