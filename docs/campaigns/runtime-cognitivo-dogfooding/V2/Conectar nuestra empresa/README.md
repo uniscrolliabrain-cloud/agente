@@ -7,6 +7,7 @@
 | Necesidad | Documento de referencia |
 |---|---|
 | Elegir proveedores, preparar cuentas y obtener primeros datos reales | [Aplicaciones empresariales](Aplicaciones%20empresariales.md) |
+| Administrar proveedores desde CODE: alta, credenciales, CLI/API, límites y auditoría | [Manual de administración integral](MANUAL-ADMINISTRACION-PROVEEDORES.md) |
 | Consultar los seis pasos de cada una de las 48 integraciones + MCP | [Catálogo y guía](AGNTIA-INTEGRATIONS-CATALOGO-Y-GUIA.md) |
 | Correo, agenda, documentos y WhatsApp | [Correo](Correo.md) · [Agenda](Agenda.md) · [Drive y conocimiento](Drive%20y%20conocimiento.md) · [WhatsApp](WhatsApp.md) |
 | Infraestructura, presupuesto y costes | [Infraestructura y costes](Infraestructura%20y%20costes.md) |
