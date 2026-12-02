@@ -1,28 +1,17 @@
 import { useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ChevronDown, Code2, Layers } from "lucide-react";
-import { CodeComposer, previewModels, type CodeSelection } from "./CodeComposer";
+import { CodeComposer, previewModels } from "./CodeComposer";
 import { CodePermissions } from "./CodePermissions";
-import { CodeMessage, type CodeMessageData } from "./CodeMessage";
+import { CodeMessage } from "./CodeMessage";
+import { useCodePreview } from "../hooks/useCodePreview";
 import { CodeBrand } from "./CodeBrand";
 import "../styles/code-shell.css";
 
-type Conversation = {id:string; title:string; messages:CodeMessageData[]; selection:CodeSelection};
 export function CodeChatShell({onClose,onLegacy}:{onClose:()=>void;onLegacy?:()=>void}) {
  const [rail,setRail]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
- const [chats,setChats]=useState<Conversation[]>([]);
- const [active,setActive]=useState<string|null>(null);
- const [draft,setDraft]=useState("");
- const [selection,setSelection]=useState<CodeSelection>({model:"qwen/qwen3-coder-next",engine:"openhands"});
+ const {chats,active,setActive,draft,setDraft,selection,setSelection,current,submit}=useCodePreview();
  const [settings,setSettings]=useState(false);
- const current=chats.find(c=>c.id===active);
- function submit(){
-  const value=draft.trim();if(!value)return;
-  const message:CodeMessageData={id:crypto.randomUUID(),role:"user",text:value};
-  if(current)setChats(prev=>prev.map(c=>c.id===current.id?{...c,messages:[...c.messages,message]}:c));
-  else {const id=crypto.randomUUID();setChats(prev=>[{id,title:value.slice(0,55),messages:[message],selection},...prev]);setActive(id);}
-  setDraft("");
- }
  return <div className="agcode-shell" role="dialog" aria-modal="true" aria-label="Agntia Code">
  {rail&&<button className="agcode-scrim" aria-label="Cerrar menú" onClick={()=>setRail(false)}/>}
  <aside className={"agcode-rail"+(rail?" agcode-mobile-open":"")+(desktopRail?"":" agcode-desktop-hidden")}>
