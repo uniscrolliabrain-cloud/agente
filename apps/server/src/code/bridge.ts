@@ -147,6 +147,9 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
             catch(e){if((e as NodeJS.ErrnoException).code!=="ENOENT")throw e;}
             if(sprint.cancelled||Date.now()>=sprint.deadline){await finish(sprint.cancelled?"cancelled":"expired");return;}
             const prompt=campaignPrompt(plan.continuation,await readCampaign(cwd));
+            // Never silently start a fresh engine conversation during a sprint.
+            const native=await readSessionNative(state,x.sessionId);
+            if(!native||native.engine!==x.engine||native.checkout!==cwd){await finish("native_missing");return;}
             sprint.turn++;await saveSprint();
             if(sprint.cancelled||Date.now()>=sprint.deadline){await finish(sprint.cancelled?"cancelled":"expired");return;}
             launch(prompt);
@@ -156,7 +159,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         child.once("error",()=>{void complete(null,null);});
         child.once("close",(code,signal)=>{void complete(code,signal);});
       };
-      try{if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}launch(x.prompt);}catch(e){await finish("failed");throw e;}
+      try{const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}launch(initial);}catch(e){await finish("failed");throw e;}
       return c.json({ accepted: true, sessionId: x.sessionId }, 202);
     } finally { launching = false; }
   });
