@@ -18,10 +18,14 @@ const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode"]),
   prompt: z.string().min(1).max(32000),
+  model: z.string().max(200).optional(),
 });
 const digest = (s: string) => createHash("sha256").update(s).digest();
-export function createCodeBridge(token: string, models: { pi: string; opencode: string }) {
-  if (token.length < 32 || !models.pi || !models.opencode) throw Error("CODE_BRIDGE_CONFIG_REQUIRED");
+export function createCodeBridge(token: string, models: { pi: string; opencode: string }, allowedModels: string[] = []) {
+  const normalize = (model: string) => model.replace(/^openrouter\//, "");
+  const defaults = { pi: normalize(models.pi), opencode: normalize(models.opencode) };
+  const allowed = [...new Set([defaults.pi, defaults.opencode, ...allowedModels.map(normalize)])];
+  if (token.length < 32 || allowed.some(m => !/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]+$/.test(m))) throw Error("CODE_BRIDGE_CONFIG_REQUIRED");
   const app = new Hono();
   const journal = new CodeJournal(state);
   let active: { sessionId: string; child: ChildProcess } | undefined;
@@ -42,6 +46,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
   app.get("/health", c => c.json({ ok: true, activeSession: active?.sessionId ?? null, lastExit: lastExit ?? null }));
+  app.get("/models", c => c.json({ provider: "openrouter", configured: Boolean(process.env.OPENROUTER_API_KEY), defaults, models: allowed }));
   app.post("/runs", async c => {
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
@@ -49,6 +54,9 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     launching = true;
     try {
       const x = input.data;
+      if (!process.env.OPENROUTER_API_KEY) return c.json({ error: "openrouter_key_missing" }, 503);
+      const model = x.model ?? defaults[x.engine];
+      if (!allowed.includes(model)) return c.json({ error: "model_not_allowed" }, 400);
       try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held" }, 409); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
       const root = await realpath("/workspace/repos");
@@ -59,8 +67,8 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       }
       // Fixed CLI dialects; verify against the deployed engine versions before enabling.
       const args = x.engine === "pi"
-        ? ["--mode", "json", "-p", "--provider", "openrouter", "--model", models.pi]
-        : ["run", "--format", "json", "--model", models.opencode];
+        ? ["--mode", "json", "-p", "--provider", "openrouter", "--model", model]
+        : ["run", "--format", "json", "--model", "openrouter/" + model];
       lastExit = undefined;
       const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
         x.engine, x.sessionId, cwd, "--", ...args, "--code-context", x.prompt], {
@@ -94,6 +102,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (process.getuid?.() === 0) throw Error("CODE_REQUIRES_UNPRIVILEGED_USER");
   const app = createCodeBridge(process.env.CODE_BRIDGE_TOKEN ?? "", {
     pi: process.env.CODE_PI_MODEL ?? "", opencode: process.env.CODE_OPENCODE_MODEL ?? "",
-  });
+  }, (process.env.CODE_OPENROUTER_MODELS ?? "").split(",").map(s => s.trim()).filter(Boolean));
   serve({ fetch: app.fetch, hostname: "127.0.0.1", port: 8789 });
 }
