@@ -19,7 +19,7 @@ import { readSessionNative } from "./native-session.ts";
 import { readControls, writeControls, controlsSchema, sprintSchema, nextSprintAction } from "./control.ts";
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import { readCampaign, campaignPrompt } from "./campaign.ts";
-import { openRouterArguments, codingEnvironment } from "./providers.ts";
+import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, saveChatTurn } from "./chat-history.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
@@ -138,6 +138,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     loop.stop=true;await saveLoop();return c.json({requested:true});
   });
   app.get("/engine-catalog",c=>c.json({openhands:{enabled:process.env.CODE_OPENHANDS_ENABLED==="1",openrouter:Boolean(process.env.OPENROUTER_API_KEY),muse:Boolean(process.env.MUSE_API_KEY)&&process.env.CODE_MUSE_ENABLED==="1",museModel:"muse-spark-1.3-contributor",nativeResume:true,museCheckout:process.env.CODE_MUSE_CHECKOUT??null}}));
+  app.get("/model-catalog",c=>c.json({models:codeModelCatalog(process.env,allowed),checkout:process.env.CODE_MUSE_CHECKOUT??"muse-smoke"}));
   app.get("/models", c => c.json({ provider: "openrouter", configured: Boolean(process.env.OPENROUTER_API_KEY), defaults, models: allowed }));
   // Continuity evidence without exposing anything but engine session identifiers.
   app.get("/sessions/:id/native", async c => c.json({ native: await readSessionNative(state, id.parse(c.req.param("id"))) ?? null }));
@@ -148,7 +149,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     launching = true;
     try {
       const x = input.data;
-      if(x.loop&&(x.sprint||x.engine!=="openhands"||x.provider!=="muse"))return c.json({error:"loop_requires_muse"},400);
+      if(x.loop&&x.sprint)return c.json({error:"loop_and_sprint_conflict"},400);
       const policy=await readControls(state);
       if(!policy.engineRuns || (x.sprint&&!policy.sprints))return c.json({error:"operation_disabled"},403);
       if (await terminalExists()) return c.json({ error: "terminal_open" }, 409);
@@ -194,7 +195,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         active = { sessionId: x.sessionId, child, toolToken };
         let settled=false;
