@@ -189,12 +189,12 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         if(deadlineTimer)clearTimeout(deadlineTimer);
         if(plan&&sprint){sprint.status=status;await saveSprint();}
       };
-      const launch=(prompt:string)=>{
+      const launch=(prompt:string,runId:string)=>{
         const toolToken=randomBytes(32).toString("hex");
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         active = { sessionId: x.sessionId, child, toolToken };
         let settled=false;
@@ -213,11 +213,11 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
               if(!reason&&current.stop)reason="stopped";
               if(reason){current.status=reason;await saveLoop();return;}
               // Persist the next turn before launch; reserve the active child throughout.
-              await saveChatTurn(state,{sessionId:x.sessionId,text:"sigue",engine:x.engine,checkout:x.checkout,provider,model});
+              const nextTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:"sigue",engine:x.engine,checkout:x.checkout,provider,model});
               if(current.stop){current.status="stopped";await saveLoop();return;}
               current.turn++;await saveLoop();
               if(current.stop){current.status="stopped";await saveLoop();return;}
-              launch("sigue");return;
+              launch("sigue",nextTurn.id);return;
             }catch{current.status="failed";await saveLoop().catch(()=>{});}
             finally{if(active?.child===child)active=undefined;}
             return;
@@ -237,14 +237,16 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
             if(!native||native.engine!==x.engine||native.checkout!==cwd){await finish("native_missing");return;}
             sprint.turn++;await saveSprint();
             if(sprint.cancelled||Date.now()>=sprint.deadline){await finish(sprint.cancelled?"cancelled":"expired");return;}
-            launch(prompt);
+            const nextTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:plan.continuation,engine:x.engine,checkout:x.checkout,provider,model});
+            if(sprint.cancelled||Date.now()>=sprint.deadline){await finish(sprint.cancelled?"cancelled":"expired");return;}
+            launch(prompt,nextTurn.id);
           }catch{await finish("failed").catch(()=>{});}
           finally{if(active?.child===child)active=undefined;}
         };
         child.once("error",()=>{void complete(null,null);});
         child.once("close",(code,signal)=>{void complete(code,signal);});
       };
-      try{await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model});const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.");}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
+      try{const firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model});const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
       return c.json({ accepted: true, sessionId: x.sessionId }, 202);
     } finally { launching = false; }
   });
@@ -276,9 +278,10 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.post("/sessions/:id/cancel", async c => {
     if (!active || active.sessionId !== c.req.param("id")) return c.json({ error: "not_active" }, 404);
+    const child=active.child;
     if(loop?.status==="running"&&loop.sessionId===active.sessionId){loop.stop=true;await saveLoop();}
     if(sprint?.status==="running"&&sprint.sessionId===active.sessionId){cancelSprint();return c.json({requested:true});}
-    return c.json({ requested: active.child.kill("SIGTERM") });
+    return c.json({ requested: child.kill("SIGTERM") });
   });
   app.get("/sessions/:id/events", async c => c.json(await journal.eventsFor(id.parse(c.req.param("id")))));
   app.get("/sessions/:id/notices", async c => c.json(await session(id.parse(c.req.param("id"))).pendingNotices()));
