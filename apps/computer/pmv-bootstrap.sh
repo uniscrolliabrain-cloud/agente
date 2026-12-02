@@ -39,6 +39,8 @@ PY
 health_code() { bridge_get health status || true; }
 
 setup() {
+  if tmux -L "$SOCKET" has-session -t =bridge 2>/dev/null || [ -e "$STATE/writer.lock" ]; then say "setup=blocked(active_bridge_or_writer)"; return 1; fi
+  [[ "$MODEL" =~ ^[a-zA-Z0-9._-]+/[a-zA-Z0-9._:/-]+$ ]] || { say "setup=blocked(invalid_model)"; return 1; }
   install -d -m 0700 "$STATE" || { say "state_dir=failed"; return 1; }
   if [ ! -s "$STATE/bridge.token" ]; then
     node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))' > "$STATE/bridge.token"
@@ -80,11 +82,17 @@ EOF
 
 start() {
   [ -d "$CHECKOUT/node_modules/tsx" ] || { say "start=blocked(deps_missing: ejecuta setup)"; return 1; }
-  # Explicit founder-supplied stdin only; never recover the old machine secret.
-  unset OPENROUTER_API_KEY
-  IFS= read -r key || { say "start=blocked(key_required_on_stdin)"; return 1; }
-  [ -n "$key" ] || { say "start=blocked(empty_key)"; return 1; }
   if tmux -L "$SOCKET" has-session -t =bridge 2>/dev/null; then say "bridge=already_running"; status; return $?; fi
+  unset OPENROUTER_API_KEY
+  local key
+  if [ -t 0 ]; then
+    IFS= read -rs -p "OpenRouter CODE key: " key || { echo; return 1; }
+    echo
+  else
+    IFS= read -r key || { say "start=blocked(key_required_on_stdin)"; return 1; }
+  fi
+  [ -n "$key" ] || { say "start=blocked(empty_key)"; return 1; }
+  [ -s "$STATE/bridge.token" ] && [ -f "$ENVF" ] || { say "start=blocked(setup_required)"; return 1; }
   set -a; . "$ENVF"; set +a
   # El servidor tmux hereda el entorno de este shell, incluida la clave; el
   # proceso visible en `ps` solo muestra el comando, nunca el valor.
