@@ -10,7 +10,13 @@ name: CODE PMV OpenRouter
 #
 # Manual a proposito: escribir un secreto no debe ocurrir en cada push.
 
+# El push que solo toca este fichero registra el workflow en el repo (GitHub
+# solo despacha workflows ya registrados) y su job queda saltado por el guard de
+# abajo: escribir el secreto NUNCA ocurre en un push.
 on:
+  push:
+    branches: [campaign/code-pmv]
+    paths: ['.github/workflows/code-pmv-openrouter.yml']
   workflow_dispatch:
     inputs:
       model:
@@ -35,6 +41,7 @@ env:
 jobs:
   connect:
     name: conectar y verificar
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
