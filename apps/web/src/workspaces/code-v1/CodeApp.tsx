@@ -140,6 +140,7 @@ const SECTIONS: Section[] = [
 const SECTION_IDS = SECTIONS.map((section) => section.id);
 
 const RepoCtx = createContext<Repo>(REPOS[0]);
+const FounderCtx = createContext(false);
 const useRepo = () => useContext(RepoCtx);
 
 const initials = (value: string) => value.slice(0, 2).toUpperCase();
@@ -392,10 +393,11 @@ function Projects() {
 
 function Chats() {
   const repo = useRepo();
+  const founder = useContext(FounderCtx);
   const [privateChat, setPrivateChat] = useState(false);
   return (
     <>
-      <Panel title="CODE · Computer privado" meta="Founder PMV · OpenRouter">
+      {founder && <Panel title="CODE · Computer privado" meta="Founder PMV · OpenRouter">
         <p>Conecta el túnel local al Computer antes de abrir el chat real. Las sesiones de demostración de abajo no ejecutan código.</p>
         <button type="button" className="ac-btn ac-btn--solid" onClick={() => setPrivateChat(v => !v)}>
           {privateChat ? "Ocultar acceso privado" : "Abrir chat real"}
@@ -413,10 +415,10 @@ function Chats() {
             <small>Si el navegador bloquea el acceso local integrado, utiliza la pestaña independiente. El token se introduce dentro del chat privado.</small>
           </div>
         )}
-      </Panel>
-      {!privateChat && <div className="ac-composer">
+      </Panel>}
+      {(!founder || !privateChat) && <div className="ac-composer">
         <Sparkles size={16} />
-        <input disabled placeholder="Conversación de demostración · abre el chat real" aria-label="Nueva conversación" />
+        <input disabled placeholder={founder ? "Conversación de demostración · abre el chat real" : "Conversación de demostración"} aria-label="Nueva conversación" />
         <button disabled type="button" className="ac-btn ac-btn--solid">
           <Send size={13} /> Enviar
         </button>
@@ -1374,7 +1376,7 @@ const VARIANTS: Record<Variant, ReactNode> = {
 
 /* -------------------------------------------------------------------- shell */
 
-export default function CodeApp({ onClose }: { onClose: () => void }) {
+export default function CodeApp({ onClose, founder = false }: { onClose: () => void; founder?: boolean }) {
   const {
     sectionId,
     go,
@@ -1624,7 +1626,7 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
   ]);
 
   return (
-    <RepoCtx.Provider value={repo}>
+    <FounderCtx.Provider value={founder}><RepoCtx.Provider value={repo}>
       <div className="ac-root meta-dock-root" role="dialog" aria-modal="true" aria-label="Agntia Code">
       <MetaDock entries={SECTIONS} activeView={sectionId} onSelectView={choose} namespace="agntia_ac"/>
       <OrderGhost drag={orderDrag}/>
@@ -1936,6 +1938,6 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
-    </RepoCtx.Provider>
+    </RepoCtx.Provider></FounderCtx.Provider>
   );
 }
