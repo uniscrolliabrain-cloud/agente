@@ -139,6 +139,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         if(process.env.CODE_OPENHANDS_ENABLED!=="1"||!x.trustedHeadless)return c.json({error:"openhands_explicit_enable_required"},403);
         if(x.sprint)return c.json({error:"openhands_native_resume_unverified"},400);
       }else if(provider!=="openrouter")return c.json({error:"provider_not_supported_for_engine"},400);
+      if(provider==="muse"&&(!process.env.CODE_MUSE_CHECKOUT||x.checkout!==process.env.CODE_MUSE_CHECKOUT))return c.json({error:"muse_checkout_not_authorized"},403);
       if(provider==="muse"&&(process.env.CODE_MUSE_ENABLED!=="1"||!x.contributorConsent))return c.json({error:"muse_consent_and_enable_required"},403);
       if(provider==="muse"?!process.env.MUSE_API_KEY:!process.env.OPENROUTER_API_KEY)return c.json({error:"provider_key_missing"},503);
       const model=x.model??(provider==="muse"?"muse-spark-1.3-contributor":x.engine==="openhands"?defaults.opencode:defaults[x.engine]);
