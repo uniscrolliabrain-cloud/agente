@@ -18,6 +18,7 @@ import { inspectLease } from "./lease.ts";
 import { readSessionNative } from "./native-session.ts";
 import { readControls, writeControls, controlsSchema, sprintSchema, nextSprintAction } from "./control.ts";
 import { mkdir, writeFile, rename } from "node:fs/promises";
+import { readCampaign, campaignPrompt } from "./campaign.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode"]),
@@ -146,9 +147,10 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
             try{await access(join(state,"writer.lock"));await finish("lease_held");return;}
             catch(e){if((e as NodeJS.ErrnoException).code!=="ENOENT")throw e;}
             if(sprint.cancelled||Date.now()>=sprint.deadline){await finish(sprint.cancelled?"cancelled":"expired");return;}
+            const prompt=campaignPrompt(plan.continuation,await readCampaign(cwd));
             sprint.turn++;await saveSprint();
             if(sprint.cancelled||Date.now()>=sprint.deadline){await finish(sprint.cancelled?"cancelled":"expired");return;}
-            launch(plan.continuation);
+            launch(prompt);
           }catch{await finish("failed").catch(()=>{});}
           finally{if(active?.child===child)active=undefined;}
         };
