@@ -529,7 +529,7 @@ export default function App() {
       )}
 
       {companyOpen && companyArea?.({ onClose: () => setCompanyOpen(false) })}
-      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false) })}
+      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), founder: !demoSession && auth.mode === "live" && auth.user?.tenantId === "agntia-demo" && auth.user?.email.toLowerCase() === "uniscrolliabrain@gmail.com" })}
       {observabilityOpen && observabilityArea?.({ onClose: () => setObservabilityOpen(false) })}
     </>
   );
