@@ -6,12 +6,12 @@
 #   ./pmv-chromebook.sh token    # imprime el token privado del bridge (para el chat)
 #   ./pmv-chromebook.sh tunnel   # abre el tunel 8789 (dejar esta terminal abierta)
 #   ./pmv-chromebook.sh smoke    # dos instrucciones por motor a traves del bridge
-#   ./pmv-chromebook.sh verify   # clave, motores y bridge con estado temporal
+#   ./pmv-chromebook.sh verify   # desactivado; utilizar status y smoke
 #   ./pmv-chromebook.sh status   # salud y modelos
 #   ./pmv-chromebook.sh stop     # detiene el bridge (no toca el volumen)
 #
-# No transporta ni imprime la clave de OpenRouter: el bridge la hereda del
-# entorno de la maquina. Nada de esto modifica produccion.
+# El fundador introduce la clave CODE de forma interactiva en start.
+# No se consulta Doppler remoto ni se importan secretos de Fly. Nada toca produccion.
 set -uo pipefail
 APP=agente-eb4t4a
 MACHINE=8e422ec7167558
@@ -44,14 +44,6 @@ send() {
     "bash -c 'install -d -o node -g node -m 0700 /workspace/home/.code-pmv && echo $encoded | base64 -d > $name && chown node:node $name && chmod 700 $name && /usr/local/bin/coder-entrypoint bash $name $*'"
 }
 
-# La verificacion corre como root (necesita bajar privilegios con setpriv).
-send_root() {
-  local encoded
-  encoded=$(base64 < "$1" | tr -d '\n')
-  flyctl ssh console -a "$APP" --machine "$MACHINE" -C \
-    "bash -c 'echo $encoded | base64 -d > /tmp/pmv-verify.sh && CODE_PMV_MODEL=$MODEL bash /tmp/pmv-verify.sh'"
-}
-
 case "${1:-help}" in
   setup)
     preflight
@@ -59,7 +51,9 @@ case "${1:-help}" in
     ;;
   start)
     preflight
-    send "$HERE/pmv-bootstrap.sh" "$REMOTE" start || die "arranque fallo: revisa la salida anterior"
+    # SSH interactivo; el bootstrap pide la clave con eco desactivado.
+    # setup debe haber instalado el script revisado en la maquina.
+    flyctl ssh console -a "$APP" --machine "$MACHINE" -C "/usr/local/bin/coder-entrypoint bash $REMOTE start" || die "arranque fallo: revisa la salida anterior"
     ;;
   status)
     preflight
@@ -75,7 +69,7 @@ case "${1:-help}" in
     ;;
   verify)
     preflight
-    send_root "$HERE/verify-openrouter.sh"
+    die "verify legacy desactivado; utiliza status y smoke despues del arranque manual"
     ;;
   token)
     preflight
