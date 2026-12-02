@@ -9,6 +9,7 @@ import base64
 import json
 import sys
 import time
+import urllib.error
 import urllib.request
 
 ALPHA = "ALFA"
@@ -22,12 +23,14 @@ def main() -> int:
     parser.add_argument("--checkout", default="agente")
     parser.add_argument("--engines", default="opencode,pi")
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--terminal", action="store_true", default=True)
     args = parser.parse_args()
 
-    def call(path, body=None):
+    def call(path, body=None, method=None):
         data = None if body is None else json.dumps(body).encode()
+        verb = method or ("GET" if body is None else "POST")
         request = urllib.request.Request(
-            args.base + path, method="GET" if body is None else "POST", data=data,
+            args.base + path, method=verb, data=data,
             headers={"Authorization": "Bearer " + args.token, "Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.load(response)
@@ -88,6 +91,23 @@ def main() -> int:
                 state = ""
             print("bridge_engine=" + engine + " error=" + type(error).__name__ +
                   (" detail=" + body.replace("\n", " ") if body else "") + state)
+            failed = 1
+    # Terminal tmux real y exclusion mutua con los motores.
+    if args.terminal:
+        try:
+            opened = bool(call("/terminal/open", {"checkout": args.checkout}).get("open"))
+            blocked = False
+            try:
+                call("/runs", {"sessionId": "probe-terminal", "checkout": args.checkout,
+                               "engine": "opencode", "model": args.model, "prompt": "noop"})
+            except urllib.error.HTTPError as error:
+                blocked = error.code == 409
+            call("/terminal/close", method="POST")
+            print("bridge_terminal=open:" + str(opened).lower() + " runs_blocked:" + str(blocked).lower())
+            if not (opened and blocked):
+                failed = 1
+        except Exception as error:  # noqa: BLE001
+            print("bridge_terminal=error:" + type(error).__name__)
             failed = 1
     return failed
 
