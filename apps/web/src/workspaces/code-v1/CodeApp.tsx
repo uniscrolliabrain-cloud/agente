@@ -1,3 +1,4 @@
+import { CodeChatShell } from "./components/CodeChatShell";
 import MetaChats from "../smart-ux/MetaChats";
 import MetaDock from "../smart-ux/MetaDock";
 import { OrderAnnounce, OrderGhost } from "../../ux/OrderGhost";
@@ -1354,7 +1355,7 @@ const VARIANTS: Record<Variant, ReactNode> = {
 
 /* -------------------------------------------------------------------- shell */
 
-export default function CodeApp({ onClose }: { onClose: () => void }) {
+function LegacyCodeApp({ onClose }: { onClose: () => void }) {
   const {
     sectionId,
     go,
@@ -1918,4 +1919,9 @@ export default function CodeApp({ onClose }: { onClose: () => void }) {
       </div>
     </RepoCtx.Provider>
   );
+}
+
+export default function CodeApp({onClose}:{onClose:()=>void}) {
+ const [legacy,setLegacy]=useState(false);
+ return legacy?<LegacyCodeApp onClose={()=>setLegacy(false)}/>:<CodeChatShell onClose={onClose} onLegacy={()=>setLegacy(true)}/>;
 }
