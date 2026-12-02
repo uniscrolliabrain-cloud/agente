@@ -4,11 +4,27 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f5f0;color:#282431;font:15px system-ui}main{max-width:900px;margin:auto;padding:24px}h1{font-size:25px}input,select,textarea,button{font:inherit;border:1px solid #d5cedf;border-radius:10px;padding:12px;background:white;color:inherit}label{display:grid;gap:6px;flex:1;min-width:140px}.row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}textarea{width:100%;resize:vertical}button{cursor:pointer}button.primary{background:#65508e;color:white}button:disabled{opacity:.5}#transcript{height:46vh;overflow:auto;background:white;border:1px solid #ddd6e5;border-radius:14px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,monospace}#status{color:#65508e}#notices{white-space:pre-wrap}
 </style>
-<main><h1>Agntia CODE</h1><p>Computer privado · Founder PMV</p>
+<main><div class="row"><h1 style="flex:1">Agntia CODE</h1><button id="openControls" type="button">⚙ Control de CODE</button></div>
+<dialog id="controlDialog" style="width:min(720px,94vw);max-height:85vh;overflow:auto;border:1px solid #d5cedf;border-radius:16px;padding:24px;color:inherit;background:#f7f5f0">
+<div class="row"><h2 style="flex:1">Permisos y autonomía</h2><button id="closeControls" type="button">Cerrar</button></div>
+<p>Controles reales del bridge. No aíslan los comandos internos de los motores; no son una barrera de seguridad del sistema operativo.</p>
+<div id="realControls">
+<label><span><input id="allowEngine" type="checkbox"> Ejecuciones del motor por el bridge</span></label>
+<label><span><input id="allowTerminal" type="checkbox"> Terminal del fundador por el bridge</span></label>
+<label><span><input id="allowSprint" type="checkbox"> Sprints automáticos acotados</span></label>
+<button id="saveControls" type="button" disabled>Guardar controles reales</button>
+</div><p id="controlStatus" role="status"></p>
+<h3>Integraciones · DEMO de configuración</h3>
+<p>Los siguientes permisos no se aplican al runtime. No conceden ni revocan acceso real.</p>
+<div id="demoControls"></div>
+<h3>Aprobaciones · DEMO</h3>
+<p>Ejemplo: el motor solicita instalar Chromium. La ejecución real no queda suspendida por esta tarjeta.</p>
+<div class="row"><button id="demoApprove">Autorizar una vez</button><button id="demoDeny">Denegar</button><span id="demoDecision"></span></div>
+</dialog><p>Computer privado · Founder PMV</p>
 <div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><label>Sesión<input id="session" value="founder-code"></label><label>Checkout<input id="checkout" value="agente"></label><label>Motor<select id="engine"><option>opencode</option><option>pi</option></select></label><label>Modelo OpenRouter<select id="model" disabled></select></label></div>
 <div class="row"><button id="connect">Conectar / recuperar</button><button id="cancel" disabled>Cancelar ejecución</button><span id="status" role="status">Desconectado</span></div>
 <pre id="transcript" aria-label="Salida del motor"></pre><div id="notices" role="status"></div>
-<form id="composer"><textarea id="prompt" rows="4" maxlength="32000" required placeholder="¿Qué desarrollamos?"></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button><span id="continuityHint" style="color:#6a6180;align-self:center">La siguiente instrucción («sigue») continúa la conversación nativa de esta sesión, motor y checkout.</span></div></form>
+<form id="composer"><div class="row"><label>Sprint<select id="sprintMinutes"><option value="0">Una instrucción</option><option value="20">20 min</option><option value="50">50 min</option><option value="90">1,5 horas</option><option value="180">3 horas</option></select></label><label>Máximo de turnos<input id="sprintTurns" type="number" min="1" max="12" value="4"></label></div><label>Mandato de continuidad (solo sprint)<textarea id="sprintContinuation" rows="2" maxlength="4000" placeholder="Sigue el mandato autorizado. Comprueba el progreso y no amplíes alcance."></textarea></label><p id="sprintStatus" role="status"></p><textarea id="prompt" rows="4" maxlength="32000" required placeholder="¿Qué desarrollamos?"></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button><span id="continuityHint" style="color:#6a6180;align-self:center">La siguiente instrucción («sigue») continúa la conversación nativa de esta sesión, motor y checkout.</span></div></form>
 <section aria-label="Terminal Linux">
 <h2>Terminal · Computer</h2>
 <p>Sesión tmux persistente. Cierra el terminal antes de iniciar otro trabajo del motor.</p>
@@ -24,7 +40,7 @@ const el=id=>document.getElementById(id);
 const saved=(k,d)=>{try{return localStorage.getItem('code.pmv.'+k)??d}catch{return d}};
 const remember=(k,v)=>{try{localStorage.setItem('code.pmv.'+k,v)}catch{}};
 el('session').value=saved('session',el('session').value);el('checkout').value=saved('checkout',el('checkout').value);el('engine').value=saved('engine',el('engine').value);
-let terminalOpen=false, terminalPending=false, otherRun=false, catalog=null, connection=null, busy=false, wasBusy=false, continuity=null, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
+let policy=null,sprintState=null,terminalOpen=false, terminalPending=false, otherRun=false, catalog=null, connection=null, busy=false, wasBusy=false, continuity=null, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
 const say=s=>{el('transcript').append(document.createTextNode(s+'\n'));el('transcript').scrollTop=el('transcript').scrollHeight};
 async function api(path,body,conn=connection){
  if(!conn)throw Error('Conecta primero');
@@ -32,7 +48,7 @@ async function api(path,body,conn=connection){
  if(!r.ok){const detail=await r.json().catch(()=>({}));throw Error(detail.error||('HTTP '+r.status));}
  return r.json();
 }
-function controls(){el('send').disabled=!connection||!catalog?.configured||busy||otherRun||submitting||terminalOpen||terminalPending;el('model').disabled=!connection||busy||submitting;el('cancel').disabled=!connection||!busy;el('connect').disabled=submitting||terminalPending;el('termOpen').disabled=!connection||busy||otherRun||submitting||terminalPending||terminalOpen;el('termClose').disabled=!connection||!terminalOpen||terminalPending;el('termText').disabled=!connection||!terminalOpen||terminalPending;el('termSend').disabled=el('termText').disabled;for(const b of el('termKeys').querySelectorAll('button'))b.disabled=el('termText').disabled;}
+function controls(){el('saveControls').disabled=!connection||busy||otherRun||terminalOpen||submitting||terminalPending;el('send').disabled=!connection||policy?.engineRuns===false||(+el('sprintMinutes').value>0&&policy?.sprints!==true)||!catalog?.configured||busy||otherRun||submitting||terminalOpen||terminalPending;el('model').disabled=!connection||busy||submitting;el('cancel').disabled=!connection||!busy;el('connect').disabled=submitting||terminalPending;el('termOpen').disabled=!connection||policy?.terminal===false||busy||otherRun||submitting||terminalPending||terminalOpen;el('termClose').disabled=!connection||!terminalOpen||terminalPending;el('termText').disabled=!connection||!terminalOpen||terminalPending;el('termSend').disabled=el('termText').disabled;for(const b of el('termKeys').querySelectorAll('button'))b.disabled=el('termText').disabled;}
 function selectModels(){
  el('model').replaceChildren();
  for(const model of catalog?.models??[]){const o=document.createElement('option');o.value=model;o.textContent=model;el('model').append(o)}
@@ -46,6 +62,7 @@ async function poll(){
  const conn=connection, gen=generation, prefix='/sessions/'+encodeURIComponent(conn.session);
  try{
  const health=await api('/health',undefined,conn);
+ const sp=await api('/sprint',undefined,conn);if(gen!==generation)return;sprintState=sp;renderSprint();
  const events=await api(prefix+'/events',undefined,conn);
  const notices=await api(prefix+'/notices',undefined,conn);
  if(gen!==generation)return;
@@ -80,12 +97,12 @@ el('connect').onclick=async()=>{
  generation++;const gen=generation;
  const conn={token:el('token').value,session:el('session').value};
  connection=null;catalog=null;terminalOpen=false;otherRun=false;el('termOutput').textContent='';el('termStatus').textContent='Sin conexión';controls();clearInterval(timer);
- try{await api('/health',undefined,conn);const models=await api('/models',undefined,conn);if(gen!==generation)return;catalog=models;selectModels();connection=conn;busy=false;wasBusy=false;continuity=null;cursors.clear();decoders.clear();renderedEvents.clear();el('transcript').textContent='';el('token').value='';remember('session',conn.session);remember('checkout',el('checkout').value);remember('engine',el('engine').value);remember('model',el('model').value);controls();timer=setInterval(poll,1200);await poll()}catch(e){el('status').textContent=e.message}
+ try{await api('/health',undefined,conn);const models=await api('/models',undefined,conn);if(gen!==generation)return;catalog=models;selectModels();policy=await api('/controls',undefined,conn);if(gen!==generation)return;connection=conn;busy=false;wasBusy=false;continuity=null;cursors.clear();decoders.clear();renderedEvents.clear();el('transcript').textContent='';el('token').value='';remember('session',conn.session);remember('checkout',el('checkout').value);remember('engine',el('engine').value);remember('model',el('model').value);controls();timer=setInterval(poll,1200);await poll()}catch(e){el('status').textContent=e.message}
 };
 el('composer').onsubmit=async e=>{
  e.preventDefault();if(!connection||!catalog?.configured||busy||otherRun||submitting||terminalOpen||terminalPending)return;submitting=true;controls();const conn=connection;
  const prompt=el('prompt').value;
- try{await api('/runs',{sessionId:conn.session,checkout:el('checkout').value,engine:el('engine').value,model:el('model').value,prompt},conn);busy=true;say('Tú: '+prompt);el('prompt').value='';await poll()}catch(e){el('status').textContent=e.message}finally{submitting=false;controls()}
+ try{await api('/runs',{sessionId:conn.session,checkout:el('checkout').value,engine:el('engine').value,model:el('model').value,prompt,...(+el('sprintMinutes').value?{sprint:{minutes:+el('sprintMinutes').value,maxTurns:+el('sprintTurns').value,continuation:el('sprintContinuation').value}}:{})},conn);busy=true;say('Tú: '+prompt);el('prompt').value='';await poll()}catch(e){el('status').textContent=e.message}finally{submitting=false;controls()}
 };
 el('cancel').onclick=async()=>{if(!connection)return;try{await api('/sessions/'+encodeURIComponent(connection.session)+'/cancel',{});await poll()}catch(e){el('status').textContent=e.message}};
 async function refreshTerminal(conn=connection,gen=generation){
@@ -109,4 +126,31 @@ el('termOpen').onclick=()=>terminalAction('/terminal/open',{checkout:el('checkou
 el('termClose').onclick=()=>{if(confirm('Cerrar la sesión tmux y sus procesos activos?'))void terminalAction('/terminal/close',{})};
 el('termForm').onsubmit=async e=>{e.preventDefault();if(!terminalOpen)return;const text=el('termText').value;if(await terminalAction('/terminal/input',{text,key:'Enter'}))el('termText').value=''};
 for(const b of el('termKeys').querySelectorAll('button'))b.onclick=()=>terminalAction('/terminal/input',{text:'',key:b.dataset.key});
+const demoGroups={
+ 'Git / GitHub':['Lectura','Crear ramas','Commit','Push','Merge','Eliminar ramas'],
+ 'Doppler':['Nombres','Inyectar secretos','Modificar secretos','Administrar tokens'],
+ 'Fly.io':['Consultar','SSH','Arrancar/detener','Deploy','Secretos'],
+ 'Vercel':['Consultar','Preview','Producción','Dominios'],
+ 'MCP':['Consultar','Lectura','Escritura','Instalar servidores'],
+ 'Linux local':['Leer','Escribir','Ejecutar comandos','Administrar'],
+ 'Chromium / Playwright':['Navegar','Capturas','Formularios','Sesiones autenticadas'],
+ 'OpenHands':['Ejecutar','Herramientas','Aprobaciones'],
+ 'Muse Contributor':['Inferencia','Presupuesto','Tratamiento de datos']
+};
+for(const [name,ops] of Object.entries(demoGroups)){
+ const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=name+' ⚙ · DEMO';details.append(summary);
+ for(const op of ops){const label=document.createElement('label'),select=document.createElement('select');label.textContent=op;for(const choice of ['Prohibido','Preguntar','Solo lectura','Automático']){const o=document.createElement('option');o.textContent=choice;select.append(o)}label.append(select);details.append(label)}
+ el('demoControls').append(details);
+}
+el('demoApprove').onclick=()=>el('demoDecision').textContent='DEMO: autorizada';
+el('demoDeny').onclick=()=>el('demoDecision').textContent='DEMO: denegada';
+function renderSprint(){const s=sprintState;el('sprintStatus').textContent=s?'Sprint '+s.sessionId+' · '+s.status+' · turno '+s.turn+'/'+s.maxTurns+(s.status==='running'?' · '+Math.max(0,Math.ceil((s.deadline-Date.now())/1000))+' s restantes':''):'';}
+el('sprintMinutes').onchange=controls;
+el('openControls').onclick=async()=>{
+ el('controlDialog').showModal();el('controlStatus').textContent='Conecta primero';
+ if(connection)try{policy=await api('/controls');el('allowEngine').checked=policy.engineRuns;el('allowTerminal').checked=policy.terminal;el('allowSprint').checked=policy.sprints;el('controlStatus').textContent='Configuración del bridge';controls()}catch(e){el('controlStatus').textContent=e.message}
+};
+el('closeControls').onclick=()=>el('controlDialog').close();
+el('saveControls').onclick=async()=>{try{policy=await api('/controls',{engineRuns:el('allowEngine').checked,terminal:el('allowTerminal').checked,sprints:el('allowSprint').checked});el('controlStatus').textContent='Guardado';controls()}catch(e){el('controlStatus').textContent=e.message}};
+setInterval(renderSprint,1000);
 </script></html>
