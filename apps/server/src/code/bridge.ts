@@ -120,7 +120,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       return c.json({...previous,status:previous.status==="running"?"interrupted":previous.status});
     } catch(e) {if((e as NodeJS.ErrnoException).code==="ENOENT")return c.json(null);throw e;}
   });
-  app.get("/engine-catalog",c=>c.json({openhands:{enabled:process.env.CODE_OPENHANDS_ENABLED==="1",openrouter:Boolean(process.env.OPENROUTER_API_KEY),muse:Boolean(process.env.MUSE_API_KEY)&&process.env.CODE_MUSE_ENABLED==="1",museModel:"muse-spark-1.3-contributor",nativeResume:false}}));
+  app.get("/engine-catalog",c=>c.json({openhands:{enabled:process.env.CODE_OPENHANDS_ENABLED==="1",openrouter:Boolean(process.env.OPENROUTER_API_KEY),muse:Boolean(process.env.MUSE_API_KEY)&&process.env.CODE_MUSE_ENABLED==="1",museModel:"muse-spark-1.3-contributor",nativeResume:true,museCheckout:process.env.CODE_MUSE_CHECKOUT??null}}));
   app.get("/models", c => c.json({ provider: "openrouter", configured: Boolean(process.env.OPENROUTER_API_KEY), defaults, models: allowed }));
   // Continuity evidence without exposing anything but engine session identifiers.
   app.get("/sessions/:id/native", async c => c.json({ native: await readSessionNative(state, id.parse(c.req.param("id"))) ?? null }));
@@ -137,7 +137,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const provider=x.provider??"openrouter";
       if(x.engine==="openhands"){
         if(process.env.CODE_OPENHANDS_ENABLED!=="1"||!x.trustedHeadless)return c.json({error:"openhands_explicit_enable_required"},403);
-        if(x.sprint)return c.json({error:"openhands_native_resume_unverified"},400);
+        if(x.sprint)return c.json({error:"openhands_sprint_unverified"},400);
       }else if(provider!=="openrouter")return c.json({error:"provider_not_supported_for_engine"},400);
       if(provider==="muse"&&(!process.env.CODE_MUSE_CHECKOUT||x.checkout!==process.env.CODE_MUSE_CHECKOUT))return c.json({error:"muse_checkout_not_authorized"},403);
       if(provider==="muse"&&(process.env.CODE_MUSE_ENABLED!=="1"||!x.contributorConsent))return c.json({error:"muse_consent_and_enable_required"},403);
@@ -149,6 +149,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const root = await realpath(codeReposRoot());
       const cwd = await realpath(resolve(root, x.checkout));
       const rel = relative(root, cwd);
+      if(provider==="muse"&&cwd!==resolve(root,x.checkout))return c.json({error:"muse_checkout_symlink_not_allowed"},403);
       if (!rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) || !(await stat(cwd)).isDirectory()) {
         return c.json({ error: "invalid_checkout" }, 400);
       }
