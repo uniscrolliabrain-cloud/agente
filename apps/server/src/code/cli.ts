@@ -3,7 +3,7 @@
 // belong to the selected installed coding engine.
 import { realpath, stat, mkdir, open, unlink } from "node:fs/promises";
 import { resolve, relative, isAbsolute, join } from "node:path";
-import { CodeRunner, type CodeEngine } from "./runner.ts";
+import { CodeRunner } from "./runner.ts";
 import { CodeJournal } from "./cognition/journal.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 import { buildCodePrompt } from "./cognition/prompt.ts";
@@ -13,9 +13,9 @@ import { NativeSessionScanner, readNativeBinding, withResume, writeNativeBinding
 
 async function main() {
   const [engine, sessionId, checkout, separator, ...args] = process.argv.slice(2);
-  if ((engine !== "pi" && engine !== "opencode") || !sessionId ||
+  if ((engine !== "pi" && engine !== "opencode" && engine !== "openhands") || !sessionId ||
       !/^[a-zA-Z0-9_-]{1,80}$/.test(sessionId) || !checkout || separator !== "--" || !args.length) {
-    throw Error("Usage: code-pmv <pi|opencode> <session-id> <checkout> -- <engine arguments>");
+    throw Error("Usage: code-pmv <pi|opencode|openhands> <session-id> <checkout> -- <engine arguments>");
   }
   if (process.getuid?.() === 0) throw Error("CODE_REQUIRES_UNPRIVILEGED_USER");
   const repos = await realpath(codeReposRoot());
@@ -53,19 +53,22 @@ async function main() {
     }
     // Native continuity: resume this exact engine conversation only when it was
     // recorded for this session, engine and checkout. A first run starts fresh.
-    const identity: NativeIdentity = { sessionId, engine: engine as CodeEngine, checkout: cwd };
-    const native = await readNativeBinding(stateRoot, identity);
-    if (native) engineArgs = withResume(engine, engineArgs, native.nativeId);
     let persist: Promise<unknown> = Promise.resolve();
     let persistError: unknown;
-    const scanner = new NativeSessionScanner(engine, nativeId => {
-      persist = persist.then(() => writeNativeBinding(stateRoot, { ...identity, nativeId })).catch(error => { persistError ??= error; });
-    });
+    let scanner: NativeSessionScanner | undefined;
+    if(engine!=="openhands"){
+      const identity: NativeIdentity = { sessionId, engine, checkout: cwd };
+      const native=await readNativeBinding(stateRoot,identity);
+      if(native)engineArgs=withResume(engine,engineArgs,native.nativeId);
+      scanner=new NativeSessionScanner(engine,nativeId=>{
+        persist=persist.then(()=>writeNativeBinding(stateRoot,{...identity,nativeId})).catch(error=>{persistError??=error;});
+      });
+    }
     const result = await new CodeRunner(session).run({
-      engine: engine as CodeEngine, sessionId, cwd, args: engineArgs, signal: abort.signal,
+      engine, sessionId, cwd, args: engineArgs, signal: abort.signal,
       outputRoot: join(stateRoot, "output", sessionId),
       onOutput: (stream, chunk) => {
-        if (stream === "stdout") { scanner.push(chunk); process.stdout.write(chunk); }
+        if (stream === "stdout") { scanner?.push(chunk); process.stdout.write(chunk); }
         else process.stderr.write(chunk);
       },
     });
