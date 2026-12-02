@@ -24,6 +24,11 @@ on:
         required: true
         default: "google/gemini-3.6-flash"
         type: string
+      import_key:
+        description: "Reimportar la clave en la app (reinicia las maquinas de su release)"
+        required: true
+        default: true
+        type: boolean
 
 concurrency:
   group: code-pmv-openrouter
@@ -68,10 +73,23 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/doppler" --version
 
+      # Solo lectura: identifica que maquina es cual antes de tocar nada.
+      - name: inventario de maquinas del app
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          flyctl machine list -a "$APP" --json | python3 -c 'import json,sys
+          for m in json.load(sys.stdin):
+              config = m.get("config") or {}
+              mounts = ",".join(x.get("volume") or x.get("name") or "" for x in (config.get("mounts") or []))
+              print("machine=" + str(m.get("id")) + " name=" + str(m.get("name")) + " state=" + str(m.get("state")) + " region=" + str(m.get("region")) + " volume=" + mounts)'
+
       # flyctl import espera pares NAME=VALUE (no JSON) y, si la linea es
       # invalida, la imprime en el error. Por eso el valor no viaja a argv, la
       # salida se captura y se redacta antes de publicarla en el log.
       - name: importar OPENROUTER_API_KEY en la app del PMV
+        if: inputs.import_key
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
@@ -85,8 +103,15 @@ jobs:
           if [ "$rc" -ne 0 ]; then echo "flyctl secrets import fallo (rc=$rc)"; exit 1; fi
           echo "secret=OPENROUTER_API_KEY app=$APP source=doppler:$DOPPLER_CONFIG"
 
-      # flyctl reinicia las maquinas en marcha al importar secretos; se espera a
-      # que la del PMV vuelva antes de verificar. La maquina vieja esta parada.
+      # flyctl actualiza solo las maquinas de la release del app; la del PMV se
+      # creo con `machine run` y puede quedar fuera, asi que se reinicia aparte.
+      - name: reiniciar la maquina del PMV
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          flyctl machine restart "$MACHINE" -a "$APP"
+
       - name: esperar a la maquina del PMV
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
