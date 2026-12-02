@@ -41,37 +41,21 @@ credentials or their values into chat. Do not run both writers concurrently.
 For CLI persistence across an SSH disconnect use tmux as node.
 Do not assume automatic stop/restart preserves in-flight inference.
 
-## Clave de OpenRouter (runtime)
+## Clave de OpenRouter (runtime) — procedimiento vigente
 
-The bridge and both engines read the single runtime name `OPENROUTER_API_KEY`
-(`apps/server/src/code/bridge.ts` fails closed without it: `/models` reports
-`configured=false` and `/runs` answers 503). It is a Fly app secret, never a
-build argument: `coder-smoke` does not need it and the image bakes no key.
+Usar una clave exclusiva de CODE, limitada y con presupuesto. No reutilizar PRD.
+El workflow code-pmv-openrouter y el verificador legacy están desactivados.
+No recuperar secretos de PID 1 ni introducir valores en config.env, argumentos,
+logs o commits. No instalar Doppler ni credenciales administrativas en Computer.
+El founder introduce la clave mediante entrada privada al bootstrap (TTY sin eco
+o stdin privado). Validar el transporte SSH antes de introducir una clave real.
+El bridge necesita OPENROUTER_API_KEY en su entorno; sin ella devuelve 503.
+La clave y el token del bridge siguen siendo accesibles a procesos del mismo UID:
+este PMV es para un único founder de confianza, no un sandbox de seguridad.
 
-Existing sources, checked 2026-12-02:
-
-- Doppler project `agntiapro`, config `prd` -> `OPENROUTER_API_KEY` (the JEV
-  lane key the runtime already uses). It is the source the PMV reuses.
-- GitHub repository secrets hold `OPEN_ROUTER_API_KEY` (the Slow lane account,
-  a different name and a different account) and **no** `OPENROUTER_API_KEY`;
-  the `production` environment holds no secrets. The deploy bindings in
-  `.github/workflows/deploy.yml` therefore resolve that name from Doppler.
-
-Connecting it is a manual dispatch of `.github/workflows/code-pmv-openrouter.yml`.
-It reads the existing Doppler value and pins it as the PMV machine's own
-environment (`OPENROUTER_API_KEY` in `config.env` of `8e422ec7167558`), because
-app secrets are applied to the app's release machine and not to this standalone
-one. The optional `import_key` input also imports the key as an app secret for
-`agente-eb4t4a`; leave it off to avoid restarting the old Computer machine.
-`flyctl` output is captured and redacted before printing, and the workflow never
-writes to `agntiapro-api` or `agntiapro-worker`.
-
-The same run verifies, printing results only: presence in the PID 1 environment,
-inheritance by an unprivileged node process (the bridge runs as `node`),
-`GET https://openrouter.ai/api/v1/key` HTTP status, one real completion per
-engine, and, when `/workspace/repos/agente` has dependencies, the bridge's
-`/health` and `/models` (`configured`). Without that checkout the run reports
-`bridge_check=blocked(checkout_or_deps_missing)` instead of failing silently.
+Antes de arrancar: confirmar revocación en el proveedor de la clave expuesta,
+retirada de la configuración antigua de Fly y cierre de accesos del workflow.
+No borrar máquinas, volúmenes o secretos de otros servicios como parte del gate.
 
 ## Continuidad nativa por motor
 
@@ -101,22 +85,23 @@ stealing it.
     cd apps/computer
     chmod +x pmv-chromebook.sh pmv-bootstrap.sh
     ./pmv-chromebook.sh setup    # clona/actualiza el checkout e instala dependencias
-    ./pmv-chromebook.sh start    # bridge en tmux, escuchando en fly-local-6pn:8789
+    ./pmv-chromebook.sh start    # entrada privada del founder; bridge en tmux
     ./pmv-chromebook.sh token    # token privado para el chat
     ./pmv-chromebook.sh smoke    # dos instrucciones por motor a través del bridge
     ./pmv-chromebook.sh tunnel   # en otra terminal; abre 127.0.0.1:8789
 
 `setup` no sobrescribe divergencias: si el checkout tiene commits locales que no
 pueden avanzar con `--ff-only`, informa `checkout_state=diverged` y se detiene.
-`start` hereda la clave del entorno de la máquina (no la escribe en disco ni en
-`ps`) y es idempotente. `verify` ejecuta la verificación completa con estado
-temporal y no toca el bridge persistente. `stop` solo mata la sesión tmux.
+`start` pide una clave explícita al founder. `verify` legacy desactivado.
+`stop` rechaza trabajo activo o lease pendiente. `setup` rechaza rama incorrecta,
+checkout sucio y bridge activo. Confirmar que SSH asigna TTY sin eco o usar
+stdin privado verificado. Nunca pegar una clave en una línea de comandos.
 
 El puerto 8789 no se publica: no hay `services` ni `http_service`. Se alcanza por
 WireGuard con `flyctl proxy 8789:8789 8e422ec7167558.vm.agente-eb4t4a.internal -a
 agente-eb4t4a`, y toda petición exige el token del bridge.
 
-## Stage gates
+## Stage gates históricos (no certifican el candidato actual)
 1. Image build + CLI smoke + persistent file survives restart: MET (image built,
    volume `vol_vlyl2jedjzgzend4` mounted at `/workspace`).
 2. Authorized checkout + dependencies + one real interaction per engine: MET.
@@ -131,3 +116,6 @@ agente-eb4t4a`, y toda petición exige el token del bridge.
    been driven from a browser against the live tunnel yet.
 
 No public HTTP service, no production deployment or enterprise kernel changes.
+
+## Candidato actual
+Ver [CODE-PMV-CERTIFICATION.md](CODE-PMV-CERTIFICATION.md). Los resultados históricos no sustituyen las pruebas del HEAD actual.
