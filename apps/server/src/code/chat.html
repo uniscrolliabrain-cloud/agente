@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agntia CODE · Founder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5f0;color:#282431;font:15px system-ui}main{max-width:900px;margin:auto;padding:24px}h1{font-size:25px}input,select,textarea,button{font:inherit;border:1px solid #d5cedf;border-radius:10px;padding:12px;background:white;color:inherit}label{display:grid;gap:6px;flex:1;min-width:140px}.row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}textarea{width:100%;resize:vertical}button{cursor:pointer}button.primary{background:#65508e;color:white}button:disabled{opacity:.5}#transcript{height:46vh;overflow:auto;background:white;border:1px solid #ddd6e5;border-radius:14px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,monospace}#status{color:#65508e}#notices{white-space:pre-wrap}
+</style>
+<main><h1>Agntia CODE</h1><p>Computer privado · Founder PMV</p>
+<div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><label>Sesión<input id="session" value="founder-code"></label><label>Checkout<input id="checkout" value="agente"></label><label>Motor<select id="engine"><option>opencode</option><option>pi</option></select></label></div>
+<div class="row"><button id="connect">Conectar / recuperar</button><button id="cancel" disabled>Cancelar ejecución</button><span id="status" role="status">Desconectado</span></div>
+<pre id="transcript" aria-label="Salida del motor"></pre><div id="notices" role="status"></div>
+<form id="composer"><textarea id="prompt" rows="4" maxlength="32000" required placeholder="¿Qué desarrollamos?"></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button></div></form>
+</main>
+<script type="module">
+const el=id=>document.getElementById(id);
+let connection=null, busy=false, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
+const say=s=>{el('transcript').append(document.createTextNode(s+'\n'));el('transcript').scrollTop=el('transcript').scrollHeight};
+async function api(path,body,conn=connection){
+ if(!conn)throw Error('Conecta primero');
+ const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+conn.token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store'});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ return r.json();
+}
+function controls(){el('send').disabled=!connection||busy||submitting;el('cancel').disabled=!connection||!busy;el('connect').disabled=submitting;}
+async function poll(){
+ if(!connection||polling)return;polling=true;
+ const conn=connection, gen=generation, prefix='/sessions/'+encodeURIComponent(conn.session);
+ try{
+ const health=await api('/health',undefined,conn);
+ const events=await api(prefix+'/events',undefined,conn);
+ const notices=await api(prefix+'/notices',undefined,conn);
+ if(gen!==generation)return;
+ busy=health.activeSession===conn.session;controls();
+ el('status').textContent=busy?'Ejecutando':health.activeSession?'Otra sesión activa':health.lastExit?.sessionId===conn.session?'Salida: '+health.lastExit.code:'Conectado';
+ const runs=new Set(events.filter(e=>e.eventId.endsWith(':start')).map(e=>e.eventId.slice(0,-6)));
+ for(const run of runs){
+   const cursor=cursors.get(run)||0;
+   const page=await api(prefix+'/output/'+encodeURIComponent(run)+'?after='+cursor,undefined,conn).catch(()=>null);
+   if(gen!==generation)return;
+   if(!page)continue;
+   for(const row of page.records){
+     const bytes=Uint8Array.from(atob(row.data),c=>c.charCodeAt(0));
+     const key=run+':'+row.stream;
+     if(!decoders.has(key))decoders.set(key,new TextDecoder());
+     const output=decoders.get(key).decode(bytes,{stream:true});
+     if(output) say('['+row.stream+'] '+output);
+   }
+   cursors.set(run,page.next);
+ }
+ for(const e of events){if(e.kind!=='progress'&&!renderedEvents.has(e.eventId)){say('['+e.kind+'] '+e.message);renderedEvents.add(e.eventId)}}
+ el('notices').replaceChildren();
+ for(const notice of notices){const row=document.createElement('div');row.textContent=notice.message+' ';const b=document.createElement('button');b.textContent='Confirmar';b.onclick=async()=>{try{await api(prefix+'/ack',{noticeId:notice.id},conn);await poll()}catch(e){el('status').textContent=e.message}};row.append(b);el('notices').append(row)}
+ }catch(e){if(gen===generation)el('status').textContent='Error: '+e.message}finally{polling=false}
+}
+el('connect').onclick=async()=>{
+ if(!/^[a-zA-Z0-9_-]{1,80}$/.test(el('session').value)||!el('token').value){el('status').textContent='Token y sesión válidos requeridos';return}
+ generation++;const gen=generation;
+ const conn={token:el('token').value,session:el('session').value};
+ connection=null;controls();clearInterval(timer);
+ try{await api('/health',undefined,conn);if(gen!==generation)return;connection=conn;busy=false;cursors.clear();decoders.clear();renderedEvents.clear();el('transcript').textContent='';el('token').value='';controls();timer=setInterval(poll,1200);await poll()}catch(e){el('status').textContent=e.message}
+};
+el('composer').onsubmit=async e=>{
+ e.preventDefault();if(!connection||busy||submitting)return;submitting=true;controls();const conn=connection;
+ const prompt=el('prompt').value;
+ try{await api('/runs',{sessionId:conn.session,checkout:el('checkout').value,engine:el('engine').value,prompt},conn);busy=true;say('Tú: '+prompt);el('prompt').value='';await poll()}catch(e){el('status').textContent=e.message}finally{submitting=false;controls()}
+};
+el('cancel').onclick=async()=>{if(!connection)return;try{await api('/sessions/'+encodeURIComponent(connection.session)+'/cancel',{});await poll()}catch(e){el('status').textContent=e.message}};
+</script></html>
