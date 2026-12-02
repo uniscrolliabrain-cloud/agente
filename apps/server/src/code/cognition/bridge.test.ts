@@ -1,6 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createCodeBridge } from "../bridge.ts";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { writeControls } from "../control.ts";
 
 const token = "test-token-not-a-real-secret-0123456789";
 const models = { pi: "vendor/model-a", opencode: "openrouter/vendor/model-b" };
@@ -51,4 +55,25 @@ describe("private CODE bridge", () => {
     assert.throws(() => createCodeBridge("", models), /CODE_BRIDGE_CONFIG_REQUIRED/);
     assert.throws(() => createCodeBridge(token, { pi: "", opencode: "vendor/model" }), /CODE_BRIDGE_CONFIG_REQUIRED/);
   });
+});
+
+it("rejects disabled bridge operations before touching engines or tmux",async()=>{
+ const root=await mkdtemp(join(tmpdir(),"code-bridge-control-"));
+ const previous=process.env.CODE_STATE_ROOT;
+ process.env.CODE_STATE_ROOT=root;
+ try{
+  await writeControls(root,{engineRuns:false,terminal:false,sprints:false});
+  const app=createCodeBridge(token,models);
+  const post=(path:string,body:unknown)=>app.request(path,{method:"POST",headers:auth,body:JSON.stringify(body)});
+  assert.equal((await app.request("/controls")).status,401);
+  assert.equal((await app.request("/sprint")).status,401);
+  assert.equal((await post("/runs",{sessionId:"test",checkout:"agente",engine:"pi",prompt:"test"})).status,403);
+  assert.equal((await post("/terminal/open",{checkout:"agente"})).status,403);
+  assert.equal((await post("/terminal/input",{text:"test",key:"Enter"})).status,403);
+  await writeControls(root,{engineRuns:true,terminal:false,sprints:false});
+  assert.equal((await post("/runs",{sessionId:"test",checkout:"agente",engine:"pi",prompt:"test",sprint:{minutes:20,maxTurns:2,continuation:"next"}})).status,403);
+ }finally{
+  if(previous===undefined)delete process.env.CODE_STATE_ROOT;else process.env.CODE_STATE_ROOT=previous;
+  await rm(root,{recursive:true,force:true});
+ }
 });
