@@ -58,9 +58,14 @@ jobs:
           printf '%s' "$MODEL" | grep -qE '^[a-z0-9._-]+/[a-z0-9._:-]+$'
           echo "target=app:$APP machine:$MACHINE model=$MODEL"
 
+      # Misma receta que deploy.yml: el instalador usa dpkg por defecto y falla
+      # sin root, asi que se le da un directorio de usuario ya creado.
       - name: instalar Doppler CLI
         run: |
-          curl -sL https://cli.doppler.com/install.sh | sh -s -- --install-path "$HOME/.local/bin" >/dev/null
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -sL https://cli.doppler.com/install.sh | sh -s -- --install-path "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/doppler" --version
 
       - name: importar OPENROUTER_API_KEY en la app del PMV
@@ -69,7 +74,6 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
           set -euo pipefail
-          export PATH="$HOME/.local/bin:$PATH"
           payload=$(doppler secrets get OPENROUTER_API_KEY --plain --config "$DOPPLER_CONFIG" \
             | python3 -c 'import json,sys; v=sys.stdin.read().strip(); sys.exit("Doppler devolvio OPENROUTER_API_KEY vacia") if not v else print(json.dumps({"OPENROUTER_API_KEY": v}))')
           printf '%s' "$payload" | flyctl secrets import -a "$APP" >/dev/null
