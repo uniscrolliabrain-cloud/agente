@@ -20,6 +20,7 @@ import { readControls, writeControls, controlsSchema, sprintSchema, nextSprintAc
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { openRouterArguments, codingEnvironment } from "./providers.ts";
+import { ToolGateway } from "./tool-gateway.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode"]),
@@ -36,6 +37,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   const app = new Hono();
   const state = codeStateRoot();
   const journal = new CodeJournal(state);
+  const tools = new ToolGateway(state);
   let active: { sessionId: string; child: ChildProcess } | undefined;
   let launching = false;
   let sprint: {sessionId:string; deadline:number; turn:number; maxTurns:number; status:string; cancelled:boolean} | undefined;
@@ -69,6 +71,14 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
   app.get("/health", async c => c.json({ ok: true, activeSession: active?.sessionId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
+  app.get("/tools",async c=>c.json(await tools.view()));
+  app.post("/tools/policy",async c=>c.json(await tools.setPolicy(await c.req.json())));
+  app.post("/tools/request",async c=>{
+    const body=z.strictObject({operation:z.string()}).parse(await c.req.json());
+    try{return c.json(await tools.request(body.operation));}
+    catch(e){if(e instanceof Error&&e.message==="TOOL_DENIED")return c.json({error:"tool_denied"},403);throw e;}
+  });
+  app.post("/tools/decision",async c=>c.json(await tools.decide(await c.req.json())));
   app.get("/controls", async c=>c.json(await readControls(state)));
   app.post("/controls",async c=>{
     const value=controlsSchema.parse(await c.req.json());
