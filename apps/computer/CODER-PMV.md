@@ -73,12 +73,61 @@ engine, and, when `/workspace/repos/agente` has dependencies, the bridge's
 `/health` and `/models` (`configured`). Without that checkout the run reports
 `bridge_check=blocked(checkout_or_deps_missing)` instead of failing silently.
 
+## Continuidad nativa por motor
+
+A CODE session resumes the engine's own conversation, not a global last session.
+Flags verified against the installed CLIs (`opencode run --help` 2.4.3,
+`pi --help` 1.7.0):
+
+    opencode run --session <ses_…> --format json --model openrouter/<model>
+    pi --session-id <uuid> --mode json -p --provider openrouter --model <model>
+
+`--continue` is never used: it resumes whatever ran last on the machine,
+including another checkout. The id is read from the engine's JSONL output
+(opencode events carry `sessionID`, pi emits `{"type":"session","id":…}`) and
+written atomically to `sessions/<sessionId>/native.json` together with the
+session, engine and checkout it belongs to. A binding whose identity does not
+match is ignored, so a different engine or checkout starts fresh.
+`GET /sessions/:id/native` exposes the binding; the chat shows it as `nativa
+<motor> <id>` and keeps session, checkout, engine and model across a reload
+(the token is never stored).
+
+`GET /health` also reports the writer lease (`present`, `pid`, `alive`,
+session and engine) so a lease left by a killed run can be diagnosed without
+stealing it.
+
+## Operación desde el portátil (Chromebook, con flyctl)
+
+    cd apps/computer
+    chmod +x pmv-chromebook.sh pmv-bootstrap.sh
+    ./pmv-chromebook.sh setup    # clona/actualiza el checkout e instala dependencias
+    ./pmv-chromebook.sh start    # bridge en tmux, escuchando en fly-local-6pn:8789
+    ./pmv-chromebook.sh token    # token privado para el chat
+    ./pmv-chromebook.sh smoke    # dos instrucciones por motor a través del bridge
+    ./pmv-chromebook.sh tunnel   # en otra terminal; abre 127.0.0.1:8789
+
+`setup` no sobrescribe divergencias: si el checkout tiene commits locales que no
+pueden avanzar con `--ff-only`, informa `checkout_state=diverged` y se detiene.
+`start` hereda la clave del entorno de la máquina (no la escribe en disco ni en
+`ps`) y es idempotente. `verify` ejecuta la verificación completa con estado
+temporal y no toca el bridge persistente. `stop` solo mata la sesión tmux.
+
+El puerto 8789 no se publica: no hay `services` ni `http_service`. Se alcanza por
+WireGuard con `flyctl proxy 8789:8789 8e422ec7167558.vm.agente-eb4t4a.internal -a
+agente-eb4t4a`, y toda petición exige el token del bridge.
+
 ## Stage gates
-1. Image build + CLI smoke + persistent file survives restart.
-2. Authorized checkout + dependency installation + one actual model/tool
-   interaction per engine, inspect diff and run tests.
-3. Private authenticated bridge to CODE chat (session/stream/abort/resume);
-   use native OpenCode sessions and Pi RPC rather than recreating the loops.
-4. Actual UI dogfooding and bounded long-running work.
-All gates NOT_RUN at authoring. Stage 1 is not an operational coder yet.
+1. Image build + CLI smoke + persistent file survives restart: MET (image built,
+   volume `vol_vlyl2jedjzgzend4` mounted at `/workspace`).
+2. Authorized checkout + dependencies + one real interaction per engine: MET.
+   Run `46784227694` shows `checkout_state=updated checkout_head=20fbd5b5`,
+   `deps=installed`, `engine=opencode exit=0`, `engine=pi exit=0`.
+3. Private authenticated bridge with native resume: MET for session/stream/
+   resume/replay/cancel and terminal exclusion. The same run reports
+   `bridge_configured=true` and, for each engine,
+   `native=present stable=true continued=true exit=0/0`; a second instruction
+   ("sigue") reproduced the word given in the first one.
+4. Actual UI dogfooding and bounded long-running work: NOT_RUN. The chat has not
+   been driven from a browser against the live tunnel yet.
+
 No public HTTP service, no production deployment or enterprise kernel changes.
