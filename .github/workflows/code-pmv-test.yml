@@ -19,7 +19,7 @@ jobs:
       - name: Install isolated test dependencies
         run: |
           scratch="$(mktemp -d)"
-          npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund zod@4.1.13 tsx@4.20.6
+          npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund zod@4.1.13 tsx@4.20.6 hono@4.11.4 @hono/node-server@1.19.0
           test ! -e node_modules
           ln -s "$scratch/node_modules" node_modules
       - name: Run CODE tests
