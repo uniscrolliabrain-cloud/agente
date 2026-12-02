@@ -24,8 +24,9 @@ def main() -> int:
     parser.add_argument("--model", required=True)
     parser.add_argument("--checkout", default="agente")
     parser.add_argument("--engines", default="opencode,pi")
+    parser.add_argument("--provider", choices=["openrouter", "muse"], default="openrouter")
     parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--terminal", action="store_true", default=True)
+    parser.add_argument("--terminal", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
     if args.token_file:
         with open(args.token_file) as file:
@@ -62,14 +63,15 @@ def main() -> int:
     stamp = str(int(time.time()))
     for engine in [e.strip() for e in args.engines.split(",") if e.strip()]:
         session = "probe-" + engine + "-" + stamp
+        options = {"provider": args.provider, "trustedHeadless": True, "contributorConsent": args.provider == "muse"} if engine == "openhands" else {}
         try:
             call("/runs", {"sessionId": session, "checkout": args.checkout, "engine": engine,
-                           "model": args.model,
+                           "model": args.model, **options,
                            "prompt": "Responde solo con la palabra " + ALPHA + ", sin nada mas."})
             first = idle()
             before = call("/sessions/" + session + "/native")["native"]
             call("/runs", {"sessionId": session, "checkout": args.checkout, "engine": engine,
-                           "model": args.model,
+                           "model": args.model, **options,
                            "prompt": "sigue: repite exactamente la palabra que te pedi en mi instruccion anterior, sin nada mas."})
             second = idle()
             after = call("/sessions/" + session + "/native")["native"]
