@@ -5,9 +5,10 @@ import { promisify } from "node:util";
 import { realpath, stat } from "node:fs/promises";
 import { resolve, relative, isAbsolute } from "node:path";
 import { codeReposRoot } from "./state.ts";
+import { codingEnvironment } from "./providers.ts";
 const exec = promisify(execFile);
 const target = "founder";
-const environment = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "CODE_BRIDGE_TOKEN"));
+const environment = codingEnvironment(process.env);
 async function tmux(args: string[]) {
   return exec("tmux", ["-L", process.env.CODE_TMUX_SOCKET ?? "agntia-code-pmv", "-f", "/dev/null", ...args], {
     env: environment, timeout: 5000, maxBuffer: 1024 * 1024,
