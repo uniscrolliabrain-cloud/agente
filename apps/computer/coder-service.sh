@@ -19,5 +19,15 @@ fi
 chmod 0600 "$CODE_STATE_ROOT/bridge.token"
 export CODE_BRIDGE_TOKEN="$(cat "$CODE_STATE_ROOT/bridge.token")"
 # No automatic lease stealing. A crash may leave an interrupted run requiring inspection.
-cd /opt/agntia-code
+export PATH="$HOME/code-bin:$PATH"
+if [ -f /opt/agntia-code/apps/server/src/code/bridge.ts ]; then
+  cd /opt/agntia-code
+else
+  cd /workspace/repos/agente
+fi
+command -v openhands >/dev/null
+command -v opencode >/dev/null
+command -v pi >/dev/null
+[ -f apps/server/src/code/bridge.ts ]
+[ -d node_modules/tsx ]
 exec node --import tsx apps/server/src/code/bridge.ts
