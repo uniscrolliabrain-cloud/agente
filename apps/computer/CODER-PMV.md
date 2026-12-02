@@ -57,16 +57,21 @@ Existing sources, checked 2026-12-02:
   the `production` environment holds no secrets. The deploy bindings in
   `.github/workflows/deploy.yml` therefore resolve that name from Doppler.
 
-Connecting it is a manual dispatch of `.github/workflows/code-pmv-openrouter.yml`:
-it reads the existing Doppler value, imports only that one key into
-`agente-eb4t4a` through flyctl stdin, and waits for the PMV machine. It never
-prints the value and never writes to `agntiapro-api` or `agntiapro-worker`.
+Connecting it is a manual dispatch of `.github/workflows/code-pmv-openrouter.yml`.
+It reads the existing Doppler value and pins it as the PMV machine's own
+environment (`OPENROUTER_API_KEY` in `config.env` of `8e422ec7167558`), because
+app secrets are applied to the app's release machine and not to this standalone
+one. The optional `import_key` input also imports the key as an app secret for
+`agente-eb4t4a`; leave it off to avoid restarting the old Computer machine.
+`flyctl` output is captured and redacted before printing, and the workflow never
+writes to `agntiapro-api` or `agntiapro-worker`.
 
 The same run verifies, printing results only: presence in the PID 1 environment,
 inheritance by an unprivileged node process (the bridge runs as `node`),
 `GET https://openrouter.ai/api/v1/key` HTTP status, one real completion per
 engine, and, when `/workspace/repos/agente` has dependencies, the bridge's
-`/health` and `/models` (`configured`).
+`/health` and `/models` (`configured`). Without that checkout the run reports
+`bridge_check=blocked(checkout_or_deps_missing)` instead of failing silently.
 
 ## Stage gates
 1. Image build + CLI smoke + persistent file survives restart.
