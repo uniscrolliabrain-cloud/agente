@@ -400,15 +400,27 @@ function Chats() {
         <button type="button" className="ac-btn ac-btn--solid" onClick={() => setPrivateChat(v => !v)}>
           {privateChat ? "Ocultar acceso privado" : "Abrir chat real"}
         </button>
-        {privateChat && <p><a href="http://127.0.0.1:8789/" target="_blank" rel="noopener noreferrer">Abrir sesión de Computer <ArrowUpRight size={13} /></a></p>}
+        {privateChat && (
+          <div>
+            <p><a href="http://127.0.0.1:8789/" target="_blank" rel="noopener noreferrer">Abrir en pestaña independiente <ArrowUpRight size={13} /></a></p>
+            <iframe
+              title="Agntia CODE · sesión privada"
+              src="http://127.0.0.1:8789/"
+              sandbox="allow-scripts allow-same-origin"
+              referrerPolicy="no-referrer"
+              style={{ width: "100%", height: "min(78vh, 880px)", minHeight: 540, border: "1px solid #d5cedf", borderRadius: 12 }}
+            />
+            <small>Si el navegador bloquea el acceso local integrado, utiliza la pestaña independiente. El token se introduce dentro del chat privado.</small>
+          </div>
+        )}
       </Panel>
-      <div className="ac-composer">
+      {!privateChat && <div className="ac-composer">
         <Sparkles size={16} />
-        <input placeholder="Pide un cambio, una pantalla o una integración…" aria-label="Nueva conversación" />
-        <button type="button" className="ac-btn ac-btn--solid">
+        <input disabled placeholder="Conversación de demostración · abre el chat real" aria-label="Nueva conversación" />
+        <button disabled type="button" className="ac-btn ac-btn--solid">
           <Send size={13} /> Enviar
         </button>
-      </div>
+      </div>}
       <div className="ac-chat-list">
         {SESSIONS.map(([title, repoName, state, when]) => (
           <button type="button" className="ac-chat-card" key={title}>
