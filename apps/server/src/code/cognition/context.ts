@@ -22,18 +22,25 @@ export function prepareCodeContext(raw: unknown) {
     card.threadId === input.sessionId && card.scope === "thread" &&
     Date.parse(card.provenance.createdAt) <= now
   );
+  // The newest revision wins even when it is retired: a superseded card must not
+  // resurrect an older body. Cards that cannot be rendered (consumed, retired or
+  // expired) are not ambiguous, so they never raise a revision conflict.
+  const newest = new Map<string, number>();
+  for (const card of scoped) newest.set(card.id, Math.max(card.version, newest.get(card.id) ?? 0));
+  const eligible = scoped.filter(card =>
+    card.version === newest.get(card.id) && card.status === "proposed" &&
+    (!card.provenance.expiresAt || Date.parse(card.provenance.expiresAt) > now)
+  );
   const latest = new Map<string, typeof scoped[number]>();
-  for (const card of scoped) {
+  for (const card of eligible) {
     const previous = latest.get(card.id);
-    if (!previous || previous.version < card.version) latest.set(card.id, card);
-    else if (previous.version === card.version && JSON.stringify(previous) !== JSON.stringify(card)) {
+    if (!previous) {
+      latest.set(card.id, card);
+    } else if (JSON.stringify(previous) !== JSON.stringify(card)) {
       throw Error("CODE_CONTEXT_REVISION_CONFLICT");
     }
   }
-  const eligible = [...latest.values()].filter(card =>
-    card.status === "proposed" && (!card.provenance.expiresAt || Date.parse(card.provenance.expiresAt) > now)
-  );
-  const ranked = rankCognitionCards(eligible.sort((a,b) => a.id.localeCompare(b.id)), { query: input.query, now: input.now });
+  const ranked = rankCognitionCards([...latest.values()].sort((a,b) => a.id.localeCompare(b.id)), { query: input.query, now: input.now });
   const selected = selectCognitionCards(ranked, { limit: 3, tokenBudget: 700 });
   return {
     sessionId: input.sessionId,

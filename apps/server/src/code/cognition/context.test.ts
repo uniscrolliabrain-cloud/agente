@@ -23,6 +23,10 @@ describe("CODE context adapter", () => {
     ] });
     assert.equal(result.block, "");
   });
+  it("still refuses two different eligible copies of the same revision", () => {
+    assert.throws(() => prepareCodeContext({ ...input, cards: [card, { ...card, body: "Different body" }] }),
+      /CODE_CONTEXT_REVISION_CONFLICT/);
+  });
   it("selects the latest eligible revision without mutating input", () => {
     const cards = [card, { ...card, version: 2, body: "New result" }];
     const result = prepareCodeContext({ ...input, cards });
