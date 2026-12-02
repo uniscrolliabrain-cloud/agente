@@ -19,6 +19,7 @@ import { readSessionNative } from "./native-session.ts";
 import { readControls, writeControls, controlsSchema, sprintSchema, nextSprintAction } from "./control.ts";
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import { readCampaign, campaignPrompt } from "./campaign.ts";
+import { openRouterArguments, codingEnvironment } from "./providers.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode"]),
@@ -112,9 +113,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         return c.json({ error: "invalid_checkout" }, 400);
       }
       // Fixed CLI dialects; verify against the deployed engine versions before enabling.
-      const args = x.engine === "pi"
-        ? ["--mode", "json", "-p", "--provider", "openrouter", "--model", model]
-        : ["run", "--format", "json", "--model", "openrouter/" + model];
+      const args = openRouterArguments(x.engine,model);
       lastExit = undefined;
       const plan=x.sprint;
       if(plan){
@@ -131,7 +130,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "CODE_BRIDGE_TOKEN")),
+          env: codingEnvironment(process.env,true),
         });
         active = { sessionId: x.sessionId, child };
         let settled=false;
