@@ -1,0 +1,83 @@
+// Founder-only private Computer bridge. Bind to loopback; reach it over SSH tunnel.
+// Separate process from the enterprise API. No arbitrary engine arguments over HTTP.
+import { createHash, timingSafeEqual } from "node:crypto";
+import { realpath, stat } from "node:fs/promises";
+import { resolve, relative, isAbsolute, join } from "node:path";
+import { spawn, type ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { Hono } from "hono";
+import { serve } from "@hono/node-server";
+import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
+import { CodeJournal } from "./cognition/journal.ts";
+import { CodeCognitiveSession } from "./cognition/session.ts";
+import { replayCodeOutput } from "./output.ts";
+
+const state = "/workspace/home/.code-pmv";
+const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
+const request = z.strictObject({
+  sessionId: id, checkout: id, engine: z.enum(["pi", "opencode"]),
+  prompt: z.string().min(1).max(32000),
+});
+const digest = (s: string) => createHash("sha256").update(s).digest();
+export function createCodeBridge(token: string, models: { pi: string; opencode: string }) {
+  if (token.length < 32 || !models.pi || !models.opencode) throw Error("CODE_BRIDGE_CONFIG_REQUIRED");
+  const app = new Hono();
+  const journal = new CodeJournal(state);
+  let active: { sessionId: string; child: ChildProcess } | undefined;
+  let launching = false;
+  const session = (sessionId: string) => new CodeCognitiveSession(journal, { tenantId: "code", owner: "founder", sessionId });
+  app.use("*", async (c, next) => {
+    const auth = c.req.header("authorization") ?? "";
+    if (!timingSafeEqual(digest(auth), digest("Bearer " + token))) return c.json({ error: "unauthorized" }, 401);
+    c.header("Cache-Control", "no-store");
+    await next();
+  });
+  app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
+  app.get("/health", c => c.json({ ok: true, activeSession: active?.sessionId ?? null }));
+  app.post("/runs", async c => {
+    const input = request.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "invalid_request" }, 400);
+    if (active || launching) return c.json({ error: "busy" }, 409);
+    launching = true;
+    try {
+      const x = input.data;
+      const root = await realpath("/workspace/repos");
+      const cwd = await realpath(resolve(root, x.checkout));
+      const rel = relative(root, cwd);
+      if (!rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) || !(await stat(cwd)).isDirectory()) {
+        return c.json({ error: "invalid_checkout" }, 400);
+      }
+      // Fixed CLI dialects; verify against the deployed engine versions before enabling.
+      const args = x.engine === "pi"
+        ? ["--mode", "json", "-p", "--provider", "openrouter", "--model", models.pi]
+        : ["run", "--format", "json", "--model", models.opencode];
+      const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
+        x.engine, x.sessionId, cwd, "--", ...args, "--code-context", x.prompt], {
+        stdio: "ignore", shell: false,
+      });
+      active = { sessionId: x.sessionId, child };
+      const clear = () => { if (active?.child === child) active = undefined; };
+      child.once("error", clear);
+      child.once("close", clear);
+      return c.json({ accepted: true, sessionId: x.sessionId }, 202);
+    } finally { launching = false; }
+  });
+  app.post("/sessions/:id/cancel", c => {
+    if (!active || active.sessionId !== c.req.param("id")) return c.json({ error: "not_active" }, 404);
+    return c.json({ requested: active.child.kill("SIGTERM") });
+  });
+  app.get("/sessions/:id/events", async c => c.json(await journal.eventsFor(id.parse(c.req.param("id")))));
+  app.get("/sessions/:id/notices", async c => c.json(await session(id.parse(c.req.param("id"))).pendingNotices()));
+  app.get("/sessions/:id/output/:run", async c => c.json(await replayCodeOutput(join(state, "output"),
+    id.parse(c.req.param("id")), c.req.param("run"), Number(c.req.query("after") ?? "0"))));
+  app.onError((_error, c) => c.json({ error: "code_bridge_request_failed" }, 400));
+  return app;
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.getuid?.() === 0) throw Error("CODE_REQUIRES_UNPRIVILEGED_USER");
+  const app = createCodeBridge(process.env.CODE_BRIDGE_TOKEN ?? "", {
+    pi: process.env.CODE_PI_MODEL ?? "", opencode: process.env.CODE_OPENCODE_MODEL ?? "",
+  });
+  serve({ fetch: app.fetch, hostname: "127.0.0.1", port: 8789 });
+}
