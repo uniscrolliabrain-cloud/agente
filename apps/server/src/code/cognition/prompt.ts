@@ -3,8 +3,12 @@ import { CodeCognitiveSession } from "./session.ts";
 
 export async function buildCodePrompt(session: CodeCognitiveSession, prompt: string, now: string) {
   if (!prompt.trim() || prompt.length > 32_000) throw Error("INVALID_CODE_PROMPT");
-  const context = await session.context(prompt.slice(0, 500), now);
-  if (!context.block) return { prompt, cardRefs: context.cardRefs };
+  // Context enrichment is optional; the journal, lease and session binding are not.
+  // Never reuse unvalidated context after a retrieval failure.
+  let context: Awaited<ReturnType<CodeCognitiveSession["context"]>>;
+  try { context = await session.context(prompt.slice(0, 500), now); }
+  catch { return { prompt, cardRefs: [], contextStatus: "unavailable" as const }; }
+  if (!context.block) return { prompt, cardRefs: context.cardRefs, contextStatus: "empty" as const };
   return {
     prompt: [
       "Current founder request (authoritative for this task):",
@@ -14,5 +18,6 @@ export async function buildCodePrompt(session: CodeCognitiveSession, prompt: str
       JSON.stringify(context.block),
     ].join("\n"),
     cardRefs: context.cardRefs,
+    contextStatus: "ready" as const,
   };
 }
