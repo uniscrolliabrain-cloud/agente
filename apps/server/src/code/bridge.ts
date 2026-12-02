@@ -21,12 +21,16 @@ import { mkdir, writeFile, rename } from "node:fs/promises";
 import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { openRouterArguments, codingEnvironment } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
+import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
-  sessionId: id, checkout: id, engine: z.enum(["pi", "opencode"]),
+  sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
   prompt: z.string().min(1).max(32000),
   model: z.string().max(200).optional(),
   sprint: sprintSchema.optional(),
+  provider:z.enum(["openrouter","muse"]).optional(),
+  contributorConsent:z.boolean().optional(),
+  trustedHeadless:z.boolean().optional(),
 });
 const digest = (s: string) => createHash("sha256").update(s).digest();
 export function createCodeBridge(token: string, models: { pi: string; opencode: string }, allowedModels: string[] = []) {
@@ -116,6 +120,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       return c.json({...previous,status:previous.status==="running"?"interrupted":previous.status});
     } catch(e) {if((e as NodeJS.ErrnoException).code==="ENOENT")return c.json(null);throw e;}
   });
+  app.get("/engine-catalog",c=>c.json({openhands:{enabled:process.env.CODE_OPENHANDS_ENABLED==="1",openrouter:Boolean(process.env.OPENROUTER_API_KEY),muse:Boolean(process.env.MUSE_API_KEY)&&process.env.CODE_MUSE_ENABLED==="1",museModel:"muse-spark-1.3-contributor",nativeResume:false}}));
   app.get("/models", c => c.json({ provider: "openrouter", configured: Boolean(process.env.OPENROUTER_API_KEY), defaults, models: allowed }));
   // Continuity evidence without exposing anything but engine session identifiers.
   app.get("/sessions/:id/native", async c => c.json({ native: await readSessionNative(state, id.parse(c.req.param("id"))) ?? null }));
@@ -129,9 +134,15 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const policy=await readControls(state);
       if(!policy.engineRuns || (x.sprint&&!policy.sprints))return c.json({error:"operation_disabled"},403);
       if (await terminalExists()) return c.json({ error: "terminal_open" }, 409);
-      if (!process.env.OPENROUTER_API_KEY) return c.json({ error: "openrouter_key_missing" }, 503);
-      const model = x.model ?? defaults[x.engine];
-      if (!allowed.includes(model)) return c.json({ error: "model_not_allowed" }, 400);
+      const provider=x.provider??"openrouter";
+      if(x.engine==="openhands"){
+        if(process.env.CODE_OPENHANDS_ENABLED!=="1"||!x.trustedHeadless)return c.json({error:"openhands_explicit_enable_required"},403);
+        if(x.sprint)return c.json({error:"openhands_native_resume_unverified"},400);
+      }else if(provider!=="openrouter")return c.json({error:"provider_not_supported_for_engine"},400);
+      if(provider==="muse"&&(process.env.CODE_MUSE_ENABLED!=="1"||!x.contributorConsent))return c.json({error:"muse_consent_and_enable_required"},403);
+      if(provider==="muse"?!process.env.MUSE_API_KEY:!process.env.OPENROUTER_API_KEY)return c.json({error:"provider_key_missing"},503);
+      const model=x.model??(provider==="muse"?"muse-spark-1.3-contributor":x.engine==="openhands"?defaults.opencode:defaults[x.engine]);
+      if(provider==="muse"?model!=="muse-spark-1.3-contributor":!allowed.includes(model))return c.json({error:"model_not_allowed"},400);
       try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held", lease: await inspectLease(state) }, 409); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
       const root = await realpath(codeReposRoot());
@@ -141,7 +152,8 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         return c.json({ error: "invalid_checkout" }, 400);
       }
       // Fixed CLI dialects; verify against the deployed engine versions before enabling.
-      const args = openRouterArguments(x.engine,model);
+      const invocation=x.engine==="openhands"?openHandsInvocation({provider,model,prompt:"",contributorConsent:x.contributorConsent===true},process.env):null;
+      const args=invocation?invocation.args.slice(0,-1):x.engine==="openhands"?[]:openRouterArguments(x.engine,model);
       lastExit = undefined;
       const plan=x.sprint;
       if(plan){
@@ -159,7 +171,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...codingEnvironment(process.env,true),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         active = { sessionId: x.sessionId, child, toolToken };
         let settled=false;
