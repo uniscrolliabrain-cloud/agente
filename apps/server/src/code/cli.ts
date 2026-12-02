@@ -57,11 +57,13 @@ async function main() {
     let persistError: unknown;
     let scanner: NativeSessionScanner | undefined;
     let observedNative=false;
+    let resumedId: string | undefined;
     {
       const identity: NativeIdentity = { sessionId, engine, checkout: cwd };
       const native=await readNativeBinding(stateRoot,identity);
-      if(native)engineArgs=withResume(engine,engineArgs,native.nativeId);
+      if(native){resumedId=native.nativeId;engineArgs=withResume(engine,engineArgs,native.nativeId);}
       scanner=new NativeSessionScanner(engine,nativeId=>{
+        if(resumedId&&nativeId!==resumedId){persistError=Error("CODE_NATIVE_SESSION_CHANGED");return;}
         observedNative=true;
         persist=persist.then(()=>writeNativeBinding(stateRoot,{...identity,nativeId})).catch(error=>{persistError??=error;});
       });
@@ -77,7 +79,7 @@ async function main() {
     });
     scanner?.finish(result.code === 0 && !result.cancelled);
     await persist;
-    if (engine === "openhands" && result.code === 0 && !result.cancelled && !observedNative) { process.stderr.write("CODE_NATIVE_SESSION_MISSING\n"); process.exitCode=1; }
+    if ((engine === "openhands" || process.env.CODE_REQUIRE_NATIVE==="1") && result.code === 0 && !result.cancelled && !observedNative) { process.stderr.write("CODE_NATIVE_SESSION_MISSING\n"); process.exitCode=1; }
     else if (persistError) {
       process.stderr.write("CODE_NATIVE_SESSION_PERSIST_FAILED\n");
       process.exitCode = 1;
