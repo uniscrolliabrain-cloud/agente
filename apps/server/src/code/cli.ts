@@ -56,7 +56,7 @@ async function main() {
     let persist: Promise<unknown> = Promise.resolve();
     let persistError: unknown;
     let scanner: NativeSessionScanner | undefined;
-    if(engine!=="openhands"){
+    {
       const identity: NativeIdentity = { sessionId, engine, checkout: cwd };
       const native=await readNativeBinding(stateRoot,identity);
       if(native)engineArgs=withResume(engine,engineArgs,native.nativeId);
@@ -72,6 +72,7 @@ async function main() {
         else process.stderr.write(chunk);
       },
     });
+    scanner?.finish(result.code === 0 && !result.cancelled);
     await persist;
     if (persistError) {
       process.stderr.write("CODE_NATIVE_SESSION_PERSIST_FAILED\n");
