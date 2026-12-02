@@ -48,8 +48,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 <pre id="gatewayResult" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></pre>
 <details class="perm-group"><summary>Capacidades pendientes</summary><div class="perm-unavailable">Escritura y despliegues de infraestructura, control interno de herramientas de los motores, conexión Linux local completa y operaciones MCP adicionales requieren implementación o verificación. No tienen permisos activos aquí.</div></details>
 </div></dialog><p>Computer privado · Founder PMV</p>
-<div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><label>Sesión<input id="session" value="founder-code"></label><label>Checkout<input id="checkout" value="agente"></label><label>Motor<select id="engine"><option>opencode</option><option>pi</option></select></label><label>Modelo OpenRouter<select id="model" disabled></select></label></div>
-<div class="row"><button id="connect">Conectar / recuperar</button><button id="cancel" disabled>Cancelar ejecución</button><span id="status" role="status">Desconectado</span></div>
+<div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><label>Sesión<input id="session" value="founder-code"></label><label>Checkout<input id="checkout" value="agente"></label><label>Motor<select id="engine"><option>opencode</option><option>pi</option><option value="openhands" disabled>OpenHands</option></select></label><label>Modelo<select id="model" disabled></select></label></div>
+<div id="engineConsent" hidden><label><span><input type="checkbox" id="trustedHeadless"> Autorizo OpenHands headless en este entorno de confianza (sin aislamiento de herramientas nativas).</span></label><label id="museConsentRow" hidden><span><input type="checkbox" id="contributorConsent"> Autorizo el tratamiento de datos del modelo Contributor para esta tarea; no incluir datos privados sin verificar sus condiciones.</span></label></div><div class="row"><button id="connect">Conectar / recuperar</button><button id="cancel" disabled>Cancelar ejecución</button><span id="status" role="status">Desconectado</span></div>
 <pre id="transcript" aria-label="Salida del motor"></pre><div id="notices" role="status"></div><section id="toolApprovals" aria-label="Aprobaciones reales del gateway"></section>
 <form id="composer"><div class="row"><label>Sprint<select id="sprintMinutes"><option value="0">Una instrucción</option><option value="20">20 min</option><option value="50">50 min</option><option value="90">1,5 horas</option><option value="180">3 horas</option></select></label><label>Máximo de turnos<input id="sprintTurns" type="number" min="1" max="12" value="4"></label></div><label>Mandato de continuidad (solo sprint)<textarea id="sprintContinuation" rows="2" maxlength="4000" placeholder="Sigue el mandato autorizado. Comprueba el progreso y no amplíes alcance."></textarea></label><p id="sprintStatus" role="status"></p><textarea id="prompt" rows="4" maxlength="32000" required placeholder="¿Qué desarrollamos?"></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button><span id="continuityHint" style="color:#6a6180;align-self:center">La siguiente instrucción («sigue») continúa la conversación nativa de esta sesión, motor y checkout.</span></div></form>
 <section aria-label="Terminal Linux">
@@ -67,7 +67,7 @@ const el=id=>document.getElementById(id);
 const saved=(k,d)=>{try{return localStorage.getItem('code.pmv.'+k)??d}catch{return d}};
 const remember=(k,v)=>{try{localStorage.setItem('code.pmv.'+k,v)}catch{}};
 el('session').value=saved('session',el('session').value);el('checkout').value=saved('checkout',el('checkout').value);el('engine').value=saved('engine',el('engine').value);
-let policy=null,sprintState=null,terminalOpen=false, terminalPending=false, otherRun=false, catalog=null, connection=null, busy=false, wasBusy=false, continuity=null, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
+let policy=null,sprintState=null,terminalOpen=false, terminalPending=false, otherRun=false, catalog=null, engineCatalog=null, connection=null, busy=false, wasBusy=false, continuity=null, timer=null, polling=false, submitting=false, cursors=new Map(), renderedEvents=new Set(), generation=0, decoders=new Map();
 const say=s=>{el('transcript').append(document.createTextNode(s+'\n'));el('transcript').scrollTop=el('transcript').scrollHeight};
 async function api(path,body,conn=connection){
  if(!conn)throw Error('Conecta primero');
@@ -75,15 +75,19 @@ async function api(path,body,conn=connection){
  if(!r.ok){const detail=await r.json().catch(()=>({}));throw Error(detail.error||('HTTP '+r.status));}
  return r.json();
 }
-function controls(){el('saveControls').disabled=!connection||busy||otherRun||terminalOpen||submitting||terminalPending;el('send').disabled=!connection||policy?.engineRuns===false||(+el('sprintMinutes').value>0&&policy?.sprints!==true)||!catalog?.configured||busy||otherRun||submitting||terminalOpen||terminalPending;el('model').disabled=!connection||busy||submitting;el('cancel').disabled=!connection||!busy;el('connect').disabled=submitting||terminalPending;el('termOpen').disabled=!connection||policy?.terminal===false||busy||otherRun||submitting||terminalPending||terminalOpen;el('termClose').disabled=!connection||!terminalOpen||terminalPending;el('termText').disabled=!connection||!terminalOpen||terminalPending;el('termSend').disabled=el('termText').disabled;for(const b of el('termKeys').querySelectorAll('button'))b.disabled=el('termText').disabled;}
+function selectedProvider(){return el('model').value==='muse-spark-1.3-contributor'?'muse':'openrouter'}
+function providerReady(){const oh=el('engine').value==='openhands';return Boolean(el('model').value&&(oh?engineCatalog?.enabled&&el('trustedHeadless').checked&&(selectedProvider()==='muse'?engineCatalog.muse&&el('contributorConsent').checked:engineCatalog.openrouter):catalog?.configured))}
+function controls(){const oh=el('engine').value==='openhands';el('engineConsent').hidden=!oh;el('museConsentRow').hidden=!oh||selectedProvider()!=='muse';el('engine').disabled=busy||submitting||otherRun;el('sprintMinutes').disabled=oh||busy||submitting;if(oh)el('sprintMinutes').value='0';el('continuityHint').textContent=oh?'OpenHands: continuidad nativa y sprints pendientes de verificar.':'La siguiente instrucción («sigue») continúa la conversación nativa de esta sesión, motor y checkout.';el('saveControls').disabled=!connection||busy||otherRun||terminalOpen||submitting||terminalPending;el('send').disabled=!connection||policy?.engineRuns===false||(+el('sprintMinutes').value>0&&policy?.sprints!==true)||!providerReady()||busy||otherRun||submitting||terminalOpen||terminalPending;el('model').disabled=!connection||busy||submitting;el('cancel').disabled=!connection||!busy;el('connect').disabled=submitting||terminalPending;el('termOpen').disabled=!connection||policy?.terminal===false||busy||otherRun||submitting||terminalPending||terminalOpen;el('termClose').disabled=!connection||!terminalOpen||terminalPending;el('termText').disabled=!connection||!terminalOpen||terminalPending;el('termSend').disabled=el('termText').disabled;for(const b of el('termKeys').querySelectorAll('button'))b.disabled=el('termText').disabled;}
 function selectModels(){
  el('model').replaceChildren();
  for(const model of catalog?.models??[]){const o=document.createElement('option');o.value=model;o.textContent=model;el('model').append(o)}
- const preferred=saved('model',catalog?catalog.defaults[el('engine').value]:'');
- if(catalog)el('model').value=(catalog.models??[]).includes(preferred)?preferred:catalog.defaults[el('engine').value];
+ const oh=el('engine').value==='openhands';
+ const muse=document.createElement('option');muse.value='muse-spark-1.3-contributor';muse.textContent='Muse Contributor'+(oh&&engineCatalog?.muse?'':' · no disponible');muse.disabled=!oh||!engineCatalog?.muse;el('model').append(muse);
+ const fallback=catalog?.defaults[oh?'opencode':el('engine').value]??'';const preferred=saved('model',fallback);
+ el('model').value=[...el('model').options].some(o=>o.value===preferred&&!o.disabled)?preferred:fallback;
 }
-el('engine').onchange=()=>{remember('engine',el('engine').value);selectModels();controls();};
-el('model').onchange=()=>remember('model',el('model').value);
+el('engine').onchange=()=>{el('trustedHeadless').checked=false;el('contributorConsent').checked=false;remember('engine',el('engine').value);selectModels();controls();};
+el('model').onchange=()=>{el('contributorConsent').checked=false;remember('model',el('model').value);controls()};el('trustedHeadless').onchange=controls;el('contributorConsent').onchange=controls;
 async function poll(){
  if(!connection||polling)return;polling=true;
  const conn=connection, gen=generation, prefix='/sessions/'+encodeURIComponent(conn.session);
@@ -98,7 +102,7 @@ async function poll(){
  if(wasBusy&&!busy){wasBusy=false;const n=await api(prefix+'/native',undefined,conn).catch(()=>null);if(n?.native)continuity=n.native;}
  if(busy)wasBusy=true;
  await refreshTerminal(conn,gen);if(gen!==generation)return;
- el('status').textContent=(!catalog?.configured?'Falta configurar OpenRouter en Computer':busy?'Ejecutando':health.activeSession?'Otra sesión activa':health.lastExit?.sessionId===conn.session?'Salida: '+health.lastExit.code:'Conectado')+(continuity?' · nativa '+continuity.engine+' '+continuity.nativeId.slice(0,14):'');
+ el('status').textContent=(!providerReady()?'Proveedor no configurado o autorización pendiente':busy?'Ejecutando':health.activeSession?'Otra sesión activa':health.lastExit?.sessionId===conn.session?'Salida: '+health.lastExit.code:'Conectado')+(continuity?' · nativa '+continuity.engine+' '+continuity.nativeId.slice(0,14):'');
  // Replay only the most recent runs: a long-lived session must stay usable after a reload.
  const runs=[...new Set(events.filter(e=>e.eventId.endsWith(':start')).map(e=>e.eventId.slice(0,-6)))].slice(-4);
  for(const run of runs){
@@ -124,13 +128,13 @@ el('connect').onclick=async()=>{
  if(!/^[a-zA-Z0-9_-]{1,80}$/.test(el('session').value)||!el('token').value){el('status').textContent='Token y sesión válidos requeridos';return}
  generation++;const gen=generation;
  const conn={token:el('token').value,session:el('session').value};
- connection=null;catalog=null;terminalOpen=false;otherRun=false;el('termOutput').textContent='';el('termStatus').textContent='Sin conexión';controls();clearInterval(timer);
- try{await api('/health',undefined,conn);const models=await api('/models',undefined,conn);if(gen!==generation)return;catalog=models;selectModels();policy=await api('/controls',undefined,conn);if(gen!==generation)return;connection=conn;busy=false;wasBusy=false;continuity=null;cursors.clear();decoders.clear();renderedEvents.clear();el('transcript').textContent='';el('token').value='';remember('session',conn.session);remember('checkout',el('checkout').value);remember('engine',el('engine').value);remember('model',el('model').value);controls();timer=setInterval(poll,1200);await poll()}catch(e){el('status').textContent=e.message}
+ connection=null;catalog=null;engineCatalog=null;terminalOpen=false;otherRun=false;el('termOutput').textContent='';el('termStatus').textContent='Sin conexión';controls();clearInterval(timer);
+ try{await api('/health',undefined,conn);const models=await api('/models',undefined,conn);if(gen!==generation)return;catalog=models;engineCatalog=(await api('/engine-catalog',undefined,conn).catch(()=>null))?.openhands??null;if(gen!==generation)return;el('engine').querySelector('[value=openhands]').disabled=!engineCatalog?.enabled;if(!el('engine').value||(el('engine').value==='openhands'&&!engineCatalog?.enabled))el('engine').value='opencode';selectModels();policy=await api('/controls',undefined,conn);if(gen!==generation)return;connection=conn;busy=false;wasBusy=false;continuity=null;cursors.clear();decoders.clear();renderedEvents.clear();el('transcript').textContent='';el('token').value='';remember('session',conn.session);remember('checkout',el('checkout').value);remember('engine',el('engine').value);remember('model',el('model').value);controls();timer=setInterval(poll,1200);await poll()}catch(e){el('status').textContent=e.message}
 };
 el('composer').onsubmit=async e=>{
- e.preventDefault();if(!connection||!catalog?.configured||busy||otherRun||submitting||terminalOpen||terminalPending)return;submitting=true;controls();const conn=connection;
+ e.preventDefault();if(!connection||!providerReady()||busy||otherRun||submitting||terminalOpen||terminalPending)return;submitting=true;controls();const conn=connection;
  const prompt=el('prompt').value;
- try{await api('/runs',{sessionId:conn.session,checkout:el('checkout').value,engine:el('engine').value,model:el('model').value,prompt,...(+el('sprintMinutes').value?{sprint:{minutes:+el('sprintMinutes').value,maxTurns:+el('sprintTurns').value,continuation:el('sprintContinuation').value}}:{})},conn);busy=true;say('Tú: '+prompt);el('prompt').value='';await poll()}catch(e){el('status').textContent=e.message}finally{submitting=false;controls()}
+ try{await api('/runs',{sessionId:conn.session,checkout:el('checkout').value,engine:el('engine').value,model:el('model').value,provider:selectedProvider(),...(el('engine').value==='openhands'?{trustedHeadless:el('trustedHeadless').checked,contributorConsent:el('contributorConsent').checked}:{}),prompt,...(+el('sprintMinutes').value?{sprint:{minutes:+el('sprintMinutes').value,maxTurns:+el('sprintTurns').value,continuation:el('sprintContinuation').value}}:{})},conn);el('trustedHeadless').checked=false;el('contributorConsent').checked=false;busy=true;say('Tú: '+prompt);el('prompt').value='';await poll()}catch(e){el('status').textContent=e.message}finally{submitting=false;controls()}
 };
 el('cancel').onclick=async()=>{if(!connection)return;try{await api('/sessions/'+encodeURIComponent(connection.session)+'/cancel',{});await poll()}catch(e){el('status').textContent=e.message}};
 async function refreshTerminal(conn=connection,gen=generation){
