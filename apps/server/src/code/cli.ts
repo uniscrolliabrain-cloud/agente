@@ -7,6 +7,7 @@ import { CodeRunner, type CodeEngine } from "./runner.ts";
 import { CodeJournal } from "./cognition/journal.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 import { buildCodePrompt } from "./cognition/prompt.ts";
+import { bindCodeSession } from "./continuity.ts";
 
 async function main() {
   const [engine, sessionId, checkout, separator, ...args] = process.argv.slice(2);
@@ -39,6 +40,7 @@ async function main() {
   try {
     await lease.writeFile(JSON.stringify({ pid: process.pid, sessionId, engine, cwd }));
     await lease.sync();
+    await bindCodeSession(stateRoot, { sessionId, engine, checkout: cwd });
     // Explicit opt-in marker: replace exactly one prompt argument with recovered context.
     const marker = args.indexOf("--code-context");
     let engineArgs = args;
