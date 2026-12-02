@@ -50,7 +50,9 @@ engine_check pi "pi --mode json -p --provider openrouter --model '$model' 'Reply
 # Bridge real: salud, modelos y continuidad nativa con recuperacion de salida.
 if [ -f "$checkout/apps/server/src/code/bridge.ts" ] && [ -d "$checkout/node_modules/tsx" ] && [ -f "$checkout/apps/computer/bridge-probe.py" ]; then
   export CODE_STATE_ROOT=/tmp/code-pmv-verify-state
-  rm -rf "$CODE_STATE_ROOT"; mkdir -p "$CODE_STATE_ROOT"
+  # Debe pertenecer a node: el CLI y el bridge escriben aqui sin privilegios.
+  rm -rf "$CODE_STATE_ROOT"
+  install -d -m 0700 -o node -g node "$CODE_STATE_ROOT"
   token=$(/usr/local/bin/coder-entrypoint node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))')
   ( cd "$checkout" && exec env CODE_BRIDGE_TOKEN="$token" CODE_PI_MODEL="$model" CODE_OPENCODE_MODEL="$model" \
       /usr/local/bin/coder-entrypoint sh -c \
@@ -69,7 +71,11 @@ if [ -f "$checkout/apps/server/src/code/bridge.ts" ] && [ -d "$checkout/node_mod
   fi
   echo "bridge_health_http=$health bridge_configured=$configured"
   # Dos instrucciones por motor: la segunda debe continuar la conversacion nativa.
-  python3 "$checkout/apps/computer/bridge-probe.py" --token "$token" --model "$model" || failed=1
+  if ! python3 "$checkout/apps/computer/bridge-probe.py" --token "$token" --model "$model"; then
+    failed=1
+    echo "bridge_log_tail:"
+    sed -E 's/sk-[A-Za-z0-9._-]+/[redacted]/g' /tmp/code-pmv-bridge.log 2>/dev/null | tail -8
+  fi
   if [ -f /tmp/code-pmv-bridge.pid ]; then
     pid=$(cat /tmp/code-pmv-bridge.pid)
     kill "$pid" 2>/dev/null || true

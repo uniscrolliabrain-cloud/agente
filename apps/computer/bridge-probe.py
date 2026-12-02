@@ -43,6 +43,8 @@ def main() -> int:
     def output(session):
         events = call("/sessions/" + session + "/events")
         runs = [e["eventId"].rsplit(":", 1)[0] for e in events if e["eventId"].endswith(":start")]
+        if not runs:
+            raise RuntimeError("no_run_events")
         page = call("/sessions/" + session + "/output/" + runs[-1] + "?after=0")
         return "".join(base64.b64decode(row["data"]).decode("utf-8", "replace") for row in page["records"])
 
@@ -72,7 +74,20 @@ def main() -> int:
                 print("bridge_continuity_failed=" + engine)
                 failed = 1
         except Exception as error:  # noqa: BLE001 - el informe debe seguir con el otro motor
-            print("bridge_engine=" + engine + " error=" + type(error).__name__)
+            detail = getattr(error, "read", None)
+            body = ""
+            if callable(detail):
+                try:
+                    body = error.read().decode("utf-8", "replace")[:160]
+                except Exception:  # noqa: BLE001
+                    body = ""
+            state = ""
+            try:
+                state = " last_exit=" + json.dumps(call("/health").get("lastExit"))
+            except Exception:  # noqa: BLE001
+                state = ""
+            print("bridge_engine=" + engine + " error=" + type(error).__name__ +
+                  (" detail=" + body.replace("\n", " ") if body else "") + state)
             failed = 1
     return failed
 
