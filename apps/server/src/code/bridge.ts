@@ -1,7 +1,7 @@
 // Founder-only private Computer bridge. Bind to loopback; reach it over SSH tunnel.
 // Separate process from the enterprise API. No arbitrary engine arguments over HTTP.
 import { createHash, timingSafeEqual } from "node:crypto";
-import { realpath, stat } from "node:fs/promises";
+import { realpath, stat, access } from "node:fs/promises";
 import { resolve, relative, isAbsolute, join } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -26,6 +26,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   const journal = new CodeJournal(state);
   let active: { sessionId: string; child: ChildProcess } | undefined;
   let launching = false;
+  let lastExit: { sessionId: string; code: number | null; signal: string | null } | undefined;
   const session = (sessionId: string) => new CodeCognitiveSession(journal, { tenantId: "code", owner: "founder", sessionId });
   app.use("*", async (c, next) => {
     const auth = c.req.header("authorization") ?? "";
@@ -34,7 +35,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     await next();
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
-  app.get("/health", c => c.json({ ok: true, activeSession: active?.sessionId ?? null }));
+  app.get("/health", c => c.json({ ok: true, activeSession: active?.sessionId ?? null, lastExit: lastExit ?? null }));
   app.post("/runs", async c => {
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
@@ -42,6 +43,8 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     launching = true;
     try {
       const x = input.data;
+      try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held" }, 409); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
       const root = await realpath("/workspace/repos");
       const cwd = await realpath(resolve(root, x.checkout));
       const rel = relative(root, cwd);
@@ -52,14 +55,16 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const args = x.engine === "pi"
         ? ["--mode", "json", "-p", "--provider", "openrouter", "--model", models.pi]
         : ["run", "--format", "json", "--model", models.opencode];
+      lastExit = undefined;
       const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
         x.engine, x.sessionId, cwd, "--", ...args, "--code-context", x.prompt], {
         stdio: "ignore", shell: false,
+        env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "CODE_BRIDGE_TOKEN")),
       });
       active = { sessionId: x.sessionId, child };
       const clear = () => { if (active?.child === child) active = undefined; };
-      child.once("error", clear);
-      child.once("close", clear);
+      child.once("error", () => { lastExit = { sessionId: x.sessionId, code: null, signal: null }; clear(); });
+      child.once("close", (code, signal) => { lastExit = { sessionId: x.sessionId, code, signal }; clear(); });
       return c.json({ accepted: true, sessionId: x.sessionId }, 202);
     } finally { launching = false; }
   });
@@ -69,6 +74,11 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.get("/sessions/:id/events", async c => c.json(await journal.eventsFor(id.parse(c.req.param("id")))));
   app.get("/sessions/:id/notices", async c => c.json(await session(id.parse(c.req.param("id"))).pendingNotices()));
+  app.post("/sessions/:id/ack", async c => {
+    const body = z.strictObject({ noticeId: z.string().min(1).max(500) }).parse(await c.req.json());
+    await session(id.parse(c.req.param("id"))).acknowledge(body.noticeId);
+    return c.json({ acknowledged: true });
+  });
   app.get("/sessions/:id/output/:run", async c => c.json(await replayCodeOutput(join(state, "output"),
     id.parse(c.req.param("id")), c.req.param("run"), Number(c.req.query("after") ?? "0"))));
   app.onError((_error, c) => c.json({ error: "code_bridge_request_failed" }, 400));
