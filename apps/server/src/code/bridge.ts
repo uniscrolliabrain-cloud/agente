@@ -12,6 +12,7 @@ import { z } from "zod";
 import { CodeJournal } from "./cognition/journal.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 import { replayCodeOutput } from "./output.ts";
+import { terminalExists, openTerminal, terminalSnapshot, terminalInput, closeTerminal } from "./terminal.ts";
 
 const state = "/workspace/home/.code-pmv";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
@@ -30,6 +31,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   const journal = new CodeJournal(state);
   let active: { sessionId: string; child: ChildProcess } | undefined;
   let launching = false;
+  let terminalBusy = false;
   let lastExit: { sessionId: string; code: number | null; signal: string | null } | undefined;
   const session = (sessionId: string) => new CodeCognitiveSession(journal, { tenantId: "code", owner: "founder", sessionId });
   // Static shell contains no credentials or private data; all API calls require auth.
@@ -50,10 +52,11 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   app.post("/runs", async c => {
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
-    if (active || launching) return c.json({ error: "busy" }, 409);
+    if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
     launching = true;
     try {
       const x = input.data;
+      if (await terminalExists()) return c.json({ error: "terminal_open" }, 409);
       if (!process.env.OPENROUTER_API_KEY) return c.json({ error: "openrouter_key_missing" }, 503);
       const model = x.model ?? defaults[x.engine];
       if (!allowed.includes(model)) return c.json({ error: "model_not_allowed" }, 400);
@@ -81,6 +84,31 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       child.once("close", (code, signal) => { lastExit = { sessionId: x.sessionId, code, signal }; clear(); });
       return c.json({ accepted: true, sessionId: x.sessionId }, 202);
     } finally { launching = false; }
+  });
+  app.get("/terminal", async c => c.json(await terminalSnapshot()));
+  app.post("/terminal/open", async c => {
+    const body = z.strictObject({ checkout: id }).parse(await c.req.json());
+    if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
+    terminalBusy = true;
+    try {
+      try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held" }, 409); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+      await openTerminal(body.checkout);
+      return c.json(await terminalSnapshot());
+    } finally { terminalBusy = false; }
+  });
+  app.post("/terminal/input", async c => {
+    const body = z.strictObject({ text: z.string().max(4096), key: z.enum(["Enter", "C-c", "Tab", "Up", "Down", "Escape", "BSpace"]) }).parse(await c.req.json());
+    if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
+    terminalBusy = true;
+    try { await terminalInput(body.text, body.key); return c.json({ accepted: true }); }
+    finally { terminalBusy = false; }
+  });
+  app.post("/terminal/close", async c => {
+    if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
+    terminalBusy = true;
+    try { await closeTerminal(); return c.json({ closed: true }); }
+    finally { terminalBusy = false; }
   });
   app.post("/sessions/:id/cancel", c => {
     if (!active || active.sessionId !== c.req.param("id")) return c.json({ error: "not_active" }, 404);
