@@ -20,10 +20,23 @@ MODEL="${CODE_PMV_MODEL:-google/gemini-3.6-flash}"
 
 say() { printf '%s\n' "$*"; }
 token() { cat "$STATE/bridge.token"; }
-health_code() {
-  curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(token)" \
-    "http://127.0.0.1:${CODE_BRIDGE_PORT:-8789}/health" || true
+bridge_get() {
+  python3 - "$STATE/bridge.token" "${CODE_BRIDGE_PORT:-8789}" "$1" "${2:-body}" <<'PY'
+import sys, urllib.request, urllib.error
+path, port, endpoint, mode = sys.argv[1:]
+with open(path) as file:
+    token = file.read().strip()
+request = urllib.request.Request("http://fly-local-6pn:" + port + "/" + endpoint,
+                                 headers={"Authorization": "Bearer " + token})
+try:
+    with urllib.request.urlopen(request, timeout=5) as response:
+        print(response.status if mode == "status" else response.read().decode())
+except (urllib.error.URLError, OSError):
+    if mode == "status": print("000")
+    sys.exit(1)
+PY
 }
+health_code() { bridge_get health status || true; }
 
 setup() {
   install -d -m 0700 "$STATE" || { say "state_dir=failed"; return 1; }
@@ -95,7 +108,11 @@ start() {
 }
 
 stop() {
-  tmux -L "$SOCKET" kill-server 2>/dev/null || true
+  if [ -e "$STATE/writer.lock" ]; then say "stop=blocked(writer_lease_held)"; return 1; fi
+  local health
+  health=$(bridge_get health) || { say "stop=blocked(health_unavailable; inspect manually)"; return 1; }
+  printf '%s' "$health" | python3 -c 'import json,sys; h=json.load(sys.stdin); sys.exit(1 if h.get("activeSession") or h.get("lease",{}).get("present") else 0)' || { say "stop=blocked(active_work)"; return 1; }
+  tmux -L "$SOCKET" kill-server 2>/dev/null || return 1
   say "bridge=stopped"
 }
 
@@ -103,14 +120,13 @@ status() {
   code=$(health_code)
   say "bridge_health_http=$code"
   [ "$code" = "200" ] || return 1
-  curl -s -H "Authorization: Bearer $(token)" "http://127.0.0.1:${CODE_BRIDGE_PORT:-8789}/health"; echo
-  curl -s -H "Authorization: Bearer $(token)" "http://127.0.0.1:${CODE_BRIDGE_PORT:-8789}/models"; echo
+  bridge_get health && bridge_get models
 }
 
 smoke() {
   [ "$(health_code)" = "200" ] || { say "smoke=blocked(bridge_down)"; return 1; }
   set -a; . "$ENVF"; set +a
-  python3 "$CHECKOUT/apps/computer/bridge-probe.py" --token "$(token)" --model "${CODE_PI_MODEL:-$MODEL}"
+  python3 "$CHECKOUT/apps/computer/bridge-probe.py" --base "http://fly-local-6pn:${CODE_BRIDGE_PORT:-8789}" --token-file "$STATE/bridge.token" --model "${CODE_PI_MODEL:-$MODEL}"
 }
 
 case "${1:-status}" in
