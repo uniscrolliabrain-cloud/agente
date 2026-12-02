@@ -149,6 +149,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     launching = true;
     try {
       const x = input.data;
+      if(process.env.CODE_ALLOWED_CHECKOUT && x.checkout!==process.env.CODE_ALLOWED_CHECKOUT)return c.json({error:"checkout_not_authorized"},403);
       if(x.loop&&x.sprint)return c.json({error:"loop_and_sprint_conflict"},400);
       const policy=await readControls(state);
       if(!policy.engineRuns || (x.sprint&&!policy.sprints))return c.json({error:"operation_disabled"},403);
@@ -168,7 +169,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const root = await realpath(codeReposRoot());
       const cwd = await realpath(resolve(root, x.checkout));
       const rel = relative(root, cwd);
-      if(provider==="muse"&&cwd!==resolve(root,x.checkout))return c.json({error:"muse_checkout_symlink_not_allowed"},403);
+      if((provider==="muse"||process.env.CODE_ALLOWED_CHECKOUT)&&cwd!==resolve(root,x.checkout))return c.json({error:"muse_checkout_symlink_not_allowed"},403);
       if (!rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) || !(await stat(cwd)).isDirectory()) {
         return c.json({ error: "invalid_checkout" }, 400);
       }
@@ -254,6 +255,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   app.get("/terminal", async c => c.json(await terminalSnapshot()));
   app.post("/terminal/open", async c => {
     const body = z.strictObject({ checkout: id }).parse(await c.req.json());
+    if(process.env.CODE_ALLOWED_CHECKOUT && body.checkout!==process.env.CODE_ALLOWED_CHECKOUT)return c.json({error:"checkout_not_authorized"},403);
     if (active || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
     try {
