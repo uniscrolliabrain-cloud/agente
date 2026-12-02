@@ -8,6 +8,7 @@
 # Subcomandos: setup | start | stop | status | smoke | token
 # No escribe nunca la clave de OpenRouter en disco ni en la linea de comandos.
 set -uo pipefail
+umask 077
 BRANCH=campaign/code-pmv
 REPO=https://github.com/uniscrolliabrain-cloud/agente.git
 CHECKOUT=/workspace/repos/agente
@@ -31,6 +32,8 @@ setup() {
     chmod 0600 "$STATE/bridge.token"
   fi
   if [ -d "$CHECKOUT/.git" ]; then
+    [ "$(git -C "$CHECKOUT" branch --show-current)" = "$BRANCH" ] || { say "checkout_state=wrong_branch"; return 1; }
+    [ -z "$(git -C "$CHECKOUT" status --porcelain)" ] || { say "checkout_state=dirty"; return 1; }
     if ! git -C "$CHECKOUT" fetch --prune origin "$BRANCH" >/dev/null 2>&1; then say "checkout_fetch=failed"; return 1; fi
     if ! git -C "$CHECKOUT" pull --ff-only origin "$BRANCH" >/dev/null 2>&1; then
       say "checkout_state=diverged (no se sobrescribe; resuelvelo a mano)"; return 1
@@ -38,7 +41,7 @@ setup() {
     say "checkout_state=updated"
   else
     install -d -m 0700 /workspace/repos || return 1
-    if ! git clone --branch "$BRANCH" --depth 1 "$REPO" "$CHECKOUT" >/dev/null 2>&1; then say "checkout_clone=failed"; return 1; fi
+    if ! git clone --branch "$BRANCH" "$REPO" "$CHECKOUT" >/dev/null 2>&1; then say "checkout_clone=failed"; return 1; fi
     say "checkout_state=cloned"
   fi
   say "checkout_head=$(git -C "$CHECKOUT" rev-parse --short HEAD) branch=$(git -C "$CHECKOUT" rev-parse --abbrev-ref HEAD)"
@@ -64,17 +67,21 @@ EOF
 
 start() {
   [ -d "$CHECKOUT/node_modules/tsx" ] || { say "start=blocked(deps_missing: ejecuta setup)"; return 1; }
-  key=$(tr '\0' '\n' < /proc/1/environ 2>/dev/null | sed -n 's/^OPENROUTER_API_KEY=//p' || true)
-  if [ -z "${key:-}" ]; then say "start=blocked(openrouter_key_missing)"; return 1; fi
+  # Explicit founder-supplied stdin only; never recover the old machine secret.
+  unset OPENROUTER_API_KEY
+  IFS= read -r key || { say "start=blocked(key_required_on_stdin)"; return 1; }
+  [ -n "$key" ] || { say "start=blocked(empty_key)"; return 1; }
   if tmux -L "$SOCKET" has-session -t =bridge 2>/dev/null; then say "bridge=already_running"; status; return $?; fi
   set -a; . "$ENVF"; set +a
   # El servidor tmux hereda el entorno de este shell, incluida la clave; el
   # proceso visible en `ps` solo muestra el comando, nunca el valor.
   export OPENROUTER_API_KEY="$key"
+  export CODE_BRIDGE_TOKEN="$(token)"
+  unset key
   tmux -L "$SOCKET" kill-server 2>/dev/null || true
   tmux -L "$SOCKET" new-session -d -s bridge -c "$CHECKOUT" \
     "exec node --import tsx apps/server/src/code/bridge.ts >> '$LOG' 2>&1"
-  unset OPENROUTER_API_KEY
+  unset OPENROUTER_API_KEY CODE_BRIDGE_TOKEN
   for _ in $(seq 1 30); do
     if [ "$(health_code)" = "200" ]; then
       say "bridge=started health=200 host=fly-local-6pn port=8789"
