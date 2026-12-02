@@ -138,7 +138,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     loop.stop=true;await saveLoop();return c.json({requested:true});
   });
   app.get("/engine-catalog",c=>c.json({openhands:{enabled:process.env.CODE_OPENHANDS_ENABLED==="1",openrouter:Boolean(process.env.OPENROUTER_API_KEY),muse:Boolean(process.env.MUSE_API_KEY)&&process.env.CODE_MUSE_ENABLED==="1",museModel:"muse-spark-1.3-contributor",nativeResume:true,museCheckout:process.env.CODE_MUSE_CHECKOUT??null}}));
-  app.get("/model-catalog",c=>c.json({models:codeModelCatalog(process.env,allowed),checkout:process.env.CODE_MUSE_CHECKOUT??"muse-smoke"}));
+  app.get("/model-catalog",c=>c.json({models:codeModelCatalog(process.env,allowed),checkout:process.env.CODE_ALLOWED_CHECKOUT??process.env.CODE_MUSE_CHECKOUT??"muse-smoke"}));
   app.get("/models", c => c.json({ provider: "openrouter", configured: Boolean(process.env.OPENROUTER_API_KEY), defaults, models: allowed }));
   // Continuity evidence without exposing anything but engine session identifiers.
   app.get("/sessions/:id/native", async c => c.json({ native: await readSessionNative(state, id.parse(c.req.param("id"))) ?? null }));
@@ -254,6 +254,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.get("/terminal", async c => c.json(await terminalSnapshot()));
   app.post("/terminal/open", async c => {
+    if(process.env.CODE_SANDBOX_REQUIRED==="1")return c.json({error:"unisolated_terminal_disabled"},403);
     const body = z.strictObject({ checkout: id }).parse(await c.req.json());
     if(process.env.CODE_ALLOWED_CHECKOUT && body.checkout!==process.env.CODE_ALLOWED_CHECKOUT)return c.json({error:"checkout_not_authorized"},403);
     if (active || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
