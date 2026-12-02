@@ -50,6 +50,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     if(sprint?.status==="running") {sprint.cancelled=true;active?.child.kill("SIGTERM");}
   };
   let terminalBusy = false;
+  let policyBusy = false;
   let lastExit: { sessionId: string; code: number | null; signal: string | null } | undefined;
   const session = (sessionId: string) => new CodeCognitiveSession(journal, { tenantId: "code", owner: "founder", sessionId });
   // Static shell contains no credentials or private data; all API calls require auth.
@@ -69,8 +70,14 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   app.get("/controls", async c=>c.json(await readControls(state)));
   app.post("/controls",async c=>{
     const value=controlsSchema.parse(await c.req.json());
-    if(active||launching||terminalBusy||sprint?.status==="running"||await terminalExists()) return c.json({error:"stop_active_work_first"},409);
-    return c.json(await writeControls(state,value));
+    if(active||launching||terminalBusy||policyBusy||sprint?.status==="running") return c.json({error:"stop_active_work_first"},409);
+    policyBusy=true;
+    try {
+      if(await terminalExists())return c.json({error:"stop_active_work_first"},409);
+      const lease=await inspectLease(state);
+      if(lease.present)return c.json({error:"writer_lease_held"},409);
+      return c.json(await writeControls(state,value));
+    }finally{policyBusy=false;}
   });
   app.get("/sprint",async c=>{
     if(sprint)return c.json(sprint);
@@ -85,7 +92,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   app.post("/runs", async c => {
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
-    if (active || launching || terminalBusy || sprint?.status==="running") return c.json({ error: "busy" }, 409);
+    if (active || launching || terminalBusy || policyBusy || sprint?.status==="running") return c.json({ error: "busy" }, 409);
     launching = true;
     try {
       const x = input.data;
@@ -111,13 +118,13 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const plan=x.sprint;
       if(plan){
         sprint={sessionId:x.sessionId,deadline:Date.now()+plan.minutes*60_000,turn:1,maxTurns:plan.maxTurns,status:"running",cancelled:false};
-        await saveSprint();
+        try{await saveSprint();}catch(e){sprint=undefined;throw e;}
         deadlineTimer=setTimeout(()=>{if(sprint?.status==="running"){active?.child.kill("SIGTERM");}},plan.minutes*60_000);
         deadlineTimer.unref();
-      }else sprint=undefined;
+      }
       const finish=async(status:string)=>{
         if(deadlineTimer)clearTimeout(deadlineTimer);
-        if(sprint){sprint.status=status;await saveSprint();}
+        if(plan&&sprint){sprint.status=status;await saveSprint();}
       };
       const launch=(prompt:string)=>{
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
@@ -148,17 +155,17 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         child.once("error",()=>{void complete(null,null);});
         child.once("close",(code,signal)=>{void complete(code,signal);});
       };
-      try{launch(x.prompt);}catch(e){await finish("failed");throw e;}
+      try{if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}launch(x.prompt);}catch(e){await finish("failed");throw e;}
       return c.json({ accepted: true, sessionId: x.sessionId }, 202);
     } finally { launching = false; }
   });
   app.get("/terminal", async c => c.json(await terminalSnapshot()));
   app.post("/terminal/open", async c => {
     const body = z.strictObject({ checkout: id }).parse(await c.req.json());
-    if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403);
-    if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
+    if (active || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
     try {
+      if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403);
       try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held", lease: await inspectLease(state) }, 409); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
       await openTerminal(body.checkout);
@@ -166,22 +173,21 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     } finally { terminalBusy = false; }
   });
   app.post("/terminal/input", async c => {
-    if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403);
     const body = z.strictObject({ text: z.string().max(4096), key: z.enum(["Enter", "C-c", "Tab", "Up", "Down", "Escape", "BSpace"]) }).parse(await c.req.json());
-    if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
+    if (active || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
-    try { await terminalInput(body.text, body.key); return c.json({ accepted: true }); }
+    try { if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403); await terminalInput(body.text, body.key); return c.json({ accepted: true }); }
     finally { terminalBusy = false; }
   });
   app.post("/terminal/close", async c => {
-    if (active || launching || terminalBusy) return c.json({ error: "busy" }, 409);
+    if (active || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
     try { await closeTerminal(); return c.json({ closed: true }); }
     finally { terminalBusy = false; }
   });
   app.post("/sessions/:id/cancel", c => {
     if (!active || active.sessionId !== c.req.param("id")) return c.json({ error: "not_active" }, 404);
-    if(sprint?.status==="running"&&sprint.sessionId===active.sessionId)cancelSprint();
+    if(sprint?.status==="running"&&sprint.sessionId===active.sessionId){cancelSprint();return c.json({requested:true});}
     return c.json({ requested: active.child.kill("SIGTERM") });
   });
   app.get("/sessions/:id/events", async c => c.json(await journal.eventsFor(id.parse(c.req.param("id")))));
