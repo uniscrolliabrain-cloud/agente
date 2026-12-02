@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch } from "../../../api/client";
+import { ApiError, apiFetch } from "../../../api/client";
 import { createCodeTransport, type CodeSession, type CodeHealth, type CodeLoop, type CodeTools, type CodeControls, type CodeTurn } from "../adapters/CodeTransport";
 import { previewModels, type CodeSelection, type CodeModel, type CodeRunState } from "../components/CodeComposer";
 import type { CodeMessageData } from "../components/CodeMessage";
@@ -37,6 +37,7 @@ export function useCodeLive(enabled:boolean){
  const [messages,setMessages]=useState<CodeMessageData[]>([]);
  const [error,setError]=useState("");
  const [connected,setConnected]=useState(false);
+ const [connectionError,setConnectionError]=useState("");
  const [submitting,setSubmitting]=useState(false);
  const [trustedHeadless,setTrustedHeadless]=useState(false);
  const [contributorConsent,setContributorConsent]=useState(false);
@@ -52,7 +53,10 @@ export function useCodeLive(enabled:boolean){
    let v=replays.current.get(key);
    if(!v){v={cursor:0,buffer:"",decoder:new TextDecoder(),text:"",log:"",seen:new Set()};replays.current.set(key,v);}
    for(let i=0;i<20&&!disposed&&gen===generation.current;i++){
-    const page=await apiFetch<Page>("/api/code/sessions/"+encodeURIComponent(turn.sessionId)+"/output/"+encodeURIComponent(turn.id)+"?after="+v.cursor,{realCode:true}).catch(()=>null);
+    const page=await apiFetch<Page>("/api/code/sessions/"+encodeURIComponent(turn.sessionId)+"/output/"+encodeURIComponent(turn.id)+"?after="+v.cursor,{realCode:true}).catch((error: unknown) => {
+     if(error instanceof ApiError && error.status===404 && error.message==="code_output_not_started") return null;
+     throw error;
+    });
     if(!page||disposed||gen!==generation.current)return v;
     for(const row of page.records){
      const bytes=Uint8Array.from(atob(row.data),c=>c.charCodeAt(0));
@@ -70,19 +74,21 @@ export function useCodeLive(enabled:boolean){
    try{
     const [h,l,rs,t,c,cat]=await Promise.all([transport.health(),transport.loop(),transport.chats(),transport.tools(),transport.controls(),transport.catalog()]);
     if(disposed)return;
-    setHealth(h);setLoop(l as CodeLoop|null);setRows(rs);setTools(t);setControls(c);setModels(cat.models);setCheckout(cat.checkout);setConnected(true);
+    setHealth(h);setLoop(l);setRows(rs);setTools(t);setControls(c);setModels(cat.models);setCheckout(cat.checkout);
     if(!initialized.current){initialized.current=true;const id=h.activeSession??rs[0]?.id??null;choose(id);}
     const id=selected.current,gen=generation.current;
-    if(!id)return;
-    const turns=await transport.turns(id);const next:CodeMessageData[]=[];
+    if(!id){setConnected(true);setConnectionError("");return;}
+    const [turns,events]=await Promise.all([transport.turns(id),transport.events(id)]);
+    const outcomes=new Map(events.map(event=>[event.eventId,event.kind]));
+    const next:CodeMessageData[]=[];
     for(const turn of turns){
      if(disposed||gen!==generation.current)return;
      next.push({id:turn.id,role:"user",text:turn.text});
      const v=await replay(turn,gen);
-     if(v.text||v.log)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,...(v.log?{activity:[{id:turn.id+"-activity",label:"Registro de ejecución",detail:v.log,status:h.activeSession===id&&turn===turns.at(-1)?"running":"completed"}]}:{})});
+     if(v.text||v.log)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,...(v.log?{activity:[{id:turn.id+"-activity",label:"Registro de ejecución",detail:v.log,status:outcomes.get(turn.id+":exit")==="failed"?"failed":outcomes.get(turn.id+":exit")==="macroturn_completed"?"completed":h.activeSession===id&&turn===turns.at(-1)?"running":"pending"}]}:{})});
     }
-    if(!disposed&&gen===generation.current)setMessages(next);
-   }catch(e){if(!disposed){setConnected(false);setError(e instanceof Error?e.message:"Computer no disponible");}}
+    if(!disposed&&gen===generation.current){setMessages(next);setConnected(true);setConnectionError("");}
+   }catch(e){if(!disposed){setConnected(false);setConnectionError(e instanceof Error?e.message:"Computer no disponible");}}
    finally{polling=false;}
   }
   void poll();const timer=window.setInterval(()=>void poll(),2500);
@@ -91,7 +97,8 @@ export function useCodeLive(enabled:boolean){
  const row=rows.find(r=>r.id===active);
  const actual:CodeSelection=row?{model:row.model,engine:row.engine}:selection;
  const running=!!active&&health?.activeSession===active;
- const continuing=running&&loop?.sessionId===active&&loop.status==="running"&&!loop.stop;
+ const continuing=running&&loop?.sessionId===active&&loop.status==="running";
+ const stopping=continuing&&loop.stop;
  const approvals=tools?.requests.filter(r=>r.sessionId===active&&r.status==="pending")??[];
  const state:CodeRunState=continuing?"continuing":approvals.length?"approval":running||submitting?"running":health?.lastExit?.sessionId===active&&health.lastExit.code!==0?"error":"idle";
  const canSend=connected&&!!controls?.engineRuns&&!health?.activeSession&&!submitting;
@@ -110,12 +117,12 @@ export function useCodeLive(enabled:boolean){
   finally{busy.current=false;setSubmitting(false);}
  }
  async function stop(){
-  if(!active||busy.current||!connected)return;busy.current=true;
+  if(!active||busy.current||!connected||stopping)return;busy.current=true;
   try{if(continuing){await transport.stopLoop(active);setLoop(l=>l?{...l,stop:true}:l);}else await transport.cancel(active);}
   catch(e){setError(e instanceof Error?e.message:"No se pudo detener");}finally{busy.current=false;}
  }
  async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
  async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
- return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active?{id:active,messages}:undefined,submit,stop,models,connected,state,canSend,checkout,error,tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,trustedHeadless,setTrustedHeadless,contributorConsent,setContributorConsent};
+ return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active?{id:active,messages}:undefined,submit,stop,stopping,models,connected,state,canSend,checkout,error:connectionError||error,tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,trustedHeadless,setTrustedHeadless,contributorConsent,setContributorConsent};
 }

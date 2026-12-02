@@ -141,7 +141,6 @@ const SECTIONS: Section[] = [
 const SECTION_IDS = SECTIONS.map((section) => section.id);
 
 const RepoCtx = createContext<Repo>(REPOS[0]);
-const FounderCtx = createContext(false);
 const useRepo = () => useContext(RepoCtx);
 
 const initials = (value: string) => value.slice(0, 2).toUpperCase();
@@ -394,36 +393,15 @@ function Projects() {
 
 function Chats() {
   const repo = useRepo();
-  const founder = useContext(FounderCtx);
-  const [privateChat, setPrivateChat] = useState(false);
   return (
     <>
-      {founder && <Panel title="CODE · Computer privado" meta="Founder PMV · OpenRouter">
-        <p>Conecta el túnel local al Computer antes de abrir el chat real. Las sesiones de demostración de abajo no ejecutan código.</p>
-        <button type="button" className="ac-btn ac-btn--solid" onClick={() => setPrivateChat(v => !v)}>
-          {privateChat ? "Ocultar acceso privado" : "Abrir chat real"}
-        </button>
-        {privateChat && (
-          <div>
-            <p><a href="http://127.0.0.1:8789/" target="_blank" rel="noopener noreferrer">Abrir en pestaña independiente <ArrowUpRight size={13} /></a></p>
-            <iframe
-              title="Agntia CODE · sesión privada"
-              src="http://127.0.0.1:8789/"
-              sandbox="allow-scripts allow-same-origin"
-              referrerPolicy="no-referrer"
-              style={{ width: "100%", height: "min(78vh, 880px)", minHeight: 540, border: "1px solid #d5cedf", borderRadius: 12 }}
-            />
-            <small>Si el navegador bloquea el acceso local integrado, utiliza la pestaña independiente. El token se introduce dentro del chat privado.</small>
-          </div>
-        )}
-      </Panel>}
-      {(!founder || !privateChat) && <div className="ac-composer">
+      <div className="ac-composer">
         <Sparkles size={16} />
-        <input disabled placeholder={founder ? "Conversación de demostración · abre el chat real" : "Conversación de demostración"} aria-label="Nueva conversación" />
-        <button disabled type="button" className="ac-btn ac-btn--solid">
+        <input placeholder="Pide un cambio, una pantalla o una integración…" aria-label="Nueva conversación" />
+        <button type="button" className="ac-btn ac-btn--solid">
           <Send size={13} /> Enviar
         </button>
-      </div>}
+      </div>
       <div className="ac-chat-list">
         {SESSIONS.map(([title, repoName, state, when]) => (
           <button type="button" className="ac-chat-card" key={title}>
@@ -1377,7 +1355,7 @@ const VARIANTS: Record<Variant, ReactNode> = {
 
 /* -------------------------------------------------------------------- shell */
 
-function LegacyCodeApp({ onClose, founder = false }: { onClose: () => void; founder?: boolean }) {
+function LegacyCodeApp({ onClose }: { onClose: () => void }) {
   const {
     sectionId,
     go,
@@ -1627,7 +1605,7 @@ function LegacyCodeApp({ onClose, founder = false }: { onClose: () => void; foun
   ]);
 
   return (
-    <FounderCtx.Provider value={founder}><RepoCtx.Provider value={repo}>
+    <RepoCtx.Provider value={repo}>
       <div className="ac-root meta-dock-root" role="dialog" aria-modal="true" aria-label="Agntia Code">
       <MetaDock entries={SECTIONS} activeView={sectionId} onSelectView={choose} namespace="agntia_ac"/>
       <OrderGhost drag={orderDrag}/>
@@ -1939,13 +1917,11 @@ function LegacyCodeApp({ onClose, founder = false }: { onClose: () => void; foun
           </div>
         )}
       </div>
-    </RepoCtx.Provider></FounderCtx.Provider>
+    </RepoCtx.Provider>
   );
 }
 
-/** Founder uses private transport; all other users remain in preview. */
-export default function CodeApp({onClose,founder=false}:{onClose:()=>void;founder?:boolean}){
+export default function CodeApp({onClose, founder = false}:{onClose:()=>void; founder?: boolean}) {
  const [legacy,setLegacy]=useState(false);
- if(legacy&&!founder)return <LegacyCodeApp onClose={()=>setLegacy(false)}/>;
- return <CodeChatShell onClose={onClose} live={founder} {...(!founder?{onLegacy:()=>setLegacy(true)}:{})}/>;
+ return legacy?<LegacyCodeApp onClose={()=>setLegacy(false)}/>:<CodeChatShell onClose={onClose} live={founder} {...(!founder ? { onLegacy: () => setLegacy(true) } : {})}/>;
 }

@@ -7,7 +7,7 @@ ARG UV_VERSION=0.13.12
 ARG OPENHANDS_VERSION=1.16.0
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash ca-certificates curl git openssh-client python3 python3-pip python3-venv \
-    build-essential ripgrep procps tini util-linux tmux \
+    build-essential ripgrep procps tini util-linux tmux bubblewrap \
     && rm -rf /var/lib/apt/lists/*
 RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate \
     && npm install -g @opencode/cli@${OPENCODE_VERSION} \
@@ -29,7 +29,8 @@ RUN npm install --prefix /opt/agntia-code --ignore-scripts --no-audit --no-fund 
     && node --import tsx -e 'import("./apps/server/src/code/bridge.ts")'
 COPY apps/computer/coder-entrypoint.sh /usr/local/bin/coder-entrypoint
 COPY apps/computer/coder-service.sh /usr/local/bin/coder-service
-RUN chmod 0555 /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service \
+COPY apps/computer/code-sandbox.sh /usr/local/bin/code-sandbox
+RUN chmod 0555 /usr/local/bin/coder-entrypoint /usr/local/bin/coder-service /usr/local/bin/code-sandbox \
     && mkdir -p /workspace && chown node:node /workspace
 ENV LANG=C.UTF-8 TERM=xterm-256color
 ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/coder-entrypoint"]

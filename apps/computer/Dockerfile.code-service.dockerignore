@@ -16,6 +16,7 @@
 !apps/computer/
 !apps/computer/coder-entrypoint.sh
 !apps/computer/coder-service.sh
+!apps/computer/code-sandbox.sh
 **/.env*
 **/*.pem
 **/*.key

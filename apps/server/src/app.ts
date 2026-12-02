@@ -15,6 +15,7 @@ import { parseNodeRef } from "../../../packages/domain/src/node-ref.ts";
 import { emailDraftSchema, proposalSchema } from "../../../packages/domain/src/index.ts";
 import { ActionService } from "./actions.ts";
 import { agentConfigured, makeRuntime } from "./agent.ts";
+import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import { createAuth } from "./auth.ts";
 // APP_TENANT_DB_V1 - envuelve el store con aislamiento por tenant.
 import { TenantScopedStore } from "./db-tenant.ts";
@@ -728,11 +729,19 @@ app.get("/api/health", async (c) => {
     agent.cognitionV2 = cognitionV2;
   }
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
-  app.all("/api/code/*", async (c) => {
+  app.all("/api/code/*", bodyLimit({ maxSize: 160000 }), async (c) => {
     const principal = c.get("ctx");
-    const me = await users.getById(c.get("owner"));
-    if (principal.tenantId !== "agntia-demo" || principal.actor.kind !== "human" ||
-        !me?.active || me.email.toLowerCase() !== "uniscrolliabrain@gmail.com") {
+    if (config.mode === "sample" || principal.tenantId !== CANONICAL_TENANT_ID ||
+        principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) {
+      return c.json({ error: "code_forbidden" }, 403);
+    }
+    const [me, membership, registry] = await Promise.all([
+      users.getById(principal.actor.userId),
+      tenantService.findMembership(principal.actor.userId, CANONICAL_TENANT_ID),
+      db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
+    ]);
+    if (!me?.active || !isCanonicalOwnerEmail(me.email) || membership?.role !== "owner" ||
+        registry?.adminUserId !== me.id) {
       return c.json({ error: "code_forbidden" }, 403);
     }
     const token = process.env.CODE_BRIDGE_TOKEN;

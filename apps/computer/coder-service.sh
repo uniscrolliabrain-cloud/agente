@@ -10,7 +10,11 @@ export CODE_OPENROUTER_MODELS=deepseek/deepseek-v3.2,qwen/qwen3-coder-next,opena
 export CODE_OPENHANDS_ENABLED=1 CODE_MUSE_CHECKOUT=code-workspace
 export CODE_ALLOWED_CHECKOUT=code-workspace
 export CODE_SANDBOX_REQUIRED=1
-export CODE_SANDBOX_LAUNCHER=/workspace/repos/agente/apps/computer/code-sandbox.sh
+if [ -x /usr/local/bin/code-sandbox ]; then
+  export CODE_SANDBOX_LAUNCHER=/usr/local/bin/code-sandbox
+else
+  export CODE_SANDBOX_LAUNCHER=/workspace/repos/agente/apps/computer/code-sandbox.sh
+fi
 [ -x /usr/bin/bwrap ] || { echo CODE_SANDBOX_UNAVAILABLE >&2; exit 69; }
 [ -f "$CODE_SANDBOX_LAUNCHER" ]
 [ -d /workspace/repos/code-workspace/.git ]

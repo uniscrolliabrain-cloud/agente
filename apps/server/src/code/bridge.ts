@@ -178,6 +178,12 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const args=invocation?invocation.args.slice(0,-1):x.engine==="openhands"?[]:openRouterArguments(x.engine,model);
       const history=await chatTurns(state,x.sessionId);
       if(history.some(t=>t.engine!==x.engine||t.checkout!==x.checkout||t.provider!==provider||t.model!==model))return c.json({error:"chat_binding_mismatch"},409);
+      if (history.length > 0) {
+        const native = await readSessionNative(state, x.sessionId);
+        if (!native || native.engine !== x.engine || native.checkout !== cwd) {
+          return c.json({ error: "native_session_unavailable" }, 409);
+        }
+      }
       lastExit = undefined;
       if(x.loop){loop={sessionId:x.sessionId,turn:1,status:"running",stop:false};try{await saveLoop();}catch(e){loop=undefined;throw e;}}
       const plan=x.sprint;
@@ -294,8 +300,17 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     await session(id.parse(c.req.param("id"))).acknowledge(body.noticeId);
     return c.json({ acknowledged: true });
   });
-  app.get("/sessions/:id/output/:run", async c => c.json(await replayCodeOutput(join(state, "output"),
-    id.parse(c.req.param("id")), c.req.param("run"), Number(c.req.query("after") ?? "0"))));
+  app.get("/sessions/:id/output/:run", async c => {
+    try {
+      return c.json(await replayCodeOutput(join(state, "output"),
+        id.parse(c.req.param("id")), c.req.param("run"), Number(c.req.query("after") ?? "0")));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return c.json({ error: "code_output_not_started" }, 404);
+      }
+      throw error;
+    }
+  });
   app.onError((_error, c) => c.json({ error: "code_bridge_request_failed" }, 400));
   return app;
 }

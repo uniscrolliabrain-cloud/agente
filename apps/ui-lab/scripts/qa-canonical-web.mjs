@@ -39,7 +39,7 @@ try {
    await page.screenshot({path:dir+"/"+id+".png",fullPage:true});
    report.push(id+" mounted");
  }
- for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Agntia Code",".ac-root",".ac-back"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
+ for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Agntia Code",".agcode-shell","button:has-text(\"Volver a la app\")"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
    await page.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
    await page.locator(".settings-menu").getByRole("button",{name}).click();
    await page.locator(root).waitFor();
@@ -106,6 +106,24 @@ try {
  assert(ownerRequests.every(r=>r.method==="GET"&&["/api/auth/me","/api/whatsapp/inbox","/api/whatsapp/connection"].includes(r.path)));
  assert.deepEqual(ownerErrors,[]);
  report.push("Canonical real owner: live read-only WhatsApp, no fixtures or writes");
+ const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+ const mp = await mobile.newPage();
+ await mp.route("**/api/**", route => route.abort());
+ await mp.goto(base + "/?acceso=1", { waitUntil: "domcontentloaded" });
+ await mp.getByRole("button", { name: "Entrar en el espacio de ejemplo" }).click();
+ await mp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ await mp.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
+ const code = mp.getByRole("region", { name: "Agntia Code" });
+ await code.getByRole("button", { name: "Alternar menú" }).click();
+ await code.getByRole("button", { name: "Nueva conversación" }).click();
+ await code.getByRole("textbox", { name: "Instrucción" }).fill("Prueba de interfaz móvil");
+ await code.getByRole("button", { name: "Enviar instrucción" }).tap();
+ await code.getByText("Prueba de interfaz móvil", { exact: true }).waitFor();
+ await code.getByRole("button", { name: "Alternar menú" }).click();
+ await code.getByRole("button", { name: "Volver a la app" }).click();
+ await code.waitFor({ state: "detached" });
+ await mobile.close();
+ report.push("Agntia Code mobile: profile entry, drawer, preview conversation and exit");
  await writeFile(dir+"/report.json",JSON.stringify({passed:true,report,errors,network,liveRequests},null,2));
 } catch(error) {
  await writeFile(dir+"/report.json",JSON.stringify({passed:false,report,error:String(error)},null,2));
