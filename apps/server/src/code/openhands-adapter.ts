@@ -17,5 +17,5 @@ export function openHandsInvocation(input:{provider:"openrouter"|"muse";model:st
   env.LLM_MODEL="openrouter/"+input.model;
   env.LLM_BASE_URL="https://openrouter.ai/api/v1";
  }
- return {binary:"openhands",args:["--headless","--override-with-envs","--task",input.prompt],env};
+ return {binary:"openhands",args:["--headless","--json","--override-with-envs","--task",input.prompt],env};
 }
