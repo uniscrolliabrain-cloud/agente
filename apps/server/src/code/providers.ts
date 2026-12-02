@@ -9,7 +9,7 @@ export function openRouterArguments(engine:Engine,model:string):string[]{
 }
 // Do not forward the founder's infrastructure credentials to coding children.
 // This is environment minimization, NOT isolation against same-UID processes.
-const allowed=new Set(["PATH","HOME","USER","LOGNAME","LANG","LC_ALL","TERM","TMPDIR","XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_STATE_HOME","XDG_CACHE_HOME","COREPACK_HOME","PNPM_HOME","CODE_STATE_ROOT","CODE_REPOS_ROOT","CODE_TMUX_SOCKET"]);
+const allowed=new Set(["PATH","HOME","USER","LOGNAME","LANG","LC_ALL","TERM","TMPDIR","XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_STATE_HOME","XDG_CACHE_HOME","COREPACK_HOME","PNPM_HOME","CODE_STATE_ROOT","CODE_REPOS_ROOT","CODE_TMUX_SOCKET","CODE_SANDBOX_REQUIRED","CODE_SANDBOX_LAUNCHER"]);
 export function codingEnvironment(source:NodeJS.ProcessEnv, inference=false):NodeJS.ProcessEnv{
  const result:NodeJS.ProcessEnv={};
  for(const [key,value] of Object.entries(source))if(allowed.has(key)&&value!==undefined)result[key]=value;
