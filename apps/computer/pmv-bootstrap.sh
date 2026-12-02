@@ -16,7 +16,7 @@ STATE=/workspace/home/.code-pmv
 ENVF=$STATE/bridge.env
 LOG=$STATE/bridge.log
 SOCKET=code-pmv-bridge
-MODEL="${CODE_PMV_MODEL:-google/gemini-3.6-flash}"
+MODEL="${CODE_PMV_MODEL:-deepseek/deepseek-v3.2}"
 
 say() { printf '%s\n' "$*"; }
 token() { cat "$STATE/bridge.token"; }
@@ -83,10 +83,15 @@ EOF
 start() {
   [ -d "$CHECKOUT/node_modules/tsx" ] || { say "start=blocked(deps_missing: ejecuta setup)"; return 1; }
   if tmux -L "$SOCKET" has-session -t =bridge 2>/dev/null; then say "bridge=already_running"; status; return $?; fi
-  unset OPENROUTER_API_KEY
-  local key
+  unset OPENROUTER_API_KEY MUSE_API_KEY CODE_OPENHANDS_ENABLED CODE_MUSE_ENABLED
+  local mode="${1:-openrouter}" key
+  case "$mode" in openrouter|muse) ;; *) return 2 ;; esac
+  if [ "$mode" = muse ]; then
+    export PATH="$HOME/code-bin:$PATH"
+    command -v openhands >/dev/null || { say "start=blocked(openhands_missing)"; return 1; }
+  fi
   if [ -t 0 ]; then
-    IFS= read -rs -p "OpenRouter CODE key: " key || { echo; return 1; }
+    IFS= read -rs -p "CODE provider key: " key || { echo; return 1; }
     echo
   else
     IFS= read -r key || { say "start=blocked(key_required_on_stdin)"; return 1; }
@@ -96,13 +101,19 @@ start() {
   set -a; . "$ENVF"; set +a
   # El servidor tmux hereda el entorno de este shell, incluida la clave; el
   # proceso visible en `ps` solo muestra el comando, nunca el valor.
-  export OPENROUTER_API_KEY="$key"
+  if [ "$mode" = muse ]; then
+    export MUSE_API_KEY="$key" CODE_OPENHANDS_ENABLED=1 CODE_MUSE_ENABLED=1
+    install -d -m 0700 /workspace/repos/muse-smoke || return 1
+    export CODE_MUSE_CHECKOUT=muse-smoke
+  else
+    export OPENROUTER_API_KEY="$key"
+  fi
   export CODE_BRIDGE_TOKEN="$(token)"
   unset key
   tmux -L "$SOCKET" kill-server 2>/dev/null || true
   tmux -L "$SOCKET" new-session -d -s bridge -c "$CHECKOUT" \
     "exec node --import tsx apps/server/src/code/bridge.ts >> '$LOG' 2>&1"
-  unset OPENROUTER_API_KEY CODE_BRIDGE_TOKEN
+  unset OPENROUTER_API_KEY MUSE_API_KEY CODE_BRIDGE_TOKEN
   for _ in $(seq 1 30); do
     if [ "$(health_code)" = "200" ]; then
       say "bridge=started health=200 host=fly-local-6pn port=8789"
@@ -128,7 +139,7 @@ status() {
   code=$(health_code)
   say "bridge_health_http=$code"
   [ "$code" = "200" ] || return 1
-  bridge_get health && bridge_get models
+  bridge_get health && bridge_get models && bridge_get engine-catalog
 }
 
 smoke() {
@@ -139,7 +150,8 @@ smoke() {
 
 case "${1:-status}" in
   setup) setup ;;
-  start) start ;;
+  start) start openrouter ;;
+  start-muse) start muse ;;
   stop) stop ;;
   status) status ;;
   smoke) smoke ;;
