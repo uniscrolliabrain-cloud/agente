@@ -31,6 +31,28 @@ describe("native engine continuity", () => {
     assert.deepEqual(seen, [piId]);
   });
 
+  it("accepts only paired OpenHands summary lines on successful completion", () => {
+    const seen: string[] = [];
+    const id = "d7b072dd-b783-4378-ba4b-fdfadbeb7ae3";
+    const scanner = new NativeSessionScanner("openhands", value => seen.push(value));
+    scanner.push(JSON.stringify({kind:"MessageEvent",id}) + "\n");
+    scanner.push("Conversation ID: d7b072ddb7834378ba4bfdfadbeb7ae3\nHint: run openhands --res");
+    scanner.push("ume " + id + " to resume this\nconversation.\n");
+    assert.deepEqual(seen, []);
+    scanner.finish(false);
+    assert.deepEqual(seen, []);
+    scanner.finish(true);
+    assert.deepEqual(seen, [id]);
+    assert.deepEqual(withResume("openhands", ["--headless","--json","--task","prompt"], id), ["--resume",id,"--headless","--json","--task","prompt"]);
+  });
+  it("rejects mismatching OpenHands summary and hint", () => {
+    const seen: string[] = [];
+    const scanner = new NativeSessionScanner("openhands", value => seen.push(value));
+    scanner.push("Conversation ID: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nHint: run openhands --resume d7b072dd-b783-4378-ba4b-fdfadbeb7ae3 to resume this\n");
+    scanner.finish(true);
+    assert.deepEqual(seen, []);
+  });
+
   it("resumes with the flag of the installed CLI", () => {
     assert.deepEqual(resumeArguments("opencode", opencodeId), ["--session", opencodeId]);
     assert.deepEqual(resumeArguments("pi", piId), ["--session-id", piId]);
