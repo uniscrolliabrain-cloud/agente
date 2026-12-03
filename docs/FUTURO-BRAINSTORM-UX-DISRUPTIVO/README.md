@@ -4,6 +4,10 @@
 
 Se reúnen **44 capacidades** (incluyendo las ideas complementarias surgidas de la conversación), cada una en su propio archivo. Las fichas son hipótesis técnicas y deben contrastarse con ramas y código vigentes antes de elegir.
 
+## Lectura destacada — visión transversal del fundador (03/12/2026)
+
+**[00 · Libertad de interacción y superficies vivas](00-VISION-TRANSVERSAL-UX-LIBERTAD-Y-SUPERFICIES-VIVAS.md)** — Documento rector complementario: automatizaciones jugables 2D sobre SOPs reales, Kanban IA-native cinematográfico, edición directa transversal con propagación al núcleo y libertad de alternar modalidades. Edición directa reservada para después de consolidar el sistema. No autoriza implementación inmediata.
+
 ## Invariantes de AgntiaPro
 - Fast/LAIA: conversación mínima, tarjetas de pocos tokens. Runtime, kernel, grafo, cinco memorias, Slow y JEV conservan estado, conocimiento y autoridad.
 - Templates React programados, ViewSpec/ViewEnvelope y UI Commands tipados. Nada de React arbitrario generado por LLM.
