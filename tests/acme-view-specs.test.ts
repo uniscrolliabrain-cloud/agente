@@ -1,9 +1,8 @@
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 // E16 - los 21 specs (3 modulos x 7 kinds) que produce el adapter real para
 // ACME pasan runtimeViewSpecSchema, sin campos de mas ni de menos.
 //
-// El store es un doble con solo `list`: ejercita tambien el camino de respaldo
-// de readTenantRows (sin scanByPrefix). No se valida contra fixtures de UI ni
-// contra el seed: solo el contrato del spec.
+// El puerto de lectura compartida simula las filas autorizadas para comprobar el contrato del spec.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { WorkspaceDispatcher } from "../apps/server/src/engine/workspaces/dispatcher.ts";
@@ -77,19 +76,25 @@ function ctx(): WorkspaceContext {
 }
 
 async function specs(db: typeof storeConDatos) {
-  const dispatcher = new WorkspaceDispatcher({ db });
+  const dispatcher = new WorkspaceDispatcher({ db }, {
+    authorizeRead: async ({ tenantId, actorId, owner }) =>
+      tenantId === "acme" && actorId === "acme-carlos" && owner === actorId,
+    readSharedProjection: async ({ tenantId, kind, owner, limit }) =>
+      (await db.list(owner, kind)).slice(0, limit).map((value) => ({ tenantId, value })),
+  });
   const out: Array<{ id: string; kind: string; spec: unknown }> = [];
   for (const moduleId of ACME_IDS) {
     const module = registry.get(moduleId)!;
     for (const view of module.views) {
-      const result = await dispatcher.dispatchQuery(module, ctx(), {
+      const context = { ...ctx(), workspaceId: moduleId };
+      const result = await runInTenantScope(context, () => dispatcher.dispatchQuery(module, context, {
         id: "spec",
         workspaceId: moduleId,
         query: view.query,
         version: 1,
         parameters: {},
         limit: 50,
-      });
+      }));
       const adapted = adaptWorkspaceView({ tenantId: "acme", workspaceId: moduleId, declaration: view, result });
       assert.ok(adapted, `sin envelope para ${moduleId}/${view.id}`);
       out.push({ id: `${moduleId}/${view.id}`, kind: view.kind, spec: adapted.spec });

@@ -27,6 +27,7 @@ function montar(setup: (c: { set: (key: keyof Variables, value: unknown) => void
   registry.registerAll(ALL_WORKSPACES);
   const dispatcher = new WorkspaceDispatcher({ db: store as never }, {
     authorizeRead: async ({ tenantId, owner, actorId }) => tenantId === "acme" && owner === "acme-carlos" && actorId === owner,
+    readSharedProjection: async () => [],
   });
   const app = new Hono<{ Variables: Variables }>();
   app.use("*", async (c, next) => {

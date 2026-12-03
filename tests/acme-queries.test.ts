@@ -1,3 +1,4 @@
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 // E15 - las 21 queries de los modulos ACME leen del store con el tenant del
 // contexto, no del owner del actor ni del body.
 //
@@ -37,6 +38,15 @@ let scoped: TenantScopedStore;
 const registry = new WorkspaceModuleRegistry();
 registry.registerAll(ALL_WORKSPACES);
 let dispatcher: WorkspaceDispatcher;
+
+function dispatch(
+  module: Parameters<WorkspaceDispatcher["dispatchQuery"]>[0],
+  context: WorkspaceContext,
+  request: WorkspaceQueryEnvelope,
+) {
+  return runInTenantScope({ tenantId: context.tenantId, actorId: context.actorId },
+    () => dispatcher.dispatchQuery(module, { ...context, workspaceId: request.workspaceId }, request));
+}
 
 function ctx(tenantId: string, owner = SESION): WorkspaceContext {
   return {
@@ -142,7 +152,14 @@ before(async () => {
     await db.put(`${tenant}:${ADMIN}`, "whatsapp-inbox", { id: `fuga-${tenant}`, text: `FUGA ${tenant}` });
   }
 
-  dispatcher = new WorkspaceDispatcher({ db: scoped });
+  dispatcher = new WorkspaceDispatcher({ db: scoped }, {
+    authorizeRead: async ({ tenantId, owner, actorId }) =>
+      [ACME, OTRO, "default-sin-datos"].includes(tenantId) && owner === SESION && actorId === owner,
+    readSharedProjection: async ({ kind, tenantId, limit }) => {
+      const rows = await scoped.scanByPrefix(kind, tenantId, limit);
+      return rows.map(({ value }) => ({ tenantId, value }));
+    },
+  });
 });
 
 after(async () => {
@@ -182,7 +199,7 @@ for (const moduleId of ACME_IDS) {
 
   for (const view of module.views) {
     test(`${moduleId}/${view.id} (${view.kind}) lee del tenant acme aunque el actor no sea el owner`, async () => {
-      const result = await dispatcher.dispatchQuery(module, ctx(ACME), envelope(moduleId, view.query));
+      const result = await dispatch(module, ctx(ACME), envelope(moduleId, view.query));
       assert.equal(result.status === "forbidden", false);
       assert.equal(result.items.length, ESPERADO[`${moduleId}/${view.id}`]);
 
@@ -208,7 +225,7 @@ test("con un tenant sin datos (default) las 21 vistas salen vacias", async () =>
     for (const view of module.views) {
       // `default` no tiene ninguna fila en este store: la vista no puede
       // rellenarse con lo de acme.
-      const result = await dispatcher.dispatchQuery(module, ctx("default-sin-datos"), envelope(moduleId, view.query));
+      const result = await dispatch(module, ctx("default-sin-datos"), envelope(moduleId, view.query));
       assert.equal(result.items.length, 0, `${moduleId}/${view.id} devuelve filas de acme`);
       assert.equal(result.status, "empty");
     }
@@ -219,9 +236,10 @@ test("otro tenant con datos propios no ve ninguna fila de acme", async () => {
   for (const moduleId of ACME_IDS) {
     const module = registry.get(moduleId)!;
     for (const view of module.views) {
-      const result = await dispatcher.dispatchQuery(module, ctx(OTRO), envelope(moduleId, view.query));
+      const result = await dispatch(module, ctx(OTRO), envelope(moduleId, view.query));
       // acme-otro si tiene sus propias filas (las "FUGA"): lo que se exige
       // es que ninguna sea de acme, no que la lista este vacia.
+      assert.notEqual(result.status, "forbidden");
       const ids = result.items.map((row) => String((row as { id?: string }).id ?? ""));
       assert.ok(
         ids.every((id) => !id.startsWith("acme-")),
@@ -234,7 +252,7 @@ test("otro tenant con datos propios no ve ninguna fila de acme", async () => {
 
 test("el detalle acepta entityId y devuelve esa fila, no la primera", async () => {
   const module = registry.get("acme-obras")!;
-  const result = await dispatcher.dispatchQuery(
+  const result = await dispatch(
     module,
     ctx(ACME),
     envelope("acme-obras", "obras.detalle", "acme-obra-tagoror"),
@@ -245,19 +263,19 @@ test("el detalle acepta entityId y devuelve esa fila, no la primera", async () =
 
 test("las vistas de tablero y cola conservan los estados reales del store", async () => {
   const obras = registry.get("acme-obras")!;
-  const tablero = await dispatcher.dispatchQuery(obras, ctx(ACME), envelope("acme-obras", "obras.tablero"));
+  const tablero = await dispatch(obras, ctx(ACME), envelope("acme-obras", "obras.tablero"));
   const estados = new Set(tablero.items.map((row) => (row as { status: string }).status));
   assert.deepEqual([...estados].sort(), ["active", "paused"]);
 
   const suministros = registry.get("acme-suministros")!;
-  const pedidos = await dispatcher.dispatchQuery(suministros, ctx(ACME), envelope("acme-suministros", "suministros.pedidos"));
+  const pedidos = await dispatch(suministros, ctx(ACME), envelope("acme-suministros", "suministros.pedidos"));
   const estadosAccion = new Set(pedidos.items.map((row) => (row as { status: string }).status));
   assert.deepEqual([...estadosAccion].sort(), ["awaiting_review", "failed", "outcome_unknown", "scheduled"]);
 });
 
 test("el dashboard y las tablas no inventan columnas ni filas", async () => {
   const clientes = registry.get("acme-clientes")!;
-  const cartera = await dispatcher.dispatchQuery(clientes, ctx(ACME), envelope("acme-clientes", "clientes.cartera"));
+  const cartera = await dispatch(clientes, ctx(ACME), envelope("acme-clientes", "clientes.cartera"));
   const adapted = adaptWorkspaceView({
     tenantId: ACME,
     workspaceId: "acme-clientes",

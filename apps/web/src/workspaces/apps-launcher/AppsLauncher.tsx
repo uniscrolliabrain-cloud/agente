@@ -81,10 +81,17 @@ export default function AppsLauncher() {
     api.openApp(appId, null);
   }
 
-  function updateWorkspace(record: DemoRecord, change: { stage: number } | { note: string }) {
-    const workspace = activeApp && WORKSPACES_BY_ID.get(activeApp.id);
+  function updateWorkspace(
+    record: DemoRecord,
+    change: { stage: number } | { note: string },
+    workspaceId = activeApp?.id,
+    expectedStage?: number,
+  ) {
+    const workspace = workspaceId && WORKSPACES_BY_ID.get(workspaceId);
     if (!workspace || !workspace.records.some(item => item.id === record.id)) return;
+    if ("stage" in change && (!Number.isInteger(change.stage) || change.stage < 0 || change.stage >= workspace.stages.length)) return;
     setWorkspaceState(previous => {
+      if (expectedStage !== undefined && (previous.stages[record.id] ?? record.stage) !== expectedStage) return previous;
       const event: WorkspaceActivity = {
         id: (previous.activity[0]?.id ?? 0) + 1,
         app: workspace.name,
@@ -201,7 +208,7 @@ export default function AppsLauncher() {
           onAdvance={(record, stage) => updateWorkspace(record, { stage })}
           onSaveNote={(record, note) => updateWorkspace(record, { note })}
           onOpenWorkspace={openRelated}
-          onConfirmAdvance={(id, record, expectedStage) => updateWorkspace(id, record, { stage: expectedStage + 1 })}
+          onConfirmAdvance={(id, record, expectedStage) => updateWorkspace(record, { stage: expectedStage + 1 }, id, expectedStage)}
         />
       ) : null}
 
