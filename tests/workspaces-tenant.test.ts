@@ -1,4 +1,3 @@
-import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 // E17 - las rutas de workspace ya no caen al owner como tenant (H11).
 //
 // El middleware de app.ts deja `ctx.tenantId` resuelto para toda /api/*; aquí
