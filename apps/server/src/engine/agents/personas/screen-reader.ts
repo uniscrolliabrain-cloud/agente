@@ -90,8 +90,8 @@ export class ActorScreenReader {
       values["inteligencia-01"]={...values["inteligencia-01"],
         "revisión":verified(binding.revision,"Revision of professional declaration, not a domain registry revision")};
       values["inteligencia-13"]={"alcance":declared({memoryClass:proof.context.memoryClass,
-        trust:proof.context.trust,topics:proof.context.topics,truncated:proof.context.truncated},
-        "Bounded declared professional topics; not retrieved documents or measured competencies",professional)};
+        trust:proof.context.trust,topicCount:proof.context.topics.length,truncated:proof.context.truncated},
+        "Count of declared professional topics; not retrieved documents or measured competencies",professional)};
       values["inteligencia-14"]={"laguna":declared({unresolvedKnowledgeCount:proof.context.unresolvedKnowledgeCount,truncated:proof.context.truncated},
         "Unresolved declared references, not a measured competence deficit",professional)};
     }
