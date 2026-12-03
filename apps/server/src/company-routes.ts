@@ -13,6 +13,11 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AgentRole } from "../../../packages/domain/src/agent.ts";
+import {
+  resolveTenantCapabilityBundle,
+  tenantCapabilityBundleSchema,
+  type TenantCapabilityBundle,
+} from "../../../packages/domain/src/capability.ts";
 import type { AgentService } from "./engine/service.ts";
 import { tenantAccess, type TenantRoleId } from "./engine/authz/tenant-permissions.ts";
 import type { Config } from "./config.ts";
@@ -98,6 +103,41 @@ export function companyRoutes(
 
   const scanTenant = async <T>(kind: string, tenantId: string, limit: number): Promise<Array<{ owner: string; value: T }>> =>
     global.scanByOwnerPrefix<T>(kind, `${tenantId}:`, limit).catch(() => []);
+
+  app.put("/capability-bundle", async (c) => {
+    const ctx = c.get("ctx");
+    if (!ctx || ctx.actor.kind !== "human") throw new AppError("Acceso denegado", 403);
+    const authorize = async () => {
+      const access = await requireMembership(ctx);
+      if (access.membership?.role !== "owner") throw new AppError("Acceso denegado", 403);
+      return access.actorUserId;
+    };
+    await authorize();
+    const input = z.strictObject({
+      expectedVersion: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - 1),
+      capabilityIds: tenantCapabilityBundleSchema.shape.capabilityIds,
+    }).parse(await c.req.json());
+    const bundle = tenantCapabilityBundleSchema.parse({
+      id: "active", tenantId: ctx.tenantId, version: input.expectedVersion + 1,
+      capabilityIds: input.capabilityIds,
+    });
+    const registered = await service.capabilities.list();
+    try { resolveTenantCapabilityBundle(bundle, ctx.tenantId, registered); }
+    catch { throw new AppError("La selección contiene una capacidad no registrada", 422); }
+
+    await global.transaction(async (tx) => {
+      const actorId = await authorize();
+      const saved = input.expectedVersion === 0
+        ? await tx.insertIfAbsent(ctx.tenantId, "capability-bundles", bundle)
+        : await tx.compareAndSwap<TenantCapabilityBundle>(ctx.tenantId, "capability-bundles", "active",
+            { tenantId: ctx.tenantId, version: input.expectedVersion }, bundle);
+      if (!saved) throw new AppError("La versión del bundle cambió", 409);
+      const history = { ...bundle, id: String(bundle.version), actorId, createdAt: new Date().toISOString() };
+      if (!await tx.insertIfAbsent(ctx.tenantId, "capability-bundle-revisions", history))
+        throw new AppError("La revisión del bundle ya existe", 409);
+    });
+    return c.json(bundle);
+  });
 
   // GET /api/company -> estado de la empresa para el espacio "Hoy".
   app.get("/", async (c) => {

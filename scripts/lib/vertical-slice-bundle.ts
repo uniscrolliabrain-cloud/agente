@@ -11,6 +11,7 @@
 //   - Un nombre de empresa ya reclamado por otra plantilla se rechaza; jamás se
 //     reasigna la empresa existente a la plantilla nueva.
 
+import { humanProfessionalProfileSchema, type HumanProfessionalProfile } from "../../packages/domain/src/actor.ts";
 import type { AgencyProfile } from "./agency-bootstrap.ts";
 
 export const BUNDLE_SCHEMA = "VERTICAL_SLICE_BUNDLE_V1" as const;
@@ -39,10 +40,14 @@ export interface BundleProfile {
   boundaries?: string[];
 }
 
+export const bundleProfessionalProfileSchema = humanProfessionalProfileSchema.omit({ id: true, tenantId: true, userId: true, revision: true });
+export type BundleProfessionalProfile = Omit<HumanProfessionalProfile, "id" | "tenantId" | "userId" | "revision">;
+
 export interface BundlePerson {
   id: string;
   name: string;
   email?: string;
+  professionalProfile?: BundleProfessionalProfile;
 }
 
 export type BundleRole = "owner" | "admin" | "member";
@@ -69,12 +74,14 @@ export interface BundleConnection {
 export interface VerticalSliceBundle {
   schema: typeof BUNDLE_SCHEMA;
   version: number;
+  installationMode?: "existing-owner";
   template: BundleTemplate;
   /** Clave de operación: opaca y distinta del slug. */
   operationKey: string;
   zone: string;
   profile: BundleProfile;
   persons: BundlePerson[];
+  personaAssignments?: Record<string, string[]>;
   memberships: BundleMembership[];
   automations: BundleAutomation[];
   connections: BundleConnection[];
@@ -155,7 +162,7 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
   if (raw.schema !== BUNDLE_SCHEMA) {
     fail("BUNDLE_SCHEMA_INVALIDO", `se esperaba schema ${BUNDLE_SCHEMA}`);
   }
-  if (typeof raw.version !== "number" || !Number.isInteger(raw.version) || raw.version < 1) {
+  if (typeof raw.version !== "number" || !Number.isSafeInteger(raw.version) || raw.version < 1) {
     fail("BUNDLE_VERSION_INVALIDA", "version debe ser un entero >= 1");
   }
 
@@ -194,16 +201,44 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     fail("PERFIL_SIN_NOMBRE", "profile.displayName vacio");
   }
 
+  if (isRecord(raw.profile)) {
+    const profile = raw.profile;
+    for (const field of ["domain", "offer", "icp", "tone"] as const) {
+      if (profile[field] !== undefined && typeof profile[field] !== "string") {
+        fail("PERFIL_CAMPO_INVALIDO", `profile.${field} debe ser texto`);
+      }
+    }
+    if (profile.boundaries !== undefined &&
+        (!Array.isArray(profile.boundaries) || profile.boundaries.some(value => typeof value !== "string"))) {
+      fail("PERFIL_LIMITES_INVALIDOS", "profile.boundaries debe ser una lista de textos");
+    }
+    if (profile.pricing !== undefined &&
+        (!Array.isArray(profile.pricing) || profile.pricing.some(tier =>
+          !isRecord(tier) || typeof tier.name !== "string" || !tier.name.trim() ||
+          typeof tier.price !== "string" || !tier.price.trim() ||
+          (tier.includes !== undefined && typeof tier.includes !== "string")))) {
+      fail("PERFIL_PRECIOS_INVALIDOS", "profile.pricing contiene una tarifa inválida");
+    }
+  }
+
   const persons = Array.isArray(raw.persons) ? raw.persons : [];
   const memberships = Array.isArray(raw.memberships) ? raw.memberships : [];
   const automations = Array.isArray(raw.automations) ? raw.automations : [];
   const connections = Array.isArray(raw.connections) ? raw.connections : [];
-  if (persons.length !== 2) fail("PERSONAS_INVALIDAS", `se esperan 2 personas, hay ${persons.length}`);
-  if (memberships.length !== 3) fail("MEMBRESIAS_INVALIDAS", `se esperan 3 membresías, hay ${memberships.length}`);
-  if (automations.length !== 1) fail("AUTOMATIZACIONES_INVALIDAS", `se espera 1 automatización, hay ${automations.length}`);
+  const real = raw.installationMode === "existing-owner";
+  if (raw.installationMode !== undefined && !real) fail("INSTALLATION_MODE_INVALID", "modo desconocido");
+  if (real) {
+    if (!Array.isArray(raw.persons) || persons.length > 100) fail("PERSONAS_INVALIDAS", "maximo 100 personas");
+    if (!Array.isArray(raw.memberships) || memberships.length !== persons.length) fail("MEMBRESIAS_INVALIDAS", "una membresia por persona adicional");
+    if (!Array.isArray(raw.automations) || automations.length > 100) fail("AUTOMATIZACIONES_INVALIDAS", "maximo 100 automatizaciones");
+  }
+  if (!real && persons.length !== 2) fail("PERSONAS_INVALIDAS", `se esperan 2 personas, hay ${persons.length}`);
+  if (!real && memberships.length !== 3) fail("MEMBRESIAS_INVALIDAS", `se esperan 3 membresías, hay ${memberships.length}`);
+  if (!real && automations.length !== 1) fail("AUTOMATIZACIONES_INVALIDAS", `se espera 1 automatización, hay ${automations.length}`);
   if (connections.length === 0) fail("CONEXIONES_AUSENTES", "se espera al menos una referencia de conexión");
 
   const personIds = new Set<string>();
+  const emails = new Set<string>();
   for (const person of persons) {
     if (!isRecord(person) || typeof person.id !== "string" || !person.id.trim()) {
       fail("PERSONA_INVALIDA", "cada persona necesita id");
@@ -211,17 +246,28 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     }
     if (personIds.has(person.id)) fail("PERSONA_DUPLICADA", `persona repetida: ${person.id}`);
     personIds.add(person.id);
+    if (real) {
+      const email = typeof person.email === "string" ? person.email.trim().toLowerCase() : "";
+      if (person.id === "owner" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || emails.has(email)) fail("PERSONA_IDENTIDAD_INVALIDA", person.id);
+      emails.add(email);
+    }
+    if (person.professionalProfile !== undefined && !bundleProfessionalProfileSchema.safeParse(person.professionalProfile).success) {
+      fail("PERFIL_PROFESIONAL_INVALIDO", `perfil profesional invalido: ${person.id}`);
+    }
     if (typeof person.name !== "string" || !person.name.trim()) {
       fail("PERSONA_SIN_NOMBRE", `${person.id} sin nombre`);
     }
   }
 
   const roles = new Set<string>();
+  const memberIds = new Set<string>();
   for (const membership of memberships) {
     if (!isRecord(membership) || typeof membership.personId !== "string") {
       fail("MEMBRESIA_INVALIDA", "cada membresía necesita personId");
       continue;
     }
+    if (real && memberIds.has(membership.personId)) fail("MEMBRESIA_DUPLICADA", membership.personId);
+    memberIds.add(membership.personId);
     if (!personIds.has(membership.personId)) {
       fail("REFERENCIA_INVALIDA", `membresía de persona inexistente: ${membership.personId}`);
     }
@@ -231,10 +277,17 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
       roles.add(membership.role);
     }
   }
-  if (memberships.length === 3 && !roles.has("owner")) {
+  if (!real && memberships.length === 3 && !roles.has("owner")) {
     fail("SIN_OWNER", "las tres membresías necesitan un owner");
   }
 
+  if (raw.personaAssignments !== undefined) {
+    if (!isRecord(raw.personaAssignments)) fail("ASIGNACIONES_INVALIDAS", "se requiere un mapa de personas IA");
+    else for (const [id, people] of Object.entries(raw.personaAssignments)) {
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id) || ["__proto__","constructor","prototype"].includes(id) || !Array.isArray(people) || people.some(person => typeof person !== "string" || (person !== "owner" && !personIds.has(person)))) fail("ASIGNACION_INVALIDA", `asignacion invalida: ${id}`);
+      else if (new Set(people).size !== people.length) fail("ASIGNACION_DUPLICADA", `personas repetidas en asignacion: ${id}`);
+    }
+  }
   const automationIds = new Set<string>();
   for (const automation of automations) {
     if (!isRecord(automation) || typeof automation.id !== "string" || !automation.id.trim()) {
@@ -248,11 +301,14 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     }
   }
 
+  const connectionIds = new Set<string>();
   for (const connection of connections) {
     if (!isRecord(connection) || typeof connection.id !== "string" || !connection.id.trim()) {
       fail("CONEXION_INVALIDA", "cada conexión necesita id");
       continue;
     }
+    if (connectionIds.has(connection.id)) fail("CONEXION_DUPLICADA", `conexión repetida: ${connection.id}`);
+    connectionIds.add(connection.id);
     if (typeof connection.provider !== "string" || !connection.provider.trim()) {
       fail("CONEXION_SIN_PROVEEDOR", `conexión ${connection.id} sin provider`);
     }
@@ -261,10 +317,6 @@ export function parseVerticalSliceBundle(input: unknown): ParseResult {
     }
   }
 
-  const secretPaths = findSecretPaths(raw);
-  for (const path of secretPaths) {
-    fail("SECRETO_EN_BUNDLE", `material secreto en ${path}: los secretos no viven en el bundle`);
-  }
   if ("private" in raw) {
     fail("DATO_PRIVADO_EN_BUNDLE", "private no viaja en la plantilla versionada");
   }
@@ -333,13 +385,18 @@ export function planVerticalSlice(bundle: VerticalSliceBundle, snapshot: BundleS
   const customized = new Set(snapshot.customized ?? []);
 
   // Nombre ya reclamado por otra plantilla: se rechaza, no se reasigna.
-  const claimed = (snapshot.claimedNames ?? {})[normalizeCompanyName(bundle.profile.displayName)];
+  const normalizedName = normalizeCompanyName(bundle.profile.displayName);
+  const claims = snapshot.claimedNames ?? {};
+  const claimed = Object.hasOwn(claims, normalizedName) ? claims[normalizedName] : undefined;
   const duplicateName = Boolean(claimed && claimed !== bundle.template.id);
   if (duplicateName) {
     errors.push({
       code: "NOMBRE_DUPLICADO",
       message: `${bundle.profile.displayName} ya pertenece a la plantilla ${claimed}`,
     });
+  }
+  if (snapshot.templateId !== undefined && !sameTemplate) {
+    errors.push({ code: "TEMPLATE_DIVERGENTE", message: "el snapshot pertenece a otra plantilla" });
   }
   if (sameTemplate && snapshot.displayName) {
     const current = normalizeCompanyName(snapshot.displayName);
@@ -371,7 +428,7 @@ export function planVerticalSlice(bundle: VerticalSliceBundle, snapshot: BundleS
   push(
     "tenant",
     bundle.template.slug,
-    duplicateName ? "skip" : sameTemplate ? "update" : "create",
+    (duplicateName || (snapshot.templateId !== undefined && !sameTemplate)) ? "skip" : sameTemplate ? "update" : "create",
     duplicateName ? { reason: "nombre ya reclamado por otra plantilla" } : {},
   );
   push("profile", bundle.profile.displayName, sameTemplate ? "update" : "create");
@@ -434,4 +491,22 @@ export function bundleToAgencyProfile(bundle: VerticalSliceBundle): AgencyProfil
     ...(bundle.profile.tone ? { tone: bundle.profile.tone } : {}),
     ...(bundle.profile.boundaries ? { boundaries: bundle.profile.boundaries } : {}),
   };
+}
+
+/** Pure compilation: resolves a template person to an already installed user.
+ * Does not publish profiles, allocate users or grant membership.
+ */
+export function compileProfessionalProfileDrafts(bundle: VerticalSliceBundle, bindings: ReadonlyMap<string, string>): HumanProfessionalProfile[] {
+  const parsed = parseVerticalSliceBundle(bundle);
+  if (!parsed.ok) throw Error("AGNTES_PROFILE_BUNDLE_INVALID");
+  const drafts: HumanProfessionalProfile[] = [];
+  const users = new Set<string>();
+  for (const person of parsed.bundle.persons) {
+    if (!person.professionalProfile) continue;
+    const userId = bindings.get(person.id);
+    if (!userId || users.has(userId)) throw Error("AGNTES_PROFILE_BINDING_INVALID");
+    users.add(userId);
+    drafts.push(humanProfessionalProfileSchema.parse({ ...person.professionalProfile, id: userId, userId, tenantId: bundle.template.slug, revision: 1 }));
+  }
+  return drafts.sort((a, b) => a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0);
 }

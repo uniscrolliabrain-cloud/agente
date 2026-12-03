@@ -1,59 +1,46 @@
-// VIEW_RESOLVER_HOOK_V2 - una peticion viva, respuesta correlacionada y
-// envelope completo. Un intent sin vista no borra la vista actual.
-import { useCallback, useRef, useState } from "react";
-import type { ViewEnvelope } from "@agente/domain/view-envelope";
-import { apiFetch } from "../api/client";
-
+// Only an exact current session/request may publish a contextual view.
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from "react";
+import type {ViewEnvelope} from "@agente/domain/view-envelope";
+import {apiFetch,captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
+import {requireSessionView} from "../api/workspaces";
 export interface ResolveViewOptions {
-  workspaceId?: string;
-  viewId?: string;
-  entityId?: string;
-  messageId?: string;
-  threadId?: string;
+  workspaceId?:string;viewId?:string;entityId?:string;messageId?:string;threadId?:string;
 }
-
-export function useViewResolver() {
-  const [view, setView] = useState<ViewEnvelope | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const sequence = useRef(0);
-  const abortRef = useRef<AbortController | null>(null);
-
-  const resolve = useCallback(async (intent: string, options: ResolveViewOptions = {}) => {
-    const requestId = ++sequence.current;
+type State={revision:number;view:ViewEnvelope|null;loading:boolean;error:string|null};
+export function useViewResolver(){
+  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  const [state,setState]=useState<State|null>(null);
+  const sequence=useRef(0),abortRef=useRef<AbortController|null>(null);
+  const clear=useCallback(()=>{
+    sequence.current++;abortRef.current?.abort();abortRef.current=null;setState(null);
+  },[]);
+  useEffect(()=>{
+    const unsubscribe=subscribeToSessionChanges(clear);
+    return ()=>{unsubscribe();sequence.current++;abortRef.current?.abort();};
+  },[clear]);
+  const resolve=useCallback(async(intent:string,options:ResolveViewOptions={})=>{
+    const requestId=++sequence.current,session=captureSession(),request={...options};
     abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiFetch<{ view: ViewEnvelope | null }>("/api/views/resolve", {
-        method: "POST",
-        body: { intent, ...options },
-        signal: controller.signal,
+    const controller=new AbortController();abortRef.current=controller;
+    const active=()=>requestId===sequence.current&&!controller.signal.aborted&&session.isCurrent();
+    const base={revision:session.revision,view:null,loading:false,error:null};
+    setState({...base,loading:true});
+    try{
+      const res=await apiFetch<{view:unknown}>("/api/views/resolve",{
+        method:"POST",body:{intent,...request},signal:controller.signal,
       });
-      if (requestId !== sequence.current) return null;
-      if (res.view) setView(res.view);
-      return res.view;
-    } catch (err) {
-      if (controller.signal.aborted) return null;
-      if (requestId === sequence.current) {
-        setError(err instanceof Error ? err.message : "No se pudo resolver la vista");
-      }
+      if(!active())return null;
+      if(res?.view===null){setState(base);return null;}
+      const view=requireSessionView(res?.view,session.session,request);
+      if(!active())return null;
+      setState({...base,view});return view;
+    }catch(error){
+      if(active())setState({...base,error:error instanceof Error?error.message:"No se pudo resolver la vista"});
       return null;
-    } finally {
-      if (requestId === sequence.current) setLoading(false);
+    }finally{
+      if(active())abortRef.current=null;
     }
-  }, []);
-
-  const clear = useCallback(() => {
-    sequence.current += 1;
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setView(null);
-    setLoading(false);
-    setError(null);
-  }, []);
-
-  return { view, spec: view?.spec ?? null, loading, error, resolve, clear };
+  },[]);
+  const current=state?.revision===revision?state:null;
+  return {view:current?.view??null,spec:current?.view?.spec??null,loading:current?.loading??false,error:current?.error??null,resolve,clear};
 }

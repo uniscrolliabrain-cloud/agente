@@ -9,12 +9,14 @@
 
 import { randomUUID } from "node:crypto";
 import type { ExecutionContext, PlanStep } from "../../../../../packages/domain/src/index.ts";
-import type { CapabilityRegistry } from "../capabilities/registry.ts";
+import type { CapabilityRegistry, CapabilityProvider } from "../capabilities/registry.ts";
 import type { StepRunner } from "./executor.ts";
 import type { ToolExecutor } from "./tool-executors.ts";
 import { agentActor } from "../../../../../packages/domain/src/actor.ts";
-import { classifyAdapterFailure, classifyAdapterResult } from "./outcome.ts";
+import { classifyAdapterFailure, classifyAdapterResult,RuntimeStepFailure } from "./outcome.ts";
 import { observeKernel } from "../observability/hooks.ts";
+import { digest } from "../cognition/v2/storage.ts";
+import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 
 /**
  * CAPABILITY_RUNNER_GOVERNED_PROFILE_V1 - perfil explicito de montaje.
@@ -30,6 +32,8 @@ export type CapabilityRunnerProfile = "legacy_v1" | "governed_v2";
 interface ClaimRecord {
   id: string;
   tenantId: string;
+  owner?: string;
+  operation?: {kind:string;id:string};
   stepId: string;
   capabilityId: string;
   status?: string;
@@ -42,8 +46,12 @@ interface ClaimRecord {
   fence?: number;
   attemptId?: string;
   retrySafe?: boolean;
+  dispatchPhase?: "reserved" | "dispatching";
+  dispatchStartedAt?: string;
   outcome?: string;
   bindingDigest?: string;
+  structuredResult?: CapabilityStepReceipt;
+  structuredResultDigest?: string;
   keyVersion?: number;
 }
 
@@ -68,6 +76,15 @@ interface ApprovalRecord {
   approvedBy?: string;
 }
 
+export type CapabilityStepReceipt = {
+  tenantId:string; owner:string; operationId:string; stepId:string; capabilityId:string;
+  claimId:string; contractDigest:string; bindingDigest:string;
+  outcome:"confirmed"; value:unknown;
+};
+export type CapabilityResultOptions = {
+  expectedContractDigest:string;
+  beforeDispatch:()=>Promise<void>;
+};
 export class CapabilityRunner implements StepRunner {
   constructor(
     private readonly registry: CapabilityRegistry,
@@ -90,15 +107,54 @@ export class CapabilityRunner implements StepRunner {
         approval: { id: string; connectionId: string },
       ) => Promise<string | null>;
     },
+    private readonly tenantRegistry?: CapabilityProvider,
   ) {}
 
-  async run(ctx: ExecutionContext, step: PlanStep): Promise<void> {
+  async run(ctx: ExecutionContext, step: PlanStep): Promise<void> { await this.executeStep(ctx,step); }
+
+  /** Only the existing claim path can return a durable effect receipt. */
+  async runWithResult(ctx:ExecutionContext,step:PlanStep,options:CapabilityResultOptions):Promise<CapabilityStepReceipt> {
+    const result=await this.executeStep(ctx,step,options);
+    if(!result)throw Error("CAPABILITY_RESULT_RECEIPT_REQUIRED");
+    return result;
+  }
+  private async executeStep(ctx:ExecutionContext,step:PlanStep,options?:CapabilityResultOptions):Promise<CapabilityStepReceipt|undefined> {
     ctx = { ...ctx };
     step = { ...step, inputs: structuredClone(step.inputs) };
     const startedAt = Date.now();
     if (!step.capabilityId) throw new Error(`Step ${step.id} has no capabilityId`);
-    const capability = structuredClone(await this.registry.get(step.capabilityId));
+    const snapshot = this.tenantRegistry?.resolveBundle ? await this.tenantRegistry.resolveBundle(ctx.tenantId,true) : undefined;
+    if (snapshot && new Set(snapshot.capabilities.map(c=>c.id)).size !== snapshot.capabilities.length)
+      throw Error("CAPABILITY_BUNDLE_DUPLICATE");
+    const capability = structuredClone(snapshot ? snapshot.capabilities.find(c=>c.id===step.capabilityId) :
+      await (this.tenantRegistry ? this.tenantRegistry.get(ctx.tenantId, step.capabilityId) : this.registry.get(step.capabilityId)));
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
+    const validated = capabilityContractSchema.parse(capability);
+    if (validated.id !== step.capabilityId) throw Error("CAPABILITY_ID_MISMATCH");
+    const contractDigest=options?digest(validated):undefined;
+    if(options&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==options.expectedContractDigest))
+      throw Error("CAPABILITY_RESULT_BINDING_CHANGED");
+    const assertCapabilityCurrent = async () => {
+      if (!this.tenantRegistry) {
+        const current=await this.registry.get(capability.id);
+        if(!current||digest(capabilityContractSchema.parse(current))!==digest(capabilityContractSchema.parse(capability)))throw Error("CAPABILITY_CHANGED");
+        return;
+      }
+      let current;
+      if (snapshot && this.tenantRegistry.resolveBundle) {
+        const next = await this.tenantRegistry.resolveBundle(ctx.tenantId,true);
+        if (new Set(next.capabilities.map(c=>c.id)).size !== next.capabilities.length)
+          throw Error("CAPABILITY_BUNDLE_DUPLICATE");
+        if (next.version!==snapshot.version || next.publicationDigest!==snapshot.publicationDigest)
+          throw Error("TENANT_CAPABILITY_REVISION_CHANGED");
+        current = next.capabilities.find(c=>c.id===capability.id);
+      } else {
+        if (!this.tenantRegistry.getFresh) throw Error("CAPABILITY_FRESH_PROVIDER_REQUIRED");
+        current = await this.tenantRegistry.getFresh(ctx.tenantId, capability.id);
+      }
+      if (!current || digest(capabilityContractSchema.parse(current)) !== digest(capabilityContractSchema.parse(capability)))
+        throw new Error("TENANT_CAPABILITY_CHANGED");
+    };
     const isExternalWrite = capability.sideEffects.some((s) => s.kind === "external_write");
     // KERNEL_AUTHORITY_MATRIX_V1 - una operacion con efecto o con aprobacion
     // obligatoria siempre atraviesa la frontera de autoridad, sea cual sea el
@@ -111,7 +167,8 @@ export class CapabilityRunner implements StepRunner {
     // efectos declarados) puede ejecutarse sin claim.
     const producesEffect = capability.sideEffects.some((s) => s.kind !== "read");
     const needsClaim = producesEffect || privileged;
-    const governed = this.profile === "governed_v2";
+    if(options&&!needsClaim)throw Error("CAPABILITY_RESULT_REQUIRES_CLAIM");
+    const governed = this.profile === "governed_v2" || Boolean(options);
     // La autoridad sigue al efecto, no al perfil: un efecto en `legacy_v1`
     // tambien exige principal, rol vigente y PDP.
     const requiresAuthority = governed || needsClaim || Boolean(this.governance);
@@ -156,6 +213,7 @@ export class CapabilityRunner implements StepRunner {
       });
       operationBindingDigest = makeIdempotencyKey("computer", {
         capabilityVersion: capability.version ?? "1.0.0", inputs: step.inputs,
+        ...(options?{resultProtocol:"receipt-v1",contractDigest,actorId:ctx.actorId,roleId:ctx.roleId}:{}),
       }).key;
       if (needsClaim && this.db) {
         const historical = await this.db.get(ctx.tenantId, "idempotency-claims", legacy.key) as ClaimRecord | null;
@@ -192,12 +250,31 @@ export class CapabilityRunner implements StepRunner {
       const existing = (await this.db.get(ctx.tenantId, "idempotency-claims", claimId)) as ClaimRecord | null;
       let activeFence = 1;
       if (existing) {
+        const expectedOperation=ctx.taskId?{kind:"task",id:ctx.taskId}:ctx.turnId?{kind:"turn",id:ctx.turnId}:{kind:"request",id:ctx.requestId};
+        if(existing.id!==claimId||existing.tenantId!==ctx.tenantId||existing.owner!==ctx.owner||
+          existing.stepId!==step.id||existing.capabilityId!==capability.id||digest(existing.operation??null)!==digest(expectedOperation)||
+          !Number.isSafeInteger(existing.fence)||existing.fence!<1||typeof existing.attemptId!=="string"||!existing.attemptId.trim())
+          throw Error("CLAIM_IDENTITY_RECONCILE");
         if (existing.keyVersion !== 2 || existing.bindingDigest !== operationBindingDigest)
           throw new Error("CLAIM_BINDING_CHANGED_RECONCILE");
         const previousFence = typeof existing.fence === "number" ? existing.fence : 0;
         if (existing.status === "done") {
-          // B10.2 - devuelve el resultado cacheado, no re-ejecuta.
-          return;
+          // Replay is not a new dispatch; still require a current binding.
+          if(existing.outcome!=="confirmed")throw Error("CLAIM_OUTCOME_RECONCILE");
+          if(options)await options.beforeDispatch();
+          await assertCapabilityCurrent();
+          if(requiresAuthority)await this.authorize(ctx,capability,startedAt);
+          if(capability.requiresApproval)await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId);
+          const current=await this.db.get(ctx.tenantId,"idempotency-claims",claimId);
+          if(digest(current)!==digest(existing))throw Error("CLAIM_REPLAY_CHANGED");
+          if(!options)return;
+          const receipt=existing.structuredResult;
+          if(!receipt||existing.structuredResultDigest!==digest(receipt)||receipt.outcome!=="confirmed"||
+            receipt.tenantId!==ctx.tenantId||receipt.owner!==ctx.owner||receipt.operationId!==ctx.taskId||
+            receipt.stepId!==step.id||receipt.capabilityId!==capability.id||receipt.claimId!==claimId||
+            receipt.contractDigest!==contractDigest||receipt.bindingDigest!==operationBindingDigest)
+            throw Error("CAPABILITY_RESULT_RECONCILE");
+          return structuredClone(receipt);
         }
         if (existing.status === "outcome_unknown") {
           throw new Error(`idempotent: outcome_unknown, reconcile first ${claimId}`);
@@ -211,18 +288,21 @@ export class CapabilityRunner implements StepRunner {
           // CAPABILITY_RUNNER_RETRY_EVIDENCE_V1 - reintentar un fallo solo con
           // evidencia declarada de que no hubo efecto (`retrySafe`) y fencing
           // presente. Claims antiguos sin fence quedan para conciliacion.
-          if (existing.retrySafe !== true || typeof existing.fence !== "number")
+          if (!isRetryableClaim(existing))
             throw new Error(`idempotent: failed claim requires reconciliation ${claimId}`);
           const resumed = await this.transition(
             ctx.tenantId,
             claimId,
-            { status: "failed", fence: previousFence, retrySafe: true, attemptId: existing.attemptId },
+            { status: "failed", fence: previousFence, retrySafe: true, attemptId: existing.attemptId, outcome: existing.outcome },
             {
               status: "claimed",
               fence: previousFence + 1,
               attemptId,
               claimedAt,
               retrySafe: false,
+              dispatchPhase:"reserved",
+              dispatchStartedAt:null,
+              outcome:null,
               error: null,
             },
           );
@@ -230,9 +310,20 @@ export class CapabilityRunner implements StepRunner {
           activeFence = previousFence + 1;
         } else if (existing.status === "claimed") {
           // B10.2 - si es reciente, in progress; si es viejo, marcar outcome_unknown.
-          const ageMs = Date.now() - Date.parse(existing.claimedAt ?? "1970-01-01");
+          const claimedTime=Date.parse(existing.claimedAt??"");
+          if(!Number.isFinite(claimedTime)||claimedTime>Date.now())throw Error("CLAIM_TIME_RECONCILE");
+          const ageMs=Date.now()-claimedTime;
           if (ageMs < 5 * 60 * 1000) {
             throw new Error(`idempotent: in progress ${claimId}`);
+          }
+          // A reservation can be recovered only if the durable dispatch
+          // marker has never been acquired. CAS invalidates the old worker.
+          if(existing.dispatchPhase==="reserved"&&Number.isSafeInteger(existing.fence)&&previousFence>0&&existing.attemptId){
+            const recovered=await this.transition(ctx.tenantId,claimId,
+              {status:"claimed",fence:previousFence,attemptId:existing.attemptId,dispatchPhase:"reserved"},
+              {status:"failed",retrySafe:true,outcome:"not_dispatched",failedAt:new Date().toISOString(),error:"stale_reservation"});
+            if(!recovered)throw Error("CLAIM_FENCE_LOST "+claimId);
+            throw new RuntimeStepFailure("CLAIM_RESERVATION_RECOVERED "+claimId,"retry_safe");
           }
           // CAPABILITY_RUNNER_STALE_CAS_V1 - solo el intento que posee el claim
           // puede declararlo ambiguo; nunca se pisa un done concurrente.
@@ -266,9 +357,12 @@ export class CapabilityRunner implements StepRunner {
           tenantId: ctx.tenantId,
           stepId: step.id,
           capabilityId: capability.id,
+          owner: ctx.owner,
+          operation: ctx.taskId ? { kind: "task", id: ctx.taskId } : ctx.turnId ? { kind: "turn", id: ctx.turnId } : { kind: "request", id: ctx.requestId },
           status: "claimed",
           keyVersion: 2,
           bindingDigest: operationBindingDigest,
+          dispatchPhase:"reserved",
           fence: 1,
           attemptId,
           claimedAt,
@@ -278,9 +372,48 @@ export class CapabilityRunner implements StepRunner {
       // KERNEL_EFFECT_BOUNDARY_REAUTH_V1 - la autoridad se revalida en el
       // limite del efecto: una revocacion entre el claim y el despacho no
       // ejecuta. No promete atomicidad con el proveedor remoto.
-      if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
-      if (capability.requiresApproval) {
-        await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, claimId);
+      try {
+        if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
+        if (capability.requiresApproval) {
+          await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, claimId);
+        }
+        if(options)await options.beforeDispatch();
+        await assertCapabilityCurrent();
+      } catch (error) {
+        // No adapter invocation has occurred. Only the current fenced attempt
+        // may record this fact; retry still traverses every authorization gate.
+        const settled = await this.transition(ctx.tenantId, claimId,
+          { status: "claimed", fence: activeFence, attemptId,dispatchPhase:"reserved" },
+          { status: "failed", retrySafe: true, outcome: "not_dispatched",
+            error: "pre_dispatch_check_failed", failedAt: new Date().toISOString() });
+        if (!settled) throw new Error(`CLAIM_FENCE_LOST ${claimId}`);
+        observeKernel({ stage: "runtime.result", status: "failed",
+          durationMs: Date.now() - startedAt, capabilityId: capability.id,
+          errorClass: "pre_dispatch_check_failed" });
+        // Authorization denial is not an instruction to auto-retry.
+        throw error;
+      }
+      const dispatchOwned=await this.transition(ctx.tenantId,claimId,
+        {status:"claimed",fence:activeFence,attemptId,dispatchPhase:"reserved"},
+        {dispatchPhase:"dispatching",dispatchStartedAt:new Date().toISOString()});
+      if(!dispatchOwned)throw Error("CLAIM_FENCE_LOST "+claimId);
+      // Revalidate after acquiring the durable dispatch marker. A crash here
+      // remains uncertain; only this live attempt can attest no adapter call.
+      try {
+        if(requiresAuthority)await this.authorize(ctx,capability,startedAt);
+        if(capability.requiresApproval)await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId);
+        if(options)await options.beforeDispatch();
+        await assertCapabilityCurrent();
+        const current=await this.db.get(ctx.tenantId,"idempotency-claims",claimId) as ClaimRecord|null;
+        if(!current||current.id!==claimId||current.status!=="claimed"||current.dispatchPhase!=="dispatching"||
+          current.fence!==activeFence||current.attemptId!==attemptId||current.bindingDigest!==operationBindingDigest)
+          throw Error("CLAIM_FENCE_LOST "+claimId);
+      } catch(error) {
+        const settled=await this.transition(ctx.tenantId,claimId,
+          {status:"claimed",fence:activeFence,attemptId,dispatchPhase:"dispatching",bindingDigest:operationBindingDigest},
+          {status:"failed",retrySafe:true,outcome:"not_dispatched",failedAt:new Date().toISOString(),error:"dispatch_check_failed"});
+        if(!settled)throw Error("CLAIM_FENCE_LOST "+claimId);
+        throw error;
       }
       let result: unknown;
       try {
@@ -292,10 +425,10 @@ export class CapabilityRunner implements StepRunner {
         const failure = classifyAdapterFailure(error);
         const message = error instanceof Error ? error.message.slice(0, 2000) : "unknown";
         try {
-          await this.transition(
+          const recorded=await this.transition(
             ctx.tenantId,
             claimId,
-            { status: "claimed", fence: activeFence, attemptId },
+            { status: "claimed", fence: activeFence, attemptId,dispatchPhase:"dispatching" },
             failure.retrySafe
               ? {
                   status: "failed",
@@ -326,6 +459,7 @@ export class CapabilityRunner implements StepRunner {
                     claimedAt,
                   },
           );
+          if(!recorded)throw Error("CLAIM_FENCE_LOST "+claimId);
         } catch (persistenceError) {
           // CAPABILITY_RUNNER_PERSISTENCE_V1 - un fallo al persistir el estado
           // no se confunde con un fallo del adaptador: el claim queda como
@@ -343,9 +477,22 @@ export class CapabilityRunner implements StepRunner {
           capabilityId: capability.id,
           errorClass: failure.outcome,
         });
-        throw error;
+        throw new RuntimeStepFailure(message,failure.retrySafe?"retry_safe":"reconcile",{cause:error});
       }
       const outcomeClass = classifyAdapterResult(result);
+      let receipt:CapabilityStepReceipt|undefined;
+      if(options&&outcomeClass==="confirmed"){
+        // An invalid or oversized return value never causes a second dispatch.
+        // Persist done with no consumable receipt, requiring reconciliation.
+        try {
+          const raw=(result as {value?:unknown}).value;
+          const serialized=JSON.stringify(raw);
+          if(serialized!==undefined&&Buffer.byteLength(serialized,"utf8")<=65536){
+            receipt={tenantId:ctx.tenantId,owner:ctx.owner,operationId:ctx.taskId!,stepId:step.id,capabilityId:capability.id,
+              claimId,contractDigest:contractDigest!,bindingDigest:operationBindingDigest!,outcome:"confirmed",value:JSON.parse(serialized)};
+          }
+        }catch{/* no consumable receipt */}
+      }
       // EXECUTION_OUTCOME_RESULT_EXPLICIT_V1 - solo `confirmed` cierra el paso
       // como `done`. `accepted` espera confirmacion y `unknown` (incluido un
       // valor sin discriminante) exige conciliacion: ninguno declara exito.
@@ -360,13 +507,14 @@ export class CapabilityRunner implements StepRunner {
       const settled = await this.transition(
         ctx.tenantId,
         claimId,
-        { status: "claimed", fence: activeFence, attemptId },
+        { status: "claimed", fence: activeFence, attemptId,dispatchPhase:"dispatching" },
         {
           status: settledStatus,
           fence: activeFence,
           attemptId,
           outcome: outcomeClass,
-          result: typeof result === "string" ? result.slice(0, 2000) : JSON.stringify(result ?? null).slice(0, 2000),
+          ...(receipt?{structuredResult:receipt,structuredResultDigest:digest(receipt)}:{}),
+          result: safeResultPreview(result),
           ...(settledStatus === "done"
             ? { doneAt: new Date().toISOString() }
             : settledStatus === "accepted"
@@ -396,11 +544,13 @@ export class CapabilityRunner implements StepRunner {
           { outcomeUnknown: true, code: "outcome_unknown" },
         );
       }
-      return;
+      if(options&&!receipt)throw Error("CAPABILITY_RESULT_RECONCILE");
+      return receipt;
     }
 
     // Ruta sin claim (lectura pura: sin efectos declarados ni aprobacion).
     if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
+    await assertCapabilityCurrent();
     await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
     observeKernel({
       stage: "runtime.result",
@@ -476,7 +626,7 @@ export class CapabilityRunner implements StepRunner {
     // CAPABILITY_RUNNER_APPROVAL_OWNER_V1 - el store compone la clave como
     // `${tenant}:${owner}`; la accion se guarda con el owner real.
     const approval = (await this.db.get(ctx.owner, "actions", approvalId)) as ApprovalRecord | null;
-    if (!approval) throw new Error(`approval not found: ${approvalId}`);
+    if (!approval || approval.id!==approvalId) throw new Error(`approval not found: ${approvalId}`);
     if (!approval.status || !["executing", "succeeded"].includes(approval.status)) {
       throw new Error(`approval not valid: ${approvalId} status=${approval.status ?? "unknown"}`);
     }
@@ -498,7 +648,7 @@ export class CapabilityRunner implements StepRunner {
     }
     if (!approval.hash || !approval.revision)
       throw new Error(`approval is not bound to a reviewed revision: ${approvalId}`);
-    if (!approval.expiresAt || Date.parse(approval.expiresAt) <= Date.now())
+    if (!approval.expiresAt || !Number.isFinite(Date.parse(approval.expiresAt)) || Date.parse(approval.expiresAt) <= Date.now())
       throw new Error(`approval expired: ${approvalId}`);
     if (!approval.principal || ![ctx.actorId, ctx.owner].includes(approval.principal))
       throw new Error(`approval principal mismatch: ${approvalId}`);
@@ -543,6 +693,9 @@ export class CapabilityRunner implements StepRunner {
           `approval connection rotated: ${approvalId} ${approval.connectionGeneration} != ${generation}`,
         );
     }
+    const current=await this.db.get(ctx.owner,"actions",approvalId);
+    if(digest(current)!==digest(approval)||Date.parse(approval.expiresAt!)<=Date.now())
+      throw Error("APPROVAL_CHANGED_BEFORE_DISPATCH");
   }
 
   /**
@@ -586,4 +739,14 @@ function stableStringify(value: unknown): string {
     .filter(([, entry]) => entry !== undefined)
     .sort(([a], [b]) => a.localeCompare(b));
   return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`).join(",")}}`;
+}
+function safeResultPreview(value:unknown):string {
+  try{return typeof value==="string"?value.slice(0,2000):(JSON.stringify(value??null)??"null").slice(0,2000);}catch{return "[unserializable adapter result]";}
+}
+
+/** Only a bounded, identified attempt with explicit retry evidence can advance its fence. */
+export function isRetryableClaim(claim: {retrySafe?:unknown;fence?:unknown;attemptId?:unknown;outcome?:unknown}):boolean {
+  return claim.retrySafe===true && (claim.outcome==="not_dispatched"||claim.outcome==="rejected_before_dispatch"||claim.outcome==="failed_without_effect") &&
+    typeof claim.fence==="number" && Number.isSafeInteger(claim.fence) &&
+    claim.fence>0 && claim.fence<Number.MAX_SAFE_INTEGER && typeof claim.attemptId==="string" && claim.attemptId.trim().length>0;
 }

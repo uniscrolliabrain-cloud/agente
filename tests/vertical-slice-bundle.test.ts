@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
+  compileProfessionalProfileDrafts,
   findSecretPaths,
   normalizeCompanyName,
   parseVerticalSliceBundle,
@@ -160,4 +161,99 @@ test("referencias faltantes bloquean y respetan las divergencias locales", async
   assert.ok(plan.missingReferences[0].includes(bundle.automations[0].sopId));
   assert.equal(plan.divergences.length, 1);
   assert.equal(plan.operations.find((o) => o.kind === "profile")?.action, "skip");
+});
+
+
+test("rechaza conexiones con identidad duplicada aunque cambie el proveedor", async () => {
+  const base = await example();
+  const connection = base.connections[0];
+  const parsed = parseVerticalSliceBundle({ ...base, connections: [...base.connections, { ...connection, provider: "otro-proveedor" }] });
+  assert.equal(parsed.ok, false);
+  assert.ok(parsed.errors.some(e => e.code === "CONEXION_DUPLICADA"));
+});
+
+test("permite varias conexiones del mismo proveedor con ids distintos", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({ ...base, connections: [...base.connections, { ...base.connections[0], id: "connection-extra-g02" }] });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  const ids = planVerticalSlice(parsed.bundle).operations.map(op => op.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+
+test("G02: owner existente puede compilar una empresa sin empleados adicionales ni automatizaciones", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({
+    ...base, installationMode: "existing-owner", persons: [], memberships: [],
+    automations: [], personaAssignments: { laia: ["owner"] },
+  });
+  assert.equal(parsed.ok, true, JSON.stringify(parsed.errors));
+  if (!parsed.ok) return;
+  const plan = planVerticalSlice(parsed.bundle);
+  assert.equal(plan.blocked, false);
+  assert.equal(plan.operations.filter(op => op.kind === "membership" || op.kind === "automation").length, 0);
+});
+
+test("G02: perfil empresarial rechaza campos que romperían el bootstrap", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({
+    ...base, profile: { ...base.profile, offer: 123, boundaries: "texto", pricing: [null] },
+  });
+  assert.equal(parsed.ok, false);
+  for (const code of ["PERFIL_CAMPO_INVALIDO", "PERFIL_LIMITES_INVALIDOS", "PERFIL_PRECIOS_INVALIDOS"]) {
+    assert.ok(parsed.errors.some(error => error.code === code));
+  }
+});
+
+test("G02: una asignación profesional no repite la misma persona", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({ ...base, personaAssignments: { laia: ["owner", "owner"] } });
+  assert.equal(parsed.ok, false);
+  assert.ok(parsed.errors.some(error => error.code === "ASIGNACION_DUPLICADA"));
+});
+
+
+test("G02.03: rechaza versiones fuera del rango entero seguro", async () => {
+  const base = await example();
+  const parsed = parseVerticalSliceBundle({ ...base, version: Number.MAX_SAFE_INTEGER + 1 });
+  assert.equal(parsed.ok, false);
+  assert.ok(parsed.errors.some(e => e.code === "BUNDLE_VERSION_INVALIDA"));
+});
+
+test("G02.03: un snapshot de otra plantilla no permite reasignar tenant", async () => {
+  const base = await example();
+  const plan = planVerticalSlice(base, { templateId: "tpl_otra_plantilla_01", version: base.version });
+  assert.equal(plan.blocked, true);
+  assert.ok(plan.errors.some(e => e.code === "TEMPLATE_DIVERGENTE"));
+  assert.equal(plan.operations.find(o => o.kind === "tenant")?.action, "skip");
+});
+
+test("G02.03: las propiedades heredadas no son nombres reclamados", async () => {
+  const base = await example();
+  const bundle = { ...base, profile: { ...base.profile, displayName: "constructor" } };
+  assert.equal(planVerticalSlice(bundle, { claimedNames: {} }).blocked, false);
+  assert.equal(planVerticalSlice(bundle, { claimedNames: { constructor: "tpl_otra_plantilla_01" } }).blocked, true);
+});
+
+
+// G03.03: compiler produces descriptive drafts, never grants.
+test("professional bundle rejects authority fields", async () => {
+  const bundle = await example();
+  const profile = { profession: "Diseño", positionRefs: [], responsibilities: [], competencies: [] };
+  const input = { ...bundle, persons: bundle.persons.map(p => ({ ...p, professionalProfile: { ...profile, role: "owner" } })) };
+  assert.equal(parseVerticalSliceBundle(input).ok, false);
+});
+
+
+test("G03.04: professional draft compilation is stable and requires exact bindings", async () => {
+  const bundle = await example();
+  bundle.persons = bundle.persons.map((person, i) => ({ ...person, professionalProfile: { profession: "Profesión " + i, positionRefs: [], responsibilities: [], competencies: [] } }));
+  const bindings = new Map(bundle.persons.map((person, i) => [person.id, "user-" + i]));
+  const drafts = compileProfessionalProfileDrafts(bundle, bindings);
+  assert.equal(drafts.length, 2);
+  assert.equal(drafts[0].tenantId, bundle.template.slug);
+  assert.deepEqual(drafts, compileProfessionalProfileDrafts(bundle, bindings));
+  assert.throws(() => compileProfessionalProfileDrafts(bundle, new Map()), /AGNTES_PROFILE_BINDING_INVALID/);
+  assert.throws(() => compileProfessionalProfileDrafts(bundle, new Map(bundle.persons.map(person => [person.id, "same-user"]))), /AGNTES_PROFILE_BINDING_INVALID/);
 });

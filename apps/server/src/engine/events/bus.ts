@@ -5,7 +5,7 @@ import type { TenantScopedStore } from "../../db-tenant.ts";
 import { backgroundFailure } from "../../log.ts";
 // BUS_TENANT_SCOPE_V1 - tenant de la petición para owner/storage del sink.
 import { currentTenantScope, runInTenantScope } from "../../tenant-scope.ts";
-import { payloadSchemas } from "./schemas.ts";
+import { payloadSchemas,eventTypeSchema,eventSourceSchema,eventEnvelopeSchema,causalLinkSchema } from "./schemas.ts";
 // EVENTBUS_SCHEMA_REGISTRY_V1 - registry consultable.
 import { SchemaRegistry } from "./schema-registry.ts";
 export const globalSchemaRegistry = new SchemaRegistry();
@@ -102,6 +102,13 @@ export class EventBus {
     } = {},
   ) {}
 
+  /** Verify a caller's transaction store before a governed publication
+   * stages any event. A sink on another connection is not atomic with it. */
+  usesTransactionStore(db:Store):boolean {
+    return (this.db===db || ("usesTransactionStore" in this.db && this.db.usesTransactionStore(db))) &&
+      this.sink.sharesTransactionWith?.(this.db)===true;
+  }
+
   async emit<T extends Record<string, unknown>>(
     owner: string,
     type: SystemEventType,
@@ -115,6 +122,11 @@ export class EventBus {
     try {
       // EVENTS_BUS_EMIT_VALIDATES_TENANT_V1
       // EVENTBUS_METRIC_ERRORS_V1
+      eventTypeSchema.parse(type);
+      source=eventSourceSchema.parse(source);
+      if(options.causal!==undefined)causalLinkSchema.parse(options.causal);
+      if(options.actorKind!==undefined&&!["human","service"].includes(options.actorKind))throw Error("EVENT_ACTOR_KIND_INVALID");
+      if(this.db.inTransaction&&this.sink.sharesTransactionWith?.(this.db)!==true)throw Error("EVENT_SINK_TRANSACTION_MISMATCH");
       const schema = payloadSchemas[type];
       const parsed = schema.parse(payload) as T;
       // EVENTBUS_TENANT_RESOLVE_V1 - owner es el usuario; tenantId es la
@@ -185,10 +197,14 @@ export class EventBus {
           );
           if (!antecedent)
             throw new Error(`CAUSAL_ANTECEDENT_NOT_FOUND: ${causal.causationId}`);
+          if (antecedent.id!==causal.causationId||antecedent.owner!==owner)throw Error("CAUSAL_ANTECEDENT_IDENTITY_MISMATCH");
           if (antecedent.tenantId !== tenantId)
             throw new Error("CAUSAL_ANTECEDENT_TENANT_MISMATCH");
           if (antecedent.correlationId !== options.correlationId)
             throw new Error("CAUSAL_ANTECEDENT_CORRELATION_MISMATCH");
+          eventEnvelopeSchema.parse(antecedent);
+          payloadSchemas[antecedent.type].parse(antecedent.payload);
+          if(!antecedent.causalKind)throw Error("CAUSAL_ANTECEDENT_UNGOVERNED");
         }
       }
       if (type === "cognition.v2.turn.admitted") {
@@ -231,8 +247,13 @@ export class EventBus {
         ...(causal ? { causalKind: causal.kind } : {}),
         payload: parsed,
       };
-      proposedEvent = { id: event.id, tenantId };
-      await emitInTenant(() => this.sink.write(event));
+      eventEnvelopeSchema.parse(event);
+      // Detach mutable producer objects and reject non-JSON payloads before append.
+      const serialized=JSON.stringify(event);
+      if(Buffer.byteLength(serialized,"utf8")>1048576)throw Error("EVENT_SIZE_LIMIT");
+      const durableEvent=eventEnvelopeSchema.parse(JSON.parse(serialized)) as SystemEvent<T>;
+      proposedEvent = { id: durableEvent.id, tenantId };
+      await emitInTenant(() => this.sink.write(durableEvent));
       const result: EmitResult = { id: event.id, tenantId, persisted: !this.db.inTransaction, delivered: 0,
         ...(this.db.inTransaction ? { pendingCommit: true } : {}) };
       committed = result;
@@ -250,7 +271,7 @@ export class EventBus {
       // EVENTS_BUS_PUBLISH_V1 Ã¢â‚¬â€ publicar a subscribers en vivo (SSE, mÃƒÂ©tricas).
       // Ver: docs/audits/08-bus-de-eventos/miniaudit.md ("Sin SSE").
       // EVENTBUS_PUBLISH_SUBSCRIBERS_V1
-      const delivered = globalSubscribers.publish(event);
+      const delivered = globalSubscribers.publish(durableEvent);
       result.delivered = delivered;
       // EVENTBUS_DEDUPE_KEY_V1 - solo registramos la clave si se paso explicitamente.
       if (options.dedupeKey !== undefined) {
@@ -299,6 +320,11 @@ export class EventBus {
           errorClass: outcome === "unknown" ? "commit_unknown" : "rolled_back",
         });
       })) return result;
+      if(result.pendingCommit){
+        result.pendingCommit=false;
+        result.error="EVENT_COMMIT_HOOK_UNAVAILABLE";
+        return result;
+      }
       await notifyCommitted();
       return result;
     } catch (error) {
@@ -365,9 +391,12 @@ export class EventBus {
     // store ANTES del limite. Antes, `scanByPrefix(...,limit)` podia devolver
     // solo eventos anteriores al cursor y la recuperacion quedaba vacia pese a
     // existir filas posteriores.
+    const scope=currentTenantScope();
+    if(scope&&scope.tenantId!==tenantId)throw Error("EVENT_REPLAY_TENANT_MISMATCH");
     if (typeof this.query.pageTenant === "function") {
       const page = await this.query.pageTenant(tenantId, filter, limit);
       if (page) {
+        if(page.some(e=>e.tenantId!==tenantId))throw Error("EVENT_REPLAY_TENANT_MISMATCH");
         for (const event of page) await handler(event);
         return page.length;
       }

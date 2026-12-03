@@ -56,3 +56,42 @@ test("un worker nuevo restaura tenant y actor persistidos al reclamar o recupera
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+
+
+test("worker rejects physical tenant mismatch and separates identical task IDs",async()=>{
+ const db=await createStore();
+ try{
+  const tdb=new TenantScopedStore(db,async()=>currentTenantScope()?.tenantId??"default");
+  const date="2026-01-01T00:00:00.000Z";
+  const task=(tenantId:string):AgentTask=>({id:"same",tenantId,assignedBy:"requester",assignedTo:"agent",title:"Work",prompt:"Work",kind:"agent",status:"queued",plan:[],evidence:[],input:{},state:{roleId:"agent"},createdAt:date,updatedAt:date,attempts:0,leaseId:null,leaseUntil:null,artifactIds:[]});
+  await db.put("A:owner","tasks",task("A"));
+  await db.put("B:owner","tasks",task("B"));
+  await db.put("C:owner","tasks",task("D"));
+  const seen:string[]=[];
+  const worker=new TaskWorker(tdb,async(_owner,t,ctx)=>{
+    await ctx.guardEffect!();seen.push(t.tenantId);
+    return {status:"succeeded"};
+  },{requireDurableScope:true,tenantActive:async()=>true,assigneeActive:async()=>true});
+  await worker.tick();
+  assert.deepEqual(seen.sort(),["A","B"]);
+  assert.equal((await db.get<AgentTask>("C:owner","tasks","same"))?.status,"queued");
+ }finally{await db.close();}
+});
+test("fresh effect guard rejects revoked principal without waiting for TTL",async()=>{
+ const db=await createStore();
+ try{
+  const tdb=new TenantScopedStore(db,async()=>currentTenantScope()?.tenantId??"default");
+  const date="2026-01-01T00:00:00.000Z";
+  const task:AgentTask={id:"revoked",tenantId:"A",assignedBy:"requester",assignedTo:"agent",title:"Work",prompt:"Work",kind:"agent",status:"queued",plan:[],evidence:[],input:{},state:{roleId:"agent"},createdAt:date,updatedAt:date,attempts:0,leaseId:null,leaseUntil:null,artifactIds:[]};
+  await db.put("A:owner","tasks",task);
+  let allowed=true,effects=0;
+  const worker=new TaskWorker(tdb,async(_owner,_task,ctx)=>{
+    await ctx.guardEffect!();allowed=false;
+    await ctx.guardEffect!();effects++;
+    return {status:"succeeded"};
+  },{requireDurableScope:true,tenantActive:async()=>true,assigneeActive:async()=>allowed});
+  await worker.tick();
+  assert.equal(effects,0);
+  assert.notEqual((await db.get<AgentTask>("A:owner","tasks","revoked"))?.status,"succeeded");
+ }finally{await db.close();}
+});

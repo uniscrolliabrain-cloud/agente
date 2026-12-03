@@ -1,5 +1,5 @@
 import { addDemoFile } from "../demo/fixtures";
-import { getSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
+import { captureSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
 
 export interface UploadedFile {
   id: string;
@@ -11,8 +11,10 @@ export interface UploadedFile {
 }
 
 export async function uploadFile(file: File): Promise<UploadedFile> {
+  const { session, assertCurrent } = captureSession();
   if (isSyntheticWorkspace()) {
     await new Promise((resolve) => setTimeout(resolve, 240));
+    assertCurrent();
     const entry = addDemoFile({ name: file.name, size: file.size });
     return {
       id: entry.id,
@@ -24,7 +26,6 @@ export async function uploadFile(file: File): Promise<UploadedFile> {
     };
   }
 
-  const session = getSession();
   if (!session) throw new Error("No hay sesión activa");
   const form = new FormData();
   form.append("file", file);
@@ -32,16 +33,18 @@ export async function uploadFile(file: File): Promise<UploadedFile> {
     method: "POST",
     headers: { Authorization: `Bearer ${session.token}` },
     body: form,
-  });
+  }).catch((error) => { assertCurrent(); throw error; });
+  assertCurrent();
   if (res.status === 401) {
     handleUnauthorized();
     throw new Error("Sesión expirada");
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
+    assertCurrent();
     throw new Error(typeof body?.error === "string" ? body.error : `Error ${res.status}`);
   }
-  return (await res.json()) as UploadedFile;
+  return (await res.json().finally(assertCurrent)) as UploadedFile;
 }
 
 // E2_UPLOAD_PROGRESS_V1 - subida con progreso via XHR.
@@ -64,16 +67,17 @@ export function uploadFileWithProgress(
     });
   }
 
-  const session = getSession();
+  const { session, isCurrent, assertCurrent } = captureSession();
   if (!session) return Promise.reject(new Error("No hay sesión activa"));
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/files");
     xhr.setRequestHeader("Authorization", `Bearer ${session.token}`);
     xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+      if (isCurrent() && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
     };
     xhr.onload = () => {
+      try { assertCurrent(); } catch (error) { reject(error); return; }
       if (xhr.status === 401) {
         handleUnauthorized();
         reject(new Error("Sesión expirada"));
@@ -91,7 +95,10 @@ export function uploadFileWithProgress(
       } catch { /* ignorar */ }
       reject(new Error(detail));
     };
-    xhr.onerror = () => reject(new Error("Error de red"));
+    xhr.onerror = () => {
+      try { assertCurrent(); } catch (error) { reject(error); return; }
+      reject(new Error("Error de red"));
+    };
     const form = new FormData();
     form.append("file", file);
     xhr.send(form);

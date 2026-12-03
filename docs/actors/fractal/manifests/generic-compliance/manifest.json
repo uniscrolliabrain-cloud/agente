@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-compliance",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Clara",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/compliance/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "38b10147aa524c418c860c44cbab78efa47171dd"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "eeedacf2d2c1ab800e02c1fa196493bc873586fd3a00f971624fb821deeee5e0"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "eb2e19e90dbc50eda13e1e75008188c3fbc6e567f75c1f1bbeaa830fbb7ada3c"
+    }
+  }
+}

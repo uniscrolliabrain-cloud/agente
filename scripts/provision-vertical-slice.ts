@@ -22,6 +22,11 @@
 //   DATABASE_URL=... pnpm provision:slice apply --bundle ... --owner owner@empresa.test
 //   DATABASE_URL=... pnpm provision:slice check --bundle ...
 
+import { z } from "zod";
+import { agentPersonaSchema } from "../packages/domain/src/agent-persona.ts";
+import { publishActorIdentity } from "./lib/viva-actor-publication.ts";
+import { compileActor, canonical, sha256, type ReadComponent, type ReadActorSource } from "../packages/domain/src/actors/compiler.ts";
+import { actorImportRequestSchema } from "../packages/domain/src/actors/manifest.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 import { open } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -29,6 +34,9 @@ import { pathToFileURL } from "node:url";
 import type { Config } from "../apps/server/src/config.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
+import { publishTenantDomain } from "./lib/viva-domain-publication.ts";
+import { compileTenantDomain } from "./lib/viva-domain-plan.ts";
+import { preflightExistingOwner } from "./lib/viva-owner-preflight.ts";
 import { UserService } from "../apps/server/src/users.ts";
 import type { SOP } from "../packages/domain/src/sop.ts";
 import { bootstrapAgency } from "./lib/agency-bootstrap.ts";
@@ -40,6 +48,8 @@ import {
   type BundlePlan,
   type VerticalSliceBundle,
 } from "./lib/vertical-slice-bundle.ts";
+
+const actorActivationStateSchema=z.object({enabled:z.boolean(),owners:z.array(z.string().min(1)).max(100),sopIds:z.array(z.string().min(1)).max(100)}).strict();
 
 export const PROVISION_COLLECTION = "vertical-slice-installations";
 
@@ -64,6 +74,9 @@ export interface InstallationRecord {
   version: number;
   zone: string;
   status: "incomplete" | "complete";
+  bundleDigest?: string;
+  domainPublication?: { version: number; digest: string };
+  actorPublicationIds?: string[];
   /** Pasos terminados: es el diario que permite reanudar sin repetir. */
   steps: Partial<Record<ProvisionStep, boolean>>;
   actors: InstallationActor[];
@@ -78,6 +91,11 @@ export interface InstallationRecord {
 export interface ProvisionOptions {
   /** Usuario existente que sera owner de la empresa. */
   owner: string;
+  existingOwnerEmail?: string;
+  domainPublication?: { input: unknown; approvedDigest: string; ports: Parameters<typeof publishTenantDomain>[3] };
+  actorPublications?: { approvals: Readonly<Record<string,string>>; assertApproved: Parameters<typeof publishActorIdentity>[2] };
+  actorCandidates?: readonly { manifest: unknown; request: unknown; read: ReadComponent; readSource: ReadActorSource }[];
+  personaAssignments?: Readonly<Record<string, readonly string[]>>;
   sops?: SOP[];
   /** Inyeccion de fallo para probar la reanudacion (no se usa en produccion). */
   failAt?: ProvisionStep;
@@ -119,12 +137,34 @@ function highestRole(roles: string[]): InstallationActor["role"] {
   return "member";
 }
 
+/** Template updates cannot implicitly change the installed human access roster. */
+function assertInstalledRoster(bundle: VerticalSliceBundle, actors: InstallationActor[], owner: string): void {
+  const owners = actors.filter(actor => actor.personId === "owner");
+  if (owners.length !== 1 || owners[0]?.userId !== owner ||
+      actors.length !== bundle.persons.length + 1 ||
+      new Set(actors.map(actor => actor.personId)).size !== actors.length ||
+      new Set(actors.map(actor => actor.userId)).size !== actors.length)
+    throw Error("AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED");
+  const byPerson = new Map(actors.map(actor => [actor.personId, actor]));
+  for (const person of bundle.persons) {
+    const installed = byPerson.get(person.id);
+    const role = highestRole(bundle.memberships.filter(m => m.personId === person.id).map(m => m.role));
+    if (!installed || !person.email?.trim() ||
+        installed.email.trim().toLowerCase() !== person.email.trim().toLowerCase() ||
+        installed.role !== role)
+      throw Error("AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED");
+  }
+}
+
 async function readClaimedNames(db: Store): Promise<Record<string, string>> {
   const installations = await db.list<InstallationRecord>("system", PROVISION_COLLECTION);
-  const claimed: Record<string, string> = {};
+  const claimed: Record<string, string> = Object.create(null);
   for (const installation of installations) {
     if (!installation?.displayName) continue;
-    claimed[normalizeCompanyName(installation.displayName)] = installation.templateId;
+    const name = normalizeCompanyName(installation.displayName);
+    if (Object.hasOwn(claimed, name) && claimed[name] !== installation.templateId)
+      throw Error("VIVA_COMPANY_NAME_CLAIM_CONFLICT");
+    claimed[name] = installation.templateId;
   }
   return claimed;
 }
@@ -166,6 +206,7 @@ async function ensureActors(
   bundle: VerticalSliceBundle,
   owner: string,
   previous: InstallationActor[],
+  preservePrimary = false,
 ): Promise<{ actors: InstallationActor[]; created: number }> {
   const users = new UserService(db);
   const tenants = new TenantService(db, config);
@@ -176,15 +217,15 @@ async function ensureActors(
 
   // El owner de la cuenta es el primer actor de la empresa.
   const ownerUser = await db
-    .get<{ id: string; email?: string; name?: string }>("system", "users", owner)
+    .get<{ id: string; data: { email?: string; name?: string; active?: boolean } }>("system", "users", owner)
     ;
   if (!ownerUser) throw new Error(`ACTOR_OWNER_AUSENTE: no existe el usuario ${owner}`);
-  await tenants.setMembership(owner, tenantId);
+  if (!preservePrimary) await tenants.setMembership(owner, tenantId);
   await tenants.addMembership(owner, tenantId, "owner");
   actors.push({
     personId: "owner",
-    name: ownerUser.name ?? ownerUser.email ?? owner,
-    email: ownerUser.email ?? "",
+    name: ownerUser.data?.name ?? ownerUser.data?.email ?? owner,
+    email: ownerUser.data?.email ?? "",
     userId: owner,
     role: "owner",
   });
@@ -201,21 +242,24 @@ async function ensureActors(
     const email = person.email.toLowerCase().trim();
     const role = highestRole(roleByPerson.get(person.id) ?? []);
     const cached = known.get(person.id);
-    let user = cached ? await db.get<{ id: string }>("system", "users", cached.userId) : null;
+    if (cached && cached.email.trim().toLowerCase() !== email) throw Error("VIVA_ACTOR_EMAIL_CHANGED");
+    let user = cached ? await db.get<{ id: string; data?: { email?: string; active?: boolean } }>("system", "users", cached.userId) : null;
+    if (cached && (!user || user.data?.email?.trim().toLowerCase() !== email || user.data?.active !== true)) throw Error("VIVA_ACTOR_IDENTITY_CHANGED");
     if (!user) user = await users.getByEmail(email);
+    if (user?.id === owner) throw Error("VIVA_ACTOR_OWNER_COLLISION");
     if (!user) {
       user = await users.create({
         email,
         name: person.name,
         // Igual que el alta del owner: la identidad la da el proveedor social.
         password: randomBytes(32).toString("base64url"),
-        role: role === "member" ? "user" : "admin",
+        role: preservePrimary ? "user" : role === "member" ? "user" : "admin",
         authProviderId: `vertical-slice:${email}`,
       });
       created++;
     }
     await tenants.addMembership(user.id, tenantId, role);
-    if (role === "owner") await tenants.setMembership(user.id, tenantId);
+    if (role === "owner" && !preservePrimary) await tenants.setMembership(user.id, tenantId);
     actors.push({ personId: person.id, name: person.name, email, userId: user.id, role });
   }
 
@@ -237,16 +281,37 @@ async function ensureActors(
 async function attachPersonaOwners(
   db: Store,
   tenantId: string,
-  actors: Array<{ userId: string }>,
+  actors: InstallationActor[],
+  assignments?: Readonly<Record<string, readonly string[]>>,
 ): Promise<void> {
-  const owners = actors.map((actor) => actor.userId);
+  await db.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["actor-publication:" + tenantId]);
+  const publications = await db.list<{instanceId: string; tenantId: string}>(tenantId, "actor-publications");
+  const governed = new Set(publications.map(publication => {
+    if (publication.tenantId !== tenantId || !publication.instanceId.startsWith(`${tenantId}:`)) throw Error("VIVA_ACTOR_PUBLICATION_SCOPE");
+    return publication.instanceId;
+  }));
   const rows = await db.list<{
     id: string;
+    persona?: { metadata?: { identityId?: string } };
     activation?: { enabled?: boolean; sopIds?: string[]; owners?: string[] };
   }>("system", "persona-instances");
-  for (const row of rows) {
-    if (!row.id.startsWith(`${tenantId}:`)) continue;
+  const scoped = rows.filter(row => row.id.startsWith(`${tenantId}:`));
+  const byPerson = new Map(actors.map(actor => [actor.personId, actor.userId]));
+  if (assignments) {
+    const ids = new Set(scoped.map(row => row.id.slice(tenantId.length + 1)));
+    for (const [personaId, people] of Object.entries(assignments)) {
+      if (!ids.has(personaId) || !Array.isArray(people) || people.some(id => !byPerson.has(id))) throw Error("VIVA_PERSONA_ASSIGNMENT_INVALID");
+    }
+  }
+  for (const row of scoped) {
     const activation = row.activation ?? {};
+    const personaId = row.id.slice(tenantId.length + 1);
+    if (assignments && !Object.hasOwn(assignments, personaId)) continue;
+    if (governed.has(row.id) || row.persona?.metadata?.identityId) {
+      if (assignments && Object.hasOwn(assignments, personaId)) throw Error("VIVA_GOVERNED_ACTOR_ASSIGNMENT_REQUIRED");
+      continue;
+    }
+    const owners = assignments ? [...new Set((Object.hasOwn(assignments, personaId) ? assignments[personaId]! : []).map(id => byPerson.get(id)!))].sort() : actors.map(actor => actor.userId);
     if (
       Array.isArray(activation.owners) &&
       activation.owners.length === owners.length &&
@@ -276,17 +341,44 @@ export async function applyProvision(
     throw new Error(`bundle invalido: ${parsed.errors.map((issue) => `${issue.code}: ${issue.message}`).join("; ")}`);
   }
   const bundle = parsed.bundle;
+  return db.transaction(async tx => {
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["vertical-slice:global"]);
+    return applyProvisionLocked(tx, config, bundle, options);
+  });
+}
+
+async function applyProvisionLocked(
+  db: Store, config: Config, bundle: VerticalSliceBundle, options: ProvisionOptions,
+): Promise<ProvisionResult> {
   if (!options.owner?.trim()) throw new Error("owner vacio: no hay usuario donde escribir la empresa");
 
+  if (bundle.installationMode === "existing-owner" && !options.existingOwnerEmail) throw Error("VIVA_EXISTING_OWNER_REQUIRED");
+  if (options.existingOwnerEmail) {
+    if (bundle.persons.some(person => person.email?.trim().toLowerCase() === options.existingOwnerEmail!.trim().toLowerCase())) throw Error("VIVA_OWNER_DUPLICATED_IN_PERSONS");
+    await preflightExistingOwner(db, { email: options.existingOwnerEmail, expectedUserId: options.owner, tenantId: bundle.template.slug });
+    const registry = await db.get<{operationKey?: string; templateId?: string}>("system", "tenant-membership", bundle.template.slug);
+    if (registry && (registry.operationKey !== bundle.operationKey || registry.templateId !== bundle.template.id)) throw Error("VIVA_TENANT_PROVENANCE_CONFLICT");
+  }
+  const competing = await db.rawQuery<{id:string}>("SELECT id FROM records WHERE owner=$1 AND kind=$2 AND data->>'tenantId'=$3 AND id<>$4 LIMIT 1", ["system", PROVISION_COLLECTION, bundle.template.slug, bundle.operationKey]);
+  if (competing.length) throw Error("VIVA_TENANT_INSTALLATION_CONFLICT");
   const existing = await readInstallation(db, bundle.operationKey);
   if (existing && existing.slug !== bundle.template.slug) {
     throw new Error(
       `RESERVA_CONFLICTO: la clave ${bundle.operationKey} ya pertenece a ${existing.slug}, no a ${bundle.template.slug}`,
     );
   }
+  if (existing && (existing.templateId !== bundle.template.id || existing.tenantId !== bundle.template.slug ||
+      existing.actors.some(actor => actor.personId === "owner" && actor.userId !== options.owner)))
+    throw Error("VIVA_INSTALLATION_IDENTITY_CONFLICT");
   if (existing && existing.version > bundle.version) {
     throw new Error(`BUNDLE_OBSOLETO: la instalacion esta en v${existing.version} y el bundle es v${bundle.version}`);
   }
+  if (existing?.steps.actors || existing?.status === "complete") {
+    assertInstalledRoster(bundle, existing.actors, options.owner);
+  }
+  const bundleDigest = sha256(canonical(JSON.parse(JSON.stringify(bundle))));
+  if (existing?.bundleDigest && existing.version === bundle.version && existing.bundleDigest !== bundleDigest)
+    throw Error("AGNTES_BUNDLE_VERSION_CONTENT_CONFLICT");
   // Nombre reclamado por otra plantilla: se rechaza, jamas se reasigna.
   const claimed = await readClaimedNames(db);
   const ownerOfName = claimed[normalizeCompanyName(bundle.profile.displayName)];
@@ -330,10 +422,13 @@ export async function applyProvision(
 
   // 1) Reserva: primero la clave, despues cualquier dato de empresa. Reaplicar
   //    una instalacion ya cerrada no la vuelve a dejar incompleta.
+  if (!existing && !await db.insertIfAbsent("system", PROVISION_COLLECTION, record)) throw Error("RESERVA_CONFLICTO");
   await save({
     status: versionChanged || !existing || existing.status !== "complete" ? "incomplete" : "complete",
     reservationId,
     version: bundle.version,
+    // Legacy records without a digest cannot prove historical content. Do not backfill on replay.
+    ...(!existing || versionChanged ? { bundleDigest } : {}),
   });
   const reserved = await readInstallation(db, bundle.operationKey);
   if (!reserved || reserved.reservationId !== reservationId) {
@@ -364,6 +459,7 @@ export async function applyProvision(
   if (!record.steps.tenant) {
     const profile = { ...bundleToAgencyProfile(bundle), displayName };
     await bootstrapAgency(db, config, options.owner, profile, {
+      preservePrimaryMembership: Boolean(options.existingOwnerEmail),
       ...(options.sops ? { sops: options.sops } : {}),
       bundle,
       status: "incomplete",
@@ -374,13 +470,119 @@ export async function applyProvision(
   // 3) Actores: owner de la cuenta + una cuenta por persona.
   let actorsCreated = 0;
   if (!record.steps.actors) {
-    const ensured = await ensureActors(db, config, bundle, options.owner, record.actors);
+    const ensured = await ensureActors(db, config, bundle, options.owner, record.actors, Boolean(options.existingOwnerEmail));
     actorsCreated = ensured.created;
     await markDone("actors", { actors: ensured.actors });
   }
   // PERSONA_OWNERS_V1 (campana 09): una persona instalada solo puede iniciar
   // trabajo si detras hay un humano de la empresa. El alta acaba de crearlos.
-  await attachPersonaOwners(db, tenantId, record.actors);
+  await attachPersonaOwners(db, tenantId, record.actors, options.existingOwnerEmail ? options.personaAssignments ?? bundle.personaAssignments ?? {} : options.personaAssignments ?? bundle.personaAssignments);
+
+  // Stage reviewed actor plans, never activate or overwrite installed personas.
+  if (options.actorCandidates) {
+    if (options.actorCandidates.length > 100) throw Error("VIVA_ACTOR_CANDIDATE_LIMIT");
+    const identities = new Set<string>();
+    const personas = new Set<string>();
+    for (const candidate of options.actorCandidates) {
+      const request = actorImportRequestSchema.parse(candidate.request);
+      if (request.tenantId !== tenantId || identities.has(request.identityId) || personas.has(request.personaId))
+        throw Error("VIVA_ACTOR_CANDIDATE_SCOPE_OR_DUPLICATE");
+      identities.add(request.identityId);
+      personas.add(request.personaId);
+      const plan = await compileActor(candidate.manifest, request, candidate.read, candidate.readSource);
+      const id = sha256(canonical([request.identityId, request.revision, request.digest, request.personaId]));
+      const staged = { id, tenantId, operationKey: bundle.operationKey, plan };
+      await db.insertIfAbsent(tenantId, "actor-import-plans", staged);
+      const stored = await db.get<typeof staged>(tenantId, "actor-import-plans", id);
+      if (!stored || canonical(stored) !== canonical(staged)) throw Error("VIVA_ACTOR_IMPORT_PLAN_CONFLICT");
+    }
+  }
+
+  if (options.actorPublications) {
+    if (!options.actorCandidates?.length) throw Error("VIVA_ACTOR_PUBLICATION_CANDIDATES_REQUIRED");
+    const { approvals, assertApproved } = options.actorPublications;
+    const requests = options.actorCandidates.map(candidate => actorImportRequestSchema.parse(candidate.request));
+    const expected = new Set(requests.map(request => request.identityId));
+    if (Object.keys(approvals).length !== expected.size ||
+        Object.keys(approvals).some(key => !expected.has(key))) throw Error("VIVA_ACTOR_APPROVAL_SET_MISMATCH");
+    const publicationIds: string[] = [];
+    for (const candidate of options.actorCandidates) {
+      const request = actorImportRequestSchema.parse(candidate.request);
+      const approvalId = Object.hasOwn(approvals,request.identityId) ? approvals[request.identityId] : undefined;
+      if (!approvalId?.trim()) throw Error("VIVA_ACTOR_APPROVAL_REQUIRED");
+      const publication = await publishActorIdentity(db,{...candidate,approvalId,operationKey:bundle.operationKey},assertApproved);
+      publicationIds.push(publication.id);
+    }
+    const merged = [...new Set([...(record.actorPublicationIds ?? []), ...publicationIds])].sort();
+    await save({actorPublicationIds:merged});
+  }
+  // Serialize retained-state verification with activation, even on reinstall without candidates.
+  await db.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["actor-publication:"+tenantId]);
+  // Validate every retained publication, including when adding new candidates.
+  const retainedIds=record.actorPublicationIds ?? [];
+  if(new Set(retainedIds).size!==retainedIds.length || retainedIds.some(id=>!/^[a-f0-9]{64}$/.test(id)))
+    throw Error("VIVA_ACTOR_PUBLICATION_INVALID");
+  for (const id of record.actorPublicationIds ?? []) {
+    const publication = await db.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string;approvalId:string;approvalDigest:string;authority:string;state:string}>(tenantId,"actor-publications",id);
+    if (!publication || publication.id!==id || publication.tenantId!==tenantId ||
+        !publication.instanceId.startsWith(tenantId+":") || publication.authority!=="none" ||
+        publication.state!=="disabled" || !publication.approvalId?.trim() ||
+        !/^[a-f0-9]{64}$/.test(publication.approvalDigest) || !/^[a-f0-9]{64}$/.test(publication.manifestDigest))
+      throw Error("VIVA_ACTOR_PUBLICATION_INVALID");
+    const instance = await db.get<{id:string;tenantId:string;personaId:string;persona:unknown;activation:unknown}>("system","persona-instances",publication.instanceId);
+    if (!instance || instance.tenantId!==tenantId || instance.id!==publication.instanceId ||
+        instance.id!==tenantId+":"+instance.personaId) throw Error("VIVA_ACTOR_INSTANCE_MISSING");
+    const persona=agentPersonaSchema.parse(instance.persona);
+    const activation=actorActivationStateSchema.parse(instance.activation);
+    if (persona.id!==instance.personaId || persona.metadata.digest!==publication.manifestDigest ||
+        typeof persona.metadata.identityId!=="string" || typeof persona.metadata.revision!=="number" ||
+        sha256(canonical([persona.metadata.identityId,persona.metadata.revision,publication.manifestDigest,persona.id]))!==id)
+      throw Error("VIVA_ACTOR_IDENTITY_DRIFT");
+    if ((activation.enabled ? !activation.owners.length : activation.owners.length>0||activation.sopIds.length>0) ||
+        new Set(activation.owners).size!==activation.owners.length || new Set(activation.sopIds).size!==activation.sopIds.length)
+      throw Error("VIVA_ACTOR_ACTIVATION_DRIFT");
+    const head = await db.get<{ id: string; revision: number; stateDigest: string; receiptId?: string }>(
+      tenantId, "actor-activation-heads", id,
+    );
+    if (head && (head.id !== id || !Number.isSafeInteger(head.revision) || head.revision < 1 ||
+        head.stateDigest !== sha256(canonical(activation)))) throw Error("VIVA_ACTOR_ACTIVATION_HEAD_DRIFT");
+    if ((!head && activation.enabled) || (head && (typeof head.receiptId!=="string" || !/^[a-f0-9]{64}$/.test(head.receiptId))))
+      throw Error("VIVA_ACTOR_ACTIVATION_HEAD_DRIFT");
+    if (head && head.receiptId !== undefined) {
+      const receipt = await db.get<{
+        id: string; tenantId: string; publicationId: string; personaId: string; manifestDigest: string;
+        approvalId: string; approvalDigest: string; previousDigest: string; revision: number; activation: unknown;
+      }>(tenantId, "actor-activation-receipts", head.receiptId);
+      if (!receipt || receipt.id !== head.receiptId || receipt.tenantId !== tenantId ||
+          receipt.publicationId !== id || receipt.personaId !== persona.id ||
+          receipt.manifestDigest !== publication.manifestDigest || receipt.revision !== head.revision ||
+          typeof receipt.approvalId !== "string" || !receipt.approvalId ||
+          !/^[a-f0-9]{64}$/.test(receipt.previousDigest) ||
+          receipt.id !== sha256(canonical(["actor-activation", tenantId, receipt.approvalId])) ||
+          canonical(receipt.activation ?? null) !== canonical(activation) ||
+          receipt.approvalDigest !== sha256(canonical({
+            purpose: "actor-activation", publicationId: id, manifestDigest: receipt.manifestDigest,
+            previousDigest: receipt.previousDigest, revision: head.revision - 1, activation,
+          }))) throw Error("VIVA_ACTOR_ACTIVATION_RECEIPT_DRIFT");
+    }
+    const context=await db.get<{id:string;tenantId:string;personaId:string;identityId:string;revision:number;manifestDigest:string;publicationId:string;enabled:boolean}>(tenantId,"actor-professional-contexts",persona.id);
+    if (!context || context.id!==persona.id || context.tenantId!==tenantId || context.personaId!==persona.id ||
+        context.identityId!==persona.metadata.identityId || context.revision!==persona.metadata.revision ||
+        context.manifestDigest!==publication.manifestDigest || context.publicationId!==id || context.enabled!==activation.enabled)
+      throw Error("VIVA_ACTOR_CONTEXT_DRIFT");
+  }
+
+  // Domain publication is part of the same installation transaction.
+  if (options.domainPublication) {
+    const {input,approvedDigest,ports}=options.domainPublication;
+    const plan=compileTenantDomain(input,await ports.registered());
+    if(plan.tenantId!==tenantId || plan.ontology.version!==bundle.version || plan.digest!==approvedDigest)
+      throw Error("VIVA_INSTALLATION_DOMAIN_MISMATCH");
+    const published=await publishTenantDomain(db,input,approvedDigest,ports);
+    await save({domainPublication:{version:published.version,digest:published.digest}});
+  } else if (record.domainPublication || (bundle.installationMode==="existing-owner" && process.env.VIVA_DOMAIN_PUBLICATION_REQUIRED==="true")) {
+    throw Error("VIVA_INSTALLATION_DOMAIN_REQUIRED");
+  }
 
   // 4) Cierre: el registro del tenant y la instalacion dejan de estar incompletos.
   if (!record.steps.complete) {
@@ -428,7 +630,7 @@ export async function checkProvision(
   const problems: string[] = [];
   const installation = await readInstallation(db, bundle.operationKey);
   const registry = await db
-    .get<{ displayName?: string; status?: string; bundleVersion?: number; templateId?: string }>(
+    .get<{ displayName?: string; status?: string; bundleVersion?: number; templateId?: string; operationKey?: string }>(
       "system",
       "tenant-membership",
       tenantId,
@@ -440,7 +642,13 @@ export async function checkProvision(
   if (installation && installation.slug !== tenantId) {
     problems.push(`la instalacion apunta a ${installation.slug}`);
   }
-  if (registry?.status && registry.status !== "complete") {
+  if (installation && (installation.templateId !== bundle.template.id || installation.tenantId !== tenantId || installation.operationKey !== bundle.operationKey || installation.version !== bundle.version)) {
+    problems.push("identidad o version de instalacion divergente");
+  }
+  if (registry && (registry.templateId !== bundle.template.id || registry.operationKey !== bundle.operationKey || registry.bundleVersion !== bundle.version)) {
+    problems.push("procedencia del tenant divergente");
+  }
+  if (registry && registry.status !== "complete") {
     problems.push(`tenant en estado ${registry.status}`);
   }
   if (typeof registry?.bundleVersion === "number" && registry.bundleVersion !== bundle.version) {
@@ -462,7 +670,7 @@ export async function checkProvision(
   }
 
   const incompleteSteps = PROVISION_STEPS.filter((step) => !installation?.steps?.[step]);
-  if (installation?.status !== "complete") {
+  if (installation?.status !== "complete" || incompleteSteps.length > 0) {
     problems.push(`instalacion ${installation?.status ?? "missing"}; faltan pasos: ${incompleteSteps.join(", ") || "-"}`);
   }
 
@@ -545,7 +753,10 @@ async function main(): Promise<void> {
       console.error(`No existe el usuario ${ownerEmail}: crea el owner antes de aplicar.`);
       process.exit(1);
     }
-    const result = await applyProvision(db, config, input, { owner: owner.id });
+    const expectedOwnerId = arg("existing-owner-id");
+    if (expectedOwnerId !== undefined && expectedOwnerId !== owner.id) throw Error("VIVA_OWNER_IDENTITY_MISMATCH");
+    const result = await applyProvision(db, config, input, { owner: owner.id,
+      ...(expectedOwnerId ? { existingOwnerEmail: ownerEmail } : {}) });
     console.log(JSON.stringify({ ...result, record: { ...result.record, actors: result.record.actors } }, null, 2));
     console.log(
       `${result.resumed ? "Reanudada" : "Instalada"} ${result.record.slug} v${result.record.version}: ` +

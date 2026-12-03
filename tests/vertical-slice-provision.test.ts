@@ -9,12 +9,13 @@
 //   5. `check` informa el estado y deja Google como consentimiento pendiente.
 
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Config } from "../apps/server/src/config.ts";
+import { canonical, sha256, compileActor } from "../packages/domain/src/actors/compiler.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { UserService } from "../apps/server/src/users.ts";
@@ -174,7 +175,7 @@ test("B se instala aparte: seis actores entre las dos empresas", async () => {
   assert.ok((await memoryCount("agencia-b")) > 0);
 });
 
-test("un fallo a mitad deja la instalacion incompleta y se reanuda sin duplicar", async () => {
+test("un fallo a mitad revierte la instalación y permite reintentar sin duplicar", async () => {
   const bundleC = makeBundle({ suffix: "c", displayName: "Agencia C" });
   const usersBefore = (await db.list<{ id: string }>("system", "users")).length;
 
@@ -182,32 +183,24 @@ test("un fallo a mitad deja la instalacion incompleta y se reanuda sin duplicar"
     () => applyProvision(db, config, bundleC, { owner: ownerId, failAt: "actors" }),
     /FALLO_INYECTADO: actors/,
   );
-  const half = await readInstallation(db, bundleC.operationKey);
-  assert.equal(half?.status, "incomplete");
-  assert.equal(half?.steps.tenant, true);
-  assert.equal(half?.steps.complete, undefined);
-  assert.equal(half?.actors.length, 3);
-  assert.ok(half?.error);
-
-  const registryHalf = await db.get<{ status: string }>("system", "tenant-membership", "agencia-c");
-  assert.equal(registryHalf?.status, "incomplete");
+  assert.ok(!await readInstallation(db, bundleC.operationKey));
+  assert.ok(!await db.get("system", "tenant-membership", "agencia-c"));
+  assert.equal((await db.list("system", "users")).length, usersBefore);
 
   const report = await checkProvision(db, config, bundleC);
   assert.equal(report.ok, false);
-  assert.ok(report.problems.some((problem) => problem.includes("incomplete")));
+  assert.ok(report.problems.some(problem => problem.includes("missing")));
 
-  const usersMid = (await db.list<{ id: string }>("system", "users")).length;
-  const resumed = await applyProvision(db, config, bundleC, { owner: ownerId });
-  assert.equal(resumed.resumed, true);
-  assert.equal(resumed.record.status, "complete");
-  assert.equal(resumed.record.error, undefined);
-  assert.equal(resumed.record.actors.length, 3);
-  assert.equal((await db.list<{ id: string }>("system", "users")).length, usersMid);
-  assert.equal(usersMid, usersBefore + 2);
+  const retried = await applyProvision(db, config, bundleC, { owner: ownerId });
+  assert.equal(retried.resumed, false);
+  assert.equal(retried.record.status, "complete");
+  assert.equal(retried.record.error, undefined);
+  assert.equal(retried.record.actors.length, 3);
+  assert.equal((await db.list("system", "users")).length, usersBefore + 2);
 
-  // El actor creado antes del fallo se reutiliza, no se crea otro.
-  const before = half?.actors.map((actor) => actor.userId).sort();
-  assert.deepEqual(resumed.record.actors.map((actor) => actor.userId).sort(), before);
+  const replay = await applyProvision(db, config, bundleC, { owner: ownerId });
+  assert.deepEqual(replay.record.actors, retried.record.actors);
+  assert.equal((await db.list("system", "users")).length, usersBefore + 2);
 
   const finalReport = await checkProvision(db, config, bundleC);
   assert.equal(finalReport.ok, true);
@@ -277,4 +270,163 @@ test("un nombre ya reclamado por otra plantilla no se reasigna", async () => {
   assert.equal(plan.blocked, true);
   assert.ok(plan.errors.some((error) => error.code === "NOMBRE_DUPLICADO"));
   assert.equal(await db.get("system", "tenant-membership", "agencia-e"), null);
+});
+
+test("la reinstalación verifica la evidencia de activación enlazada", async () => {
+  const installation = await readInstallation(db, bundleA.operationKey);
+  assert.ok(installation);
+  const { tenantId } = installation;
+  const personaId = "fractal-test";
+  const instanceId = tenantId + ":" + personaId;
+  const manifestDigest = "a".repeat(64);
+  const identityId = "fractal-test";
+  const publicationId = sha256(canonical([identityId, 1, manifestDigest, personaId]));
+  const approvalId = "actor-activation:provision-test";
+  const receiptId = sha256(canonical(["actor-activation", tenantId, approvalId]));
+  const activation = { enabled: true, owners: [ownerId], sopIds: [] };
+  const previousDigest = sha256(canonical({ enabled: false, owners: [], sopIds: [] }));
+  const approvalDigest = sha256(canonical({
+    purpose: "actor-activation", publicationId, manifestDigest, previousDigest, revision: 0, activation,
+  }));
+  await db.put("system", "persona-instances", {
+    id: instanceId, tenantId, personaId, activation,
+    persona: {
+      id: personaId, displayName: "Fractal Test", role: "Asistente",
+      personality: { tone: "Claro" },
+      capabilities: { domains: ["operaciones"], scope: "Consulta interna" },
+      metadata: { identityId, revision: 1, digest: manifestDigest },
+    },
+  });
+  await db.put(tenantId, "actor-publications", {
+    id: publicationId, tenantId, instanceId, manifestDigest,
+    approvalId: "publication-test", approvalDigest: "b".repeat(64), authority: "none", state: "disabled",
+  });
+  await db.put(tenantId, "actor-professional-contexts", {
+    id: personaId, tenantId, personaId, identityId, revision: 1, manifestDigest, publicationId, enabled: true,
+  });
+  await db.put(tenantId, "actor-activation-heads", {
+    id: publicationId, revision: 1, stateDigest: sha256(canonical(activation)), receiptId,
+  });
+  await db.put("system", "vertical-slice-installations", { ...installation, actorPublicationIds: [publicationId] });
+
+  await assert.rejects(applyProvision(db, config, bundleA, { owner: ownerId }), /VIVA_ACTOR_ACTIVATION_RECEIPT_DRIFT/);
+  await db.put(tenantId, "actor-activation-receipts", {
+    id: receiptId, tenantId, personaId, publicationId, manifestDigest, approvalId, approvalDigest,
+    previousDigest, revision: 1, activation,
+  });
+  assert.deepEqual((await applyProvision(db, config, bundleA, { owner: ownerId })).record.actorPublicationIds, [publicationId]);
+});
+
+
+test("reviewed FRACTAL plan stages, publishes disabled and reinstalls without changing identity", async () => {
+  const bundle = makeBundle({ suffix: "fractal", displayName: "Agencia FRACTAL sintética" });
+  const tenantId = bundle.template.slug;
+  const identityId = "synthetic-fractal";
+  const personaId = "synthetic-fractal";
+  const source = Buffer.from("synthetic pinned source");
+  const blob = createHash("sha1").update("blob " + source.length + "\0").update(source).digest("hex");
+  const files = new Map([
+    ["identity.json", Buffer.from(JSON.stringify({ personality: { tone: "Claro" } }))],
+    ["professional.json", Buffer.from(JSON.stringify({ role: "Asistente", responsibilities: [], domainRefs: [], capabilityRefs: [], sopRefs: [], skillRefs: [] }))],
+  ]);
+  const manifest = {
+    schemaVersion: "1.0", identityId, revision: 1, family: "generic", status: "reviewed", displayName: "FRACTAL sintético", aliases: [],
+    provenance: [{ path: "source/persona.json", commit: "a".repeat(40), blob }],
+    components: {
+      identity: { path: "identity.json", sha256: sha256(files.get("identity.json")!) },
+      professional: { path: "professional.json", sha256: sha256(files.get("professional.json")!) },
+    },
+  };
+  const request = { tenantId, identityId, personaId, revision: 1, digest: sha256(canonical(manifest)), assignments: [] };
+  const read = async (path: string) => {
+    const bytes = files.get(path);
+    if (!bytes) throw Error("SYNTHETIC_FILE_MISSING");
+    return bytes;
+  };
+  const readSource = async () => ({ blob, bytes: source });
+  const candidate = { manifest, request, read, readSource };
+  const plan = await compileActor(manifest, request, read, readSource);
+  const id = sha256(canonical([identityId, request.revision, request.digest, personaId]));
+  const instanceId = tenantId + ":" + personaId;
+  const approvalId = "synthetic-publication-approval";
+  const expectedApprovalDigest = sha256(canonical({ purpose: "actor-publication", operationKey: bundle.operationKey, plan }));
+  const approvals = { [identityId]: approvalId };
+  const assertApproved = async (scope: { tenantId: string; approvalId: string; digest: string }) => {
+    assert.deepEqual(scope, { tenantId, approvalId, digest: expectedApprovalDigest });
+  };
+  // A draft with its own correctly recalculated digest is still not stageable.
+  const draft = { ...manifest, status: "draft" };
+  await assert.rejects(applyProvision(db, config, bundle, {
+    owner: ownerId, actorCandidates: [{ ...candidate, manifest: draft, request: { ...request, digest: sha256(canonical(draft)) } }],
+  }), /ACTOR_NOT_REVIEWED/);
+  assert.equal(await readInstallation(db, bundle.operationKey), null);
+  assert.equal(await db.get("system", "persona-instances", instanceId), null);
+
+  const staged = await applyProvision(db, config, bundle, { owner: ownerId, actorCandidates: [candidate] });
+  assert.equal(staged.record.status, "complete");
+  assert.ok(await db.get(tenantId, "actor-import-plans", id));
+  assert.equal(await db.get("system", "persona-instances", instanceId), null);
+
+  await assert.rejects(applyProvision(db, config, bundle, {
+    owner: ownerId, actorCandidates: [candidate], actorPublications: { approvals, assertApproved: async () => { throw Error("SYNTHETIC_DENIED"); } },
+  }), /SYNTHETIC_DENIED/);
+  assert.equal(await db.get(tenantId, "actor-publications", id), null);
+  assert.equal(await db.get("system", "persona-instances", instanceId), null);
+
+  const options = { owner: ownerId, actorCandidates: [candidate], actorPublications: { approvals, assertApproved } };
+  const first = await applyProvision(db, config, bundle, options);
+  assert.deepEqual(first.record.actorPublicationIds, [id]);
+  const instance = await db.get<{ activation: unknown }>("system", "persona-instances", instanceId);
+  assert.deepEqual(instance?.activation, { enabled: false, owners: [], sopIds: [] });
+  const publication = await db.get<{ authority: string; state: string }>(tenantId, "actor-publications", id);
+  assert.equal(publication?.authority, "none");
+  assert.equal(publication?.state, "disabled");
+  const repeated = await applyProvision(db, config, bundle, options);
+  assert.deepEqual(repeated.record.actorPublicationIds, [id]);
+  assert.deepEqual(await db.get("system", "persona-instances", instanceId), instance);
+  assert.deepEqual(await db.get(tenantId, "actor-publications", id), publication);
+  assert.equal(await db.get(tenantId, "actor-activation-heads", id), null);
+});
+
+
+test("G02.04: check no certifica un registro completo con diario incompleto o procedencia divergente", async () => {
+  const bundle = makeBundle({ suffix: "g0204", displayName: "Empresa G0204" });
+  const result = await applyProvision(db, config, bundle, { owner: ownerId });
+  const record = result.record;
+  assert.equal((await checkProvision(db, config, bundle)).ok, true);
+  try {
+    await db.put("system", "vertical-slice-installations", { ...record, steps: { ...record.steps, actors: false } });
+    assert.equal((await checkProvision(db, config, bundle)).ok, false);
+    await db.put("system", "vertical-slice-installations", { ...record, templateId: "tpl_foreign_g0204" });
+    assert.ok((await checkProvision(db, config, bundle)).problems.some(p => p.includes("instalacion divergente")));
+  } finally {
+    await db.put("system", "vertical-slice-installations", record);
+  }
+});
+
+
+test("G02.05: same version cannot silently change a newly recorded bundle", async () => {
+  const bundle = makeBundle({ suffix: "g0205", displayName: "Empresa G0205" });
+  const first = await applyProvision(db, config, bundle, { owner: ownerId });
+  assert.match(first.record.bundleDigest ?? "", /^[a-f0-9]{64}$/);
+  const replay = await applyProvision(db, config, bundle, { owner: ownerId });
+  assert.equal(replay.record.bundleDigest, first.record.bundleDigest);
+  await assert.rejects(() => applyProvision(db, config, { ...bundle, profile: { ...bundle.profile, offer: "Otra oferta" } }, { owner: ownerId }), /AGNTES_BUNDLE_VERSION_CONTENT_CONFLICT/);
+  assert.equal((await readInstallation(db, bundle.operationKey))?.bundleDigest, first.record.bundleDigest);
+});
+
+
+test("G02.06: template upgrades cannot silently change installed human roles or identities", async () => {
+  const bundle = makeBundle({ suffix: "g0206", displayName: "Empresa G0206" });
+  const first = await applyProvision(db, config, bundle, { owner: ownerId });
+  const upgraded = { ...bundle, version: 2 };
+  const changedRole: VerticalSliceBundle = { ...upgraded, memberships: upgraded.memberships.map(m => m.role === "member" ? { ...m, role: "admin" } : m) };
+  await assert.rejects(() => applyProvision(db, config, changedRole, { owner: ownerId }), /AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED/);
+  const changedEmail = { ...upgraded, persons: upgraded.persons.map((p, i) => i === 0 ? { ...p, email: "replacement@example.test" } : p) };
+  await assert.rejects(() => applyProvision(db, config, changedEmail, { owner: ownerId }), /AGNTES_MEMBERSHIP_RECONCILIATION_REQUIRED/);
+  assert.deepEqual(await readInstallation(db, bundle.operationKey), first.record);
+  const result = await applyProvision(db, config, upgraded, { owner: ownerId });
+  assert.equal(result.record.version, 2);
+  assert.deepEqual(result.record.actors, first.record.actors);
+  assert.equal(result.actorsCreated, 0);
 });

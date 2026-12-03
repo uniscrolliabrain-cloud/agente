@@ -1,3 +1,4 @@
+import { capabilityContractSchema } from "../packages/domain/src/capability.ts";
 // TRANS01_A02_GOVERNED_PROFILE_V1 - perfil gobernado explicito del
 // CapabilityRunner: sin principal/PDP/store de claims niega y no ejecuta.
 // El perfil legacy conserva su comportamiento hasta inventariar callers.
@@ -16,12 +17,14 @@ after(async () => {
   await db.close();
 });
 
-const capability = {
+const capability = capabilityContractSchema.parse({
   id: "cap-trans01-governed",
+  name: "cap-trans01-governed",
+  kind: "tool",
   requiresApproval: false,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "external_write" }],
-};
+  sideEffects: [{ kind: "external_write", target: "fixture-resource", reversible: false }],
+});
 
 function runnerFor(
   effects: { count: number },
@@ -147,16 +150,18 @@ test("un rol inactivo no autoriza el efecto", async () => {
 
 test("el perfil legacy conserva la ruta sin principal para una lectura", async () => {
   const effects = { count: 0 };
-  const readCapability = {
+  const readCapability = capabilityContractSchema.parse({
     id: "cap-trans01-read",
+    name: "cap-trans01-read",
+    kind: "tool",
     requiresApproval: false,
     idempotency: "idempotent",
-    sideEffects: [{ kind: "read" }],
-  };
+    sideEffects: [{ kind: "read", target: "fixture-resource", reversible: true }],
+  });
   const runner = runnerFor(effects, {
     store: db,
     profile: "legacy_v1",
-    capability: readCapability as unknown as typeof capability,
+    capability: readCapability,
   });
   const legacyCtx = { ...baseCtx, actorId: undefined, roleId: undefined } as unknown as ExecutionContext;
   await runner.run(legacyCtx, {

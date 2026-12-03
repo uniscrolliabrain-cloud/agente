@@ -2,6 +2,7 @@
 import { createStore } from "./db.ts";
 import { readConfig } from "./config.ts";
 import { createApp } from "./app.ts";
+import { startProcessTelemetry } from "./engine/observability/lifecycle.ts";
 import { runCognitionWorkers } from "./engine/cognition/v2/workers.ts";
 const config = readConfig();
 if (!config.databaseUrl) throw Error("Separate cognition worker requires DATABASE_URL; embedded PGlite belongs to the API process");
@@ -10,6 +11,7 @@ const controller = new AbortController();
 const stop = () => controller.abort();
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
+const telemetry = startProcessTelemetry("cognition-worker");
 try {
   const { agent } = await createApp(db, config);
   if (!agent.cognitionV2) throw Error("COGNITION_V2_TENANTS is required");
@@ -17,5 +19,6 @@ try {
 } finally {
   process.removeListener("SIGTERM", stop);
   process.removeListener("SIGINT", stop);
+  telemetry.stop();
   await db.close();
 }

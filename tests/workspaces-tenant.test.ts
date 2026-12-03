@@ -1,3 +1,4 @@
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 // E17 - las rutas de workspace ya no caen al owner como tenant (H11).
 //
 // El middleware de app.ts deja `ctx.tenantId` resuelto para toda /api/*; aquí
@@ -11,7 +12,7 @@ import { WorkspaceModuleRegistry } from "../apps/server/src/engine/workspaces/re
 import { WorkspaceDispatcher } from "../apps/server/src/engine/workspaces/dispatcher.ts";
 import { workspacesRoutes } from "../apps/server/src/routes/workspaces.ts";
 
-type Variables = { owner: string; tenantId?: string; ctx?: { tenantId?: string } };
+type Variables = { owner: string; tenantId?: string; ctx?: { tenantId?: string; actorId?: string } };
 
 const store = {
   get: async () => null,
@@ -24,12 +25,17 @@ const store = {
 function montar(setup: (c: { set: (key: keyof Variables, value: unknown) => void }) => void) {
   const registry = new WorkspaceModuleRegistry();
   registry.registerAll(ALL_WORKSPACES);
-  const dispatcher = new WorkspaceDispatcher({ db: store as never });
+  const dispatcher = new WorkspaceDispatcher({ db: store as never }, {
+    authorizeRead: async ({ tenantId, owner, actorId }) => tenantId === "acme" && owner === "acme-carlos" && actorId === owner,
+  });
   const app = new Hono<{ Variables: Variables }>();
   app.use("*", async (c, next) => {
     c.set("owner", "acme-carlos");
     setup(c as unknown as { set: (key: keyof Variables, value: unknown) => void });
-    await next();
+    const ctx = c.get("ctx");
+    if (ctx?.tenantId && ctx.actorId) {
+      await runInTenantScope({ tenantId: ctx.tenantId, actorId: ctx.actorId }, next);
+    } else await next();
   });
   app.route("/api/workspaces", workspacesRoutes(registry, dispatcher));
   return app;
@@ -43,7 +49,7 @@ const view = (app: Hono<{ Variables: Variables }>, body: unknown) =>
   });
 
 test("la vista usa el tenant del contexto, no el owner", async () => {
-  const response = await view(montar((c) => c.set("ctx", { tenantId: "acme" })), { viewId: "tablero" });
+  const response = await view(montar((c) => c.set("ctx", { tenantId: "acme", actorId: "acme-carlos" })), { viewId: "tablero" });
   assert.equal(response.status, 200);
   const { view: envelope } = (await response.json()) as {
     view: {
@@ -67,22 +73,21 @@ test("sin tenant resuelto responde 403 TENANT_REQUIRED y no un envelope con el o
   const response = await view(montar(() => {}), { viewId: "tablero" });
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), {
-    error: "Sesion sin empresa resuelta",
+    error: "Sesion sin empresa o actor resuelto",
     code: "TENANT_REQUIRED",
   });
 });
 
-test("si la ruta resolvio su propio tenantId (leads, voz) ese manda", async () => {
+test("la ruta deniega si su tenant contradice al principal autenticado", async () => {
   const response = await view(
     montar((c) => {
       c.set("tenantId", "acme");
-      c.set("ctx", { tenantId: "otra-empresa" });
+      c.set("ctx", { tenantId: "otra-empresa", actorId: "acme-carlos" });
     }),
     { viewId: "resumen" },
   );
-  assert.equal(response.status, 200);
-  const { view: envelope } = (await response.json()) as { view: { tenantId: string } };
-  assert.equal(envelope.tenantId, "acme");
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, "TENANT_REQUIRED");
 });
 
 test("las rutas de query y command tambien exigen tenant", async () => {
@@ -102,6 +107,6 @@ test("las rutas de query y command tambien exigen tenant", async () => {
 });
 
 test("una vista inexistente sigue siendo 404 con tenant resuelto", async () => {
-  const response = await view(montar((c) => c.set("ctx", { tenantId: "acme" })), { viewId: "no-existe" });
+  const response = await view(montar((c) => c.set("ctx", { tenantId: "acme", actorId: "acme-carlos" })), { viewId: "no-existe" });
   assert.equal(response.status, 404);
 });

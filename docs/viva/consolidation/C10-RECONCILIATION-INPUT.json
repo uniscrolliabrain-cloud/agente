@@ -1,0 +1,273 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "viva-reconciliation-input",
+  "authority": "none",
+  "certification": "NO_GO",
+  "refs": {
+    "viva": "01997b2542dfa050e9955b219ce5325251625199",
+    "main": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+    "agntes": "bd5d63b31a94247310d3f2336a7bc2ffb3c06785",
+    "fractal": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+    "oauthCorrection": "619a4fce48c537aa2d095f11781ef4cc779c4ade"
+  },
+  "sources": {
+    "identity": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "docs/actors/fractal/identity-reconciliation.json",
+      "blob": "7597dbd0cb0e074c3f46d58b76c7667aabeb98ec"
+    },
+    "organization": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "docs/actors/fractal/organization-candidate.json",
+      "blob": "3ce5a1d2e675b72dd0223d8ce7eb029cb51874aa"
+    },
+    "capabilities": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "docs/actors/capabilities/workspace-capabilities.json",
+      "blob": "5a2b78ffb09e873647c824713bf4119a84e644ab"
+    },
+    "sops": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "docs/actors/capabilities/sop-candidates.json",
+      "blob": "dd369cbc3e18bc676d34dec726d8cd2e4080b162"
+    },
+    "representation": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "docs/viva/consolidation/C08-REPRESENTATION-INVENTORY.json",
+      "blob": "905393e64248fbad059edad78b64ba56381ab23f"
+    },
+    "roadmap": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "docs/viva/consolidation/03-EXECUTION-ROADMAP.md",
+      "blob": "d8c0188cde49eb626502f847a74f2be5222c1416"
+    },
+    "c01c05": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "docs/viva/consolidation/C01-C05.md",
+      "blob": "96f20d2ce83afecff79f11e57c6b3fdaa5dff113"
+    },
+    "c06c10": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "docs/viva/consolidation/C06-C10.md",
+      "blob": "ce83b437033a761e77d14518a242947abca6a0fd"
+    },
+    "screens": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "packages/domain/src/actor-screen-catalog.ts",
+      "blob": "bbe509f04285febcdfc074abc75c2a07f2f59080"
+    },
+    "screenReader": {
+      "commit": "01997b2542dfa050e9955b219ce5325251625199",
+      "path": "apps/server/src/engine/agents/personas/screen-reader.ts",
+      "blob": "4cf4356bff0247f0d6136efb97138dc379d188f4"
+    },
+    "crosswalk": {
+      "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+      "path": "docs/actors/capabilities/ontology-crosswalk.json",
+      "blob": "0cb1ff2a1a81c28e12aa7f8ef844c94a277c2412"
+    },
+    "companyEditorial": {
+      "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+      "path": "docs/actors/capabilities/company-sections.json",
+      "blob": "9896c169cd15387c663d979fae5223bde9db06d3"
+    },
+    "codeEditorial": {
+      "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+      "path": "docs/actors/capabilities/code-sections.json",
+      "blob": "71438cbb3eaebd059a5d5a24a188dbebe79ef54b"
+    },
+    "observabilityEditorial": {
+      "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+      "path": "docs/actors/capabilities/observability-sections.json",
+      "blob": "49d3428259a4b6dd72d7c53098e54c7337a4a909"
+    },
+    "fractalHandoff": {
+      "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+      "path": "docs/actors/MASTER-INTEGRATION-HANDOFF.md",
+      "blob": "cbddbd5e515d8991c0d45f835f2a1f3cc6d564b3"
+    },
+    "mandate": {
+      "commit": "bd5d63b31a94247310d3f2336a7bc2ffb3c06785",
+      "path": "docs/agntes/README.md",
+      "blob": "9c4f9add581c7584b5e19c848b564fda50bdf834"
+    },
+    "informationHandoff": {
+      "commit": "bd5d63b31a94247310d3f2336a7bc2ffb3c06785",
+      "path": "docs/agntes/HANDOFF-FRACTAL-INFORMATIONAL.md",
+      "blob": "11b075c87c96698884fd711b7161472909638d6d"
+    },
+    "canonicalOwner": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/server/src/canonical-owner.ts",
+      "blob": "926710864750fc6b0e46726aaeddf3263aa97d78"
+    },
+    "mainOauth": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/server/src/oauth-login.ts",
+      "blob": "11e41f20a7a7f9d3555c16402bf019b8154805ac"
+    },
+    "vivaOauth": {
+      "commit": "619a4fce48c537aa2d095f11781ef4cc779c4ade",
+      "path": "apps/server/src/oauth-login.ts",
+      "blob": "618647e1dbf21fe32003adde804daa01d8b96b7c"
+    },
+    "visualApp": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/web/src/App.tsx",
+      "blob": "019e6e35ec5e8a3ce6c345069827d07af6104c20"
+    },
+    "visualSidebar": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/web/src/components/SidebarV2.tsx",
+      "blob": "9ce5d488976f0619ad637f8a674c101f17fdd69f"
+    },
+    "visualComposition": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/web/src/config/visual-composition.tsx",
+      "blob": "bfd5c6804a02d5b9e4ddcbf30647024d52bc49d6"
+    },
+    "visualCompany": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/web/src/workspaces/company-v2/CompanyApp.tsx",
+      "blob": "648acb356b092e4166cad5a99d2888c4699b380d"
+    },
+    "visualCode": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/web/src/workspaces/code-v1/CodeApp.tsx",
+      "blob": "fabee63c14b1a9f6e71b45d8ce31520c352c08fc"
+    },
+    "visualObservability": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/web/src/workspaces/observability-v1/ObservabilityApp.tsx",
+      "blob": "15fe490e51aff26ef58c437c2cbbfafeb9e09db1"
+    },
+    "visualScenarios": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/web/src/workspaces/apps-launcher/workspaces/scenarios.ts",
+      "blob": "db4c5a8a16dc1d713b048ace4db7ee938f06395a"
+    },
+    "visualLauncher": {
+      "commit": "cd2eaa1db5e5e11aeb9dc4074dddcd206db36bc2",
+      "path": "apps/web/src/workspaces/apps-launcher/launcher-catalog.ts",
+      "blob": "e216ed77414785292440665e91411de87afea5e2"
+    }
+  },
+  "observed": {
+    "identities": 25,
+    "organizationNodes": 25,
+    "parents": 23,
+    "peers": 10,
+    "capabilityDeclarations": 217,
+    "uniqueNativeIds": 216,
+    "sopCandidates": 36,
+    "residual": 96,
+    "observedWorkspaces": 100,
+    "nominalWorkspaces": 106,
+    "principalGap": 6,
+    "professionalReferenceCountDerived": 5208,
+    "professionalReferenceRowsVerified": false
+  },
+  "unresolved": [
+    {
+      "id": "P0-RLS",
+      "severity": "P0",
+      "owner": "C06/C10 + auditor",
+      "patchsets": [
+        "C06-H04",
+        "C10-H03"
+      ],
+      "reason": "PostgreSQL shared RLS not certified; PGlite does not prove it."
+    },
+    {
+      "id": "P0-APP-COMPOSITION",
+      "severity": "P0",
+      "owner": "C10 + auditor",
+      "patchsets": [
+        "C10-H01",
+        "C10-H02",
+        "C10-H03"
+      ],
+      "reason": "Typecheck, builds, positive/negative slice, transaction and approval verification not run."
+    },
+    {
+      "id": "P0-OWNER-CANON",
+      "severity": "P0",
+      "owner": "C02/C10 + owner",
+      "patchsets": [
+        "C02-H01",
+        "C10-H01",
+        "C10-H04"
+      ],
+      "reason": "Main canonical owner contract differs; VIVA no implicit ACME elevation; reconcile identity and explicit installed membership, no automatic migration."
+    },
+    {
+      "id": "P0-REPRESENTATION-POLICY",
+      "severity": "P0",
+      "owner": "C08 + AGNTES",
+      "patchsets": [
+        "C08-H03",
+        "C08-H04",
+        "C08-H05",
+        "C08-H06"
+      ],
+      "reason": "General representation discovery/commands deny without governed ports; exact policy, publication and UI wiring not certified."
+    },
+    {
+      "id": "P1-VISUAL-MERGE",
+      "severity": "P1",
+      "owner": "AGNTES/C10 + visual owner",
+      "patchsets": [
+        "C08-H01",
+        "C08-H07",
+        "C09-H05",
+        "C10-H04"
+      ],
+      "reason": "Preserve main visual tree; integrate by contract; six principal slots unidentified, no invented IDs."
+    },
+    {
+      "id": "P1-PROFESSIONAL-DATA",
+      "severity": "P1",
+      "owner": "AGNTES A07-A12/A24/A32-A37",
+      "patchsets": [
+        "C04-H01",
+        "C04-H04",
+        "C08-H08"
+      ],
+      "reason": "87 categories and 278 candidate atomic fields; 14 potential mappings, actual producer/permission/time coverage unverified; 5208 descriptive references not inspected individually."
+    },
+    {
+      "id": "P1-DECLARATIONS",
+      "severity": "P1",
+      "owner": "AGNTES + C03/C05",
+      "patchsets": [
+        "C03-H01",
+        "C05-H01",
+        "C05-H02",
+        "C05-H04"
+      ],
+      "reason": "217 declarations/36 designs/96 residuals are not registered or executable capabilities; explicit tenant semantic bindings and approved verticals required."
+    },
+    {
+      "id": "P1-OBSERVABILITY",
+      "severity": "P1",
+      "owner": "C09 + auditor",
+      "patchsets": [
+        "C09-H02",
+        "C09-H03",
+        "C09-H05"
+      ],
+      "reason": "Provider ingestion, budgets, distributed aggregate and active metaapp not verified."
+    },
+    {
+      "id": "P1-RECOVERY",
+      "severity": "P1",
+      "owner": "C06/C07/C10 + auditor",
+      "patchsets": [
+        "C06-H03",
+        "C07-H04",
+        "C10-H03"
+      ],
+      "reason": "Durable replay, unknown effect reconciliation, expiry and concurrent revocation need evidence."
+    }
+  ]
+}

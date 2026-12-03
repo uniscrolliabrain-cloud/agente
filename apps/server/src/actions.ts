@@ -36,7 +36,7 @@ import { classifyAdapterFailure } from "./engine/execution/outcome.ts";
 // el contrato que importa aqui: la accion se guarda con la misma clave de
 // tenant que leen el worker y las rutas de aprobacion.
 export interface ActionsStore {
-  transaction<T>(fn: (tx: Pick<ActionsStore, "claim" | "put">) => Promise<T>): Promise<T>;
+  transaction<T>(fn: (tx: Pick<ActionsStore, "claim" | "get" | "put">) => Promise<T>): Promise<T>;
   get<T = Record<string, unknown>>(owner: string, kind: string, id: string): Promise<T | null>;
   put<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T>;
   insertIfAbsent<T extends { id: string }>(
@@ -411,6 +411,8 @@ export class ActionService {
     userId?: string,
     ctx?: import("./engine/authz/pdp.ts").PolicyContext,
   ): Promise<ActionProposal> {
+    // Actor governance has its own decision path and reserved approval namespace.
+    if (id.startsWith("actor-activation:")) throw new AppError("Reserved actor approval", 403);
     // ACTION_SERVICE_DECIDE_USER_ID_V1
     const proposal = await this.db.get<ActionProposal>(owner, "actions", id);
     if (!proposal) throw new AppError("Action not found", 404);
@@ -489,6 +491,9 @@ export class ActionService {
       ...(userId ? { decidedBy: userId } : {}),
     };
     const claimed = await this.db.transaction(async (tx) => {
+      const existingApproval = await tx.get<ApprovalRequest>(owner, "approval-requests", id);
+      if (existingApproval && existingApproval.capabilityId !== approval.capabilityId)
+        throw new AppError("Approval belongs to another governance circuit", 409);
       const winner = await tx.claim<ActionProposal>(
         owner,
         id,

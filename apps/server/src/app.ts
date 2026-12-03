@@ -34,6 +34,7 @@ import { agentRoutes } from "./engine/routes.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
 import { AgentService } from "./engine/service.ts";
+import {capabilityScopeMode,capabilityRunnerProfile} from "./engine/capabilities/registry.ts";
 import { EventBus } from "./engine/events/index.ts";
 import { eventsRoutes } from "./events-routes.ts";
 import { AppError } from "./errors.ts";
@@ -50,7 +51,7 @@ import { ragRoutes } from "./rag-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { projectRoutes } from "./projects-routes.ts";
 import { PersonaRegistry, bootstrapPersonas } from "./engine/agents/personas/index.ts";
-import { loadInstalledPersonas } from "./kernel/personas-bootstrap.ts";
+import { createPersonaActivationReconciler, loadInstalledPersonas, refreshInstalledPersona } from "./kernel/personas-bootstrap.ts";
 // WS_ENGINE_WIRE_V1 - import del catalogo de workspaces y del engine de workspaces.
 import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry, bridgeWorkspaceCapabilities, WorkspaceDispatcher } from "./engine/workspaces/index.ts";
@@ -97,6 +98,15 @@ export async function createApp(
     jevTransport?: typeof fetch;
   } = {},
 ) {
+  // Validate strict profile before creating providers or bootstrapping stores.
+  const compositionMode=capabilityScopeMode();
+  capabilityRunnerProfile(compositionMode);
+  const configuredTenants=(process.env.COGNITION_V2_TENANTS??"").split(",").map(t=>t.trim()).filter(Boolean);
+  if(configuredTenants.length>100||new Set(configuredTenants).size!==configuredTenants.length||
+     configuredTenants.some(t=>t.length>100||t.includes(":")||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
+  if((compositionMode==="published"||process.env.OBSERVER_LLM_ENABLED==="true")&&!configuredTenants.length)
+    throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
+  if(configuredTenants.length&&process.env.MULTI_TENANT_SHARED==="true")throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
   // SERVICE_TENANT_DB_V2
 // resto de servicios con tdb. Antes se constru
 // Files/Rag/Workspace escrib
@@ -135,7 +145,7 @@ export async function createApp(
     const clientsDir = process.env.AGENTE_CLIENTS_DIR ?? "clientes";
     // LAIA_BOOTSTRAP_EXAMPLE_V1 - carga tambien el tenant _example para que
     // Laia (que vive ahi) entre en el registry bajo "default".
-    void Promise.all([
+    await Promise.all([
       bootstrapPersonas(personaRegistry, "default", clientsDir),
       bootstrapPersonas(personaRegistry, "default", "clientes/_example"),
     ]).then(([r1, r2]) => {
@@ -149,7 +159,7 @@ export async function createApp(
   // PERSONA_INSTANCES_WIRE_V1 (campana 09) - las empresas instaladas no tienen
   // carpeta en `clientes/`: su compilacion de personas vive en el store. Se
   // carga en la misma registry que consume el chat, con su activacion.
-  void loadInstalledPersonas(personaRegistry, db)
+  await loadInstalledPersonas(personaRegistry, db)
     .then((report) => {
       if (report.loaded > 0 || report.errors.length > 0) {
         console.log(
@@ -161,7 +171,7 @@ export async function createApp(
   // BUSINESS_OS_FIXED_V1
   // EVENTBUS_TENANT_RESOLVER_V1 - fuera de una peticion no hay scope; el bus
   // resuelve el tenant real del owner en vez de usar owner como tenant.
-  const cognitionV2Tenants = new Set((process.env.COGNITION_V2_TENANTS ?? "").split(",").map((x) => x.trim()).filter(Boolean));
+  const cognitionV2Tenants = new Set(configuredTenants);
   const cognitionV2 = cognitionV2Tenants.size
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2Tenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined)
@@ -169,6 +179,7 @@ export async function createApp(
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
   });
+  const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
   // POLICY_EARLY_V1
   const { PolicyEngine: PolicyEngineEarly } = await import("./engine/policy/engine.ts");
   const policy = new PolicyEngineEarly(bus);
@@ -325,16 +336,31 @@ export async function createApp(
   workspaceModuleRegistry.registerAll(ALL_WORKSPACES);
   const workspaceCapabilityRegistry = new (await import("./engine/capabilities/registry.ts")).CapabilityRegistry();
   const workspaceCapabilitiesCount = bridgeWorkspaceCapabilities(workspaceCapabilityRegistry, workspaceModuleRegistry.list());
-  const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus });
+  // Private self-read only; no synthetic membership or owner-derived tenant.
+  // Commands remain unavailable until their governed runtime port is wired.
+  const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus },{
+    workspaceIds:()=>workspaceModuleRegistry.list().map(m=>m.manifest.id),
+    authorizeRead:async ({tenantId,owner,actorId})=>{
+      if(owner!==actorId)return false;
+      const membership=await tenantService.findMembership(actorId,tenantId);
+      const state=await tenantService.tenantState(tenantId);
+      const user=await db.get<{data:{active:boolean}}>("system","users",actorId);
+      return Boolean(membership&&!state.suspended&&user?.data.active===true);
+    },
+  });
   // log roto eliminado
   // APP_AUTHZ_WIRE_V2 - PDP instanciado desde policies.ts. authzMiddleware no es la unica defensa.
   const { PolicyDecisionPoint: PDPCtor } = await import("./engine/authz/pdp.ts");
   const { authzMiddleware } = await import("./engine/authz/pep.ts");
   const { defaultPolicies: defaultPols, buildPoliciesFromAgentRole: buildPols } = await import("./engine/authz/policies.ts");
   const authzPolicies = [...defaultPols()];
-  const pdp = new PDPCtor(authzPolicies, { engine: policy, getAgentRole: async (tenantId: string, roleId: string) => db.get(tenantId, "agent-roles", roleId) });
+  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", getAgentRole: async (tenantId: string, roleId: string) => {
+    if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
+    if(currentTenantScope()?.tenantId!==tenantId)return null;
+    return tdb.get(tenantId,"agent-roles",roleId);
+  } });
   // APP_GOVERNANCE_PDP_V2 - governance con pdp inyectado (antes se construia sin pdp).
-  const governance = new AgentGovernance(policy, bus, pdp);
+  const governance = new AgentGovernance(policy, bus, pdp,compositionMode!=="legacy");
   // APP_FIELD_FILTER_WIRE_V1 - instancia FieldFilter y lo pasa a handlers.
   const { FieldFilter } = await import("./engine/authz/field-filter.ts");
   const fieldFilter = new FieldFilter(pdp);
@@ -357,6 +383,18 @@ export async function createApp(
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
+  }
+  // Required published bundles must resolve through the same registry used at dispatch.
+  if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
+  if(agent.capabilityMode==="published"){
+    if(!cognitionV2||!cognitionV2Tenants.size)throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
+    if(!bus.usesTransactionStore(db))throw Error("VIVA_REQUIRED_SHARED_TRANSACTION_STORE");
+    for(const tenantId of cognitionV2Tenants){
+      if((await tenantService.tenantState(tenantId)).suspended)throw Error("VIVA_REQUIRED_TENANT_SUSPENDED");
+      const bundle=await agent.tenantCapabilities.resolveBundle(tenantId,true);
+      if(!bundle.publicationDigest)throw Error("VIVA_REQUIRED_DOMAIN_PUBLICATION");
+      await reconcilePersonaActivation(tenantId);
+    }
   }
   // ONTOLOGY_VALIDATE_WIRE_V1 - valida el vocabulario del tenant contra el
   // metamodelo. Fail-soft: si falla, se loguea y se sigue.
@@ -659,6 +697,7 @@ app.get("/api/health", async (c) => {
       sessionTenant: () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
       membershipTenant: (o) => tenantService.resolveStrict(o),
       membershipsFor: (id) => tenantService.membershipsFor(id),
+      hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
       // TENANT_SUSPENSION_GUARD_V1 - el kill switch se comprueba en cada
       // petición; antes sólo lo leía el panel de admin.
       tenantState: (id) => tenantService.tenantState(id),
@@ -721,9 +760,22 @@ app.get("/api/health", async (c) => {
   });
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
+    cognitionV2.personaRegistry = personaRegistry;
+    cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
     app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2));
+    if (process.env.OBSERVER_LLM_ENABLED === "true") {
+      const { bindObserver } = await import("./engine/observer/runtime-binding.ts");
+      const { observerRoutes } = await import("./routes/observer.ts");
+      const capacity = Number(process.env.OBSERVER_LLM_CAPACITY ?? "1");
+      const dailyLimit = Number(process.env.OBSERVER_LLM_DAILY_LIMIT ?? "50");
+      if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 4 ||
+          !Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000)
+        throw Error("OBSERVER_LIMITS_INVALID");
+      const observer = bindObserver(cognitionV2, { capacity, dailyLimit });
+      app.route("/api/observer", observerRoutes(observer));
+    }
     cognitionV2.slow.capture = (identity, input) => kernel.captureAsyncResult({
-      tenantId: identity.tenantId, owner: identity.owner, actorId: identity.actorId, role: "system", requestId: input.operationId,
+      tenantId: identity.tenantId, owner: identity.owner, actorId: identity.actorId, role: "system", requestId: input.operationId, ...(input.correlationId ? { correlationId: input.correlationId } : {}),
     }, input);
     agent.cognitionV2 = cognitionV2;
   }
@@ -795,8 +847,86 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
   app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
+  const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
+  const actorActivation = createScopedActorActivationService(db,undefined,bus);
+  const activationApprovalId = z.string().min(1).max(100);
+  const activationInput = z.object({
+    publicationId: z.string().regex(/^[a-f0-9]{64}$/),
+    approvalId: activationApprovalId,
+    enabled: z.boolean(),
+    owners: z.array(z.string().min(1)).max(100),
+    sopIds: z.array(z.string().min(1)).max(100),
+  }).strict();
+  const activationRequest = activationInput.extend({
+    approvalId: z.string().regex(/^actor-activation:[a-zA-Z0-9_-]{1,80}$/),
+    reason: z.string().trim().min(1).max(2000),
+  });
+  const activationDecision = z.object({
+    owner: z.string().min(1),
+    approvalId: activationApprovalId,
+    digest: z.string().regex(/^[a-f0-9]{64}$/),
+    decision: z.enum(["approve", "reject"]),
+  }).strict();
+  const requireActivationPrincipal = (ctx: AppCtx) => {
+    if (ctx.actor.kind !== "human" || ctx.actor.userId !== ctx.owner || ctx.actorId !== ctx.owner) {
+      throw new AppError("Human session required", 403);
+    }
+  };
+  const runActorActivation = async <T,>(operation: () => Promise<T>): Promise<T> => {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      switch (error.message) {
+        case "ACTOR_AUTHENTICATED_SCOPE_REQUIRED":
+        case "ACTOR_OWNER_NOT_AUTHORIZED":
+        case "ACTOR_TENANT_SUSPENDED":
+        case "ACTOR_APPROVAL_DECISION_FORBIDDEN":
+        case "ACTOR_ACTIVATION_APPROVAL_DENIED":
+        case "ACTOR_ACTIVATION_APPROVER_REVOKED":
+          throw new AppError("Actor activation forbidden", 403);
+        case "ACTOR_PUBLICATION_SCOPE":
+          throw new AppError("Actor publication not found", 404);
+        case "ACTOR_ACTIVATION_ASSIGNMENTS":
+        case "ACTOR_SOP_INACTIVE_OR_MISSING":
+        case "ACTOR_SOP_CAPABILITY_DENIED":
+          throw new AppError("Invalid actor activation assignments", 422);
+        case "ACTOR_APPROVAL_REQUEST_CONFLICT":
+        case "ACTOR_APPROVAL_REQUEST_RACE":
+        case "ACTOR_APPROVAL_DECISION_CONFLICT":
+        case "ACTOR_APPROVAL_DECISION_RACE":
+        case "ACTOR_ACTIVATION_REPLAY_CONFLICT":
+        case "ACTOR_ACTIVATION_RECEIPT_CONFLICT":
+          throw new AppError("Actor activation conflict", 409);
+        default:
+          throw error;
+      }
+    }
+  };
+  app.post("/api/actor-activation/requests", async (c) => {
+    requireActivationPrincipal(c.get("ctx"));
+    const { reason, ...input } = activationRequest.parse(await c.req.json());
+    return c.json(await runActorActivation(() => actorActivation.request(input, reason)));
+  });
+  app.post("/api/actor-activation/decisions", async (c) => {
+    requireActivationPrincipal(c.get("ctx"));
+    const input = activationDecision.parse(await c.req.json());
+    return c.json(await runActorActivation(() => actorActivation.decide(input)));
+  });
+  app.post("/api/actor-activation/apply", async (c) => {
+    requireActivationPrincipal(c.get("ctx"));
+    const input = activationInput.parse(await c.req.json());
+    const result = await runActorActivation(() => actorActivation.activate(input));
+    await refreshInstalledPersona(personaRegistry, db, c.get("ctx").tenantId, result.personaId);
+    return c.json(result);
+  });
+
   // PERSONAS_WIRE_V1 - endpoints de personas del tenant.
   // APP_PERSONAS_KERNEL_V1 - pasa el kernel a personasRoutes.
+  app.use("/api/agent-personas/*", async (c, next) => {
+    await reconcilePersonaActivation(c.get("ctx").tenantId);
+    await next();
+  });
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,

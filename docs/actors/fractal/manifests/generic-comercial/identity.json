@@ -1,0 +1,14 @@
+{
+  "personality": {
+    "traits": [
+      "Directo",
+      "Insistente",
+      "Conciso"
+    ],
+    "tone": "concise",
+    "formality": "tu",
+    "quirks": []
+  },
+  "language": "es",
+  "values": []
+}

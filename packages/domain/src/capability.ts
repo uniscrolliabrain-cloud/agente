@@ -50,3 +50,26 @@ export type CapabilityRisk = z.infer<typeof capabilityRiskSchema>;
 export type CapabilitySideEffect = z.infer<typeof capabilitySideEffectSchema>;
 export type CapabilityCost = z.infer<typeof capabilityCostSchema>;
 export type CapabilityContract = z.infer<typeof capabilityContractSchema>;
+
+/** Tenant selection of registered contracts, not execution authority. */
+export const tenantCapabilityBundleSchema = z.strictObject({
+  id: z.literal("active"),
+  tenantId: z.string().min(1).max(200),
+  version: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  capabilityIds: z.array(z.string().min(1).max(200)).max(10000)
+    .refine(ids => new Set(ids).size === ids.length, "Duplicate capability IDs"),
+});
+export type TenantCapabilityBundle = z.infer<typeof tenantCapabilityBundleSchema>;
+
+export function resolveTenantCapabilityBundle(input: unknown, tenantId: string,
+  registered: readonly CapabilityContract[]) {
+  const bundle = tenantCapabilityBundleSchema.parse(input);
+  if (bundle.tenantId !== tenantId) throw Error("TENANT_CAPABILITY_BUNDLE_INVALID");
+  const byId = new Map(registered.map(contract => [contract.id, contract]));
+  if (byId.size !== registered.length) throw Error("TENANT_CAPABILITY_REGISTRY_DUPLICATE");
+  return { version: bundle.version, capabilities: bundle.capabilityIds.map(id => {
+    const contract = byId.get(id);
+    if (!contract) throw Error("TENANT_CAPABILITY_UNKNOWN");
+    return structuredClone(contract);
+  }) };
+}

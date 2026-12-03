@@ -19,7 +19,9 @@ const storage = new AsyncLocalStorage<TenantScope>();
 
 /** Ejecuta `fn` con el tenant de la peticion fijado. */
 export function runInTenantScope<T>(scope: TenantScope, fn: () => T): T {
-  return storage.run(scope, fn);
+  // Storage/kernel validate tenant IDs at their async boundary; copying here
+  // prevents a caller mutating the active scope while an operation is in flight.
+  return storage.run(Object.freeze({...scope}), fn);
 }
 
 /** Tenant fijado por la peticion actual, si lo hay. */

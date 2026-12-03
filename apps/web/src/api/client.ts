@@ -1,29 +1,79 @@
 import { demoRequest } from "../demo/router";
-import { isDemoToken } from "../demo/tenant";
+import { DEMO_TOKEN, DEMO_TENANT_ID, isDemoToken } from "../demo/tenant";
 
 const AUTH_KEY = "agente_auth";
+let sessionRevision = 0;
+const sessionListeners = new Set<() => void>();
 
+function notifySessionChange() {
+  sessionRevision += 1;
+  for (const listener of sessionListeners) listener();
+}
+
+// One listener per browser tab, not one revision increment per subscriber.
+const observedWindows=new WeakSet<EventTarget>();
+function observeStorage(){
+  if(typeof window==="undefined"||observedWindows.has(window))return;
+  observedWindows.add(window);
+  window.addEventListener("storage",event=>{
+    if(event.key===null||event.key===AUTH_KEY)notifySessionChange();
+  });
+}
+observeStorage();
+export function subscribeToSessionChanges(listener:()=>void){
+  observeStorage();
+  sessionListeners.add(listener);
+  return ()=>{sessionListeners.delete(listener);};
+}
+export function getSessionRevision(){return sessionRevision;}
 export interface AuthSession {
-  token: string;
-  mode: "sample" | "live";
+  token:string;
+  mode:"sample"|"live";
+  tenantId?:string;
 }
-
-export function getSession(): AuthSession | null {
-  const raw = localStorage.getItem(AUTH_KEY);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    if (typeof parsed?.token === "string" && (parsed.mode === "sample" || parsed.mode === "live")) {
-      return parsed as AuthSession;
-    }
-    return null;
-  } catch {
-    return null;
+export function captureSession(){
+  observeStorage();
+  const session=getSession(),revision=sessionRevision;
+  const isCurrent=()=>{
+    const current=getSession();
+    return revision===sessionRevision&&current?.token===session?.token&&current?.mode===session?.mode&&current?.tenantId===session?.tenantId;
+  };
+  return {session,revision,isCurrent,assertCurrent(){
+    if(!isCurrent())throw new ApiError(409,"La sesión cambió durante la consulta");
+  }};
+}
+function validTenant(value:unknown):value is string{
+  return typeof value==="string"&&value.length>0&&value.length<=100&&value.trim()===value&&!value.includes(":")&&!/[\u0000-\u001f\u007f]/.test(value);
+}
+export function getSession():AuthSession|null{
+  const raw=localStorage.getItem(AUTH_KEY);
+  if(!raw)return null;
+  try{
+    const parsed=JSON.parse(raw);
+    if(typeof parsed?.token!=="string"||!parsed.token||!["sample","live"].includes(parsed.mode))return null;
+    if(isDemoToken(parsed.token))return parsed.mode==="sample"?{token:DEMO_TOKEN,mode:"sample",tenantId:DEMO_TENANT_ID}:null;
+    return {token:parsed.token,mode:parsed.mode,...(validTenant(parsed.tenantId)?{tenantId:parsed.tenantId}:{})};
+  }catch{return null;}
+}
+export function setSession(session:AuthSession):void{
+  const tenantId=isDemoToken(session.token)?DEMO_TENANT_ID:session.tenantId;
+  if(!session.token||!["sample","live"].includes(session.mode)||(isDemoToken(session.token)&&session.mode!=="sample")||
+    (tenantId!==undefined&&!validTenant(tenantId)))throw new ApiError(409,"Sesión inválida");
+  localStorage.setItem(AUTH_KEY,JSON.stringify({token:session.token,mode:session.mode,...(tenantId?{tenantId}:{})}));
+  notifySessionChange();
+}
+/** Only call with tenant returned by authenticated server /me or login.
+ * Never adopt a response header from a workspace as the selected company. */
+export function bindSessionTenant(captured:ReturnType<typeof captureSession>,tenantId:unknown){
+  captured.assertCurrent();
+  const session=captured.session;
+  if(!session)return;
+  if(isDemoToken(session.token))return;
+  if(!validTenant(tenantId)){
+    if(session.tenantId)setSession({token:session.token,mode:session.mode});
+    return;
   }
-}
-
-export function setSession(session: AuthSession): void {
-  localStorage.setItem(AUTH_KEY, JSON.stringify(session));
+  if(session.tenantId!==tenantId)setSession({...session,tenantId});
 }
 
 /** El tenant demo se reconoce por su token: no hay otro estado que limpiar. */
@@ -40,6 +90,7 @@ export function isSyntheticWorkspace(): boolean {
 
 export function clearSession(): void {
   localStorage.removeItem(AUTH_KEY);
+  notifySessionChange();
 }
 
 let unauthorizedHandler: (() => void) | null = null;
@@ -80,31 +131,47 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
 
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
+  const { session, assertCurrent } = captureSession();
   const { realAuth, realWhatsAppRead, ...requestOptions } = options;
   const authOnly = realAuth === true && (path === "/api/auth/me" && (options.method ?? "GET") === "GET" || path === "/api/auth/logout" && options.method === "POST");
-  const session = getSession();
   const waRead = realWhatsAppRead === true && (options.method ?? "GET") === "GET" &&
     /^\/api\/whatsapp\/(?:connection|inbox(?:\?cursor=[A-Za-z0-9_%.-]+)?)$/.test(path);
   if (realWhatsAppRead && (!waRead || !session || session.mode !== "live" || isDemoSession())) {
     throw new ApiError(403, "Lectura real de WhatsApp no autorizada");
   }
-  if (isDemoSession() || (isSyntheticWorkspace() && !authOnly && !waRead)) return demoRequest<T>(path, requestOptions);
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...((options.headers as Record<string, string>) ?? {}),
-  };
-  if (session?.token) headers.Authorization = `Bearer ${session.token}`;
+  if (isDemoSession() || (isSyntheticWorkspace() && !authOnly && !waRead)) {
+    const result = await demoRequest<T>(path, requestOptions).finally(assertCurrent);
+    requestOptions.signal?.throwIfAborted();
+    return result;
+  }
+  const scoped=/^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\?|$)|workspace(?:\?|$))/.test(path);
+  if(scoped&&!session?.tenantId)throw new ApiError(403,"Empresa de sesión no resuelta");
+  options.signal?.throwIfAborted();
+  const headers=new Headers(options.headers);
+  headers.set("Content-Type","application/json");
+  if(session?.token)headers.set("Authorization",`Bearer ${session.token}`);
+  if(scoped){
+    const requested=headers.get("X-Tenant-Id");
+    const queryTenant=new URL(path,"http://local.invalid").searchParams.get("tenantId");
+    if((requested!==null&&requested!==session!.tenantId)||(queryTenant!==null&&queryTenant!==session!.tenantId))
+      throw new ApiError(403,"Empresa solicitada no coincide con la sesión");
+    headers.set("X-Tenant-Id",session!.tenantId!);
+  }
 
   const res = await fetch(path, {
     ...requestOptions,
     headers,
+    ...(scoped?{cache:"no-store" as const}:{}),
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  });
+  }).catch((error) => { assertCurrent(); throw error; });
 
+  assertCurrent();
+  options.signal?.throwIfAborted();
   if (res.status === 401) {
     // Un 401 sin Authorization no es una sesión caducada: es una llamada que se adelantó al
     // login (los hooks de arranque corren en paralelo con useAuth). Borrar el token ahí dejaba
     // la app rota hasta recargar.
+    assertCurrent();
     if (session?.token) handleUnauthorized();
     throw new ApiError(401, "Sesión expirada");
   }
@@ -121,11 +188,15 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
     } catch {
       /* ignore body parse errors */
     }
+    assertCurrent();
     throw new ApiError(res.status, detail, fields);
   }
 
-  if (res.status === 204) return undefined as T;
+  if(scoped&&res.headers.get("X-Tenant-Id")!==session?.tenantId)
+    throw new ApiError(409,"Respuesta de empresa no verificada");
   const contentType = res.headers.get("content-type") ?? "";
-  if (contentType.includes("application/json")) return (await res.json()) as T;
-  return (await res.text()) as unknown as T;
+  const result = res.status === 204 ? undefined : contentType.includes("application/json") ? await res.json().finally(assertCurrent) : await res.text().finally(assertCurrent);
+  assertCurrent();
+  options.signal?.throwIfAborted();
+  return result as T;
 }

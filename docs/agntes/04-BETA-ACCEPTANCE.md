@@ -1,0 +1,9 @@
+> **Regla rectora:** los llamados agentes son personajes representativos, no entidades computacionales autónomas. Slow propone; kernel valida y autoriza; runtime ejecuta; Fast comunica. Los humanos realizan trabajo humano. Los hijos aportan operaciones de software al runtime del padre. Actor/AgentActor/persona son nombres nativos, no ejecutores independientes.
+
+> **Nota de lectura posterior — subordinado a [misión AGNTES](README.md).** Criterios preliminares de transición; no reducir AGNTES a un solo vertical ni confundir cierre estructural con beta certificada. Evidencia y propuestas locales no fijan prioridades globales. Revalidar contra código actual cuando sea necesario; no asumir ejecución ni crear infraestructura duplicada.
+
+# Cierre estructural y transición beta
+No exigir 16 repos instalados, 24 perfiles exhaustivos, 144 composiciones ni miles de registros. Exigir mecanismo de incorporación repetible y al menos un vertical representativo elegido por utilidad comercial.
+Aceptación: empresa compilada con humanos y personajes representativos y tenant aislado; capacidad instalada versionada; petición interpretada y autorizada; ejecución y resultado con evidencia; datos API convencionales visibles en UX real; eventos pertinentes nutren grafo/memoria/proyecciones cuando corresponda; revocación, errores, duplicados y reinicio comprobados. Pruebas mínimas sintéticas, después dogfooding real autorizado.
+Ejecutar typecheck, build, tests focales, gates VIVA/cognition y slice según scripts vigentes; registrar SHA, comandos, entorno, resultados y limitaciones. NO_GO hasta evidencia. Producción beta: onboarding, verticales on demand, bugs, refactorización, hardening, métricas y feedback; no prometer ausencia de fallos.
+Ledger: patchset, audit, SHA base/final, archivos, pruebas, riesgos, dependencias, estado. Sin merge main/deploy ni credenciales reales por defecto. Mantener ramas históricas como fuentes, no fusionarlas indiscriminadamente.

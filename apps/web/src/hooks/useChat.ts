@@ -25,6 +25,7 @@ export function useChat(
   enabled: boolean,
   threadId: string | null,
   onSaved?: (id: string) => void,
+  onUserIntent?: (text: string, messageId: string, threadId: string) => void,
 ) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
@@ -120,6 +121,7 @@ export function useChat(
       };
 
       try {
+        if (trimmed) onUserIntent?.(trimmed, userMsg.id, threadId);
         await streamChat(
           {
             threadId,
@@ -201,7 +203,7 @@ export function useChat(
         }
       }
     },
-    [messages, streaming, threadId, loadedThreadId, onSaved, roleId],
+    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId],
   );
 
   const cancel = useCallback(() => {

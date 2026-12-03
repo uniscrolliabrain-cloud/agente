@@ -20,6 +20,7 @@ export const SYSTEM_EVENT_TYPES = [
   "monitor.changed",
   "monitor.failed",
   "system.startup",
+  "actor.activation.changed",
   "system.error",
   "system.maintenance",
   "system.google_disconnected",
@@ -127,6 +128,8 @@ export const SYSTEM_EVENT_TYPES = [
   // EVENTS_MESSAGE_EDITED_V1 - edicion de mensaje en chat.
   "message.edited",
   // COGNITION_CARD_EVENTS_V1 - tarjeta del slow creada e inyectada en contexto.
+  "ui.representation.published",
+  "sop.pattern.activated",
   "cognition.v2.turn.admitted",
   "cognition.v2.record.proposed",
   "cognition.v2.source.revoked",
@@ -192,6 +195,8 @@ export interface EventAggregate {
 }
 
 export interface EventSink {
+  /** Optional trusted in-process port: proves the sink joins this store transaction. */
+  sharesTransactionWith?(db:import("../../db.ts").Store|import("../../db-tenant.ts").TenantScopedStore):boolean;
   write(event: SystemEvent): Promise<void>;
 }
 

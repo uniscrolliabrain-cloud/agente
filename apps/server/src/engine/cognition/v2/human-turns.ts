@@ -4,6 +4,7 @@ import {
   type CognitiveIdentity,
 } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { SystemEvent } from "../../events/types.ts";
+import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import type { Store } from "../../../db.ts";
 import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
@@ -14,6 +15,7 @@ export class HumanTurnJournal {
     private readonly db: Store,
     private readonly sink: DurableEventSink,
     private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "projections">,
+    private readonly longitudinal?: Pick<LongitudinalMemory, "ingest">,
   ) {}
 
   private boundEvent(
@@ -88,6 +90,7 @@ export class HumanTurnJournal {
       payload,
     };
     await this.sink.write(event);
+    if (this.longitudinal) await this.longitudinal.ingest(identity, {sourceEventId:id,text:payload.text});
     return id;
   }
 
@@ -110,9 +113,36 @@ export class HumanTurnJournal {
     if (!row || (await this.context.projections.revoked(identity.tenantId, eventId))) return null;
     if (row.event.id !== row.event_id) throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
     const event = this.boundEvent(identity, row.event, threadId);
+    const runKey = digest([identity.tenantId, identity.actorId, threadId, event.payload.runId]);
+    const [run] = await this.db.rawQuery<{ id: string }>(
+      "SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1 AND actor=$2 AND id=$3 AND input_event_id=$4",
+      [identity.tenantId, identity.actorId, runKey, eventId]);
+    if (!run || run.id !== runKey) return null;
     await this.context.assertAuthorized(identity);
     if (await this.context.projections.revoked(identity.tenantId, eventId)) return null;
     return event;
+  }
+
+  /** Private response and receipt for the exact durable run. */
+  async readCompletedResponse(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+    const human = await this.resolve(identity, threadId, eventId);
+    if (!human || human.payload.runId !== runId) return null;
+    const key = digest([identity.tenantId, identity.actorId, threadId, runId]);
+    const [row] = await this.db.rawQuery<{ state: string; response: unknown; receipt_id: unknown; response_digest:unknown }>(
+      `SELECT state,response,receipt_id,response_digest FROM cognition_v2_chat_runs
+       WHERE tenant=$1 AND id=$2 AND actor=$3 AND input_event_id=$4`,
+      [identity.tenantId, key, identity.actorId, eventId],
+    );
+    if (!row || row.state !== "completed" || typeof row.response !== "string" ||
+        typeof row.receipt_id !== "string" || !row.receipt_id) return null;
+    if (row.response_digest !== digest(row.response) || await this.context.projections.revoked(identity.tenantId,row.receipt_id)) return null;
+    if (!await this.resolve(identity, threadId, eventId)) return null;
+    await this.context.assertAuthorized(identity);
+    return { response: row.response, receipt: { id: row.receipt_id, responseDigest: row.response_digest as string, kind: "server_consumer" as const } };
+  }
+
+  async readReceipt(identity: CognitiveIdentity, threadId: string, runId: string, eventId: string) {
+    return (await this.readCompletedResponse(identity, threadId, runId, eventId))?.receipt ?? null;
   }
 
   /** Bounded keyset read, scoped to the currently authorized actor and exact thread. */
@@ -148,7 +178,10 @@ export class HumanTurnJournal {
     for (const row of rows) {
       if (row.event_id !== row.event.id || (await this.context.projections.revoked(identity.tenantId, row.event_id)))
         throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
-      result.push({ sequence: row.sequence, event: this.boundEvent(identity, row.event, threadId) });
+      const bound = await this.resolve(identity, threadId, row.event_id);
+      if (!bound || digest(bound) !== digest(this.boundEvent(identity, row.event, threadId)))
+        throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
+      result.push({ sequence: row.sequence, event: bound });
     }
     await this.context.assertAuthorized(identity);
     return result;

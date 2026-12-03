@@ -4,7 +4,8 @@ import { currentTenantScope, runInTenantScope } from "../../../tenant-scope.ts";
 import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
 import type { EventSink, SystemEvent } from "../../events/types.ts";
-import { cognitiveRecordSchema, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { StoreSink } from "../../events/sinks/store.ts";
+import { cognitiveRecordSchema, cognitiveEdgeSchema, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, val]) => [key, canonical(val)]));
@@ -31,6 +32,8 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `CREATE TABLE IF NOT EXISTS cognition_v2_slow_jobs (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,data jsonb NOT NULL,state text NOT NULL,
       fence bigint NOT NULL DEFAULT 0,attempts integer NOT NULL DEFAULT 0,lease_until timestamptz,next_at timestamptz NOT NULL,output jsonb,classification jsonb,failure_code text,PRIMARY KEY(tenant,id))`,
     `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS failure_code text`,
+    `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS output_context_digest text`,
+    `ALTER TABLE cognition_v2_slow_jobs ADD COLUMN IF NOT EXISTS output_digest text`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_sequences (tenant text PRIMARY KEY, sequence bigint NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_events (tenant text NOT NULL, sequence bigint NOT NULL, event_id text NOT NULL,
       event jsonb NOT NULL, PRIMARY KEY(tenant,sequence), UNIQUE(tenant,event_id))`,
@@ -42,8 +45,12 @@ export async function installCognitionV2(db: Store): Promise<void> {
       attempts integer NOT NULL DEFAULT 0, status text NOT NULL, digest text, next_at timestamptz, PRIMARY KEY(tenant,consumer,event_id))`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_objects (tenant text NOT NULL, id text NOT NULL, revision integer NOT NULL,
       kind text NOT NULL, data jsonb NOT NULL, sequence bigint NOT NULL, PRIMARY KEY(tenant,id,revision))`,
+    `ALTER TABLE cognition_v2_objects ADD COLUMN IF NOT EXISTS projection_event_id text`,
     `CREATE INDEX IF NOT EXISTS cognition_v2_objects_kind ON cognition_v2_objects(tenant,kind,id,revision DESC)`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_edges (tenant text NOT NULL,id text NOT NULL,data jsonb NOT NULL,PRIMARY KEY(tenant,id))`,
+    `ALTER TABLE cognition_v2_edges ADD COLUMN IF NOT EXISTS source_event_id text`,
+    `ALTER TABLE cognition_v2_edges ADD COLUMN IF NOT EXISTS source_sequence text`,
+    `ALTER TABLE cognition_v2_edges ADD COLUMN IF NOT EXISTS edge_digest text`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_revocations (tenant text NOT NULL, source text NOT NULL, PRIMARY KEY(tenant,source))`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_deliveries (tenant text NOT NULL, id text NOT NULL, actor text NOT NULL,
       card_id text NOT NULL, revision integer NOT NULL, snapshot_id text NOT NULL, status text NOT NULL,
@@ -60,21 +67,27 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `CREATE INDEX IF NOT EXISTS cognition_v2_prompts_run ON cognition_v2_prompts(tenant,actor,(data->>'runKey'))`,
     `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS snapshot_id text`,
     `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS prompt_id text`,
+    `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS persona_id text`,
+    `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS persona_digest text`,
+    `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS response_digest text`,
   ]) await db.rawQuery(sql);
 }
 export class DurableEventSink implements EventSink {
   usesTransactionStore(db: Store): boolean {
     return this.db === db && (this.records === db || (this.records instanceof TenantScopedStore && this.records.usesTransactionStore(db)));
   }
+  sharesTransactionWith(db:Store|TenantScopedStore):boolean {
+    return (db===this.db||db===this.records||(db instanceof TenantScopedStore&&db.usesTransactionStore(this.db)))&&this.usesTransactionStore(this.db);
+  }
   constructor(private readonly db: Store, private readonly records: Store | TenantScopedStore,
     private readonly tenants: ReadonlySet<string>) {}
   async write(event: SystemEvent): Promise<void> {
-    if (!this.tenants.has(event.tenantId)) {
-      await this.records.insertIfAbsent(event.owner, "system-events", event);
-      return;
-    }
+    if(!this.usesTransactionStore(this.db))throw Error("EVENT_SINK_TRANSACTION_MISMATCH");
     const scoped = currentTenantScope();
     if (scoped && scoped.tenantId !== event.tenantId) throw Error("EVENT_TENANT_SCOPE_MISMATCH");
+    if(!this.tenants.has(event.tenantId)){
+      return new StoreSink(this.records).write(event);
+    }
     await runInTenantScope({ tenantId: event.tenantId, actorId: event.owner }, () => this.db.transaction(async () => {
       // Row lock serializes commit order per tenant. A sequence allocated by a
       // different uncommitted transaction can never be skipped by the reader.
@@ -82,10 +95,17 @@ export class DurableEventSink implements EventSink {
       await this.db.rawQuery(`SELECT sequence FROM cognition_v2_sequences WHERE tenant=$1 FOR UPDATE`, [event.tenantId]);
       const existing = await this.db.rawQuery<{ event: SystemEvent }>(`SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2`, [event.tenantId, event.id]);
       if (existing.length) {
-        if (digest(existing[0].event) !== digest(event)) throw Error("EVENT_ID_CONFLICT");
+        const saved=existing[0]!.event;
+        const primary=await this.records.get<SystemEvent>(event.owner,"system-events",event.id);
+        const candidate=event.seq===undefined&&saved.seq!==undefined?{...event,seq:saved.seq}:event;
+        if(!primary||digest(saved)!==digest(primary)||digest(saved)!==digest(candidate))throw Error("EVENT_ID_CONFLICT");
+        if(saved.seq!==undefined)event.seq=saved.seq;
         return;
       }
-      await this.records.insertIfAbsent(event.owner, "system-events", event);
+      // Primary log receives its real sequence under the same transaction.
+      // A pre-existing row without journal counterpart is a conflict, not
+      // evidence of a successful dual append.
+      await new StoreSink(this.records).write(event);
       const [counter] = await this.db.rawQuery<{ sequence: string }>(`UPDATE cognition_v2_sequences SET sequence=sequence+1 WHERE tenant=$1 RETURNING sequence`, [event.tenantId]);
       await this.db.rawQuery(`INSERT INTO cognition_v2_events(tenant,sequence,event_id,event) VALUES($1,$2,$3,$4::jsonb)`, [event.tenantId, counter.sequence, event.id, JSON.stringify(event)]);
     }));
@@ -93,58 +113,153 @@ export class DurableEventSink implements EventSink {
 }
 export interface ProjectionLease { tenant: string; consumer: string; fence: number; owner: string }
 export interface OrderedEvent { sequence: string; event: SystemEvent }
+// Cursor/inbox integrity is a precondition, not a retryable projection error.
+class ProjectionIntegrityError extends Error {}
+function projectionSequence(value: unknown): bigint {
+  const text = String(value);
+  if (!/^(0|[1-9][0-9]*)$/.test(text) || (typeof value !== "string" && typeof value !== "bigint" && !Number.isSafeInteger(value)))
+    throw new ProjectionIntegrityError("PROJECTION_SEQUENCE_INVALID");
+  return BigInt(text);
+}
+type JournalRow = OrderedEvent & { event_id: string };
 export class DurableProjector {
   constructor(readonly db: Store, readonly consumer = "cognitive-v2.1", private readonly clock = () => Date.now()) {}
+  private assertTenant(tenant: string): void {
+    const scope = currentTenantScope();
+    if (!tenant || (scope && scope.tenantId !== tenant)) throw new ProjectionIntegrityError("PROJECTION_TENANT_MISMATCH");
+  }
+  private assertLease(lease: ProjectionLease): void {
+    this.assertTenant(lease.tenant);
+    if (lease.consumer !== this.consumer || !lease.owner || !Number.isSafeInteger(lease.fence) || lease.fence < 1)
+      throw new ProjectionIntegrityError("STALE_FENCE");
+  }
+  private assertJournal(row: JournalRow, tenant: string): void {
+    if (!row.event || row.event.tenantId !== tenant || !row.event_id || row.event.id !== row.event_id)
+      throw new ProjectionIntegrityError("PROJECTION_JOURNAL_BINDING_INVALID");
+  }
   async acquire(tenant: string, owner: string = randomUUID(), leaseMs = 30000): Promise<ProjectionLease | null> {
+    this.assertTenant(tenant);
+    if (!owner || !Number.isSafeInteger(leaseMs) || leaseMs < 1) throw new ProjectionIntegrityError("PROJECTION_LEASE_INVALID");
     return this.db.transaction(async () => {
       await this.db.rawQuery(`INSERT INTO cognition_v2_cursors(tenant,consumer) VALUES($1,$2) ON CONFLICT DO NOTHING`, [tenant, this.consumer]);
+      const now = this.clock();
       const rows = await this.db.rawQuery<{ fence: string }>(`UPDATE cognition_v2_cursors SET fence=fence+1,lease_owner=$3,lease_until=$4
         WHERE tenant=$1 AND consumer=$2 AND (lease_until IS NULL OR lease_until <= $5) RETURNING fence`,
-      [tenant, this.consumer, owner, new Date(this.clock() + leaseMs).toISOString(), new Date(this.clock()).toISOString()]);
-      return rows[0] ? { tenant, consumer: this.consumer, owner, fence: Number(rows[0].fence) } : null;
+      [tenant, this.consumer, owner, new Date(now + leaseMs).toISOString(), new Date(now).toISOString()]);
+      if (!rows[0]) return null;
+      const lease = { tenant, consumer: this.consumer, owner, fence: Number(rows[0].fence) };
+      this.assertLease(lease);
+      return lease;
     });
   }
   async release(lease: ProjectionLease): Promise<void> {
+    this.assertLease(lease);
     await this.db.rawQuery(`UPDATE cognition_v2_cursors SET lease_until=NULL WHERE tenant=$1 AND consumer=$2 AND fence=$3 AND lease_owner=$4`, [lease.tenant, lease.consumer, lease.fence, lease.owner]);
   }
   async batch(lease: ProjectionLease, apply: (event: SystemEvent, sequence: string) => Promise<void>, limit = 100): Promise<number> {
+    this.assertLease(lease);
+    if (!Number.isSafeInteger(limit) || limit < 1) throw new ProjectionIntegrityError("PROJECTION_LIMIT_INVALID");
     let count = 0;
-    for (let i = 0; i < Math.min(500, Math.max(1, limit)); i++) {
-      let candidate: OrderedEvent | undefined;
+    for (let i = 0; i < Math.min(500, limit); i++) {
+      let candidate: JournalRow | undefined;
+      let cursorBefore: string | undefined;
       try {
         const processed = await this.db.transaction(async () => {
           const [cursor] = await this.db.rawQuery<{ sequence: string; fence: string; lease_owner: string; valid: boolean }>(
             `SELECT sequence,fence,lease_owner,lease_until>$3::timestamptz AS valid FROM cognition_v2_cursors WHERE tenant=$1 AND consumer=$2 FOR UPDATE`,
             [lease.tenant, lease.consumer, new Date(this.clock()).toISOString()]);
-          if (!cursor || !cursor.valid || Number(cursor.fence) !== lease.fence || cursor.lease_owner !== lease.owner) throw Error("STALE_FENCE");
-          [candidate] = await this.db.rawQuery<OrderedEvent>(`SELECT sequence,event FROM cognition_v2_events WHERE tenant=$1 AND sequence>$2 ORDER BY sequence LIMIT 1`, [lease.tenant, cursor.sequence]);
-          if (!candidate) return false;
-          const [inbox] = await this.db.rawQuery<{ status: string; next_at: string | null }>(`SELECT status,next_at FROM cognition_v2_inbox WHERE tenant=$1 AND consumer=$2 AND event_id=$3`, [lease.tenant, lease.consumer, candidate.event.id]);
-          if (inbox?.status === "retry" && inbox.next_at && Date.parse(inbox.next_at) > this.clock()) return false;
-          if (inbox?.status !== "committed" && inbox?.status !== "dead_letter") {
-            await apply(candidate.event, candidate.sequence);
-            await this.db.rawQuery(`INSERT INTO cognition_v2_inbox(tenant,consumer,event_id,status,digest) VALUES($1,$2,$3,'committed',$4)
-              ON CONFLICT(tenant,consumer,event_id) DO UPDATE SET status='committed',digest=$4`, [lease.tenant, lease.consumer, candidate.event.id, digest(candidate.event)]);
+          if (!cursor || !cursor.valid || Number(cursor.fence) !== lease.fence || cursor.lease_owner !== lease.owner)
+            throw new ProjectionIntegrityError("STALE_FENCE");
+          const position = projectionSequence(cursor.sequence);
+          cursorBefore = position.toString();
+          // A committed watermark bounds this read. Never skip a missing row or
+          // silently accept a cursor ahead of the journal.
+          const [head] = await this.db.rawQuery<{ sequence: string }>(
+            "SELECT sequence FROM cognition_v2_sequences WHERE tenant=$1", [lease.tenant]);
+          const watermark = projectionSequence(head?.sequence ?? "0");
+          if (position > watermark) throw new ProjectionIntegrityError("PROJECTION_CURSOR_AHEAD");
+          if (position > 0n) {
+            const [prior] = await this.db.rawQuery<JournalRow & { status: string | null; digest: string | null }>(
+              `SELECT e.sequence,e.event_id,e.event,i.status,i.digest FROM cognition_v2_events e
+               LEFT JOIN cognition_v2_inbox i ON i.tenant=e.tenant AND i.event_id=e.event_id AND i.consumer=$3
+               WHERE e.tenant=$1 AND e.sequence=$2`, [lease.tenant, cursorBefore, lease.consumer]);
+            if (!prior) throw new ProjectionIntegrityError("PROJECTION_CURSOR_SOURCE_MISSING");
+            this.assertJournal(prior, lease.tenant);
+            if (prior.status !== "committed" || prior.digest !== digest(prior.event))
+              throw new ProjectionIntegrityError("PROJECTION_CURSOR_RECEIPT_INVALID");
           }
-          await this.db.rawQuery(`UPDATE cognition_v2_cursors SET sequence=$3 WHERE tenant=$1 AND consumer=$2 AND fence=$4`, [lease.tenant, lease.consumer, candidate.sequence, lease.fence]);
+          if (position === watermark) return false;
+          const [row] = await this.db.rawQuery<JournalRow>(
+            `SELECT sequence,event_id,event FROM cognition_v2_events WHERE tenant=$1 AND sequence>$2 AND sequence<=$3 ORDER BY sequence LIMIT 1`,
+            [lease.tenant, cursorBefore, watermark.toString()]);
+          if (!row || projectionSequence(row.sequence) !== position + 1n)
+            throw new ProjectionIntegrityError("PROJECTION_JOURNAL_GAP");
+          this.assertJournal(row, lease.tenant);
+          const eventDigest = digest(row.event);
+          const [inbox] = await this.db.rawQuery<{ status: string; next_at: string | null; digest: string | null }>(
+            `SELECT status,next_at,digest FROM cognition_v2_inbox WHERE tenant=$1 AND consumer=$2 AND event_id=$3`,
+            [lease.tenant, lease.consumer, row.event_id]);
+          if (inbox && !["retry", "committed", "dead_letter"].includes(inbox.status))
+            throw new ProjectionIntegrityError("PROJECTION_INBOX_STATUS_INVALID");
+          if (inbox && ((inbox.digest !== null && inbox.digest !== eventDigest) || (inbox.status === "committed" && inbox.digest !== eventDigest)))
+            throw new ProjectionIntegrityError("PROJECTION_INBOX_DIGEST_INVALID");
+          // Dead letters are durable blockers. Advancing past a failed
+          // revocation or activation could expose stale state as current.
+          if (inbox?.status === "dead_letter") return false;
+          if (inbox?.status === "retry" && inbox.next_at) {
+            const nextAt = Date.parse(inbox.next_at);
+            if (!Number.isFinite(nextAt)) throw new ProjectionIntegrityError("PROJECTION_RETRY_TIME_INVALID");
+            if (nextAt > this.clock()) return false;
+          }
+          candidate = row;
+          if (inbox?.status !== "committed") {
+            // Contract: apply only transaction-bound local projections, never
+            // external I/O. Cursor, receipt and projection commit together.
+            await apply(structuredClone(row.event), projectionSequence(row.sequence).toString());
+            await this.db.rawQuery(`INSERT INTO cognition_v2_inbox(tenant,consumer,event_id,status,digest) VALUES($1,$2,$3,'committed',$4)
+              ON CONFLICT(tenant,consumer,event_id) DO UPDATE SET status='committed',digest=$4,next_at=NULL`,
+              [lease.tenant, lease.consumer, row.event_id, eventDigest]);
+          }
+          const advanced = await this.db.rawQuery(
+            `UPDATE cognition_v2_cursors SET sequence=$3 WHERE tenant=$1 AND consumer=$2 AND fence=$4
+              AND lease_owner=$5 AND lease_until>$6 AND sequence=$7 RETURNING sequence`,
+            [lease.tenant, lease.consumer, projectionSequence(row.sequence).toString(), lease.fence, lease.owner,
+              new Date(this.clock()).toISOString(), cursorBefore]);
+          if (advanced.length !== 1) throw new ProjectionIntegrityError("STALE_FENCE");
           return true;
         });
         if (!processed) break;
         count++;
       } catch (error) {
-        if (!candidate || (error instanceof Error && error.message === "STALE_FENCE")) throw error;
-        // Revalidate fence while recording failure: a stale worker cannot
-        // overwrite inbox committed by its successor.
+        if (!candidate || cursorBefore === undefined || error instanceof ProjectionIntegrityError) throw error;
+        const failed = candidate;
+        const failedDigest = digest(failed.event);
+        // Failure accounting is fenced too. A successor or an uncertain
+        // successful commit must not be overwritten by this failed attempt.
         await this.db.transaction(async () => {
           const valid = await this.db.rawQuery(`SELECT tenant FROM cognition_v2_cursors WHERE tenant=$1 AND consumer=$2 AND fence=$3
-            AND lease_owner=$4 AND lease_until>$5 FOR UPDATE`, [lease.tenant, lease.consumer, lease.fence, lease.owner, new Date(this.clock()).toISOString()]);
+            AND lease_owner=$4 AND lease_until>$5 AND sequence=$6 FOR UPDATE`,
+            [lease.tenant, lease.consumer, lease.fence, lease.owner, new Date(this.clock()).toISOString(), cursorBefore]);
           if (!valid.length) return;
-          await this.db.rawQuery(`INSERT INTO cognition_v2_inbox(tenant,consumer,event_id,attempts,status,next_at)
-            VALUES($1,$2,$3,1,'retry',$4) ON CONFLICT(tenant,consumer,event_id) DO UPDATE
+          const [journal] = await this.db.rawQuery<JournalRow>(
+            "SELECT sequence,event_id,event FROM cognition_v2_events WHERE tenant=$1 AND sequence=$2",
+            [lease.tenant, failed.sequence]);
+          if (!journal) throw new ProjectionIntegrityError("PROJECTION_JOURNAL_GAP");
+          this.assertJournal(journal, lease.tenant);
+          if (journal.event_id !== failed.event_id || digest(journal.event) !== failedDigest)
+            throw new ProjectionIntegrityError("PROJECTION_JOURNAL_BINDING_INVALID");
+          const [prior] = await this.db.rawQuery<{ digest: string | null; status: string }>(
+            "SELECT digest,status FROM cognition_v2_inbox WHERE tenant=$1 AND consumer=$2 AND event_id=$3",
+            [lease.tenant, lease.consumer, failed.event_id]);
+          if (prior && prior.digest !== null && prior.digest !== failedDigest)
+            throw new ProjectionIntegrityError("PROJECTION_INBOX_DIGEST_INVALID");
+          if (prior?.status === "committed" || prior?.status === "dead_letter") return;
+          await this.db.rawQuery(`INSERT INTO cognition_v2_inbox(tenant,consumer,event_id,attempts,status,next_at,digest)
+            VALUES($1,$2,$3,1,'retry',$4,$5) ON CONFLICT(tenant,consumer,event_id) DO UPDATE
             SET attempts=cognition_v2_inbox.attempts+1,
-            status=CASE WHEN cognition_v2_inbox.attempts>=4 THEN 'dead_letter' ELSE 'retry' END,next_at=$4
-            WHERE cognition_v2_inbox.status NOT IN ('committed','dead_letter')`,
-            [lease.tenant, lease.consumer, candidate!.event.id, new Date(this.clock() + 1000).toISOString()]);
+            status=CASE WHEN cognition_v2_inbox.attempts>=4 THEN 'dead_letter' ELSE 'retry' END,next_at=$4,digest=$5
+            WHERE cognition_v2_inbox.status='retry'`,
+            [lease.tenant, lease.consumer, failed.event_id, new Date(this.clock() + 1000).toISOString(), failedDigest]);
         });
         break;
       }
@@ -154,31 +269,85 @@ export class DurableProjector {
 }
 export class CognitiveProjectionStore {
   constructor(readonly db: Store) {}
-  async apply(raw: unknown, sequence: string): Promise<void> {
+  async apply(raw: unknown, sequence: string, projectionEventId?:string): Promise<void> {
     const record = cognitiveRecordSchema.parse(raw);
-    const dependencies = [record.id, record.sourceEventId, ...[...record.evidence, ...(record.inferenceDependencies ?? [])].map((e) => e.id)];
+    return this.db.transaction(async()=>{
+    await this.lock(record.tenantId);
+    const dependencies = [record.id, record.sourceEventId, ...(projectionEventId?[projectionEventId]:[]), ...[...record.evidence, ...(record.inferenceDependencies ?? [])].map((e) => e.id)];
     for (const source of dependencies) {
       if (await this.revoked(record.tenantId, source)) {
         await this.revoke(record.tenantId, record.id);
         return;
       }
     }
-    const [existing] = await this.db.rawQuery<{ data: CognitiveRecord }>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`, [record.tenantId, record.id, record.revision]);
+    const [existing] = await this.db.rawQuery<{ data: CognitiveRecord;projection_event_id:string|null }>(`SELECT data,projection_event_id FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`, [record.tenantId, record.id, record.revision]);
     if (existing) {
-      if (digest(existing.data) !== digest(record)) throw Error("REVISION_CONFLICT");
+      if (digest(existing.data) !== digest(record)|| (projectionEventId&&existing.projection_event_id!==null&&existing.projection_event_id!==projectionEventId)) throw Error("REVISION_CONFLICT");
       return;
     }
-    await this.db.rawQuery(`INSERT INTO cognition_v2_objects(tenant,id,revision,kind,data,sequence) VALUES($1,$2,$3,$4,$5::jsonb,$6)`, [record.tenantId, record.id, record.revision, record.kind, JSON.stringify(record), sequence]);
+    // Bounded traversal of exact existing dependencies. Forward references
+    // are not evidence until resolvable; closing a cycle is never allowed.
+    const queue=[...record.evidence,...(record.inferenceDependencies??[])].filter(e=>e.kind==="card"||e.kind==="memory");
+    const seen=new Set<string>();
+    for(let i=0;i<queue.length;i++){
+      const ref=queue[i]!;
+      if(ref.id===record.id)throw Error("COGNITIVE_DEPENDENCY_CYCLE");
+      const key=JSON.stringify([ref.kind,ref.id,ref.revision]);
+      if(seen.has(key))continue;
+      if(seen.size>=100||queue.length>10000)throw Error("COGNITIVE_DEPENDENCY_BUDGET");
+      seen.add(key);
+      const [parent]=await this.db.rawQuery<{data:unknown}>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`,[record.tenantId,ref.id,ref.revision]);
+      if(!parent)continue;
+      const parsed=cognitiveRecordSchema.parse(parent.data);
+      if(parsed.id!==ref.id||parsed.tenantId!==record.tenantId||parsed.revision!==ref.revision||parsed.kind!==ref.kind)throw Error("COGNITIVE_DEPENDENCY_BINDING_INVALID");
+      queue.push(...[...parsed.evidence,...(parsed.inferenceDependencies??[])].filter(e=>e.kind==="card"||e.kind==="memory"));
+    }
+    await this.db.rawQuery(`INSERT INTO cognition_v2_objects(tenant,id,revision,kind,data,sequence,projection_event_id) VALUES($1,$2,$3,$4,$5::jsonb,$6,$7)`, [record.tenantId, record.id, record.revision, record.kind, JSON.stringify(record), sequence,projectionEventId??null]);
+    });
+  }
+  private async lock(tenant:string){
+    await this.db.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["cognition-projection:"+tenant]);
+  }
+  /** One typed derived edge from a proposal; no arbitrary relation writer. */
+  async projectEvidenceEdges(record:CognitiveRecord,event:SystemEvent,sequence:string):Promise<void>{
+    await this.db.transaction(async()=>{
+      await this.lock(record.tenantId);
+      if(event.tenantId!==record.tenantId||event.type!=="cognition.v2.record.proposed"||
+        digest(cognitiveRecordSchema.parse(event.payload.record))!==digest(record))throw Error("GRAPH_PROPOSAL_BINDING_INVALID");
+      if(await this.revoked(record.tenantId,record.id)||await this.revoked(record.tenantId,event.id))return;
+      const [stored]=await this.db.rawQuery<{data:CognitiveRecord}>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3`,[record.tenantId,record.id,record.revision]);
+      if(!stored||digest(stored.data)!==digest(record))throw Error("GRAPH_RECORD_BINDING_INVALID");
+      if(record.kind!=="card"&&record.kind!=="memory")return;
+      for(const evidence of [...record.evidence,...(record.inferenceDependencies??[])]){
+        const edge=cognitiveEdgeSchema.parse({id:digest([record.id,record.revision,evidence]),tenantId:record.tenantId,
+          from:{tenantId:record.tenantId,kind:record.kind,id:record.id,revision:record.revision},to:evidence,relation:"derived_from"});
+        if(await this.revoked(record.tenantId,evidence.id)||await this.revoked(record.tenantId,edge.id))continue;
+        const proof=digest({edge,eventId:event.id,sequence});
+        const [previous]=await this.db.rawQuery<{data:unknown;source_event_id:string|null;source_sequence:string|null;edge_digest:string|null}>(
+          "SELECT data,source_event_id,source_sequence,edge_digest FROM cognition_v2_edges WHERE tenant=$1 AND id=$2",[record.tenantId,edge.id]);
+        if(previous){
+          if(digest(previous.data)!==digest(edge))throw Error("GRAPH_EDGE_REVISION_CONFLICT");
+          // Preserve historical rows; never assign provenance retrospectively.
+          if(previous.source_event_id===null&&previous.source_sequence===null&&previous.edge_digest===null)continue;
+          if(previous.source_event_id!==event.id||previous.source_sequence!==sequence||previous.edge_digest!==proof)
+            throw Error("GRAPH_EDGE_REVISION_CONFLICT");
+          continue;
+        }
+        await this.db.rawQuery("INSERT INTO cognition_v2_edges(tenant,id,data,source_event_id,source_sequence,edge_digest) VALUES($1,$2,$3::jsonb,$4,$5,$6)",
+          [record.tenantId,edge.id,JSON.stringify(edge),event.id,sequence,proof]);
+      }
+    });
   }
   async revoke(tenant: string, source: string): Promise<void> {
     await this.db.transaction(async () => {
+      await this.lock(tenant);
       await this.db.rawQuery(`INSERT INTO cognition_v2_revocations(tenant,source) VALUES($1,$2) ON CONFLICT DO NOTHING`, [tenant, source]);
       // Transitive closure through evidence references: source and logical IDs
       // are tombstoned, so replay cannot resurrect dependent revisions.
       await this.db.rawQuery(`WITH RECURSIVE invalid(id) AS (
         SELECT $2::text UNION
         SELECT o.id FROM cognition_v2_objects o JOIN invalid i ON
-          (o.data->>'sourceEventId'=i.id OR EXISTS(SELECT 1 FROM jsonb_array_elements((o.data->'evidence') || COALESCE(o.data->'inferenceDependencies','[]'::jsonb)) e WHERE e->>'id'=i.id))
+          (o.projection_event_id=i.id OR o.data->>'sourceEventId'=i.id OR EXISTS(SELECT 1 FROM jsonb_array_elements((o.data->'evidence') || COALESCE(o.data->'inferenceDependencies','[]'::jsonb)) e WHERE e->>'id'=i.id))
           WHERE o.tenant=$1
       ) INSERT INTO cognition_v2_revocations(tenant,source) SELECT $1,id FROM invalid ON CONFLICT DO NOTHING`, [tenant, source]);
     });
@@ -192,7 +361,7 @@ export class CognitiveProjectionStore {
     const rows = await this.db.rawQuery<{ data: CognitiveRecord }>(`SELECT latest.data FROM (
       SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 ORDER BY id,revision DESC
     ) latest WHERE NOT EXISTS (SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=$1
-      AND (r.source=latest.data->>'sourceEventId' OR r.source=latest.id))
+      AND (r.source=latest.data->>'sourceEventId' OR r.source=latest.id OR EXISTS (SELECT 1 FROM jsonb_array_elements((latest.data->'evidence') || COALESCE(latest.data->'inferenceDependencies','[]'::jsonb)) dependency WHERE dependency->>'id'=r.source)))
     AND ($3::text IS NULL OR (latest.data->'visibility'->>'scope'='tenant' OR latest.data->'visibility'->>'ownerActorId'=$3))
     AND ($4::text IS NULL OR latest.data->>'memoryKind'=$4)
     AND ($5::text IS NULL OR latest.data->'visibility'->>'policyRevision'=$5)

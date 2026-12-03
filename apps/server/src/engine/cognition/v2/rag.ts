@@ -6,6 +6,14 @@ import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 export type PreparedRagPort = Pick<RagService, "source" | "searchReport">;
 const sourceVersion = (source: RagSourceRecord) => digest([source.id, source.revision ?? null, source.contentDigest ?? null, source.indexedAt ?? null, source.updatedAt, source.status]);
+export interface ProfessionalRagPin {
+  sourceId: string;
+  sourceVersion: string;
+}
+export { sourceVersion as preparedRagSourceVersion };
+export function matchesProfessionalRagPin(source: RagSourceRecord, pins: readonly ProfessionalRagPin[]) {
+  return source.status === "indexed" && pins.some(pin => pin.sourceId === source.id && pin.sourceVersion === sourceVersion(source));
+}
 export class PreparedRagContext {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, readonly rag: PreparedRagPort) {}
   async valid(identity: CognitiveIdentity, referenceId: string): Promise<boolean> {
@@ -15,14 +23,24 @@ export class PreparedRagContext {
     const source = await this.rag.source(identity.owner, ref.source_id);
     return Boolean(source && source.status === "indexed" && sourceVersion(source) === ref.source_version);
   }
-  async prepare(identity: CognitiveIdentity, query: string) {
+  async prepare(identity: CognitiveIdentity, query: string, professional?: {
+    pins: readonly ProfessionalRagPin[];
+    assertAuthorized: () => Promise<void>;
+  }) {
+    const pins = professional?.pins.map(pin => ({...pin}));
+    if (pins && (pins.length > 100 || new Set(pins.map(p => p.sourceId)).size !== pins.length ||
+        pins.some(p => !p.sourceId || !/^[a-f0-9]{64}$/.test(p.sourceVersion)))) throw Error("RAG_PROFESSIONAL_PINS");
+    await professional?.assertAuthorized();
     await this.context.assertAuthorized(identity);
+    if (pins?.length === 0) return {ids: [], degraded: false, status: "no_match" as const, prepared: 0, excludedStale: 0};
     const result = await this.rag.searchReport(identity.owner, query, 5);
     const ids: string[] = [];
     let excludedStale = 0;
-    for (const hit of result.hits) {
+    for (const hit of result.hits.slice(0, 5)) {
+      if (pins && !pins.some(pin => pin.sourceId === hit.sourceId)) continue;
       const source = await this.rag.source(identity.owner, hit.sourceId);
-      if (!source || source.status !== "indexed" || !hit.verified) continue;
+      if (!source || source.status !== "indexed" || !hit.verified || source.id !== hit.sourceId) continue;
+      if (pins && !matchesProfessionalRagPin(source, pins)) { excludedStale++; continue; }
       if (!source.indexedAt || hit.createdAt !== source.indexedAt || (hit.revision ?? null) !== (source.revision ?? null)) {
         excludedStale++; continue;
       }
@@ -37,6 +55,7 @@ export class PreparedRagContext {
         lifecycle: "active", createdAt: source.indexedAt ?? source.updatedAt });
       await this.context.projections.db.transaction(async () => {
         await this.context.assertAuthorized(identity);
+        await professional?.assertAuthorized();
         await this.context.projections.db.rawQuery(`INSERT INTO cognition_v2_rag_refs(tenant,id,actor,source_id,source_version) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, [identity.tenantId, referenceId, identity.actorId, source.id, version]);
         if (!await this.valid(identity, referenceId)) throw Error("RAG_REVISION_CHANGED");
         const legacy = await this.context.projections.db.rawQuery<{ id: string }>(
@@ -45,12 +64,14 @@ export class PreparedRagContext {
            AND id LIKE 'rag:%' AND id NOT LIKE 'rag:v2.1:%'`,
           [identity.tenantId, identity.actorId, referenceId]);
         for (const row of legacy) await this.context.projections.revoke(identity.tenantId, row.id);
+        await professional?.assertAuthorized();
         await this.sink.write({ id: digest([id, "prepared"]), tenantId: identity.tenantId, owner: identity.actorId,
           schemaVersion: "1.0", type: "cognition.v2.record.proposed", emittedAt: record.createdAt,
           source: { kind: "system", id: "prepared-rag-v2" }, payload: { record } });
       });
       ids.push(id);
     }
-    return { ids, degraded: result.degraded || excludedStale > 0, status: result.status, prepared: ids.length, excludedStale };
+    await professional?.assertAuthorized();
+    return { ids, degraded: result.degraded || excludedStale > 0, status: pins ? (ids.length ? "ok" as const : "no_match" as const) : result.status, prepared: ids.length, excludedStale };
   }
 }

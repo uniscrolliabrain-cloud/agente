@@ -11,7 +11,6 @@ export function openRouterJevFactory(
   const configuredPolicies = new Map(policies);
   const configuredEnv = {
     JEV_OPENROUTER_API_KEY: env.JEV_OPENROUTER_API_KEY,
-    OPENROUTER_API_KEY: env.OPENROUTER_API_KEY,
     JEV_MODEL: env.JEV_MODEL,
   };
   return (context) => {

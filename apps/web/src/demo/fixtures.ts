@@ -1070,15 +1070,16 @@ export function workspaceDetail(workspace: WorkspaceListEntry): WorkspaceDetail 
 
 /** Envelope completo para el panel contextual y para las vistas de workspace. */
 export function makeEnvelope(workspaceId: string, kind: string) {
-  const spec = viewSpecs[kind] ?? viewSpecs.dashboard;
+  const spec = viewSpecs[kind];
+  if(!spec)throw Error("Vista sintética no declarada");
   const generatedAt = new Date().toISOString();
   return {
     id: `view-${workspaceId}-${kind}`,
     tenantId: DEMO_TENANT_ID,
     workspaceId,
     spec,
-    provenance: [{ source: "demo", label: `Datos de ejemplo del tenant ${DEMO_TENANT_NAME}`, asOf: generatedAt }],
-    freshness: { generatedAt, sourceAsOf: generatedAt, stale: false },
+    provenance: [{ source: "demo", label: `Datos de ejemplo del tenant ${DEMO_TENANT_NAME}` }],
+    freshness: { generatedAt, stale: true },
     permissions: { canView: true, canAct: [] },
     source: { provider: DEMO_TENANT_ID, workspaceId },
     generatedAt,

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-compras",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Raul",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/compras/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "e0a6db08fbd29460faf44dac1a167f36bada64e2"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "e2b9e56e82f717a3980e8f4e2bfa02136739acfaed711ca5889c97323e3fe7bb"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "c1de218cd41e48a3dd6a8d325cd43e2163a3131009848a36a7c40525f42c9295"
+    }
+  }
+}

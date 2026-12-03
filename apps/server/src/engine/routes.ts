@@ -84,9 +84,14 @@ export function agentRoutes(
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => c.json(await service.snapshot(c.get("owner"))));
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
-  app.post("/tasks", async (c) =>
-    c.json(await service.createTask(c.get("owner"), await c.req.json()), 201),
-  );
+  app.post("/tasks", async (c) => {
+    const raw = await c.req.json();
+    const origin = z.object({ origin: z.strictObject({
+      threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200),
+      inputEventId: z.string().min(1).max(200),
+    }).optional() }).parse(raw).origin;
+    return c.json(await service.createTask(c.get("owner"), raw, undefined, false, origin), 201);
+  });
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/tasks/:id", async (c) =>
     c.json(await service.detail(c.get("owner"), c.req.param("id"))),
@@ -248,16 +253,18 @@ export function agentRoutes(
       const ctx = c.get("ctx");
       return c.json(await assignments.reassign(ctx, "task", c.req.param("id"), target));
     }
+    const current = await service.db.get<{ id: string; assignedTo?: string; state?: Record<string, unknown> }>(c.get("owner"), "tasks", c.req.param("id"));
+    if (!current) throw new AppError("Task not found", 404);
     const updated = await service.db.compareAndSwap<{
       id: string;
       assignedTo?: string;
-      state?: { roleId?: string };
+      state?: Record<string, unknown>;
     }>(
       c.get("owner"),
       "tasks",
       c.req.param("id"),
-      {},
-      { assignedTo: target, state: { roleId: body.roleId ?? target } },
+      { state: current.state ?? {} },
+      { assignedTo: target, state: { ...current.state, roleId: body.roleId ?? target } },
     );
     if (!updated) throw new AppError("Task not found", 404);
     return c.json(updated);

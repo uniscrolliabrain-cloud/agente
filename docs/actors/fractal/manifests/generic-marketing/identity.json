@@ -1,0 +1,14 @@
+{
+  "personality": {
+    "traits": [
+      "Creativo",
+      "Disciplinado",
+      "Curioso"
+    ],
+    "tone": "warm",
+    "formality": "tu",
+    "quirks": []
+  },
+  "language": "es",
+  "values": []
+}

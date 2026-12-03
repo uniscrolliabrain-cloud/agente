@@ -63,3 +63,29 @@ test("C11 saturated Slow and Slow failures never occupy Fast lane; timeout retai
     assert.throws(() => fastOnlyModel({ SLOW_LLM_MODEL: "reasoner", SLOW_LLM_API_KEY: "key" }), /FAST_PROFILE_UNCONFIGURED/);
   } finally { await db.close(); }
 });
+
+
+test("Slow refuses replay of unbound or changed output without another inference",async()=>{
+  const db=await createStore();
+  try {
+    await installCognitionV2(db);
+    const store=new CognitiveProjectionStore(db);
+    await store.apply(record(),"1");
+    const context=new ContextServingFacade(store,{authorize:async()=>true});
+    const sink=new DurableEventSink(db,db,new Set(["A"]));
+    let calls=0,captures=0;
+    const input={identity,prompt:"Analizar",evidence:[{tenantId:"A",kind:"card" as const,id:"card-1",revision:1}]};
+    const queue=new SlowCognitionQueue(db,sink,context,{infer:async()=>{calls++;throw Error("UNEXPECTED");}});
+    queue.capture=async()=>{captures++;return {id:"unexpected"};};
+    const accepted=await queue.enqueue(input,"legacy-output");
+    await db.rawQuery("UPDATE cognition_v2_slow_jobs SET output=$3::jsonb WHERE tenant=$1 AND id=$2",
+      ["A",accepted.id,JSON.stringify({title:"old",body:"old",epistemic:"hypothesis",evidence:input.evidence})]);
+    assert.equal(await queue.tick("A"),true);
+    const [job]=await db.rawQuery<{state:string;failure_code:string}>("SELECT state,failure_code FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2",["A",accepted.id]);
+    assert.equal(job?.state,"failed");
+    assert.equal(job?.failure_code,"SLOW_OUTPUT_BINDING_CHANGED");
+    assert.equal(calls,0);
+    assert.equal(captures,0);
+    assert.equal(await queue.tick("A"),false);
+  }finally{await db.close();}
+});

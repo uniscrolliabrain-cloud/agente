@@ -94,15 +94,20 @@ export function useLauncher() {
   const initial = useMemo(readStore, []);
   const [screen, setScreen] = useState<LauncherScreen>("rest");
   const [activeAppId, setActiveAppId] = useState<string | null>(null);
+  const [recordId, setRecordId] = useState<string>();
   const [origin, setOrigin] = useState<OriginRect | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [folderId, setFolderId] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>(initial.favorites);
   const [recents, setRecents] = useState<string[]>(initial.recents);
   const [query, setQuery] = useState("");
-  // El escritorio se desmonta al abrir una app: guardamos el id y recuperamos el
-  // icono recién montado al cerrar, en vez de un nodo que ya no existe.
-  const returnFocusRef = useRef<string | null>(null);
+  const history = useRef<Array<{
+    screen: LauncherScreen;
+    appId: string | null;
+    recordId?: string;
+    folderId: string | null;
+    focusAppId: string;
+  }>>([]);
 
   useEffect(() => {
     writeStore({ favorites, recents });
@@ -110,36 +115,50 @@ export function useLauncher() {
 
   const unlock = useCallback(() => setScreen("home"), []);
   const lock = useCallback(() => {
+    history.current = [];
     setScreen("rest");
     setFolderId(null);
     setSelectedId(null);
     setActiveAppId(null);
   }, []);
 
-  const openApp = useCallback((id: string, rect?: DOMRect | null) => {
-    if (rect) setOrigin({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+  const openApp = useCallback((id: string, rect?: DOMRect | null, targetRecordId?: string) => {
+    if (!APP_BY_ID.has(id) || (id === activeAppId && screen === "app" && targetRecordId === recordId)) return;
+    history.current = [...history.current, {
+      screen, appId: activeAppId, recordId, folderId, focusAppId: id,
+    }].slice(-20);
+    setOrigin(rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null);
     setActiveAppId(id);
+    setRecordId(targetRecordId);
     setSelectedId(null);
     setFolderId(null);
     setScreen("app");
-    setRecents((prev) => [id, ...prev.filter((entry) => entry !== id)].slice(0, 6));
-    returnFocusRef.current = APP_BY_ID.get(id)?.name ?? null;
-  }, []);
+    setRecents(prev => [id, ...prev.filter(entry => entry !== id)].slice(0, 6));
+  }, [activeAppId, folderId, recordId, screen]);
 
   const closeApp = useCallback(() => {
-    const id = returnFocusRef.current;
-    setScreen("home");
-    setActiveAppId(null);
-    window.setTimeout(() => {
-      if (!id) return;
-      const selector = `.alp-app[aria-label="${id.replace(/"/g, "")}"]`;
-      document.querySelector<HTMLElement>(selector)?.focus();
-      returnFocusRef.current = null;
-    }, 60);
+    const destination = history.current.pop();
+    setScreen(destination?.screen ?? "home");
+    setActiveAppId(destination?.appId ?? null);
+    setRecordId(destination?.recordId);
+    setFolderId(destination?.folderId ?? null);
+    setOrigin(null);
+    if (!destination || destination.screen === "app") return;
+    const name = APP_BY_ID.get(destination.focusAppId)?.name;
+    window.requestAnimationFrame(() => {
+      const launcher = document.querySelector(".alp-root");
+      const surface = destination.folderId ? launcher?.querySelector(".alp-folder-panel") : launcher;
+      const icon = [...(surface?.querySelectorAll<HTMLElement>(".alp-app") ?? [])]
+        .find(element => element.getAttribute("aria-label") === name);
+      (icon ?? surface?.querySelector<HTMLElement>('input[type="search"]'))?.focus();
+    });
   }, []);
 
   const goHome = useCallback(() => {
+    history.current = [];
     setScreen("home");
+    setActiveAppId(null);
+    setRecordId(undefined);
     setFolderId(null);
     setSelectedId(null);
     setQuery("");
@@ -151,6 +170,9 @@ export function useLauncher() {
   }, []);
 
   const openRecents = useCallback(() => {
+    history.current = [];
+    setActiveAppId(null);
+    setRecordId(undefined);
     setScreen("recents");
     setSelectedId(null);
   }, []);
@@ -178,6 +200,7 @@ export function useLauncher() {
   return {
     screen,
     activeAppId,
+    recordId,
     origin,
     selectedId,
     folderId,

@@ -1,6 +1,6 @@
-import { DEMO_TOKEN } from "../demo/tenant";
+import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 import { demoUser } from "../demo/fixtures";
-import { apiFetch, clearSession, setSession } from "./client";
+import { apiFetch, captureSession, clearSession, setSession, bindSessionTenant } from "./client";
 
 export interface AuthUser {
   id: string;
@@ -26,6 +26,7 @@ export async function loginWithCredentials(
   email: string,
   password: string,
 ): Promise<LoginResponse> {
+  const pending=captureSession();
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -40,7 +41,8 @@ export async function loginWithCredentials(
   const data = (await res.json()) as LoginResponse;
   // El modo lo manda el servidor: forzarlo a "live" hacia que el badge del header mintiera
   // en un deployment sample.
-  setSession({ token: data.token, mode: data.mode ?? "live" });
+  pending.assertCurrent();
+  setSession({ token: data.token, mode: data.mode ?? "live", ...(data.user.tenantId?{tenantId:data.user.tenantId}:{}) });
   localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   return data;
 }
@@ -51,24 +53,30 @@ export async function loginWithCredentials(
  * el chat y las subidas lo detectan y responden desde fixtures.
  */
 export async function loginDemo(): Promise<LoginResponse> {
-  const session = { token: DEMO_TOKEN, mode: "sample" as const };
+  const session = { token: DEMO_TOKEN, mode: "sample" as const,tenantId:DEMO_TENANT_ID };
   setSession(session);
   localStorage.setItem(USER_KEY, JSON.stringify(demoUser));
   return { ...session, user: demoUser };
 }
 
 export async function logoutServer(): Promise<void> {
+  const pending=captureSession();
+  const request=apiFetch("/api/auth/logout",{method:"POST",realAuth:true});
+  // Invalidate immediately: no private data can survive a slow logout.
+  if(pending.isCurrent()){clearSession();localStorage.removeItem(USER_KEY);}
   try {
-    await apiFetch("/api/auth/logout", { method: "POST", realAuth: true });
+    await request;
   } catch {
     /* ignorar errores de logout */
   }
-  clearSession();
-  localStorage.removeItem(USER_KEY);
 }
 
 export async function me(): Promise<AuthUser> {
-  return apiFetch<AuthUser>("/api/auth/me", { realAuth: true });
+  const pending=captureSession();
+  const user=await apiFetch<AuthUser>("/api/auth/me",{realAuth:true,...(pending.session?.tenantId?{headers:{"X-Tenant-Id":pending.session.tenantId}}:{})});
+  if(!user||typeof user.id!=="string"||!user.id)throw Error("Identidad de sesión inválida");
+  bindSessionTenant(pending,user.tenantId);
+  return user;
 }
 
 export function cachedUser(): AuthUser | null {

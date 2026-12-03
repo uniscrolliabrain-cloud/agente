@@ -10,9 +10,9 @@ import { testConfig } from "./helpers/config.ts";
 import { record } from "./fixtures/cognition-v2/record.ts";
 
 test("createApp mounts supplied JEV tenant policy into the existing Slow pipeline", async () => {
-  const saved = { tenants: process.env.COGNITION_V2_TENANTS, key: process.env.OPENROUTER_API_KEY };
+  const saved = { tenants: process.env.COGNITION_V2_TENANTS, key: process.env.JEV_OPENROUTER_API_KEY };
   process.env.COGNITION_V2_TENANTS = "A";
-  process.env.OPENROUTER_API_KEY = "synthetic-jev-key";
+  process.env.JEV_OPENROUTER_API_KEY = "synthetic-jev-key";
   const db = await createStore(),
     dataDir = await mkdtemp(join(tmpdir(), "jev-app-"));
   let server: Awaited<ReturnType<typeof createApp>> | undefined,
@@ -99,7 +99,7 @@ test("createApp mounts supplied JEV tenant policy into the existing Slow pipelin
     await rm(dataDir, { recursive: true, force: true });
     for (const [name, value] of [
       ["COGNITION_V2_TENANTS", saved.tenants],
-      ["OPENROUTER_API_KEY", saved.key],
+      ["JEV_OPENROUTER_API_KEY", saved.key],
     ]) {
       if (value === undefined) delete process.env[name!];
       else process.env[name!] = value;

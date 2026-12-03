@@ -1,0 +1,2091 @@
+{
+  "sourceRevision": "9a25d3fe41a5a6e59548afb655a1ae6a4ce1299b",
+  "status": "design-only",
+  "candidates": [
+    {
+      "documentKey": "candidate-001",
+      "title": "Captación y cualificación",
+      "actors": [
+        "marcos",
+        "laia"
+      ],
+      "references": [
+        {
+          "nativeId": "crm.upsert_lead",
+          "sources": [
+            "03-hubspot"
+          ]
+        },
+        {
+          "nativeId": "crm.qualify",
+          "sources": [
+            "03-hubspot"
+          ]
+        },
+        {
+          "nativeId": "crm.create_opportunity",
+          "sources": [
+            "03-hubspot"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-002",
+      "title": "Seguimiento comercial",
+      "actors": [
+        "laia",
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "email.search",
+          "sources": [
+            "01-gmail"
+          ]
+        },
+        {
+          "nativeId": "crm.log_activity",
+          "sources": [
+            "03-hubspot"
+          ]
+        },
+        {
+          "nativeId": "email.compose",
+          "sources": [
+            "01-gmail"
+          ]
+        },
+        {
+          "nativeId": "email.send",
+          "sources": [
+            "01-gmail"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-003",
+      "title": "Atención por WhatsApp",
+      "actors": [
+        "laia"
+      ],
+      "references": [
+        {
+          "nativeId": "messaging.read",
+          "sources": [
+            "02-whatsapp"
+          ]
+        },
+        {
+          "nativeId": "messaging.link_identity",
+          "sources": [
+            "02-whatsapp"
+          ]
+        },
+        {
+          "nativeId": "messaging.send",
+          "sources": [
+            "02-whatsapp"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-004",
+      "title": "Gestión de reuniones",
+      "actors": [
+        "laia",
+        "ana"
+      ],
+      "references": [
+        {
+          "nativeId": "calendar.check_availability",
+          "sources": [
+            "06-google-calendar"
+          ]
+        },
+        {
+          "nativeId": "calendar.create",
+          "sources": [
+            "06-google-calendar"
+          ]
+        },
+        {
+          "nativeId": "calendar.add_participant",
+          "sources": [
+            "06-google-calendar"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-005",
+      "title": "Implantación cliente",
+      "actors": [
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "crm.upsert_company",
+          "sources": [
+            "03-hubspot"
+          ]
+        },
+        {
+          "nativeId": "project.allocate",
+          "sources": [
+            "13-productive"
+          ]
+        },
+        {
+          "nativeId": "work.create",
+          "sources": [
+            "07-linear"
+          ]
+        },
+        {
+          "nativeId": "portal.invite",
+          "sources": [
+            "31-suitedash"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-006",
+      "title": "Gestión documental",
+      "actors": [
+        "juan",
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "document.upload",
+          "sources": [
+            "05-google-drive"
+          ]
+        },
+        {
+          "nativeId": "document.classify",
+          "sources": [
+            "05-google-drive"
+          ]
+        },
+        {
+          "nativeId": "document.link",
+          "sources": [
+            "05-google-drive"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-007",
+      "title": "Facturación",
+      "actors": [
+        "antonio",
+        "juan"
+      ],
+      "references": [
+        {
+          "nativeId": "invoice.create_draft",
+          "sources": [
+            "04-holded"
+          ]
+        },
+        {
+          "nativeId": "invoice.issue",
+          "sources": [
+            "04-holded"
+          ]
+        },
+        {
+          "nativeId": "payment.register",
+          "sources": [
+            "04-holded"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-008",
+      "title": "Conciliación",
+      "actors": [
+        "antonio"
+      ],
+      "references": [
+        {
+          "nativeId": "bank.import_statement",
+          "sources": [
+            "11-holded-tesoreria"
+          ]
+        },
+        {
+          "nativeId": "bank.reconcile",
+          "sources": [
+            "11-holded-tesoreria"
+          ]
+        },
+        {
+          "nativeId": "bank.flag_discrepancy",
+          "sources": [
+            "11-holded-tesoreria"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-009",
+      "title": "Cierre tesorería",
+      "actors": [
+        "antonio"
+      ],
+      "references": [
+        {
+          "nativeId": "treasury.list_transactions",
+          "sources": [
+            "11-holded-tesoreria"
+          ]
+        },
+        {
+          "nativeId": "treasury.cash_position",
+          "sources": [
+            "11-holded-tesoreria"
+          ]
+        },
+        {
+          "nativeId": "treasury.close_period",
+          "sources": [
+            "11-holded-tesoreria"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-010",
+      "title": "Compras",
+      "actors": [
+        "marcos",
+        "antonio"
+      ],
+      "references": [
+        {
+          "nativeId": "purchase.request",
+          "sources": [
+            "12-odoo-purchase"
+          ]
+        },
+        {
+          "nativeId": "purchase.approve",
+          "sources": [
+            "12-odoo-purchase"
+          ]
+        },
+        {
+          "nativeId": "purchase.send",
+          "sources": [
+            "12-odoo-purchase"
+          ]
+        },
+        {
+          "nativeId": "purchase.receive",
+          "sources": [
+            "12-odoo-purchase"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-011",
+      "title": "Rentabilidad",
+      "actors": [
+        "antonio"
+      ],
+      "references": [
+        {
+          "nativeId": "project.read",
+          "sources": [
+            "13-productive"
+          ]
+        },
+        {
+          "nativeId": "time.log",
+          "sources": [
+            "13-productive"
+          ]
+        },
+        {
+          "nativeId": "profitability.read",
+          "sources": [
+            "13-productive"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-012",
+      "title": "Atención incidencias",
+      "actors": [
+        "laia",
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "ticket.create",
+          "sources": [
+            "14-zendesk"
+          ]
+        },
+        {
+          "nativeId": "ticket.assign",
+          "sources": [
+            "14-zendesk"
+          ]
+        },
+        {
+          "nativeId": "ticket.escalate",
+          "sources": [
+            "14-zendesk"
+          ]
+        },
+        {
+          "nativeId": "ticket.resolve",
+          "sources": [
+            "14-zendesk"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-013",
+      "title": "Firma contractual",
+      "actors": [
+        "juan"
+      ],
+      "references": [
+        {
+          "nativeId": "envelope.prepare",
+          "sources": [
+            "15-docusign"
+          ]
+        },
+        {
+          "nativeId": "envelope.send",
+          "sources": [
+            "15-docusign"
+          ]
+        },
+        {
+          "nativeId": "envelope.read",
+          "sources": [
+            "15-docusign"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-014",
+      "title": "Revisión automatización",
+      "actors": [
+        "pedro",
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "workflow.read",
+          "sources": [
+            "16-n8n"
+          ]
+        },
+        {
+          "nativeId": "workflow.list_executions",
+          "sources": [
+            "16-n8n"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-015",
+      "title": "Revisión procedimiento",
+      "actors": [
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "sop.read",
+          "sources": [
+            "17-process-street"
+          ]
+        },
+        {
+          "nativeId": "sop.pending_steps",
+          "sources": [
+            "17-process-street"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-016",
+      "title": "Incorporación personal",
+      "actors": [
+        "ana",
+        "pedro"
+      ],
+      "references": [
+        {
+          "nativeId": "employee.create",
+          "sources": [
+            "18-factorial"
+          ]
+        },
+        {
+          "nativeId": "onboarding.start",
+          "sources": [
+            "19-personio"
+          ]
+        },
+        {
+          "nativeId": "principal.create",
+          "sources": [
+            "30-microsoft-entra"
+          ]
+        },
+        {
+          "nativeId": "role.assign",
+          "sources": [
+            "30-microsoft-entra"
+          ]
+        },
+        {
+          "nativeId": "onboarding.complete",
+          "sources": [
+            "19-personio"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-017",
+      "title": "Ausencias",
+      "actors": [
+        "ana"
+      ],
+      "references": [
+        {
+          "nativeId": "employee.read",
+          "sources": [
+            "18-factorial"
+          ]
+        },
+        {
+          "nativeId": "leave.approve",
+          "sources": [
+            "18-factorial"
+          ]
+        },
+        {
+          "nativeId": "leave.reject",
+          "sources": [
+            "18-factorial"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-018",
+      "title": "Gastos",
+      "actors": [
+        "antonio",
+        "juan"
+      ],
+      "references": [
+        {
+          "nativeId": "expense.submit",
+          "sources": [
+            "20-ramp"
+          ]
+        },
+        {
+          "nativeId": "expense.receipt_attach",
+          "sources": [
+            "20-ramp"
+          ]
+        },
+        {
+          "nativeId": "expense.approve",
+          "sources": [
+            "20-ramp"
+          ]
+        },
+        {
+          "nativeId": "expense.reject",
+          "sources": [
+            "20-ramp"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-019",
+      "title": "Cobros y disputas",
+      "actors": [
+        "antonio"
+      ],
+      "references": [
+        {
+          "nativeId": "payment.list",
+          "sources": [
+            "21-stripe"
+          ]
+        },
+        {
+          "nativeId": "dispute.open",
+          "sources": [
+            "21-stripe"
+          ]
+        },
+        {
+          "nativeId": "dispute.resolve",
+          "sources": [
+            "21-stripe"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-020",
+      "title": "Diseño de marca",
+      "actors": [
+        "pedro"
+      ],
+      "references": [
+        {
+          "nativeId": "brief.create",
+          "sources": [
+            "22-canva"
+          ]
+        },
+        {
+          "nativeId": "design.generate",
+          "sources": [
+            "22-canva"
+          ]
+        },
+        {
+          "nativeId": "asset.export",
+          "sources": [
+            "22-canva"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-021",
+      "title": "Publicación editorial",
+      "actors": [
+        "pedro",
+        "laia"
+      ],
+      "references": [
+        {
+          "nativeId": "post.compose",
+          "sources": [
+            "23-buffer"
+          ]
+        },
+        {
+          "nativeId": "post.schedule",
+          "sources": [
+            "23-buffer"
+          ]
+        },
+        {
+          "nativeId": "post.publish",
+          "sources": [
+            "23-buffer"
+          ]
+        },
+        {
+          "nativeId": "post.metrics.collect",
+          "sources": [
+            "23-buffer"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-022",
+      "title": "Preparación pedido",
+      "actors": [
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "order.read",
+          "sources": [
+            "24-shopify"
+          ]
+        },
+        {
+          "nativeId": "stock.reserve",
+          "sources": [
+            "26-odoo-inventory"
+          ]
+        },
+        {
+          "nativeId": "order.fulfill",
+          "sources": [
+            "24-shopify"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-023",
+      "title": "Posventa",
+      "actors": [
+        "laia"
+      ],
+      "references": [
+        {
+          "nativeId": "customer.timeline",
+          "sources": [
+            "25-intercom"
+          ]
+        },
+        {
+          "nativeId": "conversation.open",
+          "sources": [
+            "25-intercom"
+          ]
+        },
+        {
+          "nativeId": "conversation.route",
+          "sources": [
+            "25-intercom"
+          ]
+        },
+        {
+          "nativeId": "conversation.close",
+          "sources": [
+            "25-intercom"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-024",
+      "title": "Inventario",
+      "actors": [
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "stock.list",
+          "sources": [
+            "26-odoo-inventory"
+          ]
+        },
+        {
+          "nativeId": "stock.low_alerts",
+          "sources": [
+            "26-odoo-inventory"
+          ]
+        },
+        {
+          "nativeId": "stock.transfer",
+          "sources": [
+            "26-odoo-inventory"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-025",
+      "title": "Mantenimiento",
+      "actors": [
+        "marcos",
+        "pedro"
+      ],
+      "references": [
+        {
+          "nativeId": "asset.registry",
+          "sources": [
+            "27-maintainx"
+          ]
+        },
+        {
+          "nativeId": "maintenance.open",
+          "sources": [
+            "27-maintainx"
+          ]
+        },
+        {
+          "nativeId": "maintenance.schedule",
+          "sources": [
+            "27-maintainx"
+          ]
+        },
+        {
+          "nativeId": "inspection.record",
+          "sources": [
+            "27-maintainx"
+          ]
+        },
+        {
+          "nativeId": "maintenance.complete",
+          "sources": [
+            "27-maintainx"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-026",
+      "title": "Producción",
+      "actors": [
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "production.plan",
+          "sources": [
+            "28-odoo-manufacturing"
+          ]
+        },
+        {
+          "nativeId": "production.start",
+          "sources": [
+            "28-odoo-manufacturing"
+          ]
+        },
+        {
+          "nativeId": "production.consume",
+          "sources": [
+            "28-odoo-manufacturing"
+          ]
+        },
+        {
+          "nativeId": "production.record_output",
+          "sources": [
+            "28-odoo-manufacturing"
+          ]
+        },
+        {
+          "nativeId": "production.close",
+          "sources": [
+            "28-odoo-manufacturing"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-027",
+      "title": "Auditoría controles",
+      "actors": [
+        "pedro",
+        "juan"
+      ],
+      "references": [
+        {
+          "nativeId": "risk.register",
+          "sources": [
+            "29-isms-online"
+          ]
+        },
+        {
+          "nativeId": "control.assign",
+          "sources": [
+            "29-isms-online"
+          ]
+        },
+        {
+          "nativeId": "evidence.attach",
+          "sources": [
+            "29-isms-online"
+          ]
+        },
+        {
+          "nativeId": "review.schedule",
+          "sources": [
+            "29-isms-online"
+          ]
+        },
+        {
+          "nativeId": "compliance.overview",
+          "sources": [
+            "29-isms-online"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-028",
+      "title": "Revisión accesos",
+      "actors": [
+        "pedro",
+        "ana"
+      ],
+      "references": [
+        {
+          "nativeId": "principal.list",
+          "sources": [
+            "30-microsoft-entra"
+          ]
+        },
+        {
+          "nativeId": "access.matrix",
+          "sources": [
+            "30-microsoft-entra"
+          ]
+        },
+        {
+          "nativeId": "access.revoke",
+          "sources": [
+            "30-microsoft-entra"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-029",
+      "title": "Entrega documental",
+      "actors": [
+        "marcos",
+        "juan"
+      ],
+      "references": [
+        {
+          "nativeId": "case.timeline",
+          "sources": [
+            "31-suitedash"
+          ]
+        },
+        {
+          "nativeId": "document.share",
+          "sources": [
+            "31-suitedash"
+          ]
+        },
+        {
+          "nativeId": "case.update",
+          "sources": [
+            "31-suitedash"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-030",
+      "title": "Actualización conocimiento",
+      "actors": [
+        "marcos",
+        "laia"
+      ],
+      "references": [
+        {
+          "nativeId": "search.knowledge",
+          "sources": [
+            "32-notion"
+          ]
+        },
+        {
+          "nativeId": "knowledge.read",
+          "sources": [
+            "32-notion"
+          ]
+        },
+        {
+          "nativeId": "page.update",
+          "sources": [
+            "32-notion"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-031",
+      "title": "Investigación traza",
+      "actors": [
+        "pedro"
+      ],
+      "references": [
+        {
+          "nativeId": "trace.read",
+          "sources": [
+            "33-langsmith"
+          ]
+        },
+        {
+          "nativeId": "run.flag",
+          "sources": [
+            "33-langsmith"
+          ]
+        },
+        {
+          "nativeId": "cost.by_agent",
+          "sources": [
+            "33-langsmith"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-032",
+      "title": "Gestión tablero",
+      "actors": [
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "board.list",
+          "sources": [
+            "34-trello"
+          ]
+        },
+        {
+          "nativeId": "card.create",
+          "sources": [
+            "34-trello"
+          ]
+        },
+        {
+          "nativeId": "card.assign",
+          "sources": [
+            "34-trello"
+          ]
+        },
+        {
+          "nativeId": "card.move",
+          "sources": [
+            "34-trello"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-033",
+      "title": "Seguimiento objetivos",
+      "actors": [
+        "laia",
+        "antonio"
+      ],
+      "references": [
+        {
+          "nativeId": "objective.list",
+          "sources": [
+            "10-perdoo"
+          ]
+        },
+        {
+          "nativeId": "objective.progress",
+          "sources": [
+            "10-perdoo"
+          ]
+        },
+        {
+          "nativeId": "objective.update_kr",
+          "sources": [
+            "10-perdoo"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-034",
+      "title": "Validación registros",
+      "actors": [
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "dataset.list_records",
+          "sources": [
+            "09-airtable"
+          ]
+        },
+        {
+          "nativeId": "dataset.filter_records",
+          "sources": [
+            "09-airtable"
+          ]
+        },
+        {
+          "nativeId": "dataset.update_record",
+          "sources": [
+            "09-airtable"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-035",
+      "title": "Devolución comercial",
+      "actors": [
+        "antonio",
+        "marcos"
+      ],
+      "references": [
+        {
+          "nativeId": "order.return_register",
+          "sources": [
+            "24-shopify"
+          ]
+        },
+        {
+          "nativeId": "refund.issue",
+          "sources": [
+            "21-stripe",
+            "24-shopify"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    },
+    {
+      "documentKey": "candidate-036",
+      "title": "Consulta asistente",
+      "actors": [
+        "laia"
+      ],
+      "references": [
+        {
+          "nativeId": "assistant.list_conversations",
+          "sources": [
+            "08-chatgpt"
+          ]
+        },
+        {
+          "nativeId": "assistant.send_message",
+          "sources": [
+            "08-chatgpt"
+          ]
+        }
+      ],
+      "status": "design-only",
+      "ordered": false,
+      "authority": "none",
+      "requiredDesign": [
+        "trigger",
+        "input/output schemas",
+        "preconditions",
+        "branch conditions",
+        "approval policy",
+        "idempotency",
+        "reconciliation",
+        "compensation",
+        "evidence",
+        "tests"
+      ]
+    }
+  ],
+  "residual": [
+    {
+      "source": "01-gmail",
+      "nativeId": "email.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.label",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.archive",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.attach",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.link_thread",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.send_template",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.send_media",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.mark_read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.upsert_contact",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.move_stage",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.list_segments",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "invoice.void",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "credit_note.create",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "expense.record",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "counterparty.upsert",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.move",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.archive",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.search",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.reschedule",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.cancel",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.block_time",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.assign",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.change_status",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.add_dependency",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.close",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.list",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "08-chatgpt",
+      "nativeId": "assistant.trigger_tool",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "08-chatgpt",
+      "nativeId": "assistant.approve_action",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.create_record",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.define_field",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.relate_records",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.create",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.link_strategy",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.close",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "12-odoo-purchase",
+      "nativeId": "purchase.list",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "12-odoo-purchase",
+      "nativeId": "purchase.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "13-productive",
+      "nativeId": "project.close",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "13-productive",
+      "nativeId": "budget.adjust",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.reopen",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.list",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.record_signature",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.cancel",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.list_pending",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.create",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.enable",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.disable",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.trigger",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.create",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.start_run",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.complete_step",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.abort_run",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "18-factorial",
+      "nativeId": "attendance.record",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "18-factorial",
+      "nativeId": "schedule.update",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "position.open",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "employment.close",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "lifecycle.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "onboarding.progress",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "20-ramp",
+      "nativeId": "spend_limit.set",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "20-ramp",
+      "nativeId": "expense.list",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "payment.record",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "revenue.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "subscription.manage",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "asset.publish",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "brand.upload",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "design.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "23-buffer",
+      "nativeId": "post.cancel",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "23-buffer",
+      "nativeId": "post.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "order.create",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "inventory.sync",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "order.list",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "25-intercom",
+      "nativeId": "conversation.send",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "25-intercom",
+      "nativeId": "conversation.list",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.receive",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.issue",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.adjust",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "27-maintainx",
+      "nativeId": "asset.register",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "28-odoo-manufacturing",
+      "nativeId": "production.read",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "risk.close",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "risk.register_view",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "policy.define",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "session.terminate",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "31-suitedash",
+      "nativeId": "portal.revoke",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "31-suitedash",
+      "nativeId": "request.submit",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "page.create",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "page.relate",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "page.archive",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "run.record",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "span.record",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "evaluation.submit",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "board.create",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "card.archive",
+      "status": "unassigned-to-candidate"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "card.history",
+      "status": "unassigned-to-candidate"
+    }
+  ]
+}

@@ -87,7 +87,7 @@ test("el tenant elegido en la sesión se ignora si le revocaron el acceso", asyn
 test("sin membership con auth multitenant devuelve 403 y no escribe en default", async () => {
   const resolution = fail(
     await resolveTenantPrincipal(
-      deps({ membershipTenant: async () => ({ tenantId: "default", source: "default" }) }),
+      deps({ membershipTenant: async () => ({ tenantId: "default", source: "default" }), membershipsFor: async () => [] }),
     ),
   );
   assert.equal(resolution.code, "NO_MEMBERSHIP");
@@ -99,7 +99,7 @@ test("sin membership en modo legacy (session) conserva el fallback", async () =>
     await resolveTenantPrincipal(
       deps({
         legacyFallbackAllowed: true,
-        membershipTenant: async () => ({ tenantId: "default", source: "default" }),
+        membershipTenant: async () => ({ tenantId: "default", source: "default" }), membershipsFor: async () => [],
       }),
     ),
   );

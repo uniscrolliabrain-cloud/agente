@@ -23,6 +23,10 @@ import type { StateMachineRegistry } from "./state-machines.ts";
 // SOP_THOUGHTS_V1 - escribir Thoughts por paso para que el kernel vea el SOP.
 import type { KernelContext, KernelTurn } from "../../../../packages/domain/src/kernel.ts";
 import { agentActor } from "../../../../packages/domain/src/actor.ts";
+import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
+import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
+import type { capabilityScopeMode } from "./capabilities/registry.ts";
+import type { CapabilityRunner } from "./execution/capability-runner.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const interpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>) => {
@@ -38,7 +42,7 @@ const interpolate = (value: unknown, task: AgentTask, results: Record<string, un
         if (Array.isArray(current) && /^\d+$/.test(part)) {
           current = current[Number(part)];
         } else {
-          current = (current as Record<string, unknown>)[part];
+          current = Object.hasOwn(current, part) ? (current as Record<string, unknown>)[part] : undefined;
         }
       } else {
         current = undefined;
@@ -67,6 +71,8 @@ export class SOPExecutor {
     private readonly bus?: EventBus,
     private readonly graph?: BusinessGraph,
     private readonly stateMachines?: StateMachineRegistry,
+    private readonly scopeMode: ReturnType<typeof capabilityScopeMode> = "legacy",
+    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult">,
   ) {}
 
   /**
@@ -177,7 +183,6 @@ export class SOPExecutor {
     // SOP_EXECUTOR_APPROVAL_RESULT_V1
     // SOP_EXECUTOR_THOUGHT_NONFATAL_V1
     // SOP_THOUGHTS_V1 - abrir turno del SOP para que el kernel vea la ejecucion.
-    const kernelTurn = await this.openSopTurn(owner, sop, task);
     // Enforcement: un usuario solo puede ejecutar SOPs asignados en su setup.sopIds.
     // Admin bypassa. Lista vacia = sin restriccion (compat con sample y system).
     const __userRecord = await this.service.db.get<{
@@ -214,6 +219,8 @@ export class SOPExecutor {
       }
     } catch (error) {
       if (error instanceof AppError) throw error;
+      // Registry failure is not evidence of capability availability.
+      throw new AppError("SOP capability registry unavailable", 503);
     }
     // Fail-closed: an empty allowlist is a configuration error, not "everything is allowed".
     if (!sop.allowedTools.length)
@@ -239,6 +246,84 @@ export class SOPExecutor {
       );
     }
 
+    // Bind the complete parsed procedure, not only its editable revision metadata.
+    const procedureDigest = createHash("sha256").update(JSON.stringify(sop)).digest("hex");
+    const pinnedDigest = task.state.sopDefinitionDigest;
+    if (pinnedDigest !== undefined && pinnedDigest !== procedureDigest)
+      throw new AppError("SOP definition changed during execution", 409);
+    const stepIndex = Number(task.state.sopStepIndex ?? 0);
+    if (!Number.isSafeInteger(stepIndex) || stepIndex < 0 || stepIndex > sop.steps.length)
+      throw new AppError("Invalid SOP checkpoint index", 409);
+    if (task.plan.length && (task.plan.length !== sop.steps.length ||
+        task.plan.some((entry, index) => entry.id !== sop.steps[index].id)))
+      throw new AppError("SOP checkpoint plan does not match procedure", 409);
+
+    const pinnedRevision = task.state.sopRevision;
+    if (pinnedRevision !== undefined && pinnedRevision !== sop.version)
+      throw new AppError("SOP revision changed during execution", 409);
+    // A published pattern or explicitly scoped runtime cannot fall back to
+    // the direct legacy switch without validating its current authority.
+    const tenantId=task.tenantId;
+    const actorId=task.assignedBy??owner;
+    const roleId=typeof task.state.roleId==="string"?task.state.roleId:undefined;
+    const readPublications=async()=>this.service.db.select<{data:unknown}>(
+      `SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
+       AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[tenantId,owner,sop.id]);
+    // Production mounts the catalog; minimal historical unit fixtures do not.
+    const publications=this.service.patternCatalog?await readPublications():[];
+    if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
+    const strict=this.scopeMode!=="legacy"||publications.length>0;
+    if(strict&&!this.service.patternCatalog)throw new AppError("SOP_CAPABILITY_REGISTRY_REQUIRED",503);
+    if(this.scopeMode!=="legacy"&&(storedVersion===undefined||pinnedDigest===undefined||task.state.sopCapabilityFence===undefined||task.state.sopPublicationDigest===undefined))
+      throw new AppError("SOP_ADMISSION_FENCE_REQUIRED",409);
+    const initialSnapshot=strict?await this.service.patternCatalog.snapshot(tenantId):null;
+    const fence=initialSnapshot?sopCapabilityFence(sop,initialSnapshot):null;
+    if(strict&&task.state.sopCapabilityFence!==undefined&&canonicalDigest(task.state.sopCapabilityFence)!==canonicalDigest(fence))
+      throw new AppError("SOP_CAPABILITY_REVISION_CHANGED",409);
+    if(strict&&stepIndex>0&&task.state.sopCapabilityFence===undefined)
+      throw new AppError("SOP_CHECKPOINT_FENCE_REQUIRED",409);
+    const publicationDigest=publications.length?canonicalDigest(publications[0]!.data):null;
+    if(strict&&task.state.sopPublicationDigest!==undefined&&task.state.sopPublicationDigest!==publicationDigest)
+      throw new AppError("SOP_PATTERN_PUBLICATION_CHANGED",409);
+    if(publications.length&&fence)assertPatternProcedure(publications[0]!.data,{tenantId,owner,sopId:sop.id},sop,fence);
+    const assertCurrent=async(step?:SOPStep)=>{
+      const current=sopSchema.parse(await this.service.db.get(owner,"sops",sop.id));
+      if(!current.active||canonicalDigest(current)!==canonicalDigest(sop))
+        throw new AppError("SOP_DEFINITION_CHANGED",409);
+      if(!strict)return;
+      if(task.tenantId!==tenantId||(task.assignedBy??owner)!==actorId||task.state.roleId!==roleId)
+        throw new AppError("SOP_PRINCIPAL_CHANGED",403);
+      const tenants=this.service.tenantService;
+      if(!tenantId||!roleId||!tenants||!this.service.governance||
+        !(await tenants.findMembership(actorId,tenantId))||!(await tenants.findMembership(owner,tenantId))||
+        (await tenants.tenantState(tenantId)).suspended)
+        throw new AppError("SOP_PRINCIPAL_DENIED",403);
+      const role=await this.service.db.get<import("../../../../packages/domain/src/agent.ts").AgentRole>(tenantId,"agent-roles",roleId);
+      if(!role||role.id!==roleId||role.active===false)throw new AppError("SOP_ROLE_DENIED",403);
+      const live=await this.service.patternCatalog.snapshot(tenantId);
+      assertSopFence(fence!,sopCapabilityFence(current,live));
+      const latest=await readPublications();
+      if(latest.length!==publications.length|| (latest.length?canonicalDigest(latest[0]!.data):null)!==publicationDigest)
+        throw new AppError("SOP_PATTERN_PUBLICATION_CHANGED",409);
+      if(step){
+        const entry=live.entries.find(c=>c.capabilityId===step.tool);
+        if(!entry)throw new AppError("SOP_CAPABILITY_UNAVAILABLE",409);
+        if(isGovernedSopAdapter(entry)){
+          if(!this.capabilityRunner)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+        }else assertDirectSopStepSupported(entry);
+        const actor=agentActor({tenantId,actorId,roleId,name:role.name});
+        const decision=await this.service.governance.canExecuteTool(actor,owner,role,step.tool);
+        if(!decision.allowed)throw new AppError("SOP_TOOL_DENIED",403);
+        // Re-read the exact dependency fence after the asynchronous PDP.
+        assertSopFence(fence!,sopCapabilityFence(current,await this.service.patternCatalog.snapshot(tenantId)));
+      }
+      ctx.signal?.throwIfAborted();
+    };
+    if(strict&&sop.skillId)throw new AppError("SOP_GOVERNED_SKILL_ADAPTER_REQUIRED",409);
+    if(strict)await assertCurrent();
+    // Only open the cognitive turn after admission and procedure validation.
+    const kernelTurn = await this.openSopTurn(owner, sop, task);
+
     // First run: synthesize the real plan from sop.steps. Resumes keep whatever they had.
     const plan =
       task.plan.length === 0
@@ -251,6 +336,9 @@ export class SOPExecutor {
         ...task.state,
         sopId: sop.id,
         sopVersion: storedVersion ?? sop.updatedAt,
+        sopRevision: pinnedRevision ?? sop.version,
+        sopDefinitionDigest: procedureDigest,
+        ...(strict?{sopCapabilityFence:fence,sopPublicationDigest:publicationDigest}:{}),
         sopStepIndex: Number(task.state.sopStepIndex ?? 0),
         sopResults: results,
         sopStack: stack,
@@ -263,6 +351,7 @@ export class SOPExecutor {
     while (index < sop.steps.length) {
       await ctx.guard();
       const step = sop.steps[index];
+      if(strict)await assertCurrent(step);
       const planRunning = task.plan.map((p, i) =>
         i === index ? { ...p, status: "running" as const } : p,
       );
@@ -280,8 +369,10 @@ export class SOPExecutor {
           index,
           title: step.title.slice(0, 200),
         },
-        { dedupeKey: `sop.step_started:${sop.id}:${step.id}:${index}` },
+        { dedupeKey: `sop.step_started:${task.id}:${sop.id}:${step.id}:${index}` },
       );
+
+      assertSopResumeBinding(task.state, step.id, step.tool);
 
       // Laia when: skip step if condition is falsy
       if (typeof step.when === "string" && step.when.trim() !== "") {
@@ -291,7 +382,7 @@ export class SOPExecutor {
         const raw = interpolate(step.when, task, results);
         const condition = (typeof raw === "string" ? raw : String(raw ?? "")).trim().toLowerCase();
         const falsy = condition === "" || condition === "0" || condition === "false";
-        if (falsy) {
+        if (falsy && task.state.pendingInputStepId !== step.id && task.state.pendingApprovalStepId !== step.id) {
           results[step.id] = { skipped: true, reason: `when: ${step.when}` };
           await ctx.busEvent("sop.step_skipped", {
             sopId: sop.id,
@@ -319,9 +410,24 @@ export class SOPExecutor {
         pendingApprovalId === step.id &&
         (step.tool === "prepare_email" || step.tool === "prepare_event");
 
+      // Keep policy and revision denials outside optional-step error handling.
+      if(strict)await assertCurrent(step);
       let outcome: unknown;
       try {
-        outcome = consumingApproval
+        if(strict&&step.tool==="save_artifact"){
+          if(!this.capabilityRunner||!roleId||!fence)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+          const params=deepInterpolate(step.params,task,results) as Record<string,unknown>;
+          const prompt=interpolate(step.prompt,task,results);
+          const receipt=await this.capabilityRunner.runWithResult(
+            {tenantId,owner,actorId,roleId,role:"agent",requestId:task.requestId??task.id,taskId:task.id},
+            {id:step.id,title:step.title,capabilityId:step.tool,dependsOn:[],status:"pending",inputs:{
+              title:String(params.title??step.title),summary:String(params.summary??(prompt||step.title)),
+              data:params.data&&typeof params.data==="object"?params.data:{result:results}}},
+            {expectedContractDigest:fence.capabilityDigests.find(([id])=>id===step.tool)![1]!,
+              beforeDispatch:async()=>{await (ctx.guardEffect?ctx.guardEffect():ctx.guard());await assertCurrent(step);}});
+          // No fabricated success; retain a link to the durable claim.
+          outcome={...z.object({id:z.string().min(1)}).parse(receipt.value),claimId:receipt.claimId,receiptDigest:canonicalDigest(receipt)};
+        }else outcome = consumingApproval
           ? approvalResult
           : await this.runStep(owner, sop, step, task, ctx, results);
       } catch (error) {
@@ -332,7 +438,7 @@ export class SOPExecutor {
           index,
           error: (error instanceof Error ? error.message : "Step failed").slice(0, 2000),
         });
-        if (step.required === false) {
+        if (step.required === false && (!strict || ["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
           const detail = error instanceof Error ? error.message : "Step failed";
           await ctx.event("step", `SOP step skipped: ${step.title}`, detail.slice(0, 500));
           results[step.id] = { skipped: true, error: detail.slice(0, 500) };
@@ -369,7 +475,8 @@ export class SOPExecutor {
       }
 
       const consumedAnswer =
-        outcome && typeof outcome === "object" && "consumed" in outcome && (outcome as any).consumed === true;
+        step.tool === "ask_user" && task.state.pendingInputStepId === step.id &&
+        outcome && typeof outcome === "object" && "consumed" in outcome && outcome.consumed === true;
 
       if (
         outcome &&
@@ -641,7 +748,7 @@ export class SOPExecutor {
           owner,
           task,
           { kind: "email.send", data },
-          `sop:${sop.id}:${step.id}:${JSON.stringify(data)}`,
+          communicationProposalKey(task.id,sop.id,sop.version,step.id,data),
           ctx,
         );
         return { status: "waiting_approval", actionId: proposal.id, stepId: step.id };
@@ -664,7 +771,7 @@ export class SOPExecutor {
           owner,
           task,
           { kind: "calendar.create", data },
-          `sop:${sop.id}:${step.id}:${JSON.stringify(data)}`,
+          communicationProposalKey(task.id,sop.id,sop.version,step.id,data),
           ctx,
         );
         return { status: "waiting_approval", actionId: proposal.id, stepId: step.id };
@@ -860,8 +967,6 @@ export class SOPExecutor {
     if (!skill) throw new AppError(`Skill not found: ${skillId}`, 404);
     if (skill.active === false) throw new AppError(`Skill inactive: ${skillId}`, 409);
 
-    await this.service.computer.start(owner);
-
     const skillsRoot = join(root, "apps", "computer", "workspace-template", "skills");
     const source = resolve(skillsRoot, skillId);
     if (source === skillsRoot || !source.startsWith(skillsRoot + sep))
@@ -869,7 +974,9 @@ export class SOPExecutor {
 
     let files: Array<{ real: string; relative: string }> | null;
     try {
+      const rootReal=await realpath(skillsRoot);
       const sourceReal = await realpath(source);
+      if(sourceReal!==join(rootReal,skillId))throw new AppError("SKILL_SOURCE_SCOPE_DENIED",422);
       files = await this.walk(sourceReal, sourceReal);
     } catch (error) {
       if (
@@ -885,20 +992,28 @@ export class SOPExecutor {
     }
 
     if (files === null) {
-      await ctx.event(
-        "observation",
-        `Skill ready: ${skill.name}`,
-        "Using the existing sandbox skill workspace",
-      );
-      return;
+      throw new AppError("SKILL_SOURCE_UNAVAILABLE",409);
     }
 
-    for (const file of files) {
-      const content = await readFile(file.real);
+    if(!files.some(f=>f.relative==="SKILL.md")||!files.some(f=>f.relative.endsWith(".py"))||files.length>64)
+      throw new AppError("SKILL_SOURCE_INCOMPLETE",422);
+    const prepared:Array<{relative:string;content:string}>=[];
+    let bytes=0;
+    for(const file of files){
+      const content=await readFile(file.real);
+      bytes+=content.length;
+      if(content.length>262144||bytes>1048576)throw new AppError("SKILL_SOURCE_BUDGET",422);
+      prepared.push({relative:file.relative,content:new TextDecoder("utf-8",{fatal:true}).decode(content)});
+    }
+    await ctx.guard();
+    await this.service.computer.start(owner);
+    for (const file of prepared) {
+      await ctx.guard();
+      const content = file.content;
       const target = `/workspace/skills/${skillId}/${file.relative}`;
       const parent = target.slice(0, target.lastIndexOf("/"));
       await this.service.computer.mkdir(owner, parent);
-      await this.service.computer.write(owner, target, content.toString("utf8"));
+      await this.service.computer.write(owner, target, content);
     }
     await ctx.event(
       "observation",
@@ -962,7 +1077,9 @@ export class SOPExecutor {
       const rel = relative ? `${relative}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         result.push(...(await this.walk(full, rootDir, rel)));
-      } else if (entry.isFile() || entry.isSymbolicLink()) {
+      } else if (entry.isSymbolicLink()) {
+        throw new AppError("SKILL_SYMLINK_DENIED",422);
+      } else if (entry.isFile()) {
         const resolved = await realpath(full);
         if (resolved !== rootDir && !resolved.startsWith(rootDir + sep))
           throw new AppError(`Skill file escapes source directory: ${rel}`, 422);
@@ -971,4 +1088,20 @@ export class SOPExecutor {
     }
     return result;
   }
+}
+
+/** A pending interaction belongs to exactly one step and one interaction kind. */
+export function assertSopResumeBinding(state:Record<string,unknown>,stepId:string,tool:string):void {
+  const input=state.pendingInputStepId, approval=state.pendingApprovalStepId;
+  if ((input!==undefined && (input!==stepId || tool!=="ask_user")) ||
+      (approval!==undefined && (approval!==stepId || !["prepare_email","prepare_event"].includes(tool))) ||
+      (input!==undefined && approval!==undefined) ||
+      (state.answer!==undefined && input===undefined) ||
+      (state.approvalResult!==undefined && approval===undefined))
+    throw new AppError("SOP_RESUME_BINDING_MISMATCH",409);
+}
+
+/** Scope draft deduplication to the task and procedure revision; do not embed message contents in keys. */
+export function communicationProposalKey(taskId:string,sopId:string,version:number,stepId:string,data:unknown):string {
+ return "sop:communication:v2:"+canonicalDigest([taskId,sopId,version,stepId,data]);
 }

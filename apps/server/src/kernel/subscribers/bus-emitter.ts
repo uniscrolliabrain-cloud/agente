@@ -68,7 +68,7 @@ export class KernelBusEmitter {
             tenantId: thought.tenantId,
             ...(thought.provenance.correlationId ? { correlationId: thought.provenance.correlationId } : {}),
           },
-          { tenantId: thought.tenantId },
+          { tenantId: thought.tenantId, ...(thought.provenance.correlationId ? { correlationId: thought.provenance.correlationId } : {}) },
         )
         .catch(() => {});
     };

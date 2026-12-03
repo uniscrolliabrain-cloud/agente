@@ -195,7 +195,10 @@ test("caso 5: el envelope de una vista ACME lleva tenantId y provenance de acme"
   assert.equal(view.source.provider, "workspace");
   assert.equal(view.source.workspaceId, "acme-obras");
   assert.equal(view.provenance[0]?.ref, "acme-obras/obras.list");
-  assert.equal(view.provenance[0]?.asOf, "2026-11-10T10:00:00.000Z");
+  assert.equal(view.provenance[0]?.asOf, undefined);
+  assert.equal(view.freshness.sourceAsOf, undefined);
+  assert.equal(view.freshness.generatedAt, "2026-11-10T10:00:00.000Z");
+  assert.equal(view.freshness.stale, true);
 });
 
 test("caso 5b: POST /api/workspaces/acme-obras/view devuelve el envelope de acme", async () => {

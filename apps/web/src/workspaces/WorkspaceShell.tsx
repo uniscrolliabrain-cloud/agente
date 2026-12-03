@@ -1,8 +1,9 @@
 // WORKSPACE_SHELL_V2 - selecciona workspace, lista sus vistas declaradas y
 // ejecuta la vista elegida contra el adapter del servidor.
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import type { WorkspaceListEntry } from "../api/workspaces";
+import { useViewResolver } from "../hooks/useViewResolver";
 import { useWorkspaceView } from "../hooks/useWorkspaceView";
 import ViewRenderer from "../view/ViewRenderer";
 
@@ -17,9 +18,9 @@ export default function WorkspaceShell({ workspaces, workspaceId, onSelectWorksp
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { detail, view, loading, error } = useWorkspaceView(workspaceId, selectedViewId);
 
-  useEffect(() => {
-    setSelectedViewId(null);
-  }, [workspaceId]);
+  const [intent, setIntent] = useState("");
+  const [searched, setSearched] = useState(false);
+  const intentView = useViewResolver();
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const definitions = detail?.viewDefinitions ?? [];
@@ -84,6 +85,30 @@ export default function WorkspaceShell({ workspaces, workspaceId, onSelectWorksp
         </div>
       </header>
 
+      {detail && detail.viewDefinitions.length > 0 && (
+        <form className="workspace-shell-header" onSubmit={event => {
+          event.preventDefault();
+          if (!intent.trim()) return;
+          setSearched(true);
+          void intentView.resolve(intent.trim(), { workspaceId });
+        }}>
+          <label>
+            Buscar una vista en este workspace
+            <input type="search" maxLength={1000} value={intent} onChange={event => {
+              setIntent(event.target.value);
+              setSearched(false);
+              intentView.clear();
+            }} />
+          </label>
+          <button type="submit" disabled={!intent.trim() || intentView.loading}>Buscar vista</button>
+        </form>
+      )}
+      {searched && <section aria-label="Resultado de la intención" className="workspace-shell-body">
+        {intentView.loading ? <p role="status">Buscando vista…</p>
+          : intentView.error ? <p role="alert">{intentView.error}</p>
+          : intentView.spec ? <ViewRenderer spec={intentView.spec} />
+          : <p role="status">No hay una vista para esta solicitud.</p>}
+      </section>}
       {detail && detail.viewDefinitions.length > 0 && (
         <nav className="workspace-shell-tabs" role="tablist" aria-label="Vistas del workspace">
           {detail.viewDefinitions.map((definition, index) => (

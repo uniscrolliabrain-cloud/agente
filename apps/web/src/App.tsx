@@ -106,7 +106,6 @@ export default function App() {
   }, [visualEnabled]);
   const tasks = useTasks(3000, auth.isAuthenticated);
   const threads = useThreads(auth.isAuthenticated);
-  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch);
   useNotifications(auth.isAuthenticated);
   useTheme();
   const {
@@ -173,15 +172,21 @@ export default function App() {
     else void threads.createNew();
   }, [auth.isAuthenticated, threads]);
 
+  useEffect(() => {
+    clearView();
+  }, [threads.activeId, clearView]);
+
   const handleResolveView = useCallback(
-    (intent: string, messageId?: string) => {
+    (intent: string, messageId: string, threadId: string) => {
       void resolveView(intent, {
-        ...(messageId ? { messageId } : {}),
-        ...(threads.activeId ? { threadId: threads.activeId } : {}),
+        messageId,
+        threadId,
       });
     },
-    [resolveView, threads.activeId],
+    [resolveView],
   );
+
+  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
 
   if (auth.booting) {
     return (
@@ -318,9 +323,7 @@ export default function App() {
         />
       );
     }
-    if (current === "chat") {
-      return <ChatPanel chat={chat} onResolveView={handleResolveView} userName={auth.user?.name} />;
-    }
+    if (current === "chat") return <ChatPanel chat={chat} userName={auth.user?.name} />;
     if (current === "command-studio") {
       return (
         <WorkspaceLoadBoundary>

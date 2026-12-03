@@ -71,7 +71,11 @@ export class Kernel implements KernelWriterPort {
   // volvian a resolver por owner: con un cambio de membership entre medias el
   // cierre buscaba el turno en otro tenant.
   private async tenantOf(ctx: KernelContext): Promise<string> {
-    return ctx.tenantId ?? (await this.deps.tenants.resolve(ctx.owner));
+    const { currentTenantScope }=await import("../tenant-scope.ts");
+    if(!ctx.tenantId||ctx.tenantId.includes(":"))throw Error("KERNEL_TENANT_REQUIRED");
+    const scope=currentTenantScope();
+    if(scope&&scope.tenantId!==ctx.tenantId)throw Error("KERNEL_TENANT_SCOPE_MISMATCH");
+    return ctx.tenantId;
   }
 
   // KERNEL_ATTENTION_BY_PERSONA_V1
@@ -183,7 +187,7 @@ export class Kernel implements KernelWriterPort {
       content: input.content, attention: { id: `attention:${key}`, author: "slow", primary: `task:${input.operationId}`,
         query: "async cognitive result", intent: "record_result", confidence: 0, timestamp: input.createdAt,
         metadata: { epistemic: input.epistemic, sourceOperationId: input.operationId } },
-      provenance: { source: "slow.v2", timestamp: input.createdAt, correlationId: input.operationId } });
+      provenance: { source: "slow.v2", timestamp: input.createdAt, correlationId: ctx.correlationId ?? input.operationId } });
     const captured = await this.deps.store.captureClosedResult({ id: turnId, tenantId, owner: ctx.owner,
       startedAt: input.createdAt, closedAt: input.createdAt, status: "closed", closeReason: "response", closedBy: "system",
       thoughtIds: [thoughtId], childTurnIds: [], triggers: ["async.cognition.result"], quiescenceMs: 0 }, thought);

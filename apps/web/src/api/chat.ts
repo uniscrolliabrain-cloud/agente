@@ -1,6 +1,6 @@
 // CHAT_RUN_ROLE_STATE_V1 - roleId viaja en state.
 import { streamDemoChat } from "../demo/chat";
-import { getSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
+import { ApiError, captureSession, handleUnauthorized, isSyntheticWorkspace, subscribeToSessionChanges } from "./client";
 
 export interface RunInput {
   threadId: string;
@@ -29,13 +29,35 @@ export async function streamChat(
   onEvent: (event: AgUiEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
+  const { session, isCurrent, assertCurrent } = captureSession();
+  const sessionAbort = new AbortController();
+  const unsubscribe = subscribeToSessionChanges(() => {
+    if (!isCurrent()) sessionAbort.abort();
+  });
+  try {
+    await streamForSession(input, onEvent, AbortSignal.any([signal, sessionAbort.signal]), session, assertCurrent);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) assertCurrent();
+    throw error;
+  } finally {
+    unsubscribe();
+  }
+}
+
+async function streamForSession(
+  input: RunInput,
+  onEvent: (event: AgUiEvent) => void,
+  signal: AbortSignal,
+  session: ReturnType<typeof captureSession>["session"],
+  assertCurrent: () => void,
+): Promise<void> {
   // DEMO_TENANT_V1 - respuesta guionizada, mismos eventos que el runtime.
   if (isSyntheticWorkspace()) {
-    await streamDemoChat(input, onEvent, signal);
+    await streamDemoChat(input, (event) => { assertCurrent(); onEvent(event); }, signal);
+    assertCurrent();
     return;
   }
 
-  const session = getSession();
   if (!session) throw new Error("No hay sesión activa");
 
   const res = await fetch("/api/copilotkit/run", {
@@ -58,12 +80,14 @@ export async function streamChat(
     signal,
   });
 
+  assertCurrent();
   if (res.status === 401) {
     handleUnauthorized();
-    throw new Error("Sesión expirada");
+    throw new ApiError(401, "Sesión expirada");
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
+    assertCurrent();
     throw new Error(text || `Error ${res.status}`);
   }
   if (!res.body) throw new Error("Respuesta sin cuerpo");
@@ -75,6 +99,7 @@ export async function streamChat(
   try {
     while (true) {
       const { done, value } = await reader.read();
+      assertCurrent();
       if (done) break;
       buf += decoder.decode(value, { stream: true });
 
@@ -87,6 +112,7 @@ export async function streamChat(
           if (!line.startsWith("data:")) continue;
           const payload = line.slice(5).trim();
           if (!payload || payload === "[DONE]") continue;
+          assertCurrent();
           try {
             onEvent(JSON.parse(payload) as AgUiEvent);
           } catch {

@@ -23,25 +23,33 @@ export class CyberSdkBridge {
   async read(rawIdentity: SecurityIdentity, rawRequest: unknown) {
     const identity = securityIdentitySchema.parse(rawIdentity), request = securityReadSchema.parse(rawRequest);
     if (!await this.authorization.current(identity)) throw Error("SECURITY_PARENT_DENIED");
-    const grant = await this.authorization.delegation(identity, request.capability);
+    const grant = Object.freeze({ ...await this.authorization.delegation(identity, request.capability) });
     if (grant.tenantId !== identity.tenantId || grant.actorId !== identity.actorId || grant.agentId !== identity.agentId ||
       grant.policyRevision !== identity.policyRevision || !/^[a-f0-9]{32}$/.test(grant.resourceId) ||
       !grant.grantId || !Number.isFinite(Date.parse(grant.expiresAt)) || Date.parse(grant.expiresAt) <= this.clock()) throw Error("SECURITY_GRANT_DENIED");
     if (!await this.authorization.current(identity)) throw Error("SECURITY_PARENT_DENIED");
+    if (Date.parse(grant.expiresAt) <= this.clock() || typeof grant.oneUseToken !== "string" || !grant.oneUseToken.trim()) throw Error("SECURITY_GRANT_DENIED");
     // A delegation POST may consume a one-use token. Never blindly retry a timeout.
     const result = await grant.client.governedRead({ token: grant.oneUseToken, capability: request.capability, resource_id: grant.resourceId });
     if (!await this.authorization.current(identity)) throw Error("SECURITY_PARENT_REVOKED");
+    if (!Array.isArray(result.data) || result.data.length > 1000) throw Error("SECURITY_RESULT_BUDGET");
     if (result.security_guarantee !== false) throw Error("SECURITY_INVALID_GUARANTEE");
+    const delegationId = z.string().regex(/^[a-f0-9]{32}$/).parse(result.delegation_id);
+    const seen = new Set<string>();
     const items = result.data.map((raw) => {
       if (raw.tenant_id !== undefined && raw.tenant_id !== identity.tenantId) throw Error("SECURITY_TENANT_MISMATCH");
       if (request.capability === "assets.read" && raw.id !== grant.resourceId) throw Error("SECURITY_RESOURCE_MISMATCH");
       if (request.capability === "jobs.read") securityJobStateSchema.parse(raw.state);
       if (request.capability === "assets.read") z.enum(["registered", "disabled"]).parse(raw.state);
       if (request.capability === "findings.read") z.enum(["suspected", "confirmed", "false_positive", "accepted_risk", "suppressed", "remediated", "verified_fixed"]).parse(raw.state);
-      return readItemSchema.parse(raw);
+      const item = readItemSchema.parse(raw);
+      if (seen.has(item.id)) throw Error("SECURITY_DUPLICATE_RESULT");
+      seen.add(item.id);
+      return item;
     });
+    if (!await this.authorization.current(identity)) throw Error("SECURITY_PARENT_REVOKED");
     return { schemaVersion: "2.0" as const, tenantId: identity.tenantId, actorId: identity.actorId,
-      capability: request.capability, delegationId: result.delegation_id, resourceId: grant.resourceId,
+      capability: request.capability, delegationId, resourceId: grant.resourceId,
       items, coverage: "not_reported" as const, securityGuarantee: false as const };
   }
 }

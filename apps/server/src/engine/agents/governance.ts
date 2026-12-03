@@ -16,6 +16,7 @@ export class AgentGovernance {
     private readonly policy: PolicyEngine,
     private readonly bus?: EventBus,
     private readonly pdp?: PolicyDecisionPoint,
+    private readonly requireExplicitTool=false,
   ) {}
 
   // AGENT_GOVERNANCE_ACTOR_V1 - B4: actorId separado de owner.
@@ -25,6 +26,7 @@ export class AgentGovernance {
     role: AgentRole,
     tool: string,
   ): Promise<GovernanceDecision> {
+    if(this.requireExplicitTool&&!role.allowedTools?.includes(tool))return {allowed:false,reason:"Explicit tool grant required"};
     // Regla 1: si el rol declara allowedTools explicitos, la tool debe estar.
     if (role.allowedTools && role.allowedTools.length > 0 && !role.allowedTools.includes(tool)) {
       await this.bus?.emit(owner, "policy.denied", { kind: "policy", id: `${role.id}:tool:${tool}` }, {
@@ -38,7 +40,7 @@ export class AgentGovernance {
     // AGENT_GOVERNANCE_PDP_V2 - Regla 2 con PDP si esta inyectado; fallback a PolicyEngine.can.
     if (this.pdp) {
       const policyCtx: PolicyContext = { tenantId: actor.tenantId, actor };
-      const target = { ownerId: owner };
+      const target = { ownerId: owner,capabilityId:tool };
       const decision = await this.pdp.can(policyCtx, "execute", "action", undefined, target);
       if (decision === "deny") return { allowed: false, reason: "PDP denied tool " + tool };
       return { allowed: true };
@@ -54,10 +56,11 @@ export class AgentGovernance {
     action: string,
     policyAction: PolicyAction,
   ): Promise<GovernanceDecision> {
+    if(this.requireExplicitTool&&!role.allowedTools?.includes(action))return {allowed:false,reason:"Explicit action grant required"};
     // AGENT_GOVERNANCE_PDP_V2 - canExecuteAction con PDP si esta inyectado; fallback a PolicyEngine.can.
     if (this.pdp) {
       const policyCtx: PolicyContext = { tenantId: actor.tenantId, actor };
-      const target = { ownerId: owner };
+      const target = { ownerId: owner,capabilityId:action };
       const decision = await this.pdp.can(policyCtx, policyAction, "action", undefined, target);
       if (decision === "deny") return { allowed: false, reason: "PDP denied action " + action };
       return { allowed: true };

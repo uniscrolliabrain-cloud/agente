@@ -29,7 +29,6 @@ export interface ChatUXState {
 
 interface Props {
   chat: ChatUXState;
-  onResolveView?: (intent: string, messageId?: string) => void;
   userName?: string;
   upload: (file: File) => Promise<ChatAttachment>;
 }
@@ -41,9 +40,8 @@ function greetingFor(name?: string): string {
   return firstName ? `${salutation}, ${firstName}` : salutation;
 }
 
-export default function ChatPanelUX({ chat, onResolveView, userName, upload }: Props) {
+export default function ChatPanelUX({ chat, userName, upload }: Props) {
   const [seed, setSeed] = useState("");
-  const lastResolvedRef = useRef<string | null>(null);
   const isEmpty = chat.messages.length === 0 && !chat.streaming;
   const phase = isEmpty ? "home" : "conv";
   const reduced = useReducedMotion();
@@ -51,17 +49,6 @@ export default function ChatPanelUX({ chat, onResolveView, userName, upload }: P
   const lastRect = useRef<DOMRect | null>(null);
   const lastPhase = useRef(phase);
   const [seeded] = useState(chat.messages.length > 0);
-
-  // CHATPANEL_RESOLVEVIEW_V2 - una sola resolucion por mensaje de usuario.
-  useLayoutEffect(() => {
-    if (!onResolveView) return;
-    const lastUser = [...chat.messages].reverse().find((m) => m.role === "user");
-    if (!lastUser?.content) return;
-    const key = `${chat.threadId ?? "no-thread"}:${lastUser.id}`;
-    if (lastResolvedRef.current === key) return;
-    lastResolvedRef.current = key;
-    onResolveView(lastUser.content, lastUser.id);
-  }, [chat.messages, chat.threadId, onResolveView]);
 
   // Continuidad portada -> conversacion: medimos el compositor y lo llevamos
   // desde su posicion central con una animacion breve. Si no hay soporte o se

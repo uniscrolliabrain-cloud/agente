@@ -69,6 +69,44 @@ test("Fast admission captures a scoped human root before inference without opera
     assert.deepEqual(f.observed()?.tools, []);
     assert.deepEqual(f.observed()?.state, {});
     assert.equal(f.calls(), 1);
+    const query = { threadId: request.threadId, runId: request.runId, inputEventId: entries[0].event.id };
+    const evidence = await f.runtime.turnEvidence.readConversation(identity, query);
+    assert.equal(evidence?.humanText, request.messages[0].content);
+    assert.equal(evidence?.assistantText, "Respuesta");
+    assert.equal(evidence?.receipt?.kind, "server_consumer");
+    assert.ok(evidence?.fastPromptEvent);
+    assert.equal(evidence.fastPromptEvent.digestStatus, "verified");
+    const promptEvent = evidence.fastPromptEvent;
+    assert.equal(promptEvent.promptDigest, evidence.prompts[0]?.digest);
+    assert.equal(promptEvent.snapshotId, evidence.prompts[0]?.snapshotId);
+    assert.equal(await f.runtime.prompts.readFastPromptEvent(identity, evidence.runKey, "unbound"), null);
+    await f.db.rawQuery(
+      `UPDATE cognition_v2_events SET event=jsonb_set(event, '{payload,digest}', to_jsonb($3::text))
+       WHERE tenant=$1 AND event_id=$2`,
+      ["A", promptEvent.eventId, "0".repeat(64)],
+    );
+    assert.equal((await f.runtime.turnEvidence.readConversation(identity, query))?.fastPromptEvent, null);
+    await f.db.rawQuery(
+      `UPDATE cognition_v2_events SET event=jsonb_set(event, '{payload,digest}', to_jsonb($3::text))
+       WHERE tenant=$1 AND event_id=$2`,
+      ["A", promptEvent.eventId, promptEvent.promptDigest],
+    );
+    await f.db.rawQuery(
+      `UPDATE cognition_v2_prompts SET data=jsonb_set(data, '{expiresAt}', to_jsonb($3::text))
+       WHERE tenant=$1 AND id=$2`,
+      ["A", promptEvent.promptId, "2000-01-01T00:00:00.000Z"],
+    );
+    assert.equal((await f.runtime.turnEvidence.readConversation(identity, query))?.fastPromptEvent?.digestStatus, "event_only");
+    await f.runtime.context.projections.revoke("A", promptEvent.eventId);
+    assert.equal(await f.runtime.prompts.readFastPromptEvent(identity, evidence.runKey, query.inputEventId), null);
+    const observer = await f.runtime.turnEvidence.read(identity, query);
+    assert.ok(observer);
+    assert.equal(Object.hasOwn(observer, "humanText"), false);
+    assert.equal(Object.hasOwn(observer, "assistantText"), false);
+    assert.equal(Object.hasOwn(observer, "fastPromptEvent"), false);
+    const bob = await f.runtime.identity("A", "bob", "bob", "chat");
+    assert.equal(await f.runtime.turnEvidence.readConversation(bob, query), null);
+
   } finally {
     await f.db.close();
   }
@@ -221,14 +259,16 @@ test("Postgres human journal: two connections admit one run and rollback a faile
       "SELECT input_event_id FROM cognition_v2_chat_runs WHERE tenant=$1",
       [tenant],
     );
-    const journal = await db.rawQuery<{ event_id: string }>(
-      "SELECT event_id FROM cognition_v2_events WHERE tenant=$1",
+    const readJournal = () => db.rawQuery<{ event_id: string; type: string }>(
+      "SELECT event_id, event->>'type' AS type FROM cognition_v2_events WHERE tenant=$1 ORDER BY sequence",
       [tenant],
     );
-    assert.deepEqual(
-      journal.map((event) => event.event_id),
-      [row.input_event_id],
-    );
+    const journal = await readJournal();
+    assert.deepEqual(journal.map(({ type }) => type), [
+      "cognition.v2.turn.admitted",
+      "cognition.v2.prompt.rendered",
+    ]);
+    assert.equal(journal[0].event_id, row.input_event_id);
     assert.ok(await db.get(actor, "system-events", row.input_event_id));
     const identity = await runtimes[0].identity(tenant, actor, actor, "chat");
     assert.equal((await runtimes[0].humanTurns.thread(identity, request.threadId)).length, 1);
@@ -248,7 +288,7 @@ test("Postgres human journal: two connections admit one run and rollback a faile
     );
     assert.equal(failed.at(-1)?.type, EventType.RUN_ERROR);
     assert.equal(calls, 1);
-    assert.equal((await db.rawQuery("SELECT event_id FROM cognition_v2_events WHERE tenant=$1", [tenant])).length, 1);
+    assert.deepEqual(await readJournal(), journal, "the failed run adds no event");
     assert.equal((await db.rawQuery("SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1", [tenant])).length, 1);
   } finally {
     await db.close();

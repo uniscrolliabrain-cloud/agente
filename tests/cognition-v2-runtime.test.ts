@@ -11,6 +11,8 @@ import { CognitionV2Runtime } from "../apps/server/src/engine/cognition/v2/runti
 import { installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { record } from "./fixtures/cognition-v2/record.ts";
+import { PersonaRegistry } from "../apps/server/src/engine/agents/personas/registry.ts";
+import { agentPersonaSchema, agentStatsSchema } from "../packages/domain/src/agent-persona.ts";
 const collect = (events: Observable<BaseEvent>) => new Promise<BaseEvent[]>((resolve, reject) => {
   const all: BaseEvent[] = []; events.subscribe({ next: (e) => all.push(e), error: reject, complete: () => resolve(all) });
 });
@@ -78,4 +80,80 @@ test("C10/C11/C12 Fast path uses authorized snapshot while Slow is busy; receipt
     const result = { provider: "deterministic in-process fixture; no network/model SLA", samples: latencies.length, ttftMs: { p50: latencies[4], p95: latencies[9], p99: latencies[9] }, providerCost: "NOT_MEASURED", slo: "NOT_APPROVED" };
     await mkdir("artifacts/cognition-v2", { recursive: true }); await writeFile("artifacts/cognition-v2/fixture-latency.json", JSON.stringify(result, null, 2));
   } finally { await db.close(); }
+});
+test("Fast reconciles a persona before admission and suppresses output after revocation", async () => {
+  const db = await createStore();
+  try {
+    await installCognitionV2(db);
+    const memberships = new TenantService(db, testConfig());
+    await memberships.addMembership("alice", "A", "member");
+    await db.put("system", "users", { id: "alice", data: { active: true } });
+    const registry = new PersonaRegistry();
+    const persona = agentPersonaSchema.parse({
+      id: "laia", displayName: "Laia", role: "Asistente",
+      personality: { tone: "Claro" },
+      capabilities: { domains: ["operaciones"], scope: "Consulta interna" },
+    });
+    const stats = agentStatsSchema.parse({ archetype: "assistant", status: "idle" });
+    let enabled = true;
+    let calls = 0;
+    const runtime = new CognitionV2Runtime(db, db, new Set(["A"]), memberships, {
+      stream: async (_request, prompt, _lane, _signal, emit) => {
+        calls++;
+        assert.match(prompt, /"personaId":"laia"/);
+        enabled = false;
+        emit({ type: EventType.TEXT_MESSAGE_CONTENT, messageId: "response", delta: "Blocked after revocation" });
+        return "Blocked after revocation";
+      },
+    });
+    runtime.personaRegistry = registry;
+    runtime.reconcilePersonaActivation = async (tenantId) => {
+      assert.equal(tenantId, "A");
+      registry.register(tenantId, persona, stats, { enabled, owners: enabled ? ["alice"] : [] });
+    };
+
+    const chat = () => collect(runInTenantScope({ tenantId: "A", actorId: "alice" },
+      () => runtime.chat("alice", { ...input(), state: { personaId: "laia" } })));
+    assert.equal(registry.has("A", "laia"), false);
+    const revoked = await chat();
+    assert.equal(revoked[0]?.type, EventType.RUN_STARTED);
+    assert.equal(revoked.at(-1)?.type, EventType.RUN_ERROR);
+    assert.equal(revoked.some((event) => event.type === EventType.TEXT_MESSAGE_CONTENT), false);
+    assert.equal((await chat()).at(-1)?.type, EventType.RUN_ERROR);
+    assert.equal(calls, 1);
+  } finally {
+    await db.close();
+  }
+});
+
+
+test("Slow origin refuses a persona-bound human turn after its profile changes", async () => {
+  const db=await createStore();
+  try {
+    await installCognitionV2(db);
+    const memberships=new TenantService(db,testConfig());
+    await memberships.addMembership("alice","A","member");
+    await db.put("system","users",{id:"alice",data:{active:true}});
+    const registry=new PersonaRegistry();
+    const persona=agentPersonaSchema.parse({id:"laia",displayName:"Laia",role:"Asistente",personality:{tone:"Claro"},capabilities:{scope:"descriptive-only",domains:[]}});
+    const stats=agentStatsSchema.parse({archetype:"assistant"});
+    registry.register("A",persona,stats,{enabled:true,owners:["alice"],sopIds:[]});
+    const runtime=new CognitionV2Runtime(db,db,new Set(["A"]),memberships,{stream:async(_request,_prompt,_lane,_signal,emit)=>{
+      emit({type:EventType.TEXT_MESSAGE_CONTENT,messageId:"response",delta:"Hola"});
+      return "Hola";
+    }});
+    runtime.personaRegistry=registry;
+    const identity=await runtime.identity("A","alice","alice","chat");
+    const req={...input(),state:{personaId:"laia"}};
+    const events=await collect(runInTenantScope({tenantId:"A",actorId:"alice"},()=>runtime.chat("alice",req)));
+    assert.equal(events.at(-1)?.type,EventType.RUN_FINISHED);
+    const [run]=await db.rawQuery<{input_event_id:string}>("SELECT input_event_id FROM cognition_v2_chat_runs WHERE tenant='A'");
+    assert.ok(run?.input_event_id);
+    const origin={threadId:req.threadId,runId:req.runId,inputEventId:run!.input_event_id};
+    assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),true);
+    registry.register("A",{...persona,displayName:"Otra revisión"},stats,{enabled:true,owners:["alice"],sopIds:[]});
+    assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),false);
+    registry.register("A",persona,stats,{enabled:false,owners:[],sopIds:[]});
+    assert.equal(await runtime.slow.verifyOrigin?.(identity,origin),false);
+  }finally{await db.close();}
 });

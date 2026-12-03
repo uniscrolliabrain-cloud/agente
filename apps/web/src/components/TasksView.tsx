@@ -4,6 +4,7 @@
 // TASKS_ROLE_FILTER_V1 - filtro por rol del empleado digital.
 // UI_PANEL_SLIDE_V1_USE
 import { useMemo, useState } from "react";
+import { isDemoSession } from "../api/client";
 import type { AgentTask } from "../types/api";
 // WIRE_TASKTIMELINE_V1
 
@@ -32,7 +33,9 @@ const DEMO_POR_HACER = [
 const DEMO_COMPLETADO = [{ t: "Resumen semanal enviado al equipo", meta: "Hoy" }];
 
 export default function TasksView({ tasks, currentUserId, onOpenTask, onReviewTask }: Props) {
+  const demo = isDemoSession();
   const [filter, setFilter] = useState<Filter>("todas");
+  const showExamples = demo && tasks.length === 0 && filter === "todas";
 
   const visible = useMemo(() => {
     if (filter === "mias")
@@ -89,7 +92,7 @@ export default function TasksView({ tasks, currentUserId, onOpenTask, onReviewTa
         ))}
       </div>
 
-      {(needsAction.length > 0 || tasks.length === 0) && (
+      {(needsAction.length > 0 || showExamples) && (
         <div className="v2-need-action">
           <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
             <div className="v2-need-action-icon">⚠️</div>
@@ -101,6 +104,7 @@ export default function TasksView({ tasks, currentUserId, onOpenTask, onReviewTa
           </div>
           <button
             className="v2-need-action-btn"
+            disabled={!banner}
             onClick={() => (banner ? onReviewTask(banner) : undefined)}
           >
             Revisar
@@ -110,7 +114,7 @@ export default function TasksView({ tasks, currentUserId, onOpenTask, onReviewTa
 
       <div className="v2-tasks-section">
         <div className="v2-section-heading">● En curso</div>
-        {enCurso.length === 0 && tasks.length > 0 ? (
+        {enCurso.length === 0 && !showExamples ? (
           <div className="v2-tasks-empty">Sin tareas en curso</div>
         ) : enCurso.length === 0 ? (
           DEMO_EN_CURSO.map((row, i) => (
@@ -139,7 +143,7 @@ export default function TasksView({ tasks, currentUserId, onOpenTask, onReviewTa
 
       <div className="v2-tasks-section">
         <div className="v2-section-heading">○ Por hacer</div>
-        {porHacer.length === 0 && tasks.length > 0 ? (
+        {porHacer.length === 0 && !showExamples ? (
           <div className="v2-tasks-empty">Sin tareas pendientes</div>
         ) : porHacer.length === 0 ? (
           DEMO_POR_HACER.map((row, i) => (
@@ -168,7 +172,7 @@ export default function TasksView({ tasks, currentUserId, onOpenTask, onReviewTa
 
       <div className="v2-tasks-section">
         <div className="v2-section-heading">✓ Completado</div>
-        {completado.length === 0 && tasks.length > 0 ? (
+        {completado.length === 0 && !showExamples ? (
           <div className="v2-tasks-empty">Sin tareas completadas</div>
         ) : completado.length === 0 ? (
           DEMO_COMPLETADO.map((row, i) => (

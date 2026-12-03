@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cognitiveRecordSchema, cognitiveHumanTurnPayloadSchema } from "../../../../../packages/domain/src/cognition-v2.ts";
-import type { SystemEventType } from "./types.ts";
+import { SYSTEM_EVENT_TYPES,type SystemEventType } from "./types.ts";
 
 /**
  * Payloads cerrados por tipo de evento.
@@ -23,23 +23,26 @@ const base = {
 };
 
 export const slowStatusPayloadSchema = z.strictObject({ jobId: z.string().min(1).max(200), state: z.enum(["queued", "running", "completed", "failed", "cancelled"]), receiptId: z.string().min(1).max(200) });
+// C16_PROMPT_RUNTIME_V2 - puntero al prompt durable. El texto no viaja en el
+// log: se resuelve por id contra la identidad que lo produjo.
+export const promptRenderedPayloadSchema = z.strictObject({
+  promptId: z.string().min(1).max(200),
+  lane: z.enum(["fast", "slow"]),
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  tokens: z.number().int().nonnegative(),
+  snapshotId: z.string().min(1).max(200),
+  runKey: z.string().min(1).max(200),
+  messageCount: z.number().int().nonnegative().max(100),
+  segmentCount: z.number().int().nonnegative().max(100),
+});
 export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
+  "sop.pattern.activated": z.strictObject({ sopId: z.string().min(1).max(200), sopVersion: z.number().int().positive(), draftDigest: z.string().regex(/^[a-f0-9]{64}$/), activationDigest: z.string().regex(/^[a-f0-9]{64}$/), approvalId: z.string().min(1).max(200) }),
+  "ui.representation.published": z.strictObject({ revision: z.number().int().positive(), lexiconRevision: z.number().int().positive(), manifestDigest: z.string().regex(/^[a-f0-9]{64}$/), approvalId: z.string().min(1).max(200) }),
   "cognition.v2.turn.admitted": cognitiveHumanTurnPayloadSchema,
   "cognition.v2.record.proposed": z.strictObject({ record: cognitiveRecordSchema }),
   "cognition.v2.source.revoked": z.strictObject({ sourceId: z.string().min(1).max(200) }),
   "cognition.v2.slow.status": slowStatusPayloadSchema,
-  // C16_PROMPT_RUNTIME_V2 - puntero al prompt durable. El texto no viaja en el
-  // log: se resuelve por id contra la identidad que lo produjo.
-  "cognition.v2.prompt.rendered": z.strictObject({
-    promptId: z.string().min(1).max(200),
-    lane: z.enum(["fast", "slow"]),
-    digest: z.string().regex(/^[a-f0-9]{64}$/),
-    tokens: z.number().int().nonnegative(),
-    snapshotId: z.string().min(1).max(200),
-    runKey: z.string().min(1).max(200),
-    messageCount: z.number().int().nonnegative().max(100),
-    segmentCount: z.number().int().nonnegative().max(100),
-  }),
+  "cognition.v2.prompt.rendered": promptRenderedPayloadSchema,
   "task.created": z.object({ ...base, title: z.string().max(200), kind: z.string().max(40) }),
   "task.status_changed": z.object({ ...base, from: z.string().max(40), to: z.string().max(40) }),
   "task.completed": z.object({ ...base, title: z.string().max(200), result: z.string().max(2000).optional() }),
@@ -63,6 +66,13 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "monitor.check": z.object({ ...base, url: z.string().max(2000), matched: z.boolean() }),
   "monitor.changed": z.object({ ...base, url: z.string().max(2000), excerpt: z.string().max(1000) }),
   "monitor.failed": z.object({ ...base, url: z.string().max(2000), error: z.string().max(2000) }),
+  "actor.activation.changed": z.object({
+    publicationId: z.string().regex(/^[a-f0-9]{64}$/),
+    personaId: z.string().min(1),
+    receiptId: z.string().regex(/^[a-f0-9]{64}$/),
+    revision: z.number().int().positive(),
+    enabled: z.boolean(),
+  }).strict(),
   "system.startup": z.object({ mode: z.enum(["sample", "live"]) }),
   "system.error": z.object({ message: z.string().max(2000), phase: z.string().max(100).optional() }),
   // EVENTS_MESSAGE_EDITED_SCHEMA_V1 - payload del evento de edicion de mensaje.
@@ -1134,3 +1144,27 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
     actor: z.string().max(200).optional(),
   }),
 };
+
+// Envelope identity is opaque and never normalized into another principal.
+const envelopeId=z.string().min(1).max(200).refine(v=>v===v.trim()&&!/[\u0000-\u001f\u007f]/.test(v));
+export const causalLinkSchema=z.discriminatedUnion("kind",[
+  z.strictObject({kind:z.literal("root")}),
+  z.strictObject({kind:z.literal("derived"),causationId:envelopeId}),
+]);
+export const eventSourceSchema=z.strictObject({
+  kind:z.enum(["task","sop","action","monitor","system","auth","entity","relation","policy","state","agent","context","persona","kernel"]),
+  id:envelopeId,personaId:envelopeId.optional(),
+});
+export const eventTypeSchema=z.enum(SYSTEM_EVENT_TYPES);
+export const eventEnvelopeSchema=z.strictObject({
+  id:envelopeId,schemaVersion:z.literal("1.0"),tenantId:envelopeId.refine(v=>!v.includes(":")),
+  owner:envelopeId,type:eventTypeSchema,emittedAt:z.iso.datetime({offset:true}),source:eventSourceSchema,
+  correlationId:envelopeId.optional(),causationId:envelopeId.optional(),actorId:envelopeId.optional(),
+  actorKind:z.enum(["human","service"]).optional(),causalKind:z.enum(["root","derived"]).optional(),
+  seq:z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+  payload:z.record(z.string(),z.unknown()),
+}).superRefine((event,ctx)=>{
+  if(event.causalKind!==undefined&&(!event.actorId||!event.actorKind||!event.correlationId||
+    (event.causalKind==="root"?event.causationId!==undefined:!event.causationId)||event.causationId===event.id))
+    ctx.addIssue({code:"custom",message:"EVENT_CAUSAL_ENVELOPE_INVALID"});
+});

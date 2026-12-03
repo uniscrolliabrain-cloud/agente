@@ -54,6 +54,7 @@ test("si la transaccion falla no queda decision, auditoria ni intencion", async 
     db.transaction(async (tx) => {
       const proxy = {
         claim: tx.claim.bind(tx),
+        get: tx.get.bind(tx),
         put: async (o: string, kind: string, value: { id: string }) => {
           if (kind === "action-dispatch") throw new Error("commit rejected");
           return tx.put(o, kind, value);

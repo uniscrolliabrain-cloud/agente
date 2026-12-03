@@ -6,7 +6,7 @@ import {
   parseRuntimeViewSpec,
   type RuntimeViewSpec,
 } from "../../../../../packages/domain/src/views.ts";
-import type { ViewEnvelope } from "../../../../../packages/domain/src/view-envelope.ts";
+import { parseViewEnvelope, type ViewEnvelope } from "../../../../../packages/domain/src/view-envelope.ts";
 
 type Row = Record<string, unknown>;
 
@@ -50,8 +50,8 @@ function tableColumns(rows: Row[]) {
 
 function queueStatus(value: unknown): "pending" | "running" | "done" | "error" {
   const status = String(value ?? "").toLowerCase();
-  if (/done|complete|closed|success|sent|paid/.test(status)) return "done";
   if (/error|fail|reject|blocked/.test(status)) return "error";
+  if (["done", "complete", "completed", "closed", "success", "succeeded", "sent", "paid"].includes(status)) return "done";
   if (/run|active|working|progress|open/.test(status)) return "running";
   return "pending";
 }
@@ -199,11 +199,15 @@ export interface AdaptWorkspaceViewInput {
 }
 
 export function adaptWorkspaceView(input: AdaptWorkspaceViewInput): ViewEnvelope | null {
-  const rows = input.result.items.map(asRow);
+  if (input.result.status === "forbidden") return null;
+  const rows = input.result.status === "empty" ? [] : input.result.items.map(asRow);
+  if(rows.some(row=>(row.tenantId!==undefined&&row.tenantId!==input.tenantId)||(row.workspaceId!==undefined&&row.workspaceId!==input.workspaceId)))return null;
+  // A requested entity is not evidence that the query actually filtered it.
+  if(input.entityId&&rows.length&&(rows.length!==1||rows[0]?.id!==input.entityId))return null;
   const spec = parseRuntimeViewSpec(buildSpec(input.declaration, rows, input.result));
   if (!spec) return null;
   const generatedAt = (input.now ?? new Date()).toISOString();
-  return {
+  return parseViewEnvelope({
     id: `${input.workspaceId}:${input.declaration.id}`,
     tenantId: input.tenantId,
     workspaceId: input.workspaceId,
@@ -213,16 +217,16 @@ export function adaptWorkspaceView(input: AdaptWorkspaceViewInput): ViewEnvelope
         source: "workspace",
         ref: `${input.workspaceId}/${input.declaration.query}`,
         label: input.declaration.id,
-        asOf: generatedAt,
       },
     ],
-    freshness: { generatedAt, stale: false },
-    permissions: { canView: true, canAct: [...input.declaration.actions] },
+    // The query contract has no observation timestamp. Rendering time cannot certify freshness.
+    freshness: { generatedAt, stale: true },
+    permissions: { canView: true, canAct: [] },
     source: {
       provider: "workspace",
       workspaceId: input.workspaceId,
-      ...(input.entityId ? { entityId: input.entityId } : {}),
+      ...(input.entityId && rows.length===1 ? { entityId: input.entityId } : {}),
     },
     generatedAt,
-  };
+  });
 }

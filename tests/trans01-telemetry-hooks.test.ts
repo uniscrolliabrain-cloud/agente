@@ -121,9 +121,11 @@ test("una denegacion del kernel se observa como denegacion, no como exito", asyn
   try {
     const capability = {
       id: "cap-tel-denied",
+      name: "Synthetic denied action",
+      kind: "tool",
       requiresApproval: false,
       idempotency: "at-most-once",
-      sideEffects: [{ kind: "external_write" }],
+      sideEffects: [{ kind: "external_write", target: "fixture", reversible: false }],
     };
     let effects = 0;
     const runner = new CapabilityRunner(

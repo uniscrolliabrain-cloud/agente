@@ -1,3 +1,4 @@
+import { capabilityContractSchema } from "../packages/domain/src/capability.ts";
 // TRANS01_K02B_APPROVAL_MANDATORY_V1 - en una ruta gobernada la ausencia de un
 // campo obligatorio deniega; no se omite la comprobacion. El vinculo es
 // completo: capability, operacion, payload, tenant, tarea, principal, revision,
@@ -17,12 +18,14 @@ after(async () => {
   await db.close();
 });
 
-const capability = {
+const capability = capabilityContractSchema.parse({
   id: "cap-trans01-approval",
+  name: "cap-trans01-approval",
+  kind: "tool",
   requiresApproval: true,
   idempotency: "at-most-once",
-  sideEffects: [{ kind: "external_write" }],
-};
+  sideEffects: [{ kind: "external_write", target: "fixture-resource", reversible: false }],
+});
 
 const draft = {
   to: ["sam@example.com"],

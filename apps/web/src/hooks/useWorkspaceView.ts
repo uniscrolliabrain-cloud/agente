@@ -1,56 +1,41 @@
-// WORKSPACE_VIEW_HOOK_V1 - carga la definicion del workspace y ejecuta una de
-// sus vistas declaradas. No usa el resolver del chat: la vista del workspace
-// tiene su propio workspaceId y su propia query.
-import { useEffect, useState } from "react";
-import type { ViewEnvelope } from "@agente/domain/view-envelope";
-import {
-  getWorkspaceDetail,
-  getWorkspaceView,
-  type WorkspaceDetail,
-} from "../api/workspaces";
+// Workspace state is scoped to an exact session generation and request tuple.
+import {useEffect,useState,useSyncExternalStore} from "react";
+import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
+import type {ViewEnvelope} from "@agente/domain/view-envelope";
+import {getWorkspaceDetail,getWorkspaceView,type WorkspaceDetail} from "../api/workspaces";
 
-export function useWorkspaceView(workspaceId: string | null, viewId: string | null) {
-  const [detail, setDetail] = useState<WorkspaceDetail | null>(null);
-  const [view, setView] = useState<ViewEnvelope | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!workspaceId) {
-      setDetail(null);
-      setView(null);
-      setError(null);
-      setLoading(false);
-      return;
+type State={revision:number;workspaceId:string|null;viewId:string|null;detail:WorkspaceDetail|null;view:ViewEnvelope|null;loading:boolean;error:string|null};
+export function useWorkspaceView(workspaceId:string|null,viewId:string|null){
+  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  const [state,setState]=useState<State|null>(null);
+  useEffect(()=>{
+    const session=captureSession(),controller=new AbortController();
+    let cancelled=false;
+    const active=()=>!cancelled&&!controller.signal.aborted&&session.isCurrent()&&session.revision===revision;
+    const stop=()=>{cancelled=true;controller.abort();};
+    const unsubscribe=subscribeToSessionChanges(stop);
+    const base={revision,workspaceId,viewId,detail:null,view:null,loading:false,error:null};
+    if(!workspaceId||!session.session?.tenantId||!active()){
+      setState(base);return ()=>{stop();unsubscribe();};
     }
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    void (async () => {
-      try {
-        const nextDetail = await getWorkspaceDetail(workspaceId);
-        if (cancelled) return;
-        setDetail(nextDetail);
-        const target = viewId ?? nextDetail.viewDefinitions[0]?.id;
-        if (!target) {
-          setView(null);
-          return;
-        }
-        const nextView = await getWorkspaceView(workspaceId, target);
-        if (!cancelled) setView(nextView);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "No se pudo cargar el workspace");
-          setView(null);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+    setState({...base,loading:true});
+    void (async()=>{
+      try{
+        const detail=await getWorkspaceDetail(workspaceId,controller.signal);
+        if(!active())return;
+        const target=viewId??detail.viewDefinitions[0]?.id;
+        if(!target){setState({...base,detail});return;}
+        if(!detail.viewDefinitions.some(v=>v.id===target))throw Error("Vista no declarada");
+        const view=await getWorkspaceView(workspaceId,target,controller.signal);
+        if(active())setState({...base,detail,view});
+      }catch(error){
+        if(active())setState({...base,error:error instanceof Error?error.message:"No se pudo cargar el workspace"});
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [workspaceId, viewId]);
-
-  return { detail, view, loading, error };
+    return ()=>{stop();unsubscribe();};
+  },[workspaceId,viewId,revision]);
+  // Gate synchronously during render, not only after the effect cleanup.
+  if(!state||state.revision!==revision||state.workspaceId!==workspaceId||state.viewId!==viewId)
+    return {detail:null,view:null,loading:Boolean(workspaceId),error:null};
+  return {detail:state.detail,view:state.view,loading:state.loading,error:state.error};
 }

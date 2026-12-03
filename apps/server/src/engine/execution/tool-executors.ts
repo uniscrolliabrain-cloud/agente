@@ -9,6 +9,8 @@ import type { AgentService } from "../service.ts";
 // resultado; devolver un valor sin discriminante no prueba que el efecto se
 // confirmo, y el runner lo trata como desconocido.
 import { confirmed } from "./outcome.ts";
+import { z } from "zod";
+import { emailDraftSchema } from "../../../../../packages/domain/src/index.ts";
 
 // TOOL_EXECUTORS_IDEMPOTENCY_V1 - firma opcional con idempotencyKey. Los executors que la usan la reciben; los que no, la ignoran.
 export interface ToolExecutor {
@@ -20,6 +22,25 @@ export interface ToolExecutor {
   ): Promise<unknown>;
 }
 
+const text=z.string().trim().min(1).max(20000);
+const taskArtifactInput=z.strictObject({title:z.string().trim().min(1).max(200),summary:z.string().max(4000).default(""),data:z.record(z.string(),z.unknown()).default({})});
+const commandInput=z.strictObject({command:text,cwd:z.string().min(1).max(500).default("/workspace")});
+function rejectBeforeDispatch(message:string):never {
+  throw Object.assign(new Error(message),{outcome:"rejected_before_dispatch"});
+}
+function checked<T>(schema:z.ZodType<T>,raw:unknown):T{
+  const parsed=schema.safeParse(raw);
+  if(!parsed.success)rejectBeforeDispatch("ADAPTER_INPUT_INVALID");
+  return parsed.data;
+}
+function assertTaskScope(task:{id:string;tenantId:string}|null,ctx:ExecutionContext){
+  if(!task||task.id!==ctx.taskId||task.tenantId!==ctx.tenantId)rejectBeforeDispatch("ADAPTER_TASK_SCOPE_DENIED");
+}
+export function classifyComputerReceipt(receipt:{status:string}) {
+  // A failed/aborted command may already have changed files or contacted a
+  // provider. Only succeeded is a positive completion of the command itself.
+  return receipt.status==="succeeded"?confirmed(receipt):{outcome:"unknown" as const,value:receipt};
+}
 export function buildToolExecutors(service: AgentService): Map<string, ToolExecutor> {
   const map = new Map<string, ToolExecutor>();
 
@@ -42,11 +63,8 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
   });
 
   wrap("query_business", async (ctx, inputs) => {
-    const source = String(inputs.source ?? "postgres") as "postgres" | "csv" | "api" | "sheets";
-    return service.business.query(ctx.owner, {
-      source,
-      query: String(inputs.query ?? ""),
-    });
+    const data=checked(z.strictObject({source:z.enum(["postgres","csv","api","sheets"]).default("postgres"),query:text,params:z.record(z.string(),z.unknown()).optional()}),inputs);
+    return service.business.query(ctx.owner,data);
   });
 
   // TOOL_EXECUTORS_USE_IDEMPOTENCY_V1 - save_artifact usa key para deduplicar titulo.
@@ -57,16 +75,19 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
       "tasks",
       ctx.taskId,
     );
-    if (!task) throw new Error("save_artifact requires an existing task");
+    assertTaskScope(task,ctx);
+    const data=checked(taskArtifactInput,inputs);
+    if(!key)rejectBeforeDispatch("ADAPTER_IDEMPOTENCY_REQUIRED");
+    if(Buffer.byteLength(JSON.stringify(data),"utf8")>64000)rejectBeforeDispatch("ADAPTER_INPUT_BUDGET");
     return confirmed(
       await service.artifact(
         ctx.owner,
-        task,
+        task!,
         "report",
-        String(inputs.title ?? "artifact"),
-        String(inputs.summary ?? ""),
-        (inputs.data as Record<string, unknown>) ?? {},
-        String(inputs.title ?? "artifact"),
+        data.title,
+        data.summary,
+        data.data,
+        key.key,
       ),
     );
   });
@@ -83,53 +104,33 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
 
   // TOOL_EXECUTORS_USE_IDEMPOTENCY_V1 - computer_command pasa key al sandbox (si lo soporta).
   wrap("computer_command", async (ctx, inputs, key) => {
-    const command = String(inputs.command ?? "");
-    if (!command) throw new Error("command required");
-    return confirmed(
-      await service.computer.execute(ctx.owner, {
-        command,
-        cwd: String(inputs.cwd ?? "/workspace"),
-        ...(key ? { idempotencyKey: key.key } : {}),
-      }),
-    );
+    const data=checked(commandInput,inputs);
+    if(!key)rejectBeforeDispatch("ADAPTER_IDEMPOTENCY_REQUIRED");
+    const receipt=await service.computer.execute(ctx.owner,data,{idempotencyKey:key.key});
+    return classifyComputerReceipt(receipt);
   });
 
   wrap("ask_user", async (_ctx, inputs) => {
     return { status: "waiting_input", question: inputs.question ?? "" };
   });
 
-  wrap("prepare_email", async (ctx, inputs) => {
+  wrap("prepare_email", async (ctx, inputs,key) => {
     if (!ctx.taskId) throw new Error("prepare_email requires taskId");
     const task = await service.db.get<import("../../../../../packages/domain/src/agent.ts").AgentTask>(
       ctx.owner,
       "tasks",
       ctx.taskId,
     );
-    if (!task) throw new Error("prepare_email requires an existing task");
+    assertTaskScope(task,ctx);
+    if(!key)rejectBeforeDispatch("ADAPTER_IDEMPOTENCY_REQUIRED");
+    const connection=await service.workspace.connection(ctx.owner);
+    if(!connection||connection.id!==task!.state.connectionId)rejectBeforeDispatch("ADAPTER_CONNECTION_CHANGED");
+    const data=checked(emailDraftSchema,inputs);
     // GMAIL_REPLY_PROVENANCE_V1 (campana 15) - el hilo y el mensaje origen
     // viajan con el borrador; WorkspaceService.prepare valida destinatarios y
     // deriva el asunto del hilo revisado.
     const threadId = typeof inputs.threadId === "string" ? inputs.threadId : undefined;
-    const replyToMessageId =
-      typeof inputs.replyToMessageId === "string" ? inputs.replyToMessageId : undefined;
-    const proposal = await service.actions.propose(
-      ctx.owner,
-      {
-        kind: "email.send",
-        data: {
-          to: (inputs.to as string[]) ?? [],
-          cc: (inputs.cc as string[]) ?? [],
-          bcc: (inputs.bcc as string[]) ?? [],
-          subject: String(inputs.subject ?? ""),
-          body: String(inputs.body ?? ""),
-          attachmentIds: (inputs.attachmentIds as string[]) ?? [],
-          ...(threadId ? { threadId } : {}),
-          ...(replyToMessageId ? { replyToMessageId } : {}),
-        },
-      },
-      undefined,
-      ctx.taskId,
-    );
+    const proposal=await service.actions.propose(ctx.owner,{kind:"email.send",data},key.key,ctx.taskId);
     return confirmed({
       actionId: proposal.id,
       status: proposal.status,
@@ -140,30 +141,23 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
   // CALENDAR_SLOT_EXECUTOR_V1 (campana 16) - el borrador se construye campo a
   // campo; WorkspaceService.prepare resuelve el calendario autorizado, valida
   // la zona y rechaza un hueco ya ocupado antes de crear la propuesta.
-  wrap("prepare_event", async (ctx, inputs) => {
+  wrap("prepare_event", async (ctx, inputs,key) => {
     if (!ctx.taskId) throw new Error("prepare_event requires taskId");
     const task = await service.db.get<import("../../../../../packages/domain/src/agent.ts").AgentTask>(
       ctx.owner,
       "tasks",
       ctx.taskId,
     );
-    if (!task) throw new Error("prepare_event requires an existing task");
+    assertTaskScope(task,ctx);
+    if(!key)rejectBeforeDispatch("ADAPTER_IDEMPOTENCY_REQUIRED");
+    const connection=await service.workspace.connection(ctx.owner);
+    if(!connection||connection.id!==task!.state.connectionId)rejectBeforeDispatch("ADAPTER_CONNECTION_CHANGED");
     const { eventDraftSchema } = await import("../../../../../packages/domain/src/index.ts");
-    const data = eventDraftSchema.parse({
-      calendarId: typeof inputs.calendarId === "string" ? inputs.calendarId : "primary",
-      title: String(inputs.title ?? ""),
-      start: String(inputs.start ?? ""),
-      end: String(inputs.end ?? ""),
-      allDay: inputs.allDay === true,
-      ...(typeof inputs.timeZone === "string" ? { timeZone: inputs.timeZone } : {}),
-      location: typeof inputs.location === "string" ? inputs.location : "",
-      description: typeof inputs.description === "string" ? inputs.description : "",
-      attendees: Array.isArray(inputs.attendees) ? (inputs.attendees as string[]) : [],
-    });
+    const data=checked(eventDraftSchema,inputs);
     const proposal = await service.actions.propose(
       ctx.owner,
       { kind: "calendar.create", data },
-      undefined,
+      key.key,
       ctx.taskId,
     );
     return confirmed({

@@ -65,6 +65,7 @@ export interface TenantPrincipalDeps {
    * empresa suspendida no opera ni con un token válido.
    */
   tenantState?: (tenantId: string) => Promise<{ suspended: boolean; reason?: string }>;
+  hasDurableMemberships?: (tenantId:string)=>Promise<boolean>;
   requestedTenant?: string;
   requestId: string;
 }
@@ -108,32 +109,31 @@ export async function resolveTenantPrincipal(
       ? "membership"
       : "legacy-default";
 
-  if (jwtTenant) {
-    // TENANT_PRINCIPAL_JWT_MEMBERSHIP_V1 — un token que declara un tenant del
-    // que el usuario no es miembro no se acepta: sería un salto de tenant.
-    if (membership.source === "database" && jwtTenant !== membership.tenantId) {
-      const memberships = await deps.membershipsFor(deps.owner);
-      if (!memberships.some((m) => m.tenantId === jwtTenant)) {
-        return {
-          ok: false,
-          status: 403,
-          code: "TENANT_MISMATCH",
-          message: "El token declara un tenant del que el usuario no es miembro",
-        };
+  try {
+    const memberships=await deps.membershipsFor(deps.owner);
+    const member=(id:string)=>memberships.some(m=>m.tenantId===id);
+    const durable=async(id:string)=>deps.hasDurableMemberships?await deps.hasDurableMemberships(id):false;
+    if(jwtTenant){
+      if(!member(jwtTenant)){
+        return {ok:false,status:403,code:"TENANT_MISMATCH",message:"El token declara una empresa sin membresía vigente"};
       }
-    }
-  } else if (membership.source === "database") {
-    // SESSION_TENANT_CHOICE_V1 — el tenant elegido en la sesión sólo vale si
-    // sigue siendo miembro; si le revocaron el acceso, se queda en su
-    // membership en vez de escribir en la empresa que dejó.
-    const chosen = await deps.sessionTenant();
-    if (chosen && chosen !== membership.tenantId) {
-      const memberships = await deps.membershipsFor(deps.owner);
-      if (memberships.some((m) => m.tenantId === chosen)) {
-        tenantId = chosen;
-        source = "session";
+    }else{
+      const chosen=await deps.sessionTenant();
+      if(chosen&&member(chosen)){tenantId=chosen;source=chosen===membership.tenantId?"membership":"session";}
+      else if(chosen&&await durable(chosen)){
+        return {ok:false,status:403,code:"NO_MEMBERSHIP",message:"La sesión ya no tiene acceso a la empresa elegida"};
+      }else if(membership.source==="database"&&(!deps.legacyFallbackAllowed||await durable(tenantId))&&!member(tenantId)){
+        return {ok:false,status:403,code:"NO_MEMBERSHIP",message:"La membresía primaria ya no está vigente"};
+      }else if(membership.source==="default"&&memberships.length===1){
+        tenantId=memberships[0]!.tenantId;source="membership";
+      }else if(membership.source==="default"&&memberships.length>1){
+        return {ok:false,status:403,code:"TENANT_MISMATCH",message:"Selecciona una empresa autorizada"};
       }
+      if(source==="legacy-default"&&await durable(tenantId)&&!member(tenantId))
+        return {ok:false,status:403,code:"NO_MEMBERSHIP",message:"La empresa requiere membresía vigente"};
     }
+  }catch{
+    return {ok:false,status:503,code:"DB_UNAVAILABLE",message:"No se pudo comprobar la membresía vigente"};
   }
 
   // TENANT_LEGACY_FALLBACK_SCOPED_V1 — el fallback a "default" era el

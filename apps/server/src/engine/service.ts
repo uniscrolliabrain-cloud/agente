@@ -1,3 +1,7 @@
+import { resolvePublishedDomainCapabilities } from "./capabilities/domain-publication.ts";
+import { resolveTenantCapabilityBundle } from "../../../../packages/domain/src/capability.ts";
+import { PatternCatalog } from "./execution/pattern-catalog.ts";
+import { PatternCompiler } from "./execution/pattern-compiler.ts";
 import type {
   GoalConstraint,
   GoalPriority,
@@ -90,7 +94,7 @@ import { RateLimiter } from "../rate-limit.ts";
 import { planForKind } from "./task-plans.ts";
 import { globalMetrics } from "../metrics/registry.ts";
 // CAPABILITY_REGISTRY_V1 - capacidades del sistema.
-import { CapabilityRegistry, TenantScopedCapabilityRegistry, type CapabilityBundleResolver } from "./capabilities/registry.ts";
+import { CapabilityRegistry, TenantScopedCapabilityRegistry, capabilityScopeMode, capabilityRunnerProfile, dispatchCapabilityProvider, type CapabilityBundleResolver } from "./capabilities/registry.ts";
 import { bootstrapCapabilities } from "./capabilities/bootstrap.ts";
 // PLANNER_V1 - genera planes.
 import { StubPlanner } from "./planner/planner.ts";
@@ -214,6 +218,9 @@ export class AgentService {
   // El resolver lee del CapabilityRegistry global (bootstrap) y devuelve
   // el mismo bundle para cualquier tenant hasta que haya bundles por tenant.
   readonly tenantCapabilities: TenantScopedCapabilityRegistry;
+  readonly patternCatalog: PatternCatalog;
+  readonly capabilityMode: ReturnType<typeof capabilityScopeMode>;
+  readonly patternCompiler: PatternCompiler;
   // PLANNER_V1 - genera planes.
   // PLANNER_VERIFIER_TYPES_FIX_V1 - antes eran StubPlanner/DeterministicVerifier
   // con cast, pero la instancia real es LlmPlanner/LlmVerifier. Declaramos la
@@ -277,13 +284,21 @@ export class AgentService {
     bootstrapCapabilities(this.capabilities);
     // TENANT_SCOPED_CAPABILITY_WIRE_V1
     const globalCapabilities = this.capabilities;
+    const capabilityMode = this.capabilityMode = capabilityScopeMode();
     const bundleResolver: CapabilityBundleResolver = {
-      resolve: async (_tenantId: string) => ({
-        capabilities: await globalCapabilities.list(),
-        version: 1,
-      }),
+      resolve: async (tenantId: string) => {
+        const global = await globalCapabilities.list();
+        if (capabilityMode === "published")
+          return resolvePublishedDomainCapabilities(this.db,tenantId,global);
+        if (capabilityMode === "legacy") return { capabilities: global, version: 1 };
+        const bundle = await this.db.get<unknown>(tenantId, "capability-bundles", "active");
+        const resolved = resolveTenantCapabilityBundle(bundle, tenantId, global);
+        return resolved;
+      },
     };
-    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver);
+    this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, capabilityMode !== "legacy" ? 0 : undefined);
+    this.patternCatalog = new PatternCatalog(this.tenantCapabilities);
+    this.patternCompiler = new PatternCompiler(this.patternCatalog);
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.
     // PLANNER_VERIFIER_TYPES_FIX_V1 - sin cast. Los tipos declarados ya son
     // las interfaces, asi que las instancias concretas encajan sin `as unknown as`.
@@ -337,8 +352,8 @@ export class AgentService {
     // explicita y reversible. `governed_v2` exige autoridad tambien para
     // lecturas; el valor por defecto conserva V1. Las capabilities con efecto
     // externo o aprobacion ya son gobernadas en cualquier perfil.
-    const capabilityProfile =
-      process.env.CAPABILITY_RUNNER_PROFILE === "governed_v2" ? "governed_v2" : "legacy_v1";
+    const capabilityProfile=capabilityRunnerProfile(capabilityMode);
+    if(capabilityMode!=="legacy"&&(!this.tenantService||!this.kernel||!this.governance||!this.bus))throw Error("CAPABILITY_GOVERNED_COMPOSITION_REQUIRED");
     const capabilityRunner = new CapabilityRunner(
       this.capabilities,
       toolExecutors,
@@ -358,11 +373,13 @@ export class AgentService {
           return (connection as { generation?: string | null }).generation ?? null;
         },
       },
+      dispatchCapabilityProvider(capabilityMode,this.tenantCapabilities),
     );
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
-    this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry);
+    this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
+      requireDurableScope:capabilityMode!=="legacy",
       settled: (owner, task) => this.publishOutcome(owner, task),
       bus: this.bus,
       // WORKER_TENANT_SUSPENSION_V1 - kill switch antes de reclamar.
@@ -378,6 +395,14 @@ export class AgentService {
       // sin fila de rol (asignada al owner o a un rol ya borrado) conserva el
       // curso previo: aqui solo se corta un rol que existe y esta inactivo.
       assigneeActive: async (owner: string, task: AgentTask) => {
+        if(capabilityMode!=="legacy"){
+          const scope=currentTenantScope(),roleId=task.state.roleId;
+          if(!scope||scope.tenantId!==task.tenantId||!task.assignedBy||scope.actorId!==task.assignedBy||
+            !this.tenantService||typeof roleId!=="string"||task.assignedTo!==roleId)return false;
+          if(!await this.tenantService.findMembership(task.assignedBy,task.tenantId)||!await this.tenantService.findMembership(owner,task.tenantId))return false;
+          const role=await this.db.get<AgentRole>(task.tenantId,"agent-roles",roleId);
+          return Boolean(role&&role.id===roleId&&role.active!==false&&task.kind==="sop"&&typeof task.input.sopId==="string"&&role.sops.includes(task.input.sopId));
+        }
         const roleId =
           task.assignedTo ??
           (typeof task.state.roleId === "string" ? task.state.roleId : undefined);
@@ -580,28 +605,8 @@ export class AgentService {
       const purgeTarget = purgeTargets[this.lastPurgeIndex % purgeTargets.length];
       this.lastPurgeIndex += 1;
       await this.db.purgeOlderThan(purgeTarget.kind, purgeTarget.days);
-// EVENTS_RETENTION_WIRE_V1n por tipo para system-events.
-// Ver: docs/audits/08-bus-de-eventos/miniaudit.md ("Retenci
-      if (purgeTarget.kind === "system-events") {
-        try {
-          const { groupTypesByRetention } = await import("./events/retention.ts");
-          const { SYSTEM_EVENT_TYPES } = await import("./events/types.ts");
-          const grouped = groupTypesByRetention(SYSTEM_EVENT_TYPES);
-          for (const [days, types] of grouped) {
-            if (days >= purgeTarget.days) continue;
-            for (const type of types) {
-              await this.db
-                .select(
-                  "DELETE FROM records WHERE kind = 'system-events' AND data->>'type' = $1 AND updated_at < now() - ($2 || ' days')::interval",
-                  [type, String(days)],
-                )
-                .catch(() => {});
-            }
-          }
-        } catch {
-          /* EVENTS_RETENTION_WIRE_V1 best-effort */
-        }
-      }
+      // VIVA_C07_RETENTION_HOLD_V1: Store owns event-retention policy.
+      // Never issue a second raw DELETE here; it bypasses the journal hold.
 
       // MAINTAIN_EMBEDDINGS_V1 - retry de embeddings. Antes escaneaba 5000
       // chunks cada minuto. Ahora escanea 500 por pasada y rota el cursor,
@@ -1317,8 +1322,27 @@ export class AgentService {
   }
 
   // SERVICE_CREATE_TASK_TENANT_COUNT_V1
-  async createTask(owner: string, raw: unknown, idempotencyKey?: string, held = false) {
+  async createTask(owner: string, raw: unknown, idempotencyKey?: string, held = false,
+    origin?: { threadId: string; runId: string; inputEventId: string }) {
+    const scope = currentTenantScope();
+    const verifyOrigin = async () => {
+      if (!origin) return;
+      if (!scope || scope.actorId !== owner || !this.cognitionV2) throw new AppError("Task origin denied", 403);
+      const identity = await this.cognitionV2.identity(scope.tenantId, scope.actorId, owner, "chat");
+      const event = await this.cognitionV2.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
+      if (!event || event.payload.runId !== origin.runId) throw new AppError("Task origin denied", 403);
+    };
+    await verifyOrigin();
+    const assertOrigin = (task: AgentTask) => {
+      if (origin && (task.state.humanOrigin as typeof origin | undefined)?.inputEventId !== origin.inputEventId)
+        throw new AppError("Task origin conflict", 409);
+      return task;
+    };
     const input: CreateTaskInput = createTaskSchema.parse(raw);
+    if(this.capabilityMode!=="legacy"){
+      if(!scope||!this.tenantService||!await this.tenantService.findMembership(scope.actorId,scope.tenantId)||!await this.tenantService.findMembership(owner,scope.tenantId))throw new AppError("TASK_PRINCIPAL_DENIED",403);
+      if(input.kind!=="sop")throw new AppError("TASK_GOVERNED_ADAPTER_REQUIRED",409);
+    }
     if (input.goalId && !(await this.db.get(owner, "goals", input.goalId)))
       throw new AppError("Goal not found", 404);
     if (input.kind === "sop" && typeof input.input.sopId !== "string")
@@ -1347,7 +1371,7 @@ export class AgentService {
     }
     const id = idempotencyKey ? hash(`task:${idempotencyKey}`) : randomUUID();
     const existing = await this.db.get<AgentTask>(owner, "tasks", id);
-    if (existing) return existing;
+    if (existing) return assertOrigin(existing);
     // GUARDRAILS_CHECK_TASK_V1 - limite duro por tenant, no por owner.
     const tenantIdForGuard = currentTenantScope()?.tenantId ?? await this.tenantService?.tenantIdFor(owner) ?? owner;
     // CREATE_TASK_COUNT_SCOPED_FIX_V1 - antes db.list(owner, "tasks") sin limit
@@ -1399,6 +1423,11 @@ export class AgentService {
         );
       }
     }
+    if(this.capabilityMode!=="legacy"){
+      if(!resolvedRoleId||!scope|| (input.assignedTo&&input.assignedTo!==resolvedRoleId))throw new AppError("TASK_DELEGATION_DENIED",403);
+      const role=await this.db.get<AgentRole>(scope.tenantId,"agent-roles",resolvedRoleId);
+      if(!role||role.id!==resolvedRoleId||role.active===false||!role.sops.includes(String(input.input.sopId)))throw new AppError("TASK_DELEGATION_DENIED",403);
+    }
     const task: AgentTask = {
       id,
       // SERVICE_TASK_TENANT_V1 - tenantId obligatorio.
@@ -1411,8 +1440,8 @@ export class AgentService {
       // owner. assignedBy conserva al solicitante en la tarea y en el resultado.
       assignedTo: typedLeadWork
         ? (input.roleId ?? input.assignedTo ?? LEAD_INVESTIGATION_AGENT)
-        : (input.assignedTo ?? owner),
-      assignedBy: owner,
+        : (this.capabilityMode!=="legacy"?resolvedRoleId!:input.assignedTo ?? owner),
+      assignedBy: scope?.actorId ?? owner,
       status: held ? "paused" : "queued",
       plan: titles.map((title, i) => ({ id: String(i), title, status: "pending" })),
       evidence: [],
@@ -1420,6 +1449,7 @@ export class AgentService {
       state: {
         connectionId: (await this.workspace.connection(owner))?.id ?? null,
         ...(resolvedRoleId ? { roleId: resolvedRoleId } : {}),
+        ...(origin ? { humanOrigin: { threadId: origin.threadId, runId: origin.runId, inputEventId: origin.inputEventId } } : {}),
         // CREATE_TASK_THREAD_V1 - conserva el hilo del chat que delego para
         // que la tarjeta del slow vuelva a ese hilo, no a uno inventado.
         ...(typeof input.input.threadId === "string" && input.input.threadId.trim()
@@ -1442,13 +1472,14 @@ export class AgentService {
       artifactIds: [],
     };
     await this.ensure(owner);
+    await verifyOrigin();
     const inserted = await this.db.insertIfAbsent(owner, "tasks", task);
     // Only the insert winner announces a new task. Concurrent webhook retries
     // must not emit duplicate task.created events for the same operation.
     if (!inserted) {
       const existingTask = await this.db.get<AgentTask>(owner, "tasks", id);
       if (!existingTask) throw new AppError("Task insertion could not be confirmed", 503);
-      return existingTask;
+      return assertOrigin(existingTask);
     }
     // FASE6_TAXONOMY: los campos opcionales vienen de task.state, nunca por heuristica.
     const taxonomy: Record<string, string> = {};
@@ -1502,7 +1533,7 @@ export class AgentService {
     // mataba la ejecucion del otro sin motivo. Ahora abortamos solo tras
     // confirmar el cambio. El abort es best-effort: si el worker esta en otro
     // proceso, no llega, pero el lease queda limpio por el CAS.
-    this.worker.abort(taskId);
+    this.worker.abort(taskId,owner,task.tenantId);
     await this.db.put(owner, "run-events", {
       id: randomUUID(),
       taskId,
@@ -1580,7 +1611,7 @@ export class AgentService {
       },
     );
     if (!updated) throw new AppError("Task changed; refresh and try again", 409);
-    this.worker.abort(id);
+    this.worker.abort(id,owner,task.tenantId);
     if (task.kind === "monitor")
       await this.db.compareAndSwap(
         owner,
@@ -1849,7 +1880,7 @@ export class AgentService {
     if (action === "pause" || action === "stop")
       await this.control(owner, task.id, action === "pause" ? "pause" : "cancel");
     else {
-      this.worker.abort(task.id);
+      this.worker.abort(task.id,owner,task.tenantId);
       await this.db.compareAndSwap(
         owner,
         "tasks",
@@ -2144,7 +2175,12 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     if (task.kind === "sop") {
       // LEAD_INVESTIGATION_DISPATCH_V1 - el SOP tipado no pasa por el executor
       // generico: entrada, salida y verificacion por campo viven en el worker.
-      if (isLeadInvestigation(task)) return executeLeadInvestigation(this, owner, task, context);
+      if (isLeadInvestigation(task)) {
+        // Until this special worker implements the same effect fence, it must
+        // not bypass a published-domain runtime. Legacy behavior is explicit.
+        if(this.capabilityMode!=="legacy")throw new AppError("LEAD_GOVERNED_ADAPTER_REQUIRED",409);
+        return executeLeadInvestigation(this,owner,task,context);
+      }
       return this.sopExecutor.execute(owner, task, context);
     }
     if (task.kind === "document") return this.document(owner, task, context);
@@ -2301,6 +2337,9 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     correlationId?: string;
   }): Promise<{ runtimeId: string } | undefined> {
     if (!this.runtime) return undefined;
+    const scope=currentTenantScope();
+    if(scope&&scope.tenantId!==input.tenantId)throw new AppError("RUNTIME_TENANT_MISMATCH",403);
+    if(this.capabilityMode!=="legacy")throw new AppError("RUNTIME_DELEGATION_ADAPTER_REQUIRED",409);
     const r = await this.runtime.spawn({
       // SERVICE_SPAWN_TENANT_V1
       tenantId: input.tenantId,
@@ -3176,5 +3215,3 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     return Number(s);
   }
 }
-
-

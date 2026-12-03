@@ -1,9 +1,10 @@
 // C06_C09_C10_CONTEXT_V2: authorized projection reads and durable delivery.
 import { randomUUID } from "node:crypto";
 import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { cognitiveIdentitySchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema, deliveryAckV2Schema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { CognitiveProjectionStore, digest, canonicalJson } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
+import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
 export function contextScorer(query: string): (record: CognitiveRecord) => number {
   const words = query.toLocaleLowerCase().split(/\W+/u).filter(Boolean);
@@ -46,7 +47,7 @@ export interface CognitivePolicy {
 }
 export interface ContextSnapshotV2 {
   schemaVersion: "2.0"; id: string; identity: CognitiveIdentity;
-  refs: { id: string; revision: number; sourceEventId: string }[];
+  refs: { id: string; revision: number; sourceEventId: string; kind?: "longitudinal" }[];
   segments: { refId: string; text: string; trust: "untrusted_data"; tokens: number }[];
   watermark: string; usedTokens: number; maxTokens: number; createdAt: string;
   expiresAt: string; digest: string; truncated: boolean;
@@ -62,29 +63,86 @@ export class ContextServingFacade {
     private readonly countTokens = (text: string) => Buffer.byteLength(text, "utf8"),
     // LONGITUDINAL_CONTEXT_V1 - memoria longitudinal montada. Opcional: sin ella
     // la atencion no inventa contexto narrativo, falla cerrado.
-    private readonly longitudinal?: Pick<LongitudinalMemory, "context">) {}
-  async assertAuthorized(identity: CognitiveIdentity, record?: CognitiveRecord, seen = new Set<string>()): Promise<void> {
+    private readonly longitudinal?: Pick<LongitudinalMemory, "context"> & Partial<Pick<LongitudinalMemory,"resolveSegment">>) {}
+  /** A journal-bound projection is not evidence if its source was lost.
+   * Legacy/direct imports without a projection event remain descriptive;
+   * their separate provenance contracts are not upgraded by this check. */
+  private async assertProjectionSource(identity: CognitiveIdentity, record: CognitiveRecord): Promise<void> {
+    const db = this.projections.db;
+    const [row] = await db.rawQuery<{ data: unknown; projection_event_id: string | null; sequence: string }>(
+      "SELECT data,projection_event_id,sequence::text AS sequence FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 AND revision=$3",
+      [identity.tenantId, record.id, record.revision]);
+    if (!row || digest(row.data) !== digest(record)) throw Error("PROJECTION_SOURCE_CHANGED");
+    if (record.runtimeOutcome && !await new RuntimeOutcomeProjector(db).validates(record))
+      throw Error("PROJECTION_RECEIPT_UNAVAILABLE");
+    if (!row.projection_event_id) return;
+    const [source] = await db.rawQuery<{ event_id: string; event: { id: string; tenantId: string; type: string; payload: { record?: unknown } }; sequence: string }>(
+      "SELECT event_id,event,sequence::text AS sequence FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2",
+      [identity.tenantId, row.projection_event_id]);
+    if (!source || source.event_id !== row.projection_event_id || source.event?.id !== source.event_id ||
+        source.event.tenantId !== identity.tenantId || source.sequence !== row.sequence ||
+        await this.projections.revoked(identity.tenantId, source.event_id))
+      throw Error("PROJECTION_SOURCE_UNAVAILABLE");
+    if (source.event.type === "cognition.v2.record.proposed") {
+      if (digest(cognitiveRecordSchema.parse(source.event.payload.record)) !== digest(record))
+        throw Error("PROJECTION_SOURCE_CHANGED");
+    } else if (source.event.type !== "cognition.v2.slow.status" || record.sourceEventId !== source.event_id) {
+      throw Error("PROJECTION_SOURCE_CHANGED");
+    }
+    for (const ref of [...record.evidence, ...(record.inferenceDependencies ?? [])]) {
+      if (ref.kind !== "event") continue;
+      const [event] = await db.rawQuery<{ event_id: string; event: { id: string; tenantId: string; owner: string } }>(
+        "SELECT event_id,event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2", [identity.tenantId, ref.id]);
+      if (ref.revision !== 1 || !event || event.event_id !== ref.id || event.event?.id !== ref.id ||
+          event.event.tenantId !== identity.tenantId || event.event.owner !== identity.actorId)
+        throw Error("PROJECTION_EVIDENCE_UNAVAILABLE");
+    }
+  }
+  /** A snapshot watermark is a cursor receipt, not merely a number. */
+  private async validWatermark(tenant: string, watermark: unknown): Promise<boolean> {
+    if (typeof watermark !== "string" || !/^(0|[1-9][0-9]{0,18})$/.test(watermark) ||
+        BigInt(watermark) > 9223372036854775807n) return false;
+    const [row] = await this.projections.db.rawQuery<{ head: string; cursor: string; event_id: string | null; event: { id: string; tenantId: string } | null; status: string | null; digest: string | null }>(
+      `SELECT COALESCE((SELECT sequence FROM cognition_v2_sequences WHERE tenant=$1),0)::text AS head,
+        COALESCE((SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'),0)::text AS cursor,
+        e.event_id,e.event,i.status,i.digest FROM (SELECT 1) AS base
+        LEFT JOIN cognition_v2_events e ON e.tenant=$1 AND e.sequence=$2::bigint
+        LEFT JOIN cognition_v2_inbox i ON i.tenant=e.tenant AND i.event_id=e.event_id AND i.consumer='cognitive-v2.1'`,
+      [tenant, watermark]);
+    if (!row || BigInt(row.cursor) > BigInt(row.head) || BigInt(row.cursor) < BigInt(watermark)) return false;
+    return watermark === "0" || Boolean(row.event && row.event.id === row.event_id &&
+      row.event.tenantId === tenant && row.status === "committed" && row.digest === digest(row.event));
+  }
+  async assertAuthorized(identity: CognitiveIdentity, record?: CognitiveRecord, seen = new Set<string>(), visiting = new Set<string>()): Promise<void> {
     cognitiveIdentitySchema.parse(identity);
+    if(record)record=cognitiveRecordSchema.parse(record);
     if (record && (record.tenantId !== identity.tenantId || record.visibility.tenantId !== identity.tenantId)) throw Error("DENIED");
     if (!(await this.policy.authorize(identity, record))) throw Error("DENIED");
     if (record) {
-      if (seen.has(record.id)) return;
-      if (seen.size >= 100) throw Error("EVIDENCE_GRAPH_BUDGET");
-      seen.add(record.id);
+      const key=JSON.stringify([record.id,record.revision]);
+      if(visiting.has(record.id))throw Error("EVIDENCE_GRAPH_CYCLE");
+      if(seen.has(key))return;
+      if(seen.size+visiting.size>=100)throw Error("EVIDENCE_GRAPH_BUDGET");
+      visiting.add(record.id);
       const v = record.visibility;
       if (v.policyRevision !== identity.policyRevision ||
         (v.scope === "private" && v.ownerActorId !== identity.actorId) ||
         (v.allowedActorIds.length > 0 && !v.allowedActorIds.includes(identity.actorId))) throw Error("DENIED");
       if (record.lifecycle !== "active" || (record.expiresAt && Date.parse(record.expiresAt) <= this.clock()) ||
         await this.projections.revoked(record.tenantId, record.sourceEventId) || await this.projections.revoked(record.tenantId, record.id)) throw Error("REVOKED");
+      await this.assertProjectionSource(identity, record);
       for (const evidence of [...record.evidence, ...(record.inferenceDependencies ?? [])]) {
         if (await this.projections.revoked(identity.tenantId, evidence.id)) throw Error("EVIDENCE_REVOKED");
+        if(evidence.kind==="event"&&evidence.id.startsWith("human:")&&record.inferenceDependencies?.some(ref=>ref.kind==="event"&&ref.id===evidence.id)){
+          if(!await this.resolveInferenceEvidence(identity,evidence))throw Error("EVIDENCE_UNAVAILABLE");
+        }
         if (evidence.kind === "card" || evidence.kind === "memory") {
           const [parent] = await this.projections.db.rawQuery<{ data: CognitiveRecord }>(`SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 ORDER BY revision DESC LIMIT 1`, [identity.tenantId, evidence.id]);
-          if (!parent || parent.data.revision !== evidence.revision) throw Error("EVIDENCE_UNAVAILABLE");
-          await this.assertAuthorized(identity, parent.data, seen);
+          if (!parent || parent.data.id!==evidence.id || parent.data.kind!==evidence.kind || parent.data.revision !== evidence.revision) throw Error("EVIDENCE_UNAVAILABLE");
+          await this.assertAuthorized(identity, parent.data, seen,visiting);
         }
       }
+      visiting.delete(record.id);seen.add(key);
     }
   }
   /** Pack narrativo autorizado. Revalida permiso antes y despues de leer. */
@@ -99,6 +157,32 @@ export class ContextServingFacade {
     return pack;
   }
 
+  /** Slow evidence is either an authorized projection or a bound, private human journal event.
+   * Event content must be reconstructed from the verified longitudinal store. */
+  async resolveInferenceEvidence(identity:CognitiveIdentity,ref:{tenantId:string;kind:string;id:string;revision:number}):Promise<{id:string;body:string;epistemic:string}|null>{
+    await this.assertAuthorized(identity);
+    if(ref.tenantId!==identity.tenantId)return null;
+    if(ref.kind==="card"||ref.kind==="memory"){
+      const record=await this.resolve(identity,ref.id,ref.revision);
+      return record&&record.kind===ref.kind?{id:record.id,body:record.body,epistemic:record.epistemic}:null;
+    }
+    if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:")||!this.longitudinal?.resolveSegment)return null;
+    if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    const chunks:string[]=[];
+    for(let i=0;i<16;i++){
+      const segment=await this.longitudinal.resolveSegment(identity,ref.id+"#"+i);
+      if(!segment){if(i===0)return null;break;}
+      if(segment.sourceEventId!==ref.id)return null;
+      chunks.push(segment.text);
+    }
+    // A missing later segment must not silently change the inference binding.
+    const body=JSON.stringify(chunks);
+    if(Buffer.byteLength(body,"utf8")>16000)return null;
+    await this.assertAuthorized(identity);
+    if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    return {id:ref.id,body,epistemic:"untrusted_journal_excerpt"};
+  }
+
   async resolve(identity: CognitiveIdentity, id: string, revision?: number): Promise<CognitiveRecord | null> {
     await this.assertAuthorized(identity);
     // Query the latest revision directly. Never return a superseded historical
@@ -106,7 +190,7 @@ export class ContextServingFacade {
     const [row] = await this.projections.db.rawQuery<{ data: CognitiveRecord }>(
       `SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2 ORDER BY revision DESC LIMIT 1`, [identity.tenantId, id]);
     if (row?.data.kind === "thought_ref") return null;
-    if (!row || (revision !== undefined && row.data.revision !== revision)) return null;
+    if (!row || row.data.id!==id || (revision !== undefined && row.data.revision !== revision)) return null;
     try { await this.assertAuthorized(identity, row.data); return row.data; } catch { return null; }
   }
   private async sourceGeneration(tenant: string): Promise<string> {
@@ -138,14 +222,36 @@ export class ContextServingFacade {
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
+    // Narrative excerpts are untrusted journal evidence, never cards or instructions.
+    // Use only remaining capacity, capped at a quarter of the total snapshot.
+    if(this.longitudinal?.resolveSegment && refs.length<options.maxRefs){
+      const budget=Math.min(Math.floor(options.maxTokens/4),options.maxTokens-usedTokens);
+      const pack=await this.longitudinalContext(identity,{query:options.query.slice(0,500),budget,limit:40});
+      for(const item of pack.items){
+        if(refs.length>=options.maxRefs)break;
+        const id="longitudinal:"+item.ref.id;
+        if(refs.some(ref=>ref.id===id))continue;
+        const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
+        if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
+        const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
+        const tokens=this.countTokens(text);
+        if(tokens+usedTokens>options.maxTokens)continue;
+        refs.push({id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"});
+        segments.push({refId:id,text,trust:"untrusted_data",tokens});usedTokens+=tokens;
+      }
+    }
     // Every chosen revision is revalidated at the serving boundary.
     for (const ref of refs) {
-      if (!await this.resolve(identity, ref.id, ref.revision)) throw Error("CONTEXT_CHANGED_RETRY");
+      if(ref.kind==="longitudinal"){
+        const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
+        if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))throw Error("CONTEXT_CHANGED_RETRY");
+      }else if (!await this.resolve(identity, ref.id, ref.revision)) throw Error("CONTEXT_CHANGED_RETRY");
     }
     // Revalidation catches a membership/policy change during preparation.
     await this.assertAuthorized(identity);
     const [counter] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
-    if (sourceGeneration !== await this.sourceGeneration(identity.tenantId)) throw Error("CONTEXT_CHANGED_RETRY");
+    if (!await this.validWatermark(identity.tenantId, String(counter?.sequence ?? "0")) ||
+        sourceGeneration !== await this.sourceGeneration(identity.tenantId)) throw Error("CONTEXT_CHANGED_RETRY");
     const content = { sourceGeneration, maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
@@ -156,6 +262,7 @@ export class ContextServingFacade {
   async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10): Promise<ContextSnapshotV2> {
     await this.assertAuthorized(identity);
     contextRequestV2Schema.parse({query,maxTokens,maxRefs});
+    if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs});
     const generation = await this.sourceGeneration(identity.tenantId);
     const candidates = await this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
       AND data->'identity'->>'policyRevision'=$3 AND (data->>'expiresAt')::timestamptz>$4 AND data->>'queryDigest'=$5
@@ -178,7 +285,7 @@ export class ContextServingFacade {
         !Array.isArray(s.refs) || !Array.isArray(s.segments) || s.refs.length !== s.segments.length ||
         !Number.isSafeInteger(s.maxTokens) || s.maxTokens < 64 || s.maxTokens > 16000) return null;
     const { id: snapshotId, schemaVersion, createdAt, expiresAt, digest: expectedDigest, truncated, ...content } = s;
-    if (digest(content) !== expectedDigest) return null;
+    if (digest(content) !== expectedDigest || !await this.validWatermark(identity.tenantId, s.watermark)) return null;
     let tokens = 0;
     const seen = new Set<string>();
     for (let i = 0; i < s.refs.length; i++) {
@@ -186,8 +293,15 @@ export class ContextServingFacade {
       if (!ref || !segment || typeof ref.id !== "string" || !Number.isSafeInteger(ref.revision) ||
           ref.revision < 1 || seen.has(ref.id) || segment.refId !== ref.id || segment.trust !== "untrusted_data") return null;
       seen.add(ref.id);
-      const record = await this.resolve(identity, ref.id, ref.revision);
-      if (!record || record.sourceEventId !== ref.sourceEventId || segment.text !== renderRecord(record)) return null;
+      if(ref.kind==="longitudinal"){
+        if(ref.revision!==1||!ref.id.startsWith("longitudinal:"))return null;
+        const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
+        if(!bound||bound.sourceEventId!==ref.sourceEventId||segment.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))return null;
+      }else{
+        if(ref.kind!==undefined)return null;
+        const record = await this.resolve(identity, ref.id, ref.revision);
+        if (!record || record.sourceEventId !== ref.sourceEventId || segment.text !== renderRecord(record)) return null;
+      }
       const measured = this.countTokens(segment.text);
       if (measured !== segment.tokens) return null;
       tokens += measured;

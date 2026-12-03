@@ -50,6 +50,27 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     const input = contextRequestV2Schema.parse(await c.req.json());
     return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens));
   });
+  app.post("/representation/discover", async (c) => {
+    await identity(c);
+    const { semanticIdentitySchema } = await import("../../../packages/domain/src/semantic-lexicon.ts");
+    semanticIdentitySchema.parse(await c.req.json());
+    c.header("Cache-Control", "no-store");
+    // The graph's internal discovery is descriptive, not a per-surface PDP.
+    // Do not expose candidates until the authorized selection port is wired.
+    return c.json({error:"Representacion autorizada no disponible",code:"REPRESENTATION_POLICY_REQUIRED"},503);
+  });
+  // Read-only projection of the common runtime's published actor profile.
+  // Never replace a missing source with demo data or expose private thoughts.
+  app.get("/actors/:personaId/screens/:screen",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const actor=await identity(c);
+    if(!runtime.personaRegistry||!runtime.reconcilePersonaActivation)
+      return c.json({error:"Representacion profesional no disponible",code:"ACTOR_SCREEN_SOURCE_REQUIRED"},503);
+    const {ActorScreenReader}=await import("./engine/agents/personas/screen-reader.ts");
+    const result=await new ActorScreenReader(runtime.context,runtime.personaRegistry,runtime.reconcilePersonaActivation)
+      .read(actor,c.req.param("personaId"),c.req.param("screen"));
+    return result?c.json(result):c.json({error:"No disponible"},404);
+  });
   app.get("/graph/:id", async (c) => {
     const { CognitiveGraphQuery } = await import("./engine/cognition/v2/graph.ts");
     const result = await new CognitiveGraphQuery(runtime.context).neighbors(await identity(c), c.req.param("id"), 2);
@@ -80,7 +101,7 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
   });
   app.post("/slow", async (c) => {
     const actor = await identity(c);
-    const input = z.strictObject({ prompt: z.string().min(1).max(4000), snapshotId: z.string().min(1).max(200), key: z.string().min(1).max(200) }).parse(await c.req.json());
+    const input = z.strictObject({ prompt: z.string().min(1).max(4000), snapshotId: z.string().min(1).max(200), key: z.string().min(1).max(200), origin: z.strictObject({ threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200), inputEventId: z.string().min(1).max(200) }).optional() }).parse(await c.req.json());
     const snapshot = await runtime.context.readSnapshot(actor, input.snapshotId);
     if (!snapshot?.refs.length) return c.json({ error: "Contexto autorizado requerido" }, 409);
     const evidence = [];
@@ -88,7 +109,7 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
       const record = await runtime.context.resolve(actor, ref.id, ref.revision);
       if (record?.kind === "card" || record?.kind === "memory") evidence.push({ tenantId: actor.tenantId, kind: record.kind, id: ref.id, revision: ref.revision });
     }
-    const job = await runtime.slow.enqueue({ identity: actor, prompt: input.prompt, evidence }, input.key);
+    const job = await runtime.slow.enqueue({ identity: actor, prompt: input.prompt, evidence, ...(input.origin ? { origin: input.origin } : {}) }, input.key);
     return c.json(job, 202);
   });
   app.post("/slow/:id/cancel", async (c) => c.json({ cancelled: await runtime.slow.cancel(await identity(c), c.req.param("id")) }));
@@ -105,6 +126,14 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
   });
   app.get("/prompts/:id", async (c) => {
     const result = await runtime.prompts.resolve(await identity(c), c.req.param("id"));
+    return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
+  });
+  app.post("/turn-evidence", async (c) => {
+    const actor = await identity(c);
+    const id = z.string().trim().min(1).max(200);
+    const input = z.strictObject({ threadId: id, runId: id, inputEventId: id }).parse(await c.req.json());
+    const result = await runtime.turnEvidence.readConversation(actor, input);
+    c.header("Cache-Control", "no-store");
     return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
   });
   // Delivery ACK is deliberately internal to the verified consumer boundary.

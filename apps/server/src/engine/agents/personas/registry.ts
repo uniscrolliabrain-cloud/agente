@@ -79,6 +79,36 @@ export class PersonaRegistry {
     tenantMap.set(persona.id, { persona, stats, activation: resolved, ...(flow ? { flow } : {}) });
   }
 
+  /** Exact installed identity binding; display names and legacy aliases are not evidence. */
+  resolveIdentity(tenantId: string, identityId: string, expected?: { revision: number; digest: string }): RegisteredPersona | undefined {
+    const matches = this.list(tenantId).filter(entry => entry.persona.metadata.identityId === identityId);
+    if (matches.length > 1) throw new Error("ACTOR_IDENTITY_AMBIGUOUS");
+    const entry = matches[0];
+    if (!entry) return undefined;
+    const { revision, digest } = entry.persona.metadata;
+    if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1 ||
+        typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest)) {
+      throw new Error("ACTOR_IDENTITY_PROVENANCE_INVALID");
+    }
+    if (expected && (revision !== expected.revision || digest !== expected.digest)) throw new Error("ACTOR_IDENTITY_REVISION_MISMATCH");
+    return entry;
+  }
+
+  /** Descriptive instance reference only; cache presence is not durable publication
+   * or permission evidence. Consumers must revalidate through native governed reads.
+   */
+  describeIdentityInstance(tenantId: string, identityId: string, expected: { revision: number; digest: string }) {
+    if (!tenantId || tenantId === "system" || tenantId.includes(":")) throw Error("ACTOR_INSTANCE_SCOPE");
+    const entry = this.resolveIdentity(tenantId, identityId, expected);
+    if (!entry) return undefined;
+    return Object.freeze({
+      tenantId, identityId, personaId: entry.persona.id,
+      revision: expected.revision, manifestDigest: expected.digest,
+      cachedEnabled: entry.activation.enabled,
+      authority: "none" as const, evidence: "registry-cache" as const,
+    });
+  }
+
   activation(tenantId: string, personaId: string): PersonaActivation | undefined {
     return this.byTenant.get(tenantId)?.get(personaId)?.activation;
   }
@@ -94,6 +124,18 @@ export class PersonaRegistry {
     const entry = this.byTenant.get(tenantId)?.get(personaId);
     if (!entry) return { allowed: false, reason: "persona_desconocida" };
     if (!entry.activation.enabled) return { allowed: false, reason: "persona_deshabilitada" };
+    // A direct personaId lookup must not bypass an ambiguous governed identity.
+    // Legacy personas without identity metadata keep their existing path.
+    if (Object.hasOwn(entry.persona.metadata, "identityId")) {
+      const { identityId } = entry.persona.metadata;
+      try {
+        if (typeof identityId !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(identityId) ||
+            this.resolveIdentity(tenantId, identityId) !== entry)
+          return { allowed: false, reason: "persona_deshabilitada" };
+      } catch {
+        return { allowed: false, reason: "persona_deshabilitada" };
+      }
+    }
     if (!entry.activation.owners.includes(work.owner)) return { allowed: false, reason: "sin_humano" };
     if (work.sopId && !entry.activation.sopIds.includes(work.sopId)) {
       return { allowed: false, reason: "sin_sop" };
@@ -121,6 +163,11 @@ export class PersonaRegistry {
     if (!entry) return false;
     entry.stats = stats;
     return true;
+  }
+
+  /** Evict a stale installed identity without affecting other tenant personas. */
+  remove(tenantId: string, personaId: string): void {
+    this.byTenant.get(tenantId)?.delete(personaId);
   }
 
   clear(): void {

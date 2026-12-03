@@ -201,7 +201,16 @@ export class MetricsRegistry {
     const gaugePolicies: Record<string, "sum" | "single" | "min"> = {
       agente_tasks_active: "sum", agente_tenants_total: "single", agente_worker_active: "single",
       agente_worker_max_active: "single", agente_worker_running: "single", agente_alert_source_available: "min",
+      agente_otel_received: "single", agente_otel_accepted: "single", agente_otel_exported: "single",
+      agente_otel_rejected: "single", agente_otel_discarded: "single", agente_otel_uncertain: "single",
+      agente_otel_queued: "single", agente_otel_inflight: "single", agente_otel_enabled: "single",
+      agente_otel_config_invalid: "single", agente_otel_stalled: "single",
     };
+    // Only fixed process-local exporter fields; no destination or tenant labels.
+    for(const prefix of ["agente_otel_","agente_sentry_"]){
+      for(const field of ["observed","received","accepted","exported","rejected","discarded","uncertain","queued","inflight","transportinflight","retained","capacity","filtered","sampledout","invalid","overflow","timedoutbatches","failedbatches","invalidresults","partialbatches","latesettlements","enabled","config_invalid","stalled"])
+        gaugePolicies[prefix+field]="single";
+    }
     for (const gauge of this.gauges.values()) {
       const policy = gaugePolicies[gauge.name], values = [...gauge.samples.values()].filter(sample => matches(sample.labels));
       if (!policy || !values.length || (policy === "single" && (values.length !== 1 || Object.keys(values[0].labels).length))) continue;

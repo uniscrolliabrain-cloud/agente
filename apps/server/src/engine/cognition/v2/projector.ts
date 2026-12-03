@@ -1,6 +1,6 @@
-import { cognitiveRecordSchema, cognitiveEdgeSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { SystemEvent } from "../../events/types.ts";
-import { CognitiveProjectionStore, DurableProjector, digest } from "./storage.ts";
+import { CognitiveProjectionStore, DurableProjector } from "./storage.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 export class CognitiveProjector {
@@ -11,16 +11,16 @@ export class CognitiveProjector {
       const record = cognitiveRecordSchema.parse(event.payload.record);
       if (record.ontology) await new CardOntologyService(this.store.db).assertApproved();
       if (record.tenantId !== event.tenantId || record.visibility.ownerActorId !== event.owner || record.epistemic === "verified_fact" || record.runtimeOutcome) throw Error("INVALID_PROPOSAL_AUTHORITY");
-      await this.store.apply(record, sequence);
-      for (const evidence of record.evidence) {
-        const edge = cognitiveEdgeSchema.parse({ id: digest([record.id, record.revision, evidence]), tenantId: record.tenantId,
-          from: { tenantId: record.tenantId, kind: record.kind === "memory" ? "memory" : "card", id: record.id, revision: record.revision },
-          to: evidence, relation: "derived_from" });
-        await this.store.db.rawQuery(`INSERT INTO cognition_v2_edges(tenant,id,data) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING`, [record.tenantId, edge.id, JSON.stringify(edge)]);
-      }
+      if (record.evidence.some(evidence => evidence.tenantId !== record.tenantId)) throw Error("CROSS_TENANT_PROPOSAL_EVIDENCE");
+      await this.store.db.transaction(async()=>{
+        await this.store.apply(record,sequence,event.id);
+        await this.store.projectEvidenceEdges(record,event,sequence);
+      });
     } else if (event.type === "cognition.v2.slow.status" && (event.payload.state === "completed" || event.payload.state === "failed" || event.payload.state === "cancelled")) {
       const outcome = await new RuntimeOutcomeProjector(this.store.db).fromSlowReceipt(event);
-      await this.store.apply(outcome, sequence);
+      await this.store.db.transaction(async()=>{
+      await this.store.apply(outcome, sequence, event.id);
+      await this.store.projectEvidenceEdges(outcome,event,sequence);
       if (event.payload.state === "cancelled") return;
       const [job] = await this.store.db.rawQuery<{ data: { identity: { actorId: string; policyRevision: string } } }>(
         `SELECT data FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2 AND actor=$3`, [event.tenantId, event.payload.jobId, event.owner]);
@@ -33,7 +33,9 @@ export class CognitiveProjector {
         visibility: { tenantId: event.tenantId, ownerActorId: job.data.identity.actorId, scope: "private", allowedActorIds: [], policyRevision: job.data.identity.policyRevision },
         signals: { relevance: .5, confidence: 0, novelty: 1, urgency: event.payload.state === "failed" ? 1 : .5, contradiction: 0 },
         lifecycle: "active", createdAt: event.emittedAt, expiresAt: new Date(Date.parse(event.emittedAt) + 86400000).toISOString() });
-      await this.store.apply(record, sequence);
+      await this.store.apply(record, sequence, event.id);
+      await this.store.projectEvidenceEdges(record,event,sequence);
+      });
     } else if (event.type === "cognition.v2.source.revoked") {
       // Publisher is an internal authorized route/worker, not an LLM tool.
       const source = String(event.payload.sourceId);

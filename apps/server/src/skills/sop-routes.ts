@@ -1,9 +1,12 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { ZodError } from "zod";
 import { sopSchema, type SOP } from "../../../../packages/domain/src/sop.ts";
 import type { Store } from "../db.ts";
 import type { AgentService } from "../engine/service.ts";
 import { AppError } from "../errors.ts";
 import type { AuthzDeps } from "../engine/authz/pdp.ts";
+import { currentTenantScope } from "../tenant-scope.ts";
 
 const TERMINAL = new Set(["succeeded", "failed", "cancelled"]);
 
@@ -16,10 +19,34 @@ export type SopStore = Pick<Store, "get" | "list" | "put" | "remove">;
 
 export function sopRoutes(
   db: SopStore,
-  agent: AgentService,
+  agent: Pick<AgentService, "tenantService" | "patternCompiler" | "createTask">,
   authz?: AuthzDeps,
 ) {
   const app = new Hono<{ Variables: { owner: string } }>();
+  // Compilation produces an inactive proposal. Publication is a separate operation.
+  app.post("/patterns/compile", bodyLimit({ maxSize: 128_000 }), async (c) => {
+    const scope = currentTenantScope();
+    const tenants = agent.tenantService;
+    if (!scope || !tenants) throw new AppError("Acceso denegado", 403);
+    const authorize = async () => {
+      const membership = await tenants.findMembership(scope.actorId, scope.tenantId);
+      if (membership?.role !== "owner" || (await tenants.tenantState(scope.tenantId)).suspended)
+        throw new AppError("Acceso denegado", 403);
+    };
+    await authorize();
+    let input: unknown;
+    try { input = await c.req.json(); }
+    catch { throw new AppError("Solicitud de compilación inválida", 400); }
+    try {
+      const proposal = await agent.patternCompiler.compile(scope.tenantId, input);
+      await authorize();
+      return c.json(proposal);
+    } catch (error) {
+      if (error instanceof ZodError || (error instanceof Error && /^PATTERN_[A-Z_]+$/.test(error.message)))
+        throw new AppError("Solicitud de compilación inválida", 422);
+      throw error;
+    }
+  });
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => c.json(await db.list(c.get("owner"), "sops")));
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
@@ -83,7 +110,7 @@ export function sopRoutes(
         title: sop.name,
         prompt: `API trigger for ${sop.name}`,
         // Records the SOP's real trigger so a forced run is not logged as an api trigger.
-        input: { sopId: sop.id, ...userInput, trigger: { type: sop.trigger.type, forced } },
+        input: { ...userInput, sopId: sop.id, trigger: { type: sop.trigger.type, forced } },
       },
       idempotencyKey ? `sop-api:${sop.id}:${idempotencyKey}` : undefined,
       false,

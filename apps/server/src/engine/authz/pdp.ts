@@ -15,6 +15,7 @@ export interface PolicyContext {
 
 export interface PolicyTarget {
   ownerId?: string;
+  capabilityId?:string;
   taskScope?: string;
   assignedBy?: string;
   classification?: "public" | "internal" | "confidential" | "restricted" | "secret";
@@ -51,6 +52,8 @@ export interface PolicyDeps {
   // POLICY_DEPS_ENGINE_ACTION_V1 - `action` es PolicyAction, no string: PolicyEngine.can
   // recibe el enum y con `string` el motor real no era asignable (contravarianza).
   engine?: { can: (owner: string, role: { id: string; permissions?: Array<{ resource: string; actions: PolicyAction[] }> }, resource: string, action: PolicyAction) => Promise<{ allowed: boolean; reason?: string }> };
+  /** In governed composition, only an explicit permission of the freshly resolved role can grant its resource/action. */
+  requireExplicitAgentPermission?:boolean;
   getAgentRole?: (tenantId: string, roleId: string) => Promise<AgentRole | null>;
 }
 
@@ -84,11 +87,30 @@ export class PolicyDecisionPoint {
       const roleId = (ctx.actor as { roleId: string }).roleId;
       if (!this.deps.getAgentRole) return "deny";
       const role = await this.deps.getAgentRole(ctx.tenantId, roleId);
-      if (!role) return "deny";
+      if (!role||role.id!==roleId||role.active===false) return "deny";
+      if(this.deps.requireExplicitAgentPermission){
+        if (ctx.actor.tenantId !== ctx.tenantId || ctx.actor.active !== true ||
+          !this.hasExplicitAgentPermission(role, resource, action, target)) return "deny";
+        sawAllow=true;
+      }
       const verdict = await this.deps.engine?.can(ctx.actor.id, role, resource, action);
       if (verdict && !verdict.allowed) return "deny";
+      if(this.deps.requireExplicitAgentPermission){
+        const current=await this.deps.getAgentRole(ctx.tenantId,roleId);
+        if (!current || current.id !== roleId || current.active === false ||
+          !this.hasExplicitAgentPermission(current, resource, action, target)) return "deny";
+      }
     }
     return sawAllow ? "allow" : "deny";
+  }
+
+  private hasExplicitAgentPermission(role: AgentRole, resource: PolicyResource, action: PolicyAction, target: PolicyTarget): boolean {
+    const allowed = role.permissions?.some((permission) =>
+      permission.resource === resource && permission.actions.some((candidate) => candidate === action),
+    );
+    if (!allowed) return false;
+    return resource !== "action" || action !== "execute" ||
+      Boolean(target.capabilityId && role.allowedTools?.includes(target.capabilityId));
   }
 
   private decide(p: Policy, ctx: PolicyContext, target: PolicyTarget): PolicyEffect {
