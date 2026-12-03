@@ -5,9 +5,26 @@ import { readOrganizationInstances } from "../apps/server/src/engine/agents/pers
 import { PersonaRegistry } from "../apps/server/src/engine/agents/personas/registry.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 
+import { canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
+
+function compositionFor(tenantId: string): Parameters<typeof readOrganizationInstances>[3] {
+  const input = {
+    tenantId, revision: 1,
+    positions: [{ id: "supervision", title: "Supervisión", parent: null,
+      occupants: [{ kind: "agent" as const, identityId: "agntia-laia" }] }],
+  };
+  const catalogDigest = "a".repeat(64);
+  const profileRevisions: Array<[string, number]> = [];
+  return {
+    ...input, catalogDigest, profileRevisions, kind: "mixed-organization-proposal",
+    digest: sha256(canonical([input, catalogDigest, profileRevisions])),
+    authority: "none", installable: false,
+  };
+}
+
 test("G06.02: unresolved organization references never become publication evidence", async () => {
   const scope = { tenantId: "company-a", actorId: "u1" };
-  const composition = { tenantId: scope.tenantId, digest: "a".repeat(64), positions: [{ occupants: [{ kind: "agent", identityId: "agntia-laia" }] }] } as Parameters<typeof readOrganizationInstances>[3];
+  const composition = compositionFor(scope.tenantId);
   const db = { select: async () => { throw Error("unexpected database read"); } };
   const registry = new PersonaRegistry();
   let checks = 0;
@@ -22,7 +39,7 @@ test("G06.02: unresolved organization references never become publication eviden
 
 test("G07: eviction during principal revalidation invalidates organization projection", async () => {
   const scope = { tenantId: "company-a", actorId: "u1" };
-  const composition = { tenantId: scope.tenantId, digest: "a".repeat(64), positions: [{ occupants: [{ kind: "agent", identityId: "agntia-laia" }] }] } as Parameters<typeof readOrganizationInstances>[3];
+  const composition = compositionFor(scope.tenantId);
   const registry = new PersonaRegistry();
   const digest = "b".repeat(64);
   registry.register(scope.tenantId, agentPersonaSchema.parse({ id: "laia", displayName: "Laia", role: "Assistant", personality: { tone: "Clear" }, capabilities: { scope: "descriptive" }, metadata: { identityId: "agntia-laia", revision: 1, digest } }), {} as Parameters<PersonaRegistry["register"]>[2], { enabled: false });
