@@ -1,0 +1,6 @@
+# Medición y reporting
+Embudo: alcance → visitas → solicitudes → leads cualificados → reuniones → propuestas → ventas cobradas → margen.
+Definiciones: lead cualificado = negocio con problema identificable y responsable interesado; conversión landing = solicitudes válidas / visitas; CPL cualificado = gasto publicitario / leads cualificados; CAC = coste comercial atribuible / clientes nuevos; margen = ingresos menos costes directos.
+Registrar por pieza: fecha, canal, formato, tema, CTA, URL UTM, alcance, reproducciones, guardados, clics, solicitudes, reuniones y coste. No sumar alcance de plataformas como usuarios únicos.
+UTM propuesta: source=instagram/facebook/linkedin, medium=organic_social/paid_social, campaign=navidad_2026, content=identificador de pieza.
+Informe semanal: resultados, comparación, limitaciones, preguntas frecuentes, mejores hipótesis, incidencias y decisiones. Sin objetivos numéricos inventados; establecer baseline primera semana. Separar métricas comerciales propias de resultados de clientes. No atribuir causalidad sin evidencia.
