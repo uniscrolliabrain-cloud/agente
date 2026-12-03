@@ -85,7 +85,8 @@ test("Fast admission captures a scoped human root before inference without opera
        WHERE tenant=$1 AND event_id=$2`,
       ["A", promptEvent.eventId, "0".repeat(64)],
     );
-    assert.equal((await f.runtime.turnEvidence.readConversation(identity, query))?.fastPromptEvent, null);
+    await assert.rejects(f.runtime.turnEvidence.readConversation(identity, query), /TURN_EVIDENCE_FAST_BINDING_INVALID/);
+    await assert.rejects(f.runtime.turnEvidence.read(identity, query), /TURN_EVIDENCE_FAST_BINDING_INVALID/);
     await f.db.rawQuery(
       `UPDATE cognition_v2_events SET event=jsonb_set(event, '{payload,digest}', to_jsonb($3::text))
        WHERE tenant=$1 AND event_id=$2`,
