@@ -19,6 +19,7 @@
 | Compilar empresa e instalar conexiones y repositorios | [08 — Compilación](CONECTORES-08-COMPILACION-EMPRESARIAL-Y-CONEXIONES.md) y [09 — CODE y verticales](CONECTORES-09-CODE-REPOSITORIOS-Y-CAPACIDADES-VERTICALES.md) |
 | Resolver permisos, credenciales, webhooks y consumo | [10 — OAuth y autoridad](CONECTORES-10-CUSTODIA-OAUTH-Y-AUTORIDAD.md) y [11 — Webhooks y costes](CONECTORES-11-WEBHOOKS-RECONCILIACION-Y-COSTES.md) |
 | Propagar datos hacia cognición, memorias, representaciones e identidades | [04 — Ontología y contexto](CONECTORES-04-ONTOLOGIA-REPRESENTACION-Y-CONTEXTO.md) y [05 — FRACTAL](CONECTORES-05-FRACTAL-PROFESIONALES-Y-CAPACIDADES.md) |
+| Contrastar inventario y capacidades con código y referencias de proveedor | [12 — Baselines, persistencia y vertical slices](CONECTORES-12-BASELINE-DATOS-Y-SLICES.md) · [13 — Evidencia API, MCP y Composio](CONECTORES-13-EVIDENCIA-API-MCP-COMPOSIO.md) · [Campaña Webmaster](CAMPANA-WEBMASTER-COMPOSIO-RUNTIME-20261203.md) |
 
 ## 2. Orden operativo de lectura y trabajo futuro
 

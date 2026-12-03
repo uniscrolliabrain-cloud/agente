@@ -44,3 +44,8 @@ P8 Certificación: matriz 48×(disponibilidad real, SDK/API/MCP/Composio, cuenta
 
 ## Encargo Codex / auditor
 En DOGFOODING: inspeccionar documentos citados y contrastar con HEAD real de main, DOGFOODING y ramas de integración relevantes. Producir una matriz exhaustiva de 48, inventario de código y contratos, diagramas de propagación, mapa de responsabilidades por repo, pasos manuales vs CLI/SDK, y patchsets por oleada con rutas y hunks exactos. **No programar, no crear tokens ni tocar main en esta fase.** Registrar diferencias y preguntas bloqueantes. Preparar una campaña posterior de implementación certificable.
+
+## Evidencia para preparar los patchsets
+
+- P0 puede consumir el [contraste de main, ramas e hijos](CONECTORES-12-BASELINE-DATOS-Y-SLICES.md) y la [matriz de evidencia por proveedor](CONECTORES-13-EVIDENCIA-API-MCP-COMPOSIO.md). Cada mutación candidata necesita una referencia de método y permiso, y cada claim de cobertura debe declarar si su evidencia es documental, estática o de ejecución.
+- Los hunks de datos, autorización y proyección del informe 12 explicitan las dependencias entre contratos existentes, la persistencia inicial en PostgreSQL y el circuito completo hasta Fast y los workspaces. Cada patchset futuro debe fijar el commit base, contratos afectados, pruebas negativas de scope y replay, y qué recibo cerrará la aceptación. Los ejemplos no alteran las oleadas de esta campaña.
