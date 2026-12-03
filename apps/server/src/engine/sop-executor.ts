@@ -321,6 +321,9 @@ export class SOPExecutor {
     };
     if(strict&&sop.skillId)throw new AppError("SOP_GOVERNED_SKILL_ADAPTER_REQUIRED",409);
     if(strict)await assertCurrent();
+    // Reject orphaned or misbound interactions before opening a turn or writing a checkpoint.
+    const resumeStep = sop.steps[stepIndex];
+    assertSopResumeBinding(task.state, resumeStep?.id ?? "", resumeStep?.tool ?? "");
     // Only open the cognitive turn after admission and procedure validation.
     const kernelTurn = await this.openSopTurn(owner, sop, task);
 
@@ -351,6 +354,7 @@ export class SOPExecutor {
     while (index < sop.steps.length) {
       await ctx.guard();
       const step = sop.steps[index];
+      assertSopResumeBinding(task.state, step.id, step.tool);
       if(strict)await assertCurrent(step);
       const planRunning = task.plan.map((p, i) =>
         i === index ? { ...p, status: "running" as const } : p,
@@ -570,6 +574,8 @@ export class SOPExecutor {
       index++;
     }
 
+    // A completed procedure must not retain an unconsumed human interaction.
+    assertSopResumeBinding(task.state, "", "");
     // Record a structural evidence entry so the task satisfies finish()'s evidence check.
     task = await ctx.checkpoint({
       evidence: [

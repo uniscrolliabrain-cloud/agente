@@ -5,6 +5,7 @@
 // frontend conserva la vista actual en vez de borrarla.
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
+import { AppError } from "../errors.ts";
 import { z } from "zod";
 import type {
   WorkspaceContext,
@@ -22,7 +23,10 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
     c.header("Cache-Control","no-store");
     const principal=workspacePrincipal(c.get("owner"),c.get("ctx"),c.get("tenantId"));
     if(!principal)return c.json({error:"Sesion sin empresa o actor resuelto",code:"TENANT_REQUIRED"},403);
-    if(!await dispatcher.authorizeRead(principal))return c.json({error:"Acceso denegado",code:"WORKSPACE_SCOPE_DENIED"},403);
+    let allowed: boolean;
+    try { allowed = await dispatcher.authorizeRead(principal); }
+    catch { throw new AppError("No se pudo verificar el acceso al workspace",503,{code:"WORKSPACE_AUTHZ_UNAVAILABLE"}); }
+    if(!allowed)return c.json({error:"Acceso denegado",code:"WORKSPACE_SCOPE_DENIED"},403);
     c.set("workspacePrincipal",principal);
     await next();
   });

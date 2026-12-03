@@ -6,10 +6,14 @@ import type { WorkspaceModule, WorkspaceContext, WorkspaceCommandEnvelope, Works
 
 export type WorkspacePrincipal={tenantId:string;owner:string;actorId:string};
 export type WorkspaceReadPort=(principal:WorkspacePrincipal)=>Promise<boolean>;
+export type WorkspaceSharedReadRequest=WorkspacePrincipal & {workspaceId:string;queryId:string;queryVersion:number;kind:string;limit:number};
+// A trusted runtime projection, not a raw store scan. It must enforce record-level sharing.
+export type WorkspaceSharedReadPort=(request:WorkspaceSharedReadRequest)=>Promise<readonly {tenantId:string;value:unknown}[]>;
 type Ports={
   // Fresh human membership/private self-read only, never a command grant.
   authorizeRead:WorkspaceReadPort;
   workspaceIds?:()=>readonly string[];
+  readSharedProjection?:WorkspaceSharedReadPort;
   // Trusted composition must route to the existing kernel/runtime, not module.handle.
   executeGovernedCommand?:(module:WorkspaceModule,context:WorkspaceContext,envelope:WorkspaceCommandEnvelope)=>Promise<CommandResult>;
 };
@@ -17,6 +21,17 @@ const queryResultSchema=z.strictObject({status:z.enum(["ok","empty","forbidden"]
   total:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),nextCursor:z.string().max(200).optional()});
 const commandResultSchema=z.strictObject({status:z.enum(["ok","rejected","deferred"]),entityId:z.string().min(1).max(200).optional(),reason:z.string().max(1000).optional()});
 const forbidden=():QueryResult<unknown>=>({status:"forbidden",items:[]});
+// Closed mapping of historical enterprise query dependencies. No manifest or body grants access.
+const sharedKinds:Readonly<Record<string,Readonly<Record<string,string>>>> = {
+  "acme-clientes":{"clientes.resumen":"business-records","clientes.oportunidades":"business-records","clientes.facturas":"business-records","clientes.cartera":"business-records","clientes.ficha":"business-records","clientes.bandeja":"whatsapp-inbox"},
+  "acme-obras":{"obras.resumen":"projects","obras.tablero":"projects","obras.detalle":"projects","obras.tareas":"tasks","obras.incidencias":"tasks","obras.partes":"agent-artifacts"},
+  "acme-suministros":{"suministros.resumen":"actions","suministros.pedidos":"actions","suministros.aprobaciones":"actions","suministros.ficha":"actions","suministros.avisos":"notifications","suministros.documentos":"files"},
+};
+
+export function workspaceSharedKind(workspaceId:string,queryId:string,version:number):string|undefined {
+  const kinds=Object.hasOwn(sharedKinds,workspaceId)?sharedKinds[workspaceId]:undefined;
+  return version===1&&kinds&&Object.hasOwn(kinds,queryId)?kinds[queryId]:undefined;
+}
 
 export class WorkspaceDispatcher {
   constructor(private readonly services:WorkspaceServices,private readonly ports?:Ports){}
@@ -53,7 +68,20 @@ export class WorkspaceDispatcher {
         throw Error("WORKSPACE_QUERY_SCOPE_DENIED");
     };
     const deny=async()=>{throw Error("WORKSPACE_QUERY_READ_ONLY");};
+    const sharedKind=workspaceSharedKind(module.manifest.id,envelope.query,envelope.version);
+    if(sharedKind&&!this.ports?.readSharedProjection)return forbidden();
+    const sharedRead=async <T>(kind:string,tenantId:string,limit?:number):Promise<{owner:string;value:T}[]>=>{
+      const bounded=limit??envelope.limit;
+      if(!sharedKind||kind!==sharedKind||tenantId!==context.tenantId||!this.ports?.readSharedProjection||!await this.authorizeRead(context))
+        throw Error("WORKSPACE_SHARED_SCOPE_DENIED");
+      if(!Number.isSafeInteger(bounded)||bounded<1||bounded>envelope.limit)throw Error("WORKSPACE_QUERY_LIMIT");
+      const rows=await this.ports.readSharedProjection({tenantId,owner:context.owner,actorId:context.actorId,workspaceId:module.manifest.id,queryId:envelope.query,queryVersion:envelope.version,kind,limit:bounded});
+      if(!Array.isArray(rows)||rows.length>bounded||rows.some(row=>!row||row.tenantId!==tenantId))throw Error("WORKSPACE_SHARED_RESULT_SCOPE_INVALID");
+      if(!await this.authorizeRead(context))throw Error("WORKSPACE_SHARED_SCOPE_DENIED");
+      return rows.map(row=>({owner:context.owner,value:structuredClone(row.value) as T}));
+    };
     const readOnly:WorkspaceServices={db:{
+      ...(sharedKind?{scanByPrefix:sharedRead}:{}),
       get:async <T>(owner:string,kind:string,id:string)=>{await check(owner,kind);return this.services.db.get<T>(owner,kind,id);},
       list:async <T>(owner:string,kind:string,options?:{limit?:number})=>{
         await check(owner,kind);

@@ -11,6 +11,7 @@ test("view envelope accepts a valid runtime spec and defaults", () => {
     spec: { kind: "dashboard", title: "Leads", kpis: [] },
     freshness: { generatedAt },
     permissions: { canView: true },
+    provenance: [{ source: "workspace", ref: "hubspot/leads" }],
     source: { provider: "workspace", workspaceId: "hubspot" },
     generatedAt,
   });
@@ -18,7 +19,7 @@ test("view envelope accepts a valid runtime spec and defaults", () => {
   assert.equal(view.spec.kind, "dashboard");
   assert.equal(view.permissions.canView, true);
   assert.deepEqual(view.permissions.canAct, []);
-  assert.deepEqual(view.provenance, []);
+  assert.deepEqual(view.provenance, [{ source: "workspace", ref: "hubspot/leads" }]);
 });
 
 test("view envelope rejects an invalid runtime spec", () => {
@@ -33,4 +34,9 @@ test("view envelope rejects an invalid runtime spec", () => {
     generatedAt,
   });
   assert.equal(view, null);
+});
+
+test("a visible workspace envelope requires provenance", () => {
+  const generatedAt = new Date().toISOString();
+  assert.equal(parseViewEnvelope({ id: "workspace:leads", tenantId: "tenant-1", workspaceId: "hubspot", spec: { kind: "dashboard", title: "Leads", kpis: [] }, freshness: { generatedAt }, permissions: { canView: true }, source: { provider: "workspace", workspaceId: "hubspot" }, generatedAt }), null);
 });

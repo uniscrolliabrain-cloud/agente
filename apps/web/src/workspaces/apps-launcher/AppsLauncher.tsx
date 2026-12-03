@@ -201,6 +201,7 @@ export default function AppsLauncher() {
           onAdvance={(record, stage) => updateWorkspace(record, { stage })}
           onSaveNote={(record, note) => updateWorkspace(record, { note })}
           onOpenWorkspace={openRelated}
+          onConfirmAdvance={(id, record, expectedStage) => updateWorkspace(id, record, { stage: expectedStage + 1 })}
         />
       ) : null}
 

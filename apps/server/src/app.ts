@@ -336,18 +336,14 @@ export async function createApp(
   workspaceModuleRegistry.registerAll(ALL_WORKSPACES);
   const workspaceCapabilityRegistry = new (await import("./engine/capabilities/registry.ts")).CapabilityRegistry();
   const workspaceCapabilitiesCount = bridgeWorkspaceCapabilities(workspaceCapabilityRegistry, workspaceModuleRegistry.list());
-  // Private self-read only; no synthetic membership or owner-derived tenant.
-  // Commands remain unavailable until their governed runtime port is wired.
-  const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus },{
-    workspaceIds:()=>workspaceModuleRegistry.list().map(m=>m.manifest.id),
-    authorizeRead:async ({tenantId,owner,actorId})=>{
-      if(owner!==actorId)return false;
-      const membership=await tenantService.findMembership(actorId,tenantId);
-      const state=await tenantService.tenantState(tenantId);
-      const user=await db.get<{data:{active:boolean}}>("system","users",actorId);
-      return Boolean(membership&&!state.suspended&&user?.data.active===true);
-    },
-  });
+  // Private self-read is distinct from record-level shared projections.
+  const authorizeWorkspaceRead:import("./engine/workspaces/dispatcher.ts").WorkspaceReadPort=async ({tenantId,owner,actorId})=>{
+    if(owner!==actorId)return false;
+    const membership=await tenantService.findMembership(actorId,tenantId);
+    const state=await tenantService.tenantState(tenantId);
+    const user=await db.get<{data:{active:boolean}}>("system","users",actorId);
+    return tenantAccess({membership,state,permission:"records.read"}).ok&&user?.data?.active===true;
+  };
   // log roto eliminado
   // APP_AUTHZ_WIRE_V2 - PDP instanciado desde policies.ts. authzMiddleware no es la unica defensa.
   const { PolicyDecisionPoint: PDPCtor } = await import("./engine/authz/pdp.ts");
@@ -364,6 +360,12 @@ export async function createApp(
   // APP_FIELD_FILTER_WIRE_V1 - instancia FieldFilter y lo pasa a handlers.
   const { FieldFilter } = await import("./engine/authz/field-filter.ts");
   const fieldFilter = new FieldFilter(pdp);
+  const { createWorkspaceSharedProjectionReader } = await import("./engine/workspaces/shared-projection.ts");
+  const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus },{
+    workspaceIds:()=>workspaceModuleRegistry.list().map(m=>m.manifest.id),
+    authorizeRead:authorizeWorkspaceRead,
+    readSharedProjection:createWorkspaceSharedProjectionReader({db:tdb,pdp,fieldFilter,authorizeRead:authorizeWorkspaceRead}),
+  });
 
     const agent = new AgentService(
     tdb,
@@ -706,7 +708,7 @@ app.get("/api/health", async (c) => {
     });
     if (!principalResolution.ok) {
       return c.json(
-        { error: principalResolution.message, code: principalResolution.code },
+        { error: principalResolution.message, code: principalResolution.code, fields: { code: principalResolution.code } },
         principalResolution.status,
       );
     }

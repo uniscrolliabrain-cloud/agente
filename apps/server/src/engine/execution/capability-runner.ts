@@ -288,7 +288,7 @@ export class CapabilityRunner implements StepRunner {
           // CAPABILITY_RUNNER_RETRY_EVIDENCE_V1 - reintentar un fallo solo con
           // evidencia declarada de que no hubo efecto (`retrySafe`) y fencing
           // presente. Claims antiguos sin fence quedan para conciliacion.
-          if (!isRetryableClaim(existing))
+          if (!isRetryableClaim(existing) || !["not_dispatched","rejected_before_dispatch","failed_without_effect"].includes(existing.outcome??""))
             throw new Error(`idempotent: failed claim requires reconciliation ${claimId}`);
           const resumed = await this.transition(
             ctx.tenantId,
@@ -406,7 +406,9 @@ export class CapabilityRunner implements StepRunner {
         await assertCapabilityCurrent();
         const current=await this.db.get(ctx.tenantId,"idempotency-claims",claimId) as ClaimRecord|null;
         if(!current||current.id!==claimId||current.status!=="claimed"||current.dispatchPhase!=="dispatching"||
-          current.fence!==activeFence||current.attemptId!==attemptId||current.bindingDigest!==operationBindingDigest)
+          current.fence!==activeFence||current.attemptId!==attemptId||current.bindingDigest!==operationBindingDigest||
+           current.tenantId!==ctx.tenantId||current.owner!==ctx.owner||current.stepId!==step.id||current.capabilityId!==capability.id||current.keyVersion!==2||
+           digest(current.operation??null)!==digest(ctx.taskId?{kind:"task",id:ctx.taskId}:ctx.turnId?{kind:"turn",id:ctx.turnId}:{kind:"request",id:ctx.requestId}))
           throw Error("CLAIM_FENCE_LOST "+claimId);
       } catch(error) {
         const settled=await this.transition(ctx.tenantId,claimId,

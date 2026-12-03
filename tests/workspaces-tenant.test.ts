@@ -7,6 +7,7 @@ import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Hono } from "hono";
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { ALL_WORKSPACES } from "../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry } from "../apps/server/src/engine/workspaces/registry.ts";
 import { WorkspaceDispatcher } from "../apps/server/src/engine/workspaces/dispatcher.ts";
