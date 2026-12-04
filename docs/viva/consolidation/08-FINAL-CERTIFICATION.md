@@ -13,3 +13,6 @@ Checklist de salida:
 - [ ] G0-G5 con logs del SHA candidato; build de distribución y regresiones; skips/TODO críticos resueltos.
 - [ ] Informe de riesgos residuales, rollback, responsables y decisión owner.
 No confundir IMPLEMENTATION_COMPLETE con CERTIFIED_OFFLINE ni GO operativo. No main ni despliegue sin autorización posterior. Si falta evidencia, NO_GO con causa exacta. El rollback debe preservar historial y recibos; no borrar efectos ni reejecutar incertidumbre. Registrar candidato SHA inmutable, artefactos y comandos; cualquier cambio posterior invalida gates afectados.
+
+## Entrega C10-H05
+Candidato de código 0105fdde1a709c503527c0e26b1dd076dcc8c111. Plan [W0–W7](C10-CERTIFICATION-PLAN.json) y [protocolo del auditor](C10-AUDITOR-CERTIFICATION-HANDOFF.md). Los 53 IDs están abordados en la pasada de propagación (incluido handoff), no verificados; ningún checkbox anterior se marca automáticamente. Los 9 bloqueadores conocidos están en C10-RECONCILIATION-INPUT.json. SHA de entrega se comunica por separado. Sin ejecución de pruebas de certificación, ningún GO.

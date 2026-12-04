@@ -319,6 +319,11 @@ export class CognitiveProjectionStore {
       if(!stored||digest(stored.data)!==digest(record))throw Error("GRAPH_RECORD_BINDING_INVALID");
       if(record.kind!=="card"&&record.kind!=="memory")return;
       for(const evidence of [...record.evidence,...(record.inferenceDependencies??[])]){
+        // Older working-memory events used the object ID as the journal ID.
+        // The projection receipt already binds that source; a graph self-edge is invalid.
+        if (record.kind === "memory" && record.memoryKind === "working" &&
+          record.sourceEventId === event.id && record.id === event.id &&
+          evidence.kind === "event" && evidence.id === event.id && evidence.revision === 1) continue;
         const edge=cognitiveEdgeSchema.parse({id:digest([record.id,record.revision,evidence]),tenantId:record.tenantId,
           from:{tenantId:record.tenantId,kind:record.kind,id:record.id,revision:record.revision},to:evidence,relation:"derived_from"});
         if(await this.revoked(record.tenantId,evidence.id)||await this.revoked(record.tenantId,edge.id))continue;

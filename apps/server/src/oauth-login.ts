@@ -21,6 +21,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import {capabilityScopeMode} from "./engine/capabilities/registry.ts";
 // ACME_OWNER_BINDING_V1 - el owner del demo acme se reconoce por su login de
 // GitHub y queda atado a ese tenant al entrar desde cualquier dispositivo.
 import { bindCanonicalOwner, isCanonicalOwnerEmail } from "./canonical-owner.ts";
@@ -196,9 +197,8 @@ export function oauthLoginRoutes(
   sharedTenants?: TenantService,
 ) {
   const app = new Hono();
-  // ACME_OWNER_BINDING_V1 - se reutiliza el TenantService de la app para no
-  // duplicar cache de memberships; si el llamador no lo pasa, se construye uno.
   const tenants = sharedTenants ?? new TenantService(db, config);
+  const scopeMode=capabilityScopeMode();
 
   const redirectUri = (provider: ProviderId) =>
     `${config.publicUrl.replace(/\/$/, "")}/api/auth/oauth/${provider}/callback`;
@@ -345,6 +345,7 @@ export function oauthLoginRoutes(
     }
 
     let user = existing;
+    if (!user && scopeMode!=="legacy")return c.html(page("Cuenta no aprovisionada","Contacta con el administrador."),403);
     if (!user) {
       // El primer usuario del deployment entra como admin; el resto, como user.
       const isFirst = (await users.list()).length === 0;
@@ -368,8 +369,17 @@ export function oauthLoginRoutes(
 
     // The verified canonical GitHub email binds the existing owner to Agntia.
     // ACME is no longer a login destination; its historical data stays isolated.
-    if (provider === "github" && isCanonicalOwnerEmail(identity.email)) {
+    if (scopeMode === "legacy" && provider === "github" && isCanonicalOwnerEmail(identity.email)) {
       await bindCanonicalOwner(db, tenants, { id: user.id, email: user.email });
+    }
+    // OAuth authenticates; it never creates, replaces or elevates tenant membership.
+    // The existing-owner installer / approved migration owns the canonical binding.
+    // Do not redirect a login to historical ACME merely because a login name matches.
+    if(scopeMode!=="legacy"){
+      const primary=await db.get<{id:string;tenantId:string}>(user.id,"tenant-membership","default");
+      if(!primary||primary.id!=="default"||!primary.tenantId||primary.tenantId==="acme"||
+        !await tenants.findMembership(user.id,primary.tenantId)||(await tenants.tenantState(primary.tenantId)).suspended)
+        return c.html(page("Empresa no disponible","Se requiere una empresa instalada y autorizada."),403);
     }
 
     const token = randomBytes(32).toString("base64url");

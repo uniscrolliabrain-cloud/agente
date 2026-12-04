@@ -1,8 +1,10 @@
-import React from "react";
+import React, { lazy } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import LegalV1 from "./components/legal/LegalV1";
+
+const ObserverApp = lazy(() => import("./observer/ObserverApp"));
 
 // PUBLIC_ROUTES_V1 - la página legal es pública y se sirve desde el mismo build
 // del panel. Las rutas antiguas .html conservan su destino mediante un redirect
@@ -22,11 +24,12 @@ if (legacy) {
   window.history.replaceState(null, "", `/legal#${legacy}`);
 }
 const isLegal = rawPath === "/legal" || Boolean(legacy);
+const isObserver = rawPath === "/" && new URLSearchParams(window.location.search).get("observer")==="1";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <React.Suspense fallback={<div style={{ padding: 32 }}>Preparando la aplicación…</div>}>
-      {isLegal ? <LegalV1 /> : <App />}
+      {isLegal ? <LegalV1 /> : isObserver ? <ObserverApp /> : <App />}
     </React.Suspense>
   </React.StrictMode>
 );

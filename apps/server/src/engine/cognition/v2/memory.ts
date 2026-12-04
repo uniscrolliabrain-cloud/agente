@@ -17,7 +17,7 @@ export class FiveMemories {
       sourceEventId: evidence[0].id, sourceRevision: evidence[0].revision,
       visibility: { tenantId: identity.tenantId, ownerActorId: identity.actorId, scope: "private", allowedActorIds: [], policyRevision: identity.policyRevision },
       signals: { relevance: .5, confidence: 0, novelty: .5, urgency: 0, contradiction: 0 }, lifecycle: "active", createdAt, ...(expiresAt ? { expiresAt } : {}) });
-    const event: SystemEvent = { id: memoryKind === "working" ? id : digest([identity.tenantId, id]), schemaVersion: "1.0", tenantId: identity.tenantId,
+    const event: SystemEvent = { id: digest([identity.tenantId, id]), schemaVersion: "1.0", tenantId: identity.tenantId,
       owner: identity.actorId, type: "cognition.v2.record.proposed", emittedAt: createdAt,
       source: { kind: "system", id: "five-memories-v2" }, payload: { record } };
     await this.sink.write(event); return { id, receiptId: event.id };
@@ -60,8 +60,9 @@ export class FiveMemories {
   async working(identity: CognitiveIdentity, body: string, ttlMs: number) {
     if (!Number.isFinite(ttlMs) || ttlMs < 1000 || ttlMs > 3600000) throw Error("WORKING_TTL_INVALID");
     const createdAt = new Date(this.clock()).toISOString();
-    const sourceId = randomUUID();
-    return this.propose(identity, "working", sourceId, body,
+    const id = randomUUID();
+    const sourceId = digest([identity.tenantId, id]);
+    return this.propose(identity, "working", id, body,
       [{ tenantId: identity.tenantId, kind: "event", id: sourceId, revision: 1 }], createdAt, new Date(this.clock() + ttlMs).toISOString());
   }
   async recall(identity: CognitiveIdentity, kind: NonNullable<CognitiveRecord["memoryKind"]>) {

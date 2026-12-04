@@ -123,7 +123,7 @@ export class CognitionV2Runtime {
     });
     this.fast = new InferenceLane(db, "fast", 4, 15000, 1000);
   }
-  static async create(db: Store, records: Store | TenantScopedStore, tenants: ReadonlySet<string>, memberships: TenantService, rag?: PreparedRagPort, classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier)) {
+  static async create(db: Store, records: Store | TenantScopedStore, tenants: ReadonlySet<string>, memberships: TenantService, rag?: PreparedRagPort, classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier), provider?:StreamingProvider & Partial<SlowProvider>) {
     // Shared Postgres tables require a verified RLS migration and separate
     // restricted-role integration gate. Until then the feature fails closed.
     if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
@@ -131,7 +131,7 @@ export class CognitionV2Runtime {
     await new CardOntologyService(db).install();
     const longitudinalEnabled = process.env.COGNITION_V2_LONGITUDINAL_ENABLED === "true";
     if (longitudinalEnabled) await installLongitudinal(db);
-    const runtime = new CognitionV2Runtime(db, records, tenants, memberships, undefined, classifier, longitudinalEnabled);
+    const runtime = new CognitionV2Runtime(db, records, tenants, memberships, provider, classifier, longitudinalEnabled);
     if (rag) runtime.preparedRag = new PreparedRagContext(runtime.context, runtime.sink, rag);
     return runtime;
   }

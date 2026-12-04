@@ -290,9 +290,8 @@ export async function bootstrapAgency(
 
   // 7) PERSONA_INSTANCES_V1 (campana 09): la compilacion de personas de la
   // plantilla queda ligada a ESTA empresa, con las SOPs que trae el bundle.
-  // Laia nace encendida y Marcos apagado (metadata.enabled del JSON). Los
-  // humanos los rellena el instalador cuando crea las cuentas: sin humano
-  // detras, la persona no puede iniciar trabajo.
+  // Legacy provisioning can bind the owner it just installed. Existing-owner
+  // provisioning leaves new personas disabled until a separate activation.
   if (options.bundle) {
     const templatePersonas = await loadTemplatePersonas();
     const sopIds = [...new Set(options.bundle.automations.map((automation) => automation.sopId))];
@@ -303,6 +302,8 @@ export async function bootstrapAgency(
         "persona-instances",
         instanceId,
       );
+      const owners = existing?.activation?.owners ?? (options.preservePrimaryMembership ? [] : [owner]);
+      const enabled = (existing?.activation?.enabled ?? persona.metadata.enabled !== false) && owners.length > 0;
       await db.put("system", "persona-instances", {
         id: instanceId,
         tenantId,
@@ -310,9 +311,9 @@ export async function bootstrapAgency(
         persona,
         stats: agentStatsSchema.parse({ archetype: "assistant", status: "idle" }),
         activation: {
-          enabled: existing?.activation?.enabled ?? persona.metadata.enabled !== false,
-          sopIds,
-          owners: existing?.activation?.owners ?? [],
+          enabled,
+          sopIds: enabled ? sopIds : [],
+          owners: enabled ? owners : [],
         } satisfies PersonaActivation,
         ...(bundleMeta ?? {}),
         createdAt: existing?.createdAt ?? now,

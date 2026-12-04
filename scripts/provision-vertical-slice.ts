@@ -311,21 +311,20 @@ async function attachPersonaOwners(
       if (assignments && Object.hasOwn(assignments, personaId)) throw Error("VIVA_GOVERNED_ACTOR_ASSIGNMENT_REQUIRED");
       continue;
     }
-    const owners = assignments ? [...new Set((Object.hasOwn(assignments, personaId) ? assignments[personaId]! : []).map(id => byPerson.get(id)!))].sort() : actors.map(actor => actor.userId);
+    const assigned = assignments
+      ? [...new Set(assignments[personaId]!.map((id) => byPerson.get(id)!))].sort()
+      : actors.map((actor) => actor.userId);
+    const enabled = (activation.enabled ?? true) && assigned.length > 0;
+    const owners = enabled ? assigned : [];
+    const sopIds = enabled ? activation.sopIds ?? [] : [];
     if (
-      Array.isArray(activation.owners) &&
-      activation.owners.length === owners.length &&
-      activation.owners.every((owner, index) => owner === owners[index])
-    ) {
-      continue;
-    }
+      activation.enabled === enabled &&
+      JSON.stringify(activation.owners) === JSON.stringify(owners) &&
+      JSON.stringify(activation.sopIds) === JSON.stringify(sopIds)
+    ) continue;
     await db.put("system", "persona-instances", {
       ...row,
-      activation: {
-        enabled: activation.enabled ?? true,
-        sopIds: activation.sopIds ?? [],
-        owners,
-      },
+      activation: { enabled, sopIds, owners },
     });
   }
 }

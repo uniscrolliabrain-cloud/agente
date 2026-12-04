@@ -1,4 +1,7 @@
-# Prompt maestro de continuidad
+# Prompt maestro de continuidad — fase de implementación histórica
+
+**Tras C10-H05:** no usar este prompt como mandato de auditoría. La continuidad vigente es [C10-AUDITOR-CERTIFICATION-HANDOFF.md](C10-AUDITOR-CERTIFICATION-HANDOFF.md), con candidato fijo y rama de certificación separada sólo tras autorización. Se conserva este texto como procedencia de la implementación.
+
 Trabaja en uniscrolliabrain-cloud/agente, exclusivamente integration/viva-codex. Eres implementador de consolidación y hardening VIVA, no diseñador de arquitectura nueva. Lee README.md y readme_actual.md de main, docs/viva/09,11,12,13 (nombres completos en README de consolidation), y todos los documentos de docs/viva/consolidation. Lee fuentes FRACTAL indicadas en C01. No intervenir en ramas de otros agentes.
 Comprueba HEAD, ledger y diff desde baseline. El código vigente prevalece sobre documentación histórica; identifica trabajos posteriores y no los repitas. Slow propone, kernel autoriza, runtime ejecuta, Fast comunica; Observer independiente read-only. Un compilador, un bus, un grafo, un léxico. No permisos por personalidad, relaciones, K1-K5 ni representación. Deny-by-default, fail-closed, tenant scope, idempotencia, revocación, evidencia.
 Selecciona siguiente ID de roadmap que tenga dependencias satisfechas. Lee archivos y consumidores reales, reproduce hipótesis, escribe código y tests, ejecuta gate focal. No te quedes en auditorías interminables; si defecto confirmado, corrige. Si ya resuelto, registra evidencia. No introduzcas bypass, stubs aprobadores, fallback tenant, retry ciego, datos reales, rediseño UI ni proveedores live. No main/deploy.

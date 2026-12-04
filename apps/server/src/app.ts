@@ -96,6 +96,8 @@ export async function createApp(
     // Trusted bootstrap policy; never populated from an HTTP body or model.
     jevEgressPolicies?: ReadonlyMap<string, import("./engine/cognition/v2/jev-egress.ts").JevEgressPolicy>;
     jevTransport?: typeof fetch;
+    // Trusted in-process provider injection for deterministic integration tests.
+    cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
 ) {
   // Validate strict profile before creating providers or bootstrapping stores.
@@ -174,7 +176,7 @@ export async function createApp(
   const cognitionV2Tenants = new Set(configuredTenants);
   const cognitionV2 = cognitionV2Tenants.size
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2Tenants, tenantService, rag,
-      options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined)
+      options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
@@ -470,7 +472,8 @@ export async function createApp(
     "*",
     cors({
       origin: (origin) => (origins.has(origin) ? origin : undefined),
-      allowHeaders: ["Content-Type", "Authorization"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Tenant-Id"],
+      exposeHeaders: ["X-Tenant-Id"],
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
     }),
@@ -689,11 +692,17 @@ app.get("/api/health", async (c) => {
     // y la peticion escribia en el tenant equivocado; ahora se distingue "no es
     // miembro" (403) de "la DB no responde" (503), y el fallback a default solo
     // sobrevive en modo sample.
-    const requestedTenant = c.req.query("tenantId") ?? c.req.header("x-tenant-id");
+    const queryTenant=c.req.query("tenantId"),headerTenant=c.req.header("x-tenant-id");
+    if(queryTenant!==undefined&&headerTenant!==undefined&&queryTenant!==headerTenant)
+      return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
+    const requestedTenant=queryTenant??headerTenant;
+    if(requestedTenant!==undefined&&(!requestedTenant||requestedTenant.trim()!==requestedTenant||
+      requestedTenant.length>100||requestedTenant.includes(":")))
+      return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     const principalResolution = await resolveTenantPrincipal({
       // TENANT_LEGACY_FALLBACK_ALLOWED_V1 - el fallback a "default" sólo
       // sobrevive donde el modo single-tenant existe: sample o session.
-      legacyFallbackAllowed: config.mode === "sample" || config.authProvider === "session",
+      legacyFallbackAllowed: compositionMode==="legacy"&&(config.mode === "sample" || config.authProvider === "session"),
       owner,
       ...(jwtActorForTenant ? { jwtActor: jwtActorForTenant } : {}),
       sessionTenant: () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),

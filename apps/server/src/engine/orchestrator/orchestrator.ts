@@ -29,7 +29,7 @@ export interface OrchestratorDeps {
       input: { roleId: string; entityId?: string; query: string; actorId?: string; sessionId?: string },
     ): Promise<Record<string, unknown>>;
   };
-  capabilities: { list(filter?: { tag?: string }): Promise<Array<{ id: string; kind: string }>> };
+  capabilities: { list(filter?: { kind?: string; tag?: string; risk?: string }): Promise<Array<{ id: string; kind: string }>> };
   planner: { plan(input: { goal: Goal; context: Record<string, unknown>; capabilities: Array<{ id: string; kind: string }> }): Promise<import("../../../../../packages/domain/src/plan.ts").Plan> };
   executor: {
     execute(

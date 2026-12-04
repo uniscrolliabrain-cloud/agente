@@ -19,8 +19,9 @@ export class CognitiveProjector {
     } else if (event.type === "cognition.v2.slow.status" && (event.payload.state === "completed" || event.payload.state === "failed" || event.payload.state === "cancelled")) {
       const outcome = await new RuntimeOutcomeProjector(this.store.db).fromSlowReceipt(event);
       await this.store.db.transaction(async()=>{
+      // Slow outcomes keep receipt-bound record evidence. The graph writer
+      // admits proposal events only and must not receive a Slow status.
       await this.store.apply(outcome, sequence, event.id);
-      await this.store.projectEvidenceEdges(outcome,event,sequence);
       if (event.payload.state === "cancelled") return;
       const [job] = await this.store.db.rawQuery<{ data: { identity: { actorId: string; policyRevision: string } } }>(
         `SELECT data FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2 AND actor=$3`, [event.tenantId, event.payload.jobId, event.owner]);
@@ -34,7 +35,6 @@ export class CognitiveProjector {
         signals: { relevance: .5, confidence: 0, novelty: 1, urgency: event.payload.state === "failed" ? 1 : .5, contradiction: 0 },
         lifecycle: "active", createdAt: event.emittedAt, expiresAt: new Date(Date.parse(event.emittedAt) + 86400000).toISOString() });
       await this.store.apply(record, sequence, event.id);
-      await this.store.projectEvidenceEdges(record,event,sequence);
       });
     } else if (event.type === "cognition.v2.source.revoked") {
       // Publisher is an internal authorized route/worker, not an LLM tool.

@@ -85,7 +85,11 @@ export function isDemoSession(): boolean {
 export function isSyntheticWorkspace(): boolean {
   // All published builds are synthetic until individual capabilities are wired.
   // Only a developer may explicitly opt out locally; demo always remains isolated.
-  return !import.meta.env.DEV || import.meta.env.VITE_CANONICAL_SYNTHETIC !== "false" || isDemoSession();
+  if (isDemoSession()) return true;
+  const env = import.meta.env;
+  // The transport can also be exercised directly in Node without Vite.
+  if (!env && typeof process !== "undefined" && process.versions?.node) return false;
+  return !env?.DEV || env.VITE_CANONICAL_SYNTHETIC !== "false";
 }
 
 export function clearSession(): void {
@@ -139,24 +143,30 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   if (realWhatsAppRead && (!waRead || !session || session.mode !== "live" || isDemoSession())) {
     throw new ApiError(403, "Lectura real de WhatsApp no autorizada");
   }
+  const diagnostic = /^\/api\/(?:observer|cognition-v2)(?:\/|\?|$)/.test(path);
+  if (diagnostic && (!session?.tenantId || isSyntheticWorkspace())) {
+    throw new ApiError(403, "Diagnóstico real no disponible en demo");
+  }
+  const scoped = diagnostic || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\?|$)|workspace(?:\?|$))/.test(path);
+  const headers = new Headers(requestOptions.headers);
+  options.signal?.throwIfAborted();
+  const tenant = session?.tenantId;
+  if (scoped) {
+    const requested = headers.get("X-Tenant-Id");
+    const queryTenant = new URL(path, "http://local.invalid").searchParams.get("tenantId");
+    if ((requested !== null && requested !== tenant) || (queryTenant !== null && queryTenant !== tenant)) {
+      throw new ApiError(403, "Empresa solicitada no coincide con la sesión");
+    }
+  }
   if (isDemoSession() || (isSyntheticWorkspace() && !authOnly && !waRead)) {
     const result = await demoRequest<T>(path, requestOptions).finally(assertCurrent);
     requestOptions.signal?.throwIfAborted();
     return result;
   }
-  const scoped=/^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\?|$)|workspace(?:\?|$))/.test(path);
-  if(scoped&&!session?.tenantId)throw new ApiError(403,"Empresa de sesión no resuelta");
-  options.signal?.throwIfAborted();
-  const headers=new Headers(options.headers);
-  headers.set("Content-Type","application/json");
-  if(session?.token)headers.set("Authorization",`Bearer ${session.token}`);
-  if(scoped){
-    const requested=headers.get("X-Tenant-Id");
-    const queryTenant=new URL(path,"http://local.invalid").searchParams.get("tenantId");
-    if((requested!==null&&requested!==session!.tenantId)||(queryTenant!==null&&queryTenant!==session!.tenantId))
-      throw new ApiError(403,"Empresa solicitada no coincide con la sesión");
-    headers.set("X-Tenant-Id",session!.tenantId!);
-  }
+  if (scoped && !tenant) throw new ApiError(403, "Empresa de sesión no resuelta");
+  headers.set("Content-Type", "application/json");
+  if (session?.token) headers.set("Authorization", `Bearer ${session.token}`);
+  if (scoped && tenant) headers.set("X-Tenant-Id", tenant);
 
   const res = await fetch(path, {
     ...requestOptions,

@@ -139,3 +139,50 @@ test("view envelope cannot cross tenant, workspace, view or source even with per
   assert.throws(()=>requireSessionView(raw,session,{workspaceId:"gmail"}));
   assert.throws(()=>requireSessionView(raw,session,{entityId:"missing"}));
 });
+
+
+import {readDossier,askObserver,validateTelemetryHealth,validateDossierResult,setObserverConsent} from "../src/api/observer.ts";
+const observerOrigin={threadId:"thread",runId:"run",inputEventId:"event"};
+const observerDossier={corpus:observerOrigin,authority:"none",evidence:{inputEventId:"event",runKey:"run-key",coverage:"partial",authority:"none"},
+  dossier:{schemaVersion:"1.0",sourceDigest:"a".repeat(64),coverage:"partial",authority:"none",modelAnswerClassification:"unverified-interpretation",statements:[],gaps:[]}};
+test("Observer late response cannot cross same-token company switch",async t=>{
+  mockBrowser(t);setSession({token:"same",mode:"live",tenantId:"A"});
+  t.mock.method(globalThis,"fetch",async(_path:unknown,init:RequestInit)=>{
+    assert.equal(new Headers(init.headers).get("X-Tenant-Id"),"A");
+    setSession({token:"same",mode:"live",tenantId:"B"});
+    return new Response(JSON.stringify(observerDossier),{headers:{"Content-Type":"application/json","X-Tenant-Id":"A"}});
+  });
+  await assert.rejects(readDossier(observerOrigin,new AbortController().signal),{status:409});
+});
+test("Observer demo never reaches live inference or local private dossier",async t=>{
+  mockBrowser(t);setSession({token:"demo:interfaz",mode:"sample"});
+  let calls=0;t.mock.method(globalThis,"fetch",async()=>{calls++;return new Response("{}");});
+  await assert.rejects(readDossier(observerOrigin,new AbortController().signal),{status:403});
+  await assert.rejects(askObserver(observerOrigin,"observer","question",new AbortController().signal),{status:403});
+  assert.equal(calls,0);
+});
+test("diagnostic client checks exact corpus and rejects unauthorized presentation",()=>{
+  assert.equal(validateDossierResult(observerDossier,observerOrigin).authority,"none");
+  assert.throws(()=>validateDossierResult(observerDossier,{...observerOrigin,runId:"other"}));
+  assert.throws(()=>validateDossierResult({...observerDossier,dossier:{...observerDossier.dossier,authority:"write"}},observerOrigin));
+});
+test("diagnostic consent and ask preserve explicit purpose and reject wrong returned purpose",async t=>{
+  mockBrowser(t);setSession({token:"live",mode:"live",tenantId:"A"});
+  t.mock.method(globalThis,"fetch",async(path:unknown,init:RequestInit)=>{
+    const body=JSON.parse(String(init.body));
+    assert.equal(body.purpose,"observer");
+    const result=String(path).endsWith("/consent")?{enabled:true,purpose:"observer-semantic",corpus:observerOrigin,expiresAt:new Date(Date.now()+60000).toISOString()}:
+      {...observerDossier,purpose:"observer-semantic",answer:"answer",messageId:"message"};
+    return new Response(JSON.stringify(result),{headers:{"Content-Type":"application/json","X-Tenant-Id":"A"}});
+  });
+  const signal=new AbortController().signal;
+  await assert.rejects(setObserverConsent(observerOrigin,"observer",true,signal));
+  await assert.rejects(askObserver(observerOrigin,"observer","question",signal));
+});
+test("exporter health never presents inconsistent counters as verified",()=>{
+  const stats={observed:5,received:4,accepted:3,exported:1,rejected:1,discarded:0,uncertain:1,queued:1,inFlight:0,transportInFlight:1,retained:2,capacity:4,filtered:1,sampledOut:0,stalled:true,stopped:false};
+  const health={scope:"process",role:"api",asOf:new Date().toISOString(),otlp:{status:"enabled",stats},sentry:{status:"disabled",stats:null},stopped:false,authority:"none"};
+  assert.equal(validateTelemetryHealth(health).otlp.stats?.uncertain,1);
+  assert.throws(()=>validateTelemetryHealth({...health,otlp:{status:"enabled",stats:{...stats,exported:2}}}));
+  assert.throws(()=>validateTelemetryHealth({...health,scope:"tenant"}));
+});
