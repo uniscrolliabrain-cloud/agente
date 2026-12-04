@@ -1,0 +1,9 @@
+# CODE execution manifest
+All nodes NOT_STARTED. Start [01-BASELINE](01-BASELINE.md). No authority granted by documents.
+- [01-BASELINE](01-BASELINE.md)
+- [02-CHILDREN](02-CHILDREN.md)
+- [03-CONTRACTS](03-CONTRACTS.md)
+- [04-INTEGRATION](04-INTEGRATION.md)
+- [05-CERTIFICATION](05-CERTIFICATION.md)
+- [06-HANDOFF](06-HANDOFF.md)
+Checkpoint: [STATE](STATE.md).
