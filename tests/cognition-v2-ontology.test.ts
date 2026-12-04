@@ -83,8 +83,14 @@ test('C05 Slow produces durable annotated cards; replay is stable, context is co
   const segment=snapshot.segments.find(s=>s.refId===card.id)!;assert.equal(JSON.parse(segment.text).ontology.family,'risk');
   assert.equal(segment.text.includes('assessments'),false,'provider evaluations are not dumped into Fast context');
   const before=digest(await store.latest('A',100,'alice'));
-  const events=await db.rawQuery<{event:Parameters<typeof projector.apply>[0]}>('SELECT event FROM cognition_v2_events ORDER BY sequence');
-  for(const {event} of events)await projector.apply(event,'999');
+  const events = await db.rawQuery<{ event: Parameters<typeof projector.apply>[0]; sequence: string }>(
+    'SELECT event, sequence::text AS sequence FROM cognition_v2_events ORDER BY sequence',
+  );
+  for (const { event, sequence } of events) await projector.apply(event, sequence);
+  const proposal = events.find(({ event }) => event.type === 'cognition.v2.record.proposed');
+  assert.ok(proposal);
+  const forgedSequence = (BigInt(proposal.sequence) + 1n).toString();
+  await assert.rejects(projector.apply(proposal.event, forgedSequence), /GRAPH_EDGE_REVISION_CONFLICT/);
   assert.equal(digest(await store.latest('A',100,'alice')),before);
   await db.put('system','ontology-approval-revocations',{id:CARD_ONTOLOGY_DECISION});
   assert.equal(await context.resolve(identity,card.id),null);assert.equal(await context.readSnapshot(identity,snapshot.id),null);
