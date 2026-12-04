@@ -45,6 +45,21 @@ try {
    await page.locator(root).waitFor();
    await page.screenshot({path:dir+"/meta-"+root.slice(1)+".png"});
    report.push(name+" mounted");
+   if (name === "Agntia Code") {
+     const code = page.locator(root);
+     await code.getByRole("button", { name: "Proyectos", exact: true }).click();
+     await code.getByText("Selecciona un proyecto", { exact: true }).waitFor();
+     await code.locator(".acw-split aside button").first().click();
+     await code.locator(".acw-split-detail").getByText("Rama y revisión", { exact: true }).waitFor();
+     await code.getByRole("button", { name: "Chats de construcción", exact: true }).click();
+     await code.locator(".acw-split").waitFor();
+     await code.getByRole("button", { name: "Agente de código", exact: true }).click();
+     await code.locator(".acw-timeline li").first().waitFor();
+     await code.getByRole("button", { name: "Integrar", exact: true }).click();
+     await code.getByRole("button", { name: "Repositorios", exact: true }).click();
+     await code.locator(".acw-split-detail").getByText("Último commit de ejemplo", { exact: true }).waitFor();
+     report.push("Agntia Code: project and chat details, agent timeline and repository detail");
+   }
    await page.locator(root+" "+back).click();
    await page.locator(root).waitFor({state:"detached"});
  }
