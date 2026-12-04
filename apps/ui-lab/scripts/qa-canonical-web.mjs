@@ -167,14 +167,15 @@ try {
  await founderCode.waitFor({ state: "detached" });
  report.push("Agntia Code founder fixture: reconnects after a 503 without losing the open conversation");
 
- const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+ const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
  const mp = await mobile.newPage();
  await mp.route("**/api/**", route => route.abort());
  await mp.goto(base + "/?acceso=1", { waitUntil: "domcontentloaded" });
  await mp.getByRole("button", { name: "Entrar en el espacio de ejemplo" }).click();
- await mp.getByRole("button", { name: "Abrir menú", exact: true }).click();
- await mp.getByRole("button", { name: "Ajustes y cuenta", exact: true }).click();
- await mp.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
+ await mp.getByRole("button", { name: "Abrir menú", exact: true }).tap();
+ const mobileSidebar = mp.locator('.shell[data-mobile-open="true"] .shell__left');
+ await mobileSidebar.getByRole("button", { name: "Ajustes y cuenta", exact: true }).tap();
+ await mp.getByRole("dialog", { name: "Ajustes y cuenta" }).getByRole("button", { name: "Agntia Code" }).tap();
  const code = mp.getByRole("region", { name: "Agntia Code" });
  await code.getByRole("button", { name: "Alternar menú" }).click();
  await code.getByRole("button", { name: "Nueva conversación" }).click();
