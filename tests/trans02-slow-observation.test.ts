@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SlowObservationBridge } from "../apps/server/src/engine/cognition/v2/slow-observation.ts";
 import type { CognitiveIdentity, CognitiveRecord } from "../packages/domain/src/cognition-v2.ts";
+import { createStore } from "../apps/server/src/db.ts";
+import { ContextServingFacade } from "../apps/server/src/engine/cognition/v2/context.ts";
+import { SlowCognitionQueue } from "../apps/server/src/engine/cognition/v2/slow.ts";
+import { CognitiveProjectionStore, DurableEventSink, installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
+import { record } from "./fixtures/cognition-v2/record.ts";
 
 const identity: CognitiveIdentity = { tenantId: "tenant-a", actorId: "alice", owner: "alice", purpose: "chat", policyRevision: "p1" };
 const source = { id: "card-1", tenantId: "tenant-a", kind: "card", revision: 3, epistemic: "reported_fact", lifecycle: "active", visibility: { tenantId: "tenant-a", ownerActorId: "alice" } } as CognitiveRecord;
@@ -95,4 +100,54 @@ test("observation is dormant without a receipt verifier and excludes derived and
   await assert.rejects(bridge.observe({ ...request, sourceId: resolved.id }), /SLOW_OBSERVATION_EVIDENCE_DENIED/);
   resolved = { ...source, visibility: { ...source.visibility, ownerActorId: "bob" } };
   await assert.rejects(bridge.observe(request), /SLOW_OBSERVATION_EVIDENCE_DENIED/);
+});
+
+
+test("C06 observation deduplicates durable jobs and rechecks evidence after receipt verification", async (t) => {
+  const db = await createStore();
+  t.after(() => db.close());
+  await installCognitionV2(db);
+  const store = new CognitiveProjectionStore(db);
+  const observed = { ...record(identity.tenantId, identity.actorId, "observed"), epistemic: "reported_fact" as const };
+  const revoked = { ...observed, id: "revoked-before-enqueue" };
+  await store.apply(observed, "1");
+  await store.apply(revoked, "2");
+  const scope = { ...identity, policyRevision: observed.visibility.policyRevision };
+  const context = new ContextServingFacade(store, {
+    authorize: async (candidate) => candidate.tenantId === scope.tenantId && candidate.actorId === scope.actorId,
+  });
+  const sink = new DurableEventSink(db, db, new Set([scope.tenantId]));
+  const queue = new SlowCognitionQueue(db, sink, context, {
+    infer: async () => { throw Error("UNEXPECTED_INFERENCE"); },
+  });
+  const bridge = new SlowObservationBridge(context, queue, async (_identity, _operationId, evidence) => {
+    if (evidence.id === revoked.id) await store.revoke(scope.tenantId, revoked.id);
+    return true;
+  });
+  const input = {
+    identity: scope,
+    sourceId: observed.id,
+    sourceRevision: observed.revision,
+    operationId: "receipt-accepted",
+    prompt: "Analiza el resultado.",
+  };
+
+  const [first, replay] = await Promise.all([bridge.observe(input), bridge.observe(input)]);
+  assert.deepEqual(replay, first);
+  await assert.rejects(bridge.observe({ ...input, prompt: "Otro análisis." }), /IDEMPOTENCY_CONFLICT/);
+  await assert.rejects(
+    bridge.observe({ ...input, sourceId: revoked.id, operationId: "receipt-revoked" }),
+    /EVIDENCE_DENIED/,
+  );
+
+  const jobs = await db.rawQuery<{ id: string; state: string }>(
+    "SELECT id, state FROM cognition_v2_slow_jobs WHERE tenant=$1",
+    [scope.tenantId],
+  );
+  assert.deepEqual(jobs, [first]);
+  const events = await db.rawQuery<{ state: string }>(
+    "SELECT event->'payload'->>'state' AS state FROM cognition_v2_events WHERE tenant=$1",
+    [scope.tenantId],
+  );
+  assert.deepEqual(events, [{ state: "queued" }]);
 });
