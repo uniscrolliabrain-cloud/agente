@@ -1,6 +1,7 @@
 // B-19 - compensacion en orden inverso con fallo parcial.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { RuntimeStepFailure } from "../../apps/server/src/engine/execution/outcome.ts";
 import { Executor } from "../../apps/server/src/engine/execution/executor.ts";
 
 test("B-19: fallo parcial dispara compensacion en orden inverso", async () => {
@@ -8,7 +9,7 @@ test("B-19: fallo parcial dispara compensacion en orden inverso", async () => {
   const runner = {
     run: async (_ctx: unknown, step: { id: string; capabilityId?: string }) => {
       calls.push(String(step.capabilityId ?? step.id));
-      if (step.capabilityId === "write-2") throw new Error("fallo simulado");
+      if (step.capabilityId === "write-2") throw new RuntimeStepFailure("fallo sin efecto confirmado", "retry_safe");
     },
   };
   const executor = new Executor(runner);

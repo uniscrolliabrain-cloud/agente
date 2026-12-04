@@ -1,3 +1,4 @@
+import { canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
 // E18 - /api/auth/me devuelve el tenant con el que el middleware atendio la
 // peticion, para que la UI etiquete la sesion sin mirar el token demo.
 import assert from "node:assert/strict";
@@ -126,7 +127,7 @@ test("la API gobierna una transición FRACTAL y otra instancia reproduce el even
   const personaId = "fractal-test-laia";
   const identityId = "test-laia";
   const manifestDigest = "a".repeat(64);
-  const publicationId = "b".repeat(64);
+  const publicationId = sha256(canonical([identityId, 1, manifestDigest, personaId]));
   const instanceId = `${tenantId}:${personaId}`;
   await db.put("system", "persona-instances", {
     id: instanceId, tenantId, personaId,
@@ -138,7 +139,10 @@ test("la API gobierna una transición FRACTAL y otra instancia reproduce el even
     },
     activation: { enabled: false, owners: [], sopIds: [] },
   });
-  await db.put(tenantId, "actor-publications", { id: publicationId, tenantId, instanceId, manifestDigest });
+  await db.put(tenantId, "actor-publications", {
+    id: publicationId, tenantId, instanceId, manifestDigest,
+    authority: "none", state: "disabled", approvalId: "fixture-publication", approvalDigest: "b".repeat(64),
+  });
   await db.put(tenantId, "actor-professional-contexts", {
     id: personaId, tenantId, personaId, publicationId, identityId, revision: 1, manifestDigest, enabled: false,
   });

@@ -122,7 +122,7 @@ test("caso 2: pedir X-Tenant-Id: acme con sesión de otra empresa es 403 TENANT_
     headers: { ...bearer(signJwt("supa-acme-forastero", OTRO)), "X-Tenant-Id": ACME },
   });
   assert.equal(response.status, 403);
-  assert.deepEqual(await response.json(), { error: "tenant mismatch", code: "TENANT_MISMATCH" });
+  assert.deepEqual(await response.json(), { error: "tenant mismatch", code: "TENANT_MISMATCH", fields: { code: "TENANT_MISMATCH" } });
 });
 
 test("caso 3: una fila escrita en acme no aparece al listar default del mismo owner", async () => {

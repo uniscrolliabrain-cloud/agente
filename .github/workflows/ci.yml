@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Provenance tests resolve exact historical Git objects.
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -98,6 +100,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Provenance tests resolve exact historical Git objects.
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -123,6 +127,8 @@ jobs:
     needs: [unit, worker]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Provenance tests resolve exact historical Git objects.
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

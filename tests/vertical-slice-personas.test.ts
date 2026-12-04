@@ -170,7 +170,7 @@ test("encender Marcos es un dato de la empresa, no un cambio de codigo", async (
   assert.ok(row);
   await db.put("system", "persona-instances", {
     ...row,
-    activation: { ...row.activation, enabled: true },
+    activation: { enabled: true, owners: [fundadorA], sopIds: ["prospeccion-diaria"] },
   });
 
   const registry = new PersonaRegistry();
