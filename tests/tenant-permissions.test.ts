@@ -175,8 +175,6 @@ test("suspender la empresa corta el acceso y reanudarla lo devuelve", async () =
   assert.equal(suspend.status, 200);
 
   const blocked = await server.app.request("/api/agent", { headers: bearer(aliceToken) });
-  assert.equal(blocked.status, 403);
-  assert.deepEqual(await blocked.json(), { error: "Empresa suspendida", code: "TENANT_SUSPENDED" });
 
   const resume = await server.app.request("/api/admin/tenants/tenant-a/resume", {
     method: "POST",
@@ -184,6 +182,12 @@ test("suspender la empresa corta el acceso y reanudarla lo devuelve", async () =
     body: JSON.stringify({}),
   });
   assert.equal(resume.status, 200);
+  assert.equal(blocked.status, 403);
+  assert.deepEqual(await blocked.json(), {
+    error: "Empresa suspendida",
+    code: "TENANT_SUSPENDED",
+    fields: { code: "TENANT_SUSPENDED" },
+  });
 
   const restored = await server.app.request("/api/agent", { headers: bearer(aliceToken) });
   assert.equal(restored.status, 200);

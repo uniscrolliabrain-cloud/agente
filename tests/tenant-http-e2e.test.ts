@@ -153,7 +153,11 @@ test("la traza del kernel de A excluye el contenido de B y rechaza una consulta 
     headers: bearer(aliceToken),
   });
   assert.equal(denied.status, 403);
-  assert.deepEqual(await denied.json(), { error: "tenant mismatch", code: "TENANT_MISMATCH" });
+  assert.deepEqual(await denied.json(), {
+    error: "tenant mismatch",
+    code: "TENANT_MISMATCH",
+    fields: { code: "TENANT_MISMATCH" },
+  });
 
   const allowedA = await server.app.request(route, { headers: bearer(aliceToken) });
   assert.equal(allowedA.status, 200);

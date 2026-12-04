@@ -16,10 +16,10 @@ import type { AgentTask } from "../packages/domain/src/agent.ts";
 
 const OWNER = "dueno-compartido";
 
-function task(id: string, title: string): AgentTask {
+function task(id: string, title: string, tenantId = "placeholder"): AgentTask {
   return {
     id,
-    tenantId: "placeholder",
+    tenantId,
     title,
     prompt: title,
     kind: "agent",
@@ -46,10 +46,10 @@ test("el worker reclama tambien la tarea de la segunda empresa del usuario", asy
   const tdb = new TenantScopedStore(db, async () => currentTenantScope()?.tenantId ?? "empresa-a");
 
   await runInTenantScope({ tenantId: "empresa-a", actorId: OWNER }, () =>
-    tdb.put(OWNER, "tasks", task("tarea-1", "alpha")),
+    tdb.put(OWNER, "tasks", task("tarea-1", "alpha", "empresa-a")),
   );
   await runInTenantScope({ tenantId: "empresa-b", actorId: OWNER }, () =>
-    tdb.put(OWNER, "tasks", task("tarea-2", "beta")),
+    tdb.put(OWNER, "tasks", task("tarea-2", "beta", "empresa-b")),
   );
 
   const seen: string[] = [];
@@ -96,7 +96,7 @@ test("50 workers compiten por la misma tarea del tenant secundario y solo uno la
   const tenantId = "empresa-b";
   const taskId = "tarea-compartida";
   await runInTenantScope({ tenantId, actorId: OWNER }, () =>
-    tdb.put(OWNER, "tasks", task(taskId, "contendida")),
+    tdb.put(OWNER, "tasks", task(taskId, "contendida", tenantId)),
   );
 
   // Todos ven la misma fila pendiente, como cuando los scans se solapan.

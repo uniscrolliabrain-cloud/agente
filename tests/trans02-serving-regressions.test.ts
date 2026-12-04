@@ -156,23 +156,33 @@ test("graph traversal emits unique current-revision edges", async () => {
       context = new ContextServingFacade(store, { authorize: async () => true });
     const projector = new CognitiveProjector(store),
       graph = new CognitiveGraphQuery(context);
-    let sequence = 0;
+    const sink = new DurableEventSink(db, db, new Set(["A"]));
+    const fixture = record("A", "alice", "alpha");
+    await sink.write({
+      id: fixture.sourceEventId,
+      schemaVersion: "1.0",
+      type: "system.maintenance",
+      tenantId: "A",
+      owner: "alice",
+      source: { kind: "system", id: "test" },
+      emittedAt: fixture.createdAt,
+      payload: { tasks: 0, monitors: 0 },
+    });
+
     async function publish(id: string, revision: number, parent?: string) {
       const item = { ...record("A", "alice", id), revision };
       if (parent) item.evidence = [{ tenantId: "A", kind: "card", id: parent, revision: 1 }];
-      await projector.apply(
-        {
-          id: `event-${++sequence}`,
-          schemaVersion: "1.0",
-          type: "cognition.v2.record.proposed",
-          tenantId: "A",
-          owner: "alice",
-          source: { kind: "system", id: "test" },
-          emittedAt: item.createdAt,
-          payload: { record: item },
-        },
-        String(sequence),
-      );
+      await sink.write({
+        id: `proposal-${id}-${revision}`,
+        schemaVersion: "1.0",
+        type: "cognition.v2.record.proposed",
+        tenantId: "A",
+        owner: "alice",
+        source: { kind: "system", id: "test" },
+        emittedAt: item.createdAt,
+        payload: { record: item },
+      });
+      await projector.tick("A");
     }
     await publish("alpha", 1);
     await publish("beta", 1);
