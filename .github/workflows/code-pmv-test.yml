@@ -41,3 +41,15 @@ jobs:
           docker run --rm --entrypoint /usr/bin/bwrap code-computer:validation --version
           docker run --rm --entrypoint /bin/bash code-computer:validation -n \
             /usr/local/bin/code-sandbox /usr/local/bin/coder-service
+      - name: Stage the validated image in the existing Fly registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/convergence/code-computer-image'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$FLY_API_TOKEN"
+          tag="registry.fly.io/agente-eb4t4a:code-007de198-${GITHUB_RUN_ID}"
+          printf '%s\n' "$FLY_API_TOKEN" | docker login registry.fly.io -u x --password-stdin
+          trap 'docker logout registry.fly.io' EXIT
+          docker tag code-computer:validation "$tag"
+          docker push "$tag"
