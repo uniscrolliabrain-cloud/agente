@@ -1,0 +1,361 @@
+{
+  "sourceCommit": "be4db95e55b6a9b7e4a381b924b797256013fdcd",
+  "status": "proposed-crosswalk",
+  "sections": [
+    {
+      "section": "estudio",
+      "taxonomyCandidates": [
+        "18",
+        "11"
+      ],
+      "specialistsProposed": [
+        "LAIA",
+        "Marcos"
+      ],
+      "topics": [
+        "ideas",
+        "alternativas",
+        "decisiones",
+        "revisión"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "fuentes",
+      "taxonomyCandidates": [
+        "05",
+        "14"
+      ],
+      "specialistsProposed": [
+        "Marcos",
+        "Juan"
+      ],
+      "topics": [
+        "originales",
+        "derivados",
+        "fixtures",
+        "procedencia"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "entrevistas",
+      "taxonomyCandidates": [
+        "04",
+        "14"
+      ],
+      "specialistsProposed": [
+        "LAIA",
+        "Ana"
+      ],
+      "topics": [
+        "captura",
+        "preguntas",
+        "revisión de testimonios"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "identidad",
+      "taxonomyCandidates": [
+        "01"
+      ],
+      "specialistsProposed": [
+        "LAIA",
+        "Ana"
+      ],
+      "topics": [
+        "misión",
+        "visión",
+        "cultura",
+        "valores"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "modelo",
+      "taxonomyCandidates": [
+        "02",
+        "09"
+      ],
+      "specialistsProposed": [
+        "LAIA",
+        "Antonio"
+      ],
+      "topics": [
+        "segmentos",
+        "oferta",
+        "canales",
+        "ingresos",
+        "costes"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "branding",
+      "taxonomyCandidates": [
+        "01",
+        "06"
+      ],
+      "specialistsProposed": [
+        "Pedro"
+      ],
+      "topics": [
+        "logo",
+        "landing",
+        "avatar",
+        "plantilla",
+        "licencias"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "estrategia",
+      "taxonomyCandidates": [
+        "18"
+      ],
+      "specialistsProposed": [
+        "LAIA",
+        "Antonio"
+      ],
+      "topics": [
+        "objetivos",
+        "baseline",
+        "indicadores"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "mercado",
+      "taxonomyCandidates": [
+        "06",
+        "18"
+      ],
+      "specialistsProposed": [
+        "LAIA",
+        "Marcos"
+      ],
+      "topics": [
+        "segmentos",
+        "necesidades",
+        "evidencia"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "organizacion",
+      "taxonomyCandidates": [
+        "03",
+        "04",
+        "10"
+      ],
+      "specialistsProposed": [
+        "Ana",
+        "LAIA"
+      ],
+      "topics": [
+        "owner",
+        "roles",
+        "responsabilidades",
+        "RACI"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "productos",
+      "taxonomyCandidates": [
+        "02",
+        "07"
+      ],
+      "specialistsProposed": [
+        "Marcos",
+        "Antonio"
+      ],
+      "topics": [
+        "servicios",
+        "resultados",
+        "condiciones"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "economia",
+      "taxonomyCandidates": [
+        "09",
+        "18"
+      ],
+      "specialistsProposed": [
+        "Antonio"
+      ],
+      "topics": [
+        "MRR",
+        "facturación",
+        "cobros",
+        "costes",
+        "escenarios"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "ecosistema",
+      "taxonomyCandidates": [
+        "04",
+        "05",
+        "09"
+      ],
+      "specialistsProposed": [
+        "Juan",
+        "Antonio"
+      ],
+      "topics": [
+        "proveedores",
+        "socios",
+        "acuerdos"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "operaciones",
+      "taxonomyCandidates": [
+        "07",
+        "08",
+        "11"
+      ],
+      "specialistsProposed": [
+        "Marcos"
+      ],
+      "topics": [
+        "captación",
+        "contratación",
+        "implantación",
+        "servicio"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "procesos",
+      "taxonomyCandidates": [
+        "11",
+        "15",
+        "16"
+      ],
+      "specialistsProposed": [
+        "Marcos",
+        "Pedro"
+      ],
+      "topics": [
+        "SOP",
+        "precondiciones",
+        "excepciones",
+        "evidencia"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "tecnologia",
+      "taxonomyCandidates": [
+        "12",
+        "15",
+        "17"
+      ],
+      "specialistsProposed": [
+        "Pedro"
+      ],
+      "topics": [
+        "integraciones",
+        "permisos",
+        "revocación"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "talento",
+      "taxonomyCandidates": [
+        "10",
+        "03"
+      ],
+      "specialistsProposed": [
+        "Ana"
+      ],
+      "topics": [
+        "competencias",
+        "formación",
+        "itinerarios"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "gobernanza",
+      "taxonomyCandidates": [
+        "17",
+        "16"
+      ],
+      "specialistsProposed": [
+        "Pedro",
+        "Juan"
+      ],
+      "topics": [
+        "políticas",
+        "consentimiento",
+        "decisiones"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    },
+    {
+      "section": "versiones",
+      "taxonomyCandidates": [
+        "11",
+        "16",
+        "17"
+      ],
+      "specialistsProposed": [
+        "LAIA",
+        "Marcos",
+        "Pedro"
+      ],
+      "topics": [
+        "borrador",
+        "versión activa",
+        "alternativas",
+        "publicación"
+      ],
+      "source": "apps/ui-lab/src/company-v2/company-data.ts",
+      "status": "simulation",
+      "authority": "none"
+    }
+  ]
+}

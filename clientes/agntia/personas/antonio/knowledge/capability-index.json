@@ -1,0 +1,1526 @@
+{
+  "actor": "antonio",
+  "sourceRevision": "8f486f2c3e5bca1b7c4fe04e2c78fd858ea17b38",
+  "status": "proposed",
+  "records": [
+    {
+      "source": "01-gmail",
+      "nativeId": "email.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.search",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.send",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.compose",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.label",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.archive",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.attach",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "01-gmail",
+      "nativeId": "email.link_thread",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.send",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.send_template",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.send_media",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.link_identity",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "02-whatsapp",
+      "nativeId": "messaging.mark_read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.upsert_lead",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.upsert_contact",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.upsert_company",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.qualify",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.create_opportunity",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.move_stage",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.log_activity",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "03-hubspot",
+      "nativeId": "crm.list_segments",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "invoice.create_draft",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "invoice.issue",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "invoice.void",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "credit_note.create",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "payment.register",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "expense.record",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "04-holded",
+      "nativeId": "counterparty.upsert",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.upload",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.move",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.classify",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.link",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.archive",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.search",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "05-google-drive",
+      "nativeId": "document.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.reschedule",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.cancel",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.add_participant",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.check_availability",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.block_time",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "06-google-calendar",
+      "nativeId": "calendar.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.assign",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.change_status",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.add_dependency",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.close",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.list",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "07-linear",
+      "nativeId": "work.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "08-chatgpt",
+      "nativeId": "assistant.send_message",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "08-chatgpt",
+      "nativeId": "assistant.trigger_tool",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "08-chatgpt",
+      "nativeId": "assistant.approve_action",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "08-chatgpt",
+      "nativeId": "assistant.list_conversations",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.create_record",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.update_record",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.define_field",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.relate_records",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.list_records",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "09-airtable",
+      "nativeId": "dataset.filter_records",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.update_kr",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.link_strategy",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.close",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.list",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "10-perdoo",
+      "nativeId": "objective.progress",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "11-holded-tesoreria",
+      "nativeId": "bank.import_statement",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "11-holded-tesoreria",
+      "nativeId": "bank.reconcile",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "11-holded-tesoreria",
+      "nativeId": "bank.flag_discrepancy",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "11-holded-tesoreria",
+      "nativeId": "treasury.close_period",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "11-holded-tesoreria",
+      "nativeId": "treasury.cash_position",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "11-holded-tesoreria",
+      "nativeId": "treasury.list_transactions",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "12-odoo-purchase",
+      "nativeId": "purchase.request",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "12-odoo-purchase",
+      "nativeId": "purchase.approve",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "12-odoo-purchase",
+      "nativeId": "purchase.send",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "12-odoo-purchase",
+      "nativeId": "purchase.receive",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "12-odoo-purchase",
+      "nativeId": "purchase.list",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "12-odoo-purchase",
+      "nativeId": "purchase.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "13-productive",
+      "nativeId": "project.allocate",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "13-productive",
+      "nativeId": "project.read",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "13-productive",
+      "nativeId": "project.close",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "13-productive",
+      "nativeId": "time.log",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "13-productive",
+      "nativeId": "budget.adjust",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "13-productive",
+      "nativeId": "profitability.read",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.assign",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.escalate",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.resolve",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.reopen",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.list",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "14-zendesk",
+      "nativeId": "ticket.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.prepare",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.send",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.record_signature",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.cancel",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "15-docusign",
+      "nativeId": "envelope.list_pending",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.enable",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.disable",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.trigger",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "16-n8n",
+      "nativeId": "workflow.list_executions",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.start_run",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.complete_step",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.abort_run",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "17-process-street",
+      "nativeId": "sop.pending_steps",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "18-factorial",
+      "nativeId": "employee.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "18-factorial",
+      "nativeId": "employee.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "18-factorial",
+      "nativeId": "leave.approve",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "18-factorial",
+      "nativeId": "leave.reject",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "18-factorial",
+      "nativeId": "attendance.record",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "18-factorial",
+      "nativeId": "schedule.update",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "position.open",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "onboarding.start",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "onboarding.complete",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "employment.close",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "lifecycle.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "19-personio",
+      "nativeId": "onboarding.progress",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "20-ramp",
+      "nativeId": "expense.submit",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "20-ramp",
+      "nativeId": "expense.approve",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "20-ramp",
+      "nativeId": "expense.reject",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "20-ramp",
+      "nativeId": "expense.receipt_attach",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "20-ramp",
+      "nativeId": "spend_limit.set",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "20-ramp",
+      "nativeId": "expense.list",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "payment.record",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "refund.issue",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "dispute.open",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "dispute.resolve",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "revenue.read",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "payment.list",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "21-stripe",
+      "nativeId": "subscription.manage",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "brief.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "design.generate",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "asset.export",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "asset.publish",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "brand.upload",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "22-canva",
+      "nativeId": "design.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "23-buffer",
+      "nativeId": "post.compose",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "23-buffer",
+      "nativeId": "post.schedule",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "23-buffer",
+      "nativeId": "post.publish",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "23-buffer",
+      "nativeId": "post.cancel",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "23-buffer",
+      "nativeId": "post.metrics.collect",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "23-buffer",
+      "nativeId": "post.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "order.create",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "order.fulfill",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "order.return_register",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "inventory.sync",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "refund.issue",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "order.list",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "24-shopify",
+      "nativeId": "order.read",
+      "depth": 5,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "25-intercom",
+      "nativeId": "conversation.open",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "25-intercom",
+      "nativeId": "conversation.send",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "25-intercom",
+      "nativeId": "conversation.route",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "25-intercom",
+      "nativeId": "conversation.close",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "25-intercom",
+      "nativeId": "customer.timeline",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "25-intercom",
+      "nativeId": "conversation.list",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.receive",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.issue",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.transfer",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.adjust",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.reserve",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.list",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "26-odoo-inventory",
+      "nativeId": "stock.low_alerts",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "27-maintainx",
+      "nativeId": "asset.register",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "27-maintainx",
+      "nativeId": "maintenance.open",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "27-maintainx",
+      "nativeId": "maintenance.complete",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "27-maintainx",
+      "nativeId": "maintenance.schedule",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "27-maintainx",
+      "nativeId": "inspection.record",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "27-maintainx",
+      "nativeId": "asset.registry",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "28-odoo-manufacturing",
+      "nativeId": "production.plan",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "28-odoo-manufacturing",
+      "nativeId": "production.start",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "28-odoo-manufacturing",
+      "nativeId": "production.consume",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "28-odoo-manufacturing",
+      "nativeId": "production.record_output",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "28-odoo-manufacturing",
+      "nativeId": "production.close",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "28-odoo-manufacturing",
+      "nativeId": "production.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "risk.register",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "control.assign",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "evidence.attach",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "review.schedule",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "risk.close",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "risk.register_view",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "29-isms-online",
+      "nativeId": "compliance.overview",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "principal.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "role.assign",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "access.revoke",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "policy.define",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "session.terminate",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "principal.list",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "30-microsoft-entra",
+      "nativeId": "access.matrix",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "31-suitedash",
+      "nativeId": "portal.invite",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "31-suitedash",
+      "nativeId": "portal.revoke",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "31-suitedash",
+      "nativeId": "request.submit",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "31-suitedash",
+      "nativeId": "case.update",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "31-suitedash",
+      "nativeId": "document.share",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "31-suitedash",
+      "nativeId": "case.timeline",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "page.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "page.update",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "page.relate",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "page.archive",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "search.knowledge",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "32-notion",
+      "nativeId": "knowledge.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "run.record",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "span.record",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "evaluation.submit",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "run.flag",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "trace.read",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "33-langsmith",
+      "nativeId": "cost.by_agent",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "board.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "card.create",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "card.move",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "card.assign",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "card.archive",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "board.list",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    },
+    {
+      "source": "34-trello",
+      "nativeId": "card.history",
+      "depth": 1,
+      "authority": "none",
+      "status": "proposed"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "draft-1",
+  "identityId": "generic-marketing",
+  "legacyPersonaId": "marketing",
+  "family": "generic",
+  "status": "draft",
+  "source": {
+    "path": "clientes/default/personas/marketing/persona.json",
+    "commit": "d56da2c68d17c0fcbd8951c1c2bc08d3499b5809",
+    "blob": "385d898fd01fb29c20ca6ee33c59142aaefb2d6a"
+  },
+  "canonicalFields": {
+    "displayName": "persona.json#/displayName",
+    "personality": "persona.json#/personality",
+    "role": "persona.json#/role"
+  },
+  "pending": [
+    "editorial-review",
+    "component-digests",
+    "professional-reference-resolution"
+  ],
+  "authority": "none"
+}

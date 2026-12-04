@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "draft-1",
+  "identityId": "generic-compliance",
+  "legacyPersonaId": "compliance",
+  "family": "generic",
+  "status": "draft",
+  "source": {
+    "path": "clientes/default/personas/compliance/persona.json",
+    "commit": "d56da2c68d17c0fcbd8951c1c2bc08d3499b5809",
+    "blob": "38b10147aa524c418c860c44cbab78efa47171dd"
+  },
+  "canonicalFields": {
+    "displayName": "persona.json#/displayName",
+    "personality": "persona.json#/personality",
+    "role": "persona.json#/role"
+  },
+  "pending": [
+    "editorial-review",
+    "component-digests",
+    "professional-reference-resolution"
+  ],
+  "authority": "none"
+}

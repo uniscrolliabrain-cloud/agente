@@ -1,0 +1,2 @@
+# Organización y grafo
+Identidad global no equivale a actor operativo ni a nodeId existente. La proyección graphProposal describe nodos y relaciones profesionales o narrativas; no emite eventos ni escribe grafo. VIVA debe resolver instancia tenant, ActorService, membership y asignación; el kernel valida cualquier cambio. Relaciones supervisor, peer, mentor, collaborator y family no conceden permisos. Ciclos de supervisión y referencias inexistentes requieren validación de catálogo. No imponer aciclicidad a relaciones sociales recíprocas.

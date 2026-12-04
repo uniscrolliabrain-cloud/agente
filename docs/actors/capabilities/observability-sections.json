@@ -1,0 +1,225 @@
+{
+  "sourceCommit": "be4db95e55b6a9b7e4a381b924b797256013fdcd",
+  "sections": [
+    {
+      "id": "trazas",
+      "group": "Trazas",
+      "topics": [
+        "correlación causal",
+        "turno",
+        "recibo"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "thoughts",
+      "group": "Trazas",
+      "topics": [
+        "registro cognitivo",
+        "atención",
+        "procedencia"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "contexto",
+      "group": "Trazas",
+      "topics": [
+        "snapshot",
+        "segmentos",
+        "tokens",
+        "exclusiones"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "entregas",
+      "group": "Trazas",
+      "topics": [
+        "lease",
+        "fence",
+        "render",
+        "ack"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "fast",
+      "group": "Cognición",
+      "topics": [
+        "prompt registrado",
+        "latencia",
+        "eventos"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "slow",
+      "group": "Cognición",
+      "topics": [
+        "job durable",
+        "intentos",
+        "presupuesto",
+        "fallo"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "jev",
+      "group": "Cognición",
+      "topics": [
+        "clasificación",
+        "probabilidades",
+        "recibo"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "tarjetas",
+      "group": "Cognición",
+      "topics": [
+        "evidencia",
+        "epistemia",
+        "revisión"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "rag",
+      "group": "Cognición",
+      "topics": [
+        "recuperación",
+        "descarte",
+        "vigencia"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "grafo",
+      "group": "Cognición",
+      "topics": [
+        "aristas",
+        "vecinos",
+        "profundidad",
+        "procedencia"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "memoria",
+      "group": "Cognición",
+      "topics": [
+        "segmentos",
+        "retención",
+        "purga"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "kernel",
+      "group": "Plataforma",
+      "topics": [
+        "turnos",
+        "decisiones",
+        "cierre"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "bus",
+      "group": "Plataforma",
+      "topics": [
+        "secuencia",
+        "causalidad",
+        "cursores"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "metricas",
+      "group": "Plataforma",
+      "topics": [
+        "latencia",
+        "saturación",
+        "SLO"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "alertas",
+      "group": "Plataforma",
+      "topics": [
+        "readiness",
+        "workers",
+        "preflight"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "rls",
+      "group": "Seguridad",
+      "topics": [
+        "identidad",
+        "aislamiento",
+        "políticas"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "egress",
+      "group": "Seguridad",
+      "topics": [
+        "permisos de salida",
+        "cuotas",
+        "caducidad"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    },
+    {
+      "id": "auditoria",
+      "group": "Seguridad",
+      "topics": [
+        "hash",
+        "cadena",
+        "límites"
+      ],
+      "source": "apps/ui-lab/src/observability-v1/ObservabilityApp.tsx",
+      "status": "placeholder",
+      "authority": "none"
+    }
+  ]
+}
