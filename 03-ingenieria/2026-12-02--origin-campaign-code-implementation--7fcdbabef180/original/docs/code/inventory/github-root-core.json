@@ -1,0 +1,690 @@
+{
+  "coverage": "root only",
+  "repositories": [
+    {
+      "repository": "uniscrolliabrain-cloud/agente",
+      "revision": "8257d6699eaca2b2951cefc3ac360e49405b1a7a",
+      "root": [
+        {
+          "path": ".c8rc.json",
+          "type": "blob"
+        },
+        {
+          "path": ".dockerignore",
+          "type": "blob"
+        },
+        {
+          "path": ".doppler.yaml",
+          "type": "blob"
+        },
+        {
+          "path": ".env.example",
+          "type": "blob"
+        },
+        {
+          "path": ".gitattributes",
+          "type": "blob"
+        },
+        {
+          "path": ".github",
+          "type": "tree"
+        },
+        {
+          "path": ".gitignore",
+          "type": "blob"
+        },
+        {
+          "path": ".npmrc",
+          "type": "blob"
+        },
+        {
+          "path": "AUDIT-AGENTE-05.md",
+          "type": "blob"
+        },
+        {
+          "path": "AUDIT-AGENTE-08.md",
+          "type": "blob"
+        },
+        {
+          "path": "AUDIT-AGENTE-09.md",
+          "type": "blob"
+        },
+        {
+          "path": "AUDIT-R01-A04.md",
+          "type": "blob"
+        },
+        {
+          "path": "BETA.md",
+          "type": "blob"
+        },
+        {
+          "path": "CHANGELOG.md",
+          "type": "blob"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "type": "blob"
+        },
+        {
+          "path": "Dockerfile",
+          "type": "blob"
+        },
+        {
+          "path": "FOUNDER-ACTIONS.md",
+          "type": "blob"
+        },
+        {
+          "path": "HANDOFF_WSPAIN_IBERCOP.md",
+          "type": "blob"
+        },
+        {
+          "path": "INFORME-AGENTES-R01.md",
+          "type": "blob"
+        },
+        {
+          "path": "INFORME-LIMPIEZA-DOCU.md",
+          "type": "blob"
+        },
+        {
+          "path": "LICENSE",
+          "type": "blob"
+        },
+        {
+          "path": "README-VIEW-SPEC.md",
+          "type": "blob"
+        },
+        {
+          "path": "README.md",
+          "type": "blob"
+        },
+        {
+          "path": "SOP_CODE_AGENTS.md",
+          "type": "blob"
+        },
+        {
+          "path": "agntes_readme.md",
+          "type": "blob"
+        },
+        {
+          "path": "apps",
+          "type": "tree"
+        },
+        {
+          "path": "audit-anchors.txt",
+          "type": "blob"
+        },
+        {
+          "path": "biome.json",
+          "type": "blob"
+        },
+        {
+          "path": "clientes",
+          "type": "tree"
+        },
+        {
+          "path": "coherencia_transversal.md",
+          "type": "blob"
+        },
+        {
+          "path": "dev.ps1",
+          "type": "blob"
+        },
+        {
+          "path": "docs",
+          "type": "tree"
+        },
+        {
+          "path": "doppler.yaml",
+          "type": "blob"
+        },
+        {
+          "path": "fly.browser.toml",
+          "type": "blob"
+        },
+        {
+          "path": "fly.toml",
+          "type": "blob"
+        },
+        {
+          "path": "fly.worker.toml",
+          "type": "blob"
+        },
+        {
+          "path": "gpt audit.txt",
+          "type": "blob"
+        },
+        {
+          "path": "gpt-audit.md",
+          "type": "blob"
+        },
+        {
+          "path": "infra",
+          "type": "tree"
+        },
+        {
+          "path": "last_audit_cline.md.txt",
+          "type": "blob"
+        },
+        {
+          "path": "limpieza-general",
+          "type": "tree"
+        },
+        {
+          "path": "package.json",
+          "type": "blob"
+        },
+        {
+          "path": "packages",
+          "type": "tree"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "type": "blob"
+        },
+        {
+          "path": "pnpm-workspace.yaml",
+          "type": "blob"
+        },
+        {
+          "path": "prod-ca-2021.crt",
+          "type": "blob"
+        },
+        {
+          "path": "protocolo.typescript-v2.md",
+          "type": "blob"
+        },
+        {
+          "path": "readme_actual.md",
+          "type": "blob"
+        },
+        {
+          "path": "scripts",
+          "type": "tree"
+        },
+        {
+          "path": "sops-examples",
+          "type": "tree"
+        },
+        {
+          "path": "sprints",
+          "type": "tree"
+        },
+        {
+          "path": "tatus",
+          "type": "blob"
+        },
+        {
+          "path": "test-macroC.txt",
+          "type": "blob"
+        },
+        {
+          "path": "tests",
+          "type": "tree"
+        },
+        {
+          "path": "tools",
+          "type": "tree"
+        },
+        {
+          "path": "tsconfig.build.json",
+          "type": "blob"
+        },
+        {
+          "path": "tsconfig.json",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-0801.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-0802.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-batch.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-batch2.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-batch3.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-bloque04.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-fixes.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-macroC.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck-revert.txt",
+          "type": "blob"
+        },
+        {
+          "path": "typecheck.txt",
+          "type": "blob"
+        },
+        {
+          "path": "vendor",
+          "type": "tree"
+        },
+        {
+          "path": "whitepaper.md",
+          "type": "blob"
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "repository": "uniscrolliabrain-cloud/agnte-sandbox",
+      "revision": "b2f6d8c0f8c7dd20a20e2e7b45c50a23ded99b0f",
+      "root": [
+        {
+          "path": ".github",
+          "type": "tree"
+        },
+        {
+          "path": ".gitignore",
+          "type": "blob"
+        },
+        {
+          "path": "README.md",
+          "type": "blob"
+        },
+        {
+          "path": "docs",
+          "type": "tree"
+        },
+        {
+          "path": "package.json",
+          "type": "blob"
+        },
+        {
+          "path": "src",
+          "type": "tree"
+        },
+        {
+          "path": "tests",
+          "type": "tree"
+        },
+        {
+          "path": "tsconfig.build.json",
+          "type": "blob"
+        },
+        {
+          "path": "tsconfig.json",
+          "type": "blob"
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "repository": "uniscrolliabrain-cloud/agntia-iadev",
+      "revision": "67b6671b0aff8b40e2710535cde0ea6601f337cf",
+      "root": [
+        {
+          "path": ".env.example",
+          "type": "blob"
+        },
+        {
+          "path": ".github",
+          "type": "tree"
+        },
+        {
+          "path": ".gitignore",
+          "type": "blob"
+        },
+        {
+          "path": "ChatGPT-Auditar aprendizaje en repositorios-20261119-1135.md",
+          "type": "blob"
+        },
+        {
+          "path": "README-KNOWLEDGE-ENGINE.md",
+          "type": "blob"
+        },
+        {
+          "path": "README.md",
+          "type": "blob"
+        },
+        {
+          "path": "curriculum",
+          "type": "tree"
+        },
+        {
+          "path": "data",
+          "type": "tree"
+        },
+        {
+          "path": "docs",
+          "type": "tree"
+        },
+        {
+          "path": "integrations",
+          "type": "tree"
+        },
+        {
+          "path": "knowledge",
+          "type": "tree"
+        },
+        {
+          "path": "pyproject.toml",
+          "type": "blob"
+        },
+        {
+          "path": "schemas",
+          "type": "tree"
+        },
+        {
+          "path": "scripts",
+          "type": "tree"
+        },
+        {
+          "path": "src",
+          "type": "tree"
+        },
+        {
+          "path": "tests",
+          "type": "tree"
+        },
+        {
+          "path": "typescript",
+          "type": "tree"
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "repository": "uniscrolliabrain-cloud/agntia-iamotion",
+      "revision": "8ac97471d853785375e2bd94a8a1b0ca4b0a4b0f",
+      "root": [
+        {
+          "path": ".github",
+          "type": "tree"
+        },
+        {
+          "path": ".gitignore",
+          "type": "blob"
+        },
+        {
+          "path": "AGENTS.md",
+          "type": "blob"
+        },
+        {
+          "path": "CODEX-START.md",
+          "type": "blob"
+        },
+        {
+          "path": "README.md",
+          "type": "blob"
+        },
+        {
+          "path": "apps",
+          "type": "tree"
+        },
+        {
+          "path": "docs",
+          "type": "tree"
+        },
+        {
+          "path": "knowledge",
+          "type": "tree"
+        },
+        {
+          "path": "lab",
+          "type": "tree"
+        },
+        {
+          "path": "library",
+          "type": "tree"
+        },
+        {
+          "path": "package.json",
+          "type": "blob"
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "type": "blob"
+        },
+        {
+          "path": "scripts",
+          "type": "tree"
+        },
+        {
+          "path": "setup",
+          "type": "tree"
+        },
+        {
+          "path": "skills",
+          "type": "tree"
+        },
+        {
+          "path": "src",
+          "type": "tree"
+        },
+        {
+          "path": "tests",
+          "type": "tree"
+        },
+        {
+          "path": "tsconfig.json",
+          "type": "blob"
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "repository": "uniscrolliabrain-cloud/agntia-webstudio",
+      "revision": "913e4c791cc6630fbd37a42d0e13f87b29f5bd5b",
+      "root": [
+        {
+          "path": "AGENTS.md",
+          "type": "blob"
+        },
+        {
+          "path": "README.md",
+          "type": "blob"
+        },
+        {
+          "path": "docs",
+          "type": "tree"
+        },
+        {
+          "path": "library",
+          "type": "tree"
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "repository": "uniscrolliabrain-cloud/agntia-ciberseguridad",
+      "revision": "424c8e23c73fca45a005d1f5b065678d2cda02ca",
+      "root": [
+        {
+          "path": ".devcontainer",
+          "type": "tree"
+        },
+        {
+          "path": ".gitattributes",
+          "type": "blob"
+        },
+        {
+          "path": ".github",
+          "type": "tree"
+        },
+        {
+          "path": ".gitignore",
+          "type": "blob"
+        },
+        {
+          "path": "AGENTS.md",
+          "type": "blob"
+        },
+        {
+          "path": "FreeBuff",
+          "type": "tree"
+        },
+        {
+          "path": "README.md",
+          "type": "blob"
+        },
+        {
+          "path": "SECURITY.md",
+          "type": "blob"
+        },
+        {
+          "path": "adversarial_lab",
+          "type": "tree"
+        },
+        {
+          "path": "agntia_ciberseguridad",
+          "type": "tree"
+        },
+        {
+          "path": "config",
+          "type": "tree"
+        },
+        {
+          "path": "docs",
+          "type": "tree"
+        },
+        {
+          "path": "downloads",
+          "type": "tree"
+        },
+        {
+          "path": "fixtures",
+          "type": "tree"
+        },
+        {
+          "path": "handoff_freebuff.md",
+          "type": "blob"
+        },
+        {
+          "path": "infra",
+          "type": "tree"
+        },
+        {
+          "path": "pyproject.toml",
+          "type": "blob"
+        },
+        {
+          "path": "rules",
+          "type": "tree"
+        },
+        {
+          "path": "scripts",
+          "type": "tree"
+        },
+        {
+          "path": "tests",
+          "type": "tree"
+        },
+        {
+          "path": "typescript",
+          "type": "tree"
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "repository": "uniscrolliabrain-cloud/agntia-video",
+      "revision": "0af2c5bb442e3c9fc55d7fc6d9455b3d571a8ff7",
+      "root": [
+        {
+          "path": ".dockerignore",
+          "type": "blob"
+        },
+        {
+          "path": ".env.example",
+          "type": "blob"
+        },
+        {
+          "path": ".github",
+          "type": "tree"
+        },
+        {
+          "path": ".gitignore",
+          "type": "blob"
+        },
+        {
+          "path": "AGENTS.md",
+          "type": "blob"
+        },
+        {
+          "path": "Dockerfile",
+          "type": "blob"
+        },
+        {
+          "path": "FreeBuff",
+          "type": "tree"
+        },
+        {
+          "path": "LICENSE",
+          "type": "blob"
+        },
+        {
+          "path": "README.md",
+          "type": "blob"
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "type": "blob"
+        },
+        {
+          "path": "agntia",
+          "type": "tree"
+        },
+        {
+          "path": "compose.yaml",
+          "type": "blob"
+        },
+        {
+          "path": "docs",
+          "type": "tree"
+        },
+        {
+          "path": "examples",
+          "type": "tree"
+        },
+        {
+          "path": "handoff_chat_gpt.md",
+          "type": "blob"
+        },
+        {
+          "path": "package.json",
+          "type": "blob"
+        },
+        {
+          "path": "pyproject.toml",
+          "type": "blob"
+        },
+        {
+          "path": "scripts",
+          "type": "tree"
+        },
+        {
+          "path": "tests",
+          "type": "tree"
+        },
+        {
+          "path": "tsconfig.json",
+          "type": "blob"
+        },
+        {
+          "path": "typescript",
+          "type": "tree"
+        }
+      ],
+      "truncated": false
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+# Capacidades futuras y en desarrollo
+
+Cada grupo indica fecha, referencia de origen y carpeta de los documentos conservados.
+
+- [2026-12-04 · candidato · f491aeade9a0](2026-12-04--candidato--f491aeade9a0/README.md) · 316 archivos
+- [2026-12-03 · origin/docs/futuro-brainstorm-ux-disruptivo-20261121 · ab9242523d21](2026-12-03--origin-docs-futuro-brainstorm-ux-disruptivo-20261121--ab9242523d21/README.md) · 60 archivos
+- [2026-12-03 · origin/campaign/code-ux-redesign · 320bb8fa7d6f](2026-12-03--origin-campaign-code-ux-redesign--320bb8fa7d6f/README.md) · 12 archivos
+- [2026-12-01 · origin/campaign/docs-reset-20261201 · 56da191c392b](2026-12-01--origin-campaign-docs-reset-20261201--56da191c392b/README.md) · 60 archivos
+- [2026-12-01 · origin/campaign/code-c05-handoff · 435ca6f8043e](2026-12-01--origin-campaign-code-c05-handoff--435ca6f8043e/README.md) · 2 archivos
+- [2026-11-30 · origin/campaign/actors-fractal-consolidation · 34b7db38ddb6](2026-11-30--origin-campaign-actors-fractal-consolidation--34b7db38ddb6/README.md) · 1 archivos
+- [2026-11-30 · origin/ORACLE · 256a7ae55860](2026-11-30--origin-ORACLE--256a7ae55860/README.md) · 2 archivos
+- [2026-11-30 · origin/NOWAIT · 5a4b25d229f3](2026-11-30--origin-NOWAIT--5a4b25d229f3/README.md) · 2 archivos
+- [2026-11-30 · origin/NEWS · 15700b9ef038](2026-11-30--origin-NEWS--15700b9ef038/README.md) · 2 archivos
+- [2026-11-29 · origin/TRAINING · 608b3344dc13](2026-11-29--origin-TRAINING--608b3344dc13/README.md) · 2 archivos
+- [2026-11-26 · origin/probe/conectores-4 · 736f5ccd2298](2026-11-26--origin-probe-conectores-4--736f5ccd2298/README.md) · 1 archivos
+- [2026-11-26 · origin/probe/conectores-3 · 76003bf907d7](2026-11-26--origin-probe-conectores-3--76003bf907d7/README.md) · 1 archivos
+- [2026-11-26 · origin/probe/conectores-2 · 283ca6623cb8](2026-11-26--origin-probe-conectores-2--283ca6623cb8/README.md) · 1 archivos
+- [2026-11-26 · origin/probe/conectores · b783eea8875f](2026-11-26--origin-probe-conectores--b783eea8875f/README.md) · 1 archivos
+- [2026-11-26 · origin/Trans05 · 46529cabd847](2026-11-26--origin-Trans05--46529cabd847/README.md) · 1 archivos
+- [2026-11-26 · origin/Trans04 · 7c422f9a0f6d](2026-11-26--origin-Trans04--7c422f9a0f6d/README.md) · 1 archivos
+- [2026-11-26 · origin/Trans03 · 7e847bf86c46](2026-11-26--origin-Trans03--7e847bf86c46/README.md) · 1 archivos
+- [2026-11-26 · origin/Trans02 · 5fc0ec4a90c3](2026-11-26--origin-Trans02--5fc0ec4a90c3/README.md) · 1 archivos
+- [2026-11-26 · origin/Trans01 · 61b76ac51403](2026-11-26--origin-Trans01--61b76ac51403/README.md) · 1 archivos
+- [2026-11-25 · origin/ui-lab · 49c5b871f136](2026-11-25--origin-ui-lab--49c5b871f136/README.md) · 4 archivos
+- [2026-11-25 · origin/docs/future-android-private-beta · d764e00b5ce2](2026-11-25--origin-docs-future-android-private-beta--d764e00b5ce2/README.md) · 4 archivos
+- [2026-11-24 · origin/feat/ui-lab-login-v3 · 7332535a90a0](2026-11-24--origin-feat-ui-lab-login-v3--7332535a90a0/README.md) · 2 archivos
+- [2026-11-24 · origin/feat/ui-lab-command-center-editorial · 7dcdd3c4046e](2026-11-24--origin-feat-ui-lab-command-center-editorial--7dcdd3c4046e/README.md) · 2 archivos
+- [2026-11-24 · origin/feat/dogfooding-v1 · 6ea0c400314f](2026-11-24--origin-feat-dogfooding-v1--6ea0c400314f/README.md) · 4 archivos
+- [2026-11-24 · origin/chatgpt/sandbox · a9c4f47dfba6](2026-11-24--origin-chatgpt-sandbox--a9c4f47dfba6/README.md) · 1 archivos
+- [2026-11-24 · origin/campaign/convergencia-operativa-12x4 · 8672f8c10350](2026-11-24--origin-campaign-convergencia-operativa-12x4--8672f8c10350/README.md) · 1 archivos
+- [2026-11-23 · origin/fix/ui-lab-synthetic-all-previews · 702e1a0e0272](2026-11-23--origin-fix-ui-lab-synthetic-all-previews--702e1a0e0272/README.md) · 8 archivos
+- [2026-11-23 · origin/feat/ui-lab-comunicaciones-whatsapp · dac3792eb3a3](2026-11-23--origin-feat-ui-lab-comunicaciones-whatsapp--dac3792eb3a3/README.md) · 1 archivos
+- [2026-11-23 · origin/feat/comunicaciones-telefono-v1 · d08452d4dee1](2026-11-23--origin-feat-comunicaciones-telefono-v1--d08452d4dee1/README.md) · 1 archivos
+- [2026-11-23 · origin/feat/agntia-demo-ui-lab-preview · 15b7f333fb9a](2026-11-23--origin-feat-agntia-demo-ui-lab-preview--15b7f333fb9a/README.md) · 8 archivos
+- [2026-11-23 · origin/docs/ui-lab-dashboard-catalog-20261123 · c4371857b541](2026-11-23--origin-docs-ui-lab-dashboard-catalog-20261123--c4371857b541/README.md) · 1 archivos
+- [2026-11-23 · origin/docs/ui-lab-agent-demo-guidance · 605161edb327](2026-11-23--origin-docs-ui-lab-agent-demo-guidance--605161edb327/README.md) · 1 archivos
+- [2026-11-23 · origin/docs/formacion-trabaja-con-laia-60-ejercicios · f9ee0a75182b](2026-11-23--origin-docs-formacion-trabaja-con-laia-60-ejercicios--f9ee0a75182b/README.md) · 1 archivos
+- [2026-11-23 · origin/assets/generated-45287170675-1 · 38b1090b7957](2026-11-23--origin-assets-generated-45287170675-1--38b1090b7957/README.md) · 1 archivos
+- [2026-11-23 · origin/assets/generated-45286550739-1 · dafcf517223a](2026-11-23--origin-assets-generated-45286550739-1--dafcf517223a/README.md) · 1 archivos
+- [2026-11-22 · origin/fix/ui-lab-centro-tailwind-landing-studio · 57ef7a48fe88](2026-11-22--origin-fix-ui-lab-centro-tailwind-landing-studio--57ef7a48fe88/README.md) · 1 archivos
+- [2026-11-22 · origin/feat/ui-lab-main-isolated · 98ef8590801a](2026-11-22--origin-feat-ui-lab-main-isolated--98ef8590801a/README.md) · 1 archivos
+- [2026-11-22 · origin/feat/ui-lab-knowledge-notion-v1 · e1435da35ce4](2026-11-22--origin-feat-ui-lab-knowledge-notion-v1--e1435da35ce4/README.md) · 1 archivos
+- [2026-11-22 · origin/feat/ui-conocimiento-notion-like-c01 · 26fb908f93f7](2026-11-22--origin-feat-ui-conocimiento-notion-like-c01--26fb908f93f7/README.md) · 10 archivos
+- [2026-11-22 · origin/feat/landing-premium-funnel · dfed1799abd6](2026-11-22--origin-feat-landing-premium-funnel--dfed1799abd6/README.md) · 1 archivos
+- [2026-11-22 · origin/feat/agntiapro-ui-lab · 076a27c260db](2026-11-22--origin-feat-agntiapro-ui-lab--076a27c260db/README.md) · 11 archivos
+- [2026-11-22 · origin/docs/design-system-agntiapro-master-20261122 · f7f3c03faa51](2026-11-22--origin-docs-design-system-agntiapro-master-20261122--f7f3c03faa51/README.md) · 14 archivos
+- [2026-11-18 · origin/audit/update-docs-20261118 · 626c378ac54d](2026-11-18--origin-audit-update-docs-20261118--626c378ac54d/README.md) · 1 archivos
+- [2026-11-17 · origin/docs/2026-11-17-universal-conversation · 821580a9401d](2026-11-17--origin-docs-2026-11-17-universal-conversation--821580a9401d/README.md) · 1 archivos
+- [2026-11-15 · origin/docs/audit-30-dominios-runtime-20261115 · 546d264eda14](2026-11-15--origin-docs-audit-30-dominios-runtime-20261115--546d264eda14/README.md) · 1 archivos
+- [2026-11-11 · origin/docs/vigencia-2026-11-10 · cc0b755fc08b](2026-11-11--origin-docs-vigencia-2026-11-10--cc0b755fc08b/README.md) · 1 archivos

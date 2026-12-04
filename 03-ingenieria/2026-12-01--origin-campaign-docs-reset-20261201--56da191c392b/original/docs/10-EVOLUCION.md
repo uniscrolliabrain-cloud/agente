@@ -1,0 +1,9 @@
+# Evolución posterior al cierre
+
+TRAINING: rama 608b3344, mandato y agenda de investigación Letta. Usar durante operación real para conocimiento profesional, formación de humanos y empleados digitales, memorias y mejoras procedimentales. Estudiar código de Letta por persistencia de identidad/memoria; adoptar patrones únicamente tras contrastar contratos, no importar otro runtime. Propuestas de aprendizaje versionadas, evidencia autorizada, revisión, pruebas en sandbox y publicación por kernel; nunca autoactivar SOPs ni aprender de narrativa como hecho.
+
+IAMotion: fase 1 fábrica de activos y comportamientos (motion text/graphics, iconos, infográficos, Blender, partículas, fondos, tipografía); fase 2 inteligencia adaptativa multitenant, coreografías y mesa DJ, RAG/prompts y futuro fine-tuning. TYPO-MOTION contiene trabajo no certificado; proteger rama 627f3167 y reconciliar contratos antes de integrar. Streaming de bloques ligeros con coreografías preconfiguradas, plantillas reutilizables, animaciones sutiles y cambios incrementales, no generar toda la interfaz de nuevo en cada token. Mantener accesibilidad y rendimiento.
+
+WSpain: proyecto lateral narrativo y simulación de España, middleware futuro que conecta clima, noticias, acontecimientos y contexto vital de personajes; snapshots de vida algoritmizados, simulación presente al visitar y posible Unreal en futuro. No es fuente de verdad empresarial ni requisito de GO. Mantener ficción etiquetada y aislada. El README original describe investigación axiomática futura tras dogfooding; no introducirla en kernel actual. [Handoff WSpain](../legacy/HANDOFF_WSPAIN_IBERCOP.md).
+
+Principio de evolución: nuevas necesidades empresariales deben poder expresarse mediante primitivas, datos estructurados y composiciones ya gobernadas. Solo extender el sustrato cuando un caso real demuestre que sus contratos no bastan.

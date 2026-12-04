@@ -1,0 +1,126 @@
+{
+  "observedDate": "2026-12-01",
+  "status": "discovery_only",
+  "entries": [
+    {
+      "repositoryId": "1385912512",
+      "repository": "uniscrolliabrain-cloud/agente",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1450477827",
+      "repository": "uniscrolliabrain-cloud/agntia-video",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1451490470",
+      "repository": "uniscrolliabrain-cloud/agntia-gestoria",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1452699603",
+      "repository": "uniscrolliabrain-cloud/agntia-ciberseguridad",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454309679",
+      "repository": "uniscrolliabrain-cloud/agntia-formacion",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454310691",
+      "repository": "uniscrolliabrain-cloud/agntia-redes",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454311061",
+      "repository": "uniscrolliabrain-cloud/agntia-clientes",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454311348",
+      "repository": "uniscrolliabrain-cloud/agntia-marketing",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454311635",
+      "repository": "uniscrolliabrain-cloud/agntia-ventas",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454312294",
+      "repository": "uniscrolliabrain-cloud/agntia-branding",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454312674",
+      "repository": "uniscrolliabrain-cloud/agntia-finanzas",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454313096",
+      "repository": "uniscrolliabrain-cloud/agntia-legal",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1454313521",
+      "repository": "uniscrolliabrain-cloud/agntia-seguros",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1457575883",
+      "repository": "uniscrolliabrain-cloud/agntia-dise-o",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1457576451",
+      "repository": "uniscrolliabrain-cloud/agntia-comunicacion",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1464046267",
+      "repository": "uniscrolliabrain-cloud/agntia-iadev",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1465813795",
+      "repository": "uniscrolliabrain-cloud/agntiapro-acme",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1474430364",
+      "repository": "uniscrolliabrain-cloud/agntia-iamotion",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1477115067",
+      "repository": "uniscrolliabrain-cloud/agnte-sandbox",
+      "defaultBranch": "main",
+      "archived": false
+    },
+    {
+      "repositoryId": "1477741386",
+      "repository": "uniscrolliabrain-cloud/agntia-webstudio",
+      "defaultBranch": "main",
+      "archived": false
+    }
+  ]
+}

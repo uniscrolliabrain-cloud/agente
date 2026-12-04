@@ -1,8 +1,0 @@
-packages:
-  - "apps/*"
-  - "packages/*"
-  - "workspaces/*"
-allowBuilds:
-  '@biomejs/biome': false
-  '@scarf/scarf': false
-  esbuild: false

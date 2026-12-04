@@ -1,0 +1,2 @@
+# 03 · Legal — Centro de confianza V2
+Estado: base visual definida, pendiente implementación autorizada. Leer PROMPT-MAESTRA-INTERFAZ-UX.md, CONTRATO-VISUAL.md, CONTRATO-FUNCIONAL.md, CAMPAÑA-EJECUCION.md, GATE-ACEPTACION-VISUAL.md y legacy/README.md. Screenshot y prompt founder 24/11/2026 son referencia de composición e interacción, no de branding ni copy jurídico. Landing manda sobre identidad. Seis documentos y tres banners reutilizables. No modificar producción ni publicar políticas sin aprobación. No generar otro mockup. Legacy preserva tres ramas legales.

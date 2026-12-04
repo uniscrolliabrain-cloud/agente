@@ -1,0 +1,27 @@
+# Cómo se hizo el código · 2026-11-23 · origin/assets/generated-45286550739-1
+
+Referencia histórica `dafcf517223a99bb0005fae298ee15271e28dbff`. Fecha del commit de origen.
+
+- [HANDOFF_WSPAIN_IBERCOP.md](original/HANDOFF_WSPAIN_IBERCOP.md)
+- [README.md](original/README.md)
+- [apps/ui-lab/README.md](original/apps/ui-lab/README.md)
+- [apps/ui-lab/docs/README.md](original/apps/ui-lab/docs/README.md)
+- [apps/ui-lab/docs/dashboards/02-login/ESTADO-UX.md](original/apps/ui-lab/docs/dashboards/02-login/ESTADO-UX.md)
+- [apps/ui-lab/docs/dashboards/02-login/PROMPT-MAESTRA-LOGIN-V2.md](original/apps/ui-lab/docs/dashboards/02-login/PROMPT-MAESTRA-LOGIN-V2.md)
+- [apps/ui-lab/docs/dashboards/02-login/README.md](original/apps/ui-lab/docs/dashboards/02-login/README.md)
+- [apps/ui-lab/docs/dashboards/03-legal/ESTADO-UX.md](original/apps/ui-lab/docs/dashboards/03-legal/ESTADO-UX.md)
+- [apps/ui-lab/docs/dashboards/03-legal/README.md](original/apps/ui-lab/docs/dashboards/03-legal/README.md)
+- [apps/ui-lab/docs/dashboards/04-chat-boton-transversal/ESTADO-UX.md](original/apps/ui-lab/docs/dashboards/04-chat-boton-transversal/ESTADO-UX.md)
+- [apps/ui-lab/docs/dashboards/04-chat-boton-transversal/README.md](original/apps/ui-lab/docs/dashboards/04-chat-boton-transversal/README.md)
+- [apps/ui-lab/docs/dashboards/08-centro-de-mando/ESTADO-UX.md](original/apps/ui-lab/docs/dashboards/08-centro-de-mando/ESTADO-UX.md)
+- [apps/ui-lab/docs/dashboards/08-centro-de-mando/README.md](original/apps/ui-lab/docs/dashboards/08-centro-de-mando/README.md)
+- [apps/ui-lab/docs/dashboards/09-chat/ESTADO-UX.md](original/apps/ui-lab/docs/dashboards/09-chat/ESTADO-UX.md)
+- [apps/ui-lab/docs/dashboards/09-chat/README.md](original/apps/ui-lab/docs/dashboards/09-chat/README.md)
+- [apps/ui-lab/docs/dashboards/11-apps/ESTADO-UX.md](original/apps/ui-lab/docs/dashboards/11-apps/ESTADO-UX.md)
+- [apps/ui-lab/docs/dashboards/11-apps/README.md](original/apps/ui-lab/docs/dashboards/11-apps/README.md)
+- [apps/ui-lab/docs/dashboards/19-general/BITACORA-UX.md](original/apps/ui-lab/docs/dashboards/19-general/BITACORA-UX.md)
+- [apps/ui-lab/docs/dashboards/20-formacion/README.md](original/apps/ui-lab/docs/dashboards/20-formacion/README.md)
+- [apps/ui-lab/docs/dashboards/20-formacion/arte/README.md](original/apps/ui-lab/docs/dashboards/20-formacion/arte/README.md)
+- [apps/ui-lab/docs/dashboards/README.md](original/apps/ui-lab/docs/dashboards/README.md)
+- [docs/campaigns/runtime-cognitivo-dogfooding/README.md](original/docs/campaigns/runtime-cognitivo-dogfooding/README.md)
+- [whitepaper.md](original/whitepaper.md)

@@ -1,0 +1,9 @@
+# Método de desarrollo del founder
+
+GitHub-first. Un founder dirige varios asistentes por macroturnos, cada cual en su rama y con propiedad explícita. Conversación larga para explorar (treasure hunt), diagnóstico y contratos; después coreografía de patchsets granularizados, ejecución controlada, pruebas, cierre y handoff. No convertir cada conversación en otra campaña ni repetir auditorías sin evidencia nueva.
+
+Antes de trabajar: leer README, AGENTS, estado, roadmap y ledger de la rama; comprobar HEAD y merge-base; buscar código y tests reales; identificar colisiones con otras campañas. En cada macroturno implementar una unidad coherente, registrar SHA, rutas, cambios, comandos/resultados, riesgos y próximo patchset. Si el usuario indica S/sigue, continuar la unidad acordada sin reinventar objetivos. No prometer background work ni afirmar pruebas no ejecutadas.
+
+Lexico: usar los contratos y símbolos nativos; mantener nombres exactos y alias versionados. TS/Zod y Python/Pydantic en fronteras donde correspondan. Respetar capas, tenancy, authority, causalidad, receipts y estados epistémicos. No arreglar typecheck con casts indiscriminados ni relajar políticas para hacer tests verdes. No agregar dependencias sin necesidad, no tocar lockfile salvo cambio real de distribución.
+
+Documentación: un tema, un documento vigente. Estado solo en 04-ESTADO; roadmap solo en 05-ROADMAP; detalles de patchset en ledger de campaña. Los documentos antiguos son fuentes congeladas, no órdenes activas. Mantener referencias a SHA y evitar repetir informes. Antes de integrar esta reorganización auditar referencias a docs en código, CI, scripts, tests y enlaces; restaurar compatibilidad de rutas consumidas por máquinas o migrar sus consumidores en patchset separado. Los ledgers de ramas activas no se trasladan todavía.

@@ -1,0 +1,16 @@
+# C06.02 — Conversation to engineering specification
+Design only; no executable parent changes. Candidate vocabulary, reconcile with AGNTES/VIVA before implementation.
+## Pipeline
+Capture immutable authorized conversation/document references -> extract individual claims and requirements with source spans -> treasure hunt against pinned repository revisions -> distinguish explicit decisions, inferred proposals, contradictions, unknowns -> founder review of material decisions -> versioned specification -> deterministic structural validation -> patchset planning (C06.03). Slow proposes semantic content; kernel authorizes operations; runtime executes; Fast presents. No model output is authority.
+## Proposed specification envelope
+schemaVersion, specificationId, revision, tenantId, projectId, sourceRefs, baselineRefs, goals, requirements, decisions, constraints, unresolved, acceptance, exclusions. Every requirement has stable id, source refs, classification explicit/inferred, status proposed/accepted/rejected/superseded, acceptance refs. Decisions preserve alternatives and supersession. Source refs bind authorized thread/message or document revision and range; repository evidence binds repo, commit, path, digest and line range. Never copy secrets or unauthorized source content into model context.
+## Treasure hunt
+Search exact symbols and paths, inspect callers/tests/contracts, record negative findings as bounded search observations rather than proof of absence. Separate code observed, historical execution, documentation, proposal and unknown. Preserve source evidence and original nuance; summaries are navigation aids, not replacements. Recheck pinned baselines before planning writes.
+## Compilation and admission
+Structural validation: unique IDs, valid refs, scope, revision CAS, no dangling acceptance refs, no unresolved material requirements, no inferred decision promoted silently. Canonical serialization and digest; immutable accepted revision, amendments create new revision. Approval binds exact digest and scope; specification approval does not authorize Git writes, deployment or provider effects. Existing task/approval primitives remain canonical. No duplicate scheduler.
+## Patchset compiler inputs
+Accepted specification revision, pinned repository inventory, capability versions, ownership and constraints. Output proposal only: dependencies, owned paths, preconditions, intended diff, tests, acceptance, rollback and evidence. Runtime schedules after kernel authorization. C06.03 owns DAG and concurrency.
+## Planned fixtures
+Contradictory decisions; later explicit supersession; inferred requirement; missing source; cross-tenant source; stale HEAD; prompt injection in source; duplicate ID; unresolved acceptance; source digest mismatch; approval for stale spec; large conversation bounded retrieval with source fidelity. Tests not implemented or run.
+## Implementation ownership
+Candidate pure schema/validator and evidence resolver adapters, exact paths deferred until converged parent contracts inspected. IADev supplies technical retrieval; no second RAG. No changes to main, existing campaign/code, IAMotion or WebStudio. GO planning, NO_GO production.

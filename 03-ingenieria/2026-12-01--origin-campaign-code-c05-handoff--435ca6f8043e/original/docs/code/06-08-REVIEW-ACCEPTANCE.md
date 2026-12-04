@@ -1,0 +1,12 @@
+# C06.08 — Review, acceptance and certification
+Design only. Reuse parent approvals, task outcomes, kernel claims and audit events. No second authority or certification engine.
+## Review dossier
+Bind tenant/project, specification and plan revision/digest, repository/base/candidate HEAD, actual diff hash, changed paths, dependency artifact hashes, capability versions, execution receipt refs, test commands/toolchain/exit/log refs, requirement coverage, risks, unresolved findings, rollback and reviewer decisions. Evidence categories observed code, executed evidence, historical evidence, documentation, proposal, unknown. Never promote authored tests to PASS. Redact secrets and restrict evidence retrieval.
+## Gates
+Patchset: scope, CAS, required tests and requirement coverage. Campaign: DAG completion, aggregate acceptance, unresolved conflicts and integration fixtures. Convergence: exact combined HEAD, clean frozen install, typecheck/build/full tests, cross-repo contracts, tenancy, authority, replay, provider uncertainty, observability. Release: environment-specific deployment rehearsal, rollback, own-tenant dogfooding, owner authorization and operational evidence. No automatic promotion between levels.
+## Decisions
+GO, NO_GO, or explicitly scoped preparation-only approval. Missing mandatory evidence fails closed. Optional skips require rationale; mandatory failures cannot be hidden by aggregate pass rate. Independent review for privileged/high-risk effects per parent policy. Review binds exact candidate and evidence digest; any material change invalidates affected gates. Approval to merge differs from approval to deploy. LLM review is advisory; kernel validates authorization, runtime executes approved operations, Fast communicates.
+## Regression attribution
+Compare baseline and candidate under identical toolchain and fixture conditions; record existing failures separately, never waive regressions merely because a test file is unchanged. Record flaky results and uncertainty; reruns retain original evidence. No production credentials in test fixtures.
+## Acceptance fixtures
+Stale approval, tampered log, missing required test, skipped mandatory gate, failed unchanged test, changed dependency, unauthorized reviewer, cross-tenant evidence, duplicate approval, uncertain deploy, rollback failure, synthetic versus real dogfooding. Tests not implemented/run. Exact paths deferred until convergence; parent executable code frozen. No merge/deploy.
