@@ -1,7 +1,7 @@
 name: CODE PMV isolated tests
 on:
   push:
-    branches: [campaign/code-pmv]
+    branches: [campaign/code-pmv, convergence/code-computer-image]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,3 +24,20 @@ jobs:
           ln -s "$scratch/node_modules" node_modules
       - name: Run CODE tests
         run: node --import tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts
+
+  computer-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the documented Computer image
+        run: docker build --file apps/computer/Dockerfile.code-service --tag code-computer:validation .
+      - name: Verify the isolation tools are present
+        run: |
+          docker run --rm --entrypoint /usr/bin/bwrap code-computer:validation --version
+          docker run --rm --entrypoint /bin/bash code-computer:validation -n \
+            /usr/local/bin/code-sandbox /usr/local/bin/coder-service
