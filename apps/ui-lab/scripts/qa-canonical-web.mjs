@@ -141,9 +141,11 @@ try {
    "/api/code/sessions/qa-code-session/events": [],
    "/api/code/sessions/qa-code-session/output/qa-code-turn": { records: [], next: 0, more: false },
  };
+ let codeAvailable = true;
  await op.route("**/api/code/**", route => {
    const path = new URL(route.request().url()).pathname;
    if (route.request().method() !== "GET" || !Object.hasOwn(codeResponses, path)) return route.abort();
+   if (!codeAvailable && path === "/api/code/health") return route.fulfill({ status: 503, json: { error: "Computer de prueba no disponible" } });
    return route.fulfill({ headers: { "X-Tenant-Id": canonicalUser.tenantId }, json: codeResponses[path] });
  });
  await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
@@ -151,9 +153,19 @@ try {
  const founderCode = op.getByRole("region", { name: "Agntia Code" });
  await founderCode.getByRole("navigation", { name: "Conversaciones" }).getByRole("button", { name: savedCode.title }).waitFor();
  await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).waitFor();
+ codeAvailable = false;
+ const reconnect = founderCode.getByRole("button", { name: "Reconectar", exact: true });
+ await reconnect.waitFor();
+ assert.equal(await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).count(), 1);
+ codeAvailable = true;
+ await reconnect.click();
+ await reconnect.waitFor({ state: "detached" });
+ await founderCode.getByText("Computer conectado", { exact: true }).waitFor();
+ await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).waitFor();
+
  await founderCode.getByRole("button", { name: "Volver a la app" }).click();
  await founderCode.waitFor({ state: "detached" });
- report.push("Agntia Code founder fixture: reads saved conversations through the private transport");
+ report.push("Agntia Code founder fixture: reconnects after a 503 without losing the open conversation");
 
  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
  const mp = await mobile.newPage();
