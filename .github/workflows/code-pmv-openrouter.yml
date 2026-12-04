@@ -1,0 +1,11 @@
+name: CODE PMV OpenRouter (disabled)
+# Incident containment: no Doppler or Fly credentials are available to this job.
+# Founder provisions inference credentials manually over a private channel.
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Disabled. Founder-only manual provisioning required."

@@ -1,0 +1,31 @@
+// Provider adapter for the certified OpenRouter CLI dialects.
+// Other providers remain unavailable until their exact CLI/configuration is tested.
+export type Engine = "pi" | "opencode";
+export function openRouterArguments(engine:Engine,model:string):string[]{
+ if(!/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]+$/.test(model))throw Error("CODE_MODEL_INVALID");
+ return engine==="pi"
+ ? ["--mode","json","-p","--provider","openrouter","--model",model]
+ : ["run","--format","json","--model","openrouter/"+model];
+}
+// Do not forward the founder's infrastructure credentials to coding children.
+// This is environment minimization, NOT isolation against same-UID processes.
+const allowed=new Set(["PATH","HOME","USER","LOGNAME","LANG","LC_ALL","TERM","TMPDIR","XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_STATE_HOME","XDG_CACHE_HOME","COREPACK_HOME","PNPM_HOME","CODE_STATE_ROOT","CODE_REPOS_ROOT","CODE_TMUX_SOCKET","CODE_SANDBOX_REQUIRED","CODE_SANDBOX_LAUNCHER"]);
+export function codingEnvironment(source:NodeJS.ProcessEnv, inference=false):NodeJS.ProcessEnv{
+ const result:NodeJS.ProcessEnv={};
+ for(const [key,value] of Object.entries(source))if(allowed.has(key)&&value!==undefined)result[key]=value;
+ if(inference&&source.OPENROUTER_API_KEY)result.OPENROUTER_API_KEY=source.OPENROUTER_API_KEY;
+ return result;
+}
+
+/** Canonical PMV model catalogue. Labels never become provider API identifiers. */
+export const CODE_MODELS = [
+ {id:"muse-spark-1.3-contributor",label:"Muse Contributor",provider:"muse",engines:["openhands"]},
+ {id:"qwen/qwen3-coder-next",label:"Qwen · Coder Next",provider:"openrouter",engines:["openhands","opencode","pi"]},
+ {id:"deepseek/deepseek-v3.2",label:"DeepSeek V3.2",provider:"openrouter",engines:["openhands","opencode","pi"]},
+ {id:"openai/gpt-6-luna",label:"GPT-6 Luna",provider:"openrouter",engines:["openhands","opencode","pi"]},
+ {id:"openai/gpt-6.2-sol",label:"GPT-6.2 Sol",provider:"openrouter",engines:["openhands","opencode","pi"]},
+] as const;
+export const CODE_OPENROUTER_MODELS=CODE_MODELS.filter(m=>m.provider==="openrouter").map(m=>m.id);
+export function codeModelCatalog(env:NodeJS.ProcessEnv,allowed:readonly string[]){
+ return CODE_MODELS.map(m=>({...m,configured:m.provider==="muse"?Boolean(env.MUSE_API_KEY&&env.CODE_MUSE_ENABLED==="1"&&env.CODE_OPENHANDS_ENABLED==="1"):Boolean(env.OPENROUTER_API_KEY&&allowed.includes(m.id)),engines:m.engines.filter(e=>e!=="openhands"||env.CODE_OPENHANDS_ENABLED==="1")}));
+}

@@ -131,23 +131,30 @@ interface FetchOptions extends Omit<RequestInit, "body"> {
   realAuth?: boolean;
   /** Explicit read-only WhatsApp pilot; never available to a synthetic session. */
   realWhatsAppRead?: boolean;
+  /** Explicit access to the authenticated CODE bridge. */
+  realCode?: boolean;
 }
 
 export async function apiFetch<T = unknown>(path: string, options: FetchOptions = {}): Promise<T> {
   // DEMO_TENANT_V1 - el tenant demo responde desde fixtures en el navegador.
   const { session, assertCurrent } = captureSession();
-  const { realAuth, realWhatsAppRead, ...requestOptions } = options;
+  const { realAuth, realWhatsAppRead, realCode, ...requestOptions } = options;
   const authOnly = realAuth === true && (path === "/api/auth/me" && (options.method ?? "GET") === "GET" || path === "/api/auth/logout" && options.method === "POST");
   const waRead = realWhatsAppRead === true && (options.method ?? "GET") === "GET" &&
     /^\/api\/whatsapp\/(?:connection|inbox(?:\?cursor=[A-Za-z0-9_%.-]+)?)$/.test(path);
   if (realWhatsAppRead && (!waRead || !session || session.mode !== "live" || isDemoSession())) {
     throw new ApiError(403, "Lectura real de WhatsApp no autorizada");
   }
+  const codeRoute = /^\/api\/code(?:\/|\?|$)/.test(path);
+  const code = realCode === true && codeRoute && session?.mode === "live" && Boolean(session.tenantId) && !isDemoSession();
+  if ((realCode || codeRoute) && !code) {
+    throw new ApiError(403, "Acceso real a CODE no autorizado");
+  }
   const diagnostic = /^\/api\/(?:observer|cognition-v2)(?:\/|\?|$)/.test(path);
   if (diagnostic && (!session?.tenantId || isSyntheticWorkspace())) {
     throw new ApiError(403, "Diagnóstico real no disponible en demo");
   }
-  const scoped = diagnostic || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\?|$)|workspace(?:\?|$))/.test(path);
+  const scoped = code || diagnostic || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\?|$)|workspace(?:\?|$))/.test(path);
   const headers = new Headers(requestOptions.headers);
   options.signal?.throwIfAborted();
   const tenant = session?.tenantId;
@@ -158,7 +165,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
       throw new ApiError(403, "Empresa solicitada no coincide con la sesión");
     }
   }
-  if (isDemoSession() || (isSyntheticWorkspace() && !authOnly && !waRead)) {
+  if (isDemoSession() || (isSyntheticWorkspace() && !authOnly && !waRead && !code)) {
     const result = await demoRequest<T>(path, requestOptions).finally(assertCurrent);
     requestOptions.signal?.throwIfAborted();
     return result;

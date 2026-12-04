@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agntia CODE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5f0;color:#282431;font:15px system-ui}main{max-width:900px;margin:auto;padding:24px}h1{font-size:25px}input,select,textarea,button{font:inherit;border:1px solid #d5cedf;border-radius:10px;padding:12px;background:white;color:inherit}label{display:grid;gap:6px;flex:1;min-width:140px}.row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}textarea{width:100%;resize:vertical}button{cursor:pointer}button.primary{background:#65508e;color:white}button:disabled{opacity:.5}#transcript{height:46vh;overflow:auto;background:white;border:1px solid #ddd6e5;border-radius:14px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,monospace}#status{color:#65508e}#notices{white-space:pre-wrap}
+
+:root{--paper:#fcfaf6;--surface:#fff;--soft:#f2efe8;--ink:#242421;--muted:#6e6c66;--line:#e6e1d8;--violet:#6550dd;--lilac:#f0ecfc;--gold:#b49665}
+body{background:var(--paper);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
+button,input,select,textarea{border-color:var(--line);min-height:44px}
+button.primary{background:var(--violet);border-color:var(--violet);color:white}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+#controlDialog{width:min(780px,94vw)!important;border-color:var(--line)!important;background:var(--paper)!important;padding:0!important;box-shadow:0 20px 70px #24242126}
+#controlDialog::backdrop{background:#24242155}
+.perm-head{position:sticky;top:0;z-index:2;background:var(--paper);padding:20px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.perm-head h2{margin:0;font:500 26px Georgia,serif}.perm-head small,.perm-copy{color:var(--muted)}
+.perm-body{padding:20px 24px}.perm-body h3{font-size:15px;margin:20px 0 8px}
+.perm-group{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:8px 0;overflow:hidden}
+.perm-group summary{cursor:pointer;min-height:56px;padding:12px 16px;list-style:none;display:flex;align-items:center;gap:12px;font-weight:650}
+.perm-group summary::-webkit-details-marker{display:none}.perm-group summary::after{content:"⚙";margin-left:auto;color:var(--violet);font-size:20px}
+.perm-group[open] summary{background:var(--soft);border-bottom:1px solid var(--line)}
+.perm-op{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.perm-op:last-child{border-bottom:0}.perm-op small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.perm-buttons{display:flex;flex-wrap:wrap;gap:4px}.perm-buttons button{padding:8px 10px;border-radius:8px;font-size:12px}
+.perm-buttons button[aria-pressed=true]{background:var(--lilac);border-color:var(--violet);color:var(--violet);font-weight:700}
+.perm-probe{font-size:12px;padding:8px 12px}.perm-pending{border:1px solid var(--line);border-left:3px solid var(--gold);padding:12px;border-radius:10px;margin:8px 0;background:white;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.perm-pending span{flex:1;min-width:160px}.perm-pending button{font-size:13px}
+#realControls{background:white;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+#realControls label{padding:8px 0;min-height:44px;border-bottom:1px solid var(--line)}
+#realControls input{min-height:0;accent-color:var(--violet);width:18px;height:18px;vertical-align:middle;margin-right:8px}
+#saveControls{margin-top:12px}.perm-unavailable{padding:12px 16px;color:var(--muted);font-size:13px}
+@media(max-width:600px){main{padding:12px}.perm-body{padding:12px}.perm-head{padding:12px}.perm-op{grid-template-columns:1fr}.perm-buttons button{flex:1}.perm-head h2{font-size:21px}}
+
+body{height:100dvh;overflow:hidden}main{max-width:none;height:100%;margin:0;padding:0;display:grid;grid-template-columns:230px minmax(0,1fr)}
+aside{background:var(--soft);border-right:1px solid var(--line);padding:16px;overflow:auto}aside h1{font:500 22px Georgia,serif;margin:0 0 16px}aside button{width:100%;text-align:left;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}aside button[aria-current=true]{border-color:var(--violet);background:var(--lilac)}
+.chat{display:flex;flex-direction:column;min-width:0;min-height:0;padding:16px clamp(12px,4vw,48px);gap:10px}.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.top #status{flex:1;font-size:12px}.top button{padding:8px 12px}.connection{border:1px solid var(--line);border-radius:12px;padding:12px;background:white}.connection summary{cursor:pointer}.connection input{width:100%}.conversation{flex:1;min-height:0;overflow:auto;padding:16px 0}.turn{margin:0 auto 22px;max-width:820px}.user{margin-left:auto;background:var(--soft);padding:12px 16px;border-radius:16px 16px 4px 16px;width:fit-content;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}.assistant{margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.assistant:empty{display:none}.activity{margin-top:10px;font-size:12px;color:var(--muted)}.activity pre{max-height:200px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}.composer{border:1px solid var(--line);border-radius:18px;background:white;padding:10px;max-width:820px;width:100%;margin:auto auto 0}.composer textarea{border:0;min-height:60px;resize:vertical}.composer .row{margin:0;align-items:center}.composer small{flex:1;color:var(--muted)}#send{border-radius:50%;width:48px;height:48px;min-height:48px;padding:0;font-size:23px;background:var(--violet);color:white;touch-action:none;user-select:none}#send[data-loop=true]{background:#c62828;border-color:#c62828}#send[data-busy=true]:not([data-loop=true]){background:#56534e}#consent{font-size:12px;color:var(--muted);max-width:820px;width:100%;margin:0 auto}#consent input{min-height:0;width:16px;height:16px;vertical-align:middle}#toolApprovals{max-height:130px;overflow:auto}#model{max-width:190px;padding:6px;font-size:12px}#notices{font-size:12px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:620px){main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}aside{border-right:0;border-bottom:1px solid var(--line);padding:8px;max-height:130px}aside h1{display:none}aside button{width:auto;max-width:160px}#sessions{display:inline}.chat{padding:10px}.connection .row{margin:6px 0}}
+</style>
+<main><aside><h1>Agntia CODE</h1><button id="newChat" disabled>＋ Nuevo chat</button><div id="sessions"></div></aside>
+<section class="chat"><header class="top"><strong>CODE</strong><select id="model" aria-label="Modelo" disabled></select><select id="engine" aria-label="Motor" disabled></select><span id="status" role="status">Desconectado</span><button id="openControls" type="button" disabled>⚙</button></header>
+<dialog id="controlDialog" style="width:min(720px,94vw);max-height:85vh;overflow:auto;border:1px solid #d5cedf;border-radius:16px;padding:24px;color:inherit;background:#f7f5f0">
+<header class="perm-head"><div><h2>Permisos y autonomía</h2><small>CODE · Computer privado</small></div><button id="closeControls" type="button" aria-label="Cerrar permisos">Cerrar</button></header>
+<div class="perm-body">
+<p class="perm-copy">Gobierna las operaciones del bridge. Los motores nativos aún no están aislados por estas políticas.</p>
+<h3>Autonomía de CODE</h3>
+<div id="realControls">
+<label><span><input id="allowEngine" type="checkbox"> Ejecuciones del motor</span></label>
+<label><span><input id="allowTerminal" type="checkbox"> Terminal del fundador</span></label>
+<label><span><input id="allowSprint" type="checkbox"> Sprints automáticos</span></label>
+<button id="saveControls" class="primary" type="button" disabled>Guardar autonomía</button>
+</div><p id="controlStatus" role="status"></p>
+<h3>Integraciones y herramientas</h3>
+<p class="perm-copy">Prohibir, preguntar o ejecutar automáticamente. Cada permiso se guarda por operación.</p>
+<div id="gatewayControls"><p class="perm-copy">Conecta el Computer para consultar permisos.</p></div>
+<pre id="gatewayResult" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></pre>
+<details class="perm-group"><summary>Capacidades pendientes</summary><div class="perm-unavailable">Escritura y despliegues de infraestructura, control interno de herramientas de los motores, conexión Linux local completa y operaciones MCP adicionales requieren implementación o verificación. No tienen permisos activos aquí.</div></details>
+</div></dialog>
+<details id="connectionBox" class="connection" open><summary>Conexión privada · Computer Fly</summary><div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><button id="connect" type="button">Conectar</button></div></details>
+<div id="conversation" class="conversation" aria-live="polite"></div><div id="notices" role="status"></div><section id="toolApprovals" aria-label="Aprobaciones"></section>
+<div id="consent" hidden><label id="headlessRow"><span><input id="trustedHeadless" type="checkbox"> Autorizo la ejecución headless. El checkout de prueba no es un sandbox de seguridad.</span></label><label id="museRow"><span><input id="contributorConsent" type="checkbox"> Autorizo Muse Contributor para estos datos de prueba.</span></label></div>
+<form id="composer" class="composer"><textarea id="prompt" rows="2" maxlength="32000" placeholder="¿Qué desarrollamos?" disabled></textarea><div class="row"><small id="hint">Pulsa para enviar · mantén 1 s para continuar con «sigue»</small><button type="submit" id="send" disabled aria-label="Enviar mensaje">↑</button></div></form></section></main>
+<script type="module">
+const el=id=>document.getElementById(id);
+let connection=null,generation=0,polling=false,busy=false,otherBusy=false,loopState=null,catalog=null,policy=null,submitting=false,hold=null,longPress=false,turnViews=new Map(),sessionList=[],interval=null;
+const saved=()=>{try{return localStorage.getItem('code.pmv.chat')||''}catch{return ''}};
+const remember=id=>{try{localStorage.setItem('code.pmv.chat',id)}catch{}};
+const newId=()=> 'chat-'+crypto.randomUUID();
+async function api(path,body,conn=connection){
+ if(!conn)throw Error('Conecta primero');
+ const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+conn.token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:'no-store'});
+ if(!r.ok){const detail=await r.json().catch(()=>({}));throw Error(detail.error||('HTTP '+r.status));}
+ return r.json();
+}
+function red(){return Boolean(connection&&loopState&&loopState.sessionId===connection.session&&loopState.status==='running'&&!loopState.stop)}
+function selectedModel(){return catalog?.models.find(m=>m.id===el("model").value)}
+function configureModels(){
+ const prior=el("model").value;el("model").replaceChildren();
+ for(const m of catalog?.models??[]){const o=document.createElement("option");o.value=m.id;o.textContent=m.label+(m.configured?"":" · no configurado");o.disabled=!m.configured||!m.engines.length;el("model").append(o)}
+ const chat=sessionList.find(c=>c.id===connection?.session);
+ const choice=chat?.model??(catalog?.models.find(m=>m.id===prior&&m.configured)?.id??catalog?.models.find(m=>m.configured&&m.engines.length)?.id);
+ if(choice)el("model").value=choice;configureEngines(chat?.engine);
+}
+function configureEngines(preferred){const prior=preferred??el("engine").value;el("engine").replaceChildren();for(const e of selectedModel()?.engines??[]){const o=document.createElement("option");o.value=e;o.textContent={openhands:"OpenHands",opencode:"OpenCode",pi:"Pi"}[e]??e;el("engine").append(o)}if([...el("engine").options].some(o=>o.value===prior))el("engine").value=prior;controls()}
+function selectionReady(){const m=selectedModel(),e=el("engine").value;return Boolean(m?.configured&&m.engines.includes(e)&&(e!=="openhands"||el("trustedHeadless").checked)&&(m.provider!=="muse"||el("contributorConsent").checked))}
+function controls(){
+ const loop=red(), ready=Boolean(connection&&policy?.engineRuns&&selectionReady());
+ const locked=Boolean(sessionList.find(c=>c.id===connection?.session));el("model").disabled=!connection||locked||busy||submitting;el("engine").disabled=!connection||locked||busy||submitting;el("headlessRow").hidden=el("engine").value!=="openhands";el("museRow").hidden=selectedModel()?.provider!=="muse";el("consent").hidden=!connection||(el("engine").value!=="openhands"&&selectedModel()?.provider!=="muse");
+ el('send').disabled=submitting||(!loop&&!busy&&(!ready||otherBusy||!el('prompt').value.trim()));
+ el('send').dataset.loop=String(loop);el('send').dataset.busy=String(busy);el('send').textContent=loop?'↻':busy?'■':'↑';
+ el('send').setAttribute('aria-label',loop?'Detener continuación automática':busy?'Cancelar ejecución':'Enviar mensaje');
+ el('hint').textContent=loop?'Continuación automática activa · pulsa para detener':busy?'Ejecutando · pulsa para cancelar':'Pulsa para enviar · mantén 1 s para continuar con «sigue»';
+ el('prompt').disabled=!connection||busy||otherBusy||submitting;el('newChat').disabled=!connection||submitting;el('openControls').disabled=!connection;
+}
+function selectChat(id){
+ if(!connection||submitting)return;generation++;connection={...connection,session:id};remember(id);turnViews.clear();el('conversation').replaceChildren();busy=false;otherBusy=false;loopState=null;configureModels();renderSessions();void poll();
+}
+function renderSessions(){
+ const target=el('sessions');target.replaceChildren();
+ for(const chat of sessionList){const b=document.createElement('button');b.type='button';b.textContent=chat.title||chat.id;b.title=chat.title;b.setAttribute('aria-current',String(chat.id===connection?.session));b.onclick=()=>selectChat(chat.id);target.append(b)}
+}
+function turnView(turn){
+ if(turnViews.has(turn.id))return turnViews.get(turn.id);
+ const root=document.createElement('article');root.className='turn';const user=document.createElement('div');user.className='user';user.textContent=turn.text;
+ const assistant=document.createElement('div');assistant.className='assistant';
+ const activity=document.createElement('details');activity.className='activity';const label=document.createElement('summary');label.textContent='Actividad';const log=document.createElement('pre');activity.append(label,log);
+ root.append(user,assistant,activity);el('conversation').append(root);
+ const view={assistant,log,label,cursor:0,decoder:new TextDecoder(),buffer:'',seen:new Set()};turnViews.set(turn.id,view);return view;
+}
+function outputLine(v,line){
+ let event;try{event=JSON.parse(line)}catch{v.log.textContent+=(line+'\n').slice(-4000);return}
+ if(event.kind==='MessageEvent'&&event.source==='agent'&&event.llm_message?.role==='assistant'){
+  if(event.id&&v.seen.has(event.id))return;if(event.id)v.seen.add(event.id);
+  const text=(event.llm_message.content||[]).filter(p=>p.type==='text'&&typeof p.text==='string').map(p=>p.text).join('\n');
+  if(text)v.assistant.textContent+=(v.assistant.textContent?'\n\n':'')+text;
+  if(event.llm_message.tool_calls?.length)v.log.textContent+='Herramientas: '+event.llm_message.tool_calls.map(t=>t.function?.name||'acción').join(', ')+'\n';
+ }else if(event.type==='text'&&typeof event.part?.text==='string'){v.assistant.textContent+=(v.assistant.textContent?'\n\n':'')+event.part.text;
+ }else if(event.type==='message_update'&&event.assistantMessageEvent?.type==='text_delta'){v.assistant.textContent+=event.assistantMessageEvent.delta??'';
+ }else if(event.type==='text'&&typeof event.text==='string'){v.assistant.textContent+=event.text;
+ }else if(event.kind!=='MessageEvent'){v.log.textContent+=(event.kind||event.type||'Evento')+'\n'}
+ if(v.log.textContent.length>24000)v.log.textContent=v.log.textContent.slice(-24000);
+}
+async function replay(turn,conn,gen){
+ const v=turnView(turn);let more=true;
+ while(more&&gen===generation){
+  const page=await api('/sessions/'+conn.session+'/output/'+turn.id+'?after='+v.cursor,undefined,conn).catch(()=>null);
+  if(!page||gen!==generation)return;
+  for(const row of page.records){
+   const bytes=Uint8Array.from(atob(row.data),c=>c.charCodeAt(0));
+   if(row.stream==='stderr'){v.log.textContent=(v.log.textContent+new TextDecoder().decode(bytes)).slice(-24000);continue}
+   v.buffer+=v.decoder.decode(bytes,{stream:true});let end;
+   while((end=v.buffer.indexOf('\n'))!==-1){const line=v.buffer.slice(0,end).trim();v.buffer=v.buffer.slice(end+1);if(line)outputLine(v,line)}
+   if(v.buffer.length>1000000)v.buffer='';
+  }
+  v.cursor=page.next;more=page.more;
+ }
+}
+async function poll(){
+ if(!connection||polling)return;polling=true;
+ const conn=connection,gen=generation;
+ try{
+  const [health,loop,rows,turns]=await Promise.all([api('/health',undefined,conn),api('/loop',undefined,conn),api('/chats',undefined,conn),api('/sessions/'+conn.session+'/messages',undefined,conn)]);
+  if(gen!==generation)return;
+  loopState=loop;busy=health.activeSession===conn.session;otherBusy=!!health.activeSession&&!busy;
+  const near=el('conversation').scrollHeight-el('conversation').scrollTop-el('conversation').clientHeight<100;
+  const changed=JSON.stringify(sessionList)!==JSON.stringify(rows);sessionList=rows;if(changed)renderSessions();
+  el('status').textContent=red()?'Loop · turno '+loop.turn:busy?'Ejecutando':otherBusy?'Otra conversación activa':loop?.sessionId===conn.session&&loop.status!=='running'?'Loop: '+loop.status:health.lastExit?.sessionId===conn.session?'Salida: '+health.lastExit.code:'Conectado';
+  controls();
+  for(const turn of turns){if(gen!==generation)return;await replay(turn,conn,gen)}
+  if(near&&gen===generation)el('conversation').scrollTop=el('conversation').scrollHeight;
+  await refreshGateway(conn,gen,false);
+ }catch(e){if(gen===generation)el('status').textContent='Error: '+e.message}finally{polling=false}
+}
+el('connect').onclick=async()=>{
+ const token=el('token').value;if(!token)return;el('connect').disabled=true;
+ try{
+  const conn={token,session:saved()||newId()};
+  await api('/health',undefined,conn);
+  catalog=await api('/model-catalog',undefined,conn);policy=await api('/controls',undefined,conn);
+  const rows=await api('/chats',undefined,conn);const loop=await api('/loop',undefined,conn);
+  if(loop?.status==='running')conn.session=loop.sessionId;else if(!rows.some(r=>r.id===conn.session)&&rows.length)conn.session=rows[0].id;
+  connection=conn;generation++;remember(conn.session);sessionList=rows;turnViews.clear();el('conversation').replaceChildren();el('token').value='';el('connectionBox').open=false;configureModels();renderSessions();
+  clearInterval(interval);interval=setInterval(poll,1200);controls();await poll();
+ }catch(e){el('status').textContent=e.message}finally{el('connect').disabled=false}
+};
+el('newChat').onclick=()=>selectChat(newId());
+el('model').onchange=()=>{el('contributorConsent').checked=false;configureEngines()};el('engine').onchange=()=>{el('trustedHeadless').checked=false;controls()};
+el('prompt').oninput=controls;el('trustedHeadless').onchange=controls;el('contributorConsent').onchange=controls;
+async function send(loop=false){
+ if(!connection||submitting)return;
+ const conn=connection;submitting=true;controls();
+ try{
+  if(red()){await api('/sessions/'+conn.session+'/loop/stop',{},conn);if(loopState)loopState.stop=true}
+  else if(busy){await api('/sessions/'+conn.session+'/cancel',{},conn)}
+  else{
+   const prompt=el('prompt').value.trim();if(!prompt||otherBusy||!selectionReady())return;
+   const m=selectedModel(),engine=el('engine').value;
+   await api('/runs',{sessionId:conn.session,checkout:sessionList.find(c=>c.id===conn.session)?.checkout??catalog.checkout,engine,provider:m.provider,model:m.id,prompt,loop,trustedHeadless:el('trustedHeadless').checked,contributorConsent:el('contributorConsent').checked},conn);
+   el('prompt').value='';busy=true;if(loop)loopState={sessionId:conn.session,status:'running',turn:1,stop:false};
+  }
+  await poll();
+ }catch(e){el('status').textContent=e.message}finally{submitting=false;controls()}
+}
+el('composer').onsubmit=e=>{e.preventDefault();if(!longPress)void send(false)};
+el('send').addEventListener('pointerdown',e=>{longPress=false;if(busy||red()||el('send').disabled||e.button!==0)return;hold=setTimeout(()=>{hold=null;longPress=true;void send(true)},1000)});
+for(const type of ['pointerup','pointercancel','pointerleave'])el('send').addEventListener(type,()=>{clearTimeout(hold);hold=null;if(type!=='pointerup')longPress=false});
+el('send').addEventListener('click',e=>{if(longPress){e.preventDefault();longPress=false}});
+el('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();void send(false)}});
+el('openControls').onclick=async()=>{
+ el('controlDialog').showModal();if(!connection)return;
+ try{policy=await api('/controls');el('allowEngine').checked=policy.engineRuns;el('allowTerminal').checked=policy.terminal;el('allowSprint').checked=policy.sprints;el('saveControls').disabled=busy||otherBusy;await refreshGateway(connection,generation,true)}catch(e){el('controlStatus').textContent=e.message}
+};
+el('closeControls').onclick=()=>el('controlDialog').close();
+el('saveControls').onclick=async()=>{try{policy=await api('/controls',{engineRuns:el('allowEngine').checked,terminal:el('allowTerminal').checked,sprints:el('allowSprint').checked});el('controlStatus').textContent='Guardado';controls()}catch(e){el('controlStatus').textContent=e.message}};
+let gatewayBusy=false;
+async function gatewayAction(path,body){
+ if(!connection||gatewayBusy)return;
+ gatewayBusy=true;const conn=connection,gen=generation;
+ try{
+  const result=await api(path,body,conn);
+  if(gen!==generation)return;
+  el('gatewayResult').textContent=result.output??result.status??'Política guardada';
+  await refreshGateway(conn,gen,true);
+ }catch(e){if(gen===generation)el('gatewayResult').textContent=e.message}
+ finally{gatewayBusy=false}
+}
+async function refreshGateway(conn,gen,showSettings){
+ const data=await api('/tools',undefined,conn);
+ if(gen!==generation)return;
+ const approvals=el('toolApprovals');approvals.replaceChildren();
+ for(const request of data.requests.filter(r=>r.status==='pending'&&(!r.sessionId||r.sessionId===conn.session))){
+  const row=document.createElement('div');row.className='perm-pending';
+  const label=document.createElement('span');label.textContent='Autorización requerida: '+request.operation+(request.sessionId?' · '+request.sessionId:'');row.append(label);
+  for(const [text,approve] of [['Autorizar una vez',true],['Denegar',false]]){
+   const b=document.createElement('button');b.textContent=text;b.type='button';if(approve)b.className='primary';
+   b.onclick=()=>gatewayAction('/tools/decision',{id:request.id,approve});row.append(b);
+  }approvals.append(row);
+ }
+ if(!showSettings)return;
+ const target=el('gatewayControls');
+ const opened=new Set([...target.querySelectorAll('details[open]')].map(x=>x.dataset.group));
+ target.replaceChildren();
+ const groups=new Map();
+ const names={github:'GitHub',doppler:'Doppler',fly:'Fly.io',vercel:'Vercel',linux:'Linux',chromium:'Chromium / Playwright',playwright:'Chromium / Playwright',browser:'Chromium / Playwright',mcp:'MCP',openhands:'OpenHands',muse:'Muse Contributor'};
+ const labels={'github.identity':'Identidad GitHub','github.repo.read':'Consultar repositorio','github.branches.read':'Consultar ramas','github.prs.read':'Consultar pull requests','doppler.names':'Consultar nombres de secretos','doppler.configs.read':'Consultar configuraciones','fly.machines.read':'Consultar máquinas','vercel.projects.read':'Consultar proyectos','linux.info':'Consultar Computer','linux.local.info':'Comprobar Linux local','chromium.version':'Versión Chromium','playwright.version':'Versión Playwright','browser.smoke':'Prueba de navegador','mcp.local.ping':'Comprobar MCP local','openhands.version':'Versión OpenHands'};
+ for(const operation of data.operations){
+  const prefix=operation.split('.')[0],name=names[prefix]??prefix;
+  if(!groups.has(name)){
+   const details=document.createElement('details'),summary=document.createElement('summary');details.className='perm-group';details.dataset.group=name;details.open=opened.has(name);summary.textContent=name;details.append(summary);target.append(details);groups.set(name,details);
+  }
+  const row=document.createElement('div');row.className='perm-op';
+  const label=document.createElement('div');label.textContent=labels[operation]??operation;
+  const code=document.createElement('small');code.textContent=operation;label.append(code);row.append(label);
+  const actions=document.createElement('div');actions.className='perm-buttons';actions.setAttribute('role','group');actions.setAttribute('aria-label','Política de '+operation);
+  for(const [mode,text] of [['deny','Prohibir'],['ask','Preguntar'],['auto','Automático']]){
+   const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-pressed',String((data.policy[operation]??'deny')===mode));b.onclick=()=>gatewayAction('/tools/policy',{operation,mode});actions.append(b);
+  }
+  const probe=document.createElement('button');probe.type='button';probe.className='perm-probe';probe.textContent='Probar';probe.disabled=(data.policy[operation]??'deny')==='deny';probe.onclick=()=>gatewayAction('/tools/request',{operation});actions.append(probe);
+  row.append(actions);groups.get(name).append(row);
+ }
+ if(!groups.has('Muse Contributor')){
+  const details=document.createElement('details');details.className='perm-group';const summary=document.createElement('summary');summary.textContent='Muse Contributor';const text=document.createElement('div');text.className='perm-unavailable';text.textContent='El modelo se configura en Computer; no requiere operaciones de gateway.';details.append(summary,text);target.append(details);
+ }
+}
+
+</script>

@@ -6,6 +6,7 @@ export interface CodeSession {id:string;title:string;updatedAt:string;engine:Cod
 export interface CodeTurn {id:string;sessionId:string;text:string;createdAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
 export interface CodeRun {sessionId:string;checkout:string;engine:CodeEngine;provider:"muse"|"openrouter";model:string;prompt:string;loop:boolean;trustedHeadless:boolean;contributorConsent:boolean}
 export interface CodeHealth {ok:boolean;activeSession:string|null;lastExit:{sessionId:string;code:number|null;signal:string|null}|null}
+export interface CodeEvent {eventId:string;kind:string}
 export interface CodeLoop {sessionId:string;turn:number;status:string;stop:boolean}
 export interface CodeTools {policy:PermissionPolicy;operations:string[];requests:CodeApproval[]}
 export interface CodeControls {engineRuns:boolean;terminal:boolean;sprints:boolean}
@@ -21,7 +22,7 @@ export function createCodeTransport(request:CodeRequest){
   chats:()=>request<CodeSession[]>("/chats"),
   turns:(id:string)=>request<CodeTurn[]>(sessionPath(id)+"/messages"),
   native:(id:string)=>request<{native:NativeBinding|null}>(sessionPath(id)+"/native"),
-  events:(id:string)=>request<unknown>(sessionPath(id)+"/events"),
+  events:(id:string)=>request<CodeEvent[]>(sessionPath(id)+"/events"),
   output:(id:string,run:string)=>request<unknown>(sessionPath(id)+"/output/"+encodeURIComponent(run)),
   notices:(id:string)=>request<unknown>(sessionPath(id)+"/notices"),
   tools:()=>request<CodeTools>("/tools"),
@@ -29,7 +30,7 @@ export function createCodeTransport(request:CodeRequest){
   decide:(id:string,approve:boolean)=>request<CodeApproval>("/tools/decision",{id,approve}),
   controls:()=>request<CodeControls>("/controls"),
   setControls:(controls:CodeControls)=>request<CodeControls>("/controls",controls),
-  loop:()=>request<unknown>("/loop"),
+  loop:()=>request<CodeLoop|null>("/loop"),
   run:(input:CodeRun)=>request<{accepted:boolean;sessionId:string}>("/runs",input),
   cancel:(id:string)=>request<unknown>(sessionPath(id)+"/cancel",{}),
   stopLoop:(id:string)=>request<unknown>(sessionPath(id)+"/loop/stop",{})

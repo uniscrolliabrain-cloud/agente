@@ -1921,7 +1921,7 @@ function LegacyCodeApp({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function CodeApp({onClose}:{onClose:()=>void}) {
+export default function CodeApp({onClose, founder = false}:{onClose:()=>void; founder?: boolean}) {
  const [legacy,setLegacy]=useState(false);
- return legacy?<LegacyCodeApp onClose={()=>setLegacy(false)}/>:<CodeChatShell onClose={onClose} onLegacy={()=>setLegacy(true)}/>;
+ return legacy?<LegacyCodeApp onClose={()=>setLegacy(false)}/>:<CodeChatShell onClose={onClose} live={founder} {...(!founder ? { onLegacy: () => setLegacy(true) } : {})}/>;
 }

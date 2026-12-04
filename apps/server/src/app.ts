@@ -15,6 +15,7 @@ import { parseNodeRef } from "../../../packages/domain/src/node-ref.ts";
 import { emailDraftSchema, proposalSchema } from "../../../packages/domain/src/index.ts";
 import { ActionService } from "./actions.ts";
 import { agentConfigured, makeRuntime } from "./agent.ts";
+import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import { createAuth } from "./auth.ts";
 // APP_TENANT_DB_V1 - envuelve el store con aislamiento por tenant.
 import { TenantScopedStore } from "./db-tenant.ts";
@@ -790,6 +791,51 @@ app.get("/api/health", async (c) => {
     }, input);
     agent.cognitionV2 = cognitionV2;
   }
+  // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
+  app.all("/api/code/*", bodyLimit({
+    maxSize: 160000,
+    onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    const principal = c.get("ctx");
+    if (config.mode === "sample" || principal.tenantId !== CANONICAL_TENANT_ID ||
+        principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) {
+      return c.json({ error: "code_forbidden" }, 403);
+    }
+    const [me, membership, registry] = await Promise.all([
+      users.getById(principal.actor.userId),
+      tenantService.findMembership(principal.actor.userId, CANONICAL_TENANT_ID),
+      db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
+    ]);
+    if (!me?.active || !isCanonicalOwnerEmail(me.email) || membership?.role !== "owner" ||
+        registry?.adminUserId !== me.id) {
+      return c.json({ error: "code_forbidden" }, 403);
+    }
+    const token = process.env.CODE_BRIDGE_TOKEN;
+    // Fixed private Fly address, not a user-selected upstream.
+    const base = "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789";
+    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    const path = c.req.path.slice("/api/code".length);
+    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
+    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const method = c.req.method;
+    if (!(method === "GET" ? get.test(path) : method === "POST" && post.test(path))) {
+      return c.json({ error: "code_route_denied" }, 404);
+    }
+    // Execution remains disabled until effective isolation is deployed.
+    if (path === "/runs" && process.env.CODE_EXECUTION_CERTIFIED !== "1") return c.json({error:"code_isolation_pending"},503);
+    try {
+      const after = c.req.query("after");
+      const query = after !== undefined && /\/output\//.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
+      const body = method === "POST" ? await c.req.text() : undefined;
+      if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
+      const response = await fetch(base + path + query, {
+        method, headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        ...(body !== undefined ? {body} : {}), redirect: "error", signal: AbortSignal.timeout(15000)
+      });
+      if (response.status === 401) return c.json({error:"code_upstream_auth_failed"},502);
+      return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
+    } catch { return c.json({error:"code_unavailable"},503); }
+  });
   app.get("/api/workspace", async (c) => {
     const owner = c.get("owner");
     const snapshot = await workspace.snapshot(owner, c.req.query("q"));
