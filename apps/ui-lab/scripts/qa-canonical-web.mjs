@@ -47,18 +47,16 @@ try {
    report.push(name+" mounted");
    if (name === "Agntia Code") {
      const code = page.locator(root);
-     await code.getByRole("button", { name: "Proyectos", exact: true }).click();
-     await code.getByText("Selecciona un proyecto", { exact: true }).waitFor();
-     await code.locator(".acw-split aside button").first().click();
-     await code.locator(".acw-split-detail").getByText("Rama y revisión", { exact: true }).waitFor();
-     await code.getByRole("button", { name: "Chats de construcción", exact: true }).click();
-     await code.locator(".acw-split").waitFor();
-     await code.getByRole("button", { name: "Agente de código", exact: true }).click();
-     await code.locator(".acw-timeline li").first().waitFor();
-     await code.getByRole("button", { name: "Integrar", exact: true }).click();
-     await code.getByRole("button", { name: "Repositorios", exact: true }).click();
-     await code.locator(".acw-split-detail").getByText("Último commit de ejemplo", { exact: true }).waitFor();
-     report.push("Agntia Code: project and chat details, agent timeline and repository detail");
+     await code.getByRole("textbox", { name: "Instrucción" }).waitFor();
+     await code.getByRole("navigation", { name: "Conversaciones" }).waitFor();
+     for (const name of ["Proyectos", "Editor", "Terminal", "Repositorios", "Despliegues", "Workspaces anteriores"]) {
+       assert.equal(await code.getByRole("button", { name, exact: true }).count(), 0);
+     }
+     await code.getByRole("button", { name: "Configuración" }).click();
+     await code.getByRole("dialog").waitFor();
+     await code.getByRole("dialog").getByRole("button", { name: "Cerrar", exact: true }).click();
+     await code.getByRole("dialog").waitFor({ state: "detached" });
+     report.push("Agntia Code: direct chat, conversation rail and settings");
    }
    await page.locator(root+" "+back).click();
    await page.locator(root).waitFor({state:"detached"});
@@ -121,6 +119,42 @@ try {
  assert(ownerRequests.every(r=>r.method==="GET"&&["/api/auth/me","/api/whatsapp/inbox","/api/whatsapp/connection"].includes(r.path)));
  assert.deepEqual(ownerErrors,[]);
  report.push("Canonical real owner: live read-only WhatsApp, no fixtures or writes");
+ const savedCode = {
+   id: "qa-code-session",
+   title: "Conversación anterior de CODE",
+   updatedAt: "2026-12-04T00:00:00Z",
+   checkout: "qa-checkout",
+   engine: "openhands",
+   model: "qwen/qwen3-coder-next",
+   provider: "openrouter",
+ };
+ const codeResponses = {
+   "/api/code/health": { ok: true, activeSession: null, lastExit: null },
+   "/api/code/loop": null,
+   "/api/code/chats": [savedCode],
+   "/api/code/tools": { policy: {}, operations: [], requests: [] },
+   "/api/code/controls": { engineRuns: false, terminal: false, sprints: false },
+   "/api/code/model-catalog": { models: [], checkout: savedCode.checkout },
+   "/api/code/sessions/qa-code-session/messages": [{
+     ...savedCode, id: "qa-code-turn", sessionId: savedCode.id, text: "Mensaje anterior de CODE",
+   }],
+   "/api/code/sessions/qa-code-session/events": [],
+   "/api/code/sessions/qa-code-session/output/qa-code-turn": { records: [], next: 0, more: false },
+ };
+ await op.route("**/api/code/**", route => {
+   const path = new URL(route.request().url()).pathname;
+   if (route.request().method() !== "GET" || !Object.hasOwn(codeResponses, path)) return route.abort();
+   return route.fulfill({ headers: { "X-Tenant-Id": canonicalUser.tenantId }, json: codeResponses[path] });
+ });
+ await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ await op.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
+ const founderCode = op.getByRole("region", { name: "Agntia Code" });
+ await founderCode.getByRole("navigation", { name: "Conversaciones" }).getByRole("button", { name: savedCode.title }).waitFor();
+ await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).waitFor();
+ await founderCode.getByRole("button", { name: "Volver a la app" }).click();
+ await founderCode.waitFor({ state: "detached" });
+ report.push("Agntia Code founder fixture: reads saved conversations through the private transport");
+
  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
  const mp = await mobile.newPage();
  await mp.route("**/api/**", route => route.abort());
@@ -134,6 +168,12 @@ try {
  await code.getByRole("button", { name: "Nueva conversación" }).click();
  await code.getByRole("textbox", { name: "Instrucción" }).fill("Prueba de interfaz móvil");
  await code.getByRole("button", { name: "Enviar instrucción" }).tap();
+ await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor();
+ await code.getByRole("button", { name: "Alternar menú" }).click();
+ await code.getByRole("button", { name: "Nueva conversación" }).click();
+ await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor({ state: "detached" });
+ await code.getByRole("button", { name: "Alternar menú" }).click();
+ await code.getByRole("navigation", { name: "Conversaciones" }).getByRole("button", { name: "Prueba de interfaz móvil" }).click();
  await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor();
  await code.getByRole("button", { name: "Alternar menú" }).click();
  await code.getByRole("button", { name: "Volver a la app" }).click();
