@@ -175,3 +175,5 @@
 
 
 2026-12-01 — D01.01. Founder-first organization compiler delegates to native mixed organization compiler; one explicit human founder and five exact eligible catalog identities (including agntia-juan-gestoria, not conflicted finance identity). Caller supplies reviewed founder profile and catalog pin. No membership, tenant provisioning, activation or permission grants. Proposed roster pending founder review; tests NOT_RUN.
+
+2026-12-05 — D01, prueba integrada del equipo founder. `tests/viva-c10-positive-slice.test.ts` fija los cinco perfiles por commit y Git blob, pasa por el compilador, publica las cinco revisiones desactivadas y comprueba la repetición idempotente. El tenant de prueba usa decisiones de publicación sintéticas y aprobación HTTP de activación. Fast recibe el perfil correspondiente en cinco turnos. LAIA recorre también Slow, Kernel, solicitud humana, SOP local y dossier Observer. Los otros cuatro perfiles se activan sin SOPs asignados. Inferencia simulada, sin conexiones externas. La prueba no acredita publicación, asignación de capacidades o inferencia en un tenant real.

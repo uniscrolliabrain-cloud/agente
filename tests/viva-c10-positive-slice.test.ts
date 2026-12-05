@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {createHash,randomBytes,randomUUID} from "node:crypto";
-import {mkdtemp,rm} from "node:fs/promises";
+import {mkdtemp,readFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {EventType,type BaseEvent,type RunAgentInput} from "@ag-ui/core";
@@ -17,6 +17,8 @@ import {compileTenantDomain} from "../scripts/lib/viva-domain-plan.ts";
 import {applyProvision} from "../scripts/provision-vertical-slice.ts";
 import type {VerticalSliceBundle} from "../scripts/lib/vertical-slice-bundle.ts";
 import {compileActor,canonical,sha256} from "../packages/domain/src/actors/compiler.ts";
+import {founderDigitalPositions} from "../packages/domain/src/actors/founder-organization.ts";
+import {agentPersonaSchema} from "../packages/domain/src/agent-persona.ts";
 import {agentRoleSchema,type AgentTask} from "../packages/domain/src/agent.ts";
 import {sopSchema} from "../packages/domain/src/sop.ts";
 import {testConfig} from "./helpers/config.ts";
@@ -72,7 +74,7 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
   const tenantId="agencia-c10";
   Object.assign(process.env,{WORKSPACE_MODE:"sample",ALLOW_NETWORK:"0",TASK_WORKER_ENABLED:"false",
     VIVA_DOMAIN_PUBLICATION_REQUIRED:"true",CAPABILITY_RUNNER_PROFILE:"governed_v2",COGNITION_V2_TENANTS:tenantId,
-    OBSERVER_LLM_ENABLED:"false",AGENTE_OTEL_ENABLED:"false",AGENTE_SENTRY_ENABLED:"false"});
+    OBSERVER_LLM_ENABLED:"false",AGENTE_OTEL_ENABLED:"false",AGENTE_SENTRY_ENABLED:"false",COPILOTKIT_TELEMETRY_DISABLED:"true"});
   t.mock.method(globalThis,"fetch",async()=>{throw Error("VIVA_C10_NETWORK_DENIED");});
   const db=await createStore({dataDir:join(directory,"db")});
   let server:Awaited<ReturnType<typeof createApp>>|undefined;
@@ -90,25 +92,44 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     const domain={tenantId,ontology:{version:1,tenantScope:tenantId,entities:["report"],relations:[],capabilities:["save_artifact"],frozen:true},
       entities:[],relations:[],capabilityIds:["save_artifact"]};
     const domainPlan=compileTenantDomain(domain,registered);
-    const personaId="c10-professional",identityId=personaId,sopId="c10-local-report";
-    const source=Buffer.from("synthetic pinned C10 source");
-    const blob=createHash("sha1").update("blob "+source.length+"\0").update(source).digest("hex");
-    const files=new Map([
-      ["identity.json",Buffer.from(JSON.stringify({personality:{tone:"Claro"}}))],
-      ["professional.json",Buffer.from(JSON.stringify({role:"Asistente",responsibilities:[],domainRefs:[],capabilityRefs:[],sopRefs:[],skillRefs:[]}))],
-    ]);
-    const manifest={schemaVersion:"1.0",identityId,revision:1,family:"generic",status:"reviewed",displayName:"Profesional C10",aliases:[],
-      provenance:[{path:"source/persona.json",commit:"a".repeat(40),blob}],
-      components:{identity:{path:"identity.json",sha256:sha256(files.get("identity.json")!)},professional:{path:"professional.json",sha256:sha256(files.get("professional.json")!)}}};
-    const request={tenantId,identityId,personaId,revision:1,digest:sha256(canonical(manifest)),assignments:[]};
-    const read=async(path:string)=>{const bytes=files.get(path);if(!bytes)throw Error("SYNTHETIC_FILE_MISSING");return bytes;};
-    const readSource=async()=>({blob,bytes:source});
-    const plan=await compileActor(manifest,request,read,readSource);
-    const publicationId=sha256(canonical([identityId,1,request.digest,personaId]));
-    const publicationApprovalId="c10-fixture-publication";
-    const publicationDigest=sha256(canonical({purpose:"actor-publication",operationKey:bundle.operationKey,plan}));
-    // Explicit, digest-bound fixture decisions, never a permissive production callback.
-    for(const grant of [{id:"domain",digest:domainPlan.digest},{id:publicationApprovalId,digest:publicationDigest}])
+    const sopId="c10-local-report";
+    const sourceCommit="b6b138c72b73c90e2abf00e2c33d7dc7c5887001";
+    const profileBlobs = {
+      laia:"f27e08b311f6531a8af6ebae252f4806482b5207", marcos:"3971a0b91c60e0768e00f27bc79c307d6c93d160",
+      pedro:"efd0dced75900e8e55ac7ffa2c9c216aef1586f1", antonio:"576f0b526fb06cccd17d1d23a21ad5c5ff4e75e4",
+      juan:"2bed00a32c45dc982ef31c757843b2281b82fef7",
+    } as const;
+    const candidates = await Promise.all(founderDigitalPositions.map(async ([,,identityId]) => {
+      const folder = identityId === "agntia-juan-gestoria" ? "juan" : identityId.replace("agntia-", "") as keyof typeof profileBlobs;
+      const profilePath = `clientes/agntia/personas/${folder}/persona.json`;
+      const source = await readFile(new URL(`../${profilePath}`, import.meta.url));
+      const blob = createHash("sha1").update(`blob ${source.length}\0`).update(source).digest("hex");
+      assert.equal(blob, profileBlobs[folder], profilePath);
+      const profile = agentPersonaSchema.parse(JSON.parse(source.toString("utf8")));
+      const personaId = `c10-${profile.id}`;
+      const files = new Map([
+        ["identity.json", Buffer.from(JSON.stringify({personality:profile.personality,language:profile.language}))],
+        ["professional.json", Buffer.from(JSON.stringify({role:profile.role,responsibilities:[],domainRefs:[],capabilityRefs:[],sopRefs:[],skillRefs:[]}))],
+      ]);
+      const manifest={schemaVersion:"1.0",identityId,revision:1,family:"agntia",status:"reviewed",displayName:profile.displayName,aliases:[],
+        provenance:[{path:profilePath,commit:sourceCommit,blob}],
+        components:{identity:{path:"identity.json",sha256:sha256(files.get("identity.json")!)},professional:{path:"professional.json",sha256:sha256(files.get("professional.json")!)}}};
+      const request={tenantId,identityId,personaId,revision:1,digest:sha256(canonical(manifest)),assignments:[]};
+      const read=async(path:string)=>{const bytes=files.get(path);if(!bytes)throw Error("SYNTHETIC_FILE_MISSING");return bytes;};
+      const readSource=async()=>({blob,bytes:source});
+      const plan=await compileActor(manifest,request,read,readSource);
+      const publicationId=sha256(canonical([identityId,1,request.digest,personaId]));
+      const approvalId=`c10-fixture-publication:${personaId}`;
+      const approvalDigest=sha256(canonical({purpose:"actor-publication",operationKey:bundle.operationKey,plan}));
+      return {manifest,request,read,readSource,publicationId,approvalId,approvalDigest,profile};
+    }));
+    const [main]=candidates;
+    assert.ok(main);
+    const { publicationId } = main;
+    const { personaId } = main.request;
+    const publicationIds=candidates.map(candidate=>candidate.publicationId).sort();
+    // These are digest-bound approvals belonging only to the fixture tenant.
+    for(const grant of [{id:"domain",digest:domainPlan.digest},...candidates.map(candidate=>({id:candidate.approvalId,digest:candidate.approvalDigest}))])
       await db.put("system","viva-c10-fixture-approvals",{...grant,tenantId,ownerId:owner.id,state:"approved"});
     const verifyGrant=async(id:string,tenant:string,expected:string)=>{
       const row=await db.get<{id:string;tenantId:string;ownerId:string;digest:string;state:string}>("system","viva-c10-fixture-approvals",id);
@@ -119,16 +140,17 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
       createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
     const options={owner:owner.id,existingOwnerEmail:email,sops:[sop],
       domainPublication:{input:domain,approvedDigest:domainPlan.digest,ports:{registered:async()=>registered,authorize:(tid:string,d:string)=>verifyGrant("domain",tid,d)}},
-      actorCandidates:[{manifest,request,read,readSource}],actorPublications:{approvals:{[identityId]:publicationApprovalId},
+      actorCandidates:candidates.map(({manifest,request,read,readSource})=>({manifest,request,read,readSource})),actorPublications:{approvals:Object.fromEntries(candidates.map(candidate=>[candidate.request.identityId,candidate.approvalId])),
         assertApproved:async(scope:{tenantId:string;approvalId:string;digest:string})=>verifyGrant(scope.approvalId,scope.tenantId,scope.digest)}};
     t.diagnostic("01 existing owner, compiler, domain and actor publication");
     const installed=await applyProvision(db,config,bundle,options);
     assert.equal(installed.record.status,"complete");assert.equal(installed.record.actors.find(a=>a.personId==="owner")?.userId,owner.id);
     assert.equal((await tenants.findMembership(owner.id,tenantId))?.role,"owner");
-    assert.deepEqual(installed.record.actorPublicationIds,[publicationId]);
-    assert.deepEqual((await db.get<{activation:unknown}>("system","persona-instances",tenantId+":"+personaId))?.activation,{enabled:false,owners:[],sopIds:[]});
+    assert.deepEqual(installed.record.actorPublicationIds?.slice().sort(),publicationIds);
+    for(const candidate of candidates)
+      assert.deepEqual((await db.get<{activation:unknown}>("system","persona-instances",tenantId+":"+candidate.request.personaId))?.activation,{enabled:false,owners:[],sopIds:[]});
     const replay=await applyProvision(db,config,bundle,options);
-    assert.deepEqual(replay.record.actorPublicationIds,[publicationId]);assert.equal(replay.actorsCreated,0);
+    assert.deepEqual(replay.record.actorPublicationIds?.slice().sort(),publicationIds);assert.equal(replay.actorsCreated,0);
     // Trusted test fixture for an explicitly delegated operational role. Persona activation
     // alone does not grant this role or execute the procedure.
     const role=agentRoleSchema.parse({id:"c10-report-role",name:"Report role",active:true,sops:[sopId],
@@ -138,7 +160,11 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.ok(storedSop,"installer must persist the actual SOP");
     let fastCalls=0,slowCalls=0;
     server=await createApp(db,config,{cognitionProvider:{
-      stream:async(_input,_prompt,lane,signal,emit)=>{
+      stream:async(input,prompt,lane,signal,emit)=>{
+        const selected = input.threadId === "c10-thread" ? main
+          : candidates.find(candidate => input.threadId === `thread-${candidate.request.personaId}`);
+        assert.ok(selected);
+        assert.ok(prompt.includes(selected.profile.personality.tone));
         assert.equal(lane,"fast");signal.throwIfAborted();fastCalls++;
         emit({type:EventType.TEXT_MESSAGE_START,messageId:"c10-response",role:"assistant"});
         emit({type:EventType.TEXT_MESSAGE_CONTENT,messageId:"c10-response",delta:"Informe pendiente de ejecución autorizada."});
@@ -192,6 +218,16 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.deepEqual(slow.jobs.find(j=>j.id===job.id)?.memoryCounts,{working:1});
     assert.ok(slow.jobs.find(j=>j.id===job.id)?.capture,"kernel capture must be recorded");
     const graph=await http("/api/cognition-v2/graph/"+encodeURIComponent("slow:"+job.id));assert.ok(graph);
+    for (const candidate of candidates.slice(1)) {
+      const extra = {publicationId:candidate.publicationId,approvalId:`actor-activation:${candidate.request.personaId}`,enabled:true,owners:[owner.id],sopIds:[]};
+      const approval = await http("/api/actor-activation/requests","POST",{...extra,reason:"Synthetic founder roster approval"});
+      await http("/api/actor-activation/decisions","POST",{owner:owner.id,approvalId:extra.approvalId,digest:approval.payload.digest,decision:"approve"});
+      await http("/api/actor-activation/apply","POST",extra);
+      const extraInput = {...input,threadId:`thread-${candidate.request.personaId}`,runId:randomUUID(),state:{personaId:candidate.request.personaId},
+        messages:[{id:randomUUID(),role:"user" as const,content:"Consulta de prueba del perfil profesional"}]};
+      const extraEvents = await collect(scope(()=>runtime.chat(owner.id,extraInput)));
+      assert.equal(extraEvents.at(-1)?.type,EventType.RUN_FINISHED);
+    }
     t.diagnostic("05 explicit human task request, real worker and local artifact effect");
     // This is a separate human admission, not automatic promotion of a Slow hypothesis.
     const task=await http("/api/agent/tasks","POST",{kind:"sop",prompt:"Execute approved local procedure",roleId:role.id,input:{sopId},origin},201);
@@ -215,8 +251,8 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.ok(dossier.dossier.statements.some((s:{code:string})=>s.code==="proposal_memory_counts_verified"));
     assert.ok(!JSON.stringify(dossier).includes("Synthetic authorized context"));
     // No false claim that a general representation policy exists.
-    await http("/api/cognition-v2/representation/discover","POST",{family:"actor",key:identityId},503);
-    assert.equal(fastCalls,1);assert.equal(slowCalls,1);
+    await http("/api/cognition-v2/representation/discover","POST",{family:"actor",key:main.request.identityId},503);
+    assert.equal(fastCalls,5);assert.equal(slowCalls,1);
     t.diagnostic("07 negative boundaries in same composed slice");
     const denied=await app.request("/api/cognition-v2/turn-dossier",{method:"POST",
       headers:{Authorization:"Bearer "+token,"Content-Type":"application/json","X-Tenant-Id":"foreign-tenant"},body:JSON.stringify(origin)});
