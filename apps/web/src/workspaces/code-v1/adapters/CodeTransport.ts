@@ -4,8 +4,8 @@ import type { PermissionMode, PermissionPolicy } from "../components/CodePermiss
 
 export interface CodeSession {id:string;title:string;updatedAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
 export interface CodeTurn {id:string;sessionId:string;text:string;createdAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
-export interface CodeRun {sessionId:string;checkout:string;engine:CodeEngine;provider:"muse"|"openrouter";model:string;prompt:string;loop:boolean;trustedHeadless:boolean;contributorConsent:boolean}
-export interface CodeHealth {ok:boolean;activeSession:string|null;lastExit:{sessionId:string;code:number|null;signal:string|null}|null}
+export interface CodeRun {requestId?:string;sessionId:string;checkout:string;engine:CodeEngine;provider:"muse"|"openrouter";model:string;prompt:string;loop:boolean;trustedHeadless:boolean;contributorConsent:boolean}
+export interface CodeHealth {ok:boolean;runReceipts?:boolean;activeSession:string|null;activeRunId?:string|null;lease?:{present:boolean;alive:boolean};lastExit:{sessionId:string;runId?:string;code:number|null;signal:string|null}|null}
 export interface CodeEvent {eventId:string;kind:string}
 export interface CodeLoop {sessionId:string;turn:number;status:string;stop:boolean}
 export interface CodeTools {policy:PermissionPolicy;operations:string[];requests:CodeApproval[]}
@@ -31,8 +31,8 @@ export function createCodeTransport(request:CodeRequest){
   controls:()=>request<CodeControls>("/controls"),
   setControls:(controls:CodeControls)=>request<CodeControls>("/controls",controls),
   loop:()=>request<CodeLoop|null>("/loop"),
-  run:(input:CodeRun)=>request<{accepted:boolean;sessionId:string}>("/runs",input),
-  cancel:(id:string)=>request<unknown>(sessionPath(id)+"/cancel",{}),
+  run:(input:CodeRun)=>request<{accepted:boolean;sessionId:string;runId?:string;replayed?:boolean}>("/runs",input),
+  cancel:(id:string,runId?:string)=>request<unknown>(sessionPath(id)+"/cancel",runId?{runId}:{}),
   stopLoop:(id:string)=>request<unknown>(sessionPath(id)+"/loop/stop",{})
  };
 }
