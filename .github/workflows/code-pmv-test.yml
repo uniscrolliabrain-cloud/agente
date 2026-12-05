@@ -1,87 +1,43 @@
-name: CODE PMV isolated tests
+name: Stage Agntia Code Computer candidate
 on:
-  push:
-    branches: [campaign/code-pmv]
-  pull_request:
-    paths:
-      - '.github/workflows/code-pmv-test.yml'
-      - 'apps/computer/**'
-      - 'apps/server/src/code/**'
-      - 'apps/server/src/engine/context/**'
-      - 'apps/server/src/kernel/**'
-      - 'packages/domain/src/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  fly-preflight:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/agntia-code-fly-preflight'
+  image:
+    if: github.ref == 'refs/heads/codex/agntia-code-release-1d7ef7e'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
+    env:
+      CANDIDATE_SHA: 1d7ef7e8bc764c5126bcf760391eb9610dd8a3de
     steps:
-      - name: Read CODE Machine, volume and API image metadata
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d7ef7e8bc764c5126bcf760391eb9610dd8a3de
+          persist-credentials: false
+      - name: Build and verify the exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          docker build --file apps/computer/Dockerfile.code-service --tag code-computer:validation .
+          docker run --rm --init --network none \
+            --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            --security-opt systempaths=unconfined --add-host fly-local-6pn:127.0.0.1 \
+            --tmpfs /workspace:exec \
+            --mount "type=bind,src=$PWD/apps/computer/code-image-smoke.sh,dst=/tmp/code-image-smoke.sh,readonly" \
+            --entrypoint /bin/bash code-computer:validation /tmp/code-image-smoke.sh
+      - name: Stage in the existing Computer registry by digest
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "$FLY_API_TOKEN" ]]; then
-            echo "::error::Existing Fly credential is unavailable on this branch"
-            exit 1
-          fi
-          fly_get() {
-            printf 'header = "Authorization: Bearer %s"\n' "$FLY_API_TOKEN" |
-              curl --config - --request GET --fail --silent --show-error \
-                --max-time 20 "https://api.machines.dev/v1/$1"
-          }
-
-          machine="$(fly_get apps/agente-eb4t4a/machines/8e422ec7167558)"
-          printf '%s' "$machine" | jq '{
-            id, name, region, state,
-            image: (.image_ref | {registry, repository, tag, digest}),
-            restart: .config.restart.policy,
-            mounts: [.config.mounts[]? | {volume, path}],
-            public_services: ([.config.services[]?.ports[]?] | length)
-          }'
-          printf '%s' "$machine" | jq -e '
-            .id == "8e422ec7167558" and .name == "code-pmv" and .region == "ams" and
-            .state == "started" and .config.restart.policy == "always" and
-            (.image_ref.digest | test("^sha256:[a-f0-9]{64}$")) and
-            any(.config.mounts[]?; .volume == "vol_vlyl2jedjzgzend4" and .path == "/workspace") and
-            ([.config.services[]?.ports[]?] | length == 0)
-          ' >/dev/null
-
-          volume="$(fly_get apps/agente-eb4t4a/volumes/vol_vlyl2jedjzgzend4)"
-          printf '%s' "$volume" | jq '{id, region, state, size_gb, attached_machine_id}'
-          printf '%s' "$volume" | jq -e '
-            .id == "vol_vlyl2jedjzgzend4" and .region == "ams" and
-            .state == "created" and .attached_machine_id == "8e422ec7167558"
-          ' >/dev/null
-
-          fly_get apps/agntiapro-api/machines | jq -e '
-            [ .[] | select(.state == "started") |
-              {region, state, image: (.image_ref | {registry, repository, tag, digest})}
-            ] | select(length > 0)
-          '
-      - name: Check the live workspace mount and writer lock without reading chat data
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: |
-          set -euo pipefail
-          check='
-            mountpoint -q /workspace || exit 1
-            printf "workspace_mount=present\\n"
-            if test -e /workspace/home/.code-pmv/writer.lock; then
-              printf "writer_lock=present\\n"
-            else
-              printf "writer_lock=absent\\n"
-            fi
-          '
-          payload="$(jq -cn --arg check "$check" '{command:["/bin/bash","-c",$check],timeout:5}')"
-          printf 'header = "Authorization: Bearer %s"\n' "$FLY_API_TOKEN" |
-            curl --config - --request POST --fail --silent --show-error --max-time 15 \
-              --header 'Content-Type: application/json' --data "$payload" \
-              'https://api.machines.dev/v1/apps/agente-eb4t4a/machines/8e422ec7167558/exec' |
-            jq -er '
-              select(.exit_code == 0) | .stdout |
-              select(test("^workspace_mount=present\\nwriter_lock=(present|absent)\\n?$"))
-            '
+          : "${FLY_API_TOKEN:?Fly credential unavailable}"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'docker logout registry.fly.io >/dev/null' EXIT
+          printf '%s\n' "$FLY_API_TOKEN" | docker login registry.fly.io --username x --password-stdin
+          image="registry.fly.io/agente-eb4t4a:code-${CANDIDATE_SHA:0:12}-${GITHUB_RUN_ID}"
+          docker tag code-computer:validation "$image"
+          docker push "$image"
+          digest="$(docker image inspect "$image" --format '{{range .RepoDigests}}{{println .}}{{end}}' |
+            grep -E '^registry\.fly\.io/agente-eb4t4a@sha256:[a-f0-9]{64}$')"
+          printf 'Staged immutable image: %s\n' "$digest"
