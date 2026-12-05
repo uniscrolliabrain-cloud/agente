@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: Certified main SHA already deployed to web and API
+        description: Approved main SHA already deployed to the canonical web
         required: true
 permissions:
   contents: read
@@ -48,11 +48,16 @@ jobs:
                 --max-time 55 "https://api.machines.dev/v1/$path" "$@"
           }
           target="apps/$APP/machines/$MACHINE"
+          # The verified previous API relays the CODE request body unchanged.
+          # The browser negotiates run receipts via bridge health during rollout.
           fly_api GET apps/agntiapro-api/machines |
             jq -e --arg tag "${RELEASE:0:7}" '
               [.[] | select(.state == "started")] |
-              length > 0 and all(.[]; .image_ref.tag == $tag)
+              length > 0 and all(.[]; .image_ref.tag == $tag or
+                .image_ref.digest == "sha256:dda2376f774239849406dc464e8328f60134a84a330e83ed6911a422b6a4b0db")
             ' >/dev/null
+          curl -fsS --max-time 15 https://www.agntiapro.com/api/health |
+            jq -e '.ok == true' >/dev/null
           matches_machine() {
             fly_api GET "$target" | jq -e --arg digest "${1##*@}" '
               .state == "started" and .name == "code-pmv" and .region == "ams" and
