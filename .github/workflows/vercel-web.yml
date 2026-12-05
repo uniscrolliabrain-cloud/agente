@@ -34,6 +34,7 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: prj_PD4XNpaFrEAVaxCHMf0OusaPeOsB
       VITE_CANONICAL_SYNTHETIC: 'true'
+      VITE_PUBLIC_DEMO: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

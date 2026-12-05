@@ -18,7 +18,7 @@ import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
-import { isDemoSession, isSyntheticWorkspace } from "./api/client";
+import { demoEnabled, isDemoSession, isSyntheticWorkspace } from "./api/client";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
@@ -201,10 +201,9 @@ export default function App() {
   }
 
   if (!auth.isAuthenticated) {
-    // PUBLIC_LANDING_KEEP_V1 - la landing publica que ya estaba en produccion se
-    // conserva en la raiz; el acceso al panel sigue en ?acceso=1 y usa Login V3.
-    if (new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
-    return <LoginV3 onLogin={auth.login} onEnterDemo={auth.loginDemo} error={auth.error} />;
+    // The production site opens real sign-in from both entry URLs.
+    if (demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
+    return <LoginV3 onLogin={auth.login} {...(demoEnabled ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />;
   }
 
   const handleNewChat = () => {

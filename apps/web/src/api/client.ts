@@ -1,6 +1,8 @@
 import { demoRequest } from "../demo/router";
 import { DEMO_TOKEN, DEMO_TENANT_ID, isDemoToken } from "../demo/tenant";
 
+export const demoEnabled = import.meta.env?.VITE_PUBLIC_DEMO !== "false";
+
 const AUTH_KEY = "agente_auth";
 let sessionRevision = 0;
 const sessionListeners = new Set<() => void>();
@@ -51,11 +53,15 @@ export function getSession():AuthSession|null{
   try{
     const parsed=JSON.parse(raw);
     if(typeof parsed?.token!=="string"||!parsed.token||!["sample","live"].includes(parsed.mode))return null;
+    if (!demoEnabled && (parsed.mode !== "live" || isDemoToken(parsed.token))) return null;
     if(isDemoToken(parsed.token))return parsed.mode==="sample"?{token:DEMO_TOKEN,mode:"sample",tenantId:DEMO_TENANT_ID}:null;
     return {token:parsed.token,mode:parsed.mode,...(validTenant(parsed.tenantId)?{tenantId:parsed.tenantId}:{})};
   }catch{return null;}
 }
 export function setSession(session:AuthSession):void{
+  if (!demoEnabled && (session.mode !== "live" || isDemoToken(session.token))) {
+    throw new ApiError(403, "Este sitio requiere una sesión real.");
+  }
   const tenantId=isDemoToken(session.token)?DEMO_TENANT_ID:session.tenantId;
   if(!session.token||!["sample","live"].includes(session.mode)||(isDemoToken(session.token)&&session.mode!=="sample")||
     (tenantId!==undefined&&!validTenant(tenantId)))throw new ApiError(409,"Sesión inválida");

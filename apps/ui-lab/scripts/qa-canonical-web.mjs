@@ -14,60 +14,75 @@ try {
  page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/")) network.push(r.url());});
  await page.route("**/api/**",r=>r.abort());
  await page.goto(base+"/?acceso=1",{waitUntil:"domcontentloaded"});
- await page.getByRole("button",{name:"Entrar en el espacio de ejemplo"}).click();
- const nav=page.locator('nav[data-reorder="true"]');
- await nav.waitFor();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_auth")).token),"demo:agntia-demo");
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_user")).tenantId),"agntia-demo");
- await page.locator('[data-cce-version="perceptual-v5"]').waitFor();
- await page.screenshot({path:dir+"/01-today.png",fullPage:true});
  const expected=["today","command-studio","chat","tasks","whatsapp","documents","memory","projects","team","centro-mando","apps","formation"];
- const order=()=>nav.locator("[data-nav-id]").evaluateAll(xs=>xs.map(x=>x.getAttribute("data-nav-id")));
- assert.deepEqual((await order()).sort(),expected.sort());
- const before=await order();
- await nav.locator('[data-nav-id="tasks"]').press("Alt+ArrowUp");
- await page.waitForTimeout(200);
- assert.notDeepEqual(await order(),before,"Menu reorder must change DOM order");
- const after=await order();
- await page.reload();
- await nav.waitFor();
- assert.deepEqual(await order(),after,"Menu order must persist");
- report.push("Sidebar navigation: 12 exact entries, reorder and persistence");
- for(const [id,root] of [["tasks",".ta-root"],["whatsapp",".comms"],["documents",".dx-root"],["memory",".kw"],["team",".tev-root"],["projects",".cv-root"],["centro-mando",".av-root"],["apps",".alp-root"],["formation",".fv-root"]]){
-   await nav.locator('[data-nav-id="'+id+'"]').click();
-   await page.locator(root).first().waitFor({timeout:20000});
-   await page.screenshot({path:dir+"/"+id+".png",fullPage:true});
-   report.push(id+" mounted");
- }
- for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Agntia Code",".agcode-shell","button:has-text(\"Volver a la app\")"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
-   await page.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
-   await page.locator(".settings-menu").getByRole("button",{name}).click();
-   await page.locator(root).waitFor();
-   await page.screenshot({path:dir+"/meta-"+root.slice(1)+".png"});
-   report.push(name+" mounted");
-   if (name === "Agntia Code") {
-     const code = page.locator(root);
-     await code.getByRole("textbox", { name: "Instrucción" }).waitFor();
-     await code.getByRole("navigation", { name: "Conversaciones" }).waitFor();
-     for (const name of ["Proyectos", "Editor", "Terminal", "Repositorios", "Despliegues", "Workspaces anteriores"]) {
-       assert.equal(await code.getByRole("button", { name, exact: true }).count(), 0);
-     }
-     await code.getByRole("button", { name: "Configuración" }).click();
-     await code.getByRole("dialog").waitFor();
-     await code.getByRole("dialog").getByRole("button", { name: "Cerrar", exact: true }).click();
-     await code.getByRole("dialog").waitFor({ state: "detached" });
-     report.push("Agntia Code: direct chat, conversation rail and settings");
+ if (process.env.VITE_PUBLIC_DEMO === "false") {
+   const signIn = page.locator('a[href="/api/auth/oauth/github/start"]');
+   await signIn.waitFor();
+   assert.equal(await page.getByRole("button", { name: "Entrar en el espacio de ejemplo" }).count(), 0);
+   for (const token of ["demo:agntia-demo", "demo:interfaz"]) {
+     await page.evaluate(value => localStorage.setItem("agente_auth", JSON.stringify({ token: value, mode: "sample" })), token);
+     await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+     await signIn.waitFor();
+     assert.equal(await page.locator('nav[data-reorder="true"]').count(), 0);
    }
-   await page.locator(root+" "+back).click();
-   await page.locator(root).waitFor({state:"detached"});
+   assert.deepEqual(network, []);
+   assert.deepEqual(errors, []);
+   report.push("Public entry and existing demo tokens require real sign-in");
+ } else {
+   await page.getByRole("button",{name:"Entrar en el espacio de ejemplo"}).click();
+   const nav=page.locator('nav[data-reorder="true"]');
+   await nav.waitFor();
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_auth")).token),"demo:agntia-demo");
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_user")).tenantId),"agntia-demo");
+   await page.locator('[data-cce-version="perceptual-v5"]').waitFor();
+   await page.screenshot({path:dir+"/01-today.png",fullPage:true});
+   const order=()=>nav.locator("[data-nav-id]").evaluateAll(xs=>xs.map(x=>x.getAttribute("data-nav-id")));
+   assert.deepEqual((await order()).sort(),expected.sort());
+   const before=await order();
+   await nav.locator('[data-nav-id="tasks"]').press("Alt+ArrowUp");
+   await page.waitForTimeout(200);
+   assert.notDeepEqual(await order(),before,"Menu reorder must change DOM order");
+   const after=await order();
+   await page.reload();
+   await nav.waitFor();
+   assert.deepEqual(await order(),after,"Menu order must persist");
+   report.push("Sidebar navigation: 12 exact entries, reorder and persistence");
+   for(const [id,root] of [["tasks",".ta-root"],["whatsapp",".comms"],["documents",".dx-root"],["memory",".kw"],["team",".tev-root"],["projects",".cv-root"],["centro-mando",".av-root"],["apps",".alp-root"],["formation",".fv-root"]]){
+     await nav.locator('[data-nav-id="'+id+'"]').click();
+     await page.locator(root).first().waitFor({timeout:20000});
+     await page.screenshot({path:dir+"/"+id+".png",fullPage:true});
+     report.push(id+" mounted");
+   }
+   for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Agntia Code",".agcode-shell","button:has-text(\"Volver a la app\")"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
+     await page.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+     await page.locator(".settings-menu").getByRole("button",{name}).click();
+     await page.locator(root).waitFor();
+     await page.screenshot({path:dir+"/meta-"+root.slice(1)+".png"});
+     report.push(name+" mounted");
+     if (name === "Agntia Code") {
+       const code = page.locator(root);
+       await code.getByRole("textbox", { name: "Instrucción" }).waitFor();
+       await code.getByRole("navigation", { name: "Conversaciones" }).waitFor();
+       for (const name of ["Proyectos", "Editor", "Terminal", "Repositorios", "Despliegues", "Workspaces anteriores"]) {
+         assert.equal(await code.getByRole("button", { name, exact: true }).count(), 0);
+       }
+       await code.getByRole("button", { name: "Configuración" }).click();
+       await code.getByRole("dialog").waitFor();
+       await code.getByRole("dialog").getByRole("button", { name: "Cerrar", exact: true }).click();
+       await code.getByRole("dialog").waitFor({ state: "detached" });
+       report.push("Agntia Code: direct chat, conversation rail and settings");
+     }
+     await page.locator(root+" "+back).click();
+     await page.locator(root).waitFor({state:"detached"});
+   }
+   // A cached legacy demo token must remain synthetic even after migration.
+   await page.evaluate(()=>{localStorage.setItem("agente_auth",JSON.stringify({token:"demo:interfaz",mode:"sample"}));});
+   await page.reload();
+   await nav.waitFor();
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_user")).id),"human-founder-demo");
+   assert.deepEqual(network,[],"Synthetic workspace must not request real APIs");
+   assert.deepEqual(errors,[],"No uncaught browser errors");
  }
- // A cached legacy demo token must remain synthetic even after migration.
- await page.evaluate(()=>{localStorage.setItem("agente_auth",JSON.stringify({token:"demo:interfaz",mode:"sample"}));});
- await page.reload();
- await nav.waitFor();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("agente_user")).id),"human-founder-demo");
- assert.deepEqual(network,[],"Synthetic workspace must not request real APIs");
- assert.deepEqual(errors,[],"No uncaught browser errors");
  const live=await browser.newContext({viewport:{width:1440,height:1000}});
  const lp=await live.newPage(), liveRequests=[], liveErrors=[];
  lp.on("pageerror",e=>liveErrors.push(e.message));
@@ -176,32 +191,34 @@ try {
  await founderCode.waitFor({ state: "detached" });
  report.push("Agntia Code founder fixture: reconnects after a 503 without losing the open conversation");
 
- const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
- const mp = await mobile.newPage();
- await mp.route("**/api/**", route => route.abort());
- await mp.goto(base + "/?acceso=1", { waitUntil: "domcontentloaded" });
- await mp.getByRole("button", { name: "Entrar en el espacio de ejemplo" }).click();
- await mp.getByRole("button", { name: "Abrir menú", exact: true }).tap();
- const mobileSidebar = mp.locator('.shell[data-mobile-open="true"] .shell__left');
- await mobileSidebar.getByRole("button", { name: "Ajustes y cuenta", exact: true }).tap();
- await mp.getByRole("dialog", { name: "Ajustes y cuenta" }).getByRole("button", { name: "Agntia Code" }).tap();
- const code = mp.getByRole("region", { name: "Agntia Code" });
- await code.getByRole("button", { name: "Alternar menú" }).click();
- await code.getByRole("button", { name: "Nueva conversación" }).click();
- await code.getByRole("textbox", { name: "Instrucción" }).fill("Prueba de interfaz móvil");
- await code.getByRole("button", { name: "Enviar instrucción" }).tap();
- await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor();
- await code.getByRole("button", { name: "Alternar menú" }).click();
- await code.getByRole("button", { name: "Nueva conversación" }).click();
- await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor({ state: "detached" });
- await code.getByRole("button", { name: "Alternar menú" }).click();
- await code.getByRole("navigation", { name: "Conversaciones" }).getByRole("button", { name: "Prueba de interfaz móvil" }).click();
- await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor();
- await code.getByRole("button", { name: "Alternar menú" }).click();
- await code.getByRole("button", { name: "Volver a la app" }).click();
- await code.waitFor({ state: "detached" });
- await mobile.close();
- report.push("Agntia Code mobile: profile entry, drawer, preview conversation and exit");
+ if (process.env.VITE_PUBLIC_DEMO !== "false") {
+   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+   const mp = await mobile.newPage();
+   await mp.route("**/api/**", route => route.abort());
+   await mp.goto(base + "/?acceso=1", { waitUntil: "domcontentloaded" });
+   await mp.getByRole("button", { name: "Entrar en el espacio de ejemplo" }).click();
+   await mp.getByRole("button", { name: "Abrir menú", exact: true }).tap();
+   const mobileSidebar = mp.locator('.shell[data-mobile-open="true"] .shell__left');
+   await mobileSidebar.getByRole("button", { name: "Ajustes y cuenta", exact: true }).tap();
+   await mp.getByRole("dialog", { name: "Ajustes y cuenta" }).getByRole("button", { name: "Agntia Code" }).tap();
+   const code = mp.getByRole("region", { name: "Agntia Code" });
+   await code.getByRole("button", { name: "Alternar menú" }).click();
+   await code.getByRole("button", { name: "Nueva conversación" }).click();
+   await code.getByRole("textbox", { name: "Instrucción" }).fill("Prueba de interfaz móvil");
+   await code.getByRole("button", { name: "Enviar instrucción" }).tap();
+   await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor();
+   await code.getByRole("button", { name: "Alternar menú" }).click();
+   await code.getByRole("button", { name: "Nueva conversación" }).click();
+   await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor({ state: "detached" });
+   await code.getByRole("button", { name: "Alternar menú" }).click();
+   await code.getByRole("navigation", { name: "Conversaciones" }).getByRole("button", { name: "Prueba de interfaz móvil" }).click();
+   await code.getByRole("article").filter({ hasText: "Prueba de interfaz móvil" }).waitFor();
+   await code.getByRole("button", { name: "Alternar menú" }).click();
+   await code.getByRole("button", { name: "Volver a la app" }).click();
+   await code.waitFor({ state: "detached" });
+   await mobile.close();
+   report.push("Agntia Code mobile: profile entry, drawer, preview conversation and exit");
+ }
  await writeFile(dir+"/report.json",JSON.stringify({passed:true,report,errors,network,liveRequests},null,2));
 } catch(error) {
  await writeFile(dir+"/report.json",JSON.stringify({passed:false,report,error:String(error)},null,2));
