@@ -2,6 +2,7 @@
 
 Cada grupo indica fecha, referencia de origen y carpeta de los documentos conservados.
 
+- [2026-12-05 · main · a2c43e1954c8](2026-12-05--main--a2c43e1954c8/README.md) · 19 archivos
 - [2026-12-04 · candidato · f491aeade9a0](2026-12-04--candidato--f491aeade9a0/README.md) · 237 archivos
 - [2026-12-01 · origin/campaign/docs-reset-20261201 · 56da191c392b](2026-12-01--origin-campaign-docs-reset-20261201--56da191c392b/README.md) · 34 archivos
 - [2026-11-30 · origin/campaign/actors-fractal-consolidation · 34b7db38ddb6](2026-11-30--origin-campaign-actors-fractal-consolidation--34b7db38ddb6/README.md) · 1 archivos

@@ -2,6 +2,7 @@
 
 Cada grupo indica fecha, referencia de origen y carpeta de los documentos conservados.
 
+- [2026-12-05 · main · a2c43e1954c8](2026-12-05--main--a2c43e1954c8/README.md) · 51 archivos
 - [2026-12-04 · candidato · f491aeade9a0](2026-12-04--candidato--f491aeade9a0/README.md) · 316 archivos
 - [2026-12-03 · origin/docs/futuro-brainstorm-ux-disruptivo-20261121 · ab9242523d21](2026-12-03--origin-docs-futuro-brainstorm-ux-disruptivo-20261121--ab9242523d21/README.md) · 60 archivos
 - [2026-12-03 · origin/campaign/code-ux-redesign · 320bb8fa7d6f](2026-12-03--origin-campaign-code-ux-redesign--320bb8fa7d6f/README.md) · 12 archivos

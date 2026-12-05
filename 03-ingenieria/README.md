@@ -2,6 +2,7 @@
 
 Cada grupo indica fecha, referencia de origen y carpeta de los documentos conservados.
 
+- [2026-12-05 · main · a2c43e1954c8](2026-12-05--main--a2c43e1954c8/README.md) · 193 archivos
 - [2026-12-04 · candidato · f491aeade9a0](2026-12-04--candidato--f491aeade9a0/README.md) · 3451 archivos
 - [2026-12-03 · origin/main · d75918343c20](2026-12-03--origin-main--d75918343c20/README.md) · 1 archivos
 - [2026-12-03 · origin/campaign/convergence-certification · 2f0b1b11b63a](2026-12-03--origin-campaign-convergence-certification--2f0b1b11b63a/README.md) · 2 archivos
