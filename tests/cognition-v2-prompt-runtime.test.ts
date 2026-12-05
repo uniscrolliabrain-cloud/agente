@@ -9,6 +9,8 @@ import { testConfig } from "./helpers/config.ts";
 import { CognitionV2Runtime } from "../apps/server/src/engine/cognition/v2/runtime.ts";
 import { digest, installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
+import { buildObserverDossier } from "../apps/server/src/engine/observer/dossier.ts";
+import { evidenceSchema } from "../apps/server/src/engine/observer/diagnostic-session.ts";
 import { record } from "./fixtures/cognition-v2/record.ts";
 
 const collect = (events: Observable<BaseEvent>) =>
@@ -60,15 +62,23 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     const source = record();
     source.visibility.policyRevision = identity.policyRevision;
     await runtime.context.projections.apply(source, "1");
+    const kinds = ["episodic", "semantic", "procedural", "autobiographical", "working"] as const;
+    for (const kind of kinds) {
+      const memory = record("A", "alice", kind);
+      memory.visibility.policyRevision = identity.policyRevision;
+      await runtime.context.projections.apply({...memory, kind: "memory", memoryKind: kind,
+        body: `PRIVATE_MEMORY_${kind}`, ...(kind === "working" ? { expiresAt: "2099-01-01T00:00:00Z" } : {})}, "1");
+    }
+    const request = input();
 
     const events = await collect(
-      runInTenantScope({ tenantId: "A", actorId: "alice" }, () => runtime.chat("alice", input())),
+      runInTenantScope({ tenantId: "A", actorId: "alice" }, () => runtime.chat("alice", request)),
     );
     assert.equal(events.at(-1)?.type, EventType.RUN_FINISHED);
     assert.ok(delivered, "Fast fue invocado");
 
-    const [run] = await db.rawQuery<{ prompt_id: string; snapshot_id: string }>(
-      "SELECT prompt_id,snapshot_id FROM cognition_v2_chat_runs WHERE tenant='A' AND state='completed'",
+    const [run] = await db.rawQuery<{ prompt_id: string; snapshot_id: string; input_event_id: string }>(
+      "SELECT prompt_id,snapshot_id,input_event_id FROM cognition_v2_chat_runs WHERE tenant='A' AND state='completed'",
     );
     assert.ok(run?.prompt_id, "el run queda enlazado a su prompt");
     assert.ok(run.snapshot_id, "el run queda enlazado a su snapshot");
@@ -80,9 +90,14 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     assert.equal(envelope.messages.length, delivered.messages);
     assert.equal(envelope.messages.at(-1)?.content, "Hola");
     assert.equal(envelope.snapshotId, run.snapshot_id);
-    assert.equal(envelope.segments.length, 1);
-    assert.equal(envelope.segments[0].id, source.id);
-    assert.equal(envelope.segments[0].revision, source.revision);
+    assert.equal(envelope.segments.length, 6);
+    assert.equal(envelope.segments.find(segment => segment.id === source.id)?.revision, source.revision);
+    const origin = { threadId: request.threadId, runId: request.runId, inputEventId: run.input_event_id };
+    const evidence = evidenceSchema.parse(await runtime.turnEvidence.read(identity, origin));
+    assert.deepEqual(evidence.prompts[0].memoryCounts, Object.fromEntries(kinds.map(kind => [kind, 1])));
+    assert.ok(buildObserverDossier(evidence).statements.some(statement => statement.code === "snapshot_memory_counts_verified"));
+    for (const kind of kinds) assert.ok(envelope.text.includes(`PRIVATE_MEMORY_${kind}`));
+    assert.ok(!JSON.stringify(evidence).includes("PRIVATE_MEMORY_"));
 
     const published = await db.rawQuery<{ event: { type: string; payload: { promptId: string; digest: string } } }>(
       "SELECT event FROM cognition_v2_events WHERE tenant='A' AND event->>'type'='cognition.v2.prompt.rendered'",
@@ -99,6 +114,7 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     const bob = await runtime.identity("A", "bob", "bob", "chat");
     assert.equal(await runtime.prompts.resolve(bob, run.prompt_id), null, "otro actor del mismo tenant no lo lee");
     assert.deepEqual(await runtime.prompts.list(bob, envelope.runKey), []);
+    assert.equal(await runtime.turnEvidence.read(bob, origin), null);
 
     assert.deepEqual(await runtime.prompts.list(identity, envelope.runKey), [envelope]);
     await db.rawQuery(

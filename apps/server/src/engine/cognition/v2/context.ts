@@ -45,6 +45,8 @@ export interface CognitivePolicy {
   // Must revalidate current membership/policy, not trust claims from a prompt.
   authorize(identity: CognitiveIdentity, record?: CognitiveRecord): Promise<boolean>;
 }
+export type SnapshotMemoryCounts = Partial<Record<NonNullable<CognitiveRecord["memoryKind"]>, number>>;
+
 export interface ContextSnapshotV2 {
   schemaVersion: "2.0"; id: string; identity: CognitiveIdentity;
   refs: { id: string; revision: number; sourceEventId: string; kind?: "longitudinal" }[];
@@ -276,7 +278,7 @@ export class ContextServingFacade {
     // never run on this path; prepared sources are refreshed separately.
     return this.getSnapshot(identity, { query, maxTokens, maxRefs });
   }
-  async readSnapshot(identity: CognitiveIdentity, id: string): Promise<ContextSnapshotV2 | null> {
+  async readSnapshot(identity: CognitiveIdentity, id: string, onVerifiedMemories?: (counts: SnapshotMemoryCounts) => void): Promise<ContextSnapshotV2 | null> {
     await this.assertAuthorized(identity);
     const [row] = await this.projections.db.rawQuery<{ data: ContextSnapshotV2 }>(`SELECT data FROM cognition_v2_snapshots WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, id, identity.actorId]);
     const s = row?.data;
@@ -287,6 +289,7 @@ export class ContextServingFacade {
     const { id: snapshotId, schemaVersion, createdAt, expiresAt, digest: expectedDigest, truncated, ...content } = s;
     if (digest(content) !== expectedDigest || !await this.validWatermark(identity.tenantId, s.watermark)) return null;
     let tokens = 0;
+    const memoryCounts: SnapshotMemoryCounts = {};
     const seen = new Set<string>();
     for (let i = 0; i < s.refs.length; i++) {
       const ref = s.refs[i], segment = s.segments[i];
@@ -301,6 +304,9 @@ export class ContextServingFacade {
         if(ref.kind!==undefined)return null;
         const record = await this.resolve(identity, ref.id, ref.revision);
         if (!record || record.sourceEventId !== ref.sourceEventId || segment.text !== renderRecord(record)) return null;
+        if (onVerifiedMemories && record.memoryKind) {
+          memoryCounts[record.memoryKind] = (memoryCounts[record.memoryKind] ?? 0) + 1;
+        }
       }
       const measured = this.countTokens(segment.text);
       if (measured !== segment.tokens) return null;
@@ -308,6 +314,7 @@ export class ContextServingFacade {
     }
     if (tokens !== s.usedTokens || tokens > s.maxTokens || (s.maxRefs !== undefined && s.refs.length > s.maxRefs)) return null;
     await this.assertAuthorized(identity);
+    onVerifiedMemories?.(memoryCounts);
     return s;
   }
   async getDelta(identity: CognitiveIdentity, baseId: string, nextId: string) {

@@ -19,6 +19,9 @@ export function buildObserverDossier(evidence:DiagnosticEvidence){
     add(stage,"prompt_envelope_retained","recorded",[prompt.id]);
     if(prompt.snapshotStatus==="verified")add(stage,"snapshot_digest_matched","derived",[prompt.id,prompt.snapshotId]);
     else gap(stage,"snapshot_unavailable",[prompt.id,prompt.snapshotId]);
+    if (prompt.snapshotStatus === "verified" && prompt.memoryCounts !== undefined) {
+      add(stage,"snapshot_memory_counts_verified","derived",[prompt.id,prompt.snapshotId]);
+    }
   }
   if(evidence.promptsIncomplete!==false||evidence.prompts.length===100){
     gap("fast","prompt_read_incomplete");gap("slow","prompt_read_incomplete");

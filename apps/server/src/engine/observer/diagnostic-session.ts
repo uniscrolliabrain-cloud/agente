@@ -2,14 +2,17 @@ import { z } from "zod";
 import type {ObserverCorpus} from "./egress-policy.ts";
 import {buildObserverDossier} from "./dossier.ts";
 import { digest } from "../cognition/v2/storage.ts";
-import type { CognitiveIdentity } from "../../../../../packages/domain/src/cognition-v2.ts";
+import { memoryKindSchema, type CognitiveIdentity } from "../../../../../packages/domain/src/cognition-v2.ts";
 
 const id = z.string().min(1).max(200);
 export const evidenceSchema = z.strictObject({
   schemaVersion: z.literal("1.0"), runKey: id, inputEventId: id,
   prompts: z.array(z.strictObject({ id, lane: z.enum(["fast","slow"]),
     digest: z.string().regex(/^[a-f0-9]{64}$/), snapshotId: id,
-    snapshotStatus: z.enum(["verified","unavailable"]) })).max(100),
+    snapshotStatus: z.enum(["verified","unavailable"]),
+    memoryCounts: z.partialRecord(memoryKindSchema, z.number().int().min(1).max(100)).optional(),
+  }).refine(prompt => prompt.memoryCounts === undefined || (prompt.snapshotStatus === "verified" &&
+    Object.values(prompt.memoryCounts).reduce((sum, count) => sum + count, 0) <= 100))).max(100),
   promptsIncomplete:z.boolean().optional(),
   fastEvent:z.strictObject({eventId:id,promptId:id,snapshotId:id,promptDigest:z.string().regex(/^[a-f0-9]{64}$/),retention:z.enum(["envelope-bound","event-only"])}).nullable().optional(),
   receipt: z.strictObject({ id, responseDigest: z.string().regex(/^[a-f0-9]{64}$/), kind: z.literal("server_consumer") }).nullable().optional(),

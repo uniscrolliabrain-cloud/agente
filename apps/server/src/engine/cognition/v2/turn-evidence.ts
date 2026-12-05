@@ -1,5 +1,5 @@
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import type { ContextServingFacade } from "./context.ts";
+import type { ContextServingFacade, SnapshotMemoryCounts } from "./context.ts";
 import type { HumanTurnJournal } from "./human-turns.ts";
 import type { PromptRegistry } from "./prompts.ts";
 import type { SlowCognitionQueue } from "./slow.ts";
@@ -71,11 +71,14 @@ export class TurnEvidenceReader {
             envelope.runId !== input.runId || envelope.identity.tenantId !== identity.tenantId ||
             envelope.identity.actorId !== identity.actorId || envelope.identity.owner !== identity.owner ||
             envelope.identity.policyRevision !== identity.policyRevision) {promptsIncomplete=true;continue;}
-        const snapshot = await this.context.readSnapshot(identity, envelope.snapshotId);
+        let memoryCounts: SnapshotMemoryCounts | undefined;
+        const snapshot = await this.context.readSnapshot(identity, envelope.snapshotId, counts => { memoryCounts = counts; });
+        const verified = snapshot !== null && snapshot.digest === envelope.snapshotDigest;
         prompts.push({
           id: envelope.id, lane: envelope.lane, digest: envelope.digest,
           snapshotId: envelope.snapshotId,
-          snapshotStatus: snapshot && snapshot.digest === envelope.snapshotDigest ? "verified" as const : "unavailable" as const,
+          snapshotStatus: verified ? "verified" as const : "unavailable" as const,
+          ...(verified && memoryCounts ? { memoryCounts } : {}),
         });
       }
       prompts.sort((a,b)=>a.id.localeCompare(b.id));

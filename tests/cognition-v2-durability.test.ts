@@ -69,7 +69,7 @@ test("C03/C04/C09/C10 restart, five memories, private isolation, replay revocati
     assert.equal(await ledger.ack(identity, lease.id, lease.fence + 1, "receipt"), false);
     assert.equal((await context.getSnapshot(identity, { query: "", maxTokens: 8000, maxRefs: 20 })).refs.length, 6, "ACK never consumes knowledge");
     await store.revoke("A", "source"); await store.apply(card, "1");
-    assert.equal(await context.readSnapshot(identity, snapshot.id), null);
+    assert.equal(await context.readSnapshot(identity, snapshot.id, () => assert.fail("revoked memory counts exposed")), null);
     assert.equal(await context.resolve(identity, card.id), null);
     assert.equal((await context.getSnapshot(identity, { query: "", maxTokens: 8000, maxRefs: 20 })).refs.length, 0);
     authorized = false;
