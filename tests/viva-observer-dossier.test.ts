@@ -71,3 +71,15 @@ test("turn reader carries event-only metadata and does not expose prompt or huma
   assert.equal(JSON.stringify(result).includes("PRIVATE_TEXT"),false);
   assert.doesNotThrow(()=>evidenceSchema.parse(result));
 });
+
+
+test("The dossier distinguishes a failed dispatch from contradictory or missing evidence", () => {
+  const receipts = [
+    {...claim, id:"before-dispatch", status:"failed" as const, dispatch:"not_dispatched" as const, effectState:"no_effect_declared" as const},
+    {...claim, id:"contradiction", status:"done" as const, dispatch:"not_dispatched" as const, confirmation:"adapter_confirmed" as const, effectState:"adapter_confirmed" as const},
+  ];
+  const dossier = buildObserverDossier({...base,business:{tasks:[{taskId:"task",receipts,truncated:false}],truncated:false}});
+  assert.ok(dossier.statements.some(statement => statement.code === "pre_dispatch_failure_recorded" && statement.refs.includes("before-dispatch")));
+  assert.ok(dossier.gaps.some(gap => gap.code === "external_effect_unconfirmed" && gap.refs.includes("contradiction")));
+  assert.ok(!dossier.statements.some(statement => statement.code === "adapter_confirmation_recorded"));
+});

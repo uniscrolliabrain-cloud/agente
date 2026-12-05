@@ -66,7 +66,10 @@ export function buildObserverDossier(evidence:DiagnosticEvidence){
         const refs=[task.taskId,receipt.id];
         add("business","claim_"+receipt.status,"recorded",refs);
         const effect=receipt.effectState??"uncertain";
-        const code=effect==="adapter_confirmed"&&receipt.status==="done"&&receipt.confirmation==="adapter_confirmed"?"adapter_confirmation_recorded":
+        const code=receipt.dispatch==="not_dispatched"
+          ? receipt.status==="failed" && receipt.confirmation==="unconfirmed" && (effect==="no_effect_declared" || effect==="uncertain")
+            ? "pre_dispatch_failure_recorded" : "effect_uncertain"
+          : effect==="adapter_confirmed"&&receipt.status==="done"&&receipt.confirmation==="adapter_confirmed"?"adapter_confirmation_recorded":
           effect==="accepted_unconfirmed"&&receipt.status==="accepted"?"provider_acceptance_unconfirmed":
           effect==="no_effect_declared"&&receipt.status==="failed"?"no_effect_declared_by_adapter":
           effect==="pending"&&receipt.status==="claimed"?"claim_pending":"effect_uncertain";
