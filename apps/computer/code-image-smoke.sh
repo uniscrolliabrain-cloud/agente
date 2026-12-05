@@ -1,0 +1,54 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p /workspace/repos/{code-workspace/.git,agente}
+touch /workspace/repos/agente/smoke-marker
+chown -R node:node /workspace/repos
+/usr/local/bin/coder-entrypoint /usr/local/bin/coder-service &
+bridge_pid=$!
+trap 'kill "$bridge_pid" 2>/dev/null || true' EXIT
+bridge_url=http://fly-local-6pn:8789
+for attempt in {1..30}; do
+ status="$(curl -s -o /dev/null -w '%{http_code}' "$bridge_url/health" || true)"
+ if [[ "$status" == 401 ]]; then break; fi
+ sleep 1
+done
+[[ "$status" == 401 ]]
+{
+ printf 'header = "Authorization: Bearer '
+ tr -d '\n' </workspace/home/.code-pmv/bridge.token
+ printf '"\n'
+} | curl --config - -fsS "$bridge_url/health" | node -e '
+let data="";
+process.stdin.on("data",chunk=>data+=chunk);
+process.stdin.on("end",()=>{
+ const health=JSON.parse(data);
+ if(!health.ok || health.runReceipts!==true || health.activeSession!==null)process.exit(1);
+ console.log("packaged bridge: rejects anonymous access and advertises run receipts");
+});'
+kill "$bridge_pid"
+wait "$bridge_pid" || true
+for engine in pi opencode openhands; do
+ /usr/local/bin/coder-entrypoint bash -c 'cd /workspace/repos/code-workspace && code-sandbox "$1" --version' _ "$engine"
+done
+mv /usr/local/bin/pi /usr/local/bin/pi-smoke-original
+cat >/usr/local/bin/pi <<'ENGINE'
+#!/bin/sh
+set -eu
+[ -z "${CODE_BRIDGE_TOKEN:-}" ]
+[ ! -e /workspace/home/.code-pmv/bridge.token ]
+[ ! -e /workspace/repos/agente/smoke-marker ]
+[ -d /workspace/repos/code-workspace/.git ]
+printf '%s\n' 'sandbox: checkout visible, bridge credential and maintenance checkout hidden'
+ENGINE
+chmod 0555 /usr/local/bin/pi
+/usr/local/bin/coder-entrypoint env CODE_BRIDGE_TOKEN=synthetic-smoke-marker node --import tsx --input-type=commonjs <<'JS'
+const { spawnSync } = require("node:child_process");
+const { codingEnvironment } = require("./apps/server/src/code/providers.ts");
+const result=spawnSync("code-sandbox",["pi"],{
+ cwd:"/workspace/repos/code-workspace",
+ env:codingEnvironment(process.env,true),
+ stdio:"inherit",
+});
+if(result.error)throw result.error;
+process.exit(result.status ?? 1);
+JS

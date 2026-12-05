@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Check, Copy, ChevronDown, ShieldCheck, Activity } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, ShieldCheck } from "lucide-react";
 export type CodeActivity={id:string;label:string;detail?:string;status:"pending"|"running"|"completed"|"failed"};
 export type CodeApproval={id:string;operation:string;sessionId?:string;resource?:string;status:"pending"|"running"|"denied"|"completed"|"failed";output?:string};
-export type CodeMessageData={id:string;role:"user"|"assistant";text:string;activity?:readonly CodeActivity[];approvals?:readonly CodeApproval[]};
+export type CodeMessageData={id:string;role:"user"|"assistant";text:string;live?:boolean;activity?:readonly CodeActivity[];approvals?:readonly CodeApproval[]};
 function CodeBlock({code,language}:{code:string;language:string}){
  const [copied,setCopied]=useState(false);
  const [error,setError]=useState(false);
@@ -21,8 +21,25 @@ export function ApprovalCard({request,onDecision}:{request:CodeApproval;onDecisi
  const labels={pending:"Pendiente de autorización",running:"Ejecutando",denied:"Denegado",completed:"Completado",failed:"Error"};
  return <section className="agcode-approval"><header className="agcode-row"><ShieldCheck size={20}/><strong>{labels[request.status]}</strong></header><p>{request.operation}</p>{request.resource&&<p className="agcode-muted">{request.resource}</p>}{request.sessionId&&<small>Sesión: {request.sessionId}</small>}{request.status==="pending"&&<div className="agcode-row"><button disabled={busy||!onDecision} onClick={()=>void decide(false)}>Denegar</button><button className="agcode-send" disabled={busy||!onDecision} onClick={()=>void decide(true)}>Autorizar una vez</button></div>}{error&&<p role="alert">No se pudo confirmar la decisión.</p>}{request.output&&<details><summary>Resultado</summary><pre>{request.output}</pre></details>}</section>;
 }
+function AssistantText({text,live}:{text:string;live:boolean}){
+ const animate=useRef(live);
+ if(live)animate.current=true;
+ const [shown,setShown]=useState(animate.current?"":text);
+ useEffect(()=>{
+  if(!animate.current||window.matchMedia("(prefers-reduced-motion: reduce)").matches||!text.startsWith(shown)){
+   setShown(text);
+   return;
+  }
+  if(shown===text)return;
+  const timer=window.setTimeout(()=>{
+   const remaining=Array.from(text.slice(shown.length));
+   setShown(shown+remaining.slice(0,Math.max(3,Math.ceil(remaining.length/5))).join(""));
+  },22);
+  return ()=>window.clearTimeout(timer);
+ },[text,shown,live]);
+ return <MessageMarkdown text={shown}/>;
+}
 export function CodeMessage({message,onDecision}:{message:CodeMessageData;onDecision?:(id:string,approve:boolean)=>Promise<void>}){
- return <article className={message.role==="user"?"agcode-message":"agcode-assistant"}>{message.role==="user"?message.text:<MessageMarkdown text={message.text}/>}
- {!!message.activity?.length&&<details className="agcode-activity"><summary><Activity size={16}/> Actividad del coder · {message.activity.length}<ChevronDown size={16}/></summary>{message.activity.map(a=><div key={a.id} className="agcode-activity-row"><strong>{a.label}</strong><small>{a.status}</small>{a.detail&&<pre>{a.detail}</pre>}</div>)}</details>}
+ return <article className={message.role==="user"?"agcode-message":"agcode-assistant"} data-live={message.live||undefined}>{message.role==="user"?message.text:<AssistantText text={message.text} live={!!message.live}/>}
  {message.approvals?.map(a=><ApprovalCard key={a.id} request={a} {...(onDecision?{onDecision}:{})}/>)}</article>;
 }

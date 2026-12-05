@@ -1,16 +1,56 @@
-import { mkdir, writeFile, readFile, readdir, rename } from "node:fs/promises";
+import { mkdir, writeFile, readFile, readdir, link, unlink, open } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 const entry=z.strictObject({id:z.string().uuid(),sessionId:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),text:z.string().max(32000),createdAt:z.string(),engine:z.enum(["pi","opencode","openhands"]),checkout:z.string(),provider:z.enum(["muse","openrouter"]),model:z.string()});
 export type ChatTurn=z.infer<typeof entry>;
-export async function saveChatTurn(root:string, input:Omit<ChatTurn,"id"|"createdAt">){
- const row=entry.parse({...input,id:randomUUID(),createdAt:new Date().toISOString()});
+type TurnReceipt={id:string;digest:string};
+
+async function readOptional(path:string){
+ try{return await readFile(path,"utf8");}
+ catch(error){
+  if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;
+  throw error;
+ }
+}
+
+export async function findChatReceipt(root:string,sessionId:string,turnId:string){
+ const dir=join(root,"chat",sessionId);
+ const row=await readOptional(join(dir,turnId+".json"));
+ if(row===undefined)return undefined;
+ const turn=entry.parse(JSON.parse(row));
+ return {turn,digest:await readOptional(join(dir,turnId+".receipt"))};
+}
+
+async function publish(dir:string, filename:string, content:string){
+ const tmp=join(dir,randomUUID()+".tmp");
+ try{
+  await writeFile(tmp,content,{mode:0o600,flush:true,flag:"wx"});
+  await link(tmp,join(dir,filename));
+ }finally{
+  await unlink(tmp).catch(error=>{if(error.code!=="ENOENT")throw error;});
+ }
+}
+
+export async function saveChatTurn(root:string,input:Omit<ChatTurn,"id"|"createdAt">,receipt?:TurnReceipt){
+ const row=entry.parse({...input,id:receipt?.id??randomUUID(),createdAt:new Date().toISOString()});
  const dir=join(root,"chat",row.sessionId);
  await mkdir(dir,{recursive:true,mode:0o700});
- const tmp=join(dir,row.id+".tmp");
- await writeFile(tmp,JSON.stringify(row),{mode:0o600,flush:true});
- await rename(tmp,join(dir,row.id+".json"));
+ if(receipt){
+  // Publish the fingerprint first. A receipt becomes visible only once its turn exists.
+  // Keep the turn format readable by older Computer images on rollback.
+  const filename=row.id+".receipt";
+  try{await publish(dir,filename,receipt.digest);}
+  catch(error){
+   if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
+   if(await readFile(join(dir,filename),"utf8")!==receipt.digest)throw Error("CODE_REQUEST_CONFLICT");
+  }
+ }
+ await publish(dir,row.id+".json",JSON.stringify(row));
+ if(receipt){
+  const directory=await open(dir,"r");
+  try{await directory.sync();}finally{await directory.close();}
+ }
  return row;
 }
 export async function chatTurns(root:string,sessionId:string){

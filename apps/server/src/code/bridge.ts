@@ -21,10 +21,11 @@ import { mkdir, writeFile, rename } from "node:fs/promises";
 import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
-import { chatSessions, chatTurns, saveChatTurn } from "./chat-history.ts";
+import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
+  requestId: z.string().uuid().optional(),
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
   prompt: z.string().min(1).max(32000),
   model: z.string().max(200).optional(),
@@ -34,6 +35,9 @@ const request = z.strictObject({
   contributorConsent:z.boolean().optional(),
   trustedHeadless:z.boolean().optional(),
 });
+const AUTO_LOOP_MAX_TURNS = 12;
+const AUTO_LOOP_MAX_MS = 60 * 60_000;
+const AUTO_LOOP_TURN_MAX_MS = 30 * 60_000;
 const digest = (s: string) => createHash("sha256").update(s).digest();
 export function createCodeBridge(token: string, models: { pi: string; opencode: string }, allowedModels: string[] = []) {
   const normalize = (model: string) => model.replace(/^openrouter\//, "");
@@ -44,7 +48,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   const state = codeStateRoot();
   const journal = new CodeJournal(state);
   const tools = new ToolGateway(state);
-  let active: { sessionId: string; child: ChildProcess; toolToken: string } | undefined;
+  let active: { sessionId: string; runId: string; child: ChildProcess; toolToken: string } | undefined;
   let launching = false;
   let loop: {sessionId:string;turn:number;status:string;stop:boolean} | undefined;
   const loopFile=join(state,"loop.json");
@@ -65,7 +69,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   };
   let terminalBusy = false;
   let policyBusy = false;
-  let lastExit: { sessionId: string; code: number | null; signal: string | null } | undefined;
+  let lastExit: { sessionId: string; runId: string; code: number | null; signal: string | null } | undefined;
   const session = (sessionId: string) => new CodeCognitiveSession(journal, { tenantId: "code", owner: "founder", sessionId });
   // Static shell contains no credentials or private data; all API calls require auth.
   app.get("/", async c => {
@@ -84,7 +88,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     await next();
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
-  app.get("/health", async c => c.json({ ok: true, activeSession: active?.sessionId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
+  app.get("/health", async c => c.json({ ok: true, runReceipts: true, activeSession: active?.sessionId ?? null, activeRunId: active?.runId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
   app.post("/engine-tools/request",async c=>{
     const run=active;
     if(!run)return c.json({error:"not_active"},409);
@@ -145,10 +149,25 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   app.post("/runs", async c => {
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
+    const x = input.data;
+    const requestId = x.requestId?.toLowerCase();
+    const requestDigest = requestId ? digest(JSON.stringify({...x,requestId})).toString("hex") : undefined;
+    const previousReceipt=async()=>{
+      if(!requestId)return undefined;
+      const recorded=await findChatReceipt(state,x.sessionId,requestId);
+      if(!recorded)return undefined;
+      if(recorded.digest!==requestDigest)return c.json({error:"code_request_conflict"},409);
+      c.header("X-Code-Run-Id",recorded.turn.id);
+      return c.json({accepted:true,sessionId:x.sessionId,runId:recorded.turn.id,replayed:true},202);
+    };
+    const previous=await previousReceipt();
+    if(previous)return previous;
     if (active || launching || terminalBusy || policyBusy || sprint?.status==="running") return c.json({ error: "busy" }, 409);
     launching = true;
     try {
-      const x = input.data;
+      // The first lookup can overlap an earlier request that completes before the lease is reserved.
+      const recorded=await previousReceipt();
+      if(recorded)return recorded;
       if(process.env.CODE_ALLOWED_CHECKOUT && x.checkout!==process.env.CODE_ALLOWED_CHECKOUT)return c.json({error:"checkout_not_authorized"},403);
       if(x.loop&&x.sprint)return c.json({error:"loop_and_sprint_conflict"},400);
       const policy=await readControls(state);
@@ -185,6 +204,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         }
       }
       lastExit = undefined;
+      const loopDeadline=Date.now()+AUTO_LOOP_MAX_MS;
       if(x.loop){loop={sessionId:x.sessionId,turn:1,status:"running",stop:false};try{await saveLoop();}catch(e){loop=undefined;throw e;}}
       const plan=x.sprint;
       if(plan){
@@ -204,11 +224,22 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
           stdio: "ignore", shell: false,
           env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
-        active = { sessionId: x.sessionId, child, toolToken };
+        active = { sessionId: x.sessionId, runId, child, toolToken };
+        const timeout=x.loop ? setTimeout(()=>child.kill("SIGTERM"),
+          Math.max(0,Math.min(AUTO_LOOP_TURN_MAX_MS,loopDeadline-Date.now()))) : undefined;
+        timeout?.unref();
         let settled=false;
         const complete=async(code:number|null,signal:string|null)=>{
           if(settled)return;settled=true;
-          lastExit={sessionId:x.sessionId,code,signal};
+          clearTimeout(timeout);
+          lastExit={sessionId:x.sessionId,runId,code,signal};
+          const timestamp=new Date().toISOString();
+          const cancelled=code===130;
+          await journal.append({
+            sessionId:x.sessionId,eventId:runId+(cancelled?":bridge_cancelled":":bridge_exit"),engine:x.engine,timestamp,
+            kind:code===0||cancelled?"progress":"failed",
+            message:cancelled?"Coding CLI cancelled":code===0?"Coding CLI exited successfully":"Coding CLI did not complete successfully",
+          },timestamp).catch(()=>console.warn(JSON.stringify({event:"code_journal_write_failed",runId})));
           let pendingApproval=false;
           try{pendingApproval=(await tools.view()).requests.some(r=>r.sessionId===x.sessionId&&r.status==="pending");await tools.cancelSession(x.sessionId);}catch{code=null;}
           if(x.loop&&loop){
@@ -217,6 +248,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
               const controls=await readControls(state);
               const native=await readSessionNative(state,x.sessionId);
               let reason=current.stop?"stopped":code!==0?"failed":pendingApproval?"approval_required":!controls.engineRuns?"disabled":!native||native.engine!==x.engine||native.checkout!==cwd?"native_missing":null;
+              if(!reason&&(current.turn>=AUTO_LOOP_MAX_TURNS||Date.now()>=loopDeadline))reason="limit_reached";
               if(!reason&&(await terminalExists()||(await inspectLease(state)).present))reason="busy";
               if(!reason&&current.stop)reason="stopped";
               if(reason){current.status=reason;await saveLoop();return;}
@@ -254,8 +286,14 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         child.once("error",()=>{void complete(null,null);});
         child.once("close",(code,signal)=>{void complete(code,signal);});
       };
-      try{const firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model});const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
-      return c.json({ accepted: true, sessionId: x.sessionId }, 202);
+      let firstTurn;
+      try{
+        const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;
+        if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}
+        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
+        launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
+      c.header("X-Code-Run-Id",firstTurn.id);
+      return c.json({ accepted: true, sessionId: x.sessionId, runId: firstTurn.id }, 202);
     } finally { launching = false; }
   });
   app.get("/terminal", async c => c.json(await terminalSnapshot()));
@@ -287,7 +325,10 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     finally { terminalBusy = false; }
   });
   app.post("/sessions/:id/cancel", async c => {
+    const raw=await c.req.text();
+    const body=z.strictObject({runId:z.string().uuid().optional()}).parse(raw?JSON.parse(raw):{});
     if (!active || active.sessionId !== c.req.param("id")) return c.json({ error: "not_active" }, 404);
+    if(body.runId && active.runId!==body.runId)return c.json({error:"code_run_changed"},409);
     const child=active.child;
     if(loop?.status==="running"&&loop.sessionId===active.sessionId){loop.stop=true;await saveLoop();}
     if(sprint?.status==="running"&&sprint.sessionId===active.sessionId){cancelSprint();return c.json({requested:true});}
@@ -311,7 +352,9 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       throw error;
     }
   });
-  app.onError((_error, c) => c.json({ error: "code_bridge_request_failed" }, 400));
+  app.onError((error,c) => error instanceof z.ZodError || error instanceof SyntaxError
+    ? c.json({error:"invalid_request"},400)
+    : c.json({error:"code_bridge_request_failed"},500));
   return app;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

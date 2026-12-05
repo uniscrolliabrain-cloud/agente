@@ -823,18 +823,32 @@ app.get("/api/health", async (c) => {
     }
     // Execution remains disabled until effective isolation is deployed.
     if (path === "/runs" && process.env.CODE_EXECUTION_CERTIFIED !== "1") return c.json({error:"code_isolation_pending"},503);
+    const safeCodeRunId = (value: unknown) =>
+      typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : undefined;
+    let codeRunId: string | undefined;
     try {
       const after = c.req.query("after");
       const query = after !== undefined && /\/output\//.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
       const body = method === "POST" ? await c.req.text() : undefined;
       if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
+      if (path === "/runs" && body !== undefined) {
+        try { codeRunId = safeCodeRunId(JSON.parse(body)?.requestId); }
+        catch { /* The bridge validates the request body. */ }
+      }
       const response = await fetch(base + path + query, {
         method, headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         ...(body !== undefined ? {body} : {}), redirect: "error", signal: AbortSignal.timeout(15000)
       });
+      if(path==="/runs"){
+        const runId=safeCodeRunId(response.headers.get("X-Code-Run-Id"))??codeRunId;
+        if(runId)console.info(JSON.stringify({event:"code_proxy_run",runId,status:response.status}));
+      }
       if (response.status === 401) return c.json({error:"code_upstream_auth_failed"},502);
       return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
-    } catch { return c.json({error:"code_unavailable"},503); }
+    } catch {
+      if(codeRunId)console.warn(JSON.stringify({event:"code_proxy_run_unconfirmed",runId:codeRunId}));
+      return c.json({error:"code_unavailable"},503);
+    }
   });
   app.get("/api/workspace", async (c) => {
     const owner = c.get("owner");

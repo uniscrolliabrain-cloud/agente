@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 const base=process.argv[2];
 const dir="/tmp/ux01-browser";
 await mkdir(dir,{recursive:true});
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROMIUM_EXECUTABLE});
 const report=[];
 try {
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
@@ -153,7 +153,7 @@ try {
    provider: "openrouter",
  };
  const codeResponses = {
-   "/api/code/health": { ok: true, activeSession: null, lastExit: null },
+   "/api/code/health": { ok: true, runReceipts: true, activeSession: null, lastExit: null },
    "/api/code/loop": null,
    "/api/code/chats": [savedCode],
    "/api/code/tools": { policy: {}, operations: [], requests: [] },
@@ -170,8 +170,27 @@ try {
  };
  let codeAvailable = true;
  let recoveryDelay = false;
+ const codeSubmissions = [];
+ let releaseFirstSend;
+ const firstResponse = new Promise(resolve => { releaseFirstSend = resolve; });
  await op.route("**/api/code/**", async route => {
    const path = new URL(route.request().url()).pathname;
+   if (path === "/api/code/runs" && route.request().method() === "POST") {
+     const body = route.request().postDataJSON();
+     codeSubmissions.push(body);
+     if (codeSubmissions.length === 1) { await firstResponse; return route.abort(); }
+     const saved = {...savedCode,id:body.sessionId,title:body.prompt,model:body.model};
+     codeResponses["/api/code/chats"].unshift(saved);
+     const sessionPath = "/api/code/sessions/" + saved.id;
+     codeResponses[sessionPath + "/messages"] = [{...saved,id:body.requestId,sessionId:saved.id,text:body.prompt}];
+     codeResponses[sessionPath + "/events"] = [{eventId:body.requestId+":exit",kind:"macroturn_completed"}];
+     codeResponses[sessionPath + "/output/" + body.requestId] = {
+       records:[{seq:1,stream:"stdout",data:Buffer.from(JSON.stringify({type:"text",text:"Respuesta parcial recuperada"})).toString("base64")}],
+       next:1,more:false,
+     };
+     // The bridge accepted the retry, but the client never received its response.
+     return route.abort();
+   }
    if (route.request().method() !== "GET" || !Object.hasOwn(codeResponses, path)) return route.abort();
    if (!codeAvailable && path === "/api/code/health") return route.fulfill({ status: 503, json: { error: "Computer de prueba no disponible" } });
    if (recoveryDelay && path === "/api/code/health") await new Promise(resolve => setTimeout(resolve, 600));
@@ -200,8 +219,45 @@ try {
  await founderCode.getByRole("button", { name: "Configuración" }).click();
  const settings = founderCode.getByRole("dialog");
  await settings.getByRole("combobox", { name: "Modelo", exact: true }).selectOption({ label: "Amazon Ergo" });
+ assert.equal(await settings.getByRole("combobox", { name: "Motor", exact: true }).inputValue(), "openhands");
  await settings.getByRole("button", { name: "Cerrar", exact: true }).click();
- assert.equal(await founderCode.getByRole("combobox", { name: "Modelo", exact: true }).inputValue(), "amazon/ergo-1.0");
+ assert.equal(await founderCode.getByRole("combobox").count(),0);
+ assert.equal(await founderCode.locator(".agcode-top button").count(),2);
+ codeResponses["/api/code/controls"].engineRuns = true;
+ const composer = founderCode.locator("textarea");
+ await composer.fill("Recupera esta instrucción");
+ const send = founderCode.getByRole("button", { name: "Enviar instrucción" });
+ await send.click();
+ const permission = founderCode.getByRole("dialog", { name: "Autorizar OpenHands" });
+ await permission.waitFor();
+ assert.equal(codeSubmissions.length,0);
+ await permission.getByRole("button", {name:"Cancelar",exact:true}).click();
+ assert.equal(await composer.inputValue(),"Recupera esta instrucción");
+ await send.click();
+ await permission.getByRole("button", {name:"Autorizar y enviar"}).click();
+ await founderCode.locator("article").getByText("Recupera esta instrucción", { exact: true }).waitFor();
+ await founderCode.getByRole("status").filter({hasText:"Enviando…"}).waitFor();
+ assert.equal(await composer.inputValue(),"");
+ releaseFirstSend();
+ await founderCode.getByText("No se pudo confirmar el envío. El resultado del turno es desconocido.").waitFor();
+ await op.reload({waitUntil:"domcontentloaded"});
+ await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ await op.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
+ await founderCode.getByText("Computer conectado", { exact: true }).waitFor();
+ assert.equal(await composer.inputValue(),"Recupera esta instrucción");
+ await op.setViewportSize({width:390,height:844});
+ await send.click();
+ await permission.getByRole("button", {name:"Autorizar y enviar"}).click();
+ await founderCode.getByText("Respuesta parcial recuperada", { exact: true }).waitFor();
+ assert.equal(await founderCode.locator("article").getByText("Recupera esta instrucción", { exact: true }).count(),1);
+ assert.equal(await founderCode.getByText(/Actividad del coder/).count(),0);
+ assert.ok((await composer.boundingBox()).width<390);
+ await op.setViewportSize({width:1440,height:1000});
+ assert.equal(await composer.inputValue(),"");
+ assert.equal(codeSubmissions.length,2);
+ assert.match(codeSubmissions[0].requestId,/^[a-f0-9-]{36}$/);
+ assert.deepEqual(codeSubmissions[0],codeSubmissions[1]);
+ report.push("Agntia Code founder fixture: restores the draft on reload and recovers one accepted turn by its original ID");
  await founderCode.getByRole("button", { name: "Volver a la app" }).click();
  await founderCode.waitFor({ state: "detached" });
  report.push("Agntia Code founder fixture: reconnects after a 503 without losing the open conversation");

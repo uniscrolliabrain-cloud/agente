@@ -26,3 +26,45 @@
 .agcode-connection,.agcode-bottom>label{max-width:820px;margin:0 auto 8px;padding-inline:8px}
 .agcode-connection p{margin:0}
 .agcode-connection button{padding:0 12px;color:#54249b;font-weight:650;background:#f1ebfa;white-space:nowrap}
+
+.agcode-top {
+ position:absolute; inset:0 0 auto; z-index:1; min-height:0;
+ justify-content:space-between; padding:8px 14px; border:0;
+ background:linear-gradient(#fff 55%,#fff0); transition:background .22s ease;
+}
+.agcode-top .agcode-icon {background:#fff; color:#28112e; transition:opacity .22s ease,background .22s ease}
+.agcode-top[data-quiet=true] {background:transparent}
+.agcode-top[data-quiet=true] .agcode-icon {background:transparent; opacity:.34}
+.agcode-top .agcode-icon:hover,.agcode-top .agcode-icon:focus-visible {background:#f4eef9; opacity:1}
+.agcode-thread {padding-top:62px; padding-bottom:12px}
+.agcode-bottom {padding:8px clamp(12px,3vw,24px) max(10px,env(safe-area-inset-bottom))}
+.agcode-composer {
+ width:min(100%,760px); min-height:58px; gap:4px;
+ border:1px solid #e8e1ed; border-radius:28px; padding:6px;
+ background:#fff; box-shadow:0 4px 18px #3017480d; align-items:flex-end;
+}
+.agcode-composer:focus-within {border-color:#b79edb}
+.agcode-composer[data-busy=true]:not(:focus-within) {box-shadow:none;background:#fcfafc}
+.agcode-composer textarea {padding:10px 0 10px 12px; min-height:44px; font-size:16px; line-height:24px}
+.agcode-composer textarea:focus-visible {outline:none}
+.agcode-composer .agcode-send {border-radius:50%!important}
+.agcode-consent {max-width:440px}
+.agcode-consent .agcode-perm-body {padding-block:12px}
+.agcode-consent .agcode-perm-footer {gap:8px}
+.agcode-consent .agcode-consent-cancel {background:#f3eef8; color:#49385e}
+.agcode-thinking {display:flex;align-items:center;gap:12px;color:#71637c;font-size:14px;padding-block:6px}
+.agcode-thinking .agcode-brand {animation:agcode-breathe 2.4s ease-in-out infinite}
+.agcode-thinking span,.agcode-assistant {animation:agcode-appear .24s ease-out both}
+.agcode-assistant[data-live=true] .agcode-md-line:last-child::after {
+ content:"";display:inline-block;width:5px;height:5px;margin-inline-start:5px;
+ border-radius:50%;background:#7950c7;animation:agcode-breathe 1.6s ease-in-out infinite;
+}
+@keyframes agcode-breathe {0%,100% {opacity:.65;transform:scale(.94)} 50% {opacity:1;transform:scale(1.05)}}
+@keyframes agcode-appear {from {opacity:0;transform:translateY(3px)} to {opacity:1;transform:translateY(0)}}
+@media(max-width:767px) {
+ .agcode-top {padding-inline:10px}
+ .agcode-thread {padding-inline:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .agcode-shell * {animation:none!important;transition:none!important}
+}

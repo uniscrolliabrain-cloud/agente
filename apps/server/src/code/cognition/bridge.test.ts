@@ -1,8 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createCodeBridge } from "../bridge.ts";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
 import { writeControls } from "../control.ts";
 
@@ -76,4 +78,71 @@ it("rejects disabled bridge operations before touching engines or tmux",async()=
   if(previous===undefined)delete process.env.CODE_STATE_ROOT;else process.env.CODE_STATE_ROOT=previous;
   await rm(root,{recursive:true,force:true});
  }
+});
+
+
+it("recovers accepted turns and stops automatic continuation at its turn limit",async t=>{
+ const root=await mkdtemp(join(tmpdir(),"code-bridge-receipt-"));
+ const state=join(root,"state"), repos=join(root,"repos"), bin=join(root,"bin");
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ const env={
+  CODE_STATE_ROOT:state,CODE_REPOS_ROOT:repos,CODE_ALLOWED_CHECKOUT:"agente",
+  OPENROUTER_API_KEY:"synthetic-not-a-real-key",PATH:bin+":"+process.env.PATH,
+  CODE_SANDBOX_REQUIRED:"0",CODE_SANDBOX_LAUNCHER:undefined,
+ };
+ const saved=new Map(Object.keys(env).map(key=>[key,process.env[key]]));
+ for(const [key,value] of Object.entries(env)){
+  if(value===undefined)delete process.env[key];else process.env[key]=value;
+ }
+ t.after(()=>{for(const [key,value] of saved){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
+ await Promise.all([mkdir(join(repos,"agente"),{recursive:true}),mkdir(bin)]);
+ await writeFile(join(bin,"tmux"),"#!/bin/sh\necho 'no server running' >&2\nexit 1\n",{mode:0o755});
+ await writeFile(join(bin,"pi"),"#!/bin/sh\nsleep 0.1\nprintf '%s\\n%s' '{\"type\":\"session\",\"id\":\"01a23434-4b91-73c3-9b4c-06144a6d1d77\"}' '{\"type\":\"text\",\"text\":\"fixture\"}'\n",{mode:0o755});
+ await writeControls(state,{engineRuns:true,terminal:false,sprints:false});
+ const first=createCodeBridge(token,models);
+ const input={requestId:randomUUID(),sessionId:"session",checkout:"agente",engine:"pi",prompt:"fixture turn"};
+ const send=(app:typeof first,body=input)=>app.request("/runs",{method:"POST",headers:auth,body:JSON.stringify(body)});
+ const responses=await Promise.all([send(first),send(first)]);
+ assert.ok(responses.some(response=>response.status===202),JSON.stringify(await Promise.all(responses.map(async response=>[response.status,await response.json()]))));
+ assert.ok(responses.every(response=>response.status===202 || response.status===409));
+ const staleCancel=await first.request("/sessions/session/cancel",{
+  method:"POST",headers:auth,body:JSON.stringify({runId:randomUUID()}),
+ });
+ assert.equal(staleCancel.status,409);
+ assert.equal((await staleCancel.json()).error,"code_run_changed");
+ for(let attempts=0;attempts<100;attempts++){
+  const health=await (await first.request("/health",{headers:auth})).json();
+  if(!health.activeSession)break;
+  await delay(50);
+ }
+ const health=await (await first.request("/health",{headers:auth})).json();
+ assert.equal(health.activeSession,null);
+ assert.equal(health.lastExit.runId,input.requestId);
+ assert.equal(health.lastExit.code,0);
+ const restarted=createCodeBridge(token,models);
+ const replay=await send(restarted);
+ assert.equal(replay.status,202);
+ assert.equal(replay.headers.get("X-Code-Run-Id"),input.requestId);
+ assert.deepEqual(await replay.json(),{accepted:true,sessionId:"session",runId:input.requestId,replayed:true});
+ assert.equal((await send(restarted,{...input,prompt:"different payload"})).status,409);
+ const turns=await (await restarted.request("/sessions/session/messages",{headers:auth})).json();
+ assert.deepEqual(turns.map((turn:{id:string})=>turn.id),[input.requestId]);
+ assert.ok(!("requestDigest" in turns[0]));
+ const events=await (await restarted.request("/sessions/session/events",{headers:auth})).json();
+ assert.ok(events.some((event:{eventId:string})=>event.eventId===input.requestId+":bridge_exit"));
+ const output=await (await restarted.request("/sessions/session/output/"+input.requestId,{headers:auth})).json();
+ assert.ok(output.records.length>0);
+
+ const bounded={...input,sessionId:"bounded",requestId:randomUUID(),loop:true};
+ assert.equal((await send(restarted,bounded)).status,202);
+ let loop;
+ for(let attempts=0;attempts<200;attempts++){
+  loop=await (await restarted.request("/loop",{headers:auth})).json();
+  if(loop.status!=="running")break;
+  await delay(50);
+ }
+ assert.equal(loop?.status,"limit_reached");
+ assert.equal(loop?.turn,12);
+ const boundedTurns=await (await restarted.request("/sessions/bounded/messages",{headers:auth})).json();
+ assert.equal(boundedTurns.length,12);
 });

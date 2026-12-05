@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, apiFetch } from "../../../api/client";
-import { createCodeTransport, type CodeSession, type CodeHealth, type CodeLoop, type CodeTools, type CodeControls, type CodeTurn } from "../adapters/CodeTransport";
+import { ApiError, apiFetch, getSession } from "../../../api/client";
+import { createCodeTransport, type CodeSession, type CodeHealth, type CodeLoop, type CodeTools, type CodeControls, type CodeTurn, type CodeRun } from "../adapters/CodeTransport";
 import { previewModels, type CodeSelection, type CodeModel, type CodeRunState } from "../components/CodeComposer";
 import type { CodeMessageData } from "../components/CodeMessage";
 import type { PermissionMode } from "../components/CodePermissions";
 
-const transport=createCodeTransport(<T,>(path:string,body?:unknown)=>apiFetch<T>("/api/code"+path,{realCode:true,method:body===undefined?"GET":"POST",...(body===undefined?{}:{body})}));
+const transport=createCodeTransport(<T,>(path:string,body?:unknown)=>apiFetch<T>("/api/code"+path,{realCode:true,method:body===undefined?"GET":"POST",signal:AbortSignal.timeout(20000),...(body===undefined?{}:{body})}));
 type Page={records:{seq:number;stream:"stdout"|"stderr";data:string}[];next:number;more:boolean};
-type Replay={cursor:number;buffer:string;decoder:TextDecoder;text:string;log:string;seen:Set<string>};
+type Replay={cursor:number;buffer:string;decoder:TextDecoder;text:string;seen:Set<string>;caughtUp:boolean;complete:boolean};
 function ingest(v:Replay,line:string){
  try{
   const e=JSON.parse(line);
@@ -15,18 +15,71 @@ function ingest(v:Replay,line:string){
    if(e.id&&v.seen.has(e.id))return;if(e.id)v.seen.add(e.id);
    const text=(Array.isArray(e.llm_message.content)?e.llm_message.content:[]).filter((p:{type?:string;text?:string})=>p.type==="text"&&typeof p.text==="string").map((p:{text:string})=>p.text).join("\n");
    if(text)v.text+=(v.text?"\n\n":"")+text;
-   if(e.llm_message.tool_calls?.length)v.log+="Herramientas: "+e.llm_message.tool_calls.map((t:{function?:{name?:string}})=>t.function?.name??"acción").join(", ")+"\n";
   }else if(e.type==="text"&&typeof e.part?.text==="string")v.text+=(v.text?"\n\n":"")+e.part.text;
   else if(e.type==="message_update"&&e.assistantMessageEvent?.type==="text_delta")v.text+=e.assistantMessageEvent.delta??"";
   else if(e.type==="text"&&typeof e.text==="string")v.text+=e.text;
-  else if(e.kind!=="MessageEvent")v.log+=String(e.kind??e.type??"Evento")+"\n";
- }catch{v.log+=line+"\n";}
- v.log=v.log.slice(-24000);
+ }catch{/* Non-JSON engine output is not assistant text. */}
+}
+type PendingRun = { input: CodeRun; from: string | null };
+type VisibleRun = PendingRun & { existing: Set<string> };
+type Consent = { trustedHeadless: boolean; contributorConsent: boolean };
+
+function letBrowserPaint() {
+ return new Promise<void>(resolve=>{
+  const timeout=window.setTimeout(resolve,80);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   window.clearTimeout(timeout);
+   resolve();
+  }));
+ });
+}
+type Recovery = { active?: string | null; drafts: Record<string,string>; pending?: PendingRun };
+const draftKey = (id: string | null) => id ?? ":new";
+function recoveryKey(){
+ const tenant=getSession()?.tenantId;
+ return tenant ? "agntia-code.recovery.v1:"+tenant : null;
+}
+function readRecovery(key: string): Recovery {
+ try {
+  const saved=JSON.parse(sessionStorage.getItem(key)??"null");
+  if(saved&&saved.drafts&&typeof saved.drafts==="object")return saved;
+ }catch{/* Keep the in-memory draft if browser storage is unavailable. */}
+ return {drafts:{}};
+}
+function runError(error:unknown){
+ if(error instanceof ApiError){
+  if(error.status===401)return "Tu sesión ha caducado. Vuelve a iniciar sesión.";
+  switch(error.message){
+   case "provider_key_missing":return "El proveedor del modelo no está configurado.";
+   case "model_not_allowed":return "El modelo ya no está disponible para esta conversación.";
+   case "code_execution_disabled":
+   case "code_isolation_pending":
+   case "operation_disabled":return "El envío está desactivado en Computer.";
+   case "writer_lease_held":return "Computer tiene una ejecución bloqueada. Revisa su estado antes de enviar.";
+   case "native_session_unavailable":return "Computer no puede continuar la sesión original del motor.";
+   case "code_request_conflict":return "El identificador del turno ya pertenece a otra instrucción.";
+  }
+  if(error.status>=400&&error.status<500)return error.message;
+ }
+ return "No se pudo confirmar el envío. El resultado del turno es desconocido.";
+}
+function isDefiniteRejection(error:unknown){
+ return error instanceof ApiError && (
+  ([400,401,403,413].includes(error.status)) ||
+  ["code_isolation_pending","provider_key_missing","model_not_allowed","code_request_conflict","native_session_unavailable","chat_binding_mismatch","terminal_open"].includes(error.message)
+ );
 }
 export function useCodeLive(enabled:boolean){
  const [rows,setRows]=useState<CodeSession[]>([]);
  const [active,setActive]=useState<string|null>(null);
- const [draft,setDraft]=useState("");
+ const [draft,setDraftState]=useState("");
+ const recovery=useRef<Recovery>({drafts:{}});
+ const storageKey=useRef<string|null>(null);
+ const persist=useCallback(()=>{
+  if(!storageKey.current)return;
+  try{sessionStorage.setItem(storageKey.current,JSON.stringify(recovery.current));}
+  catch{/* The current tab continues with in-memory recovery. */}
+ },[]);
  const [selection,setSelection]=useState<CodeSelection>({model:"qwen/qwen3-coder-next",engine:"openhands"});
  const [models,setModels]=useState<readonly CodeModel[]>(previewModels);
  const [checkout,setCheckout]=useState("");
@@ -39,9 +92,9 @@ export function useCodeLive(enabled:boolean){
  const [connected,setConnected]=useState(false);
  const [reconnecting,setReconnecting]=useState(false);
  const [connectionError,setConnectionError]=useState("");
+ const [historyError,setHistoryError]=useState("");
  const [submitting,setSubmitting]=useState(false);
- const [trustedHeadless,setTrustedHeadless]=useState(false);
- const [contributorConsent,setContributorConsent]=useState(false);
+ const [visibleRun,setVisibleRun]=useState<VisibleRun|null>(null);
  const selected=useRef<string|null>(null), initialized=useRef(false), busy=useRef(false);
  const replays=useRef(new Map<string,Replay>());
  const generation=useRef(0);
@@ -51,28 +104,60 @@ export function useCodeLive(enabled:boolean){
   setReconnecting(true);
   void retryConnection.current();
  }, []);
- const choose=useCallback((id:string|null)=>{generation.current++;selected.current=id;setActive(id);setDraft("");setMessages([]);setError("");},[]);
+ const setDraft=useCallback((value:string)=>{
+  const key=draftKey(selected.current);
+  if(value)recovery.current.drafts[key]=value;
+  else delete recovery.current.drafts[key];
+  setDraftState(value);
+  persist();
+ },[persist]);
+ const choose=useCallback((id:string|null)=>{
+  generation.current++;
+  selected.current=id;
+  recovery.current.active=id;
+  setActive(id);
+  setDraftState(recovery.current.drafts[draftKey(id)]??"");
+  setMessages([]);
+  setError("");
+  setHistoryError("");
+  persist();
+ },[persist]);
+ const acknowledge=useCallback((pending:PendingRun)=>{
+  if(recovery.current.pending!==pending)return;
+  delete recovery.current.pending;
+  const key=draftKey(pending.from);
+  if(recovery.current.drafts[key]?.trim()===pending.input.prompt){
+   delete recovery.current.drafts[key];
+   if(selected.current===pending.from)setDraftState("");
+  }
+  if(selected.current===pending.from){
+   if(pending.from===null)choose(pending.input.sessionId);
+   else setError("");
+  }
+  persist();
+ },[choose,persist]);
  useEffect(()=>{
   if(!enabled)return;
-  let disposed=false;let polling=false;
+  let disposed=false;let polling=false;let activePoll=false;let timer:number|undefined;
   async function replay(turn:CodeTurn,gen:number){
    const key=turn.sessionId+"/"+turn.id;
    let v=replays.current.get(key);
-   if(!v){v={cursor:0,buffer:"",decoder:new TextDecoder(),text:"",log:"",seen:new Set()};replays.current.set(key,v);}
+   if(!v){v={cursor:0,buffer:"",decoder:new TextDecoder(),text:"",seen:new Set(),caughtUp:false,complete:false};replays.current.set(key,v);}
+   if(v.complete)return v;
    for(let i=0;i<20&&!disposed&&gen===generation.current;i++){
-    const page=await apiFetch<Page>("/api/code/sessions/"+encodeURIComponent(turn.sessionId)+"/output/"+encodeURIComponent(turn.id)+"?after="+v.cursor,{realCode:true}).catch((error: unknown) => {
+    const page=await apiFetch<Page>("/api/code/sessions/"+encodeURIComponent(turn.sessionId)+"/output/"+encodeURIComponent(turn.id)+"?after="+v.cursor,{realCode:true,signal:AbortSignal.timeout(20000)}).catch((error: unknown) => {
      if(error instanceof ApiError && error.status===404 && error.message==="code_output_not_started") return null;
      throw error;
     });
     if(!page||disposed||gen!==generation.current)return v;
     for(const row of page.records){
+     if(row.stream!=="stdout")continue;
      const bytes=Uint8Array.from(atob(row.data),c=>c.charCodeAt(0));
-     if(row.stream==="stderr"){v.log=(v.log+new TextDecoder().decode(bytes)).slice(-24000);continue;}
      v.buffer+=v.decoder.decode(bytes,{stream:true});
      let end:number;while((end=v.buffer.indexOf("\n"))!==-1){const line=v.buffer.slice(0,end).trim();v.buffer=v.buffer.slice(end+1);if(line)ingest(v,line);}
      if(v.buffer.length>1000000)v.buffer="";
     }
-    const before=v.cursor;v.cursor=page.next;if(!page.more||v.cursor<=before)break;
+    const before=v.cursor;v.cursor=page.next;v.caughtUp=!page.more;if(v.caughtUp||v.cursor<=before)break;
    }
    return v;
   }
@@ -81,24 +166,66 @@ export function useCodeLive(enabled:boolean){
    try{
     const [h,l,rs,t,c,cat]=await Promise.all([transport.health(),transport.loop(),transport.chats(),transport.tools(),transport.controls(),transport.catalog()]);
     if(disposed)return;
+    activePoll=!!h.activeSession;
     setHealth(h);setLoop(l);setRows(rs);setTools(t);setControls(c);setModels(cat.models);setCheckout(cat.checkout);
-    if(!initialized.current){initialized.current=true;const id=h.activeSession??rs[0]?.id??null;choose(id);}
+    if(!initialized.current){
+     initialized.current=true;
+     storageKey.current=recoveryKey();
+     if(storageKey.current)recovery.current=readRecovery(storageKey.current);
+     const saved=recovery.current.active;
+     const id=saved===null||rs.some(row=>row.id===saved)?saved:h.activeSession??rs[0]?.id??null;
+     choose(id??null);
+     const pending=recovery.current.pending;
+     if(pending){
+      if(pending.from===null&&id===null)setSelection({model:pending.input.model,engine:pending.input.engine});
+      setError("Hay un envío pendiente de confirmar.");
+     }
+    }
+    const pending=recovery.current.pending;
+    if(pending?.input.requestId && (h.activeRunId===pending.input.requestId ||
+        (rs.some(row=>row.id===pending.input.sessionId) &&
+         (await transport.turns(pending.input.sessionId)).some(turn=>turn.id===pending.input.requestId)))){
+     if(disposed)return;
+     acknowledge(pending);
+    }
     const id=selected.current,gen=generation.current;
     if(!id){setConnected(true);setConnectionError("");return;}
     const [turns,events]=await Promise.all([transport.turns(id),transport.events(id)]);
     const outcomes=new Map(events.map(event=>[event.eventId,event.kind]));
+    const lastTurn=turns.at(-1);
+    const lastFailed=lastTurn && (
+     outcomes.get(lastTurn.id+":exit")==="failed" || outcomes.get(lastTurn.id+":bridge_exit")==="failed"
+    );
+    const lastCancelled=lastTurn&&outcomes.has(lastTurn.id+":bridge_cancelled");
+    const lastOutcomeUnknown=h.runReceipts&&lastTurn&&h.activeSession!==id&&
+     !outcomes.has(lastTurn.id+":exit")&&!outcomes.has(lastTurn.id+":bridge_exit")&&!lastCancelled;
+    const historyError=lastCancelled?"La última ejecución fue cancelada.":lastFailed?"La última ejecución falló en el motor o proveedor."
+     :lastOutcomeUnknown?"Se guardó el último turno, pero su resultado no está confirmado.":"";
+
     const next:CodeMessageData[]=[];
     for(const turn of turns){
      if(disposed||gen!==generation.current)return;
      next.push({id:turn.id,role:"user",text:turn.text});
      const v=await replay(turn,gen);
-     if(v.text||v.log)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,...(v.log?{activity:[{id:turn.id+"-activity",label:"Registro de ejecución",detail:v.log,status:outcomes.get(turn.id+":exit")==="failed"?"failed":outcomes.get(turn.id+":exit")==="macroturn_completed"?"completed":h.activeSession===id&&turn===turns.at(-1)?"running":"pending"}]}:{})});
+     if(!v.complete&&v.caughtUp&&(outcomes.has(turn.id+":exit")||outcomes.has(turn.id+":bridge_exit")||outcomes.has(turn.id+":bridge_cancelled"))){
+      const final=v.buffer+v.decoder.decode();
+      if(final.trim())ingest(v,final.trim());
+      v.buffer="";
+      v.complete=true;
+     }
+     if(v.text)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,live:h.activeSession===id&&turn===lastTurn});
     }
-    if(!disposed&&gen===generation.current){setMessages(next);setConnected(true);setConnectionError("");}
+    if(!disposed&&gen===generation.current){
+     setVisibleRun(previous=>previous&&previous.input.sessionId===id&&turns.some(turn=>
+      previous.input.requestId?turn.id===previous.input.requestId:!previous.existing.has(turn.id)&&turn.text===previous.input.prompt
+     )?null:previous);
+     setMessages(next);setHistoryError(historyError);setConnected(true);setConnectionError("");}
    } catch (e) {
     if (!disposed) {
      setConnected(false);
-     if (e instanceof ApiError && e.status === 403) {
+     if (e instanceof ApiError && e.status === 401) {
+      setConnectionError("Tu sesión ha caducado. Vuelve a iniciar sesión.");
+     } else if (e instanceof ApiError && e.status === 403) {
       setConnectionError("Tu sesión no tiene acceso a Agntia Code en esta empresa.");
      } else if (e instanceof ApiError && e.status === 404 && e.message !== "code_route_denied") {
       setConnectionError("La API de producción no tiene disponible la ruta de Agntia Code.");
@@ -112,14 +239,17 @@ export function useCodeLive(enabled:boolean){
    }
   }
   retryConnection.current = poll;
-  void poll();
-  const timer = window.setInterval(poll, 2500);
+  async function pollAndSchedule(){
+   await poll();
+   if(!disposed)timer=window.setTimeout(pollAndSchedule,activePoll?750:2500);
+  }
+  void pollAndSchedule();
   return () => {
     disposed = true;
     retryConnection.current = null;
-    window.clearInterval(timer);
+    window.clearTimeout(timer);
   };
- },[enabled,choose]);
+ },[enabled,choose,acknowledge]);
  const row=rows.find(r=>r.id===active);
  const actual:CodeSelection=row?{model:row.model,engine:row.engine}:selection;
  const running=!!active&&health?.activeSession===active;
@@ -127,28 +257,73 @@ export function useCodeLive(enabled:boolean){
  const stopping=continuing&&loop.stop;
  const approvals=tools?.requests.filter(r=>r.sessionId===active&&r.status==="pending")??[];
  const state:CodeRunState=continuing?"continuing":approvals.length?"approval":running||submitting?"running":health?.lastExit?.sessionId===active&&health.lastExit.code!==0?"error":"idle";
- const canSend=connected&&!!controls?.engineRuns&&!health?.activeSession&&!submitting;
- async function submit(auto:boolean){
+ const canSend=connected&&!!controls?.engineRuns&&!health?.activeSession&&!health?.lease?.present&&!submitting;
+ const visible=visibleRun&&(active===visibleRun.from||active===visibleRun.input.sessionId)?visibleRun:null;
+ const thread=visible&&!messages.some(message=>message.id===visible.input.requestId)
+  ? [...messages,{id:visible.input.requestId??"optimistic-turn",role:"user" as const,text:visible.input.prompt}]
+  : messages;
+ const consentTarget=recovery.current.pending?.input;
+ const needsOpenHands=(consentTarget?.engine??actual.engine)==="openhands";
+ const needsContributor=(consentTarget?.provider??models.find(model=>model.id===actual.model)?.provider)==="muse";
+ async function submit(auto:boolean,consent:Consent){
   if(busy.current||!canSend||!draft.trim())return;
+  const pending=recovery.current.pending;
+  if(pending && (pending.from!==active || pending.input.prompt!==draft.trim())){
+   setError("Hay un envío sin confirmar. Vuelve a su conversación y reintenta la misma instrucción.");
+   return;
+  }
   const model=models.find(m=>m.id===actual.model);
-  if(!model?.configured||!model.engines.includes(actual.engine))return;
-  if(actual.engine==="openhands"&&!trustedHeadless){setError("Confirma el uso de OpenHands en modo autónomo.");return;}
-  if(model.provider==="muse"&&!contributorConsent){setError("Confirma el consentimiento Contributor.");return;}
-  const id=active??crypto.randomUUID(),gen=generation.current;
+  if(!pending&&(!model?.configured||!model.engines.includes(actual.engine))){
+   setError("El modelo elegido no está disponible.");
+   return;
+  }
+  const input:CodeRun=pending?.input??{
+   ...(health?.runReceipts?{requestId:crypto.randomUUID()}:{}),
+   sessionId:active??crypto.randomUUID(),checkout:row?.checkout??checkout,engine:actual.engine,
+   provider:model?.provider??"openrouter",model:actual.model,prompt:draft.trim(),loop:auto,...consent
+  };
+  if(input.engine==="openhands"&&!consent.trustedHeadless){setError("Confirma el uso de OpenHands en modo autónomo.");return;}
+  if(input.provider==="muse"&&!consent.contributorConsent){setError("Confirma el consentimiento Contributor.");return;}
+  const attempt=pending??{input,from:active};
+  if(input.requestId){
+   recovery.current.pending=attempt;
+   persist();
+  }
+  const gen=generation.current;
   busy.current=true;setSubmitting(true);setError("");
+  const optimistic={...attempt,existing:new Set(messages.map(message=>message.id))};
+  setVisibleRun(optimistic);
   try{
-   await transport.run({sessionId:id,checkout:row?.checkout??checkout,engine:actual.engine,provider:model.provider,model:model.id,prompt:draft.trim(),loop:auto,trustedHeadless,contributorConsent});
-   if(gen===generation.current){if(!active)choose(id);setDraft("");setHealth(h=>h?{...h,activeSession:id}:h);if(auto)setLoop({sessionId:id,status:"running",turn:1,stop:false});}
-  }catch(e){setError(e instanceof Error?e.message:"No se pudo enviar");}
-  finally{busy.current=false;setSubmitting(false);}
+   await letBrowserPaint();
+   const result=await transport.run(input);
+   if(!result.accepted || (input.requestId && result.runId!==input.requestId))throw Error("CODE_UNCONFIRMED_RECEIPT");
+   if(input.requestId)acknowledge(attempt);
+   else if(gen===generation.current){
+    if(recovery.current.drafts[draftKey(active)]?.trim()===input.prompt)setDraft("");
+    if(!active)choose(input.sessionId);
+   }
+   if(!result.replayed){
+    setHealth(h=>h?{...h,activeSession:input.sessionId,activeRunId:result.runId}:h);
+    if(input.loop)setLoop({sessionId:input.sessionId,status:"running",turn:1,stop:false});
+   }
+   void retryConnection.current?.();
+  }catch(e){
+   if(input.requestId&&recovery.current.pending!==attempt)return;
+   setVisibleRun(previous=>previous===optimistic?null:previous);
+   if(recovery.current.pending===attempt && isDefiniteRejection(e) && (!pending || health?.runReceipts)){
+    delete recovery.current.pending;
+    persist();
+   }
+   if(gen===generation.current)setError(runError(e));
+  }finally{busy.current=false;setSubmitting(false);}
  }
  async function stop(){
   if(!active||busy.current||!connected||stopping)return;busy.current=true;
-  try{if(continuing){await transport.stopLoop(active);setLoop(l=>l?{...l,stop:true}:l);}else await transport.cancel(active);}
+  try{if(continuing){await transport.stopLoop(active);setLoop(l=>l?{...l,stop:true}:l);}else await transport.cancel(active,health?.activeRunId??undefined);}
   catch(e){setError(e instanceof Error?e.message:"No se pudo detener");}finally{busy.current=false;}
  }
  async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
  async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
- return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active?{id:active,messages}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error,tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,trustedHeadless,setTrustedHeadless,contributorConsent,setContributorConsent};
+ return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
 }
