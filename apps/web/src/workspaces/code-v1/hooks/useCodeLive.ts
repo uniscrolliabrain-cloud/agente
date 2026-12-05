@@ -7,7 +7,7 @@ import type { PermissionMode } from "../components/CodePermissions";
 
 const transport=createCodeTransport(<T,>(path:string,body?:unknown)=>apiFetch<T>("/api/code"+path,{realCode:true,method:body===undefined?"GET":"POST",signal:AbortSignal.timeout(20000),...(body===undefined?{}:{body})}));
 type Page={records:{seq:number;stream:"stdout"|"stderr";data:string}[];next:number;more:boolean};
-type Replay={cursor:number;buffer:string;decoder:TextDecoder;text:string;log:string;seen:Set<string>;caughtUp:boolean;complete:boolean};
+type Replay={cursor:number;buffer:string;decoder:TextDecoder;text:string;seen:Set<string>;caughtUp:boolean;complete:boolean};
 function ingest(v:Replay,line:string){
  try{
   const e=JSON.parse(line);
@@ -15,15 +15,24 @@ function ingest(v:Replay,line:string){
    if(e.id&&v.seen.has(e.id))return;if(e.id)v.seen.add(e.id);
    const text=(Array.isArray(e.llm_message.content)?e.llm_message.content:[]).filter((p:{type?:string;text?:string})=>p.type==="text"&&typeof p.text==="string").map((p:{text:string})=>p.text).join("\n");
    if(text)v.text+=(v.text?"\n\n":"")+text;
-   if(e.llm_message.tool_calls?.length)v.log+="Herramientas: "+e.llm_message.tool_calls.map((t:{function?:{name?:string}})=>t.function?.name??"acción").join(", ")+"\n";
   }else if(e.type==="text"&&typeof e.part?.text==="string")v.text+=(v.text?"\n\n":"")+e.part.text;
   else if(e.type==="message_update"&&e.assistantMessageEvent?.type==="text_delta")v.text+=e.assistantMessageEvent.delta??"";
   else if(e.type==="text"&&typeof e.text==="string")v.text+=e.text;
-  else if(e.kind!=="MessageEvent")v.log+=String(e.kind??e.type??"Evento")+"\n";
- }catch{v.log+=line+"\n";}
- v.log=v.log.slice(-24000);
+ }catch{/* Non-JSON engine output is not assistant text. */}
 }
 type PendingRun = { input: CodeRun; from: string | null };
+type VisibleRun = PendingRun & { existing: Set<string> };
+type Consent = { trustedHeadless: boolean; contributorConsent: boolean };
+
+function letBrowserPaint() {
+ return new Promise<void>(resolve=>{
+  const timeout=window.setTimeout(resolve,80);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   window.clearTimeout(timeout);
+   resolve();
+  }));
+ });
+}
 type Recovery = { active?: string | null; drafts: Record<string,string>; pending?: PendingRun };
 const draftKey = (id: string | null) => id ?? ":new";
 function recoveryKey(){
@@ -85,8 +94,7 @@ export function useCodeLive(enabled:boolean){
  const [connectionError,setConnectionError]=useState("");
  const [historyError,setHistoryError]=useState("");
  const [submitting,setSubmitting]=useState(false);
- const [trustedHeadless,setTrustedHeadless]=useState(false);
- const [contributorConsent,setContributorConsent]=useState(false);
+ const [visibleRun,setVisibleRun]=useState<VisibleRun|null>(null);
  const selected=useRef<string|null>(null), initialized=useRef(false), busy=useRef(false);
  const replays=useRef(new Map<string,Replay>());
  const generation=useRef(0);
@@ -130,11 +138,11 @@ export function useCodeLive(enabled:boolean){
  },[choose,persist]);
  useEffect(()=>{
   if(!enabled)return;
-  let disposed=false;let polling=false;
+  let disposed=false;let polling=false;let activePoll=false;let timer:number|undefined;
   async function replay(turn:CodeTurn,gen:number){
    const key=turn.sessionId+"/"+turn.id;
    let v=replays.current.get(key);
-   if(!v){v={cursor:0,buffer:"",decoder:new TextDecoder(),text:"",log:"",seen:new Set(),caughtUp:false,complete:false};replays.current.set(key,v);}
+   if(!v){v={cursor:0,buffer:"",decoder:new TextDecoder(),text:"",seen:new Set(),caughtUp:false,complete:false};replays.current.set(key,v);}
    if(v.complete)return v;
    for(let i=0;i<20&&!disposed&&gen===generation.current;i++){
     const page=await apiFetch<Page>("/api/code/sessions/"+encodeURIComponent(turn.sessionId)+"/output/"+encodeURIComponent(turn.id)+"?after="+v.cursor,{realCode:true,signal:AbortSignal.timeout(20000)}).catch((error: unknown) => {
@@ -143,8 +151,8 @@ export function useCodeLive(enabled:boolean){
     });
     if(!page||disposed||gen!==generation.current)return v;
     for(const row of page.records){
+     if(row.stream!=="stdout")continue;
      const bytes=Uint8Array.from(atob(row.data),c=>c.charCodeAt(0));
-     if(row.stream==="stderr"){v.log=(v.log+new TextDecoder().decode(bytes)).slice(-24000);continue;}
      v.buffer+=v.decoder.decode(bytes,{stream:true});
      let end:number;while((end=v.buffer.indexOf("\n"))!==-1){const line=v.buffer.slice(0,end).trim();v.buffer=v.buffer.slice(end+1);if(line)ingest(v,line);}
      if(v.buffer.length>1000000)v.buffer="";
@@ -158,6 +166,7 @@ export function useCodeLive(enabled:boolean){
    try{
     const [h,l,rs,t,c,cat]=await Promise.all([transport.health(),transport.loop(),transport.chats(),transport.tools(),transport.controls(),transport.catalog()]);
     if(disposed)return;
+    activePoll=!!h.activeSession;
     setHealth(h);setLoop(l);setRows(rs);setTools(t);setControls(c);setModels(cat.models);setCheckout(cat.checkout);
     if(!initialized.current){
      initialized.current=true;
@@ -190,7 +199,7 @@ export function useCodeLive(enabled:boolean){
     const lastCancelled=lastTurn&&outcomes.has(lastTurn.id+":bridge_cancelled");
     const lastOutcomeUnknown=h.runReceipts&&lastTurn&&h.activeSession!==id&&
      !outcomes.has(lastTurn.id+":exit")&&!outcomes.has(lastTurn.id+":bridge_exit")&&!lastCancelled;
-    const historyError=lastCancelled?"La última ejecución fue cancelada.":lastFailed?"La última ejecución falló en el motor o proveedor. Consulta el registro de ejecución."
+    const historyError=lastCancelled?"La última ejecución fue cancelada.":lastFailed?"La última ejecución falló en el motor o proveedor."
      :lastOutcomeUnknown?"Se guardó el último turno, pero su resultado no está confirmado.":"";
 
     const next:CodeMessageData[]=[];
@@ -204,9 +213,13 @@ export function useCodeLive(enabled:boolean){
       v.buffer="";
       v.complete=true;
      }
-     if(v.text||v.log)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,...(v.log?{activity:[{id:turn.id+"-activity",label:"Registro de ejecución",detail:v.log,status:outcomes.get(turn.id+":exit")==="failed"||outcomes.get(turn.id+":bridge_exit")==="failed"?"failed":outcomes.get(turn.id+":exit")==="macroturn_completed"?"completed":h.activeSession===id&&turn===turns.at(-1)?"running":"pending"}]}:{})});
+     if(v.text)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,live:h.activeSession===id&&turn===lastTurn});
     }
-    if(!disposed&&gen===generation.current){setMessages(next);setHistoryError(historyError);setConnected(true);setConnectionError("");}
+    if(!disposed&&gen===generation.current){
+     setVisibleRun(previous=>previous&&previous.input.sessionId===id&&turns.some(turn=>
+      previous.input.requestId?turn.id===previous.input.requestId:!previous.existing.has(turn.id)&&turn.text===previous.input.prompt
+     )?null:previous);
+     setMessages(next);setHistoryError(historyError);setConnected(true);setConnectionError("");}
    } catch (e) {
     if (!disposed) {
      setConnected(false);
@@ -226,12 +239,15 @@ export function useCodeLive(enabled:boolean){
    }
   }
   retryConnection.current = poll;
-  void poll();
-  const timer = window.setInterval(poll, 2500);
+  async function pollAndSchedule(){
+   await poll();
+   if(!disposed)timer=window.setTimeout(pollAndSchedule,activePoll?750:2500);
+  }
+  void pollAndSchedule();
   return () => {
     disposed = true;
     retryConnection.current = null;
-    window.clearInterval(timer);
+    window.clearTimeout(timer);
   };
  },[enabled,choose,acknowledge]);
  const row=rows.find(r=>r.id===active);
@@ -242,7 +258,14 @@ export function useCodeLive(enabled:boolean){
  const approvals=tools?.requests.filter(r=>r.sessionId===active&&r.status==="pending")??[];
  const state:CodeRunState=continuing?"continuing":approvals.length?"approval":running||submitting?"running":health?.lastExit?.sessionId===active&&health.lastExit.code!==0?"error":"idle";
  const canSend=connected&&!!controls?.engineRuns&&!health?.activeSession&&!health?.lease?.present&&!submitting;
- async function submit(auto:boolean){
+ const visible=visibleRun&&(active===visibleRun.from||active===visibleRun.input.sessionId)?visibleRun:null;
+ const thread=visible&&!messages.some(message=>message.id===visible.input.requestId)
+  ? [...messages,{id:visible.input.requestId??"optimistic-turn",role:"user" as const,text:visible.input.prompt}]
+  : messages;
+ const consentTarget=recovery.current.pending?.input;
+ const needsOpenHands=(consentTarget?.engine??actual.engine)==="openhands";
+ const needsContributor=(consentTarget?.provider??models.find(model=>model.id===actual.model)?.provider)==="muse";
+ async function submit(auto:boolean,consent:Consent){
   if(busy.current||!canSend||!draft.trim())return;
   const pending=recovery.current.pending;
   if(pending && (pending.from!==active || pending.input.prompt!==draft.trim())){
@@ -257,10 +280,10 @@ export function useCodeLive(enabled:boolean){
   const input:CodeRun=pending?.input??{
    ...(health?.runReceipts?{requestId:crypto.randomUUID()}:{}),
    sessionId:active??crypto.randomUUID(),checkout:row?.checkout??checkout,engine:actual.engine,
-   provider:model?.provider??"openrouter",model:actual.model,prompt:draft.trim(),loop:auto,trustedHeadless,contributorConsent
+   provider:model?.provider??"openrouter",model:actual.model,prompt:draft.trim(),loop:auto,...consent
   };
-  if(input.engine==="openhands"&&!trustedHeadless){setError("Confirma el uso de OpenHands en modo autónomo.");return;}
-  if(input.provider==="muse"&&!contributorConsent){setError("Confirma el consentimiento Contributor.");return;}
+  if(input.engine==="openhands"&&!consent.trustedHeadless){setError("Confirma el uso de OpenHands en modo autónomo.");return;}
+  if(input.provider==="muse"&&!consent.contributorConsent){setError("Confirma el consentimiento Contributor.");return;}
   const attempt=pending??{input,from:active};
   if(input.requestId){
    recovery.current.pending=attempt;
@@ -268,7 +291,10 @@ export function useCodeLive(enabled:boolean){
   }
   const gen=generation.current;
   busy.current=true;setSubmitting(true);setError("");
+  const optimistic={...attempt,existing:new Set(messages.map(message=>message.id))};
+  setVisibleRun(optimistic);
   try{
+   await letBrowserPaint();
    const result=await transport.run(input);
    if(!result.accepted || (input.requestId && result.runId!==input.requestId))throw Error("CODE_UNCONFIRMED_RECEIPT");
    if(input.requestId)acknowledge(attempt);
@@ -283,6 +309,7 @@ export function useCodeLive(enabled:boolean){
    void retryConnection.current?.();
   }catch(e){
    if(input.requestId&&recovery.current.pending!==attempt)return;
+   setVisibleRun(previous=>previous===optimistic?null:previous);
    if(recovery.current.pending===attempt && isDefiniteRejection(e) && (!pending || health?.runReceipts)){
     delete recovery.current.pending;
     persist();
@@ -298,5 +325,5 @@ export function useCodeLive(enabled:boolean){
  async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
  async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
- return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active?{id:active,messages}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,trustedHeadless,setTrustedHeadless,contributorConsent,setContributorConsent};
+ return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
 }
