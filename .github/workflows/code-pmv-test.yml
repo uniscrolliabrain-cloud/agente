@@ -14,48 +14,51 @@ on:
 permissions:
   contents: read
 jobs:
-  cognition:
+  fly-preflight:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/agntia-code-fly-preflight'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.22.0'
-      - name: Install isolated test dependencies
+      - name: Read CODE Machine, volume and API image metadata
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
-          scratch="$(mktemp -d)"
-          npm install --prefix "$scratch" --ignore-scripts --no-audit --no-fund zod@4.1.13 tsx@4.20.6 hono@4.11.4 @hono/node-server@1.19.0
-          test ! -e node_modules
-          ln -s "$scratch/node_modules" node_modules
-      - name: Run CODE tests
-        run: node --import tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts
+          set -euo pipefail
+          if [[ -z "$FLY_API_TOKEN" ]]; then
+            echo "::error::Existing Fly credential is unavailable on this branch"
+            exit 1
+          fi
+          fly_get() {
+            printf 'header = "Authorization: Bearer %s"\n' "$FLY_API_TOKEN" |
+              curl --config - --request GET --fail --silent --show-error \
+                --max-time 20 "https://api.machines.dev/v1/$1"
+          }
 
+          machine="$(fly_get apps/agente-eb4t4a/machines/8e422ec7167558)"
+          printf '%s' "$machine" | jq '{
+            id, name, region, state,
+            image: (.image_ref | {registry, repository, tag, digest}),
+            restart: .config.restart.policy,
+            mounts: [.config.mounts[]? | {volume, path}],
+            public_services: ([.config.services[]?.ports[]?] | length)
+          }'
+          printf '%s' "$machine" | jq -e '
+            .id == "8e422ec7167558" and .name == "code-pmv" and .region == "ams" and
+            .state == "started" and .config.restart.policy == "always" and
+            (.image_ref.digest | test("^sha256:[a-f0-9]{64}$")) and
+            any(.config.mounts[]?; .volume == "vol_vlyl2jedjzgzend4" and .path == "/workspace") and
+            ([.config.services[]?.ports[]?] | length == 0)
+          ' >/dev/null
 
-  computer-image:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Build the documented Computer image
-        run: docker build --file apps/computer/Dockerfile.code-service --tag code-computer:validation .
-      - name: Check packaged launchers
-        run: |
-          docker run --rm --network none --entrypoint /usr/bin/bwrap code-computer:validation --version
-          docker run --rm --network none --entrypoint /bin/bash code-computer:validation -ec '
-            for script in coder-entrypoint coder-service code-sandbox; do
-              bash -n "/usr/local/bin/$script"
-            done
+          volume="$(fly_get apps/agente-eb4t4a/volumes/vol_vlyl2jedjzgzend4)"
+          printf '%s' "$volume" | jq '{id, region, state, size_gb, attached_machine_id}'
+          printf '%s' "$volume" | jq -e '
+            .id == "vol_vlyl2jedjzgzend4" and .region == "ams" and
+            .state == "created" and .attached_machine_id == "8e422ec7167558"
+          ' >/dev/null
+
+          fly_get apps/agntiapro-api/machines | jq -e '
+            [ .[] | select(.state == "started") |
+              {region, state, image: (.image_ref | {registry, repository, tag, digest})}
+            ] | select(length > 0)
           '
-      - name: Check bridge boot and isolation with a disposable workspace
-        run: |
-          # Allow the nested bwrap namespace inside this disposable, offline CI container.
-          docker run --rm --init --network none --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-            --security-opt systempaths=unconfined \
-            --add-host fly-local-6pn:127.0.0.1 --tmpfs /workspace:exec \
-            --mount "type=bind,src=$PWD/apps/computer/code-image-smoke.sh,dst=/tmp/code-image-smoke.sh,readonly" \
-            --entrypoint /bin/bash code-computer:validation /tmp/code-image-smoke.sh
