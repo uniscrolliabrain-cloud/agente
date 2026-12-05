@@ -41,9 +41,9 @@ set -eu
 printf '%s\n' 'sandbox: checkout visible, bridge credential and maintenance checkout hidden'
 ENGINE
 chmod 0555 /usr/local/bin/pi
-/usr/local/bin/coder-entrypoint env CODE_BRIDGE_TOKEN=synthetic-smoke-marker node --import tsx --input-type=module <<'JS'
-import { spawnSync } from "node:child_process";
-import { codingEnvironment } from "./apps/server/src/code/providers.ts";
+/usr/local/bin/coder-entrypoint env CODE_BRIDGE_TOKEN=synthetic-smoke-marker node --import tsx --input-type=commonjs <<'JS'
+const { spawnSync } = require("node:child_process");
+const { codingEnvironment } = require("./apps/server/src/code/providers.ts");
 const result=spawnSync("code-sandbox",["pi"],{
  cwd:"/workspace/repos/code-workspace",
  env:codingEnvironment(process.env,true),
