@@ -158,7 +158,10 @@ try {
    "/api/code/chats": [savedCode],
    "/api/code/tools": { policy: {}, operations: [], requests: [] },
    "/api/code/controls": { engineRuns: false, terminal: false, sprints: false },
-   "/api/code/model-catalog": { models: [], checkout: savedCode.checkout },
+   "/api/code/model-catalog": { models: [
+     { id: savedCode.model, label: "Qwen Coder Next", provider: "openrouter", engines: ["openhands"], configured: true },
+     { id: "amazon/ergo-1.0", label: "Amazon Ergo", provider: "openrouter", engines: ["openhands"], configured: true },
+   ], checkout: savedCode.checkout },
    "/api/code/sessions/qa-code-session/messages": [{
      ...savedCode, id: "qa-code-turn", sessionId: savedCode.id, text: "Mensaje anterior de CODE",
    }],
@@ -193,6 +196,12 @@ try {
  await founderCode.getByText("Computer conectado", { exact: true }).waitFor();
  await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).waitFor();
 
+ await founderCode.getByRole("button", { name: "Nueva conversación" }).click();
+ await founderCode.getByRole("button", { name: "Configuración" }).click();
+ const settings = founderCode.getByRole("dialog");
+ await settings.getByRole("combobox", { name: "Modelo", exact: true }).selectOption({ label: "Amazon Ergo" });
+ await settings.getByRole("button", { name: "Cerrar", exact: true }).click();
+ assert.equal(await founderCode.getByRole("combobox", { name: "Modelo", exact: true }).inputValue(), "amazon/ergo-1.0");
  await founderCode.getByRole("button", { name: "Volver a la app" }).click();
  await founderCode.waitFor({ state: "detached" });
  report.push("Agntia Code founder fixture: reconnects after a 503 without losing the open conversation");

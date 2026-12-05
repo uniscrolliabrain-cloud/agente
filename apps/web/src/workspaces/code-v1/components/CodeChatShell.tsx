@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft } from "lucide-react";
-import { CodeComposer, previewModels } from "./CodeComposer";
+import { CodeComposer, CodeModelSelect, previewModels } from "./CodeComposer";
 import { CodePermissions } from "./CodePermissions";
 import { useCodeLive } from "../hooks/useCodeLive";
 import { CodeMessage, ApprovalCard } from "./CodeMessage";
@@ -15,6 +15,7 @@ export function CodeChatShell({ onClose, live = false }: { onClose: () => void; 
  const remote=useCodeLive(live);
  const {chats,active,setActive,draft,setDraft,selection,setSelection,current,submit}=live?remote:preview;
  const connected=live&&remote.connected;
+ const models=live?remote.models:previewModels;
  const [settings,setSettings]=useState(false);
  const menuRef=useRef<HTMLButtonElement>(null);
  const railRef=useRef<HTMLElement>(null);
@@ -40,8 +41,8 @@ export function CodeChatShell({ onClose, live = false }: { onClose: () => void; 
  )}
  {live&&connected&&selection.engine==="openhands"&&<label className="agcode-row"><input type="checkbox" checked={remote.trustedHeadless} onChange={e=>remote.setTrustedHeadless(e.target.checked)}/> Autorizar OpenHands autónomo</label>}
  {live&&connected&&remote.models.find(m=>m.id===selection.model)?.provider==="muse"&&<label className="agcode-row"><input type="checkbox" checked={remote.contributorConsent} onChange={e=>remote.setContributorConsent(e.target.checked)}/> Acepto el tratamiento de datos del programa Contributor</label>}
- <CodeComposer draft={draft} onDraft={setDraft} models={live?remote.models:previewModels} selection={selection} onSelection={setSelection} state={live?remote.state:"idle"} connected={connected} preview={!live} stopping={live&&remote.stopping} sendAllowed={!live||remote.canSend} locked={!!current} onSend={auto=>void submit(auto)} onStop={()=>{if(live)void remote.stop()}}/>
+ <CodeComposer draft={draft} onDraft={setDraft} models={models} selection={selection} onSelection={setSelection} state={live?remote.state:"idle"} connected={connected} preview={!live} stopping={live&&remote.stopping} sendAllowed={!live||remote.canSend} locked={!!current} onSend={auto=>void submit(auto)} onStop={()=>{if(live)void remote.stop()}}/>
  </footer>
- </section>{settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}} operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined} onControlsChange={remote.changeControls} executionBusy={remote.executionBusy}/>}
+ </section>{settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}} operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined} onControlsChange={remote.changeControls} executionBusy={remote.executionBusy} modelSettings={<label className="agcode-perm-op"><span>Modelo de la conversación</span><CodeModelSelect models={models} selection={selection} onSelection={setSelection} connected={connected} disabled={!!current||remote.executionBusy}/></label>}/>}
  </div>;
 }

@@ -70,7 +70,7 @@ setup() {
   cat > "$ENVF" <<EOF
 CODE_PI_MODEL=$MODEL
 CODE_OPENCODE_MODEL=$MODEL
-CODE_OPENROUTER_MODELS=$MODEL,qwen/qwen3-coder-next,deepseek/deepseek-v3.2,openai/gpt-6-luna,openai/gpt-6.2-sol
+CODE_OPENROUTER_MODELS=$MODEL,qwen/qwen3-coder-next,deepseek/deepseek-v3.2,openai/gpt-6-luna,openai/gpt-6.2-sol,amazon/ergo-1.0
 CODE_STATE_ROOT=$STATE
 CODE_REPOS_ROOT=/workspace/repos
 CODE_BRIDGE_HOST=fly-local-6pn

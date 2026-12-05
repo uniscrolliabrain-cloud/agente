@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Github, Monitor, Globe, Plug, Lock, Cloud, Triangle, X, ChevronDown, ShieldCheck } from "lucide-react";
 export type PermissionMode="deny"|"ask"|"auto";
 export type PermissionPolicy=Partial<Record<string,PermissionMode>>;
@@ -12,7 +12,7 @@ export const permissionGroups=[
  {name:"Vercel",icon:Triangle,ops:[["vercel.projects.read","Consultar proyectos"]],pending:[]}
 ] as const;
 export type AutonomyControls={engineRuns:boolean;terminal:boolean;sprints:boolean};
-export function CodePermissions({onClose,policy={},operations=[],connected=false,onChange,controls,onControlsChange,executionBusy=false}:{onClose:()=>void;policy?:PermissionPolicy;operations?:readonly string[];connected?:boolean;onChange?:(operation:string,mode:PermissionMode)=>Promise<void>;controls?:AutonomyControls;onControlsChange?:(value:AutonomyControls)=>Promise<void>;executionBusy?:boolean}){
+export function CodePermissions({onClose,policy={},operations=[],connected=false,onChange,controls,onControlsChange,executionBusy=false,modelSettings}:{onClose:()=>void;policy?:PermissionPolicy;operations?:readonly string[];connected?:boolean;onChange?:(operation:string,mode:PermissionMode)=>Promise<void>;controls?:AutonomyControls;onControlsChange?:(value:AutonomyControls)=>Promise<void>;executionBusy?:boolean;modelSettings?:ReactNode}){
  const dialog=useRef<HTMLDialogElement>(null);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -24,6 +24,7 @@ export function CodePermissions({onClose,policy={},operations=[],connected=false
  <div className="agcode-perm-body"><p className="agcode-muted">{connected?"Política recibida del gateway.":"Vista previa · Computer desconectado. Los controles no conceden permisos."}</p>
  <p className="agcode-muted">El gateway no aísla las herramientas nativas del motor. Cambiar una política puede denegar solicitudes pendientes.</p>
  {error&&<p role="alert">{error}</p>}
+ {modelSettings}
  <details className="agcode-perm-group"><summary><ShieldCheck size={20}/><span className="agcode-grow">Autonomía general<small>{controls&&connected?"Configuración remota":"Sin conexión"}</small></span><ChevronDown size={16}/></summary><div className="agcode-perm-content">
  {([["engineRuns","Ejecución de motores"],["terminal","Acceso a terminal"],["sprints","Sprints de ejecución"]] as const).map(([key,label])=><label key={key} className="agcode-row"><span className="agcode-grow">{label}</span><input type="checkbox" className="agcode-toggle" checked={controls?.[key]??false} disabled={!connected||!controls||!onControlsChange||busy||executionBusy} onChange={async e=>{if(!controls||!onControlsChange||busy||executionBusy)return;const next={...controls,[key]:e.target.checked};setBusy(true);setError("");try{await onControlsChange(next)}catch{setError("No se pudo confirmar la configuración remota.")}finally{setBusy(false)}}}/></label>)}
  <p className="agcode-muted">{executionBusy?"Detén el trabajo activo antes de modificar los controles.":"Estos controles no sustituyen los permisos de herramientas ni el aislamiento del motor."}</p></div></details>
