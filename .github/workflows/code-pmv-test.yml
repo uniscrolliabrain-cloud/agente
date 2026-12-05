@@ -55,6 +55,7 @@ jobs:
         run: |
           # Allow the nested bwrap namespace inside this disposable, offline CI container.
           docker run --rm --init --network none --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            --security-opt systempaths=unconfined \
             --add-host fly-local-6pn:127.0.0.1 --tmpfs /workspace:exec \
             --mount "type=bind,src=$PWD/apps/computer/code-image-smoke.sh,dst=/tmp/code-image-smoke.sh,readonly" \
             --entrypoint /bin/bash code-computer:validation /tmp/code-image-smoke.sh
