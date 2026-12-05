@@ -2,6 +2,14 @@ name: CODE PMV isolated tests
 on:
   push:
     branches: [campaign/code-pmv]
+  pull_request:
+    paths:
+      - '.github/workflows/code-pmv-test.yml'
+      - 'apps/computer/**'
+      - 'apps/server/src/code/**'
+      - 'apps/server/src/engine/context/**'
+      - 'apps/server/src/kernel/**'
+      - 'packages/domain/src/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,3 +32,28 @@ jobs:
           ln -s "$scratch/node_modules" node_modules
       - name: Run CODE tests
         run: node --import tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts
+
+
+  computer-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the documented Computer image
+        run: docker build --file apps/computer/Dockerfile.code-service --tag code-computer:validation .
+      - name: Check packaged launchers
+        run: |
+          docker run --rm --network none --entrypoint /usr/bin/bwrap code-computer:validation --version
+          docker run --rm --network none --entrypoint /bin/bash code-computer:validation -ec '
+            for script in coder-entrypoint coder-service code-sandbox; do
+              bash -n "/usr/local/bin/$script"
+            done
+          '
+      - name: Check bridge boot and isolation with a disposable workspace
+        run: |
+          docker run --rm --init --network none --security-opt seccomp=unconfined \
+            --add-host fly-local-6pn:127.0.0.1 --tmpfs /workspace:exec \
+            --mount "type=bind,src=$PWD/apps/computer/code-image-smoke.sh,dst=/tmp/code-image-smoke.sh,readonly" \
+            --entrypoint /bin/bash code-computer:validation /tmp/code-image-smoke.sh
