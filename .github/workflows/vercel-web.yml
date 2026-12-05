@@ -115,6 +115,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          for path in '/?acceso=1' /api/auth/oauth/github/start /api/auth/oauth/google/start; do
+            target=$(curl -fsS -o /dev/null -w '%{redirect_url}' --max-time 30 "https://agntiapro.com$path")
+            test "$target" = "https://www.agntiapro.com$path"
+          done
           curl -fsS --retry 5 --retry-delay 5 --max-time 30 https://agntiapro.com/version.json -o /tmp/agntia-public-version.json
           node -e 'const p=require("/tmp/agntia-public-version.json"); if(p.version!==process.env.GITHUB_SHA || p.app!=="agntiapro-web") throw Error("Public domain version mismatch"); console.log("Public domain version verified:",p.version)'
           curl -fsS --max-time 30 https://agntiapro.com/api/health -o /tmp/agntia-public-health.json
@@ -125,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf /tmp/ux01-browser
-          node apps/ui-lab/scripts/qa-canonical-web.mjs https://agntiapro.com
+          node apps/ui-lab/scripts/qa-canonical-web.mjs https://www.agntiapro.com
       - uses: actions/upload-artifact@v4
         if: ${{ always() && (steps.public_browser_qa.outcome == 'success' || steps.public_browser_qa.outcome == 'failure') }}
         with:

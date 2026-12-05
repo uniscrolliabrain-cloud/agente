@@ -2,6 +2,37 @@
   "version": 3,
   "routes": [
     {
+      "src": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "agntiapro.com"
+        },
+        {
+          "type": "query",
+          "key": "acceso",
+          "value": "1"
+        }
+      ],
+      "headers": {
+        "Location": "https://www.agntiapro.com/?acceso=1"
+      },
+      "status": 307
+    },
+    {
+      "src": "/((?:api/auth/oauth/(?:github|google)/start)?)",
+      "has": [
+        {
+          "type": "host",
+          "value": "agntiapro.com"
+        }
+      ],
+      "headers": {
+        "Location": "https://www.agntiapro.com/$1"
+      },
+      "status": 307
+    },
+    {
       "src": "/api/(.*)",
       "dest": "https://agntiapro-api.fly.dev/api/$1"
     },
