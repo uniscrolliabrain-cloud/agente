@@ -34,7 +34,7 @@ export function CodeChatShell({ onClose, live = false }: { onClose: () => void; 
  <footer className="agcode-bottom">
  {live && remote.error && (
    <div className="agcode-row agcode-connection">
-     <p role="alert" className="agcode-grow agcode-muted">{connected ? remote.error : "No se pudo conectar con Computer."}</p>
+     <p role="alert" className="agcode-grow agcode-muted">{remote.error}</p>
      {!connected && <button type="button" onClick={remote.reconnect}>Reconectar</button>}
    </div>
  )}

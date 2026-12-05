@@ -90,7 +90,9 @@ export function useCodeLive(enabled:boolean){
      if(v.text||v.log)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,...(v.log?{activity:[{id:turn.id+"-activity",label:"Registro de ejecución",detail:v.log,status:outcomes.get(turn.id+":exit")==="failed"?"failed":outcomes.get(turn.id+":exit")==="macroturn_completed"?"completed":h.activeSession===id&&turn===turns.at(-1)?"running":"pending"}]}:{})});
     }
     if(!disposed&&gen===generation.current){setMessages(next);setConnected(true);setConnectionError("");}
-   }catch(e){if(!disposed){setConnected(false);setConnectionError(e instanceof Error?e.message:"Computer no disponible");}}
+   }catch(e){if(!disposed){setConnected(false);setConnectionError(e instanceof ApiError && e.status === 403
+     ? "Tu sesión no tiene acceso a Agntia Code en esta empresa."
+     : "No se pudo conectar con Computer.");}}
    finally{polling=false;}
   }
   retryConnection.current = poll;

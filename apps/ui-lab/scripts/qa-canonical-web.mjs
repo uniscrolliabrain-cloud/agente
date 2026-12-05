@@ -94,6 +94,15 @@ try {
  assert(liveRequests.length>0&&liveRequests.every(p=>p==="/api/auth/me"),"Only authentication may use network in a real signed-in synthetic workspace");
  assert.deepEqual(liveErrors,[]);
  report.push("Real-auth session: synthetic views and auth-only network");
+ await lp.route("**/api/code/**", route => route.fulfill({ status: 403, json: { error: "code_forbidden" } }));
+ await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ await lp.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
+ const deniedCode = lp.getByRole("region", { name: "Agntia Code" });
+ await deniedCode.getByRole("alert").getByText("Tu sesión no tiene acceso a Agntia Code en esta empresa.").waitFor();
+ assert.equal(await deniedCode.getByText("Demo · sin ejecución remota", { exact: true }).count(), 0);
+ await deniedCode.getByRole("button", { name: "Volver a la app" }).click();
+ report.push("Authenticated CODE session: server denial is shown without switching to demo");
+
  const ownerContext=await browser.newContext({viewport:{width:1440,height:1000}});
  const op=await ownerContext.newPage(), ownerRequests=[], ownerErrors=[];
  const canonicalUser={...user,email:"uniscrolliabrain@gmail.com",tenantId:"agntia-demo"};
