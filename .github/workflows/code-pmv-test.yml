@@ -62,3 +62,26 @@ jobs:
               {region, state, image: (.image_ref | {registry, repository, tag, digest})}
             ] | select(length > 0)
           '
+      - name: Check the live workspace mount and writer lock without reading chat data
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          check='
+            mountpoint -q /workspace || exit 1
+            printf "workspace_mount=present\\n"
+            if test -e /workspace/home/.code-pmv/writer.lock; then
+              printf "writer_lock=present\\n"
+            else
+              printf "writer_lock=absent\\n"
+            fi
+          '
+          payload="$(jq -cn --arg check "$check" '{command:["/bin/bash","-c",$check],timeout:5}')"
+          printf 'header = "Authorization: Bearer %s"\n' "$FLY_API_TOKEN" |
+            curl --config - --request POST --fail --silent --show-error --max-time 15 \
+              --header 'Content-Type: application/json' --data "$payload" \
+              'https://api.machines.dev/v1/apps/agente-eb4t4a/machines/8e422ec7167558/exec' |
+            jq -er '
+              select(.exit_code == 0) | .stdout |
+              select(test("^workspace_mount=present\\nwriter_lock=(present|absent)\\n?$"))
+            '
