@@ -1,17 +1,37 @@
 import { useId } from "react";
-/** Vector reconstruction of the approved ribbon reference, not the original raster. */
-export function CodeBrand({size=48}:{size?:number}){
- const id=useId();
- return <svg width={size} height={size} viewBox="0 0 180 164" aria-hidden="true">
- <defs>
- <linearGradient id={id+"left"} x1="0%" y1="100%" x2="75%" y2="0%"><stop stopColor="#9136ef"/><stop offset=".48" stopColor="#7131ca"/><stop offset="1" stopColor="#46166c"/></linearGradient>
- <linearGradient id={id+"right"} x1="20%" y1="0%" x2="85%" y2="100%"><stop stopColor="#53246e"/><stop offset=".5" stopColor="#b18b9e"/><stop offset="1" stopColor="#ffd79d"/></linearGradient>
- <linearGradient id={id+"fold"}><stop stopColor="#6b3296"/><stop offset="1" stopColor="#46145f"/></linearGradient>
- <linearGradient id={id+"gold"}><stop stopColor="#d7a47f"/><stop offset="1" stopColor="#ffe0a6"/></linearGradient>
- </defs>
- <path d="M43 113H90L66 145C56 159 37 163 22 153Z" fill={"url(#"+id+"gold)"}/>
- <path d="M90 113H132L143 137C145 151 130 159 117 151Z" fill={"url(#"+id+"fold)"}/>
- <path d="M90 46L160 139" stroke={"url(#"+id+"right)"} strokeWidth="38" strokeLinecap="round" transform="translate(-8 -1)"/>
- <path d="M22 153C3 145 0 126 11 107L61 23C75 -1 105 -1 119 23L135 49C118 31 102 35 90 53Z" fill={"url(#"+id+"left)"}/>
- </svg>;
+
+/** Contorno del emblema de cinta de AgntiaPro. */
+export function CodeBrand({ size = 48 }: { size?: number }) {
+  const id = useId();
+  return (
+    <svg className="agcode-brand" width={size} height={size} viewBox="362 178 556 498" aria-hidden="true">
+      <defs>
+        <linearGradient id={id + "ribbon"} x1="13%" y1="94%" x2="75%" y2="0%">
+          <stop stopColor="#7023bd" />
+          <stop offset=".27" stopColor="#8939e4" />
+          <stop offset=".69" stopColor="#6727b9" />
+          <stop offset="1" stopColor="#4a186e" />
+        </linearGradient>
+        <linearGradient id={id + "return"} x1="12%" y1="8%" x2="83%" y2="84%">
+          <stop stopColor="#4a2068" />
+          <stop offset=".41" stopColor="#8c5a91" />
+          <stop offset=".8" stopColor="#d2a27e" />
+          <stop offset="1" stopColor="#f9ce8b" />
+        </linearGradient>
+        <linearGradient id={id + "gold"} x1="15%" y1="80%" x2="98%" y2="20%">
+          <stop stopColor="#d8a381" />
+          <stop offset=".8" stopColor="#ffdc97" />
+          <stop offset="1" stopColor="#f9d99d" />
+        </linearGradient>
+        <linearGradient id={id + "fold"} x1="90%" y1="20%" x2="10%" y2="67%">
+          <stop stopColor="#41135f" />
+          <stop offset="1" stopColor="#65288c" />
+        </linearGradient>
+      </defs>
+      <path d="M512 522H642L570 622Q514 690 430 660Z" fill={`url(#${id}gold)`} />
+      <path d="M639 522H783L832 620 757 650Q735 650 711 621Z" fill={`url(#${id}fold)`} />
+      <path d="M639 318C679 277 753 275 798 343L896 500C931 557 910 612 871 643C831 676 779 689 746 640C773 651 810 615 771 549Z" fill={`url(#${id}return)`} />
+      <path d="M430 659C377 637 347 566 381 507L551 231C590 164 688 165 733 234L798 343C762 283 692 271 647 311Q637 320 625 338Z" fill={`url(#${id}ribbon)`} />
+    </svg>
+  );
 }
