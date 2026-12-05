@@ -37,6 +37,7 @@ export function useCodeLive(enabled:boolean){
  const [messages,setMessages]=useState<CodeMessageData[]>([]);
  const [error,setError]=useState("");
  const [connected,setConnected]=useState(false);
+ const [reconnecting,setReconnecting]=useState(false);
  const [connectionError,setConnectionError]=useState("");
  const [submitting,setSubmitting]=useState(false);
  const [trustedHeadless,setTrustedHeadless]=useState(false);
@@ -45,7 +46,11 @@ export function useCodeLive(enabled:boolean){
  const replays=useRef(new Map<string,Replay>());
  const generation=useRef(0);
  const retryConnection = useRef<(() => Promise<void>) | null>(null);
- const reconnect = useCallback(() => { void retryConnection.current?.(); }, []);
+ const reconnect = useCallback(() => {
+  if (!retryConnection.current) return;
+  setReconnecting(true);
+  void retryConnection.current();
+ }, []);
  const choose=useCallback((id:string|null)=>{generation.current++;selected.current=id;setActive(id);setDraft("");setMessages([]);setError("");},[]);
  useEffect(()=>{
   if(!enabled)return;
@@ -90,20 +95,31 @@ export function useCodeLive(enabled:boolean){
      if(v.text||v.log)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,...(v.log?{activity:[{id:turn.id+"-activity",label:"Registro de ejecución",detail:v.log,status:outcomes.get(turn.id+":exit")==="failed"?"failed":outcomes.get(turn.id+":exit")==="macroturn_completed"?"completed":h.activeSession===id&&turn===turns.at(-1)?"running":"pending"}]}:{})});
     }
     if(!disposed&&gen===generation.current){setMessages(next);setConnected(true);setConnectionError("");}
-   }catch(e){if(!disposed){setConnected(false);setConnectionError(e instanceof ApiError && e.status === 403
-     ? "Tu sesión no tiene acceso a Agntia Code en esta empresa."
-     : "No se pudo conectar con Computer.");}}
-   finally{polling=false;}
+   } catch (e) {
+    if (!disposed) {
+     setConnected(false);
+     if (e instanceof ApiError && e.status === 403) {
+      setConnectionError("Tu sesión no tiene acceso a Agntia Code en esta empresa.");
+     } else if (e instanceof ApiError && e.status === 404 && e.message !== "code_route_denied") {
+      setConnectionError("La API de producción no tiene disponible la ruta de Agntia Code.");
+     } else {
+      setConnectionError("No se pudo conectar con Computer.");
+     }
+    }
+   } finally {
+    polling=false;
+    if (!disposed) setReconnecting(false);
+   }
   }
   retryConnection.current = poll;
   void poll();
-  const timer = window.setInterval(reconnect, 2500);
+  const timer = window.setInterval(poll, 2500);
   return () => {
     disposed = true;
     retryConnection.current = null;
     window.clearInterval(timer);
   };
- },[enabled,choose,reconnect]);
+ },[enabled,choose]);
  const row=rows.find(r=>r.id===active);
  const actual:CodeSelection=row?{model:row.model,engine:row.engine}:selection;
  const running=!!active&&health?.activeSession===active;
@@ -134,5 +150,5 @@ export function useCodeLive(enabled:boolean){
  async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
  async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
- return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active?{id:active,messages}:undefined,submit,stop,stopping,models,connected,reconnect,state,canSend,checkout,error:connectionError||error,tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,trustedHeadless,setTrustedHeadless,contributorConsent,setContributorConsent};
+ return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active?{id:active,messages}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error,tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,trustedHeadless,setTrustedHeadless,contributorConsent,setContributorConsent};
 }

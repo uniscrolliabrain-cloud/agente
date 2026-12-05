@@ -166,10 +166,12 @@ try {
    "/api/code/sessions/qa-code-session/output/qa-code-turn": { records: [], next: 0, more: false },
  };
  let codeAvailable = true;
- await op.route("**/api/code/**", route => {
+ let recoveryDelay = false;
+ await op.route("**/api/code/**", async route => {
    const path = new URL(route.request().url()).pathname;
    if (route.request().method() !== "GET" || !Object.hasOwn(codeResponses, path)) return route.abort();
    if (!codeAvailable && path === "/api/code/health") return route.fulfill({ status: 503, json: { error: "Computer de prueba no disponible" } });
+   if (recoveryDelay && path === "/api/code/health") await new Promise(resolve => setTimeout(resolve, 600));
    return route.fulfill({ headers: { "X-Tenant-Id": canonicalUser.tenantId }, json: codeResponses[path] });
  });
  await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
@@ -181,8 +183,12 @@ try {
  const reconnect = founderCode.getByRole("button", { name: "Reconectar", exact: true });
  await reconnect.waitFor();
  assert.equal(await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).count(), 1);
+ recoveryDelay = true;
  codeAvailable = true;
  await reconnect.click();
+ const reconnecting = founderCode.getByRole("button", { name: "Reconectando…", exact: true });
+ await reconnecting.waitFor();
+ assert.equal(await reconnecting.isDisabled(), true);
  await reconnect.waitFor({ state: "detached" });
  await founderCode.getByText("Computer conectado", { exact: true }).waitFor();
  await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).waitFor();

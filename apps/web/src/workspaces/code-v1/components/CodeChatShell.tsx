@@ -34,8 +34,8 @@ export function CodeChatShell({ onClose, live = false }: { onClose: () => void; 
  <footer className="agcode-bottom">
  {live && remote.error && (
    <div className="agcode-row agcode-connection">
-     <p role="alert" className="agcode-grow agcode-muted">{remote.error}</p>
-     {!connected && <button type="button" onClick={remote.reconnect}>Reconectar</button>}
+     <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting ? "Comprobando conexión con Computer…" : remote.error}</p>
+     {!connected && <button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting ? "Reconectando…" : "Reconectar"}</button>}
    </div>
  )}
  {live&&connected&&selection.engine==="openhands"&&<label className="agcode-row"><input type="checkbox" checked={remote.trustedHeadless} onChange={e=>remote.setTrustedHeadless(e.target.checked)}/> Autorizar OpenHands autónomo</label>}
