@@ -53,7 +53,7 @@ export type SemanticLexicon = z.infer<typeof semanticLexiconSchema>;
 /** Build an exact lookup once per validated revision. No implicit aliases,
  * fallback to another source/family, or normalization of native IDs. */
 export function indexSemanticLexicon(raw:unknown) {
-  const lexicon=semanticLexiconSchema.parse(raw);
+  const lexicon: SemanticLexicon = semanticLexiconSchema.parse(raw);
   const forward=new Map<string,string>(),reverse=new Map<string,SemanticIdentity>();
   for(const binding of lexicon.bindings){
     forward.set(JSON.stringify([binding.source,semanticKey(binding.semantic)]),binding.nativeId);

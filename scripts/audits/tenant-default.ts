@@ -74,7 +74,10 @@ function isAllowed(file: string, line: string): { allowed: boolean; reason: stri
   // son deliberadamente estrechos: no relajan la deteccion de tenants.
   if (/\bid:\s*["']default["']/.test(line)) return { allowed: true, reason: "id de registro" };
   if (/\.id\s*\?\?\s*["']default["']/.test(line)) return { allowed: true, reason: "id de registro" };
-  if (/\.id\s*===?\s*["']default["']/.test(line)) return { allowed: true, reason: "id de registro" };
+  if (/\.id\s*(?:===?|!==?)\s*["']default["']/.test(line)) return { allowed: true, reason: "id de registro" };
+  if (normalized.endsWith("/tenant-principal.ts") && /\bmembership\.source\s*===\s*["']default["']/.test(line)) {
+    return { allowed: true, reason: "origen de membresía, no identificador de empresa" };
+  }
   if (/tenantScope:\s*["']default["']/.test(line)) return { allowed: true, reason: "scope del bundle default" };
   if (/,:?\s*["']default["']\s*\)/.test(line)) return { allowed: true, reason: "clave de registro" };
   if (/\bvariant\s*=\s*["']default["']/.test(line)) return { allowed: true, reason: "variante de UI" };
