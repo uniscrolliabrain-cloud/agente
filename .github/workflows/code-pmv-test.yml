@@ -1,43 +1,144 @@
-name: Stage Agntia Code Computer candidate
+name: Promote the verified Agntia Code Computer image
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Certified main SHA already deployed to web and API
+        required: true
 permissions:
   contents: read
+concurrency:
+  group: agntia-code-computer-production
+  cancel-in-progress: false
 jobs:
-  image:
-    if: github.ref == 'refs/heads/codex/agntia-code-release-1d7ef7e'
+  computer:
+    if: github.ref == 'refs/heads/codex/agntia-code-promote-1d7ef7e'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      CANDIDATE_SHA: 1d7ef7e8bc764c5126bcf760391eb9610dd8a3de
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 1d7ef7e8bc764c5126bcf760391eb9610dd8a3de
-          persist-credentials: false
-      - name: Build and verify the exact candidate
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          docker build --file apps/computer/Dockerfile.code-service --tag code-computer:validation .
-          docker run --rm --init --network none \
-            --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-            --security-opt systempaths=unconfined --add-host fly-local-6pn:127.0.0.1 \
-            --tmpfs /workspace:exec \
-            --mount "type=bind,src=$PWD/apps/computer/code-image-smoke.sh,dst=/tmp/code-image-smoke.sh,readonly" \
-            --entrypoint /bin/bash code-computer:validation /tmp/code-image-smoke.sh
-      - name: Stage in the existing Computer registry by digest
+      - uses: superfly/flyctl-actions/setup-flyctl@98172f70657cb3e15db199af139be99bd3e61200
+      - name: Verify the release, preserve the volume and update only the image
         env:
+          GH_TOKEN: ${{ github.token }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          RELEASE: ${{ inputs.release }}
+          IMAGE: registry.fly.io/agente-eb4t4a@sha256:641913c29859651bf17095187ef83a2044491e5e61537709a37147df14f8935f
+          CANDIDATE: 1d7ef7e8bc764c5126bcf760391eb9610dd8a3de
+          APP: agente-eb4t4a
+          MACHINE: 8e422ec7167558
+          PREVIOUS: registry.fly.io/agente-eb4t4a@sha256:6f78f492d37dd99da168931dc3cf750bf95984fdc5fa6079a2a01e1004986ff0
         run: |
           set -euo pipefail
+          [[ "$RELEASE" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$IMAGE" =~ ^registry\.fly\.io/agente-eb4t4a@sha256:[a-f0-9]{64}$ ]]
           : "${FLY_API_TOKEN:?Fly credential unavailable}"
-          export DOCKER_CONFIG="$(mktemp -d)"
-          trap 'docker logout registry.fly.io >/dev/null' EXIT
-          printf '%s\n' "$FLY_API_TOKEN" | docker login registry.fly.io --username x --password-stdin
-          image="registry.fly.io/agente-eb4t4a:code-${CANDIDATE_SHA:0:12}-${GITHUB_RUN_ID}"
-          docker tag code-computer:validation "$image"
-          docker push "$image"
-          digest="$(docker image inspect "$image" --format '{{range .RepoDigests}}{{println .}}{{end}}' |
-            grep -E '^registry\.fly\.io/agente-eb4t4a@sha256:[a-f0-9]{64}$')"
-          printf 'Staged immutable image: %s\n' "$digest"
+          current_main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          test "$current_main" = "$RELEASE"
+          release_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$RELEASE" --jq .tree.sha)"
+          candidate_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$CANDIDATE" --jq .tree.sha)"
+          test "$release_tree" = "$candidate_tree"
+          curl -fsS --max-time 15 https://www.agntiapro.com/version.json |
+            jq -e --arg sha "$RELEASE" '.version == $sha' >/dev/null
+
+          fly_api() {
+            local method="$1" path="$2"
+            shift 2
+            printf 'header = "Authorization: Bearer %s"\n' "$FLY_API_TOKEN" |
+              curl --config - --request "$method" --fail --silent --show-error \
+                --max-time 55 "https://api.machines.dev/v1/$path" "$@"
+          }
+          target="apps/$APP/machines/$MACHINE"
+          fly_api GET apps/agntiapro-api/machines |
+            jq -e --arg tag "${RELEASE:0:7}" '
+              [.[] | select(.state == "started")] |
+              length > 0 and all(.[]; .image_ref.tag == $tag)
+            ' >/dev/null
+          matches_machine() {
+            fly_api GET "$target" | jq -e --arg digest "${1##*@}" '
+              .state == "started" and .name == "code-pmv" and .region == "ams" and
+              .image_ref.digest == $digest and .config.restart.policy == "always" and
+              any(.config.mounts[]?; .volume == "vol_vlyl2jedjzgzend4" and .path == "/workspace") and
+              ([.config.services[]?.ports[]?] | length == 0)
+            ' >/dev/null
+          }
+          invoke() {
+            local command="$1" timeout="$2"
+            local payload
+            payload="$(jq -cn --arg command "$command" --argjson timeout "$timeout" \
+              '{command:["/bin/bash","-c",$command],timeout:$timeout}')"
+            fly_api POST "$target/exec" --header 'Content-Type: application/json' --data "$payload" |
+              jq -e 'select(.exit_code == 0)' >/dev/null
+          }
+          wait_for_image() {
+            for ((i=0;i<20;i++)); do
+              if matches_machine "$1" 2>/dev/null; then return 0; fi
+              sleep 3
+            done
+            return 1
+          }
+          update_image() {
+            local log
+            log="$(mktemp)"
+            if flyctl machine update "$MACHINE" -a "$APP" --image "$1" --yes >"$log" 2>&1; then
+              rm -f "$log"
+              return 0
+            fi
+            rm -f "$log"
+            return 1
+          }
+          matches_machine "$PREVIOUS"
+          fly_api GET "apps/$APP/volumes/vol_vlyl2jedjzgzend4" |
+            jq -e --arg machine "$MACHINE" '.attached_machine_id == $machine and .state == "created"' >/dev/null
+          invoke 'mountpoint -q /workspace && test ! -e /workspace/home/.code-pmv/writer.lock' 5
+          echo "Verified current image, mounted volume and idle writer."
+
+          probe="$(cat <<'CHECK'
+          set -euo pipefail
+          mountpoint -q /workspace
+          node <<'JS'
+          const fs=require('node:fs');
+          const origin='http://fly-local-6pn:8789';
+          const token=fs.readFileSync('/workspace/home/.code-pmv/bridge.token','utf8').trim();
+          (async()=>{
+            const publicResponse=await fetch(origin+'/health',{signal:AbortSignal.timeout(3000)});
+            if(publicResponse.status!==401)process.exit(1);
+            const response=await fetch(origin+'/health',{headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(3000)});
+            if(!response.ok)process.exit(1);
+            const health=await response.json();
+            if(!health.ok||health.runReceipts!==true)process.exit(1);
+          })().catch(()=>process.exit(1));
+          JS
+          cd /workspace/repos/code-workspace
+          for engine in pi opencode openhands; do
+            timeout 10s setpriv --reuid=node --regid=node --init-groups --no-new-privs \
+              env -i HOME=/workspace/home PATH=/usr/local/bin:/usr/bin:/bin \
+              LANG=C.UTF-8 LITELLM_LOCAL_MODEL_COST_MAP=True \
+              /usr/local/bin/code-sandbox "$engine" --version >/dev/null 2>&1
+          done
+          CHECK
+          )"
+          if ! update_image "$IMAGE"; then
+            echo "Fly returned a nonzero update status. Checking the effective image."
+          fi
+          if wait_for_image "$IMAGE"; then
+            for ((i=0;i<3;i++)); do
+              if invoke "$probe" 35; then
+                echo "Computer image verified. Bridge authentication, receipts and all three sandboxed engines passed."
+                exit 0
+              fi
+              sleep 3
+            done
+          fi
+          echo "::error::New Computer image failed rollout or smoke."
+          if matches_machine "$PREVIOUS"; then
+            echo "Original image is still active."
+          elif matches_machine "$IMAGE"; then
+            if invoke 'test ! -e /workspace/home/.code-pmv/writer.lock' 5 && update_image "$PREVIOUS" && wait_for_image "$PREVIOUS"; then
+              echo "Restored the original image with the same volume."
+            else
+              echo "::error::Rollback was blocked by the writer or could not be verified."
+            fi
+          else
+            echo "::error::Machine state changed unexpectedly. No image was overwritten."
+          fi
+          exit 1
