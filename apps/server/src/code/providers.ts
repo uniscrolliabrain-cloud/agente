@@ -20,6 +20,7 @@ export function codingEnvironment(source:NodeJS.ProcessEnv, inference=false):Nod
 /** Canonical PMV model catalogue. Labels never become provider API identifiers. */
 export const CODE_MODELS = [
  {id:"muse-spark-1.3-contributor",label:"Muse Contributor",provider:"muse",engines:["openhands"]},
+ {id:"amazon/ergo-1.0",label:"Amazon Ergo",provider:"openrouter",engines:["openhands","opencode","pi"]},
  {id:"qwen/qwen3-coder-next",label:"Qwen · Coder Next",provider:"openrouter",engines:["openhands","opencode","pi"]},
  {id:"deepseek/deepseek-v3.2",label:"DeepSeek V3.2",provider:"openrouter",engines:["openhands","opencode","pi"]},
  {id:"openai/gpt-6-luna",label:"GPT-6 Luna",provider:"openrouter",engines:["openhands","opencode","pi"]},

@@ -6,7 +6,7 @@ export CODE_STATE_ROOT=/workspace/home/.code-pmv
 export CODE_REPOS_ROOT=/workspace/repos
 export CODE_BRIDGE_HOST=fly-local-6pn CODE_BRIDGE_PORT=8789
 export CODE_PI_MODEL=deepseek/deepseek-v3.2 CODE_OPENCODE_MODEL=deepseek/deepseek-v3.2
-export CODE_OPENROUTER_MODELS=deepseek/deepseek-v3.2,qwen/qwen3-coder-next,openai/gpt-6-luna,openai/gpt-6.2-sol
+export CODE_OPENROUTER_MODELS=deepseek/deepseek-v3.2,qwen/qwen3-coder-next,openai/gpt-6-luna,openai/gpt-6.2-sol,amazon/ergo-1.0
 export CODE_OPENHANDS_ENABLED=1 CODE_MUSE_CHECKOUT=code-workspace
 export CODE_ALLOWED_CHECKOUT=code-workspace
 export CODE_SANDBOX_REQUIRED=1
