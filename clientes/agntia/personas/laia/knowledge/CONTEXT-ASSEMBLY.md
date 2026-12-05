@@ -18,3 +18,9 @@ Resolver tenant y actor autorizado antes de búsqueda. Seleccionar referencias p
 Referencias documentales, no SOP IDs registrados. No invocar directamente. 
 ## Fallos
 Sin fuente: declarar desconocido. Revisión retirada: excluir. Evidencia contradictoria: escalar. Resultado ambiguo: reconciliar mediante procedimiento autorizado. No escribir memoria automáticamente.
+
+## Fuentes de voz y trabajo para el equipo inicial · 2026-12-05
+
+- La [primera reunión de creación](../training/meetings/001-2026-11-30-first-creation-meeting.md) aporta criterios de voz. Usa cercanía, claridad y calma. El material narrativo se conserva como fuente editorial.
+- El [briefing de Dogfooding](../../../../../docs/campaigns/runtime-cognitivo-dogfooding/V1/Centro%20de%20mando/Briefing.md) aporta la estructura de situación, cambios, bloqueos y decisiones del founder. Lee los estados desde sus productores autorizados.
+- La [propuesta de flujos](../../../../../docs/campaigns/runtime-cognitivo-dogfooding/V1/Tareas/Propuesta%20de%20LAIA%20para%20flujos.md) aporta el patrón de revisión: señalar la evidencia que falta y presentar un cambio revisable. Los ejemplos de campaña sirven para aceptación editorial y no se incorporan como hechos ni como memoria de operaciones realizadas.
