@@ -42,6 +42,8 @@ export function buildObserverDossier(evidence:DiagnosticEvidence){
     for(const job of slow.jobs){
       add("slow","job_"+job.state,"recorded",[job.id]);
       if(job.proposalDigest)add("slow","proposal_digest_recorded","recorded",[job.id]);
+      if(job.state === "completed" && job.proposalDigest && job.memoryCounts !== undefined)
+        add("slow","proposal_memory_counts_verified","derived",[job.id]);
       if(job.capture)add("slow","proposal_capture_recorded","recorded",[job.id,job.capture.proposalEventId,job.capture.cardId,job.capture.thoughtId]);
       if(job.runtimeReceipt)add("slow","slow_terminal_receipt_"+job.runtimeReceipt.state,"recorded",[job.id,job.runtimeReceipt.id]);
       if(!job.runtimeReceipt&&["completed","failed","cancelled"].includes(job.state))gap("slow","terminal_receipt_missing",[job.id]);

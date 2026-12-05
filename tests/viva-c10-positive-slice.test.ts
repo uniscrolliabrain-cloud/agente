@@ -189,6 +189,7 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.equal(await runtime.slow.tick(tenantId),true);assert.equal(slowCalls,1);await drain();
     const slow=await scope(()=>runtime.slow.readOrigin(identity,origin));
     assert.equal(slow.jobs.find(j=>j.id===job.id)?.state,"completed");
+    assert.deepEqual(slow.jobs.find(j=>j.id===job.id)?.memoryCounts,{working:1});
     assert.ok(slow.jobs.find(j=>j.id===job.id)?.capture,"kernel capture must be recorded");
     const graph=await http("/api/cognition-v2/graph/"+encodeURIComponent("slow:"+job.id));assert.ok(graph);
     t.diagnostic("05 explicit human task request, real worker and local artifact effect");
@@ -211,6 +212,8 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.equal(dossier.evidence.business.tasks.find((x:{taskId:string})=>x.taskId===task.id)?.receipts[0]?.effectState,"adapter_confirmed");
     assert.ok(dossier.dossier.statements.some((s:{code:string})=>s.code==="adapter_confirmation_recorded"));
     assert.equal(dossier.evidence.conversation,undefined);
+    assert.ok(dossier.dossier.statements.some((s:{code:string})=>s.code==="proposal_memory_counts_verified"));
+    assert.ok(!JSON.stringify(dossier).includes("Synthetic authorized context"));
     // No false claim that a general representation policy exists.
     await http("/api/cognition-v2/representation/discover","POST",{family:"actor",key:identityId},503);
     assert.equal(fastCalls,1);assert.equal(slowCalls,1);

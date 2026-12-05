@@ -7,7 +7,7 @@ import { payloadSchemas } from "../../events/schemas.ts";
 import type { SystemEvent } from "../../events/types.ts";
 import type { Store } from "../../../db.ts";
 import { DurableEventSink, digest } from "./storage.ts";
-import type { ContextServingFacade } from "./context.ts";
+import type { ContextServingFacade, SnapshotMemoryCounts } from "./context.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { CognitiveGraphQuery } from "./graph.ts";
 import { InferenceLane } from "./inference.ts";
@@ -90,11 +90,13 @@ export class SlowCognitionQueue {
           parsed.data.identity.policyRevision !== identity.policyRevision) { incomplete=true; continue; }
       if (!["queued","running","completed","failed","cancelled"].includes(row.state)) { incomplete=true; continue; }
       const context: NonNullable<SlowInferenceInput["context"]> = [];
+      const memoryCounts: SnapshotMemoryCounts = {};
       let available = true;
       for (const ref of parsed.data.evidence) {
         const source=await this.context.resolveInferenceEvidence(identity, ref);
         if (!source) { available = false; break; }
         context.push({id:source.id,body:source.body,epistemic:source.epistemic});
+        if (source.memoryKind) memoryCounts[source.memoryKind] = (memoryCounts[source.memoryKind] ?? 0) + 1;
       }
       if (!available) { incomplete=true; continue; }
       const output = row.state === "completed" && row.output_digest && digest(row.output) === row.output_digest &&
@@ -148,7 +150,8 @@ export class SlowCognitionQueue {
         }
       }
       jobs.push({ runtimeReceipt, projection, capture, id: row.id, state: row.state as "queued" | "running" | "completed" | "failed" | "cancelled",
-        proposalDigest: output?.success ? digest(output.data) : null });
+        proposalDigest: output?.success ? digest(output.data) : null,
+        ...(output?.success ? { memoryCounts } : {}) });
     }
     if (!await this.verifyOrigin(identity, origin)) throw Error("SLOW_ORIGIN_DENIED");
     await this.context.assertAuthorized(identity);

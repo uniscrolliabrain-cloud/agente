@@ -161,12 +161,12 @@ export class ContextServingFacade {
 
   /** Slow evidence is either an authorized projection or a bound, private human journal event.
    * Event content must be reconstructed from the verified longitudinal store. */
-  async resolveInferenceEvidence(identity:CognitiveIdentity,ref:{tenantId:string;kind:string;id:string;revision:number}):Promise<{id:string;body:string;epistemic:string}|null>{
+  async resolveInferenceEvidence(identity:CognitiveIdentity,ref:{tenantId:string;kind:string;id:string;revision:number}):Promise<{id:string;body:string;epistemic:string;memoryKind?:CognitiveRecord["memoryKind"]}|null>{
     await this.assertAuthorized(identity);
     if(ref.tenantId!==identity.tenantId)return null;
     if(ref.kind==="card"||ref.kind==="memory"){
       const record=await this.resolve(identity,ref.id,ref.revision);
-      return record&&record.kind===ref.kind?{id:record.id,body:record.body,epistemic:record.epistemic}:null;
+      return record&&record.kind===ref.kind?{id:record.id,body:record.body,epistemic:record.epistemic,...(record.memoryKind ? {memoryKind:record.memoryKind} : {})}:null;
     }
     if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:")||!this.longitudinal?.resolveSegment)return null;
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
