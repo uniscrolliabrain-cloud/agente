@@ -5,7 +5,7 @@ import { previewModels, type CodeSelection, type CodeModel, type CodeRunState } 
 import type { CodeMessageData } from "../components/CodeMessage";
 import type { PermissionMode } from "../components/CodePermissions";
 
-const transport=createCodeTransport(<T,>(path:string,body?:unknown)=>apiFetch<T>("/api/code"+path,{realCode:true,method:body===undefined?"GET":"POST",signal:AbortSignal.timeout(20000),...(body===undefined?{}:{body})}));
+const transport=createCodeTransport(<T,>(path:string,body?:unknown)=>apiFetch<T>("/api/code"+path,{realCode:true,method:body===undefined?"GET":"POST",signal:AbortSignal.timeout(path==="/runs"&&body!==undefined&&typeof body==="object"&&body!==null&&"attachments" in body?40000:20000),...(body===undefined?{}:{body})}));
 type Page={records:{seq:number;stream:"stdout"|"stderr";data:string}[];next:number;more:boolean};
 type Replay={cursor:number;buffer:string;decoder:TextDecoder;text:string;seen:Set<string>;caughtUp:boolean;complete:boolean};
 function ingest(v:Replay,line:string){
