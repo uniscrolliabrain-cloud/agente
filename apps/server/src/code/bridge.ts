@@ -23,7 +23,7 @@ import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./prov
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
 import { codeAttachmentMetadata } from "./attachment-metadata.ts";
-import { stageCodeAttachment, inspectCodeAttachments } from "./attachment-store.ts";
+import { stageCodeAttachment, inspectCodeAttachment, inspectCodeAttachments } from "./attachment-store.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
@@ -94,10 +94,17 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   // Not exposed in the public application proxy allowlist.
   app.post("/attachment-stage/:session/:run/:artifact", bodyLimit({maxSize:10*1024*1024,onError:c=>c.json({error:"body_too_large"},413)}), async c=>{
     if(process.env.CODE_ATTACHMENT_TRANSFER_ENABLED!=="1")return c.json({error:"code_attachments_unavailable"},503);
-    if(active||launching)return c.json({error:"busy"},409);
     if(c.req.header("content-type")!=="application/octet-stream")return c.json({error:"invalid_content_type"},415);
     try {
-      const result=await stageCodeAttachment(state,c.req.param("session"),c.req.param("run"),c.req.param("artifact"),c.req.header("x-attachment-sha256")??"",new Uint8Array(await c.req.arrayBuffer()));
+      const session=c.req.param("session"),run=c.req.param("run"),id=c.req.param("artifact"),hash=c.req.header("x-attachment-sha256")??"";
+      if(active||launching){
+        const existing=await inspectCodeAttachment(state,session,run,id).catch(()=>undefined);
+        if(!existing||existing.sha256!==hash)return c.json({error:"busy"},409);
+        return c.json({id:existing.id,size:existing.size,sha256:existing.sha256},201);
+      }
+      const bytes=new Uint8Array(await c.req.arrayBuffer());
+      if(active||launching)return c.json({error:"busy"},409);
+      const result=await stageCodeAttachment(state,session,run,id,hash,bytes);
       return c.json({id:result.id,size:result.size,sha256:result.sha256},201);
     } catch {return c.json({error:"code_attachment_stage_failed"},422);}
   });
