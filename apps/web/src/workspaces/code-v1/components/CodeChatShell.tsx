@@ -60,7 +60,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  const [rail,setRail]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
- const [consent,setConsent]=useState<{attachments:readonly ChatAttachment[];session:string|null;draft:string;engine:string;model:string;auto:boolean}|null>(null);
+ const [consent,setConsent]=useState<{attachments:readonly {id:string}[];session:string|null;draft:string;engine:string;model:string;auto:boolean}|null>(null);
  const [composerEpoch,setComposerEpoch]=useState(0);
  const [auto,setAuto]=useState(false);
  const [chrome,setChrome]=useState(true);
@@ -125,8 +125,8 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
   if(conversation)setSelection(conversation.selection);
   setRail(false);
  }
- function send(approved=false,attachment?:ChatAttachment|readonly ChatAttachment[]){
-  const attachments:readonly ChatAttachment[]=attachment?(Array.isArray(attachment)?attachment:[attachment as ChatAttachment]):[];
+ function send(approved=false,attachment?:{id:string}|readonly {id:string}[]){
+  const attachments:readonly {id:string}[]=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
   if(!canSend||(!draft.trim()&&!attachments.length))return;
   if(live&&!approved&&(remote.needsOpenHands||remote.needsContributor)){
    setConsent({attachments:[...attachments],session:active,draft,engine:selection.engine,model:selection.model,auto});
@@ -171,7 +171,12 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
      {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
     </div>}
-    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&remote.attachmentsEnabled&&!auto?uploadCodeFile:undefined}
+    {live&&remote.recoverableAttachments&&<div className="agcode-attachment" role="status">
+     <p>Envío pendiente con {remote.recoverableAttachments.length} archivo(s). No necesitas volver a subirlos.</p>
+     {remote.recoverableAttachments.map(ref=><div key={ref.id}>Adjunto · {ref.id}</div>)}
+     <button type="button" disabled={!canSend||remote.submitting||!!consent} onClick={()=>send(false,remote.recoverableAttachments)}>Reintentar envío original</button>
+    </div>}
+    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&remote.attachmentsEnabled&&!remote.recoverableAttachments&&!auto?uploadCodeFile:undefined}
      canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(false,attachment)} onStop={()=>void remote.stop()}/>
    </footer>
   </section>
