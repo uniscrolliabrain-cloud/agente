@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "085-akasha-iniciacion-narrativa",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/085-akasha-iniciacion-narrativa.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Umbral narrativo de biblioteca fantástica",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "086-metalenguaje-postcuantico",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/086-metalenguaje-postcuantico.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Geometría fractal y lenguaje como arte abstracto",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "087-autopoetizacion",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/087-autopoetizacion.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Cuaderno de artista transformándose en mundos imaginarios",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "088-cartografia-del-conocimiento-personal",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/088-cartografia-del-conocimiento-personal.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mapa personal de conocimiento como constelación de proyectos",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "089-biopsia-documental",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/089-biopsia-documental.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Archivo ordenado de conversaciones y páginas numeradas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "090-fanzine-digital-metamorfico",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/090-fanzine-digital-metamorfico.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Fanzine de collage metamórfico con humor visual",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "091-universos-empresariales-conversacionales",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/091-universos-empresariales-conversacionales.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Conversación que se ramifica en mundos empresariales",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "092-documentacion-viva",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/092-documentacion-viva.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Diario documental de construcción con fotogramas y evidencias",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "093-produccion-audiovisual-agentica",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/093-produccion-audiovisual-agentica.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Estudio audiovisual con montaje de escenas verificables",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "094-reels-y-shorts-de-proyectos",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/094-reels-y-shorts-de-proyectos.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Tres fotogramas verticales de proyectos reales",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "095-canal-documental-de-empresas",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/095-canal-documental-de-empresas.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Cámara documental observando un taller empresarial",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    },
+    {
+      "id": "096-participacion-economica-comunitaria",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-07/096-participacion-economica-comunitaria.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Vecindario reunido alrededor de maqueta comunitaria",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-07.json",
+      "status": "review-required"
+    }
+  ]
+}
