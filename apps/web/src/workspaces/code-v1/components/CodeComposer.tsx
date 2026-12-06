@@ -38,8 +38,8 @@ function AttachmentChip({item,remove,busy}:{item:AttachmentItem;remove:()=>void;
   <button type="button" className="agcode-icon" disabled={busy} onClick={remove} aria-label={"Quitar "+item.file.name}><X size={16}/></button>
  </div>;
 }
-export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false}:{
- draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:(attachments:readonly ChatAttachment[])=>void;onStop:()=>void;upload?:(file:File)=>Promise<ChatAttachment>;multipleAttachments?:boolean;
+export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false,attachmentsExecutable=true}:{
+ draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:(attachments:readonly ChatAttachment[])=>void;onStop:()=>void;upload?:(file:File)=>Promise<ChatAttachment>;multipleAttachments?:boolean;attachmentsExecutable?:boolean;
 }){
  const field=useRef<HTMLTextAreaElement>(null);
  const fileRef=useRef<HTMLInputElement>(null);
@@ -59,7 +59,7 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
   textarea.style.height=Math.min(textarea.scrollHeight,120)+"px";
  },[draft]);
  function send(){
-  if(!busy&&canSend&&!blocked&&items.length<=limit&&(draft.trim()||ready.length)&&(!items.length||!!upload))onSend(ready);
+  if(!busy&&canSend&&!blocked&&items.length<=limit&&(draft.trim()||ready.length)&&(!items.length||!!upload&&attachmentsExecutable))onSend(ready);
  }
  return <div className="agcode-composer-wrap" onDragOver={event=>{if(upload&&!busy&&event.dataTransfer.types.includes("Files"))event.preventDefault();}} onDrop={event=>{
   if(!event.dataTransfer.files.length)return;
@@ -67,6 +67,7 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
   if(upload&&!busy)pickFiles(Array.from(event.dataTransfer.files));
  }}> 
   {items.map(item=><AttachmentChip key={item.key} item={item} busy={busy} remove={()=>{remove(item.key);setAttachmentError("");}}/>)}
+  {items.length>0&&!attachmentsExecutable&&<div role="status" className="agcode-attachment">Archivo seleccionado. El envío de adjuntos todavía no está habilitado en el servidor.</div>}
   {attachmentError&&<div role="alert" className="agcode-attachment">{attachmentError}</div>}
   <form className="agcode-composer" data-busy={busy} onSubmit={event=>{event.preventDefault();send()}}>
   <input ref={fileRef} type="file" multiple={multipleAttachments} hidden onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value="";if(files.length&&upload&&!busy)pickFiles(files);}}/>
@@ -85,7 +86,7 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
   {busy?<button type="button" className="agcode-icon agcode-send" disabled={!canStop}
    aria-label={state==="continuing"?"Detener continuación automática":"Cancelar ejecución"} onClick={onStop}>
    <Square size={15} fill="currentColor"/>
-  </button>:<button type="submit" className="agcode-icon agcode-send" disabled={!canSend||blocked||items.length>limit||(!draft.trim()&&!ready.length)||(items.length>0&&!upload)} aria-label="Enviar instrucción">
+  </button>:<button type="submit" className="agcode-icon agcode-send" disabled={!canSend||blocked||items.length>limit||(!draft.trim()&&!ready.length)||(items.length>0&&(!upload||!attachmentsExecutable))} aria-label="Enviar instrucción">
    <ArrowUp size={21} strokeWidth={2.2}/>
   </button>}
  </form></div>;
