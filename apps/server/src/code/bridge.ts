@@ -101,7 +101,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     } catch {return c.json({error:"code_attachment_stage_failed"},422);}
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
-  app.get("/health", async c => c.json({ ok: true, runReceipts: true, activeSession: active?.sessionId ?? null, activeRunId: active?.runId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
+  app.get("/health", async c => c.json({ ok: true, runReceipts: true, attachmentsEnabled: process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1" && process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1" && process.env.CODE_SANDBOX_REQUIRED==="1" && !!process.env.CODE_SANDBOX_LAUNCHER, activeSession: active?.sessionId ?? null, activeRunId: active?.runId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
   app.post("/engine-tools/request",async c=>{
     const run=active;
     if(!run)return c.json({error:"not_active"},409);
