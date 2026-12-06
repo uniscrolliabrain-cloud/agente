@@ -2,8 +2,9 @@ import { mkdir, writeFile, readFile, readdir, link, unlink, open } from "node:fs
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { codeAttachmentMetadata } from "./attachment-metadata.ts";
 const entry=z.strictObject({id:z.string().uuid(),sessionId:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),text:z.string().max(32000),createdAt:z.string(),engine:z.enum(["pi","opencode","openhands"]),checkout:z.string(),provider:z.enum(["muse","openrouter"]),model:z.string()});
-const attachmentRefs=z.array(z.strictObject({id:z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/)})).min(1).max(5).refine(refs=>new Set(refs.map(ref=>ref.id)).size===refs.length,"Duplicate attachment IDs");
+const attachmentRefs=z.array(z.strictObject({id:z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/),metadata:codeAttachmentMetadata.optional()})).min(1).max(5).refine(refs=>new Set(refs.map(ref=>ref.id)).size===refs.length,"Duplicate attachment IDs");
 export type ChatTurn=z.infer<typeof entry> & {attachments?:z.infer<typeof attachmentRefs>};
 type TurnReceipt={id:string;digest:string};
 
