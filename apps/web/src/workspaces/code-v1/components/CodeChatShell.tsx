@@ -1,3 +1,4 @@
+import { uploadFile } from "../../../api/files";
 import type { ChatAttachment } from "../../../types/api";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ShieldCheck } from "lucide-react";
@@ -9,6 +10,10 @@ import { useCodePreview } from "../hooks/useCodePreview";
 import { CodeBrand } from "./CodeBrand";
 import "../styles/code-shell.css";
 
+async function uploadCodeFile(file:File):Promise<ChatAttachment>{
+ const uploaded=await uploadFile(file);
+ return {id:uploaded.id,name:uploaded.name,size:uploaded.size};
+}
 const thinkingLabels = ["Pensando…", "Preparando la respuesta…", "Sigo trabajando…"];
 
 function CodeThinking({ sending }: { sending: boolean }) {
@@ -165,7 +170,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
      {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
     </div>}
-    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend}
+    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend} upload={live&&remote.attachmentsEnabled&&!auto?uploadCodeFile:undefined}
      canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(false,attachment)} onStop={()=>void remote.stop()}/>
    </footer>
   </section>
