@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile, link, unlink, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, writeFile, link, unlink, readFile, lstat, realpath } from "node:fs/promises";
+import { join, relative, isAbsolute } from "node:path";
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const sessionPattern = /^[a-zA-Z0-9_-]{1,80}$/;
@@ -27,4 +27,19 @@ export async function stageCodeAttachment(root: string, sessionId: string, runId
     await unlink(tmp).catch(error => { if (error.code !== "ENOENT") throw error; });
   }
   return { id, size: bytes.length, sha256: expectedHash, path: target };
+}
+
+ // Resolve only the exact staged object for this execution, never a caller path.
+export async function inspectCodeAttachment(root:string, sessionId:string, runId:string, id:string) {
+  if (!sessionPattern.test(sessionId) || !uuid.test(runId) || !uuid.test(id)) throw Error("CODE_ATTACHMENT_INVALID_SCOPE");
+  const base = await realpath(root);
+  const target = join(base,"attachments",sessionId,runId,id+".bin");
+  const info = await lstat(target);
+  if (!info.isFile() || info.isSymbolicLink() || info.size < 1 || info.size > maxBytes) throw Error("CODE_ATTACHMENT_INVALID_FILE");
+  const resolved = await realpath(target);
+  const rel = relative(base,resolved);
+  if (resolved !== target || !rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel)) throw Error("CODE_ATTACHMENT_PATH_ESCAPE");
+  const bytes = await readFile(resolved);
+  if (bytes.length !== info.size) throw Error("CODE_ATTACHMENT_SIZE_MISMATCH");
+  return {id,size:bytes.length,sha256:hash(bytes),path:resolved};
 }
