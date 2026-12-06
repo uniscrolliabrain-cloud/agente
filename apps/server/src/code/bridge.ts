@@ -29,7 +29,7 @@ const request = z.strictObject({
   requestId: z.string().uuid().optional(),
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
   prompt: z.string().min(1).max(32000),
-  attachments: z.array(z.strictObject({id:z.string().uuid(),sha256:z.string().regex(/^[a-f0-9]{64}$/)})).min(1).max(1).optional(),
+  attachments: z.array(z.strictObject({id:z.string().uuid(),sha256:z.string().regex(/^[a-f0-9]{64}$/)})).min(1).max(5).refine(refs=>new Set(refs.map(ref=>ref.id)).size===refs.length).optional(),
   model: z.string().max(200).optional(),
   sprint: sprintSchema.optional(),
   loop: z.boolean().optional(),
@@ -163,6 +163,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
     const x = input.data;
+    if((x.attachments?.length??0)>1 && process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
     if(x.attachments?.length && (process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1" || process.env.CODE_SANDBOX_REQUIRED!=="1" || !process.env.CODE_SANDBOX_LAUNCHER || !x.requestId || x.loop || x.sprint))return c.json({error:"code_attachments_unavailable"},409);
     const requestId = x.requestId?.toLowerCase();
     const requestDigest = requestId ? digest(JSON.stringify({...x,requestId})).toString("hex") : undefined;
@@ -218,7 +219,6 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         }
       }
       const attachments=x.attachments;
-      const attachment=attachments?.[0];
       if(attachments){
         try {
           await inspectCodeAttachments(state,x.sessionId,requestId!,attachments);
@@ -243,7 +243,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(attachment&&runId===requestId?{CODE_ATTACHMENT_ID:attachment.id,CODE_ATTACHMENT_SHA256:attachment.sha256}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         active = { sessionId: x.sessionId, runId, child, toolToken };
         const timeout=x.loop ? setTimeout(()=>child.kill("SIGTERM"),
