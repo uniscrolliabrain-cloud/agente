@@ -6,7 +6,7 @@ export interface CodeSession {id:string;title:string;updatedAt:string;engine:Cod
 export interface CodeTurn {attachments?:CodeAttachmentRef[];id:string;sessionId:string;text:string;createdAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
 export interface CodeAttachmentRef {id:string}
 export interface CodeRun {attachments?:CodeAttachmentRef[];requestId?:string;sessionId:string;checkout:string;engine:CodeEngine;provider:"muse"|"openrouter";model:string;prompt:string;loop:boolean;trustedHeadless:boolean;contributorConsent:boolean}
-export interface CodeHealth {ok:boolean;runReceipts?:boolean;activeSession:string|null;activeRunId?:string|null;lease?:{present:boolean;alive:boolean};lastExit:{sessionId:string;runId?:string;code:number|null;signal:string|null}|null}
+export interface CodeHealth {ok:boolean;runReceipts?:boolean;attachmentsEnabled?:boolean;activeSession:string|null;activeRunId?:string|null;lease?:{present:boolean;alive:boolean};lastExit:{sessionId:string;runId?:string;code:number|null;signal:string|null}|null}
 export interface CodeEvent {eventId:string;kind:string}
 export interface CodeLoop {sessionId:string;turn:number;status:string;stop:boolean}
 export interface CodeTools {policy:PermissionPolicy;operations:string[];requests:CodeApproval[]}
