@@ -43,3 +43,15 @@ export async function inspectCodeAttachment(root:string, sessionId:string, runId
   if (bytes.length !== info.size) throw Error("CODE_ATTACHMENT_SIZE_MISMATCH");
   return {id,size:bytes.length,sha256:hash(bytes),path:resolved};
 }
+
+/** Verify every member before exposing any path to an engine. */
+export async function inspectCodeAttachments(root:string, sessionId:string, runId:string, refs:readonly {id:string;sha256:string}[]) {
+  if(refs.length<1||refs.length>5||new Set(refs.map(ref=>ref.id)).size!==refs.length)throw Error("CODE_ATTACHMENT_INVALID_COLLECTION");
+  const files: Awaited<ReturnType<typeof inspectCodeAttachment>>[]=[];
+  for(const ref of refs){
+    const file=await inspectCodeAttachment(root,sessionId,runId,ref.id);
+    if(file.sha256!==ref.sha256)throw Error("CODE_ATTACHMENT_INTEGRITY");
+    files.push(file);
+  }
+  return files;
+}
