@@ -3,7 +3,7 @@ import type { CodeApproval, CodeMessageData } from "../components/CodeMessage";
 import type { PermissionMode, PermissionPolicy } from "../components/CodePermissions";
 
 export interface CodeSession {id:string;title:string;updatedAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
-export interface CodeTurn {id:string;sessionId:string;text:string;createdAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
+export interface CodeTurn {attachments?:CodeAttachmentRef[];id:string;sessionId:string;text:string;createdAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
 export interface CodeAttachmentRef {id:string}
 export interface CodeRun {attachments?:CodeAttachmentRef[];requestId?:string;sessionId:string;checkout:string;engine:CodeEngine;provider:"muse"|"openrouter";model:string;prompt:string;loop:boolean;trustedHeadless:boolean;contributorConsent:boolean}
 export interface CodeHealth {ok:boolean;runReceipts?:boolean;activeSession:string|null;activeRunId?:string|null;lease?:{present:boolean;alive:boolean};lastExit:{sessionId:string;runId?:string;code:number|null;signal:string|null}|null}
@@ -41,5 +41,5 @@ export type CodeTransport=ReturnType<typeof createCodeTransport>;
 // The history endpoint stores user turns, not complete assistant transcripts.
 // Assistant messages require the journal/output decoder; do not fabricate them.
 export function userTurnsToMessages(turns:readonly CodeTurn[]):CodeMessageData[]{
- return turns.map(t=>({id:t.id,role:"user",text:t.text}));
+ return turns.map(t=>({id:t.id,role:"user",text:t.text,...(t.attachments?{attachments:t.attachments}:{})}));
 }
