@@ -62,6 +62,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  const [settings,setSettings]=useState(false);
  const [consent,setConsent]=useState<{attachments:readonly {id:string}[];session:string|null;draft:string;engine:string;model:string;auto:boolean}|null>(null);
  const [composerEpoch,setComposerEpoch]=useState(0);
+ const composerGeneration=useRef(0);
  const [auto,setAuto]=useState(false);
  const [chrome,setChrome]=useState(true);
  const chromeTimer=useRef<number>();
@@ -116,6 +117,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  },[messageCount,reply?.text,thinking]);
 
  function openChat(id:string|null){
+  composerGeneration.current+=1;
   stickToBottom.current=true;
   setConsent(null);
   setComposerEpoch(n=>n+1);
@@ -135,7 +137,8 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
   stickToBottom.current=true;
   if(document.activeElement instanceof HTMLTextAreaElement)document.activeElement.blur();
   if(live){
-   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor},attachments).then(accepted=>{if(accepted)setComposerEpoch(n=>n+1);});
+   const generation=composerGeneration.current;
+   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor},attachments).then(accepted=>{if(accepted&&generation===composerGeneration.current)setComposerEpoch(n=>n+1);});
    setAuto(false);
   }else preview.submit();
  }
