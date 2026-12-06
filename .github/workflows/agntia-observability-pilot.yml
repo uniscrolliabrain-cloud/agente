@@ -1,0 +1,93 @@
+name: Agntia observability pilot
+
+on:
+  push:
+    branches: [algoritmos-bots-crawlers]
+    paths:
+      - '.github/workflows/agntia-observability-pilot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agntia-observability-pilot
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/algoritmos-bots-crawlers'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      ALLOW_NETWORK: '0'
+      PILOT_DIR: ${{ runner.temp }}/agntia-pilot
+    steps:
+      - name: Checkout source (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record source and run
+        shell: bash
+        run: |
+          mkdir -p "$PILOT_DIR"
+          printf '# Agntia observability pilot\n\nSource: main\nSource SHA: %s\nTrigger SHA: %s\nRun: %s/%s/actions/runs/%s\nEvent: %s\nUTC start: %s\n\n' \
+            "$(git rev-parse HEAD)" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" \
+            "$GITHUB_RUN_ID" "$GITHUB_EVENT_NAME" "$(date -u +%FT%TZ)" > "$PILOT_DIR/result.md"
+          printf '| Check | Exit | Seconds |\n|---|---:|---:|\n' >> "$PILOT_DIR/result.md"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install frozen dependencies once
+        shell: bash
+        run: |
+          start=$SECONDS
+          set +e
+          (set -e; corepack enable; pnpm install --frozen-lockfile) > "$PILOT_DIR/install.log" 2>&1
+          rc=$?
+          cat "$PILOT_DIR/install.log"
+          printf '| Install | %s | %s |\n' "$rc" "$((SECONDS-start))" >> "$PILOT_DIR/result.md"
+          exit "$rc"
+      - name: Run five checks and record independent results
+        shell: bash
+        run: |
+          failed=0
+          check() {
+            local label="$1" key="$2" start=$SECONDS rc=0
+            shift 2
+            printf '\n== %s ==\n' "$label"
+            printf '%q ' "$@" > "$PILOT_DIR/$key.log"
+            printf '\n' >> "$PILOT_DIR/$key.log"
+            "$@" >> "$PILOT_DIR/$key.log" 2>&1 || rc=$?
+            tail -n 35 "$PILOT_DIR/$key.log"
+            printf '| %s | %s | %s |\n' "$label" "$rc" "$((SECONDS-start))" >> "$PILOT_DIR/result.md"
+            if (( rc != 0 )); then failed=1; fi
+          }
+          check '01 Kernel' 01 pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=30000 --test-force-exit \
+            tests/kernel.test.ts tests/kernel-persona-isolation.test.ts tests/trans01-replay-durable.test.ts
+          check '02 Runtime' 02 pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=30000 --test-force-exit \
+            tests/agent-runtime.test.ts tests/trans01-dispatch-outbox.test.ts tests/trans01-effect-receipt.test.ts
+          check '03 Cognition' 03 pnpm run test:cognition-v2
+          check '04 Campaigns (sample)' 04 pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=30000 --test-force-exit \
+            tests/trans02-attention.test.ts tests/trans06-composition.test.ts tests/viva-capability-inventory.test.ts
+          check '05a Integrity / typecheck' 05a pnpm run typecheck
+          check '05b Integrity / server build' 05b pnpm run build:server
+          printf '\nUTC finish: %s\nChatGPT tokens: not exposed by this workflow.\n' "$(date -u +%FT%TZ)" >> "$PILOT_DIR/result.md"
+          exit "$failed"
+      - name: Publish job summary
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f "$PILOT_DIR/result.md" ]]; then
+            cat "$PILOT_DIR/result.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agntia-pilot-${{ github.run_id }}
+          path: ${{ env.PILOT_DIR }}
+          if-no-files-found: warn
+          retention-days: 7
