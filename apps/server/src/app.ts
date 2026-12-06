@@ -843,7 +843,7 @@ app.get("/api/health", async (c) => {
           if(process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1"||process.env.CODE_ATTACHMENT_TRANSFER_ENABLED!=="1")return c.json({error:"code_attachments_unavailable"},503);
           const refs=z.array(z.strictObject({id:z.string().uuid()})).min(1).max(5).refine(items=>new Set(items.map(item=>item.id)).size===items.length).safeParse(parsed.attachments);
           if(!refs.success||!codeRunId||typeof parsed.sessionId!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(parsed.sessionId)||parsed.loop||parsed.sprint)return c.json({error:"invalid_code_attachments"},400);
-          if(refs.data.length>1)return c.json({error:"code_multiple_attachments_pending"},409);
+          if(refs.data.length>1&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
           const receipts=await transferCodeAttachments({files,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token});
           body=JSON.stringify({...parsed,attachments:receipts.map(receipt=>({id:receipt.id,sha256:receipt.sha256}))});
         }
