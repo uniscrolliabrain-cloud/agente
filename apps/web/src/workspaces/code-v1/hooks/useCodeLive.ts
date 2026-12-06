@@ -205,7 +205,7 @@ export function useCodeLive(enabled:boolean){
     const next:CodeMessageData[]=[];
     for(const turn of turns){
      if(disposed||gen!==generation.current)return;
-     next.push({id:turn.id,role:"user",text:turn.text});
+     next.push({id:turn.id,role:"user",text:turn.text,...(turn.attachments?{attachments:turn.attachments}:{})});
      const v=await replay(turn,gen);
      if(!v.complete&&v.caughtUp&&(outcomes.has(turn.id+":exit")||outcomes.has(turn.id+":bridge_exit")||outcomes.has(turn.id+":bridge_cancelled"))){
       const final=v.buffer+v.decoder.decode();
@@ -260,7 +260,7 @@ export function useCodeLive(enabled:boolean){
  const canSend=connected&&!!controls?.engineRuns&&!health?.activeSession&&!health?.lease?.present&&!submitting;
  const visible=visibleRun&&(active===visibleRun.from||active===visibleRun.input.sessionId)?visibleRun:null;
  const thread=visible&&!messages.some(message=>message.id===visible.input.requestId)
-  ? [...messages,{id:visible.input.requestId??"optimistic-turn",role:"user" as const,text:visible.input.prompt}]
+  ? [...messages,{id:visible.input.requestId??"optimistic-turn",role:"user" as const,text:visible.input.prompt,...(visible.input.attachments?{attachments:visible.input.attachments}:{})}]
   : messages;
  const consentTarget=recovery.current.pending?.input;
  const needsOpenHands=(consentTarget?.engine??actual.engine)==="openhands";
