@@ -161,13 +161,16 @@ export function useCodeLive(enabled:boolean){
    }
    return v;
   }
+  function updateIfChanged<T>(setter:(update:(previous:T)=>T)=>void,next:T){
+   setter(previous=>JSON.stringify(previous)===JSON.stringify(next)?previous:next);
+  }
   async function poll(){
    if(disposed||polling)return;polling=true;
    try{
     const [h,l,rs,t,c,cat]=await Promise.all([transport.health(),transport.loop(),transport.chats(),transport.tools(),transport.controls(),transport.catalog()]);
     if(disposed)return;
     activePoll=!!h.activeSession;
-    setHealth(h);setLoop(l);setRows(rs);setTools(t);setControls(c);setModels(cat.models);setCheckout(cat.checkout);
+    updateIfChanged(setHealth,h);updateIfChanged(setLoop,l);updateIfChanged(setRows,rs);updateIfChanged(setTools,t);updateIfChanged(setControls,c);updateIfChanged(setModels,cat.models);setCheckout(cat.checkout);
     if(!initialized.current){
      initialized.current=true;
      storageKey.current=recoveryKey();
@@ -219,7 +222,7 @@ export function useCodeLive(enabled:boolean){
      setVisibleRun(previous=>previous&&previous.input.sessionId===id&&turns.some(turn=>
       previous.input.requestId?turn.id===previous.input.requestId:!previous.existing.has(turn.id)&&turn.text===previous.input.prompt
      )?null:previous);
-     setMessages(next);setHistoryError(historyError);setConnected(true);setConnectionError("");}
+     updateIfChanged(setMessages,next);setHistoryError(historyError);setConnected(true);setConnectionError("");}
    } catch (e) {
     if (!disposed) {
      setConnected(false);
@@ -241,7 +244,7 @@ export function useCodeLive(enabled:boolean){
   retryConnection.current = poll;
   async function pollAndSchedule(){
    await poll();
-   if(!disposed)timer=window.setTimeout(pollAndSchedule,activePoll?750:2500);
+   if(!disposed)timer=window.setTimeout(pollAndSchedule,activePoll?1000:5000);
   }
   void pollAndSchedule();
   return () => {
