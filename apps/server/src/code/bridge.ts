@@ -22,6 +22,7 @@ import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
+import { stageCodeAttachment } from "./attachment-store.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
@@ -87,6 +88,17 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     if (!timingSafeEqual(digest(auth), digest("Bearer " + token))) return c.json({ error: "unauthorized" }, 401);
     c.header("Cache-Control", "no-store");
     await next();
+  });
+  // Private binary ingress: authenticated by the bridge middleware above.
+  // Not exposed in the public application proxy allowlist.
+  app.post("/attachment-stage/:session/:run/:artifact", bodyLimit({maxSize:10*1024*1024,onError:c=>c.json({error:"body_too_large"},413)}), async c=>{
+    if(process.env.CODE_ATTACHMENT_TRANSFER_ENABLED!=="1")return c.json({error:"code_attachments_unavailable"},503);
+    if(active||launching)return c.json({error:"busy"},409);
+    if(c.req.header("content-type")!=="application/octet-stream")return c.json({error:"invalid_content_type"},415);
+    try {
+      const result=await stageCodeAttachment(state,c.req.param("session"),c.req.param("run"),c.req.param("artifact"),c.req.header("x-attachment-sha256")??"",new Uint8Array(await c.req.arrayBuffer()));
+      return c.json({id:result.id,size:result.size,sha256:result.sha256},201);
+    } catch {return c.json({error:"code_attachment_stage_failed"},422);}
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
   app.get("/health", async c => c.json({ ok: true, runReceipts: true, activeSession: active?.sessionId ?? null, activeRunId: active?.runId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
