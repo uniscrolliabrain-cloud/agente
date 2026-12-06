@@ -36,4 +36,16 @@ fi
 for p in /lib64 /etc/resolv.conf /etc/hosts /etc/nsswitch.conf /etc/passwd /etc/group /etc/ssl /etc/ca-certificates /etc/ld.so.cache; do
  [[ ! -e "$p" ]] || args+=(--ro-bind "$p" "$p")
 done
+# Optional single-file mount supplied only by the trusted CLI after verification.
+# Do not expose the state directory or other runs.
+if [[ -n "${CODE_ATTACHMENT_FILE:-}" ]]; then
+ source_file="$CODE_ATTACHMENT_FILE"
+ state_root="$(realpath -e -- "${CODE_STATE_ROOT:?state root required}")"
+ [[ "$source_file" == "$state_root"/attachments/* ]] || exit 65
+ relative_file="${source_file#"$state_root"/attachments/}"
+ [[ "$relative_file" =~ ^[a-zA-Z0-9_-]{1,80}/[a-f0-9-]{36}/[a-f0-9-]{36}\.bin$ ]] || exit 65
+ [[ -f "$source_file" && ! -L "$source_file" && "$(realpath -e -- "$source_file")" == "$source_file" ]] || exit 65
+ args+=(--dir /run --dir /run/code-attachments --ro-bind "$source_file" /run/code-attachments/input.bin)
+fi
+args+=(--unsetenv CODE_ATTACHMENT_FILE)
 exec /usr/bin/bwrap "${args[@]}" -- "$engine" "$@"
