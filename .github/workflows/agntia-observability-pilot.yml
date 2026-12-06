@@ -71,7 +71,7 @@ jobs:
             tests/kernel.test.ts tests/kernel-persona-isolation.test.ts tests/trans01-replay-durable.test.ts
           check '02 Runtime' 02 pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=30000 --test-force-exit \
             tests/agent-runtime.test.ts tests/trans01-dispatch-outbox.test.ts tests/trans01-effect-receipt.test.ts
-          check '03 Cognition' 03 pnpm run test:cognition-v2
+          check '03 Cognition' 03 node --import tsx --import ./tests/setup.ts --test --experimental-test-isolation=none --test-timeout=90000 tests/cognition-v2-*.test.ts
           check '04 Campaigns (sample)' 04 pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=30000 --test-force-exit \
             tests/trans02-attention.test.ts tests/trans06-composition.test.ts tests/viva-capability-inventory.test.ts
           check '05a Integrity / typecheck' 05a pnpm run typecheck
@@ -83,7 +83,7 @@ jobs:
         shell: bash
         run: |
           if [[ -f "$PILOT_DIR/result.md" ]]; then
-            cat "$PILOT_DIR/result.md" >> "$GITHUB_STEP_SUMMARY"
+            tee -a "$GITHUB_STEP_SUMMARY" < "$PILOT_DIR/result.md"
           fi
       - name: Upload evidence
         if: always()
