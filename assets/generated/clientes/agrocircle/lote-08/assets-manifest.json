@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "097-turismo-cultural-digital",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-08/097-turismo-cultural-digital.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Viaje virtual por arquitectura y tradiciones españolas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-08.json",
+      "status": "review-required"
+    },
+    {
+      "id": "098-localizacion-internacional",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-08/098-localizacion-internacional.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Estudio de traducción con múltiples alfabetos como textura",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-08.json",
+      "status": "review-required"
+    },
+    {
+      "id": "099-implantacion-empresarial-en-america",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-08/099-implantacion-empresarial-en-america.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Puente comercial simbólico entre Europa y América",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-08.json",
+      "status": "review-required"
+    },
+    {
+      "id": "100-distribucion-cultural-internacional",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-08/100-distribucion-cultural-internacional.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Galería mundial de experiencias culturales digitales",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-08.json",
+      "status": "review-required"
+    }
+  ]
+}
