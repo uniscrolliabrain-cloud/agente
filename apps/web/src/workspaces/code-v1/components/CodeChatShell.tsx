@@ -1,3 +1,4 @@
+import type { ChatAttachment } from "../../../types/api";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ShieldCheck } from "lucide-react";
 import { CodeComposer, CodeModelSelect, previewModels, type CodeEngine } from "./CodeComposer";
@@ -54,7 +55,8 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  const [rail,setRail]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
- const [consent,setConsent]=useState(false);
+ const [consent,setConsent]=useState<{attachment?:ChatAttachment;session:string|null;draft:string}|null>(null);
+ const [composerEpoch,setComposerEpoch]=useState(0);
  const [auto,setAuto]=useState(false);
  const [chrome,setChrome]=useState(true);
  const chromeTimer=useRef<number>();
@@ -110,22 +112,24 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
 
  function openChat(id:string|null){
   stickToBottom.current=true;
+  setConsent(null);
+  setComposerEpoch(n=>n+1);
   setActive(id);
   if(!live)setDraft("");
   const conversation=chats.find(chat=>chat.id===id);
   if(conversation)setSelection(conversation.selection);
   setRail(false);
  }
- function send(approved=false){
-  if(!canSend||!draft.trim())return;
+ function send(approved=false,attachment?:ChatAttachment){
+  if(!canSend||(!draft.trim()&&!attachment))return;
   if(live&&!approved&&(remote.needsOpenHands||remote.needsContributor)){
-   setConsent(true);
+   setConsent({attachment,session:active,draft});
    return;
   }
   stickToBottom.current=true;
   if(document.activeElement instanceof HTMLTextAreaElement)document.activeElement.blur();
   if(live){
-   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor});
+   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor},attachment).then(accepted=>{if(accepted)setComposerEpoch(n=>n+1);});
    setAuto(false);
   }else preview.submit();
  }
@@ -161,12 +165,12 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
      {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
     </div>}
-    <CodeComposer draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend}
-     canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={()=>send()} onStop={()=>void remote.stop()}/>
+    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend}
+     canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(false,attachment)} onStop={()=>void remote.stop()}/>
    </footer>
   </section>
   {consent&&<CodeRunConsent openHands={remote.needsOpenHands} contributor={remote.needsContributor}
-   onCancel={()=>setConsent(false)} onConfirm={()=>{setConsent(false);send(true);}}/>}
+   onCancel={()=>setConsent(null)} onConfirm={()=>{const pending=consent;setConsent(null);if(pending.session===active&&pending.draft===draft)send(true,pending.attachment);}}/>}
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}
    onControlsChange={remote.changeControls} executionBusy={remote.executionBusy} modelSettings={<section aria-label="Modelo y motor">
