@@ -857,6 +857,11 @@ app.get("/api/health", async (c) => {
         if(runId)console.info(JSON.stringify({event:"code_proxy_run",runId,status:response.status}));
       }
       if (response.status === 401) return c.json({error:"code_upstream_auth_failed"},502);
+      if(path==="/health"&&method==="GET"&&response.ok){
+        const health=await response.json();
+        const attachmentsEnabled=health.attachmentsEnabled===true&&process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1"&&process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1"&&process.env.CODE_EXECUTION_CERTIFIED==="1";
+        return c.json({...health,attachmentsEnabled,multipleAttachmentsEnabled:attachmentsEnabled&&health.multipleAttachmentsEnabled===true&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1"},200,{"cache-control":"no-store"});
+      }
       return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
     } catch {
       if(codeRunId)console.warn(JSON.stringify({event:"code_proxy_run_unconfirmed",runId:codeRunId}));
