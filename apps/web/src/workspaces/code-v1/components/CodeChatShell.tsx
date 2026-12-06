@@ -63,7 +63,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  const [consent,setConsent]=useState<{attachments:readonly {id:string}[];session:string|null;draft:string;engine:string;model:string;auto:boolean}|null>(null);
  const [composerEpoch,setComposerEpoch]=useState(0);
  const composerGeneration=useRef(0);
- const [auto,setAuto]=useState(false);
+ const auto=false;
  const [chrome,setChrome]=useState(true);
  const chromeTimer=useRef<number>();
  const menuRef=useRef<HTMLButtonElement>(null);
@@ -139,7 +139,6 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
   if(live){
    const generation=composerGeneration.current;
    void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor},attachments).then(accepted=>{if(accepted&&generation===composerGeneration.current)setComposerEpoch(n=>n+1);});
-   setAuto(false);
   }else preview.submit();
  }
 
@@ -179,7 +178,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
      {remote.recoverableAttachments.map(ref=><div key={ref.id}>Adjunto · {ref.id}</div>)}
      <button type="button" disabled={!canSend||remote.submitting||!!consent} onClick={()=>send(false,remote.recoverableAttachments)}>Reintentar envío original</button>
     </div>}
-    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&remote.attachmentsEnabled&&!remote.recoverableAttachments&&!auto?uploadCodeFile:undefined}
+    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!remote.recoverableAttachments?uploadCodeFile:undefined}
      canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(false,attachment)} onStop={()=>void remote.stop()}/>
    </footer>
   </section>
@@ -195,8 +194,6 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
      {(model?.engines??[]).map(engine=><option key={engine} value={engine}>{engine==="openhands"?"OpenHands":engine==="opencode"?"OpenCode":"Pi"}</option>)}
     </select></label>
     {active&&<p className="agcode-muted">Abre una conversación nueva para cambiar el modelo o el motor.</p>}
-    {live&&<label className="agcode-perm-op"><span>Continuar automáticamente en el próximo envío</span>
-     <input className="agcode-toggle" type="checkbox" checked={auto} disabled={remote.executionBusy} onChange={event=>setAuto(event.target.checked)}/></label>}
    </section>}/>}
  </div>;
 }
