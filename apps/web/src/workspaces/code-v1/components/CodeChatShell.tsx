@@ -60,7 +60,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  const [rail,setRail]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
- const [consent,setConsent]=useState<{attachment?:ChatAttachment;session:string|null;draft:string}|null>(null);
+ const [consent,setConsent]=useState<{attachments:readonly ChatAttachment[];session:string|null;draft:string;engine:string;model:string;auto:boolean}|null>(null);
  const [composerEpoch,setComposerEpoch]=useState(0);
  const [auto,setAuto]=useState(false);
  const [chrome,setChrome]=useState(true);
@@ -125,16 +125,17 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
   if(conversation)setSelection(conversation.selection);
   setRail(false);
  }
- function send(approved=false,attachment?:ChatAttachment){
-  if(!canSend||(!draft.trim()&&!attachment))return;
+ function send(approved=false,attachment?:ChatAttachment|readonly ChatAttachment[]){
+  const attachments:readonly ChatAttachment[]=attachment?(Array.isArray(attachment)?attachment:[attachment as ChatAttachment]):[];
+  if(!canSend||(!draft.trim()&&!attachments.length))return;
   if(live&&!approved&&(remote.needsOpenHands||remote.needsContributor)){
-   setConsent({attachment,session:active,draft});
+   setConsent({attachments:[...attachments],session:active,draft,engine:selection.engine,model:selection.model,auto});
    return;
   }
   stickToBottom.current=true;
   if(document.activeElement instanceof HTMLTextAreaElement)document.activeElement.blur();
   if(live){
-   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor},attachment).then(accepted=>{if(accepted)setComposerEpoch(n=>n+1);});
+   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor},attachments).then(accepted=>{if(accepted)setComposerEpoch(n=>n+1);});
    setAuto(false);
   }else preview.submit();
  }
@@ -175,7 +176,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
    </footer>
   </section>
   {consent&&<CodeRunConsent openHands={remote.needsOpenHands} contributor={remote.needsContributor}
-   onCancel={()=>setConsent(null)} onConfirm={()=>{const pending=consent;setConsent(null);if(pending.session===active&&pending.draft===draft)send(true,pending.attachment);}}/>}
+   onCancel={()=>setConsent(null)} onConfirm={()=>{const pending=consent;setConsent(null);if(pending.session===active&&pending.draft===draft&&pending.engine===selection.engine&&pending.model===selection.model&&pending.auto===auto)send(true,pending.attachments);}}/>}
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}
    onControlsChange={remote.changeControls} executionBusy={remote.executionBusy} modelSettings={<section aria-label="Modelo y motor">
