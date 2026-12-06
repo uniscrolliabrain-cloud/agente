@@ -22,7 +22,7 @@ import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
-import { stageCodeAttachment, inspectCodeAttachment } from "./attachment-store.ts";
+import { stageCodeAttachment, inspectCodeAttachments } from "./attachment-store.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
@@ -217,12 +217,12 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
           return c.json({ error: "native_session_unavailable" }, 409);
         }
       }
-      const attachment=x.attachments?.[0];
-      if(attachment){
+      const attachments=x.attachments;
+      const attachment=attachments?.[0];
+      if(attachments){
         try {
-          const staged=await inspectCodeAttachment(state,x.sessionId,requestId!,attachment.id);
-          if(staged.sha256!==attachment.sha256)return c.json({error:"code_attachment_integrity"},422);
-        } catch {return c.json({error:"code_attachment_missing"},409);}
+          await inspectCodeAttachments(state,x.sessionId,requestId!,attachments);
+        } catch {return c.json({error:"code_attachment_invalid"},409);}
       }
       lastExit = undefined;
       const loopDeadline=Date.now()+AUTO_LOOP_MAX_MS;
@@ -311,7 +311,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       try{
         const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;
         if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}
-        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachment?{attachments:[{id:attachment.id}]}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
+        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id})=>({id}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
         launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
       c.header("X-Code-Run-Id",firstTurn.id);
       return c.json({ accepted: true, sessionId: x.sessionId, runId: firstTurn.id }, 202);
