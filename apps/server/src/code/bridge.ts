@@ -22,6 +22,7 @@ import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
+import { codeAttachmentMetadata } from "./attachment-metadata.ts";
 import { stageCodeAttachment, inspectCodeAttachments } from "./attachment-store.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
@@ -29,7 +30,7 @@ const request = z.strictObject({
   requestId: z.string().uuid().optional(),
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
   prompt: z.string().min(1).max(32000),
-  attachments: z.array(z.strictObject({id:z.string().uuid(),sha256:z.string().regex(/^[a-f0-9]{64}$/)})).min(1).max(5).refine(refs=>new Set(refs.map(ref=>ref.id)).size===refs.length).optional(),
+  attachments: z.array(z.strictObject({id:z.string().uuid(),sha256:z.string().regex(/^[a-f0-9]{64}$/),metadata:codeAttachmentMetadata.optional()})).min(1).max(5).refine(refs=>new Set(refs.map(ref=>ref.id)).size===refs.length).optional(),
   model: z.string().max(200).optional(),
   sprint: sprintSchema.optional(),
   loop: z.boolean().optional(),
@@ -221,7 +222,8 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const attachments=x.attachments;
       if(attachments){
         try {
-          await inspectCodeAttachments(state,x.sessionId,requestId!,attachments);
+          const staged=await inspectCodeAttachments(state,x.sessionId,requestId!,attachments);
+          if(staged.some((file,i)=>attachments[i]?.metadata&&attachments[i]!.metadata!.size!==file.size))return c.json({error:"code_attachment_size_mismatch"},422);
         } catch {return c.json({error:"code_attachment_invalid"},409);}
       }
       lastExit = undefined;
@@ -311,7 +313,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       try{
         const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;
         if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}
-        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id})=>({id}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
+        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id,metadata})=>({id,...(metadata?{metadata}:{})}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
         launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
       c.header("X-Code-Run-Id",firstTurn.id);
       return c.json({ accepted: true, sessionId: x.sessionId, runId: firstTurn.id }, 202);
