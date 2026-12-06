@@ -27,3 +27,16 @@ export async function transferCodeAttachment(input: {
       receipt.id !== artifact.id || receipt.size !== artifact.size || receipt.sha256 !== artifact.sha256) throw Error("CODE_ATTACHMENT_RECEIPT_MISMATCH");
   return { id: artifact.id, name: artifact.name, mimeType: artifact.mimeType, size: artifact.size, sha256: artifact.sha256 };
 }
+
+/** Prepare an ordered collection; callers must not launch until all receipts exist. */
+export async function transferCodeAttachments(input: Omit<Parameters<typeof transferCodeAttachment>[0], "artifactId"> & { artifactIds: readonly string[] }) {
+  const { artifactIds, ...scope } = input;
+  if (artifactIds.length < 1 || artifactIds.length > 5 ||
+      new Set(artifactIds).size !== artifactIds.length ||
+      artifactIds.some(id => !uuid.test(id))) throw Error("CODE_ATTACHMENT_INVALID_COLLECTION");
+  const receipts: Awaited<ReturnType<typeof transferCodeAttachment>>[] = [];
+  for (const artifactId of artifactIds) {
+    receipts.push(await transferCodeAttachment({ ...scope, artifactId }));
+  }
+  return receipts;
+}
