@@ -3,8 +3,9 @@ import type { CodeApproval, CodeMessageData } from "../components/CodeMessage";
 import type { PermissionMode, PermissionPolicy } from "../components/CodePermissions";
 
 export interface CodeSession {id:string;title:string;updatedAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
-export interface CodeTurn {attachments?:CodeAttachmentRef[];id:string;sessionId:string;text:string;createdAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
+export interface CodeTurn {attachments?:CodeHistoryAttachment[];id:string;sessionId:string;text:string;createdAt:string;engine:CodeEngine;checkout:string;provider:"muse"|"openrouter";model:string}
 export interface CodeAttachmentRef {id:string}
+export interface CodeHistoryAttachment extends CodeAttachmentRef {metadata?:{name:string;mimeType:string;size:number}}
 export interface CodeRun {attachments?:CodeAttachmentRef[];requestId?:string;sessionId:string;checkout:string;engine:CodeEngine;provider:"muse"|"openrouter";model:string;prompt:string;loop:boolean;trustedHeadless:boolean;contributorConsent:boolean}
 export interface CodeHealth {ok:boolean;runReceipts?:boolean;attachmentsEnabled?:boolean;multipleAttachmentsEnabled?:boolean;activeSession:string|null;activeRunId?:string|null;lease?:{present:boolean;alive:boolean};lastExit:{sessionId:string;runId?:string;code:number|null;signal:string|null}|null}
 export interface CodeEvent {eventId:string;kind:string}
