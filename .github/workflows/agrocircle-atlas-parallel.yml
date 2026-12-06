@@ -1,0 +1,39 @@
+name: Agrocircle Atlas parallel
+on:
+  push:
+    branches: [main]
+    paths: ['tools/image-pipeline/jobs/agrocircle-batch-*.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        batch: ['01','02','03','04','05','06','07','08']
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'Pillow>=10,<12'
+      - name: Generate covers
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPEN_ROUTER_API_KEY }}
+          IMAGE_MODEL: openai/gpt-image-2
+          JOB_MANIFEST: tools/image-pipeline/jobs/agrocircle-batch-${{ matrix.batch }}.json
+          DRY_RUN: 'false'
+        run: python tools/image-pipeline/generate.py
+      - name: Publish review branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="assets/agrocircle-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.batch }}"
+          git checkout -b "$branch"
+          git add -- assets/generated/clientes/agrocircle/lote-${{ matrix.batch }}
+          git commit -m "assets: Agrocircle Atlas batch ${{ matrix.batch }}"
+          git push origin "$branch"
