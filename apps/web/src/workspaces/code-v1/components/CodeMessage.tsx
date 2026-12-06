@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, ShieldCheck, Paperclip } from "lucide-react";
 export type CodeActivity={id:string;label:string;detail?:string;status:"pending"|"running"|"completed"|"failed"};
 export type CodeApproval={id:string;operation:string;sessionId?:string;resource?:string;status:"pending"|"running"|"denied"|"completed"|"failed";output?:string};
-export type CodeMessageData={attachments?:readonly {id:string}[];id:string;role:"user"|"assistant";text:string;live?:boolean;activity?:readonly CodeActivity[];approvals?:readonly CodeApproval[]};
+export type CodeMessageData={attachments?:readonly {id:string;metadata?:{name:string;mimeType:string;size:number}}[];id:string;role:"user"|"assistant";text:string;live?:boolean;activity?:readonly CodeActivity[];approvals?:readonly CodeApproval[]};
 function CodeBlock({code,language}:{code:string;language:string}){
  const [copied,setCopied]=useState(false);
  const [error,setError]=useState(false);
@@ -41,6 +41,6 @@ function AssistantText({text,live}:{text:string;live:boolean}){
 }
 export function CodeMessage({message,onDecision}:{message:CodeMessageData;onDecision?:(id:string,approve:boolean)=>Promise<void>}){
  return <article className={message.role==="user"?"agcode-message":"agcode-assistant"} data-live={message.live||undefined}>{message.role==="user"?message.text:<AssistantText text={message.text} live={!!message.live}/>}
- {message.attachments?.map(a=><div key={a.id} className="agcode-row agcode-attachment"><Paperclip size={15}/><span>Archivo adjunto · {a.id}</span></div>)}
+ {message.attachments?.map(a=><div key={a.id} className="agcode-row agcode-attachment"><Paperclip size={15}/><span title={a.metadata?.mimeType}>{a.metadata?.name??("Archivo adjunto · "+a.id)}{a.metadata&&" · "+Math.ceil(a.metadata.size/1024)+" KB"}</span></div>)}
  {message.approvals?.map(a=><ApprovalCard key={a.id} request={a} {...(onDecision?{onDecision}:{})}/>)}</article>;
 }
