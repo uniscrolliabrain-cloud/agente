@@ -43,6 +43,7 @@ import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
 import { logContext } from "./log.ts";
 import { Files } from "./files.ts";
+import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { WorkspaceService } from "./workspace.ts";
 import { UserService } from "./users.ts";
@@ -829,11 +830,23 @@ app.get("/api/health", async (c) => {
     try {
       const after = c.req.query("after");
       const query = after !== undefined && /\/output\//.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
-      const body = method === "POST" ? await c.req.text() : undefined;
+      let body = method === "POST" ? await c.req.text() : undefined;
       if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
       if (path === "/runs" && body !== undefined) {
         try { codeRunId = safeCodeRunId(JSON.parse(body)?.requestId); }
         catch { /* The bridge validates the request body. */ }
+      }
+      if(path==="/runs" && body!==undefined){
+        let parsed: any;
+        try { parsed=JSON.parse(body); } catch { return c.json({error:"invalid_json"},400); }
+        if(parsed?.attachments!==undefined){
+          if(process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1"||process.env.CODE_ATTACHMENT_TRANSFER_ENABLED!=="1")return c.json({error:"code_attachments_unavailable"},503);
+          const refs=z.array(z.strictObject({id:z.string().uuid()})).min(1).max(5).refine(items=>new Set(items.map(item=>item.id)).size===items.length).safeParse(parsed.attachments);
+          if(!refs.success||!codeRunId||typeof parsed.sessionId!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(parsed.sessionId)||parsed.loop||parsed.sprint)return c.json({error:"invalid_code_attachments"},400);
+          if(refs.data.length>1&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
+          const receipts=await transferCodeAttachments({files,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token});
+          body=JSON.stringify({...parsed,attachments:receipts.map(({id,sha256,name,mimeType,size})=>({id,sha256,metadata:{name,mimeType,size}}))});
+        }
       }
       const response = await fetch(base + path + query, {
         method, headers: { authorization: "Bearer " + token, "content-type": "application/json" },
@@ -844,6 +857,11 @@ app.get("/api/health", async (c) => {
         if(runId)console.info(JSON.stringify({event:"code_proxy_run",runId,status:response.status}));
       }
       if (response.status === 401) return c.json({error:"code_upstream_auth_failed"},502);
+      if(path==="/health"&&method==="GET"&&response.ok){
+        const health=await response.json();
+        const attachmentsEnabled=health.attachmentsEnabled===true&&process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1"&&process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1"&&process.env.CODE_EXECUTION_CERTIFIED==="1";
+        return c.json({...health,attachmentsEnabled,multipleAttachmentsEnabled:attachmentsEnabled&&health.multipleAttachmentsEnabled===true&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1"},200,{"cache-control":"no-store"});
+      }
       return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
     } catch {
       if(codeRunId)console.warn(JSON.stringify({event:"code_proxy_run_unconfirmed",runId:codeRunId}));

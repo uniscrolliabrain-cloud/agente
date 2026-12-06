@@ -5,7 +5,7 @@ import { previewModels, type CodeSelection, type CodeModel, type CodeRunState } 
 import type { CodeMessageData } from "../components/CodeMessage";
 import type { PermissionMode } from "../components/CodePermissions";
 
-const transport=createCodeTransport(<T,>(path:string,body?:unknown)=>apiFetch<T>("/api/code"+path,{realCode:true,method:body===undefined?"GET":"POST",signal:AbortSignal.timeout(20000),...(body===undefined?{}:{body})}));
+const transport=createCodeTransport(<T,>(path:string,body?:unknown)=>apiFetch<T>("/api/code"+path,{realCode:true,method:body===undefined?"GET":"POST",signal:AbortSignal.timeout(path==="/runs"&&body!==undefined&&typeof body==="object"&&body!==null&&"attachments" in body?40000:20000),...(body===undefined?{}:{body})}));
 type Page={records:{seq:number;stream:"stdout"|"stderr";data:string}[];next:number;more:boolean};
 type Replay={cursor:number;buffer:string;decoder:TextDecoder;text:string;seen:Set<string>;caughtUp:boolean;complete:boolean};
 function ingest(v:Replay,line:string){
@@ -205,7 +205,7 @@ export function useCodeLive(enabled:boolean){
     const next:CodeMessageData[]=[];
     for(const turn of turns){
      if(disposed||gen!==generation.current)return;
-     next.push({id:turn.id,role:"user",text:turn.text});
+     next.push({id:turn.id,role:"user",text:turn.text,...(turn.attachments?{attachments:turn.attachments}:{})});
      const v=await replay(turn,gen);
      if(!v.complete&&v.caughtUp&&(outcomes.has(turn.id+":exit")||outcomes.has(turn.id+":bridge_exit")||outcomes.has(turn.id+":bridge_cancelled"))){
       const final=v.buffer+v.decoder.decode();
@@ -260,15 +260,19 @@ export function useCodeLive(enabled:boolean){
  const canSend=connected&&!!controls?.engineRuns&&!health?.activeSession&&!health?.lease?.present&&!submitting;
  const visible=visibleRun&&(active===visibleRun.from||active===visibleRun.input.sessionId)?visibleRun:null;
  const thread=visible&&!messages.some(message=>message.id===visible.input.requestId)
-  ? [...messages,{id:visible.input.requestId??"optimistic-turn",role:"user" as const,text:visible.input.prompt}]
+  ? [...messages,{id:visible.input.requestId??"optimistic-turn",role:"user" as const,text:visible.input.prompt,...(visible.input.attachments?{attachments:visible.input.attachments}:{})}]
   : messages;
  const consentTarget=recovery.current.pending?.input;
  const needsOpenHands=(consentTarget?.engine??actual.engine)==="openhands";
  const needsContributor=(consentTarget?.provider??models.find(model=>model.id===actual.model)?.provider)==="muse";
- async function submit(auto:boolean,consent:Consent){
-  if(busy.current||!canSend||!draft.trim())return;
+ async function submit(auto:boolean,consent:Consent,attachment?:{id:string}|readonly {id:string}[]){
+  const refs=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
+  if(refs.length>5||(refs.length>1&&health?.multipleAttachmentsEnabled!==true)){setError("La selección múltiple aún no está habilitada.");return false;}
+  if(busy.current||!canSend||(!draft.trim()&&!refs.length))return false;
+  if(refs.length&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
+  const prompt=draft.trim()||(refs.length?"Revisa los archivos adjuntos.":"");
   const pending=recovery.current.pending;
-  if(pending && (pending.from!==active || pending.input.prompt!==draft.trim())){
+  if(pending && (pending.from!==active || pending.input.prompt!==prompt || pending.input.engine!==actual.engine || pending.input.model!==actual.model || pending.input.loop!==auto || JSON.stringify(pending.input.attachments??[])!==JSON.stringify(refs.map(ref=>({id:ref.id}))))){
    setError("Hay un envío sin confirmar. Vuelve a su conversación y reintenta la misma instrucción.");
    return;
   }
@@ -280,7 +284,7 @@ export function useCodeLive(enabled:boolean){
   const input:CodeRun=pending?.input??{
    ...(health?.runReceipts?{requestId:crypto.randomUUID()}:{}),
    sessionId:active??crypto.randomUUID(),checkout:row?.checkout??checkout,engine:actual.engine,
-   provider:model?.provider??"openrouter",model:actual.model,prompt:draft.trim(),loop:auto,...consent
+   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...consent,...(refs.length?{attachments:refs.map(ref=>({id:ref.id}))}:{})
   };
   if(input.engine==="openhands"&&!consent.trustedHeadless){setError("Confirma el uso de OpenHands en modo autónomo.");return;}
   if(input.provider==="muse"&&!consent.contributorConsent){setError("Confirma el consentimiento Contributor.");return;}
@@ -307,6 +311,7 @@ export function useCodeLive(enabled:boolean){
     if(input.loop)setLoop({sessionId:input.sessionId,status:"running",turn:1,stop:false});
    }
    void retryConnection.current?.();
+   return true;
   }catch(e){
    if(input.requestId&&recovery.current.pending!==attempt)return;
    setVisibleRun(previous=>previous===optimistic?null:previous);
@@ -315,6 +320,7 @@ export function useCodeLive(enabled:boolean){
     persist();
    }
    if(gen===generation.current)setError(runError(e));
+   return false;
   }finally{busy.current=false;setSubmitting(false);}
  }
  async function stop(){
@@ -325,5 +331,7 @@ export function useCodeLive(enabled:boolean){
  async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
  async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
- return {chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
+ const pendingAttachmentRetry=recovery.current.pending;
+ const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
+ return {recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
 }

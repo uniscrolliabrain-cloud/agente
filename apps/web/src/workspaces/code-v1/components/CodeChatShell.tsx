@@ -1,3 +1,5 @@
+import { uploadFile } from "../../../api/files";
+import type { ChatAttachment } from "../../../types/api";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ShieldCheck } from "lucide-react";
 import { CodeComposer, CodeModelSelect, previewModels, type CodeEngine } from "./CodeComposer";
@@ -8,6 +10,10 @@ import { useCodePreview } from "../hooks/useCodePreview";
 import { CodeBrand } from "./CodeBrand";
 import "../styles/code-shell.css";
 
+async function uploadCodeFile(file:File):Promise<ChatAttachment>{
+ const uploaded=await uploadFile(file);
+ return {id:uploaded.id,name:uploaded.name,size:uploaded.size};
+}
 const thinkingLabels = ["Pensando…", "Preparando la respuesta…", "Sigo trabajando…"];
 
 function CodeThinking({ sending }: { sending: boolean }) {
@@ -54,7 +60,9 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  const [rail,setRail]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
- const [consent,setConsent]=useState(false);
+ const [consent,setConsent]=useState<{attachments:readonly {id:string}[];session:string|null;draft:string;engine:string;model:string;auto:boolean}|null>(null);
+ const [composerEpoch,setComposerEpoch]=useState(0);
+ const composerGeneration=useRef(0);
  const [auto,setAuto]=useState(false);
  const [chrome,setChrome]=useState(true);
  const chromeTimer=useRef<number>();
@@ -109,23 +117,28 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  },[messageCount,reply?.text,thinking]);
 
  function openChat(id:string|null){
+  composerGeneration.current+=1;
   stickToBottom.current=true;
+  setConsent(null);
+  setComposerEpoch(n=>n+1);
   setActive(id);
   if(!live)setDraft("");
   const conversation=chats.find(chat=>chat.id===id);
   if(conversation)setSelection(conversation.selection);
   setRail(false);
  }
- function send(approved=false){
-  if(!canSend||!draft.trim())return;
+ function send(approved=false,attachment?:{id:string}|readonly {id:string}[]){
+  const attachments:readonly {id:string}[]=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
+  if(!canSend||(!draft.trim()&&!attachments.length))return;
   if(live&&!approved&&(remote.needsOpenHands||remote.needsContributor)){
-   setConsent(true);
+   setConsent({attachments:[...attachments],session:active,draft,engine:selection.engine,model:selection.model,auto});
    return;
   }
   stickToBottom.current=true;
   if(document.activeElement instanceof HTMLTextAreaElement)document.activeElement.blur();
   if(live){
-   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor});
+   const generation=composerGeneration.current;
+   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor},attachments).then(accepted=>{if(accepted&&generation===composerGeneration.current)setComposerEpoch(n=>n+1);});
    setAuto(false);
   }else preview.submit();
  }
@@ -161,12 +174,17 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
      {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
     </div>}
-    <CodeComposer draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend}
-     canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={()=>send()} onStop={()=>void remote.stop()}/>
+    {live&&remote.recoverableAttachments&&<div className="agcode-attachment" role="status">
+     <p>Envío pendiente con {remote.recoverableAttachments.length} archivo(s). No necesitas volver a subirlos.</p>
+     {remote.recoverableAttachments.map(ref=><div key={ref.id}>Adjunto · {ref.id}</div>)}
+     <button type="button" disabled={!canSend||remote.submitting||!!consent} onClick={()=>send(false,remote.recoverableAttachments)}>Reintentar envío original</button>
+    </div>}
+    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&remote.attachmentsEnabled&&!remote.recoverableAttachments&&!auto?uploadCodeFile:undefined}
+     canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(false,attachment)} onStop={()=>void remote.stop()}/>
    </footer>
   </section>
   {consent&&<CodeRunConsent openHands={remote.needsOpenHands} contributor={remote.needsContributor}
-   onCancel={()=>setConsent(false)} onConfirm={()=>{setConsent(false);send(true);}}/>}
+   onCancel={()=>setConsent(null)} onConfirm={()=>{const pending=consent;setConsent(null);if(pending.session===active&&pending.draft===draft&&pending.engine===selection.engine&&pending.model===selection.model&&pending.auto===auto)send(true,pending.attachments);}}/>}
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}
    onControlsChange={remote.changeControls} executionBusy={remote.executionBusy} modelSettings={<section aria-label="Modelo y motor">

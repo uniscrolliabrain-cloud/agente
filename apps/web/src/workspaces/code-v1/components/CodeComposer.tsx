@@ -1,5 +1,8 @@
-import { useLayoutEffect, useRef } from "react";
-import { ArrowUp, Square } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check } from "lucide-react";
+import { useAttachments, type AttachmentItem } from "../../../shared/attachments/useAttachments";
+import type { ChatAttachment } from "../../../types/api";
+const unavailableUpload = async (_file: File): Promise<ChatAttachment> => { throw new Error("Adjuntos no habilitados"); };
 export type CodeEngine="openhands"|"opencode"|"pi";
 export type CodeModel={id:string;label:string;provider:"muse"|"openrouter";engines:readonly CodeEngine[];configured:boolean};
 const engines=["openhands","opencode","pi"] as const;
@@ -20,10 +23,34 @@ export function CodeModelSelect({models,selection,onSelection,connected,disabled
   onSelection({model:model.id,engine:model.engines.includes(selection.engine)?selection.engine:firstEngine!});
  }}>{models.map(model=><option key={model.id} value={model.id} disabled={connected&&(!model.configured||!model.engines.length)}>{model.label}</option>)}</select>;
 }
-export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop}:{
- draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:()=>void;onStop:()=>void;
+function AttachmentChip({item,remove,busy}:{item:AttachmentItem;remove:()=>void;busy:boolean}){
+ const [preview,setPreview]=useState<string|null>(null);
+ useEffect(()=>{
+  setPreview(null);
+  if(!["image/png","image/jpeg","image/webp","image/gif"].includes(item.file.type))return;
+  const url=URL.createObjectURL(item.file);setPreview(url);
+  return ()=>URL.revokeObjectURL(url);
+ },[item.file]);
+ return <div className="agcode-row agcode-attachment" role="status">
+  {preview&&<img src={preview} alt="Vista previa del adjunto" width={48} height={48} style={{objectFit:"cover",borderRadius:8}}/>}
+  {item.kind==="uploading"?<LoaderCircle size={16}/>:item.kind==="ready"?<Check size={16}/>:<X size={16}/>}
+  <span className="agcode-grow">{item.file.name}{item.kind==="error"?" · "+item.message:""}</span>
+  <button type="button" className="agcode-icon" disabled={busy} onClick={remove} aria-label={"Quitar "+item.file.name}><X size={16}/></button>
+ </div>;
+}
+export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false}:{
+ draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:(attachments:readonly ChatAttachment[])=>void;onStop:()=>void;upload?:(file:File)=>Promise<ChatAttachment>;multipleAttachments?:boolean;
 }){
  const field=useRef<HTMLTextAreaElement>(null);
+ const fileRef=useRef<HTMLInputElement>(null);
+ const {items,add,remove,blocked,ready}=useAttachments(upload??unavailableUpload);
+ const [attachmentError,setAttachmentError]=useState("");
+ const limit=multipleAttachments?5:1;
+ function pickFiles(files:File[]){
+  if(items.length+files.length>limit){setAttachmentError("Máximo de "+limit+" archivo por mensaje");return;}
+  setAttachmentError("");
+  void add(files).catch(error=>setAttachmentError(error instanceof Error?error.message:"Error al adjuntar"));
+ }
  const busy=state==="running"||state==="continuing"||state==="approval";
  useLayoutEffect(()=>{
   const textarea=field.current;
@@ -32,10 +59,23 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop}
   textarea.style.height=Math.min(textarea.scrollHeight,120)+"px";
  },[draft]);
  function send(){
-  if(!busy&&canSend&&draft.trim())onSend();
+  if(!busy&&canSend&&!blocked&&items.length<=limit&&(draft.trim()||ready.length)&&(!items.length||!!upload))onSend(ready);
  }
- return <form className="agcode-composer" data-busy={busy} onSubmit={event=>{event.preventDefault();send()}}>
+ return <div className="agcode-composer-wrap" onDragOver={event=>{if(upload&&!busy&&event.dataTransfer.types.includes("Files"))event.preventDefault();}} onDrop={event=>{
+  if(!event.dataTransfer.files.length)return;
+  event.preventDefault();
+  if(upload&&!busy)pickFiles(Array.from(event.dataTransfer.files));
+ }}> 
+  {items.map(item=><AttachmentChip key={item.key} item={item} busy={busy} remove={()=>{remove(item.key);setAttachmentError("");}}/>)}
+  {attachmentError&&<div role="alert" className="agcode-attachment">{attachmentError}</div>}
+  <form className="agcode-composer" data-busy={busy} onSubmit={event=>{event.preventDefault();send()}}>
+  <input ref={fileRef} type="file" multiple={multipleAttachments} hidden onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value="";if(files.length&&upload&&!busy)pickFiles(files);}}/>
+  <button type="button" className="agcode-icon" disabled={!upload||busy||items.length>=limit} title={upload?"Adjuntar archivo":"Adjuntos pendientes de conexión"} aria-label="Adjuntar archivo" onClick={()=>fileRef.current?.click()}><Paperclip size={19}/></button>
   <textarea ref={field} rows={1} maxLength={32000} aria-label="Instrucción" placeholder="Escribe un mensaje…"
+   onPaste={event=>{
+    const files=Array.from(event.clipboardData.files);
+    if(upload&&!busy&&files.length){event.preventDefault();pickFiles(files);}
+   }}
    value={draft} disabled={busy&& !canStop} onChange={event=>onDraft(event.target.value)} onKeyDown={event=>{
     if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){
      event.preventDefault();
@@ -45,8 +85,8 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop}
   {busy?<button type="button" className="agcode-icon agcode-send" disabled={!canStop}
    aria-label={state==="continuing"?"Detener continuación automática":"Cancelar ejecución"} onClick={onStop}>
    <Square size={15} fill="currentColor"/>
-  </button>:<button type="submit" className="agcode-icon agcode-send" disabled={!canSend||!draft.trim()} aria-label="Enviar instrucción">
+  </button>:<button type="submit" className="agcode-icon agcode-send" disabled={!canSend||blocked||items.length>limit||(!draft.trim()&&!ready.length)||(items.length>0&&!upload)} aria-label="Enviar instrucción">
    <ArrowUp size={21} strokeWidth={2.2}/>
   </button>}
- </form>;
+ </form></div>;
 }

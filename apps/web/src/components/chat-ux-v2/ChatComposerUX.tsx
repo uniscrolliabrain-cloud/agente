@@ -6,6 +6,7 @@
 import { ArrowUp, Check, LoaderCircle, Mic, Paperclip, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
+import { useAttachment } from "../../shared/attachments/useAttachment";
 
 interface Props {
   seed?: string;
@@ -37,15 +38,10 @@ interface SpeechWindow extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
-type AttachState =
-  | { kind: "uploading"; file: File }
-  | { kind: "ready"; file: File; attachment: ChatAttachment }
-  | { kind: "error"; file: File; message: string };
-
 export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSeedConsumed, upload }: Props) {
   const [value, setValue] = useState("");
   const [listening, setListening] = useState(false);
-  const [attach, setAttach] = useState<AttachState | null>(null);
+  const { attach, clear, pickFile, blocked } = useAttachment(upload);
 
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -66,23 +62,13 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSe
     }
   }, [seed, onSeedConsumed]);
 
-  const pickFile = async (file: File) => {
-    setAttach({ kind: "uploading", file });
-    try {
-      const attachment = await upload(file);
-      setAttach({ kind: "ready", file, attachment });
-    } catch (err) {
-      setAttach({ kind: "error", file, message: err instanceof Error ? err.message : "Error al subir" });
-    }
-  };
-
   const submit = () => {
-    if (streaming) return;
+    if (streaming || blocked) return;
     if (!value.trim() && attach?.kind !== "ready") return;
     const attachment = attach?.kind === "ready" ? attach.attachment : undefined;
     onSend(value.trim(), attachment);
     setValue("");
-    setAttach(null);
+    clear();
     if (ref.current) ref.current.style.height = "auto";
   };
 
@@ -131,7 +117,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSe
     recognition.start();
   };
 
-  const canSend = Boolean(value.trim()) || attach?.kind === "ready";
+  const canSend = !blocked && (Boolean(value.trim()) || attach?.kind === "ready");
 
   return (
     <div className="v2-composer cux-composer" data-listening={listening ? "true" : undefined}>
@@ -160,7 +146,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSe
           <button
             type="button"
             className="cux-attach-remove"
-            onClick={() => setAttach(null)}
+            onClick={clear}
             title="Quitar archivo"
             aria-label="Quitar archivo"
           >

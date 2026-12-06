@@ -22,12 +22,15 @@ import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
+import { codeAttachmentMetadata } from "./attachment-metadata.ts";
+import { stageCodeAttachment, inspectCodeAttachment, inspectCodeAttachments } from "./attachment-store.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   requestId: z.string().uuid().optional(),
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
   prompt: z.string().min(1).max(32000),
+  attachments: z.array(z.strictObject({id:z.string().uuid(),sha256:z.string().regex(/^[a-f0-9]{64}$/),metadata:codeAttachmentMetadata.optional()})).min(1).max(5).refine(refs=>new Set(refs.map(ref=>ref.id)).size===refs.length).optional(),
   model: z.string().max(200).optional(),
   sprint: sprintSchema.optional(),
   loop: z.boolean().optional(),
@@ -87,8 +90,26 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     c.header("Cache-Control", "no-store");
     await next();
   });
+  // Private binary ingress: authenticated by the bridge middleware above.
+  // Not exposed in the public application proxy allowlist.
+  app.post("/attachment-stage/:session/:run/:artifact", bodyLimit({maxSize:10*1024*1024,onError:c=>c.json({error:"body_too_large"},413)}), async c=>{
+    if(process.env.CODE_ATTACHMENT_TRANSFER_ENABLED!=="1")return c.json({error:"code_attachments_unavailable"},503);
+    if(c.req.header("content-type")!=="application/octet-stream")return c.json({error:"invalid_content_type"},415);
+    try {
+      const session=c.req.param("session"),run=c.req.param("run"),id=c.req.param("artifact"),hash=c.req.header("x-attachment-sha256")??"";
+      if(active||launching){
+        const existing=await inspectCodeAttachment(state,session,run,id).catch(()=>undefined);
+        if(!existing||existing.sha256!==hash)return c.json({error:"busy"},409);
+        return c.json({id:existing.id,size:existing.size,sha256:existing.sha256},201);
+      }
+      const bytes=new Uint8Array(await c.req.arrayBuffer());
+      if(active||launching)return c.json({error:"busy"},409);
+      const result=await stageCodeAttachment(state,session,run,id,hash,bytes);
+      return c.json({id:result.id,size:result.size,sha256:result.sha256},201);
+    } catch {return c.json({error:"code_attachment_stage_failed"},422);}
+  });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
-  app.get("/health", async c => c.json({ ok: true, runReceipts: true, activeSession: active?.sessionId ?? null, activeRunId: active?.runId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
+  app.get("/health", async c => c.json({ ok: true, runReceipts: true, multipleAttachmentsEnabled: process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1", attachmentsEnabled: process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1" && process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1" && process.env.CODE_SANDBOX_REQUIRED==="1" && !!process.env.CODE_SANDBOX_LAUNCHER, activeSession: active?.sessionId ?? null, activeRunId: active?.runId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
   app.post("/engine-tools/request",async c=>{
     const run=active;
     if(!run)return c.json({error:"not_active"},409);
@@ -150,6 +171,8 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
     const x = input.data;
+    if((x.attachments?.length??0)>1 && process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
+    if(x.attachments?.length && (process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1" || process.env.CODE_SANDBOX_REQUIRED!=="1" || !process.env.CODE_SANDBOX_LAUNCHER || !x.requestId || x.loop || x.sprint))return c.json({error:"code_attachments_unavailable"},409);
     const requestId = x.requestId?.toLowerCase();
     const requestDigest = requestId ? digest(JSON.stringify({...x,requestId})).toString("hex") : undefined;
     const previousReceipt=async()=>{
@@ -203,6 +226,13 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
           return c.json({ error: "native_session_unavailable" }, 409);
         }
       }
+      const attachments=x.attachments;
+      if(attachments){
+        try {
+          const staged=await inspectCodeAttachments(state,x.sessionId,requestId!,attachments);
+          if(staged.some((file,i)=>attachments[i]?.metadata&&attachments[i]!.metadata!.size!==file.size))return c.json({error:"code_attachment_size_mismatch"},422);
+        } catch {return c.json({error:"code_attachment_invalid"},409);}
+      }
       lastExit = undefined;
       const loopDeadline=Date.now()+AUTO_LOOP_MAX_MS;
       if(x.loop){loop={sessionId:x.sessionId,turn:1,status:"running",stop:false};try{await saveLoop();}catch(e){loop=undefined;throw e;}}
@@ -222,7 +252,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         active = { sessionId: x.sessionId, runId, child, toolToken };
         const timeout=x.loop ? setTimeout(()=>child.kill("SIGTERM"),
@@ -290,7 +320,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       try{
         const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;
         if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}
-        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
+        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id,metadata})=>({id,...(metadata?{metadata}:{})}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
         launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
       c.header("X-Code-Run-Id",firstTurn.id);
       return c.json({ accepted: true, sessionId: x.sessionId, runId: firstTurn.id }, 202);
