@@ -28,6 +28,7 @@ const request = z.strictObject({
   requestId: z.string().uuid().optional(),
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
   prompt: z.string().min(1).max(32000),
+  attachments: z.array(z.strictObject({id:z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/)})).min(1).max(1).optional(),
   model: z.string().max(200).optional(),
   sprint: sprintSchema.optional(),
   loop: z.boolean().optional(),
@@ -150,6 +151,8 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
     const x = input.data;
+    // Never acknowledge an attachment until authorized materialization is implemented.
+    if(x.attachments?.length)return c.json({error:"code_attachments_unavailable"},409);
     const requestId = x.requestId?.toLowerCase();
     const requestDigest = requestId ? digest(JSON.stringify({...x,requestId})).toString("hex") : undefined;
     const previousReceipt=async()=>{
