@@ -267,7 +267,7 @@ export function useCodeLive(enabled:boolean){
  const needsContributor=(consentTarget?.provider??models.find(model=>model.id===actual.model)?.provider)==="muse";
  async function submit(auto:boolean,consent:Consent,attachment?:{id:string}|readonly {id:string}[]){
   const refs=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
-  if(refs.length>1){setError("La selección múltiple aún no está habilitada.");return false;}
+  if(refs.length>5||(refs.length>1&&health?.multipleAttachmentsEnabled!==true)){setError("La selección múltiple aún no está habilitada.");return false;}
   if(busy.current||!canSend||(!draft.trim()&&!refs.length))return false;
   if(refs.length&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
   const prompt=draft.trim()||(refs.length?"Revisa los archivos adjuntos.":"");
@@ -331,5 +331,5 @@ export function useCodeLive(enabled:boolean){
  async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
  async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
- return {attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
+ return {multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
 }
