@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "013-compostaje-rural",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/013-compostaje-rural.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Compostera en sección mostrando transformación orgánica",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "014-control-biologico",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/014-control-biologico.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Macro de insectos beneficiosos sobre hojas sanas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "015-cria-animal-integrada",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/015-cria-animal-integrada.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Finca mixta con animales en espacios amplios y vegetación",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "016-cestas-agroforestales",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/016-cestas-agroforestales.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Cestas de fruta y verduras en mercado insular",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "017-transformacion-alimentaria",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/017-transformacion-alimentaria.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Cocina artesanal con conservas y fruta fresca",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "018-formacion-permacultura",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/018-formacion-permacultura.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Jardín de permacultura como mapa de aventuras",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "019-retirada-de-invasoras",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/019-retirada-de-invasoras.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Barranco restaurado con contraste entre invasoras y flora nativa",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "020-banco-de-tierras",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/020-banco-de-tierras.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mapa de parcelas rurales y llaves simbólicas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "021-arrendamiento-regenerativo",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/021-arrendamiento-regenerativo.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Finca regenerada y dos manos sobre un acuerdo",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "022-inversion-rural-participativa",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/022-inversion-rural-participativa.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Maqueta rural con pequeñas piezas de financiación simbólicas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "023-valoracion-de-fincas-regeneradas",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/023-valoracion-de-fincas-regeneradas.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Dos estados de un paisaje rural antes y después",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    },
+    {
+      "id": "024-gestion-de-ayudas-rurales",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-01/024-gestion-de-ayudas-rurales.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Escritorio con expedientes rurales y mapa de oportunidades",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-01.json",
+      "status": "review-required"
+    }
+  ]
+}
