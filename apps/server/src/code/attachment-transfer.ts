@@ -10,10 +10,11 @@ const sessionPattern = /^[a-zA-Z0-9_-]{1,80}$/;
 export async function transferCodeAttachment(input: {
   files: Pick<Files, "get" | "bytes">;
   owner: string; tenantId: string; sessionId: string; runId: string;
-  artifactId: string; base: string; token: string;
+  artifactId: string; base: string; token: string; signal?: AbortSignal;
 }) {
   if (!sessionPattern.test(input.sessionId) || !uuid.test(input.runId) || !uuid.test(input.artifactId)) throw Error("CODE_ATTACHMENT_INVALID_SCOPE");
   if (input.token.length < 32) throw Error("CODE_ATTACHMENT_CONFIG_REQUIRED");
+  input.signal?.throwIfAborted();
   const artifact = await resolveCodeAttachment(input.files, input.owner, input.tenantId, input.artifactId);
   const metadata = attachmentMetadata({name:artifact.name,mimeType:artifact.mimeType,size:artifact.size});
   const response = await fetch(input.base + "/attachment-stage/" + input.sessionId + "/" + input.runId + "/" + artifact.id, {
@@ -21,7 +22,7 @@ export async function transferCodeAttachment(input: {
     headers: { authorization: "Bearer " + input.token, "content-type": "application/octet-stream", "x-attachment-sha256": artifact.sha256 },
     body: new Uint8Array(artifact.bytes),
     redirect: "error",
-    signal: AbortSignal.timeout(15000),
+    signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
   });
   if (response.status !== 201) { await response.body?.cancel(); throw Error("CODE_ATTACHMENT_TRANSFER_FAILED"); }
   const receipt: unknown = await response.json();
@@ -36,9 +37,11 @@ export async function transferCodeAttachments(input: Omit<Parameters<typeof tran
   if (artifactIds.length < 1 || artifactIds.length > 5 ||
       new Set(artifactIds).size !== artifactIds.length ||
       artifactIds.some(id => !uuid.test(id))) throw Error("CODE_ATTACHMENT_INVALID_COLLECTION");
+  const deadline=AbortSignal.timeout(15000);
+  const signal=scope.signal?AbortSignal.any([scope.signal,deadline]):deadline;
   const receipts: Awaited<ReturnType<typeof transferCodeAttachment>>[] = [];
   for (const artifactId of artifactIds) {
-    receipts.push(await transferCodeAttachment({ ...scope, artifactId }));
+    receipts.push(await transferCodeAttachment({ ...scope, artifactId, signal }));
   }
   return receipts;
 }
