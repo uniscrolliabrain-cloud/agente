@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "049-audio-personal-modular",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/049-audio-personal-modular.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Módulos de audio portátiles en composición escultórica",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "050-camara-personal-modular",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/050-camara-personal-modular.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Cámara compacta desmontable con indicador visible",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "051-minidrones-personales",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/051-minidrones-personales.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Minidron compacto en maqueta de producto",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "052-sistema-operativo-wearable",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/052-sistema-operativo-wearable.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Ecosistema de dispositivos conectados alrededor de un núcleo",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "053-asistente-ia-personal-modular",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/053-asistente-ia-personal-modular.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Asistente abstracto coordinando accesorios personales",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "054-westpain-videojuego",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/054-westpain-videojuego.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Barrio español de plastilina con personajes cómicos tipo simulador de vida",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "055-gemelo-digital-de-espana",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/055-gemelo-digital-de-espana.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mapa tridimensional de España modelado en arcilla",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "056-avatares-de-plastilina",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/056-avatares-de-plastilina.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Personajes de plastilina en estudio de stop motion",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "057-sandbox-profesional-offline",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/057-sandbox-profesional-offline.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Oficina ficticia en miniatura dentro de una caja de simulación",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "058-ecovivero-ia",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/058-ecovivero-ia.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Ecovivero virtual de plastilina con energía huertos y talleres",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "059-simulador-de-economia-circular",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/059-simulador-de-economia-circular.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Diorama de ciclos de materiales y energía",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    },
+    {
+      "id": "060-puente-de-materializacion",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-04/060-puente-de-materializacion.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Portal entre maqueta digital y proyecto físico en construcción",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-04.json",
+      "status": "review-required"
+    }
+  ]
+}
