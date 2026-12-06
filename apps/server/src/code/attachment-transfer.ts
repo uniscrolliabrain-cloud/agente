@@ -1,5 +1,6 @@
 import type { Files } from "../files.ts";
 import { resolveCodeAttachment } from "./attachment-source.ts";
+import { attachmentMetadata } from "./attachment-metadata.ts";
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const sessionPattern = /^[a-zA-Z0-9_-]{1,80}$/;
@@ -14,6 +15,7 @@ export async function transferCodeAttachment(input: {
   if (!sessionPattern.test(input.sessionId) || !uuid.test(input.runId) || !uuid.test(input.artifactId)) throw Error("CODE_ATTACHMENT_INVALID_SCOPE");
   if (input.token.length < 32) throw Error("CODE_ATTACHMENT_CONFIG_REQUIRED");
   const artifact = await resolveCodeAttachment(input.files, input.owner, input.tenantId, input.artifactId);
+  const metadata = attachmentMetadata({name:artifact.name,mimeType:artifact.mimeType,size:artifact.size});
   const response = await fetch(input.base + "/attachment-stage/" + input.sessionId + "/" + input.runId + "/" + artifact.id, {
     method: "POST",
     headers: { authorization: "Bearer " + input.token, "content-type": "application/octet-stream", "x-attachment-sha256": artifact.sha256 },
@@ -25,7 +27,7 @@ export async function transferCodeAttachment(input: {
   const receipt: unknown = await response.json();
   if (!receipt || typeof receipt !== "object" || !("id" in receipt) || !("size" in receipt) || !("sha256" in receipt) ||
       receipt.id !== artifact.id || receipt.size !== artifact.size || receipt.sha256 !== artifact.sha256) throw Error("CODE_ATTACHMENT_RECEIPT_MISMATCH");
-  return { id: artifact.id, name: artifact.name, mimeType: artifact.mimeType, size: artifact.size, sha256: artifact.sha256 };
+  return { id: artifact.id, ...metadata, sha256: artifact.sha256 };
 }
 
 /** Prepare an ordered collection; callers must not launch until all receipts exist. */
