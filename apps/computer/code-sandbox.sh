@@ -47,5 +47,25 @@ if [[ -n "${CODE_ATTACHMENT_FILE:-}" ]]; then
  [[ -f "$source_file" && ! -L "$source_file" && "$(realpath -e -- "$source_file")" == "$source_file" ]] || exit 65
  args+=(--dir /run --dir /run/code-attachments --ro-bind "$source_file" /run/code-attachments/input.bin)
 fi
-args+=(--unsetenv CODE_ATTACHMENT_FILE)
+# Collection paths are supplied as five bounded slots, never a directory mount.
+if [[ -n "${CODE_ATTACHMENT_COUNT:-}" ]]; then
+ [[ -z "${CODE_ATTACHMENT_FILE:-}" && "$CODE_ATTACHMENT_COUNT" =~ ^[1-5]$ ]] || exit 65
+ state_root="$(realpath -e -- "${CODE_STATE_ROOT:?state root required}")"
+ args+=(--dir /run --dir /run/code-attachments)
+ scope=""
+ for ((i=1;i<=CODE_ATTACHMENT_COUNT;i++)); do
+  slot="CODE_ATTACHMENT_PATH_$i"
+  source_file="${!slot:?attachment path required}"
+  [[ "$source_file" == "$state_root"/attachments/* ]] || exit 65
+  relative_file="${source_file#"$state_root"/attachments/}"
+  [[ "$relative_file" =~ ^[a-zA-Z0-9_-]{1,80}/[a-f0-9-]{36}/[a-f0-9-]{36}\.bin$ ]] || exit 65
+  file_scope="${relative_file%/*}"
+  [[ -z "$scope" || "$scope" == "$file_scope" ]] || exit 65
+  scope="$file_scope"
+  [[ -f "$source_file" && ! -L "$source_file" && "$(realpath -e -- "$source_file")" == "$source_file" ]] || exit 65
+  args+=(--ro-bind "$source_file" "/run/code-attachments/input-$i.bin")
+ done
+fi
+args+=(--unsetenv CODE_ATTACHMENT_FILE --unsetenv CODE_ATTACHMENT_COUNT)
+for i in 1 2 3 4 5; do args+=(--unsetenv "CODE_ATTACHMENT_PATH_$i"); done
 exec /usr/bin/bwrap "${args[@]}" -- "$engine" "$@"
