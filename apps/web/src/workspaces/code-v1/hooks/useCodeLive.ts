@@ -265,12 +265,14 @@ export function useCodeLive(enabled:boolean){
  const consentTarget=recovery.current.pending?.input;
  const needsOpenHands=(consentTarget?.engine??actual.engine)==="openhands";
  const needsContributor=(consentTarget?.provider??models.find(model=>model.id===actual.model)?.provider)==="muse";
- async function submit(auto:boolean,consent:Consent,attachment?:{id:string}){
-  if(busy.current||!canSend||(!draft.trim()&&!attachment))return false;
-  if(attachment&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
-  const prompt=draft.trim()||(attachment?"Revisa el archivo adjunto.":"");
+ async function submit(auto:boolean,consent:Consent,attachment?:{id:string}|readonly {id:string}[]){
+  const refs=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
+  if(refs.length>1){setError("La selección múltiple aún no está habilitada.");return false;}
+  if(busy.current||!canSend||(!draft.trim()&&!refs.length))return false;
+  if(refs.length&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
+  const prompt=draft.trim()||(refs.length?"Revisa los archivos adjuntos.":"");
   const pending=recovery.current.pending;
-  if(pending && (pending.from!==active || pending.input.prompt!==prompt || pending.input.attachments?.[0]?.id!==attachment?.id)){
+  if(pending && (pending.from!==active || pending.input.prompt!==prompt || JSON.stringify(pending.input.attachments??[])!==JSON.stringify(refs.map(ref=>({id:ref.id}))))){
    setError("Hay un envío sin confirmar. Vuelve a su conversación y reintenta la misma instrucción.");
    return;
   }
@@ -282,7 +284,7 @@ export function useCodeLive(enabled:boolean){
   const input:CodeRun=pending?.input??{
    ...(health?.runReceipts?{requestId:crypto.randomUUID()}:{}),
    sessionId:active??crypto.randomUUID(),checkout:row?.checkout??checkout,engine:actual.engine,
-   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...consent,...(attachment?{attachments:[{id:attachment.id}]}:{})
+   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...consent,...(refs.length?{attachments:refs.map(ref=>({id:ref.id}))}:{})
   };
   if(input.engine==="openhands"&&!consent.trustedHeadless){setError("Confirma el uso de OpenHands en modo autónomo.");return;}
   if(input.provider==="muse"&&!consent.contributorConsent){setError("Confirma el consentimiento Contributor.");return;}
