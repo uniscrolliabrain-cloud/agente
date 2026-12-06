@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "001-bosques-productivos",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/001-bosques-productivos.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Bosque comestible volcánico en terrazas, frutos y senderos al amanecer",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "002-planificador-agroforestal",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/002-planificador-agroforestal.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mesa de cartógrafo con maqueta de finca estratificada y mapas de cultivo",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "003-calculadora-roi-rural",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/003-calculadora-roi-rural.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Paisaje rural dividido en estaciones y una mesa de planificación financiera",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "004-vivero-de-frutales",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/004-vivero-de-frutales.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Vivero luminoso con filas de pequeños frutales y manos de jardinero",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "005-fruticultura-subtropical",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/005-fruticultura-subtropical.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Valle subtropical con mangos y aguacates bajo luz atlántica",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "006-huerta-diversificada",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/006-huerta-diversificada.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Huerta geométrica multicolor con cestas de cosecha",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "007-flores-y-ornamentales",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/007-flores-y-ornamentales.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Invernadero floral exuberante, pétalos y luz editorial",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "008-plantas-aromaticas",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/008-plantas-aromaticas.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Jardín aromático y taller de secado artesanal",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "009-polinizadores",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/009-polinizadores.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Macrocosmos de abejas y flores autóctonas en corredor verde",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "010-gestion-de-riego",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/010-gestion-de-riego.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Agua recorriendo canales y raíces en sección de terreno",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "011-inventario-agronomico",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/011-inventario-agronomico.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Botánico de campo con cuaderno y muestras ordenadas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    },
+    {
+      "id": "012-gemelo-digital-de-fincas",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/atlas-pilot/012-gemelo-digital-de-fincas.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Maqueta topográfica de finca con capas transparentes",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/requests/generate-now.json",
+      "status": "review-required"
+    }
+  ]
+}
