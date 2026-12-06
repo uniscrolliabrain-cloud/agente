@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "073-gemelo-empresarial",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/073-gemelo-empresarial.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Empresa en miniatura con flujos de operación visibles",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "074-activacion-empresarial-guiada",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/074-activacion-empresarial-guiada.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Panel de activación con conectores simbólicos y llaves",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "075-gestion-empresarial-agentica",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/075-gestion-empresarial-agentica.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Centro de coordinación de agentes y personas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "076-red-de-operadores-humanos",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/076-red-de-operadores-humanos.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Red de profesionales en talleres y oficinas conectadas",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "077-marketplace-de-empresas-ia",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/077-marketplace-de-empresas-ia.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mercado de empresas como galería de mundos en miniatura",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "078-gestion-de-activos-productivos",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/078-gestion-de-activos-productivos.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Colección de activos productivos representados por objetos",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "079-expansion-empresarial-internacional",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/079-expansion-empresarial-internacional.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Mapa mundial con rutas comerciales y pequeños negocios",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "080-direccion-empresarial-conversacional",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/080-direccion-empresarial-conversacional.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Propietario conversando con interfaz discreta en estudio",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "081-intelbestial",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/081-intelbestial.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Animalidad y cognición abstracta en escultura surrealista",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "082-delfos-ia",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/082-delfos-ia.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Templo mítico de Delfos reinterpretado como biblioteca futurista",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "083-biblios-ia",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/083-biblios-ia.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Biblioteca minimalista con archivos y luz cálida",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    },
+    {
+      "id": "084-maitreya-y-kassandra",
+      "courseId": null,
+      "path": "assets/generated/clientes/agrocircle/lote-06/084-maitreya-y-kassandra.webp",
+      "width": 1024,
+      "height": 1536,
+      "alt": "Dos bibliotecarios míticos ordenando manuscritos luminosos",
+      "model": "openai/gpt-image-2",
+      "sourceJob": "tools/image-pipeline/jobs/agrocircle-batch-06.json",
+      "status": "review-required"
+    }
+  ]
+}
