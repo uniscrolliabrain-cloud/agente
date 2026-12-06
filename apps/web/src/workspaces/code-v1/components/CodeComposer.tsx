@@ -39,7 +39,11 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
  function send(){
   if(!busy&&canSend&&!blocked&&(draft.trim()||attach?.kind==="ready"))onSend(attach?.kind==="ready"?attach.attachment:undefined);
  }
- return <div className="agcode-composer-wrap">
+ return <div className="agcode-composer-wrap" onDragOver={event=>{if(upload&&!busy&&event.dataTransfer.types.includes("Files"))event.preventDefault();}} onDrop={event=>{
+  if(!event.dataTransfer.files.length)return;
+  event.preventDefault();
+  if(upload&&!busy&&event.dataTransfer.files.length===1)void pickFile(event.dataTransfer.files[0]!);
+ }}> 
   {attach&&<div className="agcode-row agcode-attachment" role="status">
    {attach.kind==="uploading"?<LoaderCircle size={16}/>:attach.kind==="ready"?<Check size={16}/>:<X size={16}/>}
    <span className="agcode-grow">{attach.kind==="error"?attach.message:attach.file.name}</span>
@@ -49,6 +53,10 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
   <input ref={fileRef} type="file" hidden onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file&&upload&&!busy)void pickFile(file);}}/>
   <button type="button" className="agcode-icon" disabled={!upload||busy||attach?.kind==="uploading"} title={upload?"Adjuntar archivo":"Adjuntos pendientes de conexión"} aria-label="Adjuntar archivo" onClick={()=>fileRef.current?.click()}><Paperclip size={19}/></button>
   <textarea ref={field} rows={1} maxLength={32000} aria-label="Instrucción" placeholder="Escribe un mensaje…"
+   onPaste={event=>{
+    const files=Array.from(event.clipboardData.files);
+    if(upload&&!busy&&files.length===1){event.preventDefault();void pickFile(files[0]!);}
+   }}
    value={draft} disabled={busy&& !canStop} onChange={event=>onDraft(event.target.value)} onKeyDown={event=>{
     if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){
      event.preventDefault();
