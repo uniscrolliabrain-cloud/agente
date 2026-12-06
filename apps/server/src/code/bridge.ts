@@ -22,14 +22,14 @@ import { readCampaign, campaignPrompt } from "./campaign.ts";
 import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
-import { stageCodeAttachment } from "./attachment-store.ts";
+import { stageCodeAttachment, inspectCodeAttachment } from "./attachment-store.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   requestId: z.string().uuid().optional(),
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
   prompt: z.string().min(1).max(32000),
-  attachments: z.array(z.strictObject({id:z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/)})).min(1).max(1).optional(),
+  attachments: z.array(z.strictObject({id:z.string().uuid(),sha256:z.string().regex(/^[a-f0-9]{64}$/)})).min(1).max(1).optional(),
   model: z.string().max(200).optional(),
   sprint: sprintSchema.optional(),
   loop: z.boolean().optional(),
@@ -163,8 +163,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
     const x = input.data;
-    // Never acknowledge an attachment until authorized materialization is implemented.
-    if(x.attachments?.length)return c.json({error:"code_attachments_unavailable"},409);
+    if(x.attachments?.length && (process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1" || process.env.CODE_SANDBOX_REQUIRED!=="1" || !process.env.CODE_SANDBOX_LAUNCHER || !x.requestId || x.loop || x.sprint))return c.json({error:"code_attachments_unavailable"},409);
     const requestId = x.requestId?.toLowerCase();
     const requestDigest = requestId ? digest(JSON.stringify({...x,requestId})).toString("hex") : undefined;
     const previousReceipt=async()=>{
@@ -218,6 +217,13 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
           return c.json({ error: "native_session_unavailable" }, 409);
         }
       }
+      const attachment=x.attachments?.[0];
+      if(attachment){
+        try {
+          const staged=await inspectCodeAttachment(state,x.sessionId,requestId!,attachment.id);
+          if(staged.sha256!==attachment.sha256)return c.json({error:"code_attachment_integrity"},422);
+        } catch {return c.json({error:"code_attachment_missing"},409);}
+      }
       lastExit = undefined;
       const loopDeadline=Date.now()+AUTO_LOOP_MAX_MS;
       if(x.loop){loop={sessionId:x.sessionId,turn:1,status:"running",stop:false};try{await saveLoop();}catch(e){loop=undefined;throw e;}}
@@ -237,7 +243,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(attachment&&runId===requestId?{CODE_ATTACHMENT_ID:attachment.id,CODE_ATTACHMENT_SHA256:attachment.sha256}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
         active = { sessionId: x.sessionId, runId, child, toolToken };
         const timeout=x.loop ? setTimeout(()=>child.kill("SIGTERM"),
@@ -305,7 +311,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       try{
         const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;
         if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}
-        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
+        firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachment?{attachments:[{id:attachment.id}]}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
         launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
       c.header("X-Code-Run-Id",firstTurn.id);
       return c.json({ accepted: true, sessionId: x.sessionId, runId: firstTurn.id }, 202);
