@@ -5,6 +5,7 @@ on:
     branches: [algoritmos-bots-crawlers]
     paths:
       - '.github/workflows/agntia-observability-pilot.yml'
+      - 'informes/piloto-solicitud.md'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,6 @@ jobs:
     timeout-minutes: 18
     env:
       ALLOW_NETWORK: '0'
-      PILOT_DIR: ${{ runner.temp }}/agntia-pilot
     steps:
       - name: Checkout source (main)
         uses: actions/checkout@v4
@@ -32,6 +32,8 @@ jobs:
       - name: Record source and run
         shell: bash
         run: |
+          PILOT_DIR="$RUNNER_TEMP/agntia-pilot"
+          printf 'PILOT_DIR=%s\n' "$PILOT_DIR" >> "$GITHUB_ENV"
           mkdir -p "$PILOT_DIR"
           printf '# Agntia observability pilot\n\nSource: main\nSource SHA: %s\nTrigger SHA: %s\nRun: %s/%s/actions/runs/%s\nEvent: %s\nUTC start: %s\n\n' \
             "$(git rev-parse HEAD)" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" \
@@ -88,6 +90,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: agntia-pilot-${{ github.run_id }}
-          path: ${{ env.PILOT_DIR }}
+          path: ${{ runner.temp }}/agntia-pilot
           if-no-files-found: warn
           retention-days: 7
