@@ -265,10 +265,12 @@ export function useCodeLive(enabled:boolean){
  const consentTarget=recovery.current.pending?.input;
  const needsOpenHands=(consentTarget?.engine??actual.engine)==="openhands";
  const needsContributor=(consentTarget?.provider??models.find(model=>model.id===actual.model)?.provider)==="muse";
- async function submit(auto:boolean,consent:Consent){
-  if(busy.current||!canSend||!draft.trim())return;
+ async function submit(auto:boolean,consent:Consent,attachment?:{id:string}){
+  if(busy.current||!canSend||(!draft.trim()&&!attachment))return false;
+  if(attachment&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
+  const prompt=draft.trim()||(attachment?"Revisa el archivo adjunto.":"");
   const pending=recovery.current.pending;
-  if(pending && (pending.from!==active || pending.input.prompt!==draft.trim())){
+  if(pending && (pending.from!==active || pending.input.prompt!==prompt || pending.input.attachments?.[0]?.id!==attachment?.id)){
    setError("Hay un envío sin confirmar. Vuelve a su conversación y reintenta la misma instrucción.");
    return;
   }
@@ -280,7 +282,7 @@ export function useCodeLive(enabled:boolean){
   const input:CodeRun=pending?.input??{
    ...(health?.runReceipts?{requestId:crypto.randomUUID()}:{}),
    sessionId:active??crypto.randomUUID(),checkout:row?.checkout??checkout,engine:actual.engine,
-   provider:model?.provider??"openrouter",model:actual.model,prompt:draft.trim(),loop:auto,...consent
+   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...consent,...(attachment?{attachments:[{id:attachment.id}]}:{})
   };
   if(input.engine==="openhands"&&!consent.trustedHeadless){setError("Confirma el uso de OpenHands en modo autónomo.");return;}
   if(input.provider==="muse"&&!consent.contributorConsent){setError("Confirma el consentimiento Contributor.");return;}
@@ -307,6 +309,7 @@ export function useCodeLive(enabled:boolean){
     if(input.loop)setLoop({sessionId:input.sessionId,status:"running",turn:1,stop:false});
    }
    void retryConnection.current?.();
+   return true;
   }catch(e){
    if(input.requestId&&recovery.current.pending!==attempt)return;
    setVisibleRun(previous=>previous===optimistic?null:previous);
@@ -315,6 +318,7 @@ export function useCodeLive(enabled:boolean){
     persist();
    }
    if(gen===generation.current)setError(runError(e));
+   return false;
   }finally{busy.current=false;setSubmitting(false);}
  }
  async function stop(){
