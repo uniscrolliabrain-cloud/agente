@@ -74,17 +74,24 @@ export async function saveChatTurn(root:string,input:Omit<ChatTurn,"id"|"created
  }
  return refs?{...row,attachments:refs}:row;
 }
-export async function chatTurns(root:string,sessionId:string){
+async function readChatTurns(root:string,sessionId:string,includeAttachments:boolean){
  if(!/^[a-zA-Z0-9_-]{1,80}$/.test(sessionId))throw Error("INVALID_SESSION");
  const dir=join(root,"chat",sessionId);
  const files=await readdir(dir).catch(e=>{if(e.code==="ENOENT")return [];throw e});
- const rows=await Promise.all(files.filter(f=>/^[a-f0-9-]{36}\.json$/.test(f)).map(async f=>readTurn(dir,f.slice(0,-5),await readFile(join(dir,f),"utf8"))));
+ const rows=await Promise.all(files.filter(f=>/^[a-f0-9-]{36}\.json$/.test(f)).map(async f=>{
+  const raw=await readFile(join(dir,f),"utf8");
+  if(includeAttachments)return readTurn(dir,f.slice(0,-5),raw);
+  const row=entry.parse(JSON.parse(raw));
+  if(row.id!==f.slice(0,-5))throw Error("CODE_TURN_ID_MISMATCH");
+  return row;
+ })));
  return rows.filter(r=>r.sessionId===sessionId).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
 }
+export async function chatTurns(root:string,sessionId:string){return readChatTurns(root,sessionId,true);}
 export async function chatSessions(root:string){
  const ids=await readdir(join(root,"chat")).catch(e=>{if(e.code==="ENOENT")return [];throw e});
  const rows=await Promise.all(ids.filter(id=>/^[a-zA-Z0-9_-]{1,80}$/.test(id)).map(async id=>{
- const turns=await chatTurns(root,id);const first=turns[0],last=turns.at(-1);
+ const turns=await readChatTurns(root,id,false);const first=turns[0],last=turns.at(-1);
  return first&&last?{id,title:first.text.slice(0,100),updatedAt:last.createdAt,engine:first.engine,checkout:first.checkout,provider:first.provider,model:first.model}:null;
  }));
  return rows.filter(r=>r!==null).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
