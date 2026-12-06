@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check } from "lucide-react";
 import { useAttachment } from "../../../shared/attachments/useAttachment";
 import type { ChatAttachment } from "../../../types/api";
@@ -29,6 +29,15 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
  const field=useRef<HTMLTextAreaElement>(null);
  const fileRef=useRef<HTMLInputElement>(null);
  const {attach,clear,pickFile,blocked}=useAttachment(upload??unavailableUpload);
+ const [preview,setPreview]=useState<string|null>(null);
+ const imageFile=attach?.file;
+ useEffect(()=>{
+  setPreview(null);
+  if(!imageFile||!["image/png","image/jpeg","image/webp","image/gif"].includes(imageFile.type))return;
+  const url=URL.createObjectURL(imageFile);
+  setPreview(url);
+  return ()=>URL.revokeObjectURL(url);
+ },[imageFile]);
  const busy=state==="running"||state==="continuing"||state==="approval";
  useLayoutEffect(()=>{
   const textarea=field.current;
@@ -45,6 +54,7 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
   if(upload&&!busy&&event.dataTransfer.files.length===1)void pickFile(event.dataTransfer.files[0]!);
  }}> 
   {attach&&<div className="agcode-row agcode-attachment" role="status">
+   {preview&&<img src={preview} alt="Vista previa del adjunto" width={48} height={48} style={{objectFit:"cover",borderRadius:8}}/>}
    {attach.kind==="uploading"?<LoaderCircle size={16}/>:attach.kind==="ready"?<Check size={16}/>:<X size={16}/>}
    <span className="agcode-grow">{attach.kind==="error"?attach.message:attach.file.name}</span>
    <button type="button" className="agcode-icon" disabled={busy} onClick={clear} aria-label="Quitar archivo"><X size={16}/></button>
