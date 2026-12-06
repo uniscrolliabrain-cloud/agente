@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "outputDir": "assets/generated/clientes/agrocircle/atlas-pilot",
+  "images": [
+    {
+      "id": "001-bosques-productivos",
+      "size": "1024x1536",
+      "alt": "Bosque comestible volcánico en terrazas, frutos y senderos al amanecer",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Bosques productivos\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Bosque comestible volcánico en terrazas, frutos y senderos al amanecer. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/001-bosques-productivos/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-bosques-productivos.webp"
+    },
+    {
+      "id": "002-planificador-agroforestal",
+      "size": "1024x1536",
+      "alt": "Mesa de cartógrafo con maqueta de finca estratificada y mapas de cultivo",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Planificador agroforestal\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Mesa de cartógrafo con maqueta de finca estratificada y mapas de cultivo. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/002-planificador-agroforestal/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-planificador-agroforestal.webp"
+    },
+    {
+      "id": "003-calculadora-roi-rural",
+      "size": "1024x1536",
+      "alt": "Paisaje rural dividido en estaciones y una mesa de planificación financiera",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Calculadora roi rural\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Paisaje rural dividido en estaciones y una mesa de planificación financiera. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/003-calculadora-roi-rural/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-calculadora-roi-rural.webp"
+    },
+    {
+      "id": "004-vivero-de-frutales",
+      "size": "1024x1536",
+      "alt": "Vivero luminoso con filas de pequeños frutales y manos de jardinero",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Vivero de frutales\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Vivero luminoso con filas de pequeños frutales y manos de jardinero. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/004-vivero-de-frutales/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-vivero-de-frutales.webp"
+    },
+    {
+      "id": "005-fruticultura-subtropical",
+      "size": "1024x1536",
+      "alt": "Valle subtropical con mangos y aguacates bajo luz atlántica",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Fruticultura subtropical\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Valle subtropical con mangos y aguacates bajo luz atlántica. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/005-fruticultura-subtropical/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-fruticultura-subtropical.webp"
+    },
+    {
+      "id": "006-huerta-diversificada",
+      "size": "1024x1536",
+      "alt": "Huerta geométrica multicolor con cestas de cosecha",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Huerta diversificada\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Huerta geométrica multicolor con cestas de cosecha. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/006-huerta-diversificada/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-huerta-diversificada.webp"
+    },
+    {
+      "id": "007-flores-y-ornamentales",
+      "size": "1024x1536",
+      "alt": "Invernadero floral exuberante, pétalos y luz editorial",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Flores y ornamentales\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Invernadero floral exuberante, pétalos y luz editorial. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/007-flores-y-ornamentales/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-flores-y-ornamentales.webp"
+    },
+    {
+      "id": "008-plantas-aromaticas",
+      "size": "1024x1536",
+      "alt": "Jardín aromático y taller de secado artesanal",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Plantas aromaticas\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Jardín aromático y taller de secado artesanal. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/008-plantas-aromaticas/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-plantas-aromaticas.webp"
+    },
+    {
+      "id": "009-polinizadores",
+      "size": "1024x1536",
+      "alt": "Macrocosmos de abejas y flores autóctonas en corredor verde",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Polinizadores\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Macrocosmos de abejas y flores autóctonas en corredor verde. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/009-polinizadores/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-polinizadores.webp"
+    },
+    {
+      "id": "010-gestion-de-riego",
+      "size": "1024x1536",
+      "alt": "Agua recorriendo canales y raíces en sección de terreno",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Gestion de riego\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Agua recorriendo canales y raíces en sección de terreno. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/010-gestion-de-riego/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-gestion-de-riego.webp"
+    },
+    {
+      "id": "011-inventario-agronomico",
+      "size": "1024x1536",
+      "alt": "Botánico de campo con cuaderno y muestras ordenadas",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Inventario agronomico\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Botánico de campo con cuaderno y muestras ordenadas. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/011-inventario-agronomico/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-inventario-agronomico.webp"
+    },
+    {
+      "id": "012-gemelo-digital-de-fincas",
+      "size": "1024x1536",
+      "alt": "Maqueta topográfica de finca con capas transparentes",
+      "prompt": "Create a premium vertical 2:3 cinematic key art poster for the Agntia Pandora's Box collection, an AI-native seed business concept. Exact prominent Spanish title: \"Gemelo digital de fincas\". Small collection line: \"AGNTIA · PANDORA'S BOX\". Hero scene: Maqueta topográfica de finca con capas transparentes. Make the thematic world instantly recognizable, with a compelling focal point, layered depth, sophisticated lighting, distinctive palette and polished video-game cover / prestige streaming-series editorial art direction. Use legible typography integrated into the composition, generous safe margins, no other text, no Netflix logo, no third-party trademarks, no watermarks, no fake metrics. Depict a conceptual future possibility, not evidence of an existing operation. Use tactile realistic materials and product or environmental art direction as appropriate. Avoid generic robots and excessive neon. Output a single poster, no mockup.",
+      "target": "Pandora's Box/Atlas-100/012-gemelo-digital-de-fincas/visuales/VISUAL-ONEPAGER-ESTILO-NETFLIX-gemelo-digital-de-fincas.webp"
+    }
+  ]
+}
