@@ -38,6 +38,15 @@ export function kernelRoutes(
     }
   };
 
+  // KERNEL_ROUTES_REQUEST_TENANT_V1 - el tenant es el de la peticion
+  // autenticada (ya autorizado, suspension incluida), nunca el que resuelva
+  // tenants.resolve(owner): para un usuario con varias empresas ese podia ser
+  // otro. Campaign core-20, 01 PS-08.
+  const requestTenant = (bound: { tenantId?: string } | undefined): string => {
+    if (!bound?.tenantId) throw new AppError("Authenticated kernel scope unavailable", 503);
+    return bound.tenantId;
+  };
+
   /** Helper: construye el KernelContext del owner autenticado. */
   // KERNEL_ROUTES_CTX_TENANT_FIX_V1 - resuelve el tenant real.
   const ctxFor = async (owner: string, requestId: string, bound: { tenantId: string; actorId: string; owner: string } | undefined) => {
@@ -84,6 +93,12 @@ export function kernelRoutes(
     const owner = c.get("owner");
     const turnId = c.req.param("turnId");
     const ctx = await ctxFor(owner, `kernel-routes:turn:${turnId}`, c.get("ctx"));
+    // KERNEL_TURN_READ_OWNER_V1 - fuera del rol admin solo se leen turnos
+    // propios; un turno ajeno del mismo tenant responde igual que uno inexistente.
+    if (ctx.role !== "admin") {
+      const turn = await kernel.deps.store.getTurn(ctx.tenantId, turnId);
+      if (!turn || turn.owner !== ctx.owner) throw new AppError("Turn not found", 404);
+    }
     try {
       const thoughts = await kernel.thoughtsOf(ctx, turnId);
       return c.json({
@@ -148,7 +163,7 @@ export function kernelRoutes(
     const { KernelTurnIndex } = await import("./kernel/subscribers/turn-index-query.ts");
     const deps = (kernel as unknown as { deps: { store: unknown; tenants: { resolve: (o: string) => Promise<string> } } }).deps;
     const db = deps.store as unknown as import("./db.ts").Store;
-    const tenantId = await deps.tenants.resolve(owner);
+    const tenantId = requestTenant(c.get("ctx"));
     const index = new KernelTurnIndex(db);
     return c.json({ turns: await index.recent(tenantId, limit) });
   });
@@ -179,7 +194,7 @@ export function kernelRoutes(
     await requireAdmin(owner);
     const { MetaHintsStore } = await import("./engine/feedback/meta-hints-store.ts");
     const db = (kernel as unknown as { deps: { store: import("./db.ts").Store } }).deps.store;
-    const tenantId = await (kernel as unknown as { deps: { tenants: { resolve: (o: string) => Promise<string> } } }).deps.tenants.resolve(owner);
+    const tenantId = requestTenant(c.get("ctx"));
     const store = new MetaHintsStore(db);
     return c.json({ hints: await store.pendingForOwner(tenantId, owner) });
   });
@@ -192,7 +207,7 @@ export function kernelRoutes(
     const turnId = c.req.param("turnId");
     const { MetaHintsStore } = await import("./engine/feedback/meta-hints-store.ts");
     const db = (kernel as unknown as { deps: { store: import("./db.ts").Store } }).deps.store;
-    const tenantId = await (kernel as unknown as { deps: { tenants: { resolve: (o: string) => Promise<string> } } }).deps.tenants.resolve(owner);
+    const tenantId = requestTenant(c.get("ctx"));
     const store = new MetaHintsStore(db);
     return c.json({ turnId, hints: await store.byTurn(tenantId, turnId) });
   });
@@ -204,7 +219,7 @@ export function kernelRoutes(
     const id = c.req.param("id");
     const { MetaHintsStore } = await import("./engine/feedback/meta-hints-store.ts");
     const db = (kernel as unknown as { deps: { store: import("./db.ts").Store } }).deps.store;
-    const tenantId = await (kernel as unknown as { deps: { tenants: { resolve: (o: string) => Promise<string> } } }).deps.tenants.resolve(owner);
+    const tenantId = requestTenant(c.get("ctx"));
     const store = new MetaHintsStore(db);
     await store.consume(tenantId, id);
     return c.json({ ok: true, id });
@@ -259,7 +274,7 @@ export function kernelRoutes(
         tenants: { resolve: (o: string) => Promise<string> };
       };
     }).deps;
-    const tenantId = await deps.tenants.resolve(owner);
+    const tenantId = requestTenant(c.get("ctx"));
     const entries = deps.audit.listByAction
       ? await deps.audit.listByAction(tenantId, action, limit)
       : (await deps.audit.list(tenantId, limit * 10)).filter((e) => (e as { action?: string }).action === action).slice(-limit);
@@ -297,7 +312,7 @@ export function kernelRoutes(
     const limit = limitSchema.parse(c.req.query("limit")) ?? 50;
     const { MetaHintsStore } = await import("./engine/feedback/meta-hints-store.ts");
     const db = (kernel as unknown as { deps: { store: import("./db.ts").Store } }).deps.store;
-    const tenantId = await (kernel as unknown as { deps: { tenants: { resolve: (o: string) => Promise<string> } } }).deps.tenants.resolve(owner);
+    const tenantId = requestTenant(c.get("ctx"));
     const store = new MetaHintsStore(db);
     return c.json({ hints: await store.pendingForOwner(tenantId, owner, limit) });
   });
@@ -328,7 +343,7 @@ export function kernelRoutes(
     await requireAdmin(owner);
     const limit = limitSchema.parse(c.req.query("limit")) ?? 50;
     const db = (kernel as unknown as { deps: { store: import("./db.ts").Store } }).deps.store;
-    const tenantId = await (kernel as unknown as { deps: { tenants: { resolve: (o: string) => Promise<string> } } }).deps.tenants.resolve(owner);
+    const tenantId = requestTenant(c.get("ctx"));
     const thoughts = await db.list<{ role?: string; owner?: string }>("system", "kernel-thought-index", { limit }).catch(() => []);
     const turns = await db.list<{ owner?: string }>("system", "kernel-turn-index", { limit }).catch(() => []);
     return c.json({
@@ -363,7 +378,7 @@ export function kernelRoutes(
           tenants: { resolve: (owner: string) => Promise<string> };
         };
       }).deps;
-      const tenantId = await deps.tenants.resolve(owner);
+      const tenantId = requestTenant(c.get("ctx"));
       const entries = await deps.audit.list(tenantId, limit);
       return c.json({ tenantId, entries });
     } catch (error) {
@@ -413,7 +428,7 @@ export function kernelRoutes(
           tenants: { resolve: (owner: string) => Promise<string> };
         };
       }).deps;
-      const tenantId = await deps.tenants.resolve(owner);
+      const tenantId = requestTenant(c.get("ctx"));
       const valid = await deps.audit.verify(tenantId);
       return c.json({ tenantId, valid });
     } catch (error) {

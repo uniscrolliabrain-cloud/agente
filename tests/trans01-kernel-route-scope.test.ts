@@ -42,6 +42,7 @@ test("kernel read context keeps a user's actual role", async () => {
   let observed: unknown;
   const app = appFor(
     {
+      deps: { store: { getTurn: async () => ({ id: "turn-id", owner: "owner" }) } } as never,
       thoughtsOf: async (ctx) => {
         observed = ctx;
         return [];
@@ -51,6 +52,41 @@ test("kernel read context keeps a user's actual role", async () => {
   );
   assert.equal((await app.request("/kernel/turns/turn-id")).status, 200);
   assert.equal((observed as { role: string }).role, "user");
+});
+
+// KERNEL_TURN_READ_OWNER_TEST_V1 - Campaign core-20, 01 PS-08.
+test("a non-admin cannot read another owner's turn in the same tenant", async () => {
+  let read = false;
+  let lookedUp: unknown;
+  const app = appFor(
+    {
+      deps: { store: { getTurn: async (tenantId: string, turnId: string) => { lookedUp = [tenantId, turnId]; return { id: turnId, owner: "someone-else" }; } } } as never,
+      thoughtsOf: async () => { read = true; return []; },
+    },
+    "user",
+  );
+  const response = await app.request("/kernel/turns/turn-of-b");
+  assert.notEqual(response.status, 200);
+  assert.equal(read, false);
+  assert.deepEqual(lookedUp, ["selected-tenant", "turn-of-b"]);
+});
+
+test("audit reads use the request tenant, never a re-resolved primary tenant", async () => {
+  const seen: string[] = [];
+  const app = appFor({
+    deps: {
+      tenants: { resolve: async () => "primary-tenant" },
+      audit: {
+        list: async (tenantId: string) => { seen.push(`list:${tenantId}`); return []; },
+        verify: async (tenantId: string) => { seen.push(`verify:${tenantId}`); return true; },
+        listByAction: async (tenantId: string) => { seen.push(`action:${tenantId}`); return []; },
+      },
+    } as never,
+  });
+  assert.equal((await app.request("/kernel/audit")).status, 200);
+  assert.equal((await app.request("/kernel/audit/verify")).status, 200);
+  assert.equal((await app.request("/kernel/audit/by-action/turn.opened")).status, 200);
+  assert.deepEqual(seen, ["list:selected-tenant", "verify:selected-tenant", "action:selected-tenant"]);
 });
 
 test("metrics summary distinguishes missing measurements and overflow within the selected tenant", async () => {
