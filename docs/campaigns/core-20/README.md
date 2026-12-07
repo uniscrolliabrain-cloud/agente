@@ -8,7 +8,8 @@ Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se inte
 | Aspecto | Rama | Estado |
 |---|---|---|
 | 01 Kernel, invariantes, autoridad y gobierno | `campaign/core-01-kernel-autoridad` | terminado: 10/10 patchsets ([informe](01-kernel-autoridad.md)) |
-| 02–20 | `campaign/core-NN-<tema>` | pendiente |
+| 02 Identidad, multitenancy y aislamiento | `campaign/core-02-identidad` (sobre core-01) | 4 patchsets (P0 A parcial, B, C, D); E/F/G pendientes ([informe](02-identidad-aislamiento.md)) |
+| 03–20 | `campaign/core-NN-<tema>` | pendiente |
 
 ## Método por aspecto
 
