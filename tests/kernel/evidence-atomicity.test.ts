@@ -17,6 +17,10 @@ let opened = 0;
 
 function kernelWith(transaction: boolean) {
   const storePort = {
+    lockKey: async (tenantId: string, key: string) => {
+      await db.insertIfAbsent(tenantId, "kernel-operation-lock", { id: key });
+      await db.rawQuery("SELECT id FROM records WHERE owner=$1 AND kind='kernel-operation-lock' AND id=$2 FOR UPDATE", [tenantId, key]);
+    },
     put: async (tenantId: string, kind: string, _id: string, data: unknown) => { await db.put(tenantId, kind, data as { id: string }); },
     get: async (tenantId: string, kind: string, id: string) => db.get(tenantId, kind, id),
     list: async (tenantId: string, kind: string, limit: number) => {
@@ -38,7 +42,10 @@ function kernelWith(transaction: boolean) {
     audit: flakyAudit,
     config: new EnvTenantConfigResolver(),
     onTurnOpened: () => { opened += 1; },
-    ...(transaction ? { transaction: <T>(fn: () => Promise<T>) => db.transaction(() => fn()) } : {}),
+    ...(transaction ? {
+      transaction: <T>(fn: () => Promise<T>) => db.transaction(() => fn()),
+      lock: (tenantId: string, key: string) => storePort.lockKey(tenantId, key),
+    } : {}),
   });
 }
 
@@ -89,4 +96,17 @@ test("without an injected transaction the previous sequential behaviour is kept"
   await assert.rejects(kernel.openTurn(ctx("atomic-d"), "chat.message"), /AUDIT_SINK_DOWN/);
   failAudit = false;
   assert.equal((await kernel.listTurns(ctx("atomic-d"))).length, 1);
+});
+
+test("two concurrent messages on the same trigger share one turn", async () => {
+  const kernel = kernelWith(true);
+  failAudit = false;
+  const [a, b] = await Promise.all([
+    kernel.openTurnIdempotent(ctx("atomic-e"), "chat.message:thread-1"),
+    kernel.openTurnIdempotent(ctx("atomic-e"), "chat.message:thread-1"),
+  ]);
+  assert.equal(a.id, b.id);
+  assert.equal((await kernel.listTurns(ctx("atomic-e"))).length, 1);
+  const other = await kernel.openTurnIdempotent(ctx("atomic-e"), "chat.message:thread-2");
+  assert.notEqual(other.id, a.id);
 });

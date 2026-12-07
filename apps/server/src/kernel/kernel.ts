@@ -34,6 +34,9 @@ export interface KernelDeps {
   // confirman o se revierten juntas. Debe ser reentrante (Store.transaction
   // lo es por AsyncLocalStorage) y cubrir la misma conexion que store y audit.
   transaction?: <T>(fn: () => Promise<T>) => Promise<T>;
+  // KERNEL_TURN_RESERVATION_V1 - bloqueo de fila dentro de `transaction`.
+  // Serializa la busqueda+apertura de un turno idempotente.
+  lock?: (tenantId: string, key: string) => Promise<void>;
   tenants: TenantResolver;
   audit: AuditStore;
   config: TenantConfigResolver;
@@ -115,22 +118,24 @@ export class Kernel implements KernelWriterPort {
       store.setLimitForTenant?.(tenantId, cfg.maxThoughtsPerTurn);
     } catch { /* nonfatal */ }
     // KERNEL_OPEN_TURN_PERSONA_V1 - propaga el personaId del contexto al store.
-    const turn = await this.atomically(async () => {
-      const opened = await this.deps.store.openTurn(tenantId, ctx.owner, trigger, ctx.personaId);
-      await this.deps.audit.append({
-        tenantId,
-        owner: ctx.owner,
-        action: "turn.opened",
-        actor: { kind: ctx.role, id: ctx.actorId },
-        payload: { turnId: opened.id, trigger, requestId: ctx.requestId },
-      });
-      return opened;
-    });
+    const turn = await this.atomically(() => this.recordOpenedTurn(ctx, tenantId, trigger));
     // KERNEL_APPEND_THOUGHT_FIRE_HOOK_V1 - hook y metrica tras el commit: un
     // turno revertido no se anuncia.
     try { this.deps.onTurnOpened?.(turn); } catch { /* nonfatal */ }
     globalMetrics.inc("agente_kernel_turns_opened_total", {});
     return turn;
+  }
+
+  private async recordOpenedTurn(ctx: KernelContext, tenantId: string, trigger: string): Promise<Turn> {
+    const opened = await this.deps.store.openTurn(tenantId, ctx.owner, trigger, ctx.personaId);
+    await this.deps.audit.append({
+      tenantId,
+      owner: ctx.owner,
+      action: "turn.opened",
+      actor: { kind: ctx.role, id: ctx.actorId },
+      payload: { turnId: opened.id, trigger, requestId: ctx.requestId },
+    });
+    return opened;
   }
 
   /**
@@ -143,33 +148,42 @@ export class Kernel implements KernelWriterPort {
     const store = this.deps.store as TurnStore & {
       listOpenTurnsForThread?: (tenantId: string, owner: string) => Promise<Turn[]>;
     };
-    if (typeof store.listOpenTurnsForThread === "function") {
-      const open = await store.listOpenTurnsForThread(tenantId, ctx.owner);
+    if (typeof store.listOpenTurnsForThread !== "function") return this.openTurn(ctx, trigger);
+    const listOpen = store.listOpenTurnsForThread.bind(store);
+    // KERNEL_TURN_RESERVATION_V1 - busqueda y apertura dentro de una misma
+    // transaccion y bajo un bloqueo por (owner, persona, trigger): dos mensajes
+    // simultaneos comparten un turno en vez de abrir dos.
+    const reserved = await this.atomically(async () => {
+      if (this.deps.transaction && this.deps.lock) {
+        const key = createHash("sha256").update(JSON.stringify([ctx.owner, ctx.personaId ?? null, trigger])).digest("hex");
+        await this.deps.lock(tenantId, `open-turn:${key}`);
+      }
+      const open = await listOpen(tenantId, ctx.owner);
       // KERNEL_OPEN_TURN_IDEMPOTENT_PERSONA_V1 - si el ctx trae personaId, filtra por el.
       const matching = open.find(
         (turn) =>
           turn.triggers.includes(trigger) &&
           (!ctx.personaId || turn.personaId === ctx.personaId),
       );
-      if (matching) {
-        // KERNEL_FIRE_OPEN_HOOK_V1 - al reusar turno tambien disparamos hook.
-        try { this.deps.onTurnOpened?.(matching); } catch { /* nonfatal */ }
-        await this.deps.audit.append({
-          tenantId,
-          owner: ctx.owner,
-          action: "turn.opened",
-          actor: { kind: ctx.role, id: ctx.actorId },
-          payload: {
-            turnId: matching.id,
-            trigger,
-            requestId: ctx.requestId,
-            reused: true,
-          },
-        });
-        return matching;
-      }
-    }
-    return this.openTurn(ctx, trigger);
+      if (!matching) return { turn: await this.recordOpenedTurn(ctx, tenantId, trigger), created: true };
+      await this.deps.audit.append({
+        tenantId,
+        owner: ctx.owner,
+        action: "turn.opened",
+        actor: { kind: ctx.role, id: ctx.actorId },
+        payload: {
+          turnId: matching.id,
+          trigger,
+          requestId: ctx.requestId,
+          reused: true,
+        },
+      });
+      return { turn: matching, created: false };
+    });
+    // KERNEL_FIRE_OPEN_HOOK_V1 - el hook se dispara tambien al reusar, tras commit.
+    try { this.deps.onTurnOpened?.(reserved.turn); } catch { /* nonfatal */ }
+    if (reserved.created) globalMetrics.inc("agente_kernel_turns_opened_total", {});
+    return reserved.turn;
   }
 
   async openChildTurn(ctx: KernelContext, parentTurnId: string, trigger: string): Promise<Turn> {
