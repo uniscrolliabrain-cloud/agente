@@ -777,11 +777,50 @@ export class ActionService {
       } as unknown as ActionProposal;
     }
     clearInterval(heartbeat);
-    await this.db.transaction(async () => {
-      await this.db.put(owner, "actions", finished);
-      await this.settleDispatch(owner, finished.id, finished.status);
+    // ACTION_SETTLE_CAS_V1 - se liquida solo la accion que este despacho dejo en
+    // `executing` con el hash revisado (R06). Si entretanto la conciliacion la
+    // marco (lease vencido -> outcome_unknown, revision humana...), el resultado
+    // tardio NO la sobrescribe: queda como evidencia `lateEffect` para conciliar,
+    // sin reenvio y sin cerrar un intent que ya no es de este despacho.
+    const observed = finished;
+    const late = await this.db.transaction(async () => {
+      const won = await this.db.compareAndSwap<ActionProposal>(
+        owner, "actions", observed.id, { status: "executing", hash: claimed.hash }, observed as unknown as Partial<ActionProposal>,
+      );
+      if (won) {
+        await this.settleDispatch(owner, observed.id, observed.status);
+        return null;
+      }
+      const current = await this.db.get<ActionProposal>(owner, "actions", observed.id);
+      if (!current) return null;
+      // A recovery sweep that only marked THIS dispatch as unknown (lease expired,
+      // no human decision yet) is exactly the ambiguity the late receipt resolves.
+      const intent = await this.db.get<ActionDispatchIntent>(owner, "action-dispatch", observed.id);
+      if (current.status === "outcome_unknown" && current.hash === claimed.hash &&
+          intent?.status === "reconciled" && intent.actionStatus === "outcome_unknown") {
+        const resolved = await this.db.compareAndSwap<ActionProposal>(
+          owner, "actions", observed.id, { status: "outcome_unknown", hash: claimed.hash }, observed as unknown as Partial<ActionProposal>,
+        );
+        if (resolved) {
+          await this.settleDispatch(owner, observed.id, observed.status);
+          return null;
+        }
+      }
+      const evidence = {
+        status: observed.status,
+        ...(observed.result !== undefined ? { result: observed.result } : {}),
+        ...(observed.error !== undefined ? { error: observed.error } : {}),
+        ...((observed as { effectReceipt?: unknown }).effectReceipt ? { effectReceipt: (observed as { effectReceipt?: unknown }).effectReceipt } : {}),
+        executedAt,
+        observedAt: new Date(this.now()).toISOString(),
+      };
+      return (await this.db.compareAndSwap<ActionProposal>(
+        owner, "actions", observed.id, { status: current.status, hash: current.hash },
+        { lateEffect: evidence, reconciliationRequired: true } as unknown as Partial<ActionProposal>,
+      )) ?? current;
     });
-    if (finished.status === "succeeded") await this.markFollowUpSent(owner, finished);
+    if (late) finished = late;
+    if (finished.status === "succeeded" && !late) await this.markFollowUpSent(owner, finished);
     // Preserve the human decision independently of the provider outcome.
     const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", finished.id);
     await this.db
