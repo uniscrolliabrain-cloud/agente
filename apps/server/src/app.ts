@@ -1161,7 +1161,22 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   {
     const { notificationsStreamRoutes } = await import("./notifications-stream.ts");
     // TENANT_WIRE_NOTIFICATIONS_V1 — pasa tenantService para filtrar SSE por tenant.
-    app.route("/api/notifications", notificationsStreamRoutes(agent, tenantService));
+    // SSE_PRINCIPAL_REVALIDATE_V1 - misma decision que el middleware en cada tick.
+    const stillAuthorized = async (owner: string, tenantId: string) => {
+      const account = await users.getById(owner);
+      if (account && account.active === false) return false;
+      const decision = await resolveTenantPrincipal({
+        legacyFallbackAllowed: legacyFallbackAllowed(), owner,
+        sessionTenant: async () => tenantId,
+        membershipTenant: (o) => tenantService.resolveStrict(o),
+        membershipsFor: (id) => tenantService.membershipsFor(id),
+        hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
+        tenantState: (id) => tenantService.tenantState(id),
+        requestedTenant: tenantId, requestId: "sse-revalidate",
+      });
+      return decision.ok;
+    };
+    app.route("/api/notifications", notificationsStreamRoutes(agent, tenantService, undefined, stillAuthorized));
   }
   // APP_NOTIF_PREFS_V1 - preferencias de notificaciones.
   {
