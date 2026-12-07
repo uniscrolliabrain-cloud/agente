@@ -41,7 +41,7 @@ async function readTurn(dir:string,turnId:string,raw:string):Promise<ChatTurn>{
  return refs===undefined?row:{...row,attachments:attachmentRefs.parse(JSON.parse(refs))};
 }
 
-export async function saveChatTurn(root:string,input:Omit<ChatTurn,"id"|"createdAt">,receipt?:TurnReceipt){
+export async function saveChatTurn(root:string,input:Omit<ChatTurn,"id"|"createdAt">,receipt?:TurnReceipt):Promise<ChatTurn>{
  const {attachments,...base}=input;
  const refs=attachments===undefined?undefined:attachmentRefs.parse(attachments);
  if(refs&&!receipt)throw Error("CODE_ATTACHMENT_RECEIPT_REQUIRED");
@@ -84,7 +84,7 @@ async function readChatTurns(root:string,sessionId:string,includeAttachments:boo
   const row=entry.parse(JSON.parse(raw));
   if(row.id!==f.slice(0,-5))throw Error("CODE_TURN_ID_MISMATCH");
   return row;
- })));
+ }));
  return rows.filter(r=>r.sessionId===sessionId).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
 }
 export async function chatTurns(root:string,sessionId:string){return readChatTurns(root,sessionId,true);}
