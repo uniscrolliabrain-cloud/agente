@@ -19,6 +19,44 @@ import { readConfig } from "../apps/server/src/config.ts";
 import { bootstrapAgency, type AgencyProfile } from "./lib/agency-bootstrap.ts";
 import { agencySops } from "../clientes/agntia/sops.ts";
 
+// BOOTSTRAP_AGENCY_PERSONAS_V1 - los profesionales que arrancan la venta y las
+// SOPs que cada uno puede preparar. El fundador sigue siendo quien aprueba.
+const AGENCY_PERSONAS: Array<{ id: string; sopIds: string[] }> = [
+  {
+    id: "laia",
+    sopIds: [
+      "resumen-negocio",
+      "revisar-pipeline",
+      "follow-up-3-dias",
+      "agendar-discovery-call",
+      "recordar-pago-vencido",
+      "conciliacion-mensual",
+    ],
+  },
+  {
+    id: "marcos",
+    sopIds: [
+      "investigar-leads",
+      "auditar-web-lead",
+      "primer-contacto",
+      "preparar-propuesta-piloto",
+      "follow-up-3-dias",
+    ],
+  },
+];
+
+async function loadAgencyPersonas(dir: string) {
+  const known = new Set(agencySops.map((sop) => sop.id));
+  return Promise.all(
+    AGENCY_PERSONAS.map(async ({ id, sopIds }) => {
+      const missing = sopIds.filter((sopId) => !known.has(sopId));
+      if (missing.length) throw new Error(`persona ${id}: SOPs inexistentes ${missing.join(", ")}`);
+      const persona = JSON.parse(await readFile(resolve(dir, id, "persona.json"), "utf8"));
+      return { persona, sopIds };
+    }),
+  );
+}
+
 const args = new Map(
   process.argv.slice(2).map((arg) => {
     const [key, value = "true"] = arg.replace(/^--/, "").split("=");
@@ -59,6 +97,7 @@ try {
 
   const result = await bootstrapAgency(db, config, user.id, profile, {
     sops: agencySops,
+    personas: await loadAgencyPersonas(resolve(profilePath, "..", "personas")),
     // --force reescribe las SOPs que ya existan (perderas las ediciones del panel).
     overwriteSops: args.get("force") === "true",
   });
