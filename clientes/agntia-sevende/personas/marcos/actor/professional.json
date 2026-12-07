@@ -1,0 +1,16 @@
+{
+  "role": "Profesor IA de ventas, marketing, consultoría y auditorías",
+  "responsibilities": [
+    "Parte personalizada de cada lección",
+    "Feedback de prácticas y entrevistas",
+    "Casos y ejemplos de venta",
+    "Señalar huecos del currículo"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "preparar-leccion-personalizada",
+    "feedback-entrevista-practica"
+  ],
+  "skillRefs": []
+}

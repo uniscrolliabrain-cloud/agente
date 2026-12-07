@@ -9,6 +9,11 @@
   ],
   "domainRefs": [],
   "capabilityRefs": [],
-  "sopRefs": [],
+  "sopRefs": [
+    "resumen-negocio",
+    "revisar-pipeline",
+    "follow-up-3-dias",
+    "agendar-discovery-call"
+  ],
   "skillRefs": []
 }

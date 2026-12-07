@@ -39,6 +39,10 @@ export interface PersonaRoutesDeps {
 export function personasRoutes(deps: PersonaRoutesDeps) {
   const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
 
+  // PERSONA_ROUTES_ACTIVE_TENANT_V1 - la empresa activa es la que resolvio el
+  // middleware (sesion elegida con switch-tenant, ya validada contra la membresia),
+  // igual que la usa el chat. La membresia por defecto solo queda de respaldo: antes,
+  // un humano con varias empresas veia los profesionales de la empresa por defecto.
   const tenantIdFor = async (owner: string): Promise<string> => {
     if (!deps.tenantService) return "default"; // FALLBACK_TENANT_V1
     try {
@@ -101,7 +105,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => {
     const owner = c.get("owner");
-    const tenantId = await tenantIdFor(owner);
+    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
     const skins = resolveAllSkins(deps.registry, tenantId);
     return c.json({
       tenantId,
@@ -131,7 +135,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id", async (c) => {
     const owner = c.get("owner");
-    const tenantId = await tenantIdFor(owner);
+    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
     const personaId = c.req.param("id");
     const skin = await resolveSkin(deps.registry, tenantId, personaId, {
       refreshStats: true,
@@ -171,7 +175,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/all/nodes", async (c) => {
     const owner = c.get("owner");
-    const tenantId = await tenantIdFor(owner);
+    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
     if (!deps.kernel) {
       return c.json({ tenantId, total: 0, nodes: [], note: "kernel not wired" });
     }
@@ -195,7 +199,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.post("/refresh-stats", async (c) => {
     const owner = c.get("owner");
-    const tenantId = await tenantIdFor(owner);
+    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
     const skins = resolveAllSkins(deps.registry, tenantId);
     let refreshed = 0;
     const errors: string[] = [];
@@ -218,7 +222,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id/attention", async (c) => {
     const owner = c.get("owner");
-    const tenantId = await tenantIdFor(owner);
+    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
     const personaId = c.req.param("id");
     const skin = await resolveSkin(deps.registry, tenantId, personaId);
     if (!skin) throw new AppError(`Persona not found: ${personaId}`, 404);
@@ -243,7 +247,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:a/attention-pairs/:b", async (c) => {
     const owner = c.get("owner");
-    const tenantId = await tenantIdFor(owner);
+    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
     const a = c.req.param("a");
     const b = c.req.param("b");
     if (!deps.kernel) return c.json({ a, b, pairs: null, note: "kernel not wired" });
@@ -263,7 +267,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id/node", async (c) => {
     const owner = c.get("owner");
-    const tenantId = await tenantIdFor(owner);
+    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
     const personaId = c.req.param("id");
     const skin = await resolveSkin(deps.registry, tenantId, personaId);
     if (!skin) throw new AppError(`Persona not found: ${personaId}`, 404);

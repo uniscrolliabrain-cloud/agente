@@ -1,0 +1,40 @@
+{
+  "personas": [
+    {
+      "id": "laia",
+      "sopIds": [
+        "bienvenida-miembro",
+        "responder-consulta-miembro",
+        "resumen-academia"
+      ]
+    },
+    {
+      "id": "ana",
+      "sopIds": [
+        "responder-interesado",
+        "resumen-comunidad-semanal"
+      ]
+    },
+    {
+      "id": "marcos",
+      "sopIds": [
+        "preparar-leccion-personalizada",
+        "feedback-entrevista-practica"
+      ]
+    },
+    {
+      "id": "marta",
+      "sopIds": [
+        "proponer-encargo-supervisado",
+        "revisar-entrega-encargo"
+      ]
+    },
+    {
+      "id": "antonio",
+      "sopIds": [
+        "recordar-cuota-pendiente",
+        "cuadre-mensual-academia"
+      ]
+    }
+  ]
+}

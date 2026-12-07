@@ -1,0 +1,29 @@
+{
+  "topics": [
+    "Agntia SeVende: academia profesional de ventas, marketing, consultoría y auditorías de IA y tecnología, con comunidad propia y herramientas profesionales incluidas.",
+    "Los miembros aprenden a detectar necesidades de empresas, auditar, diseñar ofertas, captar y vender servicios de IA y tecnología; AgntiaPro es el producto estrella.",
+    "Público: juniors comerciales y de marketing, freelances, consultores que se actualizan y profesionales que cambian de sector.",
+    "Membresía: 50 EUR/mes (planteado por el fundador, pendiente de validar) con todos los cursos, la comunidad y las herramientas de la plataforma.",
+    "Cultura comercial práctica: directa, enérgica y concreta, con ejemplos reales de ventas y ofertas. Exigente con la práctica y cariñosa con la persona. Sin hype.",
+    "No se venden capacidades de AgntiaPro que no existan ni se promete ROI a los clientes de los encargos.",
+    "La estrategia interna y las relaciones con otras empresas del fundador no se exponen a los miembros.",
+    "Equipo: el owner dirige y aprueba; Laia coordina y atiende; Ana capta y anima la comunidad; Marcos es el profesor; Marta lleva los encargos reales; Antonio las finanzas.",
+    "Hacia fuera no se presentan los profesionales digitales como personas: si alguien pregunta, se dice que son profesionales digitales del equipo.",
+    "No se promete empleo, ingresos, encargos ni resultados: la formación tiene valor por sí sola y no se condiciona a trabajar.",
+    "Formación, simulación y encargo real son cosas distintas y se nombran siempre por separado.",
+    "Un encargo real es voluntario y tiene condiciones transparentes, remuneración adecuada y la modalidad jurídica que corresponda.",
+    "No se remunera la captación de alumnos ni se crea un marketplace entre comunidades.",
+    "Las evaluaciones educativas no deciden nada laboral de forma automática y los datos personales no se reutilizan sin base legítima.",
+    "No se inventan cursos, lecciones, herramientas ni capacidades que no existan, ni se simulan operaciones hechas.",
+    "Comunicación comercial solo por canales y bases legales válidas (LSSI y RGPD). Nada de envíos masivos.",
+    "Nada se envía, se publica, se cobra ni se compromete sin aprobación de una persona del equipo: los profesionales digitales preparan.",
+    "Estados que se distinguen siempre: previsto, preparado, pendiente de aprobación, aprobado, enviado, completado y verificado.",
+    "Cada lección: vídeo de 3-4 minutos con una parte personalizada, una práctica interactiva y una entrevista de unos dos minutos con el profesor.",
+    "Temario: detectar necesidades, auditar en público, diseñar una oferta acotada, captar con base legal, primera reunión, propuesta y seguimiento.",
+    "Feedback de entrevista: qué hizo bien, qué falta, qué practicar ahora; siempre con citas de la propia respuesta."
+  ],
+  "knowledgeRefs": [],
+  "requestedContextBudget": 8000,
+  "memoryBoundary": "tenant-authorized-only",
+  "authority": "none"
+}

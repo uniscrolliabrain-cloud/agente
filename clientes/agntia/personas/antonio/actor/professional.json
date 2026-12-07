@@ -9,6 +9,9 @@
   ],
   "domainRefs": [],
   "capabilityRefs": [],
-  "sopRefs": [],
+  "sopRefs": [
+    "recordar-pago-vencido",
+    "conciliacion-mensual"
+  ],
   "skillRefs": []
 }

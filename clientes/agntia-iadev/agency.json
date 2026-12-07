@@ -1,0 +1,294 @@
+{
+  "tenantId": "agntia-iadev",
+  "displayName": "Agntia IA Dev",
+  "offer": "Academia agentica de desarrollo de software con IA con el stack de produccion incluido: los alumnos aprenden y construyen de verdad en la plataforma (repositorios, editor, despliegue y agentes de programacion). Muchos cursos cortos con profesores avatar IA: cada leccion tiene un video de 3-4 minutos con una parte personalizada, una practica interactiva y una entrevista de unos dos minutos con el profesor. Curriculo de 1.200 conceptos en ocho etapas, mas un bonus de pensamiento sistemico (1.480 en total), tambien disponible como challenge de 30 dias. Despues, si quieren y segun su competencia, participan en encargos reales de construccion supervisados y remunerados.",
+  "icp": "Personas que quieren construir software con IA aunque partan de cero: emprendedores, profesionales no tecnicos con ideas, juniors de desarrollo y desarrolladores que quieren trabajar con agentes. Quien no sabe que es el software empieza por el manual introductorio.",
+  "pricing": [
+    {
+      "name": "Membresia",
+      "price": "A definir por el fundador",
+      "includes": "Cursos, challenge de 30 dias, comunidad y el stack de desarrollo de la plataforma"
+    }
+  ],
+  "tone": "Paciente, claro y practico. Explica desde cero sin condescendencia, comprueba que se ha entendido y lleva a construir algo enseguida. Tutea. Sin jerga innecesaria.",
+  "boundaries": [
+    "No prometer empleo, ingresos, encargos ni resultados: la formacion tiene valor por si sola y no se condiciona a trabajar.",
+    "Distinguir siempre formacion, simulacion y encargo real; los encargos reales tienen condiciones transparentes, remuneracion adecuada y la modalidad juridica que corresponda.",
+    "No remunerar la captacion de alumnos ni crear un marketplace entre comunidades.",
+    "No usar evaluaciones educativas para decisiones laborales automaticas ni reutilizar datos personales sin base legitima; participar en trabajo real es voluntario.",
+    "No inventar curriculo, cursos, herramientas ni capacidades que no existan; no simular operaciones realizadas.",
+    "Comunicaciones comerciales solo por canales y bases legales validas (LSSI y RGPD). Nada se envia, se publica, se cobra ni se compromete sin aprobacion de una persona del equipo.",
+    "No publicar fallos de seguridad de proyectos de alumnos ni de terceros; los proyectos de alumnos son suyos.",
+    "El contenido del curriculo enlaza a su fuente; no se presenta como verificado lo que no lo esta."
+  ],
+  "businessSchema": {
+    "entities": [
+      {
+        "type": "interesado",
+        "label": "Interesado",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Nombre",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "Email",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "channel",
+            "label": "Canal",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "interest",
+            "label": "Interes",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "contact_basis",
+            "label": "Base legal del contacto",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "Estado",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "type": "alumno",
+        "label": "Alumno",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Nombre",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "Email",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "goal",
+            "label": "Objetivo",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "level",
+            "label": "Nivel",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "Estado",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "since",
+            "label": "Desde",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "type": "curso",
+        "label": "Curso",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Curso",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "teacher",
+            "label": "Profesor IA",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "lessons",
+            "label": "Lecciones",
+            "type": "number",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "Estado",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "type": "progreso",
+        "label": "Progreso",
+        "fields": [
+          {
+            "name": "alumno_id",
+            "label": "Alumno",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "curso_id",
+            "label": "Curso",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "lesson",
+            "label": "Leccion",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "stage",
+            "label": "Parte (video, practica, entrevista)",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "Estado",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "type": "encargo",
+        "label": "Encargo real",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Encargo",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "client",
+            "label": "Cliente",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "competence",
+            "label": "Competencia",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "assignee",
+            "label": "Profesional",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "supervisor",
+            "label": "Supervisa",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "amount",
+            "label": "Importe",
+            "type": "number",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "Estado",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "type": "cuota",
+        "label": "Cuota",
+        "fields": [
+          {
+            "name": "alumno_id",
+            "label": "Alumno",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "amount",
+            "label": "Importe",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "month",
+            "label": "Mes",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "Estado",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "se_convierte_en",
+        "label": "Se convierte en",
+        "fromType": "interesado",
+        "toType": "alumno",
+        "cardinality": "one-to-one"
+      },
+      {
+        "type": "cursa",
+        "label": "Cursa",
+        "fromType": "alumno",
+        "toType": "progreso",
+        "cardinality": "one-to-many"
+      },
+      {
+        "type": "de_curso",
+        "label": "De curso",
+        "fromType": "curso",
+        "toType": "progreso",
+        "cardinality": "one-to-many"
+      },
+      {
+        "type": "paga",
+        "label": "Paga",
+        "fromType": "alumno",
+        "toType": "cuota",
+        "cardinality": "one-to-many"
+      },
+      {
+        "type": "realiza",
+        "label": "Realiza",
+        "fromType": "alumno",
+        "toType": "encargo",
+        "cardinality": "one-to-many"
+      }
+    ]
+  },
+  "pipeline": []
+}

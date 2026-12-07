@@ -9,6 +9,8 @@
   ],
   "domainRefs": [],
   "capabilityRefs": [],
-  "sopRefs": [],
+  "sopRefs": [
+    "plan-implementacion-piloto"
+  ],
   "skillRefs": []
 }

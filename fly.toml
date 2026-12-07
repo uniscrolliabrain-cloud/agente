@@ -28,11 +28,15 @@ primary_region = "fra"
   OPENROUTER_MODEL = "google/gemini-3.6-flash"
   TASK_WORKER_ENABLED = "true"
   # COGNITION_V2_PERSONA_TENANTS_V1 - el chat normal de estos tenants sigue en V1;
-  # solo las conversaciones con un profesional digital gobernado (LAIA, Marcos,
-  # Pedro, Antonio, Juan, publicados con `pnpm pmv:agentes publicar`) pasan por
+  # solo las conversaciones con un profesional digital gobernado (los 5 de cada
+  # empresa, publicados con `pnpm pmv:agentes publicar --empresa=<slug>`) pasan por
   # Cognition V2. Requiere FAST_LLM_* en secretos. Fail-safe: con
   # MULTI_TENANT_SHARED=true se ignora y el chat sigue en V1.
-  COGNITION_V2_PERSONA_TENANTS = "agntia"
+  COGNITION_V2_PERSONA_TENANTS = "agntia,agntia-sevende,agntia-iadev"
+  # Perfil Fast de V2: el mismo modelo Gemini que ya usa el API; la clave
+  # (FAST_LLM_API_KEY) es la de GEMINI_API_KEY y vive en los secretos.
+  FAST_LLM_PROVIDER = "google"
+  FAST_LLM_MODEL = "gemini-3.6-flash"
   # El health exige el worker de Cognition V2; en Fly solo hay proceso "app",
   # asi que corre embebido (C07_EMBEDDED_COGNITION_V2).
   COGNITION_V2_EMBEDDED_WORKER = "true"
@@ -46,7 +50,9 @@ primary_region = "fra"
   ALLOWED_ORIGINS = "https://www.agntiapro.com,https://agntiapro.com"
   # OAUTH_ALLOWED_EMAILS - barandilla del login social: sin lista, cualquiera
   # con cuenta de Google entraria. Debe contener el email del dueno.
-  OAUTH_ALLOWED_EMAILS = "uniscrolliabrain@gmail.com"
+  # OAUTH_ALLOWLIST_SECRET_V1 - vive solo en los secretos de Fly (los owners de las
+  # tres empresas): este repo es publico y una segunda copia aqui competiria con el
+  # secreto en cada deploy. Cambiarla: fly secrets set OAUTH_ALLOWED_EMAILS=a,b,c
 
 [http_service]
   internal_port = 8787
