@@ -1,3 +1,6 @@
+## Mandato prioritario del fundador
+Primero definir qué queremos que haga el repo terminado, cómo conseguirlo según su policy y qué falta. Auditar código y commits recientes, no repetir inmersión documental. Informe en orden: finalidad observable; diseño conforme a policy; patrimonio real; cambios recientes; comportamiento y fallos actuales; brechas; terminación concreta y gates. Un turno por documento, sin campañas adicionales. La documentación histórica es referencia subordinada, no backlog.
+
 # Auditoría de completitud productiva — 20 macroturnos
 
 Base inicial de main: 6d2bb09f68293108e7ab8cef8fc7299931b7d676. Rama documental: audit/product-completion-20. Un macroturno por autorización del fundador; no ejecutar todos automáticamente. Cada informe se añade al mismo documento que contiene su prompt. No tocar main ni código funcional. Revisar SHA vigente en cada turno y reconciliar diferencias. Los informes anteriores son provisionales y no constituyen backlog.
