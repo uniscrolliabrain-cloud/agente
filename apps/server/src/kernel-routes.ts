@@ -236,13 +236,15 @@ export function kernelRoutes(
   });
 
   // KERNEL_ROUTES_SNAPSHOT_TENANT_V1
+  // KERNEL_SNAPSHOT_SCOPE_V2 - solo el tenant de la peticion autenticada. Un
+  // admin de plataforma no lee otra empresa cambiando la URL.
   app.get("/snapshot-by-tenant/:tenantId", async (c) => {
     const owner = c.get("owner");
     await requireAdmin(owner);
-    const tenantId = c.req.param("tenantId");
+    const ctx = await ctxFor(owner, `kernel-routes:snapshot-tenant:${Date.now()}`, c.get("ctx"));
+    if (c.req.param("tenantId") !== ctx.tenantId) throw new AppError("Snapshot tenant outside request scope", 403);
     const { exportKernelSnapshot } = await import("./kernel/snapshot.ts");
-    const snap = await exportKernelSnapshot(kernel, tenantId);
-    return c.json(snap);
+    return c.json(await exportKernelSnapshot(kernel, ctx.tenantId));
   });
 
   // KERNEL_ROUTES_AUDIT_BY_ACTION_V1
@@ -380,9 +382,7 @@ export function kernelRoutes(
     const ctx = await ctxFor(owner, `kernel-routes:snapshot-export:${Date.now()}`, c.get("ctx"));
     try {
       const { exportKernelSnapshot } = await import("./kernel/snapshot.ts");
-      const tenantId = await (kernel as unknown as { deps: { tenants: { resolve: (o: string) => Promise<string> } } }).deps.tenants.resolve(owner);
-      const snap = await exportKernelSnapshot(kernel, tenantId);
-      return c.json(snap);
+      return c.json(await exportKernelSnapshot(kernel, ctx.tenantId));
     } catch (error) {
       throw new AppError(error instanceof Error ? error.message : "snapshot export failed", 500);
     }
@@ -391,12 +391,14 @@ export function kernelRoutes(
   app.post("/snapshot/import", async (c) => {
     const owner = c.get("owner");
     await requireAdmin(owner);
+    const ctx = await ctxFor(owner, `kernel-routes:snapshot-import:${Date.now()}`, c.get("ctx"));
+    const body = await c.req.json().catch(() => null);
+    const { importKernelSnapshot, SnapshotImportError } = await import("./kernel/snapshot.ts");
     try {
-      const body = await c.req.json();
-      const { importKernelSnapshot } = await import("./kernel/snapshot.ts");
-      const result = await importKernelSnapshot(kernel, body);
-      return c.json(result);
+      return c.json(await importKernelSnapshot(kernel, body, ctx.tenantId));
     } catch (error) {
+      if (error instanceof SnapshotImportError) throw new AppError(error.code, error.status);
+      if (error instanceof AppError) throw error;
       throw new AppError(error instanceof Error ? error.message : "snapshot import failed", 500);
     }
   });

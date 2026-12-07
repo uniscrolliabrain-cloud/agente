@@ -29,4 +29,13 @@ export interface TurnStore {
   ): Promise<Turn>;
   getTurn(tenantId: string, turnId: string): Promise<Turn | undefined>;
   listTurns(tenantId: string, limit: number): Promise<Turn[]>;
+  // KERNEL_SNAPSHOT_IMPORT_V2 - restaura turnos (abiertos o cerrados) y sus
+  // thoughts tal cual se exportaron, en una transaccion, sin efectos.
+  importSnapshot?(tenantId: string, turns: Turn[], thoughts: Thought[]): Promise<SnapshotImportCounts>;
+}
+
+export interface SnapshotImportCounts {
+  turnsWritten: number;
+  thoughtsWritten: number;
+  unchanged: number;
 }
