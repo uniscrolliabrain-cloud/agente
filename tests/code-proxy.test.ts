@@ -73,7 +73,7 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
   const response = await request(path, ownerSession.token);
   assert.equal(response.status, 200);
   response.headers.forEach((value) => assert.ok(!value.includes("bridge-test-token")));
-  assert.deepEqual(await response.json(), { ok: true });
+  assert.deepEqual(await response.json(), { ok: true, attachmentsEnabled: false, multipleAttachmentsEnabled: false });
   await tenants.removeMembership(owner.id, CANONICAL_TENANT_ID);
   assert.equal((await request(path, ownerSession.token)).status, 403);
 });
