@@ -8,23 +8,43 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { createStore, type Store } from "../../apps/server/src/db.ts";
 import {
-  Kernel, StoreTurnStore, StoreAuditStore, EnvTenantConfigResolver, DefaultTenantResolver, kernelContextSchema, UserAuthor,
+  DefaultTenantResolver,
+  EnvTenantConfigResolver,
+  Kernel,
+  kernelContextSchema,
+  StoreAuditStore,
+  StoreTurnStore,
+  UserAuthor,
 } from "../../apps/server/src/kernel/index.ts";
-import { exportKernelSnapshot, importKernelSnapshot, SnapshotImportError } from "../../apps/server/src/kernel/snapshot.ts";
+import {
+  exportKernelSnapshot,
+  importKernelSnapshot,
+  SnapshotImportError,
+} from "../../apps/server/src/kernel/snapshot.ts";
 
 const cleanup: (() => Promise<void>)[] = [];
-after(async () => { for (const fn of cleanup) await fn(); });
+after(async () => {
+  for (const fn of cleanup) await fn();
+});
 
 async function kernelOnFreshStore() {
   const directory = await mkdtemp(join(tmpdir(), "agente-snapshot-"));
   const db: Store = await createStore({ dataDir: join(directory, "db") });
-  cleanup.push(async () => { await db.close(); await rm(directory, { recursive: true, force: true }); });
+  cleanup.push(async () => {
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  });
   const storePort = {
     lockKey: async (tenantId: string, key: string) => {
       await db.insertIfAbsent(tenantId, "kernel-operation-lock", { id: key });
-      await db.rawQuery("SELECT id FROM records WHERE owner=$1 AND kind='kernel-operation-lock' AND id=$2 FOR UPDATE", [tenantId, key]);
+      await db.rawQuery("SELECT id FROM records WHERE owner=$1 AND kind='kernel-operation-lock' AND id=$2 FOR UPDATE", [
+        tenantId,
+        key,
+      ]);
     },
-    put: async (tenantId: string, kind: string, _id: string, data: unknown) => { await db.put(tenantId, kind, data as { id: string }); },
+    put: async (tenantId: string, kind: string, _id: string, data: unknown) => {
+      await db.put(tenantId, kind, data as { id: string });
+    },
     get: async (tenantId: string, kind: string, id: string) => db.get(tenantId, kind, id),
     list: async (tenantId: string, kind: string, limit: number) => {
       const rows = await db.listPaged<unknown>(tenantId, kind, { limit });
@@ -41,15 +61,24 @@ async function kernelOnFreshStore() {
   });
 }
 
-const ctx = (owner: string) => kernelContextSchema.parse({ tenantId: "default", owner, actorId: owner, role: "user", requestId: `req-${owner}` });
+const ctx = (owner: string) =>
+  kernelContextSchema.parse({ tenantId: "default", owner, actorId: owner, role: "user", requestId: `req-${owner}` });
 
 async function seed(kernel: Kernel) {
   for (const owner of ["ana", "luis"]) {
     const closed = await kernel.openTurn(ctx(owner), "chat.message:closed");
-    await new UserAuthor({ kernel }).write(ctx(owner), { turnId: closed.id, message: `hola ${owner}`, messageId: `${owner}-1` });
+    await new UserAuthor({ kernel }).write(ctx(owner), {
+      turnId: closed.id,
+      message: `hola ${owner}`,
+      messageId: `${owner}-1`,
+    });
     await kernel.closeTurn(ctx(owner), closed.id, "response", "user");
     const open = await kernel.openTurn(ctx(owner), "chat.message:open");
-    await new UserAuthor({ kernel }).write(ctx(owner), { turnId: open.id, message: `sigue ${owner}`, messageId: `${owner}-2` });
+    await new UserAuthor({ kernel }).write(ctx(owner), {
+      turnId: open.id,
+      message: `sigue ${owner}`,
+      messageId: `${owner}-2`,
+    });
   }
 }
 
@@ -77,8 +106,13 @@ test("import restores open and closed turns and re-exports identically", async (
   const repeat = await importKernelSnapshot(target, snap, "default");
   assert.deepEqual(repeat, { tenantId: "default", turnsWritten: 0, thoughtsWritten: 0, unchanged: 8 });
   // an imported open turn keeps accepting thoughts
-  const openTurn = again.turns.find((t) => t.status === "open" && t.owner === "ana")!;
-  await new UserAuthor({ kernel: target }).write(ctx("ana"), { turnId: openTurn.id, message: "tras restaurar", messageId: "ana-3" });
+  const openTurn = again.turns.find((t) => t.status === "open" && t.owner === "ana");
+  assert.ok(openTurn);
+  await new UserAuthor({ kernel: target }).write(ctx("ana"), {
+    turnId: openTurn.id,
+    message: "tras restaurar",
+    messageId: "ana-3",
+  });
   assert.equal((await target.thoughtsOf(ctx("ana"), openTurn.id)).length, 2);
 });
 
@@ -88,20 +122,42 @@ test("import rejects tampering, foreign tenants, conflicts and legacy snapshots"
   const snap = await exportKernelSnapshot(source, "default");
   const target = await kernelOnFreshStore();
   const code = async (input: unknown, tenant = "default") => {
-    try { await importKernelSnapshot(target, input, tenant); return "ok"; }
-    catch (error) { return error instanceof SnapshotImportError ? error.code : String((error as Error).message); }
+    try {
+      await importKernelSnapshot(target, input, tenant);
+      return "ok";
+    } catch (error) {
+      return error instanceof SnapshotImportError ? error.code : String((error as Error).message);
+    }
   };
   const tampered = structuredClone(snap);
-  tampered.thoughts[0]!.content = "alterado";
+  const [first] = tampered.thoughts;
+  assert.ok(first);
+  first.content = "alterado";
   assert.equal(await code(tampered), "SNAPSHOT_HASH_MISMATCH");
   assert.equal(await code(snap, "otra-empresa"), "SNAPSHOT_TENANT_MISMATCH");
-  assert.equal(await code({ tenantId: "default", exportedAt: snap.exportedAt, turns: snap.turns, thoughts: snap.thoughts }), "SNAPSHOT_VERSION_UNSUPPORTED");
+  assert.equal(
+    await code({ tenantId: "default", exportedAt: snap.exportedAt, turns: snap.turns, thoughts: snap.thoughts }),
+    "SNAPSHOT_VERSION_UNSUPPORTED",
+  );
   assert.equal(await code(snap), "ok");
   // same ids, different content: conflict, nothing overwritten
-  const local = await exportKernelSnapshot(await kernelOnFreshStore().then(async (k) => { await seed(k); return k; }), "default");
+  const local = await exportKernelSnapshot(
+    await kernelOnFreshStore().then(async (k) => {
+      await seed(k);
+      return k;
+    }),
+    "default",
+  );
   const clash = structuredClone(snap);
-  clash.thoughts[0]!.content = local.thoughts[0]!.content + " (otra version)";
-  clash.contentHash = (await import("../../apps/server/src/kernel/snapshot.ts")).snapshotContentHash(clash.tenantId, clash.turns, clash.thoughts);
+  const [clashing] = clash.thoughts;
+  const [localFirst] = local.thoughts;
+  assert.ok(clashing && localFirst);
+  clashing.content = `${localFirst.content} (otra version)`;
+  clash.contentHash = (await import("../../apps/server/src/kernel/snapshot.ts")).snapshotContentHash(
+    clash.tenantId,
+    clash.turns,
+    clash.thoughts,
+  );
   assert.match(await code(clash), /Snapshot thought conflict/);
   assert.equal((await exportKernelSnapshot(target, "default")).contentHash, snap.contentHash);
 });

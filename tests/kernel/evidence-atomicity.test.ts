@@ -7,7 +7,13 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { createStore, type Store } from "../../apps/server/src/db.ts";
 import {
-  Kernel, StoreTurnStore, StoreAuditStore, EnvTenantConfigResolver, DefaultTenantResolver, kernelContextSchema, UserAuthor,
+  DefaultTenantResolver,
+  EnvTenantConfigResolver,
+  Kernel,
+  kernelContextSchema,
+  StoreAuditStore,
+  StoreTurnStore,
+  UserAuthor,
 } from "../../apps/server/src/kernel/index.ts";
 
 let db: Store;
@@ -19,9 +25,14 @@ function kernelWith(transaction: boolean) {
   const storePort = {
     lockKey: async (tenantId: string, key: string) => {
       await db.insertIfAbsent(tenantId, "kernel-operation-lock", { id: key });
-      await db.rawQuery("SELECT id FROM records WHERE owner=$1 AND kind='kernel-operation-lock' AND id=$2 FOR UPDATE", [tenantId, key]);
+      await db.rawQuery("SELECT id FROM records WHERE owner=$1 AND kind='kernel-operation-lock' AND id=$2 FOR UPDATE", [
+        tenantId,
+        key,
+      ]);
     },
-    put: async (tenantId: string, kind: string, _id: string, data: unknown) => { await db.put(tenantId, kind, data as { id: string }); },
+    put: async (tenantId: string, kind: string, _id: string, data: unknown) => {
+      await db.put(tenantId, kind, data as { id: string });
+    },
     get: async (tenantId: string, kind: string, id: string) => db.get(tenantId, kind, id),
     list: async (tenantId: string, kind: string, limit: number) => {
       const rows = await db.listPaged<unknown>(tenantId, kind, { limit });
@@ -41,27 +52,40 @@ function kernelWith(transaction: boolean) {
     tenants: new DefaultTenantResolver(),
     audit: flakyAudit,
     config: new EnvTenantConfigResolver(),
-    onTurnOpened: () => { opened += 1; },
-    ...(transaction ? {
-      transaction: <T>(fn: () => Promise<T>) => db.transaction(() => fn()),
-      lock: (tenantId: string, key: string) => storePort.lockKey(tenantId, key),
-    } : {}),
+    onTurnOpened: () => {
+      opened += 1;
+    },
+    ...(transaction
+      ? {
+          transaction: <T>(fn: () => Promise<T>) => db.transaction(() => fn()),
+          lock: (tenantId: string, key: string) => storePort.lockKey(tenantId, key),
+        }
+      : {}),
   });
 }
 
-const ctx = (owner: string) => kernelContextSchema.parse({
-  tenantId: "default", owner, actorId: owner, role: "user", requestId: `req-${owner}`,
-});
+const ctx = (owner: string) =>
+  kernelContextSchema.parse({
+    tenantId: "default",
+    owner,
+    actorId: owner,
+    role: "user",
+    requestId: `req-${owner}`,
+  });
 
 before(async () => {
   directory = await mkdtemp(join(tmpdir(), "agente-kernel-atomic-"));
   db = await createStore({ dataDir: join(directory, "db") });
 });
-after(async () => { await db.close(); await rm(directory, { recursive: true, force: true }); });
+after(async () => {
+  await db.close();
+  await rm(directory, { recursive: true, force: true });
+});
 
 test("a failed audit append rolls back the turn it was recording", async () => {
   const kernel = kernelWith(true);
-  failAudit = true; opened = 0;
+  failAudit = true;
+  opened = 0;
   await assert.rejects(kernel.openTurn(ctx("atomic-a"), "chat.message"), /AUDIT_SINK_DOWN/);
   failAudit = false;
   assert.deepEqual(await kernel.listTurns(ctx("atomic-a")), []);
@@ -73,7 +97,10 @@ test("a failed audit append rolls back the thought and keeps the turn unchanged"
   failAudit = false;
   const turn = await kernel.openTurn(ctx("atomic-b"), "chat.message");
   failAudit = true;
-  await assert.rejects(new UserAuthor({ kernel }).write(ctx("atomic-b"), { turnId: turn.id, message: "hola", messageId: "m1" }), /AUDIT_SINK_DOWN/);
+  await assert.rejects(
+    new UserAuthor({ kernel }).write(ctx("atomic-b"), { turnId: turn.id, message: "hola", messageId: "m1" }),
+    /AUDIT_SINK_DOWN/,
+  );
   failAudit = false;
   assert.deepEqual(await kernel.thoughtsOf(ctx("atomic-b"), turn.id), []);
 });

@@ -1,22 +1,22 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { Hono } from "hono";
-import { authzMiddleware } from "../../apps/server/src/engine/authz/pep.ts";
 import { PolicyDecisionPoint } from "../../apps/server/src/engine/authz/pdp.ts";
+import { authzMiddleware } from "../../apps/server/src/engine/authz/pep.ts";
 
 const pdp = new PolicyDecisionPoint([]);
 const isPublicPath = (path: string) => path === "/api/auth/login";
 const actor = { kind: "human", id: "u1", userId: "u1", tenantId: "t1", roles: ["employee"], active: true };
 
 function app(withCtx: boolean) {
-  const a = new Hono<{ Variables: Record<string, any> }>();
+  const a = new Hono<{ Variables: Record<string, unknown> }>();
   a.use("/api/*", async (c, next) => {
     if (withCtx && !isPublicPath(c.req.path)) c.set("ctx", { tenantId: "t1", actor, owner: "u1", requestId: "r1" });
     await next();
   });
   a.use("/api/*", authzMiddleware(pdp, { isPublicPath }));
-  a.get("/api/*", (c) => c.json({ authz: c.get("authz")?.ctx ?? null }));
+  a.get("/api/*", (c) => c.json({ authz: (c.get("authz") as { ctx: unknown } | undefined)?.ctx ?? null }));
   return a;
 }
 

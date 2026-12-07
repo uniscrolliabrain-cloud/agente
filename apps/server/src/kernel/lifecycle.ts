@@ -39,7 +39,10 @@ const MAX_AUDIT_TENANTS = 20;
  * Devuelve "unavailable" si el store no responde, "degraded" si el
  * audit chain está roto pero el store responde.
  */
-export async function checkKernelHealth(kernel: Kernel, options: KernelHealthOptions = {}): Promise<KernelLifecycleReport> {
+export async function checkKernelHealth(
+  kernel: Kernel,
+  options: KernelHealthOptions = {},
+): Promise<KernelLifecycleReport> {
   const notes: string[] = [];
   let storeReachable = false;
   let auditChainValid = true;
@@ -97,7 +100,14 @@ export async function checkKernelHealth(kernel: Kernel, options: KernelHealthOpt
   return {
     health,
     writeReady: health === "healthy",
-    checks: { storeReachable, auditChainValid, auditChainTenants, auditChainInvalidTenants, tenantsResolverReady, configResolverReady },
+    checks: {
+      storeReachable,
+      auditChainValid,
+      auditChainTenants,
+      auditChainInvalidTenants,
+      tenantsResolverReady,
+      configResolverReady,
+    },
     notes,
   };
 }

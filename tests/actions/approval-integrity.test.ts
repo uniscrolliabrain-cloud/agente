@@ -9,8 +9,12 @@ import { createStore, type Store } from "../../apps/server/src/db.ts";
 import type { ActionProposal } from "../../packages/domain/src/index.ts";
 
 let db: Store;
-before(async () => { db = await createStore(); });
-after(async () => { await db.close(); });
+before(async () => {
+  db = await createStore();
+});
+after(async () => {
+  await db.close();
+});
 
 const email = {
   kind: "email.send" as const,
@@ -21,7 +25,10 @@ function service(options: { revoked?: () => boolean; deferred?: DeferredActions 
   const sent: unknown[] = [];
   const checked: string[][] = [];
   const svc = new ActionService(db, {
-    execute: async (_owner, input) => { sent.push(input.data); return "sent"; },
+    execute: async (_owner, input) => {
+      sent.push(input.data);
+      return "sent";
+    },
     connected: async () => true,
     authorizeEffect: async (_owner, _proposal, approvers) => {
       checked.push(approvers);
@@ -36,7 +43,12 @@ test("editing validates the new content and moves the reviewed revision with it"
   const { svc, sent } = service();
   const proposal = await svc.propose("integrity-owner", email);
   await assert.rejects(svc.edit("integrity-owner", proposal.id, { to: "not-a-list" }, proposal.hash), /not valid/);
-  const edited = await svc.edit("integrity-owner", proposal.id, { ...email.data, subject: "Visit moved" }, proposal.hash);
+  const edited = await svc.edit(
+    "integrity-owner",
+    proposal.id,
+    { ...email.data, subject: "Visit moved" },
+    proposal.hash,
+  );
   assert.notEqual((edited as { revision?: string }).revision, (proposal as { revision?: string }).revision);
   const done = await svc.decide("integrity-owner", proposal.id, edited.hash, "approve", "approver-1");
   assert.equal(done.status, "succeeded");
@@ -46,9 +58,16 @@ test("editing validates the new content and moves the reviewed revision with it"
 test("content changed outside the review flow cannot be approved", async () => {
   const { svc, sent } = service();
   const proposal = await svc.propose("integrity-owner", email);
-  const stored = (await db.get<ActionProposal>("integrity-owner", "actions", proposal.id))!;
-  await db.put("integrity-owner", "actions", { ...stored, data: { ...email.data, to: ["attacker@example.com"] } } as ActionProposal);
-  await assert.rejects(svc.decide("integrity-owner", proposal.id, proposal.hash, "approve", "approver-1"), /reviewed revision/);
+  const stored = await db.get<ActionProposal>("integrity-owner", "actions", proposal.id);
+  assert.ok(stored);
+  await db.put("integrity-owner", "actions", {
+    ...stored,
+    data: { ...email.data, to: ["attacker@example.com"] },
+  } as ActionProposal);
+  await assert.rejects(
+    svc.decide("integrity-owner", proposal.id, proposal.hash, "approve", "approver-1"),
+    /reviewed revision/,
+  );
   assert.equal(sent.length, 0);
 });
 
@@ -66,7 +85,12 @@ test("an approver whose authority is revoked before dispatch sends nothing", asy
 
 test("a deferred action re-checks its signers when it is finally dispatched", async () => {
   let revoked = false;
-  const deferred = new DeferredActions(new MemoryDeferredStore(), async () => {}, () => {}, { windowMs: 0, dualAt: null, now: () => 1000 });
+  const deferred = new DeferredActions(
+    new MemoryDeferredStore(),
+    async () => {},
+    () => {},
+    { windowMs: 0, dualAt: null, now: () => 1000 },
+  );
   const { svc, sent, checked } = service({ revoked: () => revoked, deferred });
   const proposal = await svc.propose("integrity-owner", email);
   const scheduled = await svc.decide("integrity-owner", proposal.id, proposal.hash, "approve", "signer-1");
@@ -81,6 +105,9 @@ test("a deferred action re-checks its signers when it is finally dispatched", as
 test("denying needs no effect authority", async () => {
   const { svc, checked } = service({ revoked: () => true });
   const proposal = await svc.propose("integrity-owner", email);
-  assert.equal((await svc.decide("integrity-owner", proposal.id, proposal.hash, "deny", "approver-3")).status, "denied");
+  assert.equal(
+    (await svc.decide("integrity-owner", proposal.id, proposal.hash, "deny", "approver-3")).status,
+    "denied",
+  );
   assert.equal(checked.length, 0);
 });
