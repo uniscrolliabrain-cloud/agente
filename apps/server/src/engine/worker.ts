@@ -112,8 +112,12 @@ export class TaskWorker {
   }
 
   private defaultLeaseMs(): number {
+    // WORKER_LEASE_ENV_BOUNDS_V1 - el valor de entorno se usa de verdad (R05) y
+    // se acota: un lease de milisegundos haria que cualquier pausa pareciera
+    // abandono, uno de horas retendria tareas de un worker muerto.
     const fromEnv = Number(process.env.WORKER_LEASE_MS ?? "60000");
-    return Number.isFinite(fromEnv) && fromEnv > 0 ? fromEnv : 60000;
+    if (!Number.isFinite(fromEnv) || fromEnv <= 0) return 60000;
+    return Math.min(Math.max(Math.floor(fromEnv), 1000), 3_600_000);
   }
   get running() {
     return Boolean(this.timer);
@@ -356,7 +360,7 @@ export class TaskWorker {
     // WORKER_METRICS_V1
     const runStartedAt = Date.now();
     const leaseId = randomUUID(),
-      leaseMs = this.options.leaseMs ?? 60000;
+      leaseMs = this.options.leaseMs ?? this.defaultLeaseMs();
     const expected: Record<string, unknown> = {
       status: previous.status,
       leaseId: previous.leaseId ?? null,
@@ -377,6 +381,11 @@ export class TaskWorker {
     // verlo como AgentTask | null en cada uso (TS18047).
     let task: AgentTask = swapped;
     const controller = new AbortController();
+    // WORKER_ABORT_CAUSE_V1 - el presupuesto de intentos depende de por que se
+    // corto el intento (R02): timeout y lease vencido lo gastan; apagado y
+    // suspension de la empresa no.
+    let abortCause: "timeout" | "lease" | "suspension" | undefined;
+    let currentLeaseUntil = swapped.leaseUntil ?? null;
     const scopeAtAdmission=currentTenantScope();
     const activeKey=this.activeKey(scopeAtAdmission?.tenantId,owner,task.id);
     this.active.set(activeKey, controller);
@@ -437,6 +446,7 @@ export class TaskWorker {
       if (!authzAllowed) {
         // Abortar antes de lanzar deja la tarea en `queued` (no `failed`): parar
         // por suspension no es un fallo del trabajo ni agota reintentos.
+        abortCause ??= "suspension";
         controller.abort();
         throw new LostLeaseError();
       }
@@ -556,18 +566,29 @@ export class TaskWorker {
         // durante el heartbeat no quede invisible. Antes solo se invalidaba
         // si el guard no hab
         invalidateGuard();
+        // WORKER_HEARTBEAT_EXPIRY_V1 - un lease vencido no se resucita (R10): otro
+        // worker puede estar a punto de tomarlo. Se renueva solo el lease vigente,
+        // con CAS sobre su leaseUntil exacto.
+        const held = Date.parse(currentLeaseUntil ?? "");
+        if (!Number.isFinite(held) || held <= this.now()) {
+          abortCause ??= "lease";
+          controller.abort();
+          return;
+        }
+        const renewed = new Date(this.now() + leaseMs).toISOString();
         void this.db
           .compareAndSwap(
             owner,
             "tasks",
             taskId,
-            { leaseId, status: "running" },
-            { leaseUntil: new Date(this.now() + leaseMs).toISOString() },
+            { leaseId, status: "running", leaseUntil: currentLeaseUntil },
+            { leaseUntil: renewed },
           )
           .then((value) => {
-            if (!value) controller.abort();
+            if (value) currentLeaseUntil = renewed;
+            else { abortCause ??= "lease"; controller.abort(); }
           })
-          .catch(() => controller.abort());
+          .catch(() => { abortCause ??= "lease"; controller.abort(); });
       },
       Math.max(10, Math.floor(leaseMs / 3)),
     );
@@ -575,7 +596,7 @@ export class TaskWorker {
       // WORKER_CTX_SIGNAL_V1 - timeout por task con TASK_TIMEOUT_MS.
       const TASK_TIMEOUT_MS = this.taskTimeoutMs();
       const taskTimeout = setTimeout(() => {
-        if (!controller.signal.aborted) controller.abort();
+        if (!controller.signal.aborted) { abortCause ??= "timeout"; controller.abort(); }
       }, TASK_TIMEOUT_MS);
       taskTimeout.unref?.();
       let result: Partial<AgentTask>;
@@ -591,6 +612,11 @@ export class TaskWorker {
       } finally {
         clearTimeout(taskTimeout);
       }
+      // TASK_TRANSITION_BEFORE_PERSIST_V1 - la transicion se valida ANTES de
+      // persistir el resultado (R11). Antes se escribia y despues se comparaba
+      // contra la tarea ya actualizada, asi que el guard nunca actuaba.
+      if (result.status !== undefined && result.status !== "running" && !canTransitionTask("running", result.status))
+        throw new Error(`Illegal task transition running -> ${result.status}`);
       // WORKER_LAST_DURATION_V1 - persiste duracion.
       const durationMs = Date.now() - runStartedAt;
       await checkpoint({
@@ -605,16 +631,10 @@ export class TaskWorker {
       const finishMeta: { id: string } & Record<string, unknown> = {
         id: leaseId,
         taskId,
-        startedAt: task.updatedAt,
+        // WORKER_RUN_STARTED_AT_V1 - inicio real del intento, no el updatedAt del checkpoint.
+        startedAt: runMeta.startedAt,
         finishedAt: new Date(this.now()).toISOString(),
-        status: (() => {
-          const next = result.status ?? task.status;
-          if (next !== task.status && !canTransitionTask(task.status, next)) {
-            backgroundFailure("TASK_TRANSITION_GUARD_V1", new Error("Illegal task transition " + task.status + " -> " + next + " for task " + task.id));
-            return task.status;
-          }
-          return next;
-        })(),
+        status: result.status ?? task.status,
       };
       if (typeof task.state.roleId === "string") finishMeta.roleId = task.state.roleId;
       if (typeof task.state.runtimeId === "string") finishMeta.runtimeId = task.state.runtimeId;
@@ -628,7 +648,10 @@ export class TaskWorker {
         // el presupuesto, termina en `failed` y va al dead-letter. Un apagado
         // ordenado (aborted) no consume presupuesto: se reencola igual.
         const maxAttempts = Number(process.env.TASK_MAX_ATTEMPTS ?? "5") || 5;
-        const exhausted = !controller.signal.aborted && task.attempts >= maxAttempts;
+        // WORKER_ABORT_CAUSE_V1 - antes `!aborted`: un timeout (que aborta) nunca
+        // agotaba el presupuesto y la tarea se reencolaba sin fin.
+        const consumesBudget = !this.stopping && abortCause !== "suspension";
+        const exhausted = consumesBudget && task.attempts >= maxAttempts;
         const settledRow = await this.db.compareAndSwap(
           owner,
           "tasks",
