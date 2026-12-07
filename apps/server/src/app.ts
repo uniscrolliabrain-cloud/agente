@@ -395,10 +395,30 @@ export async function createApp(
   const { FieldFilter } = await import("./engine/authz/field-filter.ts");
   const fieldFilter = new FieldFilter(pdp);
   const { createWorkspaceSharedProjectionReader } = await import("./engine/workspaces/shared-projection.ts");
+  // WORKSPACE_GOVERNED_COMMAND_WIRE_V1 - el puerto de comandos queda montado:
+  // un comando sin vinculo en el mapa cerrado se rechaza con un motivo estable
+  // y auditado (WORKSPACE_COMMAND_NOT_GOVERNED). El mapa esta vacio y no hay
+  // ejecutores ws-* en tool-executors, asi que un vinculo futuro sin adaptador
+  // de runtime se rechaza en vez de llamar a module.handle. Campaign core-20, 01 PS-06.
+  const { createGovernedCommandPort } = await import("./engine/workspaces/governed-command-port.ts");
+  const executeGovernedCommand = createGovernedCommandPort({
+    authorize: async (context) => {
+      const membership = await tenantService.findMembership(context.actorId, context.tenantId);
+      const user = await users.getById(context.actorId).catch(() => null);
+      return Boolean(membership) && (user as { active?: boolean } | null)?.active !== false &&
+        tenantAccess({ membership, state: await tenantService.tenantState(context.tenantId), permission: "actions.approve" }).ok;
+    },
+    execute: async () => ({ status: "rejected", reason: "WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING" }),
+    audit: async (entry) => {
+      await kernel.deps.audit.append({ tenantId: entry.tenantId, owner: entry.owner, action: entry.action,
+        actor: { kind: "user", id: entry.actorId }, payload: entry.payload });
+    },
+  });
   const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus },{
     workspaceIds:()=>workspaceModuleRegistry.list().map(m=>m.manifest.id),
     authorizeRead:authorizeWorkspaceRead,
     readSharedProjection:createWorkspaceSharedProjectionReader({db:tdb,pdp,fieldFilter,authorizeRead:authorizeWorkspaceRead}),
+    executeGovernedCommand,
   });
 
     const agent = new AgentService(
