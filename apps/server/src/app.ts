@@ -337,13 +337,12 @@ export async function createApp(
     // AUDIT_STORE_ALWAYS_V1 - mismo razonamiento que KERNEL_STORE_ALWAYS_V1:
     // StoreAuditStore siempre. La cadena de hash se persiste.
     audit: new StoreAuditStore(db),
-    // B-12 - DatabaseTenantConfigResolver si hay DATABASE_URL, con fallback a env.
-    // La tabla tenant_configs se crea en bloque aparte. Si no existe, cae a env.
-    config: (() => {
-      const envResolver = new EnvTenantConfigResolver();
-      if (!config.databaseUrl) return envResolver;
-      return envResolver; // B-12 - el wire real requiere SupabasePort; se activa cuando exista la tabla.
-    })(),
+    // KERNEL_TENANT_CONFIG_SOURCE_V1 - la configuracion del kernel sale del
+    // entorno para TODAS las empresas. DatabaseTenantConfigResolver existe pero
+    // la tabla tenant_configs no; /api/health-deep publica el origen efectivo
+    // (kernelConfigSource) en vez de sugerir configuracion por empresa.
+    // Campaign core-20, 01 PS-09.
+    config: new EnvTenantConfigResolver(),
   });
   // APP_KERNEL_INIT_V1 - verifica el kernel al arrancar (fail-soft: warning, no aborta).
   void (async () => {
@@ -570,6 +569,7 @@ export async function createApp(
       const { checkKernelHealth } = await import("./kernel/lifecycle.ts");
       const report = await checkKernelHealth(kernel, { auditTenants: configuredTenants });
       checks.kernelHealth = report;
+      checks.kernelConfigSource = "env";
       if (report.health === "unavailable") checks.ok = false;
     } catch (error) {
       checks.kernelHealth = { health: "unknown", error: error instanceof Error ? error.message : "unknown" };
