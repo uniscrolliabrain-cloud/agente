@@ -1,0 +1,16 @@
+{
+  "role": "Operaciones de encargos reales supervisados",
+  "responsibilities": [
+    "Proponer encargos reales supervisados",
+    "Revisar entregas de encargos",
+    "Condiciones transparentes de cada encargo",
+    "Coordinar pagos con Antonio"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "proponer-encargo-supervisado",
+    "revisar-entrega-encargo"
+  ],
+  "skillRefs": []
+}

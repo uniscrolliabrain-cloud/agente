@@ -9,6 +9,12 @@
   ],
   "domainRefs": [],
   "capabilityRefs": [],
-  "sopRefs": [],
+  "sopRefs": [
+    "investigar-leads",
+    "auditar-web-lead",
+    "primer-contacto",
+    "preparar-propuesta-piloto",
+    "follow-up-3-dias"
+  ],
   "skillRefs": []
 }

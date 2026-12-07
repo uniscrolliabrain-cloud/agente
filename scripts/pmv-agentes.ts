@@ -5,6 +5,9 @@
 //   pnpm pmv:agentes chat [agente]       conversa por terminal (laia|marcos|pedro|antonio|juan)
 //   pnpm pmv:agentes probar              prueba automatica con modelo simulado (sin red)
 //   Opcion --simulado en chat: responde un modelo local que describe lo que recibio.
+//   Opcion --empresa=<slug> (PMV_EMPRESA): agntia (por defecto), agntia-sevende o agntia-iadev.
+//     Cada empresa tiene su tenant <slug>-pmv y su base local; el equipo sale de
+//     clientes/<slug>/team.json (agntia usa founderDigitalPositions, como siempre).
 //
 // No es un runtime paralelo: usa el instalador (applyProvision), el compilador de
 // actores, la publicacion VIVA, las rutas HTTP de aprobacion/activacion y
@@ -14,7 +17,7 @@
 // produccion ni concede permisos de ejecucion a los agentes.
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -37,17 +40,31 @@ import type { SlowProvider } from "../apps/server/src/engine/cognition/v2/slow.t
 type StreamingProvider = BaseStreamingProvider & Partial<SlowProvider>;
 
 const ROOT = resolve(import.meta.dirname, "..");
-const DATA = resolve(process.env.PMV_DATA_DIR ?? join(ROOT, ".agente", "pmv-agentes"));
+// PMV_EMPRESAS_V1 - las tres empresas del founder pasan por el mismo arnes.
+const EMPRESA = (process.argv.find(a => a.startsWith("--empresa="))?.slice(10) ?? process.env.PMV_EMPRESA ?? "agntia").trim();
+if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(EMPRESA) || !existsSync(join(ROOT, "clientes", EMPRESA, "team.json")))
+  throw Error(`Empresa desconocida: ${EMPRESA} (no hay clientes/${EMPRESA}/team.json)`);
+const FOUNDER = EMPRESA === "agntia";
+const COMPANY_DIR = `clientes/${EMPRESA}`;
+const DATA = resolve(process.env.PMV_DATA_DIR ?? join(ROOT, ".agente", FOUNDER ? "pmv-agentes" : `pmv-agentes-${EMPRESA}`));
 const STATE = join(DATA, "pmv.json");
-const TENANT = process.env.PMV_TENANT ?? "agntia-pmv";
-const OPERATION_KEY = "op_agntiapmvfounder01";
+const TENANT = process.env.PMV_TENANT ?? `${EMPRESA}-pmv`;
+const OPERATION_KEY = FOUNDER ? "op_agntiapmvfounder01" : `op_${EMPRESA.replace(/-/g, "")}pmv01`;
+const AGENCY = JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "agency.json"), "utf8")) as { displayName: string; offer: string; tone: string };
 
 type Roster = { folder: string; identityId: string; personaId: string; displayName: string };
 const DISPLAY: Record<string, string> = { laia: "Laia", marcos: "Marcos", pedro: "Pedro", antonio: "Antonio", juan: "Juan" };
-const roster: Roster[] = founderDigitalPositions.map(([, , identityId]) => {
-  const folder = identityId === "agntia-juan-gestoria" ? "juan" : identityId.replace(/^agntia-/, "");
-  return { folder, identityId, personaId: identityId, displayName: DISPLAY[folder] ?? folder };
-});
+const roster: Roster[] = FOUNDER
+  ? founderDigitalPositions.map(([, , identityId]) => {
+      const folder = identityId === "agntia-juan-gestoria" ? "juan" : identityId.replace(/^agntia-/, "");
+      return { folder, identityId, personaId: identityId, displayName: DISPLAY[folder] ?? folder };
+    })
+  : (JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "team.json"), "utf8")) as { personas: { id: string }[] }).personas.map(({ id }) => {
+      const persona = JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "personas", id, "persona.json"), "utf8")) as { displayName: string };
+      return { folder: id, identityId: `${EMPRESA}-${id}`, personaId: `${EMPRESA}-${id}`, displayName: persona.displayName };
+    });
+const LEAD = roster.find(r => r.folder === "laia") ?? roster[0]!;
+const OUTSIDER = FOUNDER ? "agntia-ana" : `${EMPRESA}-intruso`;
 const alias = (name: string) => roster.find(r => r.folder === name.toLowerCase() || r.personaId === name.toLowerCase());
 
 interface PmvState {
@@ -82,7 +99,7 @@ function environment() {
 
 /** Fuente pinneada: el compilador exige bytes de un commit, no del arbol de trabajo. */
 function pinnedSources(commit: string, r: Roster) {
-  const base = `clientes/agntia/personas/${r.folder}`;
+  const base = `${COMPANY_DIR}/personas/${r.folder}`;
   const paths = [`${base}/actor/identity.json`, `${base}/actor/professional.json`, `${base}/actor/cognition.json`];
   const dirty = execFileSync("git", ["status", "--porcelain", "--", ...paths], { cwd: ROOT }).toString().trim();
   if (dirty) throw Error(`Hay cambios sin commit en ${r.folder}: haz commit antes de preparar (la procedencia apunta a un commit).\n${dirty}`);
@@ -93,7 +110,7 @@ function pinnedSources(commit: string, r: Roster) {
 
 async function candidateFor(commit: string, r: Roster, tenantId = TENANT, operationKey = OPERATION_KEY) {
   const src = pinnedSources(commit, r);
-  // Fuente propia del PMV: no se leen ni se tocan los persona.json operativos del tenant agntia.
+  // Fuente propia del PMV: no se leen ni se tocan los persona.json operativos de la empresa.
   const files = new Map<string, Buffer>([
     ["identity.json", src.bytesOf(`${src.base}/actor/identity.json`)],
     ["professional.json", src.bytesOf(`${src.base}/actor/professional.json`)],
@@ -166,11 +183,11 @@ export async function preparar(provider?: StreamingProvider) {
       };
       const bundle: VerticalSliceBundle = {
         schema: "VERTICAL_SLICE_BUNDLE_V1", version: 1,
-        template: { id: "tpl_agntiapmvfounder01", slug: TENANT, name: "Agntia (PMV founder)" },
+        template: { id: FOUNDER ? "tpl_agntiapmvfounder01" : `tpl_${EMPRESA.replace(/-/g, "")}pmv01`, slug: TENANT, name: `${AGENCY.displayName} (PMV)` },
         operationKey: OPERATION_KEY, zone: "eu-west",
-        profile: { displayName: "Agntia Pro", offer: "Agencia de automatizaciones con IA para negocios pequenos", tone: "Directo, concreto y sin jerga tecnica" },
+        profile: { displayName: AGENCY.displayName, offer: AGENCY.offer.slice(0, 500), tone: AGENCY.tone.slice(0, 300) },
         installationMode: "existing-owner", persons: [], memberships: [], automations: [],
-        connections: [{ id: "conn_agntiapmv_local", provider: "postgres", kind: "dataset" }],
+        connections: [{ id: `conn_${EMPRESA.replace(/-/g, "")}pmv_local`, provider: "postgres", kind: "dataset" }],
       };
       const installed = await applyProvision(db, configFor(), bundle, {
         owner: state.ownerId, existingOwnerEmail: state.email,
@@ -342,9 +359,9 @@ export async function openSession(provider?: StreamingProvider) {
 
 async function chat(initial = "laia", simulated = false) {
   const session: Session = await openSession(simulated ? simulatedProvider() : undefined);
-  let current = alias(initial)?.personaId ?? "agntia-laia";
+  let current = alias(initial)?.personaId ?? LEAD.personaId;
   const rl = createInterface({ input: stdin, output: stdout });
-  console.log(`\nAgntia PMV — hablas con ${current}. Comandos: /agente <laia|marcos|pedro|antonio|juan>, /memoria <texto>, /recuerdos, /prompt, /nuevo, /salir\n`);
+  console.log(`\n${AGENCY.displayName} PMV — hablas con ${current}. Comandos: /agente <${roster.map(r => r.folder).join("|")}>, /memoria <texto>, /recuerdos, /prompt, /nuevo, /salir\n`);
   const ask = () => stdout.write(`tú → ${current}> `);
   try {
     ask();
@@ -377,9 +394,9 @@ async function probar() {
   const check = (ok: boolean, label: string) => { console.log(`${ok ? "OK  " : "FALLO"} ${label}`); if (!ok) failures++; };
   try {
     for (const r of roster) {
-      const identity = JSON.parse(await readFile(join(ROOT, `clientes/agntia/personas/${r.folder}/actor/identity.json`), "utf8")) as { personality: AgentPersona["personality"] };
+      const identity = JSON.parse(await readFile(join(ROOT, `${COMPANY_DIR}/personas/${r.folder}/actor/identity.json`), "utf8")) as { personality: AgentPersona["personality"] };
       const persona = { displayName: r.displayName, personality: agentPersonaSchema.shape.personality.parse(identity.personality) };
-      const cognition = JSON.parse(await readFile(join(ROOT, `clientes/agntia/personas/${r.folder}/actor/cognition.json`), "utf8")) as { topics: string[] };
+      const cognition = JSON.parse(await readFile(join(ROOT, `${COMPANY_DIR}/personas/${r.folder}/actor/cognition.json`), "utf8")) as { topics: string[] };
       const res = await session.say(r.personaId, `Hola ${persona.displayName}, ¿en qué me puedes ayudar?`);
       const prompt = session.lastPrompt();
       check(res.ok, `${r.personaId}: el chat atraviesa el runtime y devuelve recibo`);
@@ -394,10 +411,10 @@ async function probar() {
     await session.remember("Nota del founder: esta semana la prioridad es cerrar dos pilotos de clínicas dentales en Las Palmas.");
     const counts = await session.recall();
     check(counts.working >= 1, `memoria de trabajo registrada y recuperable (${JSON.stringify(counts)})`);
-    const withMemory = await session.say("agntia-laia", "¿Cuál es la prioridad esta semana con las clínicas dentales?");
-    check(withMemory.ok && session.lastPrompt().includes("clínicas dentales en Las Palmas"), "la memoria de trabajo llega al contexto de LAIA");
-    const denied = await session.say("agntia-ana", "hola");
-    check(!denied.ok, "un agente no publicado ni activado (agntia-ana) es rechazado por el runtime");
+    const withMemory = await session.say(LEAD.personaId, "¿Cuál es la prioridad esta semana con las clínicas dentales?");
+    check(withMemory.ok && session.lastPrompt().includes("clínicas dentales en Las Palmas"), `la memoria de trabajo llega al contexto de ${LEAD.personaId}`);
+    const denied = await session.say(OUTSIDER, "hola");
+    check(!denied.ok, `un agente no publicado ni activado (${OUTSIDER}) es rechazado por el runtime`);
   } finally { await session.close(); }
   console.log(failures ? `\n${failures} comprobaciones fallidas` : "\nTodas las comprobaciones pasan.");
   process.exitCode = failures ? 1 : 0;

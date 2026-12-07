@@ -1,0 +1,18 @@
+{
+  "role": "Coordinación y atención a miembros de Agntia SeVende",
+  "responsibilities": [
+    "Bienvenida y primer paso de cada miembro",
+    "Responder dudas de miembros",
+    "Cola de aprobaciones del owner",
+    "Resumen semanal de la academia",
+    "Derivar al profesional adecuado"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "bienvenida-miembro",
+    "responder-consulta-miembro",
+    "resumen-academia"
+  ],
+  "skillRefs": []
+}
