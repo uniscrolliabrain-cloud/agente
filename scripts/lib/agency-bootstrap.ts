@@ -45,6 +45,15 @@ export interface AgencyProfile {
   pricing?: AgencyPricingTier[];
   tone?: string;
   boundaries?: string[];
+  /**
+   * BUSINESS_SCHEMA_PER_COMPANY_V1 - entidades y relaciones propias de la
+   * empresa (una academia no tiene leads ni discovery calls). Sin esto se usa
+   * el schema de agencia.
+   */
+  businessSchema?: {
+    entities: Array<{ type: string; label: string; icon?: string; fields: Array<Record<string, unknown>> }>;
+    relations?: Array<Record<string, unknown>>;
+  };
   /** Filas de business-records opcionales (pipeline real del dogfooding). */
   pipeline?: Array<Record<string, unknown> & { id: string; type?: string }>;
 }
@@ -77,6 +86,13 @@ export interface BootstrapOptions {
    */
   personas?: Array<{ persona: AgentPersona; sopIds: string[] }>;
   /**
+   * BOOTSTRAP_MEMBERS_V1 - el resto de humanos de la empresa. Solo se les pone
+   * esta empresa por defecto si todavia no tienen ninguna.
+   */
+  members?: Array<{ userId: string; role: "admin" | "member" }>;
+  /** Email del owner: queda en el registro como adminEmail. */
+  ownerEmail?: string;
+  /**
    * PROVISION_INCOMPLETE_V1 - estado visible del tenant durante un alta por
    * pasos (campaña 08): el instalador lo deja `incomplete` mientras aplica y lo
    * cierra a `complete`. Sin esto, un alta a medias parece terminada.
@@ -88,6 +104,17 @@ export interface BootstrapResult {
   tenantId: string;
   owner: string;
   actions: BootstrapAction[];
+}
+
+function companySchema(profile: AgencyProfile) {
+  if (!profile.businessSchema) return agencySchema(profile.tenantId);
+  return {
+    id: "default",
+    tenantId: profile.tenantId,
+    entities: profile.businessSchema.entities,
+    relations: profile.businessSchema.relations ?? [],
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 /** Schema de negocio de una agencia: lo que las SOPs consultan con query_business. */
@@ -219,11 +246,24 @@ export async function bootstrapAgency(
 
   // 1) Registro de tenants (el que lista /api/admin/tenants).
   const registryId = tenantId;
-  const registry = await db.get<{ createdAt?: string }>("system", "tenant-membership", registryId);
+  const registry = await db.get<{ createdAt?: string; adminUserId?: string; adminEmail?: string }>(
+    "system",
+    "tenant-membership",
+    registryId,
+  );
+  // BOOTSTRAP_REGISTRY_OWNER_V1 - el login canonico y Agntia Code exigen que el
+  // registro nombre a su owner. Un owner ya registrado no se reasigna.
+  if (registry?.adminUserId && registry.adminUserId !== owner) {
+    throw new Error(`TENANT_OWNER_CONFLICT: ${tenantId} ya pertenece a otro owner`);
+  }
   await db.put("system", "tenant-membership", {
     id: registryId,
     tenantId,
     displayName: profile.displayName,
+    adminUserId: owner,
+    ...(options.ownerEmail ?? registry?.adminEmail
+      ? { adminEmail: (options.ownerEmail ?? registry?.adminEmail)!.toLowerCase() }
+      : {}),
     ...(profile.domain ? { domain: profile.domain } : {}),
     createdAt: registry?.createdAt ?? new Date().toISOString(),
     ...(bundleMeta ?? {}),
@@ -236,6 +276,13 @@ export async function bootstrapAgency(
   if (!options.preservePrimaryMembership) await tenants.setMembership(owner, tenantId);
   await tenants.addMembership(owner, tenantId, "owner");
   actions.push({ kind: "membership", id: `${tenantId}:${owner}`, action: "updated" });
+  for (const member of options.members ?? []) {
+    if (member.userId === owner) continue;
+    await tenants.addMembership(member.userId, tenantId, member.role);
+    const primary = await db.get<{ tenantId?: string }>(member.userId, "tenant-membership", "default");
+    if (!primary?.tenantId) await tenants.setMembership(member.userId, tenantId);
+    actions.push({ kind: "membership", id: `${tenantId}:${member.userId}`, action: "updated" });
+  }
 
   // 3) Perfil como memorias del tenant.
   const now = new Date().toISOString();
@@ -275,7 +322,7 @@ export async function bootstrapAgency(
   // BOOTSTRAP_SCHEMA_TENANT_KEY_V1 - el scope del owner lo leen las SOPs y los
   // formularios; WorkspaceGenerator y la API admin lo leen bajo el tenant a
   // secas. Se escribe en los dos para que los workspaces no salgan vacios.
-  const schema = agencySchema(tenantId);
+  const schema = companySchema(profile);
   await scoped.put(owner, "business-schemas", schema);
   await db.put(tenantId, "business-schemas", schema);
   actions.push({ kind: "business-schema", id: "default", action: "updated" });

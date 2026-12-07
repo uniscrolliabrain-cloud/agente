@@ -7,10 +7,19 @@
     "formality": "tu"
   },
   "capabilities": {
-    "domains": ["operaciones", "atencion"],
-    "scope": "Coordina el dia del fundador: cola de aprobaciones, seguimientos, citas, cobros y resumen del negocio",
+    "domains": [
+      "operaciones",
+      "atencion"
+    ],
+    "scope": "Coordina el dia del fundador: aprobaciones, seguimientos, citas y resumen del negocio",
     "crossTenant": false
   },
+  "peers": [
+    "marcos",
+    "pedro",
+    "antonio",
+    "juan"
+  ],
   "language": "es",
   "metadata": {
     "enabled": true,

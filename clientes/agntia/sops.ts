@@ -482,6 +482,96 @@ const pilotProposal = sopSchema.parse({
   ],
 });
 
+// DOGFOODING_PILOT_DELIVERY_V1 - Fase E: un piloto aceptado se planifica antes
+// de tocar nada del cliente. Pedro prepara; el fundador aprueba.
+const pilotPlan = sopSchema.parse({
+  id: "plan-implementacion-piloto",
+  name: "Plan de implementacion del piloto",
+  description:
+    "Cuando el cliente acepta un piloto, prepara el plan: accesos delegados, pasos, prueba de " +
+    "extremo a extremo, criterio de aceptacion, como se deshace y que se le entrega.",
+  category: "Produccion",
+  trigger: { type: "api", value: "" },
+  allowedTools: ["recall_memory", "llm_generate", "save_artifact"],
+  assignedTo: "pedro",
+  steps: [
+    {
+      id: "contexto",
+      title: "Recuperar propuesta aceptada y auditoria",
+      tool: "recall_memory",
+      params: { query: "Propuesta piloto {{input.lead}} Auditoria {{input.lead}}" },
+    },
+    {
+      id: "plan",
+      title: "Redactar el plan",
+      tool: "llm_generate",
+      params: {
+        instruction:
+          "Prepara el plan de implementacion del piloto {{input.servicio}} para {{input.lead}}. " +
+          "Apartados: accesos que hay que pedir (delegados y minimos, nunca contrasenas por " +
+          "mensajeria), herramientas existentes del cliente que se usan, pasos numerados, prueba de " +
+          "extremo a extremo con autorizacion (sin envios ficticios a terceros), criterio de " +
+          "aceptacion medible, linea base del indicador, como se revierte cada cambio, manual breve " +
+          "para el cliente y fecha de revision. Evita migraciones en los dias de mas venta. " +
+          "Contexto: {{contexto}}",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Guardar el plan",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Plan piloto: {{input.lead}}",
+        summary: "Pendiente de aprobacion del fundador antes de tocar nada",
+        data: { plan: "{{plan}}", servicio: "{{input.servicio}}" },
+      },
+    },
+  ],
+});
+
+// DOGFOODING_CONTACT_BASIS_V1 - antes de un contacto comercial, Juan comprueba
+// la base legal (LSSI/RGPD). Un contacto publico no autoriza publicidad.
+const contactBasis = sopSchema.parse({
+  id: "verificar-base-contacto",
+  name: "Verificar base legal del contacto",
+  description:
+    "Antes de escribir a un negocio, revisa por que canal se puede contactar y con que base " +
+    "legal, y deja la decision registrada. Si no hay base valida, propone la alternativa.",
+  category: "Legal",
+  trigger: { type: "api", value: "" },
+  allowedTools: ["llm_generate", "save_artifact"],
+  assignedTo: "juan",
+  steps: [
+    {
+      id: "analisis",
+      title: "Analizar canal y base legal",
+      tool: "llm_generate",
+      params: {
+        instruction:
+          "Negocio: {{input.lead}}. Canal previsto: {{input.canal}}. Como se obtuvo el contacto: " +
+          "{{input.origen}}. Con la LSSI y el RGPD en Espana, di si ese canal es valido para una " +
+          "comunicacion comercial: solicitud previa, relacion existente, contacto profesional en " +
+          "persona o por telefono, formulario de la propia empresa, etc. Recuerda que un email o " +
+          "WhatsApp publico no autoriza publicidad electronica. Responde: VALIDO / NO VALIDO / " +
+          "DUDOSO, la razon en dos lineas, que hay que registrar (consentimiento, excepcion, " +
+          "oposicion) y, si no es valido, una alternativa legitima. No es asesoramiento juridico.",
+      },
+    },
+    {
+      id: "guardar",
+      title: "Registrar la decision",
+      tool: "save_artifact",
+      params: {
+        kind: "report",
+        title: "Base de contacto: {{input.lead}}",
+        summary: "Decision previa al primer contacto",
+        data: { decision: "{{analisis}}", canal: "{{input.canal}}", origen: "{{input.origen}}" },
+      },
+    },
+  ],
+});
+
 export const agencySops: SOP[] = [
   draft,
   followUp,
@@ -493,4 +583,6 @@ export const agencySops: SOP[] = [
   discoveryCall,
   investigateLeads,
   pilotProposal,
+  pilotPlan,
+  contactBasis,
 ];
