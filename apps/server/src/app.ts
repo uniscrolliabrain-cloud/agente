@@ -349,7 +349,7 @@ export async function createApp(
   void (async () => {
     try {
       const { initKernel } = await import("./kernel/lifecycle.ts");
-      const report = await initKernel(kernel);
+      const report = await initKernel(kernel, { auditTenants: configuredTenants });
       if (report.health !== "healthy") {
         console.warn("[kernel] init health=" + report.health + " notes=" + report.notes.join("; "));
       }
@@ -568,7 +568,7 @@ export async function createApp(
     // KERNEL_LIFECYCLE_WIRE_V1 - consulta el ciclo de vida del kernel.
     try {
       const { checkKernelHealth } = await import("./kernel/lifecycle.ts");
-      const report = await checkKernelHealth(kernel);
+      const report = await checkKernelHealth(kernel, { auditTenants: configuredTenants });
       checks.kernelHealth = report;
       if (report.health === "unavailable") checks.ok = false;
     } catch (error) {
