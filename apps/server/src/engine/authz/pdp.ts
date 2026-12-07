@@ -80,6 +80,9 @@ export class PolicyDecisionPoint {
     let sawAllow = false;
     for (const p of applicable) {
       const decision = this.decide(p, ctx, target);
+      // PDP_CONDITIONAL_NOT_APPLICABLE_V1 - una regla cuya condicion no se
+      // cumple no participa: ni concede ni deniega. Deny-overrides y el
+      // defecto fail-closed se conservan.
       if (decision === "deny") return "deny";
       if (decision === "allow") sawAllow = true;
     }
@@ -113,10 +116,9 @@ export class PolicyDecisionPoint {
       Boolean(target.capabilityId && role.allowedTools?.includes(target.capabilityId));
   }
 
-  private decide(p: Policy, ctx: PolicyContext, target: PolicyTarget): PolicyEffect {
+  private decide(p: Policy, ctx: PolicyContext, target: PolicyTarget): PolicyEffect | "notApplicable" {
     if (!p.condition) return p.effect;
-    const allowed = this.evaluateCondition(p.condition, ctx, target);
-    return allowed ? p.effect : (p.effect === "allow" ? "deny" : "allow");
+    return this.evaluateCondition(p.condition, ctx, target) ? p.effect : "notApplicable";
   }
 
   private subjectMatches(subject: PolicySubject, actor: Actor): boolean {
