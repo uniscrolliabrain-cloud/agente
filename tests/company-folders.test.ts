@@ -14,6 +14,12 @@ import { UserService } from "../apps/server/src/users.ts";
 import { WorkspaceGenerator } from "../apps/server/src/engine/workspace/generator.ts";
 import { humansSchema, loadCompanyFolder } from "../scripts/bootstrap-agency.ts";
 import { bootstrapAgency } from "../scripts/lib/agency-bootstrap.ts";
+import { readFile } from "node:fs/promises";
+import {
+  cognitionComponentSchema,
+  identityComponentSchema,
+  professionalComponentSchema,
+} from "../packages/domain/src/actors/manifest.ts";
 import { testConfig } from "./helpers/config.ts";
 
 const COMPANIES = ["agntia", "agntia-sevende", "agntia-iadev"] as const;
@@ -49,6 +55,21 @@ for (const slug of COMPANIES) {
     }
     const ids = company.sops.map((sop) => sop.id);
     assert.equal(new Set(ids).size, ids.length, `${slug}: SOPs repetidas`);
+  });
+}
+
+for (const slug of COMPANIES) {
+  test(`${slug}: cada profesional tiene sus componentes de actor y sus SOPs reales`, async () => {
+    const company = await loadCompanyFolder(`clientes/${slug}/agency.json`);
+    for (const { persona, sopIds } of company.personas) {
+      const read = async (name: string) =>
+        JSON.parse(await readFile(`clientes/${slug}/personas/${persona.id}/actor/${name}.json`, "utf8"));
+      identityComponentSchema.parse(await read("identity"));
+      const professional = professionalComponentSchema.parse(await read("professional"));
+      assert.deepEqual(professional.sopRefs, sopIds, `${slug}/${persona.id}: sopRefs distintos de team.json`);
+      const cognition = cognitionComponentSchema.parse(await read("cognition"));
+      assert.equal(cognition.authority, "none");
+    }
   });
 }
 
