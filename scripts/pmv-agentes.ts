@@ -27,6 +27,7 @@ import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { applyProvision } from "./provision-vertical-slice.ts";
 import type { VerticalSliceBundle } from "./lib/vertical-slice-bundle.ts";
+import { publishActorIdentity } from "./lib/viva-actor-publication.ts";
 import { compileActor, canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
 import { founderDigitalPositions } from "../packages/domain/src/actors/founder-organization.ts";
 import { agentPersonaSchema, type AgentPersona } from "../packages/domain/src/agent-persona.ts";
@@ -90,7 +91,7 @@ function pinnedSources(commit: string, r: Roster) {
   return { base, paths, blobOf, bytesOf };
 }
 
-async function candidateFor(commit: string, r: Roster) {
+async function candidateFor(commit: string, r: Roster, tenantId = TENANT, operationKey = OPERATION_KEY) {
   const src = pinnedSources(commit, r);
   // Fuente propia del PMV: no se leen ni se tocan los persona.json operativos del tenant agntia.
   const files = new Map<string, Buffer>([
@@ -104,13 +105,13 @@ async function candidateFor(commit: string, r: Roster) {
     provenance: src.paths.map(path => ({ path, commit, blob: src.blobOf(path) })),
     components: Object.fromEntries([...files].map(([path, bytes]) => [path.replace(".json", ""), { path, sha256: sha256(bytes) }])),
   };
-  const request = { tenantId: TENANT, identityId: r.identityId, personaId: r.personaId, revision: 1, digest: sha256(canonical(manifest)), assignments: [] };
+  const request = { tenantId, identityId: r.identityId, personaId: r.personaId, revision: 1, digest: sha256(canonical(manifest)), assignments: [] };
   const read = async (path: string) => { const bytes = files.get(path); if (!bytes) throw Error("PMV_COMPONENT_MISSING"); return bytes; };
   const readSource = async (source: { path: string; commit: string }) => ({ blob: src.blobOf(source.path), bytes: git("cat-file", "blob", `${source.commit}:${source.path}`) });
   const plan = await compileActor(manifest, request, read, readSource);
   const publicationId = sha256(canonical([r.identityId, 1, request.digest, r.personaId]));
   const approvalId = `pmv-founder-publication:${r.personaId}`;
-  const approvalDigest = sha256(canonical({ purpose: "actor-publication", operationKey: OPERATION_KEY, plan }));
+  const approvalDigest = sha256(canonical({ purpose: "actor-publication", operationKey, plan }));
   return { manifest, request, read, readSource, publicationId, approvalId, approvalDigest };
 }
 
@@ -201,6 +202,57 @@ export async function preparar(provider?: StreamingProvider) {
   } finally {
     try { await server?.agent.stop(); } finally { await db.close(); }
   }
+}
+
+
+/** Publica y activa los 5 en un tenant existente (tu empresa real) sin instalador.
+ * Usa DATABASE_URL si existe; si no, la base local del PMV. Exige --confirmo: es la
+ * aprobacion del founder. Solo crea identidades gobernadas agntia-*; no toca las
+ * personas operativas (laia, marcos) ni sus SOPs. */
+export async function publicar(tenantId: string, email: string, provided?: Store) {
+  const commit = git("rev-parse", "HEAD").toString().trim();
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  const db = provided ?? await createStore(databaseUrl ? { databaseUrl } : { dataDir: join(DATA, "db") });
+  console.log(`Base: ${provided ? "proporcionada" : databaseUrl ? "DATABASE_URL" : "local " + DATA}; tenant ${tenantId}; commit ${commit.slice(0, 8)}`);
+  try {
+    const user = await new UserService(db).getByEmail(email);
+    if (!user) throw Error(`No existe el usuario ${email}`);
+    const membership = await new TenantService(db, configFor()).findMembership(user.id, tenantId);
+    if (!membership || !["owner", "admin"].includes(membership.role)) throw Error(`${email} no es owner/admin de ${tenantId}`);
+    const operationKey = `op_pmv_founder_${tenantId}`;
+    const verify = async (scope: { tenantId: string; approvalId: string; digest: string }) => {
+      const row = await db.get<{ tenantId: string; ownerId: string; digest: string; state: string }>("system", "pmv-founder-approvals", scope.approvalId);
+      if (!row || row.tenantId !== scope.tenantId || row.ownerId !== user.id || row.digest !== scope.digest || row.state !== "approved") throw Error("PMV_PUBLICATION_NOT_APPROVED");
+    };
+    for (const r of roster) {
+      const c = await candidateFor(commit, r, tenantId, operationKey);
+      const approvalId = `pmv-founder-publication:${tenantId}:${r.personaId}`;
+      const existing = await db.get<{ id: string }>(tenantId, "actor-publications", c.publicationId);
+      const plan = await compileActor(c.manifest, c.request, c.read, c.readSource);
+      const staged = { id: c.publicationId, tenantId, operationKey, plan };
+      if (!existing) {
+        const prior = await db.get<typeof staged>(tenantId, "actor-import-plans", c.publicationId);
+        if (prior && canonical(prior) !== canonical(staged)) throw Error(`Plan previo distinto para ${r.personaId}`);
+        if (!prior) await db.insertIfAbsent(tenantId, "actor-import-plans", staged);
+        await db.put("system", "pmv-founder-approvals", { id: approvalId, tenantId, ownerId: user.id, digest: c.approvalDigest, state: "approved",
+          decidedAt: new Date().toISOString(), via: "pnpm pmv:agentes publicar --confirmo" });
+        await publishActorIdentity(db, { manifest: c.manifest, request: c.request, read: c.read, readSource: c.readSource, approvalId, operationKey }, verify);
+        console.log(`Publicado ${r.personaId}`);
+      } else console.log(`Ya publicado ${r.personaId}`);
+      const instance = await db.get<{ activation: { enabled: boolean; owners: string[] } }>("system", "persona-instances", `${tenantId}:${r.personaId}`);
+      if (instance?.activation.enabled && instance.activation.owners.includes(user.id)) { console.log(`Ya activado ${r.personaId}`); continue; }
+      const { createScopedActorActivationService } = await import("../apps/server/src/engine/agents/personas/activation.ts");
+      const receipt = await runInTenantScope({ tenantId, actorId: user.id }, async () => {
+        const svc = createScopedActorActivationService(db);
+        const activation = { publicationId: c.publicationId, approvalId: `actor-activation:pmv-${r.personaId}-${Date.now()}`, enabled: true, owners: [user.id], sopIds: [] };
+        const pending = await svc.request(activation, "Activacion de profesionales digitales del founder (pmv:agentes)");
+        await svc.decide({ owner: user.id, approvalId: activation.approvalId, digest: (pending.payload as { digest: string }).digest, decision: "approve" });
+        return svc.activate(activation);
+      });
+      console.log(`Activado ${r.personaId} (recibo ${String(receipt.receiptId).slice(0, 12)})`);
+    }
+    console.log(`Listo. Reinicia o despliega el servidor con COGNITION_V2_PERSONA_TENANTS=${tenantId} para que el chat los cargue.`);
+  } finally { if (!provided) await db.close(); }
 }
 
 /** Modelo local sin red: no razona; describe exactamente que contexto le entrego el runtime. */
@@ -354,7 +406,10 @@ async function probar() {
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("pmv-agentes.ts")) {
   const [cmd, ...rest] = process.argv.slice(2);
   const simulated = rest.includes("--simulado");
-  const args = rest.filter(a => !a.startsWith("--"));
-  const run = cmd === "preparar" ? preparar().then(() => {}) : cmd === "chat" ? chat(args[0], simulated) : cmd === "probar" ? probar() : Promise.reject(Error("Uso: pmv-agentes preparar | chat [agente] [--simulado] | probar"));
+  const args = rest.filter((a, i) => !a.startsWith("--") && !["--tenant", "--email"].includes(rest[i - 1] ?? ""));
+  const flag = (name: string) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
+  if (cmd === "publicar" && !rest.includes("--confirmo")) { console.error("Uso: pmv-agentes publicar --tenant <tenant> --email <founder> --confirmo"); process.exit(1); }
+  const run = cmd === "publicar" ? publicar(flag("--tenant") ?? "agntia", flag("--email") ?? "") :
+    cmd === "preparar" ? preparar().then(() => {}) : cmd === "chat" ? chat(args[0], simulated) : cmd === "probar" ? probar() : Promise.reject(Error("Uso: pmv-agentes preparar | chat [agente] [--simulado] | probar"));
   run.then(() => process.exit(process.exitCode ?? 0), (e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
 }

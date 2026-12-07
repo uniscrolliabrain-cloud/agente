@@ -143,7 +143,18 @@ export class CognitionV2Runtime {
     if (!membership || state.suspended || user?.data.active !== true) throw Error("DENIED");
     return { tenantId, actorId, owner, purpose, policyRevision: digest(membership) };
   }
-  enabledForRequest(): boolean { return this.tenants.has(currentTenantScope()?.tenantId ?? ""); }
+  /** Tenants whose whole chat is served by V2. Unset means every runtime tenant. */
+  fullTenants?: ReadonlySet<string>;
+  enabledForRequest(): boolean { return (this.fullTenants ?? this.tenants).has(currentTenantScope()?.tenantId ?? ""); }
+  /** COGNITION_V2_PERSONA_TENANTS_V1 - routing only: true for a governed persona
+   * (published identity) of a runtime tenant. chat() still authorizes activation,
+   * owner and profile; this grants nothing. */
+  servesPersona(personaId: unknown): boolean {
+    const tenantId = currentTenantScope()?.tenantId;
+    if (!tenantId || !this.tenants.has(tenantId) || typeof personaId !== "string" || !personaId || personaId.length > 200) return false;
+    const entry = this.personaRegistry?.get(tenantId, personaId);
+    return Boolean(entry && typeof entry.persona.metadata.identityId === "string");
+  }
   chat(owner: string, input: RunAgentInput, prepared?: {
     contextSnapshotId: string;
     personaId?: string;

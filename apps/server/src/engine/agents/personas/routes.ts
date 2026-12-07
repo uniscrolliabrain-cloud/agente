@@ -116,6 +116,13 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
         avatar: skin.persona.avatar ?? null,
         reportsTo: skin.persona.reportsTo ?? null,
         peers: skin.persona.peers,
+        // PERSONA_CHAT_SELECTABLE_V1 - presentacion: identidad gobernada activada
+        // para este humano. El runtime vuelve a autorizar en cada turno.
+        chatSelectable: (() => {
+          const entry = deps.registry.get(tenantId, skin.personaId);
+          return Boolean(entry && typeof entry.persona.metadata.identityId === "string" &&
+            entry.activation.enabled && entry.activation.owners.includes(owner));
+        })(),
       })),
     });
   });
