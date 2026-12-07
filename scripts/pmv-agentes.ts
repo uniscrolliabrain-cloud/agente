@@ -5,8 +5,9 @@
 //   pnpm pmv:agentes chat [agente]       conversa por terminal (laia|marcos|pedro|antonio|juan)
 //   pnpm pmv:agentes probar              prueba automatica con modelo simulado (sin red)
 //   Opcion --simulado en chat: responde un modelo local que describe lo que recibio.
-//   pnpm pmv:agentes publicar --email <owner> --confirmo [--empresa=<slug>] [--tenant <tenant>]
-//     publica y activa los 5 de la empresa en su tenant real (por defecto, el slug).
+//   pnpm pmv:agentes publicar --email <owner>[,<admin>...] --confirmo [--empresa=<slug>] [--tenant <tenant>]
+//     publica y activa los 5 de la empresa en su tenant real (por defecto, el slug);
+//     todos los emails quedan como owners de la activacion.
 //   Opcion --empresa=<slug> (PMV_EMPRESA): agntia (por defecto), agntia-sevende o agntia-iadev.
 //     Cada empresa tiene su tenant <slug>-pmv y su base local; el equipo sale de
 //     clientes/<slug>/team.json (agntia usa founderDigitalPositions, como siempre).
@@ -54,17 +55,22 @@ const TENANT = process.env.PMV_TENANT ?? `${EMPRESA}-pmv`;
 const OPERATION_KEY = FOUNDER ? "op_agntiapmvfounder01" : `op_${EMPRESA.replace(/-/g, "")}pmv01`;
 const AGENCY = JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "agency.json"), "utf8")) as { displayName: string; offer: string; tone: string };
 
-type Roster = { folder: string; identityId: string; personaId: string; displayName: string };
+type Roster = { dir: string; folder: string; identityId: string; personaId: string; displayName: string };
 const DISPLAY: Record<string, string> = { laia: "Laia", marcos: "Marcos", pedro: "Pedro", antonio: "Antonio", juan: "Juan" };
-const roster: Roster[] = FOUNDER
-  ? founderDigitalPositions.map(([, , identityId]) => {
-      const folder = identityId === "agntia-juan-gestoria" ? "juan" : identityId.replace(/^agntia-/, "");
-      return { folder, identityId, personaId: identityId, displayName: DISPLAY[folder] ?? folder };
-    })
-  : (JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "team.json"), "utf8")) as { personas: { id: string }[] }).personas.map(({ id }) => {
-      const persona = JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "personas", id, "persona.json"), "utf8")) as { displayName: string };
-      return { folder: id, identityId: `${EMPRESA}-${id}`, personaId: `${EMPRESA}-${id}`, displayName: persona.displayName };
-    });
+/** Equipo gobernado de una empresa. personaId = identityId, unico por empresa: nunca
+ * "laia" o "marcos", que son las personas operativas de bootstrap:agency. */
+export function rosterFor(empresa: string): Roster[] {
+  const dir = `clientes/${empresa}`;
+  if (empresa === "agntia") return founderDigitalPositions.map(([, , identityId]) => {
+    const folder = identityId === "agntia-juan-gestoria" ? "juan" : identityId.replace(/^agntia-/, "");
+    return { dir, folder, identityId, personaId: identityId, displayName: DISPLAY[folder] ?? folder };
+  });
+  return (JSON.parse(readFileSync(join(ROOT, dir, "team.json"), "utf8")) as { personas: { id: string }[] }).personas.map(({ id }) => {
+    const persona = JSON.parse(readFileSync(join(ROOT, dir, "personas", id, "persona.json"), "utf8")) as { displayName: string };
+    return { dir, folder: id, identityId: `${empresa}-${id}`, personaId: `${empresa}-${id}`, displayName: persona.displayName };
+  });
+}
+const roster = rosterFor(EMPRESA);
 const LEAD = roster.find(r => r.folder === "laia") ?? roster[0]!;
 const OUTSIDER = FOUNDER ? "agntia-ana" : `${EMPRESA}-intruso`;
 const alias = (name: string) => roster.find(r => r.folder === name.toLowerCase() || r.personaId === name.toLowerCase());
@@ -101,7 +107,7 @@ function environment() {
 
 /** Fuente pinneada: el compilador exige bytes de un commit, no del arbol de trabajo. */
 function pinnedSources(commit: string, r: Roster) {
-  const base = `${COMPANY_DIR}/personas/${r.folder}`;
+  const base = `${r.dir}/personas/${r.folder}`;
   const paths = [`${base}/actor/identity.json`, `${base}/actor/professional.json`, `${base}/actor/cognition.json`];
   const dirty = execFileSync("git", ["status", "--porcelain", "--", ...paths], { cwd: ROOT }).toString().trim();
   if (dirty) throw Error(`Hay cambios sin commit en ${r.folder}: haz commit antes de preparar (la procedencia apunta a un commit).\n${dirty}`);
@@ -224,26 +230,36 @@ export async function preparar(provider?: StreamingProvider) {
 }
 
 
-/** Publica y activa los 5 en un tenant existente (tu empresa real) sin instalador.
- * Usa DATABASE_URL si existe; si no, la base local del PMV. Exige --confirmo: es la
- * aprobacion del founder. Solo crea identidades gobernadas agntia-*; no toca las
- * personas operativas (laia, marcos) ni sus SOPs. */
-export async function publicar(tenantId: string, email: string, provided?: Store) {
+/** Publica y activa los 5 de una empresa en un tenant existente (la empresa real) sin
+ * instalador. Usa DATABASE_URL si existe; si no, la base local del PMV. Exige --confirmo:
+ * es la aprobacion del primer email (owner o admin). Todos los emails quedan como owners
+ * de la activacion y ven a los profesionales en el chat. Solo crea identidades
+ * gobernadas (<empresa>-*); no toca las personas operativas (laia, marcos) ni sus SOPs. */
+export async function publicar(tenantId: string, email: string | string[], provided?: Store, empresa = EMPRESA) {
+  const emails = [...new Set((Array.isArray(email) ? email : email.split(",")).map(e => e.trim().toLowerCase()).filter(Boolean))];
+  if (!emails.length) throw Error("Falta --email <owner>[,<admin>...]");
+  const team = rosterFor(empresa);
   const commit = git("rev-parse", "HEAD").toString().trim();
   const databaseUrl = process.env.DATABASE_URL?.trim();
   const db = provided ?? await createStore(databaseUrl ? { databaseUrl } : { dataDir: join(DATA, "db") });
   console.log(`Base: ${provided ? "proporcionada" : databaseUrl ? "DATABASE_URL" : "local " + DATA}; tenant ${tenantId}; commit ${commit.slice(0, 8)}`);
   try {
-    const user = await new UserService(db).getByEmail(email);
-    if (!user) throw Error(`No existe el usuario ${email}`);
-    const membership = await new TenantService(db, configFor()).findMembership(user.id, tenantId);
-    if (!membership || !["owner", "admin"].includes(membership.role)) throw Error(`${email} no es owner/admin de ${tenantId}`);
+    const people = [];
+    for (const address of emails) {
+      const found = await new UserService(db).getByEmail(address);
+      if (!found) throw Error(`No existe el usuario ${address}`);
+      const membership = await new TenantService(db, configFor()).findMembership(found.id, tenantId);
+      if (!membership || !["owner", "admin"].includes(membership.role)) throw Error(`${address} no es owner/admin de ${tenantId}`);
+      people.push(found);
+    }
+    const user = people[0]!;
+    const owners = people.map(p => p.id);
     const operationKey = `op_pmv_founder_${tenantId}`;
     const verify = async (scope: { tenantId: string; approvalId: string; digest: string }) => {
       const row = await db.get<{ tenantId: string; ownerId: string; digest: string; state: string }>("system", "pmv-founder-approvals", scope.approvalId);
       if (!row || row.tenantId !== scope.tenantId || row.ownerId !== user.id || row.digest !== scope.digest || row.state !== "approved") throw Error("PMV_PUBLICATION_NOT_APPROVED");
     };
-    for (const r of roster) {
+    for (const r of team) {
       const c = await candidateFor(commit, r, tenantId, operationKey);
       const approvalId = `pmv-founder-publication:${tenantId}:${r.personaId}`;
       const existing = await db.get<{ id: string }>(tenantId, "actor-publications", c.publicationId);
@@ -259,11 +275,11 @@ export async function publicar(tenantId: string, email: string, provided?: Store
         console.log(`Publicado ${r.personaId}`);
       } else console.log(`Ya publicado ${r.personaId}`);
       const instance = await db.get<{ activation: { enabled: boolean; owners: string[] } }>("system", "persona-instances", `${tenantId}:${r.personaId}`);
-      if (instance?.activation.enabled && instance.activation.owners.includes(user.id)) { console.log(`Ya activado ${r.personaId}`); continue; }
+      if (instance?.activation.enabled && owners.every(o => instance.activation.owners.includes(o))) { console.log(`Ya activado ${r.personaId}`); continue; }
       const { createScopedActorActivationService } = await import("../apps/server/src/engine/agents/personas/activation.ts");
       const receipt = await runInTenantScope({ tenantId, actorId: user.id }, async () => {
         const svc = createScopedActorActivationService(db);
-        const activation = { publicationId: c.publicationId, approvalId: `actor-activation:pmv-${r.personaId}-${Date.now()}`, enabled: true, owners: [user.id], sopIds: [] };
+        const activation = { publicationId: c.publicationId, approvalId: `actor-activation:pmv-${r.personaId}-${Date.now()}`, enabled: true, owners, sopIds: [] };
         const pending = await svc.request(activation, "Activacion de profesionales digitales del founder (pmv:agentes)");
         await svc.decide({ owner: user.id, approvalId: activation.approvalId, digest: (pending.payload as { digest: string }).digest, decision: "approve" });
         return svc.activate(activation);
@@ -427,7 +443,7 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   const simulated = rest.includes("--simulado");
   const args = rest.filter((a, i) => !a.startsWith("--") && !["--tenant", "--email"].includes(rest[i - 1] ?? ""));
   const flag = (name: string) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
-  if (cmd === "publicar" && !rest.includes("--confirmo")) { console.error("Uso: pmv-agentes publicar --tenant <tenant> --email <founder> --confirmo"); process.exit(1); }
+  if (cmd === "publicar" && !rest.includes("--confirmo")) { console.error("Uso: pmv-agentes publicar --email <owner>[,<admin>...] --confirmo [--empresa=<slug>] [--tenant <tenant>]"); process.exit(1); }
   const run = cmd === "publicar" ? publicar(flag("--tenant") ?? EMPRESA, flag("--email") ?? "") :
     cmd === "preparar" ? preparar().then(() => {}) : cmd === "chat" ? chat(args[0], simulated) : cmd === "probar" ? probar() : Promise.reject(Error("Uso: pmv-agentes preparar | chat [agente] [--simulado] | probar"));
   run.then(() => process.exit(process.exitCode ?? 0), (e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
