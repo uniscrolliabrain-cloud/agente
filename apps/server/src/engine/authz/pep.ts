@@ -1,22 +1,32 @@
-// POLICY_ENFORCEMENT_POINT_V1 - middleware HTTP que adjunta ctx al request.
-// No es la unica defensa: los handlers usan withRead/withWrite.
+// POLICY_ENFORCEMENT_POINT_V2 - adjunta al request el PolicyContext del
+// principal ya resuelto. Debe montarse DESPUES del middleware que construye
+// `ctx` (app.ts): antes de el no existe principal y el contexto quedaba null.
+// No es la unica defensa: rutas y servicios deciden con tenantAccess/PDP.
 import type { Context, Next } from "hono";
 import type { PolicyDecisionPoint, PolicyContext } from "./pdp.ts";
 
-export function authzMiddleware(pdp: PolicyDecisionPoint) {
+export interface AuthzMiddlewareOptions {
+  /** Rutas que por diseno se atienden sin principal (login, logout, OAuth). */
+  isPublicPath?: (path: string) => boolean;
+}
+
+export function authzMiddleware(pdp: PolicyDecisionPoint, options: AuthzMiddlewareOptions = {}) {
   return async (c: Context, next: Next) => {
-    const actor = c.get("actor");
     const ctx = c.get("ctx");
-    if (!actor || !ctx) {
+    if (!ctx?.actor) {
+      // PEP_FAIL_CLOSED_V1 - una ruta protegida sin principal no llega al handler.
+      if (!options.isPublicPath?.(c.req.path)) {
+        return c.json({ error: "Authorization context unavailable", code: "AUTHZ_CONTEXT_UNAVAILABLE" }, 503);
+      }
       c.set("authz", { pdp, ctx: null });
       await next();
       return;
     }
     const policyCtx: PolicyContext = {
       tenantId: ctx.tenantId,
-      actor,
-      sessionId: ctx.sessionId,
-      requestId: ctx.requestId,
+      actor: ctx.actor,
+      ...(ctx.sessionId ? { sessionId: ctx.sessionId } : {}),
+      ...(ctx.requestId ? { requestId: ctx.requestId } : {}),
     };
     c.set("authz", { pdp, ctx: policyCtx });
     await next();

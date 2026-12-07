@@ -352,7 +352,10 @@ export async function createApp(
   // APP_AUTHZ_WIRE_V2 - PDP instanciado desde policies.ts. authzMiddleware no es la unica defensa.
   const { PolicyDecisionPoint: PDPCtor } = await import("./engine/authz/pdp.ts");
   const { authzMiddleware } = await import("./engine/authz/pep.ts");
-  const { defaultPolicies: defaultPols, buildPoliciesFromAgentRole: buildPols } = await import("./engine/authz/policies.ts");
+  // APP_AUTHZ_POLICIES_V3 - el PDP carga solo las politicas por defecto; los
+  // humanos se autorizan con tenantAccess y los agentes por los permisos
+  // explicitos de su rol (requireExplicitAgentPermission).
+  const { defaultPolicies: defaultPols } = await import("./engine/authz/policies.ts");
   const authzPolicies = [...defaultPols()];
   const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", getAgentRole: async (tenantId: string, roleId: string) => {
     if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
@@ -653,17 +656,15 @@ app.get("/api/health", async (c) => {
       }),
     );
   }
-  // APP_AUTHZ_MOUNT_V2 - authzMiddleware montado antes del ctx (orden critico).
-  app.use("/api/*", authzMiddleware(pdp));
+  // OAUTH_LOGIN_PUBLIC_V1 - el login social ocurre antes de tener sesion: el
+  // start redirige al proveedor y el callback vuelve con un code. Si pasan por
+  // `auth.owner` responden 401 y el flujo nunca arranca.
+  const isPublicAuthPath = (path: string) =>
+    path === "/api/auth/login" ||
+    path === "/api/auth/logout" ||
+    /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
   app.use("/api/*", async (c, next) => {
-    // OAUTH_LOGIN_PUBLIC_V1 - el login social ocurre antes de tener sesion: el
-    // start redirige al proveedor y el callback vuelve con un code. Si pasan por
-    // `auth.owner` responden 401 y el flujo nunca arranca.
-    if (
-      c.req.path === "/api/auth/login" ||
-      c.req.path === "/api/auth/logout" ||
-      /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(c.req.path)
-    ) {
+    if (isPublicAuthPath(c.req.path)) {
       await next();
       return;
     }
@@ -771,6 +772,10 @@ app.get("/api/health", async (c) => {
     // deja de depender de que cada servicio recuerde pasar el tenantId.
     return runInTenantScope({ tenantId: resolvedTenant, actorId: ctxActor.id }, () => next());
   });
+  // APP_AUTHZ_MOUNT_V3 - el PEP va DESPUES del middleware de principal: asi
+  // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
+  // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
+  app.use("/api/*", authzMiddleware(pdp, { isPublicPath: isPublicAuthPath }));
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
