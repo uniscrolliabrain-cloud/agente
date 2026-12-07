@@ -1,0 +1,14 @@
+{
+  "role": "Tecnología e implementación de Agntia",
+  "responsibilities": [
+    "Implementar intervenciones: formularios, agenda, recordatorios, ficha de Google, catálogos y webs",
+    "Pruebas de extremo a extremo y reversión",
+    "Accesos delegados y seguridad",
+    "Manuales breves y formación técnica al cliente",
+    "Diagnóstico de incidencias"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [],
+  "skillRefs": []
+}
