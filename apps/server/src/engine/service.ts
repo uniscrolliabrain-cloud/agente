@@ -2849,12 +2849,11 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       cursor?.lastUpdatedAt,
       cursor?.lastId,
     );
-    for (const record of page) {
-      await this.publishOutcome(record.owner, record.value).catch((error) =>
-        backgroundFailure("publish outcome " + record.value.id, error),
-      );
-    }
-    const last = page[page.length - 1];
+    // MAINTAIN_CURSOR_ACK_V1 - el cursor solo avanza sobre resultados publicados
+    // (R21). Antes se movia al final de la pagina aunque una publicacion fallara
+    // y ese resultado no se volvia a intentar. Se para en el primer fallo; el
+    // siguiente pase reintenta desde ahi (publishOutcome es idempotente).
+    const last = await this.publishPage(page);
     if (last) {
       await this.db.put(owner, "maintain-cursor", {
         id: cursorKey,
@@ -2864,10 +2863,24 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     }
   }
 
+  private async publishPage(page: { owner: string; id: string; updatedAt: string; value: AgentTask }[]) {
+    let acknowledged: (typeof page)[number] | undefined;
+    for (const record of page) {
+      try {
+        await this.publishOutcome(record.owner, record.value);
+      } catch (error) {
+        backgroundFailure("publish outcome " + record.value.id, error);
+        break;
+      }
+      acknowledged = record;
+    }
+    return acknowledged;
+  }
+
   private async maintainTenantLegacy(tenantId: string): Promise<void> {
     const owner = tenantId;
     const cursorKey = `maintain-cursor-${tenantId}`;
-    const cursor = await this.db.get<{ updatedAt: string; id: string }>(
+    const cursor = await this.db.get<{ updatedAt: string; lastId?: string }>(
       "system",
       "maintenance",
       cursorKey,
@@ -2877,19 +2890,16 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       ["succeeded", "failed", "waiting_input", "waiting_approval", "scheduled"],
       200,
       cursor?.updatedAt,
-      cursor?.id,
+      cursor?.lastId,
     );
-    for (const record of page) {
-      await this.publishOutcome(record.owner, record.value).catch((error) =>
-        backgroundFailure(`publish outcome ${record.value.id}`, error),
-      );
-    }
-    const last = page[page.length - 1];
+    const last = await this.publishPage(page);
     if (last) {
+      // MAINTAIN_CURSOR_ACK_V1 - el keyset lee `lastId`; antes se guardaba `id2`
+      // y se leia `cursor.id` (la propia clave), asi que el cursor no avanzaba.
       await this.db.put("system", "maintenance", {
         id: cursorKey,
         updatedAt: last.updatedAt,
-        id2: last.id,
+        lastId: last.id,
       });
     }
     void owner;
