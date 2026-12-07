@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import { AppError } from "./errors.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
@@ -65,8 +66,17 @@ export class Auth {
       : undefined;
   }
 
-  sign(owner: string, path: string) {
+  // SIGNED_LINK_TENANT_V2 - el enlace lleva la empresa que lo emitio y la firma
+  // la cubre (T04). Sin empresa (formato v1) solo se acepta donde existe el modo
+  // single-tenant; en multiempresa se pide refrescar el enlace.
+  sign(owner: string, path: string, tenantId: string | undefined = currentTenantScope()?.tenantId) {
     const expires = String(Date.now() + 15 * 60 * 1000);
+    if (tenantId) {
+      const signature = createHmac("sha256", this.signingKey)
+        .update(`v2\n${owner}\n${tenantId}\n${path}\n${expires}`)
+        .digest("hex");
+      return `${this.config.publicUrl}${path}?owner=${encodeURIComponent(owner)}&tenant=${encodeURIComponent(tenantId)}&expires=${expires}&signature=${signature}`;
+    }
     const signature = createHmac("sha256", this.signingKey)
       .update(`${owner}\n${path}\n${expires}`)
       .digest("hex");
@@ -74,22 +84,29 @@ export class Auth {
   }
 
   verify(url: URL) {
+    return this.verifySigned(url).owner;
+  }
+
+  verifySigned(url: URL): { owner: string; tenantId?: string } {
     const owner = url.searchParams.get("owner") ?? "";
+    const tenantId = url.searchParams.get("tenant") ?? undefined;
     const expires = url.searchParams.get("expires") ?? "";
     const signature = url.searchParams.get("signature") ?? "";
     if (
       !owner ||
       !/^\d+$/.test(expires) ||
       Number(expires) < Date.now() ||
-      !/^\w{64}$/.test(signature)
+      !/^\w{64}$/.test(signature) ||
+      (tenantId !== undefined && !/^[a-z0-9-]{1,64}$/.test(tenantId))
     )
       throw new AppError("Document link expired; refresh the workspace", 401);
-    const expected = createHmac("sha256", this.signingKey)
-      .update(`${owner}\n${url.pathname}\n${expires}`)
-      .digest("hex");
+    const material = tenantId !== undefined
+      ? `v2\n${owner}\n${tenantId}\n${url.pathname}\n${expires}`
+      : `${owner}\n${url.pathname}\n${expires}`;
+    const expected = createHmac("sha256", this.signingKey).update(material).digest("hex");
     if (!timingSafeEqual(Buffer.from(expected), Buffer.from(signature)))
       throw new AppError("Invalid access link", 403);
-    return owner;
+    return tenantId !== undefined ? { owner, tenantId } : { owner };
   }
 }
 

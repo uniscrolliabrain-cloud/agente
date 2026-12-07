@@ -732,9 +732,14 @@ app.get("/api/health", async (c) => {
     // no una sesion local: auth.owner lo rechazaria ("Session expired") y toda
     // la API quedaria inaccesible. Con actor verificado, el owner es su userId.
     const jwtActorForTenant = c.get("actor") as Actor | undefined;
+    // SIGNED_LINK_TENANT_V2 - un enlace v2 fija la empresa: el resolver la exige
+    // con membership vigente y empresa activa; no vale la primaria del usuario.
+    const signedLink = signedRoute && c.req.query("signature") ? auth.verifySigned(new URL(c.req.url)) : undefined;
+    if (signedLink && !signedLink.tenantId && !legacyFallbackAllowed())
+      return c.json({ error: "Document link expired; refresh the workspace", code: "SIGNED_LINK_TENANT_REQUIRED" }, 401);
     const owner =
-      signedRoute && c.req.query("signature")
-        ? auth.verify(new URL(c.req.url))
+      signedLink
+        ? signedLink.owner
         : jwtActorForTenant
           ? jwtActorForTenant.kind === "human"
             ? jwtActorForTenant.userId
@@ -767,7 +772,9 @@ app.get("/api/health", async (c) => {
     const queryTenant=c.req.query("tenantId"),headerTenant=c.req.header("x-tenant-id");
     if(queryTenant!==undefined&&headerTenant!==undefined&&queryTenant!==headerTenant)
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
-    const requestedTenant=queryTenant??headerTenant;
+    if(signedLink?.tenantId&&((queryTenant!==undefined&&queryTenant!==signedLink.tenantId)||(headerTenant!==undefined&&headerTenant!==signedLink.tenantId)))
+      return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
+    const requestedTenant=signedLink?.tenantId??queryTenant??headerTenant;
     if(requestedTenant!==undefined&&(!requestedTenant||requestedTenant.trim()!==requestedTenant||
       requestedTenant.length>100||requestedTenant.includes(":")))
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
@@ -777,7 +784,9 @@ app.get("/api/health", async (c) => {
       legacyFallbackAllowed: legacyFallbackAllowed(),
       owner,
       ...(jwtActorForTenant ? { jwtActor: jwtActorForTenant } : {}),
-      sessionTenant: () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
+      sessionTenant: signedLink?.tenantId
+        ? async () => signedLink.tenantId
+        : () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
       membershipTenant: (o) => tenantService.resolveStrict(o),
       membershipsFor: (id) => tenantService.membershipsFor(id),
       hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
