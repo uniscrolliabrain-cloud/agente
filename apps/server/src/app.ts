@@ -711,6 +711,13 @@ app.get("/api/health", async (c) => {
     path === "/api/auth/login" ||
     path === "/api/auth/logout" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
+  // TENANT_SWITCH_PRINCIPAL_V1 - elegir empresa exige identidad, no una empresa
+  // ya resuelta: un usuario con varias memberships y sin primaria no podia ni
+  // llegar al endpoint ("Selecciona una empresa autorizada"). La ruta decide con
+  // el mismo resolver (previewTenantSwitch) que aplicara la peticion siguiente.
+  const isTenantSelectionPath = (path: string) => path === "/api/auth/switch-tenant";
+  const legacyFallbackAllowed = () =>
+    compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session");
   app.use("/api/*", async (c, next) => {
     if (isPublicAuthPath(c.req.path)) {
       await next();
@@ -734,6 +741,20 @@ app.get("/api/health", async (c) => {
             : jwtActorForTenant.id
           : await auth.owner(c.req.header("authorization"));
     c.set("owner", owner);
+    // USER_ACTIVE_GUARD_V1 - desactivar un usuario corta tambien las sesiones y
+    // enlaces ya emitidos; antes solo impedia el siguiente login (T06). Un fallo
+    // del store es 503, nunca acceso.
+    if (!jwtActorForTenant || jwtActorForTenant.kind === "human") {
+      let account: Awaited<ReturnType<typeof users.getById>>;
+      try { account = await users.getById(owner); }
+      catch { return c.json({ error: "No se pudo comprobar el usuario", code: "DB_UNAVAILABLE" }, 503); }
+      if (account && account.active === false)
+        return c.json({ error: "Usuario desactivado", code: "USER_INACTIVE", fields: { code: "USER_INACTIVE" } }, 403);
+    }
+    if (isTenantSelectionPath(c.req.path)) {
+      await next();
+      return;
+    }
     // SESSION_TENANT_CHOICE_V1 - orden: JWT (si lo hay), tenant elegido en la
     // sesion y, por ultimo, la membership. El tenant de la sesion solo vale si
     // el usuario sigue siendo miembro: si le revocaron el acceso, cae a su
@@ -753,7 +774,7 @@ app.get("/api/health", async (c) => {
     const principalResolution = await resolveTenantPrincipal({
       // TENANT_LEGACY_FALLBACK_ALLOWED_V1 - el fallback a "default" sólo
       // sobrevive donde el modo single-tenant existe: sample o session.
-      legacyFallbackAllowed: compositionMode==="legacy"&&(config.mode === "sample" || config.authProvider === "session"),
+      legacyFallbackAllowed: legacyFallbackAllowed(),
       owner,
       ...(jwtActorForTenant ? { jwtActor: jwtActorForTenant } : {}),
       sessionTenant: () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
@@ -823,7 +844,7 @@ app.get("/api/health", async (c) => {
   // APP_AUTHZ_MOUNT_V3 - el PEP va DESPUES del middleware de principal: asi
   // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
-  app.use("/api/*", authzMiddleware(pdp, { isPublicPath: isPublicAuthPath }));
+  app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
@@ -965,7 +986,21 @@ app.post("/api/billing/customer", async (c) => {
   // Montadas con el store crudo, el panel de un tenant provisionado listaba 0.
   app.route("/api/skills", skillsRoutes(tdb));
   app.route("/api/sops", sopRoutes(tdb, agent));
-  app.route("/api/auth", authRoutes(db, users, { config, afterLogin: ensureOwnerWorkspace }, bus));
+  // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
+  // destino como eleccion de sesion: membership vigente, compat legacy,
+  // suspension y 403/503 coinciden con la peticion siguiente.
+  const previewTenantSwitch = (owner: string, tenantId: string) => resolveTenantPrincipal({
+    legacyFallbackAllowed: legacyFallbackAllowed(),
+    owner,
+    sessionTenant: async () => tenantId,
+    membershipTenant: (o) => tenantService.resolveStrict(o),
+    membershipsFor: (id) => tenantService.membershipsFor(id),
+    hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
+    tenantState: (id) => tenantService.tenantState(id),
+    requestedTenant: tenantId,
+    requestId: "switch-" + Date.now(),
+  });
+  app.route("/api/auth", authRoutes(db, users, { config, afterLogin: ensureOwnerWorkspace, previewTenantSwitch }, bus));
   // OAUTH_LOGIN_V1 - login con Google y GitHub. Se monta aparte de authRoutes
   // porque sus endpoints son redirects completos del navegador, no JSON.
   {
