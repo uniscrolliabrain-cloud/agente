@@ -71,6 +71,12 @@ export interface BootstrapOptions {
   /** BUNDLE_BOOTSTRAP_V1 - bundle versionado del que sale el alta (campaña 07). */
   bundle?: VerticalSliceBundle;
   /**
+   * BOOTSTRAP_PERSONAS_V1 - profesionales de la empresa sin bundle: cada uno con
+   * sus SOPs y el owner como unica persona a la que sirve. Si ya existe una
+   * activacion editada, se conserva.
+   */
+  personas?: Array<{ persona: AgentPersona; sopIds: string[] }>;
+  /**
    * PROVISION_INCOMPLETE_V1 - estado visible del tenant durante un alta por
    * pasos (campaña 08): el instalador lo deja `incomplete` mientras aplica y lo
    * cierra a `complete`. Sin esto, un alta a medias parece terminada.
@@ -96,12 +102,21 @@ function agencySchema(tenantId: string) {
         label: "Lead",
         fields: [
           { name: "name", label: "Negocio", type: "string", required: true },
+          { name: "sector", label: "Sector", type: "string", required: false },
           { name: "city", label: "Ciudad", type: "string", required: false },
+          { name: "domain", label: "Web", type: "string", required: false },
           { name: "email", label: "Email", type: "string", required: false },
           { name: "phone", label: "Telefono", type: "string", required: false },
           { name: "source", label: "Origen", type: "string", required: false },
+          // DOGFOODING_PIPELINE_STATES_V1 - estados de la estrategia comercial:
+          // identificado, evidencia, contacto-permitido, diagnostico, propuesta,
+          // aceptado, implementacion, validacion, seguimiento, cerrado, descartado.
           { name: "status", label: "Estado", type: "string", required: false },
-          { name: "value", label: "Valor mensual", type: "number", required: false },
+          { name: "finding", label: "Hallazgo principal", type: "string", required: false },
+          { name: "service_id", label: "Intervencion recomendada", type: "string", required: false },
+          { name: "contact_basis", label: "Base legal del contacto", type: "string", required: false },
+          { name: "next_action", label: "Siguiente paso", type: "string", required: false },
+          { name: "value", label: "Valor estimado", type: "number", required: false },
         ],
       },
       {
@@ -111,7 +126,7 @@ function agencySchema(tenantId: string) {
           { name: "name", label: "Negocio", type: "string", required: true },
           { name: "email", label: "Email", type: "string", required: false },
           { name: "status", label: "Estado", type: "string", required: false },
-          { name: "monthly_fee", label: "Cuota mensual", type: "number", required: false },
+          { name: "monthly_fee", label: "Importe contratado", type: "number", required: false },
           { name: "since", label: "Cliente desde", type: "string", required: false },
         ],
       },
@@ -257,7 +272,12 @@ export async function bootstrapAgency(
   }
 
   // 4) Schema de negocio (lo leen query_business, el workspace y los formularios).
-  await scoped.put(owner, "business-schemas", agencySchema(tenantId));
+  // BOOTSTRAP_SCHEMA_TENANT_KEY_V1 - el scope del owner lo leen las SOPs y los
+  // formularios; WorkspaceGenerator y la API admin lo leen bajo el tenant a
+  // secas. Se escribe en los dos para que los workspaces no salgan vacios.
+  const schema = agencySchema(tenantId);
+  await scoped.put(owner, "business-schemas", schema);
+  await db.put(tenantId, "business-schemas", schema);
   actions.push({ kind: "business-schema", id: "default", action: "updated" });
 
   // 5) Pipeline real, solo si el perfil lo trae (vacio en fase 1).
@@ -321,6 +341,28 @@ export async function bootstrapAgency(
       });
       actions.push({ kind: "persona", id: instanceId, action: existing ? "updated" : "created" });
     }
+  }
+
+  for (const { persona: raw, sopIds } of options.personas ?? []) {
+    const persona = agentPersonaSchema.parse(raw);
+    const instanceId = `${tenantId}:${persona.id}`;
+    const existing = await db.get<{ createdAt?: string; activation?: PersonaActivation }>(
+      "system",
+      "persona-instances",
+      instanceId,
+    );
+    const activation: PersonaActivation = existing?.activation ?? { enabled: true, sopIds, owners: [owner] };
+    await db.put("system", "persona-instances", {
+      id: instanceId,
+      tenantId,
+      personaId: persona.id,
+      persona,
+      stats: agentStatsSchema.parse({ archetype: "assistant", status: "idle" }),
+      activation,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    });
+    actions.push({ kind: "persona", id: instanceId, action: existing ? "updated" : "created" });
   }
 
   return { tenantId, owner, actions };

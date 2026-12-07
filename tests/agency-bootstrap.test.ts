@@ -109,7 +109,8 @@ test("el bootstrap crea el tenant, su perfil, sus SOPs y la membership del owner
       "agencia-tono",
     ].sort(),
   );
-  assert.ok(memories.some((m) => m.text.includes("490 EUR/mes")));
+  assert.ok(memories.some((m) => m.text.includes("Intervencion puntual")));
+  assert.ok(memories.some((m) => m.text.includes("No presentar AgntiaPro")));
   assert.deepEqual(await db.list(`default:${ownerId}`, "memories"), []);
 
   // Schema de negocio del tenant, con la entidad de discovery calls.
@@ -119,6 +120,13 @@ test("el bootstrap crea el tenant, su perfil, sus SOPs y la membership del owner
     "default",
   );
   assert.ok(schema?.entities.some((entity) => entity.type === "call"));
+  // BOOTSTRAP_SCHEMA_TENANT_KEY_V1 - WorkspaceGenerator lo lee bajo el tenant.
+  const workspaceSchema = await db.get<{ entities: Array<{ type: string }> }>(
+    "agntia",
+    "business-schemas",
+    "default",
+  );
+  assert.deepEqual(workspaceSchema?.entities, schema?.entities);
 
   const sops = await db.list<{ id: string }>(`agntia:${ownerId}`, "sops");
   assert.deepEqual(
@@ -201,4 +209,50 @@ test("BUNDLE_BOOTSTRAP_V1: el alta registra plantilla y versión, y rechaza un b
     () => bootstrapAgency(db, config, ownerId, profile, { sops: agencySops, bundle: otherTenant }),
     /BUNDLE_TENANT_DIVERGENTE/,
   );
+});
+
+// BOOTSTRAP_PERSONAS_V1 - los profesionales quedan ligados a la empresa, con
+// sus SOPs y el owner; reaplicar respeta una activacion editada a mano.
+test("el bootstrap instala los profesionales con sus SOPs sin pisar su activacion", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "agency-personas-"));
+  const db = await createStore({ dataDir: join(directory, "db") });
+  const owner = "owner-personas";
+  const persona = JSON.parse(
+    await readFile(new URL("../clientes/agntia/personas/marcos/persona.json", import.meta.url), "utf8"),
+  );
+  const profile = JSON.parse(
+    await readFile(new URL("../clientes/agntia/agency.json", import.meta.url), "utf8"),
+  ) as AgencyProfile;
+  const config = testConfig({ dataDir: directory });
+  try {
+    await bootstrapAgency(db, config, owner, profile, {
+      sops: agencySops,
+      personas: [{ persona, sopIds: ["auditar-web-lead", "primer-contacto"] }],
+    });
+    const installed = await db.get<{ activation: { enabled: boolean; sopIds: string[]; owners: string[] } }>(
+      "system",
+      "persona-instances",
+      "agntia:marcos",
+    );
+    assert.deepEqual(installed?.activation, {
+      enabled: true,
+      sopIds: ["auditar-web-lead", "primer-contacto"],
+      owners: [owner],
+    });
+
+    await db.put("system", "persona-instances", {
+      ...(installed as object),
+      id: "agntia:marcos",
+      activation: { enabled: false, sopIds: [], owners: [owner] },
+    });
+    await bootstrapAgency(db, config, owner, profile, {
+      sops: agencySops,
+      personas: [{ persona, sopIds: ["auditar-web-lead"] }],
+    });
+    const again = await db.get<{ activation: { enabled: boolean } }>("system", "persona-instances", "agntia:marcos");
+    assert.equal(again?.activation.enabled, false);
+  } finally {
+    await db.close();
+    await rm(directory, { recursive: true, force: true });
+  }
 });
