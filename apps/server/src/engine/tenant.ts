@@ -39,6 +39,8 @@ export interface TenantResolution {
 export interface TenantState {
   suspended: boolean;
   reason?: string;
+  /** TENANT_DELETE_TOMBSTONE_V1 - baja terminal: siempre suspendida. */
+  deleted?: boolean;
 }
 
 // TENANT_SERVICE_TTL_ENV_V1 - antes el TTL era 5 min hardcodeado. Si un admin
@@ -186,14 +188,17 @@ export class TenantService {
    * exigiría conocer su owner.
    */
   async tenantState(tenantId: string): Promise<TenantState> {
-    const row = await this.db.get<{ suspended?: boolean; suspendedReason?: string }>(
+    const row = await this.db.get<{ suspended?: boolean; suspendedReason?: string; deleted?: boolean }>(
       "system",
       "tenant-state",
       tenantId,
     );
+    // A tombstone is suspended even if a later write forgot the flag.
+    const deleted = row?.deleted === true;
     return {
-      suspended: Boolean(row?.suspended),
+      suspended: deleted || Boolean(row?.suspended),
       ...(row?.suspendedReason ? { reason: row.suspendedReason } : {}),
+      ...(deleted ? { deleted: true } : {}),
     };
   }
 

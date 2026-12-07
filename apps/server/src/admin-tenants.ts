@@ -38,12 +38,21 @@ const suspendBody = z.object({
 // globales (`system/...`), no datos de un tenant. Con el store con scope, cada
 // lectura se prefijaba con el tenant del admin y el panel listaba cero empresas
 // aunque existieran en la base.
+// TENANT_ID_FORMAT_V1 - un solo formato de ID de empresa para crear y operar.
+const TENANT_ID = /^[a-z0-9-]{1,64}$/;
+
 export function adminTenantsRoutes(service: AgentService, users: UserService, global: Store) {
   const app = new Hono<{ Variables: { owner: string } }>();
 
   const requireAdmin = async (owner: string) => {
     const user = await users.getById(owner);
     if (!user || user.role !== "admin") throw new AppError("Solo admin", 403);
+  };
+  // TENANT_DELETE_TOMBSTONE_V1 - una empresa dada de baja no se reanuda ni se
+  // recrea con el mismo id: heredaria memberships y datos de la anterior.
+  const assertNotDeleted = async (tenantId: string) => {
+    const state = await global.get<{ deleted?: boolean }>("system", "tenant-state", tenantId);
+    if (state?.deleted === true) throw new AppError("Empresa dada de baja", 409);
   };
 
   // GET /api/admin/tenants -> lista con health agregada.
@@ -89,7 +98,7 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
     // ADMIN_TENANTS_TENANT_ID_REGEX_V1
-    if (!/^[a-z0-9-]{1,64}$/.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    if (!TENANT_ID.test(tenantId)) throw new AppError("tenantId invalido", 422);
     const health = await buildHealth(tenantId, global);
     return c.json({ tenantId, health });
   });
@@ -100,8 +109,9 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
     // ADMIN_TENANTS_SUSPEND_REGEX_V1
-    if (!/^[a-z0-9-]{1,64}$/.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    if (!TENANT_ID.test(tenantId)) throw new AppError("tenantId invalido", 422);
     const body = suspendBody.parse(await c.req.json());
+    await assertNotDeleted(tenantId);
     await global.put("system", "tenant-state", {
       id: tenantId,
       suspended: true,
@@ -118,7 +128,8 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
     // TENANT_BODY_VALIDATE_V1 - tenantId en path validado antes de tocar DB.
-    if (!/^[a-z0-9-]{1,64}$/.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    if (!TENANT_ID.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    await assertNotDeleted(tenantId);
     await global.put("system", "tenant-state", {
       id: tenantId,
       suspended: false,
@@ -134,7 +145,8 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     await requireAdmin(owner);
     const body = z
       .object({
-        tenantId: z.string().min(2).max(100).regex(/^[a-z0-9-]+$/),
+        // TENANT_ID_FORMAT_V1 - mismo formato que el resto de rutas (T18).
+        tenantId: z.string().min(2).regex(TENANT_ID),
         displayName: z.string().max(200).optional(),
       })
       .parse(await c.req.json());
@@ -144,6 +156,7 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     // (que buscan por tenantId) nunca encontraban la fila.
     // La membership del usuario sigue siendo otra cosa: id="default" bajo su
     // propio owner (ver TenantService.setMembership).
+    await assertNotDeleted(body.tenantId);
     const existing = await global.get<{ createdAt?: string }>(
       "system",
       "tenant-membership",
@@ -169,7 +182,7 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     const owner = c.get("owner");
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
-    if (!/^[a-z0-9-]{1,64}$/.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    if (!TENANT_ID.test(tenantId)) throw new AppError("tenantId invalido", 422);
     const tenantService = service.tenantService;
     if (!tenantService) throw new AppError("TenantService no disponible", 503);
     const all = await users.list();
@@ -186,7 +199,7 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     const owner = c.get("owner");
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
-    if (!/^[a-z0-9-]{1,64}$/.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    if (!TENANT_ID.test(tenantId)) throw new AppError("tenantId invalido", 422);
     const body = z
       .object({
         email: z.email().optional(),
@@ -222,7 +235,7 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
     const userId = c.req.param("userId");
-    if (!/^[a-z0-9-]{1,64}$/.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    if (!TENANT_ID.test(tenantId)) throw new AppError("tenantId invalido", 422);
     const tenantService = service.tenantService;
     if (!tenantService) throw new AppError("TenantService no disponible", 503);
     const existing = await global.get("system", "users", userId).catch(() => null);
@@ -239,9 +252,21 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     const owner = c.get("owner");
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
-    if (!/^[a-z0-9-]{1,64}$/.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    if (!TENANT_ID.test(tenantId)) throw new AppError("tenantId invalido", 422);
     await global.remove("system", "tenant-membership", tenantId);
-    await global.remove("system", "tenant-state", tenantId);
+    // TENANT_DELETE_TOMBSTONE_V1 - borrar el estado dejaba la empresa "no
+    // suspendida" y sus memberships seguian entrando (T03). La baja deja una
+    // lapida suspendida; datos y memberships se conservan para retencion y
+    // auditoria, pero ya no admiten. Reanudar o recrear el id responde 409.
+    await global.put("system", "tenant-state", {
+      id: tenantId,
+      suspended: true,
+      deleted: true,
+      suspendedReason: "tenant_deleted",
+      deletedAt: new Date().toISOString(),
+      deletedBy: owner,
+    });
+    await global.insertIfAbsent("system", "tenant-membership-mode", { id: tenantId, durable: true });
     // ADMIN_TENANTS_CRUD_V1 — invalidar caché de TenantService.
     const ts = (service as unknown as { tenantService?: { invalidateAll?: () => void } }).tenantService;
     ts?.invalidateAll?.();
@@ -253,7 +278,7 @@ export function adminTenantsRoutes(service: AgentService, users: UserService, gl
     const owner = c.get("owner");
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
-    if (!/^[a-z0-9-]{1,64}$/.test(tenantId)) throw new AppError("tenantId invalido", 422);
+    if (!TENANT_ID.test(tenantId)) throw new AppError("tenantId invalido", 422);
     const body = z.object({ displayName: z.string().min(1).max(200).optional() }).parse(await c.req.json());
     if (body.displayName === undefined) {
       throw new AppError("Nada que actualizar (displayName)", 422);
