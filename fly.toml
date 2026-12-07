@@ -28,11 +28,11 @@ primary_region = "fra"
   OPENROUTER_MODEL = "google/gemini-3.6-flash"
   TASK_WORKER_ENABLED = "true"
   # COGNITION_V2_PERSONA_TENANTS_V1 - el chat normal de estos tenants sigue en V1;
-  # solo las conversaciones con un profesional digital gobernado (LAIA, Marcos,
-  # Pedro, Antonio, Juan, publicados con `pnpm pmv:agentes publicar`) pasan por
+  # solo las conversaciones con un profesional digital gobernado (los 5 de cada
+  # empresa, publicados con `pnpm pmv:agentes publicar --empresa=<slug>`) pasan por
   # Cognition V2. Requiere FAST_LLM_* en secretos. Fail-safe: con
   # MULTI_TENANT_SHARED=true se ignora y el chat sigue en V1.
-  COGNITION_V2_PERSONA_TENANTS = "agntia"
+  COGNITION_V2_PERSONA_TENANTS = "agntia,agntia-sevende,agntia-iadev"
   # El health exige el worker de Cognition V2; en Fly solo hay proceso "app",
   # asi que corre embebido (C07_EMBEDDED_COGNITION_V2).
   COGNITION_V2_EMBEDDED_WORKER = "true"

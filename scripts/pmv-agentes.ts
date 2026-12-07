@@ -5,6 +5,8 @@
 //   pnpm pmv:agentes chat [agente]       conversa por terminal (laia|marcos|pedro|antonio|juan)
 //   pnpm pmv:agentes probar              prueba automatica con modelo simulado (sin red)
 //   Opcion --simulado en chat: responde un modelo local que describe lo que recibio.
+//   pnpm pmv:agentes publicar --email <owner> --confirmo [--empresa=<slug>] [--tenant <tenant>]
+//     publica y activa los 5 de la empresa en su tenant real (por defecto, el slug).
 //   Opcion --empresa=<slug> (PMV_EMPRESA): agntia (por defecto), agntia-sevende o agntia-iadev.
 //     Cada empresa tiene su tenant <slug>-pmv y su base local; el equipo sale de
 //     clientes/<slug>/team.json (agntia usa founderDigitalPositions, como siempre).
@@ -426,7 +428,7 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   const args = rest.filter((a, i) => !a.startsWith("--") && !["--tenant", "--email"].includes(rest[i - 1] ?? ""));
   const flag = (name: string) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
   if (cmd === "publicar" && !rest.includes("--confirmo")) { console.error("Uso: pmv-agentes publicar --tenant <tenant> --email <founder> --confirmo"); process.exit(1); }
-  const run = cmd === "publicar" ? publicar(flag("--tenant") ?? "agntia", flag("--email") ?? "") :
+  const run = cmd === "publicar" ? publicar(flag("--tenant") ?? EMPRESA, flag("--email") ?? "") :
     cmd === "preparar" ? preparar().then(() => {}) : cmd === "chat" ? chat(args[0], simulated) : cmd === "probar" ? probar() : Promise.reject(Error("Uso: pmv-agentes preparar | chat [agente] [--simulado] | probar"));
   run.then(() => process.exit(process.exitCode ?? 0), (e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
 }
