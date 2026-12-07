@@ -1,0 +1,27 @@
+# Campaña core-20 — terminación del core por aspectos
+
+Una rama por aspecto de la auditoría [`audit/product-completion-20`](https://github.com/uniscrolliabrain-cloud/agente/tree/audit/product-completion-20/docs/audit-product-completion-20).
+Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se integran en orden de dependencias y se cierran.
+
+## Ramas
+
+| Aspecto | Rama | Estado |
+|---|---|---|
+| 01 Kernel, invariantes, autoridad y gobierno | `campaign/core-01-kernel-autoridad` | terminado: 10/10 patchsets ([informe](01-kernel-autoridad.md)) |
+| 02–20 | `campaign/core-NN-<tema>` | pendiente |
+
+## Método por aspecto
+
+1. **Verificar**: cada hallazgo del informe de auditoría se comprueba en el código antes de tocarlo. Un hallazgo inexacto se anota y no se "arregla".
+2. **Test primero**: cada patchset trae un test que falla con el código anterior y pasa con el nuevo (se comprueba revirtiendo el cambio).
+3. **Implementar**: cambio localizado sobre los mecanismos existentes; sin segundo motor de permisos, cola ni almacén.
+4. **Regresión**: typecheck completo y suites de los consumidores afectados en cada patchset; suite completa al tocar `app.ts` o fronteras de efecto.
+5. **Refactor**: biome limpio en los ficheros nuevos; sin aumentar la deuda de lint en los modificados.
+6. **Certificar**: suite completa, suite Cognition V2, typecheck y este informe con evidencia, residuales y dependencias.
+
+Un commit por patchset con el identificador `Campaign core-20 aspect NN, PS-XX`.
+
+## Notas de entorno
+
+- `pnpm test:cognition-v2` usa `--test-isolation=none`, que Node 22.23 no admite. En local se ejecuta como `node --import tsx --import ./tests/setup.ts --test --test-force-exit --test-timeout=90000 tests/cognition-v2-*.test.ts`.
+- Ocho tests VIVA/FRACTAL (`viva-c10-reconciliation`, `viva-fractal-catalog`, `viva-representation-inventory`) leen blobs históricos de git y necesitan un clon completo (`fetch-depth: 0`, como en CI). Con un clon parcial fallan por entorno, no por código.
