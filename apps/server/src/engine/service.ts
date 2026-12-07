@@ -1385,8 +1385,20 @@ export class AgentService {
       );
     }
     const id = idempotencyKey ? hash(`task:${idempotencyKey}`) : randomUUID();
+    // ADMISSION_DIGEST_V1 - la clave de idempotencia identifica UNA peticion
+    // (R08). Reutilizarla con otro contenido o por otro solicitante es 409, no
+    // devolver la tarea anterior como si fuera la pedida. Filas antiguas sin
+    // digest conservan el comportamiento previo.
+    const admissionDigest = idempotencyKey ? hash(JSON.stringify([input.kind, input.prompt, input.title ?? null, input.goalId ?? null,
+      input.input, input.roleId ?? null, input.assignedTo ?? null, scope?.actorId ?? owner])) : undefined;
+    const assertSameAdmission = (task: AgentTask) => {
+      const stored = (task.state as { admissionDigest?: unknown }).admissionDigest;
+      if (admissionDigest && typeof stored === "string" && stored !== admissionDigest)
+        throw new AppError("IDEMPOTENCY_KEY_REUSED: la clave ya se uso para otra peticion", 409);
+      return assertOrigin(task);
+    };
     const existing = await this.db.get<AgentTask>(owner, "tasks", id);
-    if (existing) return assertOrigin(existing);
+    if (existing) return assertSameAdmission(existing);
     // GUARDRAILS_CHECK_TASK_V1 - limite duro por tenant, no por owner.
     const tenantIdForGuard = currentTenantScope()?.tenantId ?? await this.tenantService?.tenantIdFor(owner) ?? owner;
     // CREATE_TASK_COUNT_SCOPED_FIX_V1 - antes db.list(owner, "tasks") sin limit
@@ -1476,6 +1488,7 @@ export class AgentService {
         connectionId: (await this.workspace.connection(owner))?.id ?? null,
         ...(resolvedRoleId ? { roleId: resolvedRoleId } : {}),
         ...admissionFence,
+        ...(admissionDigest ? { admissionDigest } : {}),
         ...(origin ? { humanOrigin: { threadId: origin.threadId, runId: origin.runId, inputEventId: origin.inputEventId } } : {}),
         // CREATE_TASK_THREAD_V1 - conserva el hilo del chat que delego para
         // que la tarjeta del slow vuelva a ese hilo, no a uno inventado.
@@ -1507,7 +1520,7 @@ export class AgentService {
     if (!inserted) {
       const existingTask = await this.db.get<AgentTask>(owner, "tasks", id);
       if (!existingTask) throw new AppError("Task insertion could not be confirmed", 503);
-      return assertOrigin(existingTask);
+      return assertSameAdmission(existingTask);
     }
     // FASE6_TAXONOMY: los campos opcionales vienen de task.state, nunca por heuristica.
     const taxonomy: Record<string, string> = {};
