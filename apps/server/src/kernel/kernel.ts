@@ -29,6 +29,11 @@ export interface KernelDeps {
   onThoughtAppended?: (thought: import("./graph/thought.ts").Thought) => void;
   onTurnOpened?: (turn: import("./graph/turn.ts").Turn) => void;
   store: TurnStore;
+  // KERNEL_ATOMIC_EVIDENCE_V1 - transaccion compartida por store y audit. Si
+  // se inyecta, cada mutacion del kernel y su entrada de auditoria se
+  // confirman o se revierten juntas. Debe ser reentrante (Store.transaction
+  // lo es por AsyncLocalStorage) y cubrir la misma conexion que store y audit.
+  transaction?: <T>(fn: () => Promise<T>) => Promise<T>;
   tenants: TenantResolver;
   audit: AuditStore;
   config: TenantConfigResolver;
@@ -65,6 +70,12 @@ export class Kernel implements KernelWriterPort {
   // debug endpoints puedan leer store, tenants y audit sin cast.
   // KERNEL_DEPS_PUBLIC_V1 - deps publico para kernel-routes, views y debug.
   constructor(readonly deps: KernelDeps) {}
+
+  // KERNEL_ATOMIC_EVIDENCE_V1 - sin transaccion inyectada (dobles de test,
+  // stores en memoria) se conserva el comportamiento secuencial previo.
+  private atomically<T>(fn: () => Promise<T>): Promise<T> {
+    return this.deps.transaction ? this.deps.transaction(fn) : fn();
+  }
 
   // KERNEL_TENANT_SINGLE_SOURCE_V1 - un unico lugar resuelve el tenant.
   // Antes openTurn/appendThought respetaban ctx.tenantId y closeTurn/thoughtsOf
@@ -104,17 +115,21 @@ export class Kernel implements KernelWriterPort {
       store.setLimitForTenant?.(tenantId, cfg.maxThoughtsPerTurn);
     } catch { /* nonfatal */ }
     // KERNEL_OPEN_TURN_PERSONA_V1 - propaga el personaId del contexto al store.
-    const turn = await this.deps.store.openTurn(tenantId, ctx.owner, trigger, ctx.personaId);
-    // KERNEL_APPEND_THOUGHT_FIRE_HOOK_V1 - disparar hook onTurnOpened.
+    const turn = await this.atomically(async () => {
+      const opened = await this.deps.store.openTurn(tenantId, ctx.owner, trigger, ctx.personaId);
+      await this.deps.audit.append({
+        tenantId,
+        owner: ctx.owner,
+        action: "turn.opened",
+        actor: { kind: ctx.role, id: ctx.actorId },
+        payload: { turnId: opened.id, trigger, requestId: ctx.requestId },
+      });
+      return opened;
+    });
+    // KERNEL_APPEND_THOUGHT_FIRE_HOOK_V1 - hook y metrica tras el commit: un
+    // turno revertido no se anuncia.
     try { this.deps.onTurnOpened?.(turn); } catch { /* nonfatal */ }
     globalMetrics.inc("agente_kernel_turns_opened_total", {});
-    await this.deps.audit.append({
-      tenantId,
-      owner: ctx.owner,
-      action: "turn.opened",
-      actor: { kind: ctx.role, id: ctx.actorId },
-      payload: { turnId: turn.id, trigger, requestId: ctx.requestId },
-    });
     return turn;
   }
 
@@ -159,21 +174,23 @@ export class Kernel implements KernelWriterPort {
 
   async openChildTurn(ctx: KernelContext, parentTurnId: string, trigger: string): Promise<Turn> {
     const tenantId = await this.tenantOf(ctx);
-    const turn = await this.deps.store.openChildTurn(tenantId, ctx.owner, parentTurnId, trigger);
-    await this.deps.audit.append({
-      tenantId,
-      owner: ctx.owner,
-      action: "turn.opened",
-      actor: { kind: ctx.role, id: ctx.actorId },
-      payload: {
-        turnId: turn.id,
-        parentTurnId,
-        trigger,
-        requestId: ctx.requestId,
-        child: true,
-      },
+    return this.atomically(async () => {
+      const turn = await this.deps.store.openChildTurn(tenantId, ctx.owner, parentTurnId, trigger);
+      await this.deps.audit.append({
+        tenantId,
+        owner: ctx.owner,
+        action: "turn.opened",
+        actor: { kind: ctx.role, id: ctx.actorId },
+        payload: {
+          turnId: turn.id,
+          parentTurnId,
+          trigger,
+          requestId: ctx.requestId,
+          child: true,
+        },
+      });
+      return turn;
     });
-    return turn;
   }
 
   // C07_KERNEL_ASYNC_RESULT_V2: durable cognitive recording, not execution.
@@ -188,11 +205,18 @@ export class Kernel implements KernelWriterPort {
         query: "async cognitive result", intent: "record_result", confidence: 0, timestamp: input.createdAt,
         metadata: { epistemic: input.epistemic, sourceOperationId: input.operationId } },
       provenance: { source: "slow.v2", timestamp: input.createdAt, correlationId: ctx.correlationId ?? input.operationId } });
-    const captured = await this.deps.store.captureClosedResult({ id: turnId, tenantId, owner: ctx.owner,
-      startedAt: input.createdAt, closedAt: input.createdAt, status: "closed", closeReason: "response", closedBy: "system",
-      thoughtIds: [thoughtId], childTurnIds: [], triggers: ["async.cognition.result"], quiescenceMs: 0 }, thought);
-    if (captured.created) await this.deps.audit.append({ tenantId, owner: ctx.owner, action: "thought.appended",
-      actor: { kind: "slow-llm", id: "slow-v2" }, payload: { thoughtId, turnId, role: "observation", sourceOperationId: input.operationId } });
+    const captureClosedResult = this.deps.store.captureClosedResult.bind(this.deps.store);
+    // KERNEL_ATOMIC_EVIDENCE_V1 - captura y auditoria en la misma transaccion:
+    // un reintento con los mismos IDs no puede encontrar el thought sin su
+    // entrada de auditoria.
+    const captured = await this.atomically(async () => {
+      const result = await captureClosedResult({ id: turnId, tenantId, owner: ctx.owner,
+        startedAt: input.createdAt, closedAt: input.createdAt, status: "closed", closeReason: "response", closedBy: "system",
+        thoughtIds: [thoughtId], childTurnIds: [], triggers: ["async.cognition.result"], quiescenceMs: 0 }, thought);
+      if (result.created) await this.deps.audit.append({ tenantId, owner: ctx.owner, action: "thought.appended",
+        actor: { kind: "slow-llm", id: "slow-v2" }, payload: { thoughtId, turnId, role: "observation", sourceOperationId: input.operationId } });
+      return result;
+    });
     return captured.thought;
   }
 
@@ -235,21 +259,24 @@ export class Kernel implements KernelWriterPort {
             : {}),
       },
     });
-    const saved = await this.deps.store.append(thought);
-    // KERNEL_APPEND_THOUGHT_HOOK_V1 - disparar hook tras append.
-    try { this.deps.onThoughtAppended?.(saved); } catch { /* nonfatal */ }
-    await this.deps.audit.append({
-      tenantId,
-      owner: ctx.owner,
-      action: "thought.appended",
-      actor: { kind: saved.actor.kind, id: saved.actor.id },
-      payload: {
-        thoughtId: saved.id,
-        turnId: saved.turnId,
-        role: saved.role,
-        requestId: ctx.requestId,
-      },
+    const saved = await this.atomically(async () => {
+      const appended = await this.deps.store.append(thought);
+      await this.deps.audit.append({
+        tenantId,
+        owner: ctx.owner,
+        action: "thought.appended",
+        actor: { kind: appended.actor.kind, id: appended.actor.id },
+        payload: {
+          thoughtId: appended.id,
+          turnId: appended.turnId,
+          role: appended.role,
+          requestId: ctx.requestId,
+        },
+      });
+      return appended;
     });
+    // KERNEL_APPEND_THOUGHT_HOOK_V1 - hook tras el commit del thought y su audit.
+    try { this.deps.onThoughtAppended?.(saved); } catch { /* nonfatal */ }
     return saved;
   }
 
@@ -268,6 +295,7 @@ export class Kernel implements KernelWriterPort {
     closedBy: TurnClosedBy,
   ): Promise<Turn> {
     const tenantId = await this.tenantOf(ctx);
+    return this.atomically(async () => {
     const turn = await this.deps.store.closeTurn(tenantId, turnId, reason, closedBy);
     // KERNEL_CLOSE_CHILDREN_V1 - si el store soporta cierre recursivo, lo usamos.
     // Cierra #198: los turnos hijos abiertos quedaban huerfanos.
@@ -290,6 +318,7 @@ export class Kernel implements KernelWriterPort {
       payload: { turnId, reason, closedBy, requestId: ctx.requestId },
     });
     return turn;
+    });
   }
 
   async config(ctx: KernelContext) {

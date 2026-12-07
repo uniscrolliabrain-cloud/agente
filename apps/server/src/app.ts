@@ -302,6 +302,9 @@ export async function createApp(
     // KERNEL_GRAPH_PORT_WIRE_V1
     graph: kernelGraph,
     store: new StoreTurnStore(persistentStorePort),
+    // KERNEL_ATOMIC_EVIDENCE_V1 - store del kernel y audit comparten `db`;
+    // Store.transaction es reentrante, asi ambos escriben en la misma tx.
+    transaction: (fn) => db.transaction(() => fn()),
     // SERVICE_TENANT_RESOLVER_WIRE_V1 - en vez de DefaultTenantResolver, usamos
     // ServiceTenantResolver que delega en TenantService. Sin esto, el kernel
     // ignoraba el tenantId del contexto y escribia todo en "default".
