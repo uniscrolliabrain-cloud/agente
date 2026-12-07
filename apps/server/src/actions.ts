@@ -155,6 +155,26 @@ interface Options {
     owner: string,
   ) => Promise<{ id: string; account: string; generation?: string } | null>;
   now?: () => number;
+  // EFFECT_AUTHORITY_RECHECK_V1 - autoridad vigente de quien aprobo, comprobada
+  // inmediatamente antes del efecto (directo o diferido). Si lanza, la accion
+  // queda fallida sin llamar al proveedor. Campaign core-20, 01 PS-05.
+  authorizeEffect?: (owner: string, proposal: ActionProposal, approvers: string[]) => Promise<void>;
+}
+
+// APPROVAL_REVISION_DIGEST_V2 - una sola formula para la revision revisada:
+// propose y edit la calculan igual y decide la recomprueba sobre los datos
+// almacenados. JSON canonico (claves ordenadas): jsonb reordena claves y un
+// JSON.stringify sobre lo persistido no reproduciria el digest original.
+export const ACTION_REVISION_VERSION = 2;
+function canonicalJson(value: unknown): string {
+  if (value === undefined) return "null";
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  const entries = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+}
+export function actionRevisionDigest(input: ProposalInput, target?: unknown, targetVersion?: string): string {
+  return createHash("sha256").update(canonicalJson({ input, target, targetVersion })).digest("hex");
 }
 // APPROVAL_REQUEST_PRIMITIVE_V1 - la propuesta actual es un ApprovalRequest
 // informal. En la proxima fase se envuelve como primitiva formal con
@@ -198,15 +218,26 @@ export class ActionService {
     if (action.hash !== expectedHash) {
       throw new AppError("Action changed. Reload and retry.", 409);
     }
+    // APPROVAL_EDIT_REVISION_V1 - el contenido editado se valida con el mismo
+    // contrato que al proponer y la revision se recalcula: lo aprobado es lo
+    // que se revisa, no la version anterior.
+    const parsedEdit = proposalSchema.safeParse({ kind: action.kind, data: newData });
+    if (!parsedEdit.success) throw new AppError("Edited action is not valid for its kind", 400);
     const nextHash = createHash("sha256")
-      .update(JSON.stringify({ data: newData, connectionId: action.connectionId }))
+      .update(JSON.stringify({ data: parsedEdit.data.data, connectionId: action.connectionId }))
       .digest("hex");
     const updated = await this.db.compareAndSwap<ActionProposal>(
       owner,
       "actions",
       actionId,
       { status: "awaiting_review", hash: action.hash },
-      { data: newData as ActionProposal["data"], hash: nextHash },
+      {
+        data: parsedEdit.data.data as ActionProposal["data"],
+        hash: nextHash,
+        revision: actionRevisionDigest(parsedEdit.data, action.target, action.targetVersion),
+        revisionVersion: ACTION_REVISION_VERSION,
+        editedAt: new Date(this.now()).toISOString(),
+      },
     );
     if (!updated) throw new AppError("Action changed. Reload and retry.", 409);
     await this.audit(owner, updated, "edited", "Edited by user");
@@ -336,9 +367,7 @@ export class ActionService {
     // principal que la pidio, al proveedor y a la revision exacta del payload
     // (sin la conexion, que tiene su propio campo) y a la generacion de la
     // credencial con la que se reviso.
-    const revision = createHash("sha256")
-      .update(JSON.stringify({ input, target: prepared?.target, targetVersion: prepared?.targetVersion }))
-      .digest("hex");
+    const revision = actionRevisionDigest(input, prepared?.target, prepared?.targetVersion);
     const proposal = {
       id,
       taskId,
@@ -377,6 +406,7 @@ export class ActionService {
       ...(currentTenantScope()?.tenantId ? { tenantId: currentTenantScope()!.tenantId } : {}),
       provider: "google" as const,
       revision,
+      revisionVersion: ACTION_REVISION_VERSION,
       ...(connection?.generation ? { connectionGeneration: connection.generation } : {}),
     } as ActionProposal;
     // LEAD_FOLLOW_UP_V1 - la clave del seguimiento ata el borrador al paso y al
@@ -423,6 +453,16 @@ export class ActionService {
     // una tarea deniega su accion y la UI necesita leer ese `denied`
     // (tests/workflows.test.ts:127). Un 409 ahi rompia ese contrato.
     if (proposal.status !== "awaiting_review") return proposal;
+    // APPROVAL_REVISION_RECHECK_V1 - las propuestas v2 deben seguir describiendo
+    // su contenido. Las anteriores (sin revisionVersion) caducan por expiresAt
+    // y no se recomprueban para no bloquear revisiones vivas.
+    if (decision === "approve" && (proposal as { revisionVersion?: number }).revisionVersion === ACTION_REVISION_VERSION) {
+      const reviewed = proposalSchema.safeParse({ kind: proposal.kind, data: proposal.data });
+      const revision = (proposal as { revision?: string }).revision;
+      if (!reviewed.success || !revision ||
+          revision !== actionRevisionDigest(reviewed.data, proposal.target, proposal.targetVersion))
+        throw new AppError("This proposal's reviewed revision does not match its content. Prepare it again.", 409);
+    }
     if (decision === "approve" && proposal.taskId) {
       const task = await this.db.get<{ status: string }>(owner, "tasks", proposal.taskId);
       if (!task || !["running", "waiting_approval"].includes(task.status))
@@ -653,6 +693,17 @@ export class ActionService {
       // justo antes del efecto: una rotacion entre claim y despacho no puede
       // ejecutarse con la credencial nueva. No promete atomicidad remota.
       await this.assertConnectionCurrent(owner, claimed);
+      // EFFECT_AUTHORITY_RECHECK_V1 - quien aprobo debe seguir autorizado ahora,
+      // no solo cuando decidio (revocacion entre decision y despacho diferido).
+      if (this.options.authorizeEffect) {
+        const signers = (claimed as { signers?: unknown }).signers;
+        const approvers = decidedBy
+          ? [decidedBy]
+          : Array.isArray(signers)
+            ? signers.map((signer) => typeof signer === "string" ? signer : (signer as { userId?: string })?.userId).filter((id): id is string => !!id)
+            : [];
+        await this.options.authorizeEffect(owner, claimed, approvers.length ? approvers : [owner]);
+      }
       const input = proposalSchema.parse({ kind: claimed.kind, data: claimed.data });
       const live = await this.db.transaction(async () => {
         const current = await this.db.compareAndSwap<ActionProposal>(

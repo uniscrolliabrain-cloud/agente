@@ -199,6 +199,30 @@ export async function createApp(
     prepare: (owner, input, connectionId) => workspace.prepare(owner, input, connectionId),
     connected: (owner) => workspace.connected(owner),
     connection: (owner) => workspace.connection(owner),
+    // EFFECT_AUTHORITY_RECHECK_V1 - antes de cada efecto (inmediato o diferido)
+    // se relee la autoridad de quien aprobo con la misma matriz que la ruta de
+    // decision: membership fresca, empresa no suspendida, actions.approve y
+    // usuario activo. Una revocacion posterior a la decision corta el envio.
+    authorizeEffect: async (_owner, proposal, approvers) => {
+      const tenantId = (proposal as { tenantId?: string }).tenantId ?? currentTenantScope()?.tenantId;
+      const legacySingleTenant = config.mode === "sample" || config.authProvider === "session";
+      if (!tenantId) {
+        if (legacySingleTenant) return;
+        throw new AppError("EFFECT_AUTHORITY_UNSCOPED", 403);
+      }
+      for (const approver of approvers) {
+        const user = await users.getById(approver).catch(() => null);
+        if (user && (user as { active?: boolean }).active === false) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
+        const membership = await tenantService.findMembership(approver, tenantId);
+        if (membership) {
+          const access = tenantAccess({ membership, state: await tenantService.tenantState(tenantId), permission: "actions.approve" });
+          if (!access.ok) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
+          continue;
+        }
+        if (!legacySingleTenant || await tenantService.hasDurableMemberships(tenantId).catch(() => true))
+          throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
+      }
+    },
   }, bus, policy);
   // TENANT_LIMITER_ORDER_V1 — tenantLimiterShared se crea ANTES de browser y
   // computer para no mover el tenantLimiter original (que ya usa rag/threads).
