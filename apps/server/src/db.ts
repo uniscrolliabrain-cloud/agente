@@ -336,6 +336,38 @@ export class Store {
     });
   }
   /**
+   * SOP_TRIGGER_DURABLE_OWNER_V1 - keyset (updated_at, id) sin filtro de status.
+   * Lo usa el evaluador de disparadores de SOP: los SOPs no tienen `status`, y
+   * el scan por status devolvia siempre vacio y caia a un scan de 200 filas sin
+   * cursor. Devuelve el owner compuesto tal cual esta guardado.
+   */
+  async scanWithCursor<T>(
+    kind: string,
+    limit: number,
+    cursorUpdatedAt?: string,
+    cursorId?: string,
+  ): Promise<{ owner: string; value: T; updatedAt: string; id: string }[]> {
+    const params: unknown[] = [kind];
+    let sql = "SELECT jsonb_build_object('owner',owner,'value',data) AS data, updated_at, id FROM records WHERE kind=$1";
+    if (cursorUpdatedAt && cursorId) {
+      params.push(cursorUpdatedAt, cursorId);
+      sql += ` AND (updated_at, id) > ($2::timestamptz, $3)`;
+    }
+    params.push(Math.min(Math.max(1, Math.floor(limit)), 5000));
+    sql += ` ORDER BY updated_at ASC, id ASC LIMIT $${params.length}`;
+    const result = await this.db.query(sql, params);
+    return result.rows.map((row) => {
+      const value = row.data as { owner: string; value: T };
+      const raw = row as unknown as { updated_at: unknown; id: unknown };
+      return {
+        owner: value.owner,
+        value: value.value,
+        updatedAt: raw.updated_at instanceof Date ? raw.updated_at.toISOString() : typeof raw.updated_at === "string" ? raw.updated_at : "",
+        id: typeof raw.id === "string" ? raw.id : "",
+      };
+    });
+  }
+  /**
    * Delete records of the given kind whose updated_at is older than `days`.
    * Returns the number of deleted rows.
    */

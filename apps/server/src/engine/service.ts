@@ -132,7 +132,7 @@ import {
   isLeadInvestigation,
   leadInvestigationInputSchema,
 } from "./worker.ts";
-import { currentTenantScope } from "../tenant-scope.ts";
+import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import type { EventBus } from "./events/index.ts";
 import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
 import {sopCapabilityFence} from "./execution/sop-fence.ts";
@@ -682,50 +682,7 @@ export class AgentService {
           });
       }      // Evaluate declarative SOP triggers (cron + email_subject). Manual and api triggers
       // are driven by their callers and never scanned here.
-      // MAINTAIN_SOPS_V1 - scan de SOPs con paginacion por keyset.
-      // Antes: scan("sops", 5000) cada minuto. Ahora: 200 por pagina con
-      // cursor (updatedAt, id) y tope de 3 paginas por pasada. Cubre 600
-      // SOPs por minuto sin cargar toda la tabla.
-      // MAINTAIN_SOPS_FIX_V1 - usamos scan() que ya devuelve {owner, value},
-      // en vez de listPaged que requiere owner en el argumento. Con 600 SOPs
-      // por pasada y tope real, no cargamos la tabla entera de golpe.
-      // MAINTAIN_SOPS_CURSOR_FIX_V1 - antes scan("sops", 600) traia siempre los
-      // primeros 600 ordenados por updated_at. Si un tenant tenia >600 SOPs,
-      // los ultimos nunca se evaluaban. Ahora paginamos por cursor: 200 por
-      // pasada, guardamos el cursor en "maintain-cursor" y rotamos. Con
-      // 1 pasada por minuto, 600 SOPs por tenant se cubren en 3 minutos.
-      const sopEvaluator = new SOPTriggerEvaluator(this);
-      const sopCursorKey = "sops-eval";
-      const sopCursor = await this.db
-        .get<{ lastUpdatedAt: string; lastId: string }>("system", "maintain-cursor", sopCursorKey)
-        .catch(() => null);
-      const sopPage = await this.db.scanByStatusWithCursor<SOP & { active?: boolean }>(
-        "sops",
-        ["true"], // no aplica, ver nota abajo
-        200,
-        sopCursor?.lastUpdatedAt,
-        sopCursor?.lastId,
-      ).catch(() => []);
-      // scanByStatusWithCursor filtra por data->>'status', que en SOPs no
-      // existe. Caemos a scan con rotacion de cursor manual.
-      const fallback = await this.db.scan<SOP>("sops", 200).catch(() => []);
-      const sopList = sopPage.length > 0 ? sopPage.map((r) => ({ owner: r.owner, value: r.value })) : fallback;
-      // MAINTAIN_SOPS_BY_OWNER_V1 - antes cada SOP se evaluaba bajo el owner
-      // del scan (el primero que apareciera en la pagina). En multi-tenant
-// eso significa que un SOP de un tenant se evala bajo el owner de otro
-      // si vienen mezclados en la misma pagina. Ahora resolvemos el owner real
-      // del SOP con resolveSopOwner y evaluamos bajo ese owner.
-      for (const record of sopList) {
-        const sop = record.value;
-        if (sop.active === false) continue;
-        const realOwner = (await this.resolveSopOwner(sop)) ?? record.owner;
-        try {
-          await sopEvaluator.evaluate(realOwner, sop);
-        } catch (error) {
-          backgroundFailure(`sop trigger ${sop.id}`, error);
-        }
-      }
-      void sopCursorKey;
+      await this.evaluateSopTriggers();
       // EVENTBUS_DEDUPE_MAINTENANCE_V1 - system.maintenance se emite cada
       // minuto. Deduplicamos con key explicita para no escribir 1440 eventos
       // por dia por owner. Es la unica emision con dedupe en maintain().
@@ -2632,27 +2589,52 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     };
   }
   /**
-   * MAINTAIN_SOP_OWNER_V1 - resuelve el owner de un SOP.
+   * SOP_TRIGGER_DURABLE_OWNER_V1 (core-05 PS-01, S28/S29) - evalua los
+   * disparadores declarativos de todos los SOPs.
    *
-   * Hoy hay un solo owner por deployment. Este helper aisla el problema:
-   * cuando multi-tenant llegue, se sustituye por una lectura real del owner
-   * del SOP (por ejemplo, el SOP guarda owner en su state).
-   *
-   * Devuelve undefined si no encuentra owner, y el caller salta el SOP.
+   * Antes: scanByStatusWithCursor("sops", ["true"]) siempre vacio (los SOPs no
+   * tienen status), fallback a scan de 200 sin cursor (el SOP 201+ no se
+   * evaluaba nunca) y owner heuristico (state.owner o el primer agent-settings
+   * global), que podia encolar el procedimiento de otra empresa con el mismo
+   * id. Ahora: keyset por (updated_at, id) hasta SOP_TRIGGER_MAX_PAGES paginas
+   * por pasada; tenant y owner salen de la clave durable de la fila y la
+   * evaluacion corre en ese scope. Si se alcanza el tope, el cursor persiste y
+   * la pasada siguiente continua; si no, se reinicia.
    */
-  // RESOLVE_SOP_OWNER_DOC_V1 - metodo legacy documentado.
-  private async resolveSopOwner(sop: SOP): Promise<string | undefined> {
-    // RESOLVE_SOP_OWNER_STATE_V1 - antes cogia el primer owner de
-    // agent-settings, lo cual en multi-tenant hace que todos los SOPs se
-// evalen bajo el mismo owner (el primero que aparezca). Ahora, si el
-// SOP lleva owner en su state (porque se provision con uno), se usa
-    // ese. Si no, se cae al comportamiento previo para no romper single-tenant.
-    const ownerFromState = (sop as unknown as { state?: { owner?: string } }).state?.owner;
-    if (typeof ownerFromState === "string" && ownerFromState.length > 0) {
-      return ownerFromState;
+  private async evaluateSopTriggers(): Promise<void> {
+    const sopEvaluator = new SOPTriggerEvaluator(this);
+    const pageSize = 200;
+    const maxPages = 10;
+    const scoped = this.db as unknown as {
+      scanWithTenantCursor?: <U>(kind: string, limit: number, cursorUpdatedAt?: string, cursorId?: string) =>
+        Promise<{ tenantId: string | null; owner: string; value: U; updatedAt: string; id: string }[]>;
+    };
+    if (typeof scoped.scanWithTenantCursor !== "function") return;
+    const cursorKey = "sops-eval";
+    const saved = await this.db
+      .get<{ lastUpdatedAt?: string; lastId?: string }>("system", "maintain-cursor", cursorKey)
+      .catch(() => null);
+    let cursor = saved?.lastUpdatedAt && saved.lastId ? { updatedAt: saved.lastUpdatedAt, id: saved.lastId } : undefined;
+    let exhausted = false;
+    for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
+      const page = await scoped.scanWithTenantCursor<SOP>("sops", pageSize, cursor?.updatedAt, cursor?.id);
+      for (const row of page) {
+        const sop = row.value;
+        if (!sop || sop.active !== true) continue;
+        const run = () => sopEvaluator.evaluate(row.owner, sop);
+        try {
+          if (row.tenantId) await runInTenantScope({ tenantId: row.tenantId, actorId: row.owner }, run);
+          else await run();
+        } catch (error) {
+          backgroundFailure(`sop trigger ${sop.id}`, error);
+        }
+      }
+      if (page.length > 0) cursor = { updatedAt: page[page.length - 1]!.updatedAt, id: page[page.length - 1]!.id };
+      if (page.length < pageSize) { exhausted = true; break; }
     }
-    const first = await this.db.scan<{ id: string }>("agent-settings", 1);
-    return first[0]?.owner;
+    await this.db.put("system", "maintain-cursor", exhausted || !cursor
+      ? { id: cursorKey }
+      : { id: cursorKey, lastUpdatedAt: cursor.updatedAt, lastId: cursor.id });
   }
   /**
    * KERNEL_PROMOTE_PERSIST_V1 - escribe los destinos "memory" de un PromotionResult.
