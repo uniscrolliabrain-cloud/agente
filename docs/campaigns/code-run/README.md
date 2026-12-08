@@ -101,6 +101,10 @@ Pruebas:
 - `governed-code-run.test.ts`: el encargo lleva su rama y el recibo la nombra; el puerto HTTP la envía y mapea `checkout_dirty` a rechazo antes de lanzar.
 - Rojo sin el cableado: 3 tests fallan (2 en `governed-code-run`, 1 en `bridge.test`).
 
+## Bloqueo para activar en producción (2026-12-08, pendiente de decisión del founder)
+
+`code_run` y `code_await` solo se ejecutan por la ruta gobernada (`strict` en `sop-executor.ts`): `scopeMode !== "legacy"` o un SOP con publicación de Pattern Factory. Producción solo puede estar en composición **legacy**, porque `VIVA_DOMAIN_PUBLICATION_REQUIRED=true` exige `COGNITION_V2_TENANTS` no vacío (`app.ts`, `VIVA_REQUIRED_COGNITION_TENANTS`) y AGENTS.md prohíbe añadir tenants a V2 completo. Comprobado con el arnés de `tests/code-run` en composición legacy y con el dominio publicado: la tarea falla con `CODE_RUN_GOVERNED_ONLY`. Publicar el dominio de `agntia` no basta. Opciones en el informe al founder.
+
 ## Pendiente (siguientes fases)
 
 1. **Que no se cuelgue en el bridge:** watchdog sin salida y tiempo máximo por run normal en `bridge.ts`. Hoy solo el bucle y los sprints tienen límite.
