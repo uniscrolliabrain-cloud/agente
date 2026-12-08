@@ -22,6 +22,8 @@ const eventRow = z.object({ title: z.string().max(500), date: z.string().max(40)
 export interface CodeWorkItem {
   taskId: string; title: string; status: string; updatedAt: string; engine?: string; checkout?: string;
   step?: string; question?: string; outcome?: string; recent: string[];
+  /** Peticion de herramienta del coder que espera decision (solo en waiting_input). */
+  approval?: { requestId: string; operation: string };
 }
 
 const TERMINAL = new Set(["succeeded", "failed", "cancelled"]);
@@ -40,38 +42,50 @@ export class CodeWorkReader {
   async read(identity: CognitiveIdentity, limit = 5): Promise<CodeWorkItem[]> {
     await this.context.assertAuthorized(identity);
     if (identity.actorId !== identity.owner) return [];
-    const physical = this.physicalOwner(identity.tenantId, identity.owner);
-    const rows = await this.db.select<{ data: unknown }>(
-      `SELECT data FROM records WHERE owner=$1 AND kind='tasks' AND data->>'tenantId'=$2 AND data->>'assignedBy'=$3
-        AND data->>'kind'='sop' AND (data->'state' ? 'codeWork' OR data->'state' ? 'codeLaunchRetries')
-        ORDER BY updated_at DESC LIMIT 20`,
-      [physical, identity.tenantId, identity.actorId]);
-    const items: CodeWorkItem[] = [];
-    for (const row of rows) {
-      const parsed = taskRow.safeParse(row.data);
-      if (!parsed.success || parsed.data.tenantId !== identity.tenantId || parsed.data.assignedBy !== identity.actorId) continue;
-      const task = parsed.data;
-      if (TERMINAL.has(task.status) && this.clock() - Date.parse(task.updatedAt) > 24 * 3600_000) continue;
-      const work = z.object({ engine: z.string().max(40), checkout: z.string().max(80) }).safeParse(task.state.codeWork);
-      const current = task.plan.find(p => p.status === "waiting" || p.status === "running");
-      const events = await this.db.select<{ data: unknown }>(
-        `SELECT data FROM records WHERE owner=$1 AND kind='run-events' AND data->>'taskId'=$2 ORDER BY updated_at DESC LIMIT 4`,
-        [physical, task.id]);
-      const recent = events.map(e => eventRow.safeParse(e.data)).filter(e => e.success).map(e => e.data!.title.slice(0, 140)).reverse();
-      items.push({
-        taskId: task.id, title: task.title.slice(0, 120), status: task.status, updatedAt: task.updatedAt,
-        ...(work.success ? { engine: work.data.engine, checkout: work.data.checkout } : {}),
-        ...(current ? { step: `${current.title}${current.detail ? ` (${current.detail})` : ""}`.slice(0, 160) } : {}),
-        ...(task.status === "waiting_input" && task.question ? { question: task.question.slice(0, 300) } : {}),
-        ...(task.status === "succeeded" && task.result ? { outcome: task.result.slice(0, 200) } : {}),
-        ...(task.status === "failed" && task.error ? { outcome: task.error.slice(0, 200) } : {}),
-        recent,
-      });
-      if (items.length >= limit) break;
-    }
+    const items = await listCodeWork(this.db, this.physicalOwner(identity.tenantId, identity.owner),
+      identity.tenantId, identity.actorId, limit, this.clock());
     await this.context.assertAuthorized(identity);
     return items;
   }
+}
+
+/**
+ * CODE_WORK_LIST_V1 - lectura compartida por el Fast y por la UI. Sale de la
+ * tarea durable y sus run-events; la autorizacion la pone el llamante.
+ */
+export async function listCodeWork(db: Pick<Store, "select">, physicalOwner: string, tenantId: string, actorId: string,
+  limit = 5, now = Date.now()): Promise<CodeWorkItem[]> {
+  const rows = await db.select<{ data: unknown }>(
+    `SELECT data FROM records WHERE owner=$1 AND kind='tasks' AND data->>'tenantId'=$2 AND data->>'assignedBy'=$3
+      AND data->>'kind'='sop' AND (data->'state' ? 'codeWork' OR data->'state' ? 'codeLaunchRetries')
+      ORDER BY updated_at DESC LIMIT 20`,
+    [physicalOwner, tenantId, actorId]);
+  const items: CodeWorkItem[] = [];
+  for (const row of rows) {
+    const parsed = taskRow.safeParse(row.data);
+    if (!parsed.success || parsed.data.tenantId !== tenantId || parsed.data.assignedBy !== actorId) continue;
+    const task = parsed.data;
+    if (TERMINAL.has(task.status) && now - Date.parse(task.updatedAt) > 24 * 3600_000) continue;
+    const work = z.object({ engine: z.string().max(40), checkout: z.string().max(80) }).safeParse(task.state.codeWork);
+    const approval = z.object({ requestId: z.string().min(1).max(200), operation: z.string().max(120) }).safeParse(task.state.codeApproval);
+    const current = task.plan.find(p => p.status === "waiting" || p.status === "running");
+    const events = await db.select<{ data: unknown }>(
+      `SELECT data FROM records WHERE owner=$1 AND kind='run-events' AND data->>'taskId'=$2 ORDER BY updated_at DESC LIMIT 4`,
+      [physicalOwner, task.id]);
+    const recent = events.map(e => eventRow.safeParse(e.data)).filter(e => e.success).map(e => e.data!.title.slice(0, 140)).reverse();
+    items.push({
+      taskId: task.id, title: task.title.slice(0, 120), status: task.status, updatedAt: task.updatedAt,
+      ...(work.success ? { engine: work.data.engine, checkout: work.data.checkout } : {}),
+      ...(current ? { step: `${current.title}${current.detail ? ` (${current.detail})` : ""}`.slice(0, 160) } : {}),
+      ...(task.status === "waiting_input" && task.question ? { question: task.question.slice(0, 300) } : {}),
+      ...(task.status === "waiting_input" && approval.success ? { approval: approval.data } : {}),
+      ...(task.status === "succeeded" && task.result ? { outcome: task.result.slice(0, 200) } : {}),
+      ...(task.status === "failed" && task.error ? { outcome: task.error.slice(0, 200) } : {}),
+      recent,
+    });
+    if (items.length >= limit) break;
+  }
+  return items;
 }
 
 /** Seccion del prompt del Fast. Vacia si no hay trabajos: no anade ruido. */

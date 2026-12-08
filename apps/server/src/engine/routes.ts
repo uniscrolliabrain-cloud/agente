@@ -92,6 +92,8 @@ export function agentRoutes(
     }).optional() }).parse(raw).origin;
     return c.json(await service.createTask(c.get("owner"), raw, undefined, false, origin), 201);
   });
+  // CODE_WORK_LIST_V1 - trabajos de codigo del usuario (estado, pregunta pendiente, eventos).
+  app.get("/code-work", async (c) => c.json(await service.listCodeWork(c.get("owner"))));
   // CODE_WORK_DELEGATE_V1 - encargo humano de un trabajo de codigo (con origen de turno opcional).
   app.post("/code-work", async (c) => {
     const raw = await c.req.json();

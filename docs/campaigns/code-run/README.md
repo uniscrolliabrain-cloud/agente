@@ -74,11 +74,23 @@ Pruebas: `governed-code-run.test.ts` suma 2:
 
 Suite completa: 1521 tests, 1491 pass, **0 fail**.
 
+## Fase 4: interfaz del chat (rama `campaign/code-run-ui`, sobre `campaign/code-run-fast`)
+
+| PS | Cambio |
+|---|---|
+| CR-08 | Backend de la UI. `GET /api/agent/code-work` devuelve `{enabled, items}`: `enabled` solo si el tenant tiene exactamente un SOP de código con rol activo. Cada item lleva estado, motor/checkout, paso, últimos eventos, resultado y, si espera decisión, `approval {requestId, operation}`. La misma lectura (`listCodeWork`) alimenta el prompt del Fast. `delegateCodeWork` acepta `requestKey` (UUID del cliente): un doble clic no crea dos encargos. `checkout` es opcional y toma `CODE_WORK_DEFAULT_CHECKOUT` |
+| CR-09 | Web. Botón **Encargar al agente de código** (icono `</>`) en el compositor de escritorio (`ChatComposerUX`) y en el del dock (`ChatInput`); en móvil es una entrada **Encargar al coder** en la hoja de acciones del «+». Solo aparece si `enabled`, se desactiva sin borrador o con adjunto, y conserva el borrador si falla. **Tarjetas de trabajo** encima del compositor (`CodeWorkDock`), con hasta 3 trabajos ordenados: primero lo que necesita tu decisión, después lo activo y al final lo terminado. Muestran estado, motor, paso y último evento; «Terminado» siempre aparece como «sin revisar». Si el coder pide permiso, la tarjeta muestra la pregunta con **Sí / No**, que envían `{requestId, decision}` ligados a esa petición. Se consulta cada 5 s si hay decisión pendiente, cada 10 s con trabajo activo y cada 60 s en reposo. Sin endpoint (otro tenant o rama), no se muestra nada |
+
+Pruebas:
+- `governed-code-run.test.ts` suma 1: listado con la aprobación pendiente, decisión con el mismo formato que envía la UI y doble clic idempotente.
+- `tests/code-work-ui-model.test.ts` (3): orden, cadencia de consulta y etiquetas.
+- `tsc` del web y `vite build` limpios. No se ha verificado visualmente en navegador.
+
 ## Pendiente (siguientes fases)
 
 1. **Que no se cuelgue en el bridge:** watchdog sin salida y tiempo máximo por run normal en `bridge.ts`. Hoy solo el bucle y los sprints tienen límite.
 2. **Decidir, segunda parte:** hecho para las aprobaciones de herramientas (fase 2). Faltan las preguntas en texto libre del coder (un run que termina preguntando) y ajustar la cadencia de consulta al plazo de 10 min del coder.
-3. **UI del chat (sobre `main`):** botón «Encargar al coder» en el composer, que llama a `/api/agent/code-work` con el origen del turno, y tarjeta de pregunta con Sí/No que llama a `/tasks/:id/input` con `{requestId, decision}`. El backend ya está; falta la interfaz.
+3. **UI del chat:** hecha (fase 4). Pendiente: revisión visual en navegador y pasar el origen del turno V2 al encargo (hoy la UI no conoce el `inputEventId`).
 4. **Aprender:** proyectar el recibo final como tarjeta de resultado y pasar el informe al Slow para extraer lecciones a memoria.
 5. **Escritura real:** token de GitHub limitado a `code-pmv/*`, push a su rama y PR. El merge es solo del founder.
 6. **Activación en producción:** `CODE_RUN_ENABLED=1`, el dominio de la empresa con las capacidades y el rol. Requiere la sesión con Doppler/Fly.

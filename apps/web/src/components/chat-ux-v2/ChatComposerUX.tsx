@@ -3,7 +3,7 @@
 // Unicas diferencias: la subida se inyecta (fixture sin red) y Enter respeta la
 // composicion IME. Documentado en matriz-paridad.md.
 
-import { ArrowUp, Check, LoaderCircle, Mic, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, Check, CodeXml, LoaderCircle, Mic, Paperclip, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import { useAttachment } from "../../shared/attachments/useAttachment";
@@ -15,6 +15,8 @@ interface Props {
   onCancel: () => void;
   streaming: boolean;
   upload: (file: File) => Promise<ChatAttachment>;
+  /** CODE_WORK_UI_V1 - encarga el borrador al agente de codigo (solo si el tenant lo tiene). */
+  onDelegateCode?: (text: string) => Promise<void>;
 }
 
 interface SpeechRecognitionLike {
@@ -38,7 +40,8 @@ interface SpeechWindow extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
-export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSeedConsumed, upload }: Props) {
+export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSeedConsumed, upload, onDelegateCode }: Props) {
+  const [delegating, setDelegating] = useState(false);
   const [value, setValue] = useState("");
   const [listening, setListening] = useState(false);
   const { attach, clear, pickFile, blocked } = useAttachment(upload);
@@ -118,6 +121,18 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSe
   };
 
   const canSend = !blocked && (Boolean(value.trim()) || attach?.kind === "ready");
+  const delegate = async () => {
+    if (!onDelegateCode || delegating || streaming || attach || !value.trim()) return;
+    setDelegating(true);
+    try {
+      await onDelegateCode(value.trim());
+      setValue("");
+    } catch {
+      // El error lo muestra la vista de trabajos; el borrador se conserva.
+    } finally {
+      setDelegating(false);
+    }
+  };
 
   return (
     <div className="v2-composer cux-composer" data-listening={listening ? "true" : undefined}>
@@ -191,6 +206,18 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSe
           <button className="v2-composer-chip cux-sop" type="button">
             SOPs de Mi empresa
           </button>
+          {onDelegateCode && (
+            <button
+              className="v2-composer-tool cux-tool"
+              type="button"
+              onClick={() => void delegate()}
+              disabled={streaming || delegating || Boolean(attach) || !value.trim()}
+              title="Encargar al agente de código"
+              aria-label="Encargar al agente de código"
+            >
+              {delegating ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CodeXml size={16} aria-hidden="true" />}
+            </button>
+          )}
         </div>
         {streaming ? (
           <button
