@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readChatEventStream } from "../../apps/web/src/api/chat.ts";
+const input = { threadId: "thread", runId: "run" };
+const event = (type: string, extra = {}) => "data: " + JSON.stringify({ type, ...extra }) + "\r\n\r\n";
+const started = event("RUN_STARTED", input);
+const delta = event("TEXT_MESSAGE_CONTENT", { delta: "á" });
+const finished = event("RUN_FINISHED", input);
+function stream(text: string) {
+  const bytes = new TextEncoder().encode(text);
+  return new ReadableStream<Uint8Array>({ start(c) { for (const byte of bytes) c.enqueue(Uint8Array.of(byte)); c.close(); } });
+}
+test("SSE exige terminal y conserva UTF-8 fragmentado", async () => {
+  const seen: string[] = [];
+  await readChatEventStream(stream(started + delta + finished.trimEnd()), input, e => { if (e.delta) seen.push(e.delta); });
+  assert.deepEqual(seen, ["á"]);
+  await assert.rejects(readChatEventStream(stream(started + delta), input, () => {}), /interrumpida/);
+});
+test("SSE rechaza error tras texto, JSON inválido y terminal ajeno", async () => {
+  await assert.rejects(readChatEventStream(stream(started + delta + event("RUN_ERROR", { message: "fallo" })), input, () => {}), /fallo/);
+  await assert.rejects(readChatEventStream(stream(started + "data: {bad}\n\n"), input, () => {}), SyntaxError);
+  await assert.rejects(readChatEventStream(stream(started + event("RUN_FINISHED", { ...input, runId: "other" })), input, () => {}), /otra conversación/);
+  await assert.rejects(readChatEventStream(stream(started + finished), input, () => { throw Error("callback"); }), /callback/);
+});
+
+test("terminal legacy V1 sin threadId conserva correlación de run", async () => {
+  await readChatEventStream(stream(started + event("RUN_FINISHED", { runId: input.runId })), input, () => {});
+  await assert.rejects(readChatEventStream(stream(started + event("RUN_FINISHED", { ...input, threadId: "other" })), input, () => {}), /otra conversación/);
+});

@@ -177,6 +177,9 @@ export class CognitionV2Runtime {
         try {
           if (!scope) throw Error("AUTHENTICATED_SCOPE_REQUIRED");
           const request = { ...input, messages: structuredClone(input.messages) };
+          // FAST_TEXT_ENVELOPE_V1 (core-07 PS-02, F18): recorded messages must equal dispatched text.
+          if (request.messages.some(m => (m.role === "user" || m.role === "assistant") && typeof m.content !== "string"))
+            throw Error("CHAT_TEXT_MESSAGES_REQUIRED");
           // Bounded global envelope, not merely the cognitive sub-budget.
           if (request.messages.length > 100 || Buffer.byteLength(JSON.stringify(request.messages), "utf8") > 24000) throw Error("CHAT_INPUT_BUDGET");
           const identity = await this.identity(scope.tenantId, scope.actorId, owner, "chat");
@@ -278,10 +281,10 @@ export class CognitionV2Runtime {
           // tool execution is on this path. Business actions remain in runtime V1
           // until their governed V2 capability migration is certified.
           if (Buffer.byteLength(promptText, "utf8") + Buffer.byteLength(JSON.stringify(request.messages), "utf8") > 32000) throw Error("CHAT_GLOBAL_INPUT_BUDGET");
-          const dispatched = request.messages.filter((m) => m.role === "user" || m.role === "assistant").slice(-20);
+          const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {
             if (message.role !== "user" && message.role !== "assistant") return [];
-            const content = typeof message.content === "string" ? message.content : JSON.stringify(message.content);
+            const content = typeof message.content === "string" ? message.content : "";
             if (!content) return [];
             return [{ id: message.id, role: message.role, content }];
           });
