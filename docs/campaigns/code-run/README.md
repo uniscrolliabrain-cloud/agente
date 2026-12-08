@@ -57,7 +57,7 @@ Suite completa: 1517 tests, 1487 pass, **0 fail** (25 skips y 5 todo previos); t
 |---|---|
 | CR-05 | `CODE_RUN_DECIDE_V1`. Mientras el run vive, `code_await` consulta las peticiones de herramienta del coder que esperan aprobación (`GET /tools` del bridge, filtradas por la sesión de la tarea). Si hay una, la tarea pasa a `waiting_input` con una pregunta concreta. Sigue el mismo camino que cualquier espera: evento `task.waiting_input` y recibos por origen, que es lo que lee el Fast. Al contestar, el agente conserva la tarea (core-05 S19) y la decisión vuelve al bridge ligada a **esa** petición (`POST /tools/decision`). Una respuesta ambigua no decide nada y se repregunta. Los campos estructurados (`requestId` + `decision`) solo cuentan si nombran la misma petición. Si la petición caducó (el coder deja de esperar a los 10 min), se anota y se sigue esperando el run. Decidir nunca relanza el run |
 
-Pruebas: `governed-code-run.test.ts` suma 2: el flujo completo (pregunta, respuesta ambigua, sí y no, ligados a cada petición) y la interpretación de la decisión.
+Pruebas: `governed-code-run.test.ts` suma 2: el flujo completo (pregunta, respuesta ambigua, sí y no, ligados a cada petición) y la interpretación de la decisión. Suite completa: 1519 tests, 1489 pass, **0 fail**.
 
 ## Pendiente (siguientes fases)
 
