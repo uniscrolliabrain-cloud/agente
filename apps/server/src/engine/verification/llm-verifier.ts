@@ -25,7 +25,8 @@ export class LlmVerifier implements Verifier {
 
   async verify(goal: Goal, outcome: Outcome): Promise<VerificationResult> {
     const base = await this.inner.verify(goal, outcome);
-    if (base.verified) return base;
+    // VERIFIER_DETERMINISTIC_VETO_V1 (core-10 PS-03 O76): model cannot override failed criteria.
+    if (base.verified || outcome.status !== "achieved" || base.failedCriteria.length > 0) return base;
     if (outcome.evidence.length === 0) return base;
     let tenant: TenantConfig | undefined;
     if (this.tenantConfigFor) {
@@ -98,13 +99,15 @@ export class LlmVerifier implements Verifier {
       const jsonEnd = text.lastIndexOf("}");
       if (jsonStart < 0 || jsonEnd < 0) return base;
       const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1));
+      if (typeof parsed.verified !== "boolean") return base;
       return {
-        verified: Boolean(parsed.verified),
+        // Advisory only: missing deterministic evidence cannot be certified by a model.
+        verified: false,
         reason: typeof parsed.reason === "string" ? parsed.reason.slice(0, 2000) : base.reason,
-        missing: Array.isArray(parsed.missing) ? parsed.missing.slice(0, 50) : base.missing,
+        missing: base.missing,
         satisfiedCriteria: base.satisfiedCriteria,
         failedCriteria: base.failedCriteria,
-        confidence: 0.8,
+        confidence: base.confidence,
         method: "hybrid",
         verifiedAt: new Date().toISOString(),
       };
