@@ -35,6 +35,10 @@ export class GlobalAttentionWorkspace {
     const selected = [];
     const score = contextScorer(query);
     for (const ref of snapshot.refs) {
+      // ATTENTION_LONGITUDINAL_SNAPSHOT_V1 (core-11 PS-06, A53): excerpts are not cognitive records.
+      // The authorized snapshot retains them and readSnapshot verifies their provenance;
+      // do not invent epistemic signals for them in this record-only attention view.
+      if (ref.kind === "longitudinal") continue;
       const r = await this.context.resolve(identity, ref.id, ref.revision);
       if (!r || r.sourceEventId !== ref.sourceEventId) throw Error("ATTENTION_SOURCE_CHANGED");
       // Confidence never changes epistemia; both are read from the authorized source.
