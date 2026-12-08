@@ -233,6 +233,8 @@ export class SlowCognitionQueue {
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
       const output = slowOutputSchema.parse(raw);
       if (Buffer.byteLength(JSON.stringify(raw), "utf8") > 32000) throw Error("SLOW_OUTPUT_BUDGET");
+      // SLOW_EVIDENCE_BEFORE_RECEIPT_V1 (core-06 PS-01, L24): reject fabricated references before durable replay.
+      if (output.evidence.some((r) => !job.data.evidence.some((e) => digest(e) === digest(r)))) throw Error("FABRICATED_EVIDENCE");
       // Persist validated output and its exact input binding together. No replay
       // of a legacy/unbound output, even when a worker lease expires.
       await this.context.assertAuthorized(job.data.identity);
@@ -242,8 +244,6 @@ export class SlowCognitionQueue {
       const saved = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET output=$4::jsonb,output_context_digest=$6,output_digest=$7 WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' AND lease_until>$5 RETURNING id`,
         [tenant, job.id, job.fence, JSON.stringify(output), new Date(this.clock()).toISOString(),contextDigest,outputDigest]);
       if (!saved.length) throw Error("STALE_SLOW_FENCE");
-      // Durable raw output receipt precedes structured extraction/verification.
-      if (output.evidence.some((r) => !job.data.evidence.some((e) => digest(e) === digest(r)))) throw Error("FABRICATED_EVIDENCE");
       // Classification is optional and bounded; it never promotes factuality.
       let classification = await new RulesClassifier().classify(output.body);
       try {
