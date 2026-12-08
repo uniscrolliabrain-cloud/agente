@@ -15,11 +15,16 @@ const TERMINAL = new Set(["succeeded", "failed", "cancelled"]);
 // crudo como el TenantScopedStore, y permite montar estas rutas con el segundo:
 // montadas con el crudo, el panel listaba 0 SOPs de un tenant ya provisionado
 // porque escribia en una zona y leia en otra.
-export type SopStore = Pick<Store, "get" | "list" | "put" | "remove">;
+export type SopStore = Pick<Store, "get" | "list" | "put" | "remove" | "insertIfAbsent">;
+
+// SOP_CRUD_LIFECYCLE_V1 (core-05 PS-03, S11) - campos que forman la definicion
+// ejecutable. Cambiar cualquiera es una nueva revision: la version sube.
+const DEFINITION_FIELDS = ["steps", "trigger", "allowedTools", "skillId"] as const;
 
 export function sopRoutes(
   db: SopStore,
-  agent: Pick<AgentService, "tenantService" | "patternCompiler" | "createTask">,
+  agent: Pick<AgentService, "tenantService" | "patternCompiler" | "createTask"> &
+    Partial<Pick<AgentService, "sopPatternPublications">>,
   authz?: AuthzDeps,
 ) {
   const app = new Hono<{ Variables: { owner: string } }>();
@@ -56,26 +61,65 @@ export function sopRoutes(
     return c.json(s);
   });
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
+  // SOP_CRUD_LIFECYCLE_V1 - un SOP con publicacion Pattern Factory es contenido
+  // aprobado: el CRUD no lo edita ni lo borra (S11). Revisarlo es una nueva
+  // publicacion, no un PUT.
+  const assertNotPublished = async (owner: string, id: string) => {
+    const scope = currentTenantScope();
+    if (!scope || !agent.sopPatternPublications) return;
+    if ((await agent.sopPatternPublications(scope.tenantId, owner, id)).length > 0)
+      throw new AppError("SOP_PATTERN_PUBLISHED: el SOP aprobado no se edita por CRUD", 409);
+  };
+  // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.post("/", async (c) => {
     const parsed = sopSchema.parse(await c.req.json());
-    const sop = { ...parsed, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-    await db.put(c.get("owner"), "sops", sop);
+    const at = new Date().toISOString();
+    const sop = { ...parsed, createdAt: at, updatedAt: at };
+    // SOP_CRUD_LIFECYCLE_V1 - crear no sobrescribe: antes un POST con un id
+    // existente reemplazaba la definicion (incluida una aprobada).
+    if (!(await db.insertIfAbsent(c.get("owner"), "sops", sop)))
+      throw new AppError("SOP_ALREADY_EXISTS: usa PUT con If-Match para revisarlo", 409);
     return c.json(sop, 201);
   });
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.put("/:id", async (c) => {
+    const owner = c.get("owner");
     const id = c.req.param("id");
-    const ex = await db.get<SOP>(c.get("owner"), "sops", id);
+    const ex = await db.get<SOP>(owner, "sops", id);
     if (!ex) throw new AppError("SOP not found", 404);
-    const patch = sopSchema.partial().omit({ id: true }).parse(await c.req.json());
-    const up = { ...ex, ...patch, id, updatedAt: new Date().toISOString() };
-    await db.put(c.get("owner"), "sops", up);
-    return c.json(up);
+    // SOP_CRUD_LIFECYCLE_V1 - precondicion de revision obligatoria: el PUT era
+    // un merge ciego que pisaba cambios concurrentes.
+    const expected = c.req.header("if-match")?.replace(/^"|"$/g, "");
+    if (!expected) throw new AppError("SOP_REVISION_REQUIRED: envia If-Match con el updatedAt leido", 428);
+    if (expected !== ex.updatedAt) throw new AppError("SOP_REVISION_CONFLICT: el SOP cambio; vuelve a leerlo", 409);
+    await assertNotPublished(owner, id);
+    // SOP_CRUD_LIFECYCLE_V1 - el patch solo lleva las claves enviadas. Antes
+    // `partial()` rellenaba los defaults del schema (active: true, version: 1,
+    // category...), asi que un PUT que solo renombraba reactivaba el SOP.
+    const raw = await c.req.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new AppError("SOP patch must be an object", 422);
+    const parsedPatch = sopSchema.partial().omit({ id: true }).parse(raw);
+    const patch = Object.fromEntries(
+      Object.entries(parsedPatch).filter(([key]) => Object.prototype.hasOwnProperty.call(raw, key)),
+    ) as typeof parsedPatch;
+    if (patch.version !== undefined && patch.version < ex.version)
+      throw new AppError("SOP_VERSION_REGRESSION: la version no puede bajar", 422);
+    const changed = DEFINITION_FIELDS.some((field) =>
+      field in patch && JSON.stringify(patch[field as keyof typeof patch]) !== JSON.stringify(ex[field as keyof SOP]));
+    const version = Math.max(patch.version ?? ex.version, changed ? ex.version + 1 : ex.version);
+    const up = sopSchema.parse({ ...ex, ...patch, id, version });
+    const saved = { ...up, createdAt: ex.createdAt, updatedAt: new Date().toISOString() };
+    // Relectura justo antes de escribir: estrecha la ventana entre lectura y put.
+    if ((await db.get<SOP>(owner, "sops", id))?.updatedAt !== ex.updatedAt)
+      throw new AppError("SOP_REVISION_CONFLICT: el SOP cambio; vuelve a leerlo", 409);
+    await db.put(owner, "sops", saved);
+    return c.json(saved);
   });
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.delete("/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
+    await assertNotPublished(owner, id);
     const tasks = await db.list<{ id: string; status: string; state?: { sopId?: string } }>(owner, "tasks");
     const active = tasks.filter((t) => !TERMINAL.has(t.status) && t.state?.sopId === id);
     if (active.length > 0)

@@ -1417,8 +1417,7 @@ export class AgentService {
       const sop=parsed.data;
       if(sop.steps.some(step=>!role.allowedTools?.includes(step.tool)))throw new AppError("TASK_DELEGATION_DENIED",403);
       const fence=sopCapabilityFence(sop,await this.patternCatalog.snapshot(scope.tenantId));
-      const publications=await this.db.select<{data:unknown}>(`SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
-        AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[scope.tenantId,owner,sop.id]);
+      const publications=await this.sopPatternPublications(scope.tenantId,owner,sop.id);
       if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
       admissionFence={sopVersion:sop.updatedAt,sopDefinitionDigest:hash(JSON.stringify(sop)),sopCapabilityFence:fence,
         sopPublicationDigest:publications.length?canonicalDigest(publications[0]!.data):null};
@@ -2598,6 +2597,15 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       result,
       plan: task.plan.map((s) => ({ ...s, status: "succeeded" as const })),
     };
+  }
+  /**
+   * SOP_CRUD_LIFECYCLE_V1 (core-05 PS-03) - publicaciones Pattern Factory de un
+   * SOP (como mucho 2, para detectar ambiguedad). Una sola consulta compartida
+   * por la admision gobernada y por el CRUD, que no puede tocar un SOP aprobado.
+   */
+  async sopPatternPublications(tenantId: string, owner: string, sopId: string): Promise<{ data: unknown }[]> {
+    return this.db.select<{data:unknown}>(`SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
+        AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[tenantId,owner,sopId]);
   }
   /**
    * SOP_TRIGGER_DURABLE_OWNER_V1 (core-05 PS-01, S28/S29) - evalua los
