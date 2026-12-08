@@ -4,14 +4,17 @@ import { DEFAULT_TENANT_ID, type TenantMembership } from "../../apps/server/src/
 import { ACME_TENANT_ID } from "../../apps/server/src/acme-owner.ts";
 
 /** No writes, fallback tenant, account creation or implicit role elevation. */
-export async function preflightExistingOwner(db: Pick<Store,"list"|"get">, input: {
+export async function preflightExistingOwner(db: Pick<Store,"rawQuery"|"get">, input: {
   email: string; expectedUserId: string; tenantId: string;
 }) {
   const email = input.email.trim().toLowerCase();
   if (!email || !input.expectedUserId.trim() || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(input.tenantId) ||
       [DEFAULT_TENANT_ID, "system", ACME_TENANT_ID].includes(input.tenantId)) throw Error("VIVA_OWNER_SCOPE_INVALID");
-  const rows = await db.list<{id:string;data:User}>("system","users");
-  const matches = rows.filter(row => row.data?.email?.trim().toLowerCase() === email);
+  // OWNER_PREFLIGHT_EXACT_V1 (core-12 PS-04, I21): detect ambiguity outside the default list window.
+  const rows = await db.rawQuery<{data:{id:string;data:User}}>(
+    "SELECT data FROM records WHERE owner=$1 AND kind=$2 AND lower(btrim(data->'data'->>'email'))=$3 LIMIT 2",
+    ["system","users",email]);
+  const matches = rows.map(row=>row.data);
   if (matches.length !== 1) throw Error("VIVA_OWNER_IDENTITY_AMBIGUOUS_OR_MISSING");
   const row = matches[0]!;
   if (row.id !== input.expectedUserId || row.data.id !== row.id || row.data.active !== true)
