@@ -1,10 +1,9 @@
 // ASSIGNMENT_SERVICE_V1 - delegacion controlada con PDP y withWrite.
-import type { PolicyContext, PolicyDecisionPoint, PolicyTarget } from "../authz/pdp.ts";
+import type { PolicyContext, PolicyDecisionPoint } from "../authz/pdp.ts";
 import type { Assignment, AssignmentKind } from "../../../../../packages/domain/src/assignment.ts";
 import type { Store } from "../../db.ts";
 import type { EventBus } from "../events/index.ts";
 import { AppError } from "../../errors.ts";
-import { withWrite } from "../authz/with-write.ts";
 import type { AssignmentRegistry } from "./registry.ts";
 
 export interface AssignmentServiceDeps {
@@ -18,28 +17,9 @@ export class AssignmentService {
   constructor(private readonly deps: AssignmentServiceDeps) {}
 
   async assign(ctx: PolicyContext, kind: AssignmentKind, recordId: string, assignedTo: string | null, assignedBy: string): Promise<Assignment> {
-    if (assignedBy !== ctx.actor.id) {
-      throw new AppError("assignedBy must equal ctx.actor.id", 403);
-    }
-    const adapter = this.deps.registry.get(kind);
-    const target: PolicyTarget = { ownerId: ctx.actor.id, assignedBy };
-    const d1 = await this.deps.pdp.can(ctx, "assign", kind as never, undefined, target);
-    if (d1 === "deny") throw new AppError("Forbidden: assign", 403);
-    const updated = await withWrite(
-      { pdp: this.deps.pdp, db: this.deps.db },
-      ctx,
-      kind,
-      recordId,
-      (record) => {
-        if (!record) throw new AppError("Not found", 404);
-        // ASSIGN_WRITE_RETURN_V1 - withWrite espera un record, no el tipo del adapter.
-        return adapter.applyAssignment(record as never, { assignedTo, assignedBy } as never) as unknown as Record<
-          string,
-          unknown
-        >;
-      },
-    );
-    return adapter.toAssignment(updated as never, ctx.tenantId);
+    // CORE-13 F55–F58: the generic adapter is a projection, not a lifecycle writer.
+    // Do not repair singular collection names until a native transition port exists.
+    throw new AppError("ASSIGNMENT_NATIVE_TRANSITION_REQUIRED", 409);
   }
 
   async accept(ctx: PolicyContext, kind: AssignmentKind, recordId: string): Promise<Assignment> {
@@ -67,21 +47,6 @@ export class AssignmentService {
   }
 
   private async transition(ctx: PolicyContext, kind: AssignmentKind, recordId: string, status: string): Promise<Assignment> {
-    const adapter = this.deps.registry.get(kind);
-    const updated = await withWrite(
-      { pdp: this.deps.pdp, db: this.deps.db },
-      ctx,
-      kind,
-      recordId,
-      (record) => {
-        if (!record) throw new AppError("Not found", 404);
-        // ASSIGN_WRITE_RETURN_V1 - withWrite espera un record, no el tipo del adapter.
-        return adapter.applyStatus(record as never, status as never) as unknown as Record<
-          string,
-          unknown
-        >;
-      },
-    );
-    return adapter.toAssignment(updated as never, ctx.tenantId);
+    throw new AppError("ASSIGNMENT_NATIVE_TRANSITION_REQUIRED", 409);
   }
 }
