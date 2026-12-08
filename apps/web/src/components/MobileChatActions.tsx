@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Camera, FileUp, FolderKanban, Image, ListChecks, Search, UserRound, Video, WandSparkles, X } from "lucide-react";
+import { ArrowLeft, Camera, CodeXml, FileUp, FolderKanban, Image, ListChecks, Search, UserRound, Video, WandSparkles, X } from "lucide-react";
 
 const actions = [
   { label: "Subir archivo", icon: FileUp, accept: "", capture: false },
@@ -17,9 +17,13 @@ interface Props {
   onClose: () => void;
   onPick: (accept: string, capture: boolean) => void;
   onDraft: (text: string) => void;
+  /** CODE_WORK_UI_V1 - presente si el tenant tiene agente de codigo; undefined = sin borrador que encargar. */
+  onDelegate?: (() => void) | undefined;
 }
 
-export default function MobileChatActions({ onClose, onPick, onDraft }: Props) {
+export default function MobileChatActions({ onClose, onPick, onDraft, ...rest }: Props) {
+  const delegateAvailable = "onDelegate" in rest;
+  const onDelegate = rest.onDelegate;
   const dialog = useRef<HTMLDialogElement>(null);
   const firstAction = useRef<HTMLButtonElement>(null);
   const detail = useRef<HTMLInputElement>(null);
@@ -81,6 +85,16 @@ export default function MobileChatActions({ onClose, onPick, onDraft }: Props) {
                 <Icon size={20} aria-hidden="true" />{action.label}
               </button>
             ))}
+            {delegateAvailable && (
+              <button
+                type="button"
+                disabled={!onDelegate}
+                title={onDelegate ? "Encargar el borrador al agente de código" : "Escribe primero el encargo en el borrador"}
+                onClick={() => { dialog.current?.close(); onDelegate?.(); }}
+              >
+                <CodeXml size={20} aria-hidden="true" />Encargar al coder
+              </button>
+            )}
           </div>
         )}
       </div>

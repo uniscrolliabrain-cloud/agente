@@ -33,7 +33,9 @@ export function assertPatternProcedure(publication:unknown,scope:{tenantId:strin
 /** Direct legacy switch has no general durable effect-claim contract. Until
  * an adapter is routed through that boundary only explicitly read-only or
  * interaction tools may run on this governed path. */
-const directReadOnly=new Set(["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"]);
+const directReadOnly=new Set(["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business",
+  // CODE_RUN_GOVERNED_V1 - lectura del estado durable de un run ya lanzado.
+  "code_await"]);
 // Structural on purpose: the catalog computes the path from contracts, so this
 // type cannot depend on the catalog snapshot type (cycle).
 type PathEntry={capabilityId:string;requiresApproval:boolean;idempotency:string;sideEffects:readonly {kind:string;target?:string}[]};
@@ -46,9 +48,13 @@ export function assertDirectSopStepSupported(entry:PathEntry) {
 }
 
 /** First effect adapter connected to the existing runner, not the direct switch. */
+// CODE_RUN_GOVERNED_V1 - adaptadores conectados al runner con claim y recibo, y
+// el unico destino de escritura que cada uno puede declarar.
+const governedAdapters:Record<string,string>={save_artifact:"artifacts",code_run:"code-workspace"};
 export function isGovernedSopAdapter(entry:PathEntry) {
-  return entry.capabilityId==="save_artifact"&&!entry.requiresApproval&&entry.sideEffects.length>0&&
-    entry.sideEffects.every(e=>e.kind==="write"&&e.target==="artifacts");
+  const target=governedAdapters[entry.capabilityId];
+  return target!==undefined&&!entry.requiresApproval&&entry.sideEffects.length>0&&
+    entry.sideEffects.every(e=>e.kind==="write"&&e.target===target);
 }
 
 /** SOP_GOVERNED_PATH_V1 - la misma decision que aplica el executor, expuesta al

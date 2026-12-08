@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUp, Check, LoaderCircle, MessageCircle, Mic, Paperclip, Phone, Plus, Square, Video, X } from "lucide-react";
+import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Phone, Plus, Square, Video, X } from "lucide-react";
 import { uploadFile } from "../api/files";
 import type { ChatAttachment } from "../types/api";
 import MobileChatActions from "./MobileChatActions";
@@ -17,6 +17,8 @@ interface Props {
     onCall: (mode: MobileCallMode) => void;
     onNote: (blob: Blob, seconds: number) => void;
   };
+  /** CODE_WORK_UI_V1 - encarga el borrador al agente de codigo (solo si el tenant lo tiene). */
+  onDelegateCode?: (text: string) => Promise<void>;
 }
 
 interface SpeechRecognitionLike {
@@ -40,7 +42,8 @@ type AttachState =
   | { kind: "ready"; file: File; attachment: ChatAttachment }
   | { kind: "error"; file: File; message: string };
 
-export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, seed, onSeedConsumed, multimodal }: Props) {
+export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, seed, onSeedConsumed, multimodal, onDelegateCode }: Props) {
+  const [delegating, setDelegating] = useState(false);
   const [videoSelection, setVideoSelection] = useState<File | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
   const plusRef = useRef<HTMLButtonElement>(null);
@@ -160,6 +163,19 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
 
   const canSend = (Boolean(value.trim()) || attach?.kind === "ready")
     && !(multimodal && attach?.kind === "uploading");
+  const canDelegate = Boolean(onDelegateCode) && !streaming && !delegating && !attach && Boolean(value.trim());
+  const delegate = async () => {
+    if (!onDelegateCode || !canDelegate) return;
+    setDelegating(true);
+    try {
+      await onDelegateCode(value.trim());
+      setValue("");
+    } catch {
+      // El error lo muestra la vista de trabajos; el borrador se conserva.
+    } finally {
+      setDelegating(false);
+    }
+  };
   const closeActions = () => {
     setActionsOpen(false);
     requestAnimationFrame(() => plusRef.current?.focus({ preventScroll: true }));
@@ -187,6 +203,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
             setValue((previous) => previous.trim() ? `${previous}\n${draft}` : draft);
             closeActions();
           }}
+          {...(onDelegateCode ? { onDelegate: canDelegate ? () => { closeActions(); void delegate(); } : undefined } : {})}
         />
       )}
       <textarea
@@ -327,6 +344,18 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
               <button className="v2-composer-chip" type="button">
                 SOPs de Mi empresa
               </button>
+              {onDelegateCode && (
+                <button
+                  className="v2-composer-tool"
+                  type="button"
+                  onClick={() => void delegate()}
+                  disabled={!canDelegate}
+                  aria-label="Encargar al agente de código"
+                  title="Encargar al agente de código"
+                >
+                  {delegating ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <CodeXml size={16} aria-hidden="true" />}
+                </button>
+              )}
             </>
           )}
         </div>

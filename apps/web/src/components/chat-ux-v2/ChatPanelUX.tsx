@@ -14,6 +14,8 @@ import RoleSelector from "../RoleSelector";
 import PersonaSelector from "../PersonaSelector";
 import { CHIPS_BY_ROLE, CHIPS_DEFAULT } from "./content";
 import MessageListUX from "./MessageListUX";
+import CodeWorkDock from "../code-work/CodeWorkDock";
+import { useCodeWork } from "../code-work/useCodeWork";
 
 export interface ChatUXState {
   roleId?: string;
@@ -45,6 +47,8 @@ function greetingFor(name?: string): string {
 
 export default function ChatPanelUX({ chat, userName, upload }: Props) {
   const [seed, setSeed] = useState("");
+  // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
+  const codeWork = useCodeWork();
   const isEmpty = chat.messages.length === 0 && !chat.streaming;
   const phase = isEmpty ? "home" : "conv";
   const reduced = useReducedMotion();
@@ -107,7 +111,9 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
       )}
 
       <div className="cux-dock" ref={dockRef} data-phase={phase}>
+        <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
         <ChatComposerUX
+          {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
           onSend={chat.send}
           onCancel={chat.cancel}
           streaming={chat.streaming}

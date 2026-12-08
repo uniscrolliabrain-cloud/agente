@@ -1,0 +1,16 @@
+/* CODE_WORK_UI_V1 - tarjetas compactas sobre el compositor. Usa los tokens v2. */
+.code-work-dock { display: grid; gap: 6px; margin: 0 0 8px; }
+.code-work-card { border: 1px solid var(--v2-border); border-radius: 12px; background: var(--v2-bg-soft, #fff); padding: 8px 10px; font-size: 12px; color: var(--v2-text-2); }
+.code-work-card[data-tone="attention"] { border-color: var(--v2-purple-border, var(--v2-purple)); background: var(--v2-purple-soft, #f3f1ff); }
+.code-work-card[data-tone="error"] { border-color: #f0b4b4; }
+.code-work-card header { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.code-work-card header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--v2-text-1, inherit); font-weight: 600; }
+.code-work-status { flex-shrink: 0; font-size: 11px; font-weight: 600; }
+.code-work-card[data-tone="attention"] .code-work-status { color: var(--v2-purple); }
+.code-work-meta, .code-work-last { margin: 4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-work-decision p { margin: 6px 0; color: var(--v2-text-1, inherit); white-space: normal; }
+.code-work-decision div { display: flex; gap: 6px; }
+.code-work-decision button { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--v2-border); border-radius: 999px; padding: 4px 12px; background: #fff; cursor: pointer; font: inherit; font-weight: 600; }
+.code-work-decision button:first-child { background: var(--v2-purple); border-color: var(--v2-purple); color: #fff; }
+.code-work-decision button:disabled { opacity: .6; cursor: default; }
+.code-work-error { margin: 0; font-size: 11px; color: #b42318; }

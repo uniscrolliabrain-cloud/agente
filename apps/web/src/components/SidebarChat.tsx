@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { Maximize2, PanelLeftClose, Settings, Sparkles } from "lucide-react";
 import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
+import CodeWorkDock from "./code-work/CodeWorkDock";
+import { useCodeWork } from "./code-work/useCodeWork";
 import MobileAudioNote, { type AudioNote } from "./MobileAudioNote";
 import MobileChatCall, { type MobileCallMode, type MobileCallReport } from "./MobileChatCall";
 import type { ChatAttachment, ChatMessage } from "../types/api";
@@ -93,13 +95,17 @@ export default function SidebarChat({
       onRevealMobileBody?.();
     },
   };
+  // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
+  const codeWork = useCodeWork();
   const threadNotes = notes.filter(({ thread }) => thread === chat.threadId);
   const threadReports = reports.filter(({ thread }) => thread === chat.threadId);
   const hasLocalEntries = threadNotes.length > 0 || threadReports.length > 0;
 
   const footer = (
     <div className="side-chat-foot" hidden={Boolean(call)}>
+      <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
       <ChatInput
+        {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
         multimodal={multimodal}
         onSend={chat.send}
         onCancel={chat.cancel}

@@ -42,6 +42,12 @@ export function bootstrapCapabilities(registry: CapabilityRegistry): void {
     { id: "recall_memory", actionType: "Retrieve", family: "DATA", risk: "low", sideEffects: [{ kind: "read", target: "memory", reversible: true }], requiresApproval: false },
     { id: "llm_generate", actionType: "Transform", family: "CONTENT", risk: "low", sideEffects: [], requiresApproval: false },
     { id: "transition_entity", actionType: "Update", family: "DATA", risk: "medium", sideEffects: [{ kind: "write", target: "entity", reversible: false }], requiresApproval: false },
+    // CODE_RUN_GOVERNED_V1 - el agente de codigo como capacidad gobernada. code_run
+    // lanza un run del motor (OpenCode/Pi/OpenHands) en el Computer sobre su
+    // checkout y rama propios: escribe en ese workspace, con claim y recibo.
+    // code_await solo lee el estado durable del run (journal del bridge).
+    { id: "code_run", actionType: "Execute", family: "SOFTWARE", risk: "medium", sideEffects: [{ kind: "write", target: "code-workspace", reversible: false }], requiresApproval: false },
+    { id: "code_await", actionType: "Read", family: "SOFTWARE", risk: "low", sideEffects: [{ kind: "read", target: "code-workspace", reversible: true }], requiresApproval: false },
   ];
 
   // CAPABILITY_ACTION_TYPE_V1 - cada tool declara su verbo (16 actions) y su
@@ -63,6 +69,8 @@ export function bootstrapCapabilities(registry: CapabilityRegistry): void {
     recall_memory:      { focus: "memory",      destination: ["audit"],          priority: ["observation"] },
     llm_generate:       { focus: "context",     destination: ["response"],       priority: ["reasoning"] },
     transition_entity:  { focus: "graph",       destination: ["business-graph"], priority: ["action"] },
+    code_run:           { focus: "sandbox",     destination: ["memory","audit"], priority: ["action"] },
+    code_await:         { focus: "sandbox",     destination: ["audit"],          priority: ["observation"] },
   };
 
   const toolMeta: Record<string, { actionType: string; family: string }> = {
@@ -81,6 +89,8 @@ export function bootstrapCapabilities(registry: CapabilityRegistry): void {
     recall_memory:         { actionType: "Retrieve",    family: "DATA" },
     llm_generate:          { actionType: "Transform",   family: "CONTENT" },
     transition_entity:     { actionType: "Update",      family: "DATA" },
+    code_run:              { actionType: "Execute",     family: "SOFTWARE" },
+    code_await:            { actionType: "Read",        family: "SOFTWARE" },
   };
 
   // CAPABILITY_CONTRACT_WIRE_V1 - el coste vacio es el contrato del dominio.

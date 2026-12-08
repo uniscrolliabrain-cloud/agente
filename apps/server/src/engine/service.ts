@@ -174,6 +174,9 @@ export class AgentService {
 // MEMORY_PUBLIC_V1 memory pasa a ser publico para que el ContextEngine lo use.
   readonly memory: MemoryService;
   private readonly sopExecutor: SOPExecutor;
+  // CODE_RUN_GOVERNED_V1 - puerto hacia el bridge del Computer; lo monta app.ts
+  // solo si CODE_RUN_ENABLED=1. Sin el, code_run se rechaza antes de despachar.
+  codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
   private lastDedupAt?: number;
   // MAINTAIN_PURGE_V1 - indice rotativo de purgas.
   // SERVICE_MAINTAIN_PURGE_V1 - el indice se mantiene entre pasadas y se
@@ -1667,6 +1670,54 @@ export class AgentService {
     });
     return finalTask;
   }
+  /**
+   * CODE_WORK_DELEGATE_V1 - el humano encarga un trabajo de codigo desde el chat.
+   * Es una admision humana explicita (con el origen del turno si lo hay), no una
+   * accion del Fast. Resuelve el SOP de codigo del tenant (el que tiene un paso
+   * code_run y un rol activo que lo ejecuta) y crea la tarea gobernada normal.
+   */
+  async delegateCodeWork(owner: string, raw: unknown,
+    origin?: { threadId: string; runId: string; inputEventId: string }) {
+    const input = z.strictObject({
+      prompt: z.string().trim().min(1).max(8000),
+      checkout: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional(),
+      sopId: z.string().min(1).max(100).optional(),
+      // Clave del cliente para que un doble clic no cree dos encargos.
+      requestKey: z.string().uuid().optional(),
+    }).parse(raw);
+    const checkout = input.checkout ?? process.env.CODE_WORK_DEFAULT_CHECKOUT;
+    if (!checkout || !/^[a-zA-Z0-9_-]{1,80}$/.test(checkout)) throw new AppError("CODE_WORK_CHECKOUT_REQUIRED", 422);
+    const pairs = await this.codeWorkTargets(owner, input.sopId);
+    if (!pairs.length) throw new AppError("CODE_WORK_NOT_CONFIGURED: no hay SOP de codigo con rol activo", 409);
+    if (pairs.length > 1) throw new AppError("CODE_WORK_AMBIGUOUS: indica sopId", 409);
+    const { sopId, roleId } = pairs[0]!;
+    const key = origin ? `code-work:${origin.inputEventId}` : input.requestKey ? `code-work-key:${input.requestKey}` : undefined;
+    return this.createTask(owner, {
+      kind: "sop", title: `Código: ${input.prompt.slice(0, 80)}`, prompt: input.prompt, roleId,
+      input: { sopId, prompt: input.prompt, checkout },
+    }, key, false, origin);
+  }
+
+  /** SOPs de codigo activos del owner (con paso code_run) y el rol activo que los ejecuta. */
+  private async codeWorkTargets(owner: string, sopId?: string) {
+    const scope = currentTenantScope();
+    if (!scope) throw new AppError("CODE_WORK_SCOPE_REQUIRED", 403);
+    const sops = (await this.db.list<SOP>(owner, "sops")).filter(s => s.active && s.steps.some(step => step.tool === "code_run") &&
+      (!sopId || s.id === sopId));
+    const roles = (await this.db.list<AgentRole>(scope.tenantId, "agent-roles")).filter(r => r.active !== false);
+    return sops.flatMap(s => roles.filter(r => r.sops.includes(s.id)).map(r => ({ sopId: s.id, roleId: r.id })));
+  }
+
+  /** CODE_WORK_LIST_V1 - trabajos de codigo del usuario para la UI del chat. */
+  async listCodeWork(owner: string) {
+    const scope = currentTenantScope();
+    if (!scope) throw new AppError("CODE_WORK_SCOPE_REQUIRED", 403);
+    const enabled = (await this.codeWorkTargets(owner)).length === 1;
+    const { listCodeWork } = await import("./cognition/v2/code-work.ts");
+    const items = await listCodeWork(this.db, `${scope.tenantId}:${owner}`, scope.tenantId, scope.actorId, 8);
+    return { enabled, items };
+  }
+
   // SERVICE_ANSWER_STATE_V1
   async answer(
 

@@ -11,6 +11,7 @@ import type { AgentService } from "../service.ts";
 import { confirmed } from "./outcome.ts";
 import { z } from "zod";
 import { emailDraftSchema } from "../../../../../packages/domain/src/index.ts";
+import { codeRunExecutor } from "./code-run.ts";
 
 // TOOL_EXECUTORS_IDEMPOTENCY_V1 - firma opcional con idempotencyKey. Los executors que la usan la reciben; los que no, la ignoran.
 export interface ToolExecutor {
@@ -51,6 +52,9 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
   ) => {
     map.set(id, { run: async (ctx, _cap, inputs, key) => fn(ctx, inputs, key) });
   };
+
+  // CODE_RUN_GOVERNED_V1 - solo se usa desde el CapabilityRunner (claim + recibo).
+  map.set("code_run", codeRunExecutor(() => service.codeBridge));
 
   wrap("read_mail_thread", async (ctx, inputs) => {
     const threadId = String(inputs.threadId ?? "");

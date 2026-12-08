@@ -92,6 +92,18 @@ export function agentRoutes(
     }).optional() }).parse(raw).origin;
     return c.json(await service.createTask(c.get("owner"), raw, undefined, false, origin), 201);
   });
+  // CODE_WORK_LIST_V1 - trabajos de codigo del usuario (estado, pregunta pendiente, eventos).
+  app.get("/code-work", async (c) => c.json(await service.listCodeWork(c.get("owner"))));
+  // CODE_WORK_DELEGATE_V1 - encargo humano de un trabajo de codigo (con origen de turno opcional).
+  app.post("/code-work", async (c) => {
+    const raw = await c.req.json();
+    const parsed = z.object({ origin: z.strictObject({
+      threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200),
+      inputEventId: z.string().min(1).max(200),
+    }).optional() }).passthrough().parse(raw);
+    const { origin, ...body } = parsed;
+    return c.json(await service.delegateCodeWork(c.get("owner"), body, origin), 201);
+  });
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/tasks/:id", async (c) =>
     c.json(await service.detail(c.get("owner"), c.req.param("id"))),
