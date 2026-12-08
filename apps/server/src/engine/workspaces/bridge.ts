@@ -5,10 +5,23 @@ import type { CapabilityRegistry } from "../capabilities/registry.ts";
 export function bridgeWorkspaceCapabilities(
   registry: CapabilityRegistry,
   modules: readonly WorkspaceModule[],
+  /** WORKSPACE_CAPABILITY_AMBIGUITY_V1 - IDs declarados por mas de un modulo. */
+  onAmbiguous?: (id: string, modules: string[]) => void,
 ): number {
+  // Un mismo ID en dos workspaces (p. ej. refund.issue en stripe y shopify) son
+  // operaciones distintas: en el registro plano ganaba el ultimo modulo. No se
+  // registra ninguno; el comando sigue disponible dentro de su workspace.
+  const owners = new Map<string, string[]>();
+  for (const m of modules) for (const c of m.capabilities) owners.set(c.id, [...(owners.get(c.id) ?? []), m.manifest.id]);
+  const reported = new Set<string>();
   let count = 0;
   for (const m of modules) {
     for (const c of m.capabilities) {
+      const declaredBy = owners.get(c.id) ?? [];
+      if (new Set(declaredBy).size > 1) {
+        if (!reported.has(c.id)) { reported.add(c.id); onAmbiguous?.(c.id, [...new Set(declaredBy)]); }
+        continue;
+      }
       registry.register({
         id: c.id,
         version: "1.0.0",

@@ -366,7 +366,8 @@ export async function createApp(
   const workspaceModuleRegistry = new WorkspaceModuleRegistry();
   workspaceModuleRegistry.registerAll(ALL_WORKSPACES);
   const workspaceCapabilityRegistry = new (await import("./engine/capabilities/registry.ts")).CapabilityRegistry();
-  const workspaceCapabilitiesCount = bridgeWorkspaceCapabilities(workspaceCapabilityRegistry, workspaceModuleRegistry.list());
+  const workspaceCapabilitiesCount = bridgeWorkspaceCapabilities(workspaceCapabilityRegistry, workspaceModuleRegistry.list(),
+    (id, modules) => console.warn(`[capabilities] ${id} declarado por ${modules.join(", ")}: no se registra en el catalogo plano`));
   // Private self-read is distinct from record-level shared projections.
   const authorizeWorkspaceRead:import("./engine/workspaces/dispatcher.ts").WorkspaceReadPort=async ({tenantId,owner,actorId})=>{
     if(owner!==actorId)return false;
