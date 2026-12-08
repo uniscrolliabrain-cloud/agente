@@ -1682,7 +1682,15 @@ export class AgentService {
     // ANSWER_ASSIGNEE_V1 - si la tarea esta asignada a otro usuario (por
     // escalateTask), solo ese usuario puede responderla. Cierra #169: antes
     // cualquier usuario autenticado podia responder una tarea escalada a otro.
+    // ANSWER_EXECUTOR_ROLE_V1 (core-05 PS-02, S19) - una tarea profesional
+    // (assignedTo === state.roleId durable, sin escalado) la ejecuta el rol y
+    // la contesta su owner humano. Antes se exigia assignedTo === owner, asi
+    // que la respuesta normal daba 403 y, si pasaba, assignedTo se reescribia
+    // al owner y el worker (que exige assignedTo === roleId) no la reclamaba.
+    const executorRole = typeof task.state.roleId === "string" ? task.state.roleId : undefined;
+    const professional = executorRole !== undefined && task.assignedTo === executorRole && !task.state.escalatedTo;
     if (
+      !professional &&
       task.assignedTo &&
       task.assignedTo !== owner &&
       task.assignedTo !== "system"
@@ -1693,13 +1701,16 @@ export class AgentService {
       owner,
       "tasks",
       id,
-      { status: "waiting_input" },
+      // CAS sobre la interaccion exacta leida: una doble respuesta concurrente
+      // o un cambio intermedio de la tarea no se aplican sobre otra pregunta.
+      { status: "waiting_input", updatedAt: task.updatedAt },
       {
         status: "queued",
         question: null,
         input: { ...task.input, ...(fields ? { fields } : {}) },
 // R9 al responder, la tarea vuelve a su owner original si estaba escalada.
-        assignedTo: owner,
+// Una tarea profesional conserva su rol ejecutor.
+        assignedTo: professional ? executorRole : owner,
 // CLEAR_ESCALATED_ON_ANSWER al responder, la tarea deja de estar escalada.
         state: { ...task.state, answer, escalatedTo: undefined, escalatedAt: undefined },
         updatedAt: date(),
