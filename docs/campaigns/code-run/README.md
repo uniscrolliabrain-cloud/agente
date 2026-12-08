@@ -43,7 +43,7 @@ Requisitos del tenant:
 
 Suite completa: 1517 tests, 1487 pass, **0 fail** (25 skips y 5 todo previos); typecheck limpio.
 
-`tests/code-run/governed-code-run.test.ts` (6) monta el runtime real y solo usa un doble del bridge: instalación con publicación de dominio, rol, admisión gobernada, worker y CapabilityRunner. Cubre:
+`tests/code-run/*.test.ts` (6) monta el runtime real y solo usa un doble del bridge: instalación con publicación de dominio, rol, admisión gobernada, worker y CapabilityRunner. Cubre:
 - un solo lanzamiento, espera sin lease, progreso y recibo final
 - run fallido → tarea fallida
 - plazo vencido → cancelación en el bridge
@@ -57,7 +57,7 @@ Suite completa: 1517 tests, 1487 pass, **0 fail** (25 skips y 5 todo previos); t
 |---|---|
 | CR-05 | `CODE_RUN_DECIDE_V1`. Mientras el run vive, `code_await` consulta las peticiones de herramienta del coder que esperan aprobación (`GET /tools` del bridge, filtradas por la sesión de la tarea). Si hay una, la tarea pasa a `waiting_input` con una pregunta concreta. Sigue el mismo camino que cualquier espera: evento `task.waiting_input` y recibos por origen, que es lo que lee el Fast. Al contestar, el agente conserva la tarea (core-05 S19) y la decisión vuelve al bridge ligada a **esa** petición (`POST /tools/decision`). Una respuesta ambigua no decide nada y se repregunta. Los campos estructurados (`requestId` + `decision`) solo cuentan si nombran la misma petición. Si la petición caducó (el coder deja de esperar a los 10 min), se anota y se sigue esperando el run. Decidir nunca relanza el run |
 
-Pruebas: `governed-code-run.test.ts` suma 2: el flujo completo (pregunta, respuesta ambigua, sí y no, ligados a cada petición) y la interpretación de la decisión. Suite completa: 1519 tests, 1489 pass, **0 fail**.
+Pruebas: `tests/code-run/*.test.ts` suma 2: el flujo completo (pregunta, respuesta ambigua, sí y no, ligados a cada petición) y la interpretación de la decisión. Suite completa: 1519 tests, 1489 pass, **0 fail**.
 
 ## Fase 3: el Fast (rama `campaign/code-run-fast`, sobre `campaign/code-run-decide`)
 
@@ -68,7 +68,7 @@ Pruebas: `governed-code-run.test.ts` suma 2: el flujo completo (pregunta, respue
 
 Para contestar, se usa `POST /api/agent/tasks/:id/input` `{answer: "sí"}` o `{answer, fields: {requestId, decision: "approve"|"deny"}}`.
 
-Pruebas: `governed-code-run.test.ts` suma 2:
+Pruebas: `tests/code-run/*.test.ts` suma 2:
 - el prompt del Fast no tiene sección sin trabajos; con un run en marcha muestra estado y último evento; con una aprobación pendiente muestra la pregunta
 - la delegación resuelve SOP y rol, el prompt llega tal cual al coder, se rechaza un checkout inválido y un rol inactivo da `CODE_WORK_NOT_CONFIGURED`
 
@@ -82,7 +82,7 @@ Suite completa: 1521 tests, 1491 pass, **0 fail**.
 | CR-09 | Web. Botón **Encargar al agente de código** (icono `</>`) en el compositor de escritorio (`ChatComposerUX`) y en el del dock (`ChatInput`); en móvil es una entrada **Encargar al coder** en la hoja de acciones del «+». Solo aparece si `enabled`, se desactiva sin borrador o con adjunto, y conserva el borrador si falla. **Tarjetas de trabajo** encima del compositor (`CodeWorkDock`), con hasta 3 trabajos ordenados: primero lo que necesita tu decisión, después lo activo y al final lo terminado. Muestran estado, motor, paso y último evento; «Terminado» siempre aparece como «sin revisar». Si el coder pide permiso, la tarjeta muestra la pregunta con **Sí / No**, que envían `{requestId, decision}` ligados a esa petición. Se consulta cada 5 s si hay decisión pendiente, cada 10 s con trabajo activo y cada 60 s en reposo. Sin endpoint (otro tenant o rama), no se muestra nada |
 
 Pruebas:
-- `governed-code-run.test.ts` suma 1: listado con la aprobación pendiente, decisión con el mismo formato que envía la UI y doble clic idempotente.
+- `tests/code-run/*.test.ts` suma 1: listado con la aprobación pendiente, decisión con el mismo formato que envía la UI y doble clic idempotente.
 - `tests/code-work-ui-model.test.ts` (3): orden, cadencia de consulta y etiquetas.
 - `tsc` del web y `vite build` limpios. Revisión visual de las tarjetas renderizadas de forma aislada (Chromium); no probado dentro de la app con sesión real.
 - Suite completa: 1525 tests, 1495 pass, **0 fail**.
