@@ -718,7 +718,11 @@ export class SOPExecutor {
         return receipt;
       }
       case "query_business": {
-        const source = z.enum(["postgres", "csv", "api", "sheets"]).catch("postgres").parse(params.source);
+        // SOP_QUERY_SOURCE_STRICT_V1 - omitida = postgres (por defecto documentado);
+        // invalida = error. Antes `.catch("postgres")` leia otra fuente en silencio (C16).
+        const parsedSource = z.enum(["postgres", "csv", "api", "sheets"]).default("postgres").safeParse(params.source);
+        if (!parsedSource.success) throw new AppError("SOP_INVALID_PARAM: source", 422);
+        const source = parsedSource.data;
         return this.service.business.query(owner, {
           source,
           query: String(params.query ?? prompt),
