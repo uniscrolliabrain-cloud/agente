@@ -1,0 +1,7 @@
+# Convergencia provisional 01–08
+Merge PR #46: c17fe927100c800720b3333d5ebe89dfe82ec650. Main incorporado ffe920a75e34e75f0876e9cb5f841a9346fc8b2b; core-08 cc130362c5bc5ed1b11ae6823aaaf72e696f7f1c. Rama campaign/convergence-core-01-08. Main y ramas originales intactos.
+GitHub confirmó merge. Comparación posterior al merge: 67 ahead, 0 behind del main fijado; ningún archivo clientes/ difiere. Comprobados marcadores de runtime híbrido, fullTenants, servesPersona, PEP, revalidación de autoridad, Fast envelope, selector personaId, sendDisabled y parser SSE. Esto no equivale a certificar semántica completa.
+R01 corregido en 70106e67: RUN_STARTED exige correlación completa, RUN_FINISHED exige runId y valida threadId si existe. Test adicional en tests/core-07/chat-sse.test.ts, no ejecutado. R02/R03 marcadores de ambas líneas presentes. R04 comparación puntual code-proxy pendiente. R05/R06 gates pendientes.
+## Validación antes de usar como base certificada
+Node 22, pnpm install, npx tsc --noEmit -p ., suite completa según README, build web, pruebas de bootstrap y tres empresas sintéticas, persona-chat-web-hybrid y academias, company-folders, whatsapp-pilot-provision, core-02–08, Cognition V2 y browser. Verificar PG restringido, owner canónico vs actor, revocación y SOP/eventos aislados. No ejecutar bootstrap real, despliegues ni proveedores. Revisar divergencia de main antes de core-09. No merge a main.
+Estado: convergencia Git realizada, certificación ejecutable pendiente. No afirmar que compila ni que todos los patchsets pasan.
