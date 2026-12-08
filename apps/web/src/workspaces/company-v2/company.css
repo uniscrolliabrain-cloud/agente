@@ -6,12 +6,12 @@
 .co-root {
   --co-ink: #1b1a17;
   --co-ink-2: #2a2824;
-  --co-paper: #f7f4ed;
-  --co-card: #fffdf9;
+  --co-paper: #f8f6fb;
+  --co-card: #ffffff;
   --co-line: #e5dfd3;
   --co-line-strong: #d6cec0;
   --co-muted: #736d62;
-  --co-soft: #efe9dd;
+  --co-soft: #f1edf7;
   --co-copper: #a97a4a;
   --co-accent: var(--themed-accent, #6550dd);
   position: fixed;
@@ -83,7 +83,7 @@
   margin-top: 2px;
   border-radius: 9px;
   border: 1px solid var(--co-line-strong);
-  background: linear-gradient(150deg, #fffdf9, #f2ece0);
+  background: linear-gradient(150deg, #ffffff, #f2ece0);
   display: grid;
   place-items: center;
 }
@@ -277,7 +277,7 @@
 }
 
 .co-nav-group > button:hover {
-  background: color-mix(in srgb, var(--co-accent) 7%, #fffdf9);
+  background: color-mix(in srgb, var(--co-accent) 7%, #ffffff);
   color: var(--co-ink);
 }
 
@@ -380,7 +380,7 @@
 }
 
 .co-back:hover {
-  background: color-mix(in srgb, var(--co-accent) 6%, #fffdf9);
+  background: color-mix(in srgb, var(--co-accent) 6%, #ffffff);
   border-color: var(--co-line-strong);
 }
 
@@ -419,7 +419,7 @@
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--co-accent) 16%, #efe9dd);
+  background: color-mix(in srgb, var(--co-accent) 16%, #f1edf7);
   color: color-mix(in srgb, var(--co-accent) 72%, #201e1a);
   font-size: 10px;
   font-weight: 700;
@@ -430,7 +430,7 @@
   width: 26px;
   height: 26px;
   flex-basis: 26px;
-  background: color-mix(in srgb, var(--co-accent) 14%, #efe9dd);
+  background: color-mix(in srgb, var(--co-accent) 14%, #f1edf7);
   color: color-mix(in srgb, var(--co-accent) 70%, #1b1a17);
 }
 
@@ -678,7 +678,7 @@
   margin: 0 4px 12px;
   border: 1px solid var(--co-line);
   border-radius: 10px;
-  background: #fdfbf6;
+  background: #fdfcfe;
   overflow: hidden;
 }
 
@@ -780,7 +780,7 @@
 }
 
 .co-chat:hover {
-  background: color-mix(in srgb, var(--co-accent) 6%, #fffdf9);
+  background: color-mix(in srgb, var(--co-accent) 6%, #ffffff);
 }
 
 .co-chat.is-active {
@@ -2118,12 +2118,12 @@
 .co-matrix span {
   aspect-ratio: 1;
   border-radius: 4px;
-  background: #f4efe5;
+  background: #f5f2f9;
 }
 
-.co-matrix span[data-v="1"] { background: color-mix(in srgb, var(--co-accent) 14%, #f4efe5); }
-.co-matrix span[data-v="2"] { background: color-mix(in srgb, var(--co-accent) 34%, #f4efe5); }
-.co-matrix span[data-v="3"] { background: color-mix(in srgb, var(--co-accent) 58%, #f4efe5); }
+.co-matrix span[data-v="1"] { background: color-mix(in srgb, var(--co-accent) 14%, #f5f2f9); }
+.co-matrix span[data-v="2"] { background: color-mix(in srgb, var(--co-accent) 34%, #f5f2f9); }
+.co-matrix span[data-v="3"] { background: color-mix(in srgb, var(--co-accent) 58%, #f5f2f9); }
 
 .co-quote {
   display: flex;
@@ -2228,7 +2228,7 @@
 }
 
 .co-person--ai .co-avatar {
-  background: color-mix(in srgb, var(--co-accent) 12%, #efe9dd);
+  background: color-mix(in srgb, var(--co-accent) 12%, #f1edf7);
   color: color-mix(in srgb, var(--co-accent) 70%, var(--co-ink));
 }
 
@@ -2400,7 +2400,7 @@
 }
 
 .co-insp-card--next {
-  background: color-mix(in srgb, var(--co-accent) 6%, #fffdf9);
+  background: color-mix(in srgb, var(--co-accent) 6%, #ffffff);
   border-color: color-mix(in srgb, var(--co-accent) 18%, var(--co-line));
   color: var(--co-ink);
 }

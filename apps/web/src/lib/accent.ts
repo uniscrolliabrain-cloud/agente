@@ -16,7 +16,7 @@ export interface AccentOption {
 }
 
 export const ACCENTS: AccentOption[] = [
-  { id: "lavanda", label: "Lavanda", hint: "El de siempre, suave", swatch: ["#6550dd", "#e6dcfb"] },
+  { id: "lavanda", label: "Lavanda", hint: "El de siempre, suave", swatch: ["#7a52c9", "#f2edfa"] },
   { id: "grafito", label: "Grafito", hint: "Gris oscuro, casi negro", swatch: ["#2c2c31", "#cfccc5"] },
   { id: "amarillo", label: "Amarillo", hint: "Mostaza cálida", swatch: ["#d0a01b", "#f7e9bb"] },
   { id: "naranja", label: "Naranja", hint: "Terroso y templado", swatch: ["#c4651b", "#f4d8bb"] },

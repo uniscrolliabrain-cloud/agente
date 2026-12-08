@@ -9,7 +9,7 @@
   gap: 14px 16px;
   width: min(520px, calc(100vw - 40px));
   padding: 18px 20px;
-  border: 1px solid var(--ag-line, #e6e1d8);
+  border: 1px solid var(--ag-line, #eae6f0);
   border-radius: 18px;
   background: var(--ag-surface, #fff);
   color: var(--ag-ink, #242421);
@@ -63,7 +63,7 @@
 
 .cc-btn {
   appearance: none;
-  border: 1px solid var(--ag-line, #e6e1d8);
+  border: 1px solid var(--ag-line, #eae6f0);
   border-radius: 999px;
   background: transparent;
   color: var(--ag-ink, #242421);
@@ -76,7 +76,7 @@
 }
 
 .cc-btn:hover {
-  background: var(--ag-soft, #f2efe8);
+  background: var(--ag-soft, #f5f3f9);
 }
 
 .cc-btn:focus-visible,
@@ -114,7 +114,7 @@
 .cookie-dialog {
   width: min(460px, calc(100vw - 32px));
   padding: 0;
-  border: 1px solid var(--ag-line, #e6e1d8);
+  border: 1px solid var(--ag-line, #eae6f0);
   border-radius: 18px;
   background: var(--ag-surface, #fff);
   color: var(--ag-ink, #242421);
@@ -149,7 +149,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid var(--ag-line, #e6e1d8);
+  border: 1px solid var(--ag-line, #eae6f0);
   border-radius: 10px;
   background: transparent;
   color: inherit;
@@ -175,9 +175,9 @@
   display: flex;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--ag-line, #e6e1d8);
+  border: 1px solid var(--ag-line, #eae6f0);
   border-radius: 12px;
-  background: var(--ag-paper, #fcfaf6);
+  background: var(--ag-paper, #fdfcfe);
 }
 
 .cc-pref input {

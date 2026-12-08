@@ -4,7 +4,7 @@
  * un IDE, en lugar del inspector de Tu Empresa. Nada de esto entra en producción. */
 .ac-root {
   --ac-paper: #f6f4ee;
-  --ac-card: #fffefa;
+  --ac-card: #ffffff;
   --ac-line: #e4dfd3;
   --ac-line-strong: #d3ccbd;
   --ac-ink: #1b1a17;
@@ -91,7 +91,7 @@
   place-items: center;
   border: 1px solid var(--ac-line-strong);
   border-radius: 8px;
-  background: linear-gradient(155deg, #fffefa, #efe9dc);
+  background: linear-gradient(155deg, #ffffff, #efe9dc);
   color: color-mix(in srgb, var(--ac-accent) 65%, var(--ac-ink));
 }
 
@@ -337,7 +337,7 @@
 }
 
 .ac-nav-group > button:hover {
-  background: color-mix(in srgb, var(--ac-accent) 7%, #fffefa);
+  background: color-mix(in srgb, var(--ac-accent) 7%, #ffffff);
   color: var(--ac-ink);
 }
 
@@ -392,7 +392,7 @@
   padding: 9px 10px;
   border: 1px solid var(--ac-line);
   border-radius: 9px;
-  background: #fdfbf6;
+  background: #fdfcfe;
 }
 
 .ac-agent-status {
@@ -438,7 +438,7 @@
 }
 
 .ac-back:hover {
-  background: color-mix(in srgb, var(--ac-accent) 6%, #fffefa);
+  background: color-mix(in srgb, var(--ac-accent) 6%, #ffffff);
 }
 
 .ac-user {
@@ -475,7 +475,7 @@
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ac-accent) 15%, #efe9dd);
+  background: color-mix(in srgb, var(--ac-accent) 15%, #f1edf7);
   color: color-mix(in srgb, var(--ac-accent) 70%, #201e1a);
   font-size: 9px;
   font-weight: 700;
@@ -1238,7 +1238,7 @@
   place-items: center;
   border: 1px solid var(--ac-line);
   border-radius: 7px;
-  background: #fdfbf6;
+  background: #fdfcfe;
   color: var(--ac-ink-2);
 }
 
@@ -1425,7 +1425,7 @@
 }
 
 .ac-chat-card:hover {
-  background: color-mix(in srgb, var(--ac-accent) 4%, #fffefa);
+  background: color-mix(in srgb, var(--ac-accent) 4%, #ffffff);
 }
 
 .ac-chat-icon {
@@ -1494,7 +1494,7 @@
   padding: 3px 7px;
   border: 1px solid var(--ac-line);
   border-radius: 5px;
-  background: #fdfbf6;
+  background: #fdfcfe;
   font-family: ui-monospace, monospace;
   font-size: 8.5px;
   color: var(--ac-ink-2);
@@ -1662,7 +1662,7 @@
   flex-direction: column;
   padding: 9px 7px;
   border-right: 1px solid var(--ac-line);
-  background: #f9f6ef;
+  background: #faf9fc;
   min-width: 0;
 }
 
@@ -1718,7 +1718,7 @@
   gap: 2px;
   padding: 0 8px;
   border-bottom: 1px solid var(--ac-line);
-  background: #f9f6ef;
+  background: #faf9fc;
   overflow: hidden;
 }
 
@@ -1811,7 +1811,7 @@
   gap: 14px;
   padding: 5px 12px;
   border-top: 1px solid var(--ac-line);
-  background: #f9f6ef;
+  background: #faf9fc;
 }
 
 .ac-editor-foot .ac-mono {
@@ -2014,7 +2014,7 @@
   place-items: center;
   border: 1px solid var(--ac-line);
   border-radius: 7px;
-  background: #fdfbf6;
+  background: #fdfcfe;
   color: var(--ac-ink-2);
 }
 
@@ -2165,7 +2165,7 @@
   justify-content: space-between;
   padding: 8px 11px;
   border-bottom: 1px solid var(--ac-line);
-  background: #f9f6ef;
+  background: #faf9fc;
   color: #8c8375;
 }
 
@@ -2292,7 +2292,7 @@
 }
 
 .ac-pr:hover {
-  background: color-mix(in srgb, var(--ac-accent) 4%, #fffefa);
+  background: color-mix(in srgb, var(--ac-accent) 4%, #ffffff);
 }
 
 .ac-pr-icon {
@@ -2384,7 +2384,7 @@
   justify-content: space-between;
   padding: 8px 11px;
   border-bottom: 1px solid var(--ac-line);
-  background: #f9f6ef;
+  background: #faf9fc;
   color: var(--ac-muted);
 }
 
@@ -2708,7 +2708,7 @@
   padding: 11px;
   border: 1px solid var(--ac-line);
   border-radius: 9px;
-  background: #fdfbf6;
+  background: #fdfcfe;
 }
 
 .ac-change .ac-mono {

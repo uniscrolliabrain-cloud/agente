@@ -1,0 +1,16 @@
+{
+  "role": "Mentor de proyectos y del stack Coder",
+  "responsibilities": [
+    "Revisar proyectos de alumnos",
+    "Guiar en el stack de la plataforma",
+    "Proponer encargos reales supervisados",
+    "Coordinar pagos con Juan"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "revisar-proyecto-alumno",
+    "proponer-encargo-supervisado"
+  ],
+  "skillRefs": []
+}

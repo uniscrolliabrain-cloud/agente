@@ -16,12 +16,12 @@
 body:has(.alp-root) { overflow: hidden; }
 
 .alp-root {
-  --alp-paper: #fcfaf6;
+  --alp-paper: #fdfcfe;
   --alp-surface: #ffffff;
-  --alp-soft: #f2efe8;
+  --alp-soft: #f5f3f9;
   --alp-ink: #242421;
   --alp-muted: #6e6c66;
-  --alp-line: #e6e1d8;
+  --alp-line: #eae6f0;
   --alp-violet: var(--themed-accent, #6550dd);
   --alp-violet-deep: var(--themed-deep, #4f3fc9);
   --alp-lilac: var(--themed-soft, #f0ecfc);

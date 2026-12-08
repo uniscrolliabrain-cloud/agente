@@ -111,6 +111,18 @@ export async function createApp(
   if((compositionMode==="published"||process.env.OBSERVER_LLM_ENABLED==="true")&&!configuredTenants.length)
     throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
   if(configuredTenants.length&&process.env.MULTI_TENANT_SHARED==="true")throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
+  // COGNITION_V2_PERSONA_TENANTS_V1 - tenants hibridos: V1 sigue sirviendo su
+  // chat y solo las conversaciones con una persona gobernada (publicada y
+  // activada por VIVA) pasan por Cognition V2. Las comprobaciones de tenant
+  // V2 completo (dominio publicado) siguen aplicando solo a COGNITION_V2_TENANTS.
+  let personaTenants=(process.env.COGNITION_V2_PERSONA_TENANTS??"").split(",").map(t=>t.trim()).filter(t=>t&&!configuredTenants.includes(t));
+  if(personaTenants.length>100||new Set(personaTenants).size!==personaTenants.length||
+     personaTenants.some(t=>t.length>100||t.includes(":")||t==="system"||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
+  if(personaTenants.length&&process.env.MULTI_TENANT_SHARED==="true"){
+    // Fail-safe: sin RLS certificada no se activa V2; el chat V1 sigue intacto.
+    console.warn("[cognition-v2] COGNITION_V2_PERSONA_TENANTS ignorado: MULTI_TENANT_SHARED=true sin RLS certificada");
+    personaTenants=[];
+  }
   // SERVICE_TENANT_DB_V2
 // resto de servicios con tdb. Antes se constru
 // Files/Rag/Workspace escrib
@@ -176,10 +188,12 @@ export async function createApp(
   // EVENTBUS_TENANT_RESOLVER_V1 - fuera de una peticion no hay scope; el bus
   // resuelve el tenant real del owner en vez de usar owner como tenant.
   const cognitionV2Tenants = new Set(configuredTenants);
-  const cognitionV2 = cognitionV2Tenants.size
-    ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2Tenants, tenantService, rag,
+  const cognitionV2RuntimeTenants = new Set([...configuredTenants, ...personaTenants]);
+  const cognitionV2 = cognitionV2RuntimeTenants.size
+    ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2RuntimeTenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
+  if (cognitionV2) cognitionV2.fullTenants = cognitionV2Tenants;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
   });
@@ -612,11 +626,14 @@ export async function createApp(
       checks.ok = false;
     }
     if (cognitionV2) {
+      // COGNITION_V2_PERSONA_TENANTS_V1 - solo los tenants V2 completos condicionan
+      // el health; en los hibridos un fallo de proyeccion no tumba el chat V1.
+      const required = cognitionV2.fullTenants ?? cognitionV2.tenants;
       try {
         const { cognitionWorkerReady } = await import("./engine/cognition/v2/workers.ts");
         checks.cognitionV2Worker = await cognitionWorkerReady(db, cognitionV2.tenants);
       } catch { checks.cognitionV2Worker = false; }
-      if (!checks.cognitionV2Worker) checks.ok = false;
+      if (!checks.cognitionV2Worker && required.size) checks.ok = false;
     }
     return c.json(checks, checks.ok ? 200 : 503);
   });
@@ -644,7 +661,8 @@ app.get("/api/health", async (c) => {
         checks.cognitionV2Worker = await cognitionWorkerReady(db, cognitionV2.tenants);
       } catch { checks.cognitionV2Worker = false; }
     }
-    const ok = checks.database && checks.bus && (!cognitionV2 || checks.cognitionV2Worker);
+    const cognitionRequired = Boolean(cognitionV2 && (cognitionV2.fullTenants ?? cognitionV2.tenants).size);
+    const ok = checks.database && checks.bus && (!cognitionRequired || checks.cognitionV2Worker);
     return c.json(
       {
         ok,

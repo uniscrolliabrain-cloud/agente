@@ -14,7 +14,7 @@
   min-height: 100dvh;
   width: 100%;
   overflow: hidden;
-  background: #fcfaf6;
+  background: #fdfcfe;
 }
 /* El embed del UI Lab antepone una franja de 27 px; el chat ocupa el resto. */
 .lab-embed .cux-host {
@@ -39,12 +39,12 @@
 }
 
 .chat-ux-v2 {
-  --cux-paper: #fcfaf6;
+  --cux-paper: #fdfcfe;
   --cux-surface: #ffffff;
-  --cux-soft: #f2efe8;
+  --cux-soft: #f5f3f9;
   --cux-ink: #242421;
   --cux-muted: #6e6c66;
-  --cux-line: #e6e1d8;
+  --cux-line: #eae6f0;
   --cux-line-strong: #ded7cb;
   --cux-violet: #6550dd;
   --cux-lilac: #f0ecfc;
@@ -63,7 +63,7 @@
   overflow: hidden;
   background:
     radial-gradient(90% 46% at 50% -8%, rgba(240, 236, 252, 0.75) 0%, rgba(252, 250, 246, 0) 62%),
-    linear-gradient(180deg, #fcfaf6 0%, #fbf8f3 100%);
+    linear-gradient(180deg, #fdfcfe 0%, #fbfafd 100%);
   color: var(--cux-ink);
   font-family: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 15px;
@@ -250,7 +250,7 @@
   margin-top: 1px;
   border-radius: 999px;
   background: #242421;
-  color: #fcfaf6;
+  color: #fdfcfe;
   display: grid;
   place-items: center;
   font-size: 10px;

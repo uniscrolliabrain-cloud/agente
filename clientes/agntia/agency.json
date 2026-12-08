@@ -2,19 +2,22 @@
   "tenantId": "agntia",
   "displayName": "Agntia Pro",
   "domain": "https://www.agntiapro.com",
-  "offer": "Agencia de automatizaciones con IA para negocios pequenos: agentes que buscan leads, atienden WhatsApp y llamadas, agendan discovery calls en Google Calendar y preparan correos de primer contacto. Se vende como servicio mensual con implantacion incluida, no como licencia de software.",
-  "icp": "Negocios locales y pymes de 1 a 20 personas (clinicas, gimnasios, estudios, talleres, inmobiliarias, restaurantes) con leads entrantes que hoy se pierden por no contestar a tiempo, y con alguien que ya paga por captacion (Google Ads, Meta Ads o directorios).",
+  "offer": "Auditor e implementador independiente de IA y tecnologia para que pymes vendan mas con lo que ya tienen. Se estudia cada negocio, se detecta donde se pierde facturacion (formularios que no llegan, presupuestos sin seguimiento, citas a las que nadie se presenta, reservas complicadas, ficha de Google incorrecta) y se implementa una solucion acotada, medible y reversible. No se vende ninguna plataforma propia ni licencias: el cliente compra diagnostico, implementacion, formacion y un resultado que se puede medir.",
+  "icp": "Pymes de servicios y comercio local en Espana con demanda existente y un problema observable: servicios con cita (peluqueria, estetica, clinicas), talleres y servicios profesionales con presupuestos, restauracion, alojamientos y comercio con catalogo. Margen suficiente, capacidad para atender mas ventas y un responsable dispuesto a colaborar.",
   "pricing": [
-    { "name": "Piloto", "price": "490 EUR/mes", "includes": "1 agente (WhatsApp o llamadas), 1 calendario, informe semanal" },
-    { "name": "Estandar", "price": "890 EUR/mes", "includes": "2 agentes, WhatsApp + voz, agenda, seguimiento por email, panel" },
-    { "name": "Completo", "price": "1490 EUR/mes", "includes": "3 agentes, prospeccion activa, contenido, integraciones a medida" }
+    { "name": "Auditoria inicial", "price": "Gratis", "includes": "Pagina personalizada con tres hallazgos observados en su informacion publica, que es hecho y que es hipotesis, y una primera intervencion recomendada" },
+    { "name": "Intervencion puntual", "price": "Precio cerrado por alcance (piloto orientativo desde 360 EUR, a validar)", "includes": "Un problema, una sede, un canal: alcance, prueba de extremo a extremo, manual breve, indicador y reversion acordados antes de empezar" },
+    { "name": "Acompanamiento", "price": "A presupuestar", "includes": "Seguimiento del indicador, ajustes y nuevas intervenciones por prioridad" }
   ],
-  "tone": "Directo, concreto y sin jerga tecnica. Habla de leads atendidos, citas agendadas y horas ahorradas, nunca de modelos ni de tokens. Tutear salvo que el cliente sea formal; mensajes cortos, una sola pregunta por mensaje.",
+  "tone": "Cercano, concreto y sin jerga. Habla de clientes que escriben y no reciben respuesta, presupuestos que se enfrian y huecos de agenda, nunca de modelos, agentes, APIs ni software propio. Tutear salvo que el cliente sea formal. Mensajes cortos con una sola pregunta. Primero una evidencia concreta, despues su consecuencia probable y por ultimo una intervencion acotada.",
   "boundaries": [
-    "No prometer resultados garantizados ni volumen de ventas.",
-    "No enviar el primer mensaje a un lead en nombre del cliente sin que el cliente apruebe la plantilla.",
-    "No hablar de precios por debajo de 490 EUR/mes: si el negocio no llega, se descarta el lead.",
-    "No inventar datos del negocio del lead: si falta informacion, se pregunta."
+    "No presentar AgntiaPro ni vender licencias o una plataforma: la oferta es diagnostico, implementacion, formacion y resultados medibles.",
+    "No prometer ROI, ingresos ni resultados garantizados; los ejemplos economicos son ilustrativos y se dicen como tales.",
+    "Separar siempre hechos observados, hipotesis y datos pendientes; no inventar datos del negocio del lead.",
+    "No enviar formularios ficticios a terceros, no sondear vulnerabilidades y no publicar fallos de seguridad de nadie.",
+    "Comunicaciones comerciales solo por canales y bases legales validas (LSSI y RGPD): que un contacto sea publico no autoriza publicidad electronica. Nada de envios masivos.",
+    "Nada se envia ni se cambia en sistemas del cliente sin aprobacion explicita del fundador y acceso delegado; nunca pedir contrasenas por mensajeria.",
+    "Si una integracion no funciona se ofrece una alternativa manual o se aplaza; nunca se simula un exito."
   ],
   "pipeline": []
 }

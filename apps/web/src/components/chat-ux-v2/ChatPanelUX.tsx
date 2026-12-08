@@ -11,12 +11,15 @@ import type { ChatAttachment, ChatMessage } from "../../types/api";
 import ChatComposerUX from "./ChatComposerUX";
 import { CognitionTimeline } from "../chat/CognitionTimeline";
 import RoleSelector from "../RoleSelector";
+import PersonaSelector from "../PersonaSelector";
 import { CHIPS_BY_ROLE, CHIPS_DEFAULT } from "./content";
 import MessageListUX from "./MessageListUX";
 
 export interface ChatUXState {
   roleId?: string;
   setRoleId?: (id: string | undefined) => void;
+  personaId?: string;
+  setPersonaId?: (id: string | undefined) => void;
   messages: ChatMessage[];
   streaming: boolean;
   sendDisabled?: boolean;
@@ -79,11 +82,13 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
         <header className="cux-home" data-enter="true">
           <div className="v2-greeting cux-greeting">✦ {greetingFor(userName)}</div>
           <h1 className="v2-hero-title cux-title">¿En qué te ayudo hoy?</h1>
+          <PersonaSelector value={chat.personaId} onChange={chat.setPersonaId} />
         </header>
       )}
 
       {!isEmpty && (
         <div className="cux-conv-top">
+          <PersonaSelector value={chat.personaId} onChange={chat.setPersonaId} />
           <RoleSelector value={chat.roleId} onChange={chat.setRoleId} />
         </div>
       )}

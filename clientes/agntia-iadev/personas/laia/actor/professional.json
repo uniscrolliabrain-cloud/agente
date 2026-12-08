@@ -1,0 +1,18 @@
+{
+  "role": "Coordinación y atención a alumnos de Agntia IA Dev",
+  "responsibilities": [
+    "Bienvenida y primer paso de cada alumno",
+    "Responder dudas de alumnos",
+    "Cola de aprobaciones del owner",
+    "Resumen semanal de la academia",
+    "Derivar al profesional adecuado"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "bienvenida-alumno",
+    "responder-consulta-alumno",
+    "resumen-academia"
+  ],
+  "skillRefs": []
+}

@@ -722,7 +722,7 @@
   align-items: center;
   padding: 4px 12px 4px 25px;
   font-size: 12px;
-  border-bottom: 1px solid #f3f0eb;
+  border-bottom: 1px solid #f5f3f8;
   border-right: 1px solid var(--ag-line);
 }
 .bcs-lane-label > button {
@@ -747,7 +747,7 @@
 }
 .bcs-lane-track {
   position: relative;
-  border-bottom: 1px solid #f3f0eb;
+  border-bottom: 1px solid #f5f3f8;
   background: repeating-linear-gradient(to right, #f0ede7 0, #f0ede7 1px, transparent 1px, transparent 10%);
 }
 .bcs-time-block {
@@ -999,7 +999,7 @@
   gap: 12px;
 }
 .bcs-room {
-  background: linear-gradient(150deg, #fff, #faf8f4);
+  background: linear-gradient(150deg, #fff, #faf9fc);
   border: 1px solid var(--ag-line);
   border-radius: 12px;
   padding: 16px 12px;

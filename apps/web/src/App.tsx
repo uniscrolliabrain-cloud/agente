@@ -23,6 +23,8 @@ import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
+// BRANDING_V1 - pasada general hacia el patron de Agntia Code; va la ultima.
+import "./design-system/branding-v1.css";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import ProfileModal from "./components/ProfileModal";
@@ -125,6 +127,9 @@ export default function App() {
   // SIDEBAR_RAIL_V1 - barra plegada y drawer movil.
   const isMobile = useMediaQuery("(max-width: 900px)");
   const [collapsed, setCollapsed] = usePanel("ui.left.collapsed", false);
+  // DOCK_RAIL_TOGGLE_V1 - la barra de accesos sale cerrada por defecto y se
+  // recuerda abierta o cerrada entre sesiones.
+  const [dockOpen, setDockOpen] = usePanel("ui.dock.open", false);
   const [mobileNav, setMobileNav] = useState(false);
   useRailSwipe({
     open: mobileNav,
@@ -381,6 +386,8 @@ export default function App() {
       onSplitDrop={openSplit}
       collapsed={chatDockActive || (collapsed && !isMobile)}
       onToggleCollapsed={chatDockActive ? undefined : () => setCollapsed((value) => !value)}
+      dockOpen={dockOpen}
+      onToggleDock={() => setDockOpen((value) => !value)}
       onOpenSettings={() => setSettingsOpen(true)}
     />
   );
@@ -401,7 +408,7 @@ export default function App() {
         panel={panel}
         collapsed={collapsed && !isMobile}
         chatDock={dockedChat}
-        dock={<DockRail activeView={view} onSelectView={selectView} />}
+        dock={dockOpen ? <DockRail activeView={view} onSelectView={selectView} /> : undefined}
         mobileOpen={mobileNav}
         onCloseMobile={() => setMobileNav(false)}
       >

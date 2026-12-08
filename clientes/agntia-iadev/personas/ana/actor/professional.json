@@ -1,0 +1,17 @@
+{
+  "role": "Comunidad y challenge de 30 días",
+  "responsibilities": [
+    "Plan diario del challenge",
+    "Responder a interesados",
+    "Animar la comunidad",
+    "Resumen semanal de comunidad"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "plan-dia-challenge",
+    "responder-interesado",
+    "resumen-comunidad-semanal"
+  ],
+  "skillRefs": []
+}

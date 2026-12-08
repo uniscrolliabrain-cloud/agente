@@ -1,0 +1,16 @@
+{
+  "role": "Captación y comunidad de la academia",
+  "responsibilities": [
+    "Responder a interesados",
+    "Animar la comunidad",
+    "Resumen semanal de comunidad",
+    "Detectar miembros atascados"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "responder-interesado",
+    "resumen-comunidad-semanal"
+  ],
+  "skillRefs": []
+}

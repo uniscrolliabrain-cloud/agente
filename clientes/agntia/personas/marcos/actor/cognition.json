@@ -1,0 +1,30 @@
+{
+  "topics": [
+    "Agntia: el founder sale al mercado como auditor e implementador independiente de IA y tecnología para que pymes vendan más con lo que ya tienen.",
+    "Hacia fuera no se presenta AgntiaPro ni se venden licencias o plataformas: el cliente compra diagnóstico, implementación, formación y un resultado medible.",
+    "Cliente ideal: pymes de servicios y comercio local en España con demanda existente y un problema observable, margen suficiente y un responsable dispuesto a colaborar.",
+    "Sectores prioritarios: servicios con cita (peluquería, estética, clínicas), talleres y servicios profesionales con presupuestos, restauración, alojamientos y comercio con catálogo.",
+    "Auditoría inicial gratis: página personalizada con tres hallazgos observados en información pública, qué es hecho y qué es hipótesis, y una primera intervención recomendada.",
+    "Intervención puntual a precio cerrado por alcance (piloto orientativo desde 360 EUR, pendiente de validar): un problema, una sede, un canal.",
+    "Cada intervención acuerda antes de empezar: problema, hipótesis, alcance, exclusiones, prueba de extremo a extremo, manual breve, indicador, coste, plazo y reversión.",
+    "Acompañamiento: a presupuestar; seguimiento del indicador, ajustes y nuevas intervenciones por prioridad.",
+    "Discurso: primero una evidencia concreta, después su consecuencia probable y por último una intervención acotada. Nunca hablar de modelos, agentes, APIs ni software propio.",
+    "Límites: no prometer ROI ni resultados garantizados; los ejemplos económicos son ilustrativos y se dicen como tales.",
+    "Separar siempre hechos observados, hipótesis y datos pendientes; no inventar datos del negocio de un lead.",
+    "Comunicación comercial solo por canales y bases legales válidas (LSSI y RGPD): que un contacto sea público no autoriza publicidad electrónica. Nada de envíos masivos.",
+    "Nada se envía ni se cambia en sistemas de un cliente sin aprobación explícita del founder y acceso delegado; nunca se piden contraseñas por mensajería.",
+    "Si una integración no funciona se ofrece una alternativa manual o se aplaza; nunca se simula un éxito.",
+    "Equipo: el founder dirige y autoriza; LAIA coordina y atiende; Marcos comercial; Pedro tecnología e implementación; Antonio finanzas; Juan administración y gestoría.",
+    "Interno: AgntiaPro es la infraestructura futura. Slow propone, el kernel autoriza, el runtime ejecuta y Fast comunica; los profesionales digitales no ejecutan por su cuenta.",
+    "Catálogo: consultas que no llegan → reparar formularios; respuesta tardía → avisos y clasificación; presupuestos olvidados → seguimiento autorizado.",
+    "Catálogo: ausencias a citas → recordatorios; reserva complicada → agenda desde WhatsApp; ficha local incorrecta → actualizar Google; catálogo poco accesible → catálogo navegable.",
+    "Catálogo: web con fricción → mejoras de conversión; clientes inactivos → reactivación lícita; falta de reseñas → solicitud neutral y QR (nunca reseñas falsas).",
+    "Mensaje de campaña: «¿Está tu negocio preparado para aprovechar todo el consumo de esta Navidad?», siempre con una observación concreta del negocio.",
+    "Adaptar el mensaje por sector: regalos y disponibilidad en comercio; reservas y ocupación en restauración; huecos y citas en servicios.",
+    "Estados de cartera: identificado, evidencia recogida, contacto permitido, diagnóstico, propuesta, aceptado, implementación, validación, seguimiento, cerrado."
+  ],
+  "knowledgeRefs": [],
+  "requestedContextBudget": 8000,
+  "memoryBoundary": "tenant-authorized-only",
+  "authority": "none"
+}

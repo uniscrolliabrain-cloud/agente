@@ -1,0 +1,106 @@
+/* BRANDING_V1 - pasada general ligera hacia el patron de Agntia Code: blanco
+   con lavanda, marca de cinta en degradado, subtitulo morado y menos
+   elementos repetidos. Se carga la ultima; no cambia estructura ni datos. */
+
+/* Marca: subtitulo morado sin reglas doradas, como "Code </>". */
+.cc-brand { gap: 10px; }
+.cc-brand-name { color: #241a30; }
+.cc-brand-sub {
+  gap: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-indent: 0;
+  color: var(--themed-accent, #6d3fd0);
+}
+.cc-brand-sub::before,
+.cc-brand-sub::after { display: none; }
+
+/* Centro de mando: la marca ya esta en el menu lateral; no se repite. */
+html[data-agntia-visual] .v2-content .cce-hero .cc-brand { display: none; }
+
+/* Aviso de datos de demo: etiqueta discreta en vez de caja discontinua. */
+html[data-agntia-visual] .v2-content .cce-sample {
+  border: 1px solid color-mix(in srgb, var(--themed-accent, #6d3fd0) 14%, #ffffff);
+  border-style: solid;
+  background: color-mix(in srgb, var(--themed-accent, #6d3fd0) 4%, #ffffff);
+  border-radius: 14px;
+  padding: 10px 14px;
+  gap: 10px;
+  font-size: 12.5px;
+  box-shadow: none;
+}
+
+/* Contenido: papel blanco con el halo lavanda de Code. */
+html[data-agntia-visual] .v2-content {
+  background:
+    radial-gradient(120% 64% at 50% -12%, var(--themed-band) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #fdfcfe 0%, #ffffff 42%);
+  background-attachment: local;
+  background-repeat: no-repeat;
+}
+
+/* Barra superior: linea fina como la cabecera de Code. */
+html[data-agntia-visual] .v2-topbar { border-bottom: 1px solid #efecf4; }
+
+/* Menu lateral: lavanda muy suave y separacion fina. */
+html[data-agntia-visual] .shell__left {
+  background: color-mix(in srgb, var(--themed-accent) 4%, #ffffff);
+  border-right: 1px solid #efecf4;
+}
+
+/* ============================================================ BRANDING_V2
+   Mas blanco y menos lavanda monocromo: el lavanda queda como acento, el
+   morado de los botones pasa al de Agntia Code en un degradado suave, y el
+   halo del contenido se sustituye por la onda lavanda de la portada de Code.
+   Solo afecta a la paleta Lavanda; Grafito, Amarillo, Naranja y Rojo no
+   cambian. */
+html[data-agntia-visual]:not([data-accent]),
+html[data-agntia-visual][data-accent="lavanda"] {
+  --themed-accent: #7a52c9;
+  --themed-deep: #5a359e;
+  --themed-soft: #f6f2fc;
+  --themed-soft-2: #f2edfa;
+  --themed-border: #e6ddf5;
+  --themed-band: rgba(223, 211, 246, 0.2);
+  --themed-veil: rgba(223, 211, 246, 0.12);
+  --brand-gradient: linear-gradient(135deg, #7a52c9 0%, #9677d6 55%, #b89ee2 100%);
+}
+
+/* Contenido blanco con la onda lavanda suave de Code arriba. */
+html[data-agntia-visual] .v2-content {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 260' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ece4fa' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ffffff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 92C210 34 390 30 610 96S1010 176 1180 104S1360 40 1440 52V260H0Z' fill='url(%23g)'/%3E%3C/svg%3E") top center / 100% 260px no-repeat,
+    #ffffff;
+  background-attachment: local;
+}
+
+/* Menu lateral casi blanco. */
+html[data-agntia-visual] .shell__left {
+  background: color-mix(in srgb, var(--themed-accent) 2.5%, #ffffff);
+}
+
+/* Botones principales: degradado suave de marca en vez de morado plano. */
+html[data-agntia-visual]:is(:not([data-accent]), [data-accent="lavanda"]) :is(
+  .cce-btn--primary,
+  .bcs-primary,
+  .fv-primary,
+  .dx-sidebar-new,
+  .ta-root .ta-toolbar > button:first-of-type,
+  .v2-gear
+) {
+  background: var(--brand-gradient);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 18px -12px rgba(90, 53, 158, 0.55);
+}
+html[data-agntia-visual]:is(:not([data-accent]), [data-accent="lavanda"]) :is(
+  .cce-btn--primary,
+  .bcs-primary,
+  .fv-primary,
+  .dx-sidebar-new,
+  .ta-root .ta-toolbar > button:first-of-type,
+  .v2-gear
+):hover {
+  filter: brightness(1.05) saturate(0.95);
+}

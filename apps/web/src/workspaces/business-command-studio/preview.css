@@ -5,7 +5,7 @@ body,
   min-height: 100%;
 }
 .bcs-review-shell {
-  background: #fcfaf6;
+  background: #fdfcfe;
   color: #242421;
   font-family: Manrope, system-ui, sans-serif;
 }
@@ -15,9 +15,9 @@ body,
   display: flex;
   align-items: center;
   gap: 30px;
-  border-bottom: 1px solid #e6e1d8;
+  border-bottom: 1px solid #eae6f0;
   box-sizing: border-box;
-  background: #fffdfa;
+  background: #ffffff;
 }
 .bcs-review-header > a {
   color: #242421;

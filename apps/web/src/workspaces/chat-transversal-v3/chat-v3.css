@@ -21,7 +21,7 @@
 .ctv,
 .ctv-actions,
 .ctv-settings {
-  --ctv-paper: #fcfaf6;
+  --ctv-paper: #fdfcfe;
   --ctv-surface: #ffffff;
   --ctv-ink: #242421;
   --ctv-ink-2: #6e6c66;
@@ -30,7 +30,7 @@
   --ctv-violet-deep: var(--themed-deep, #4b39b8);
   --ctv-lavender: var(--themed-soft, #f0ecfc);
   --ctv-gold: #b49665;
-  --ctv-line: #e6e1d8;
+  --ctv-line: #eae6f0;
   --ctv-line-soft: #f0ece4;
   --ctv-danger: #a82037;
   --ctv-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -1121,7 +1121,7 @@ body:has(.ctv) {
   min-height: 0;
   border-radius: 24px;
   overflow: hidden;
-  background: #e8e2d8;
+  background: #eae6f0;
 }
 
 .ctv-video-portrait {

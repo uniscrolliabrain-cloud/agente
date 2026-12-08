@@ -40,12 +40,12 @@
 
 .cce-legacy-root {
   /* Identidad: mismos valores que la landing real (--lp-*). */
-  --cce-legacy-paper: #fcfaf6;
+  --cce-legacy-paper: #fdfcfe;
   --cce-legacy-surface: #ffffff;
-  --cce-legacy-soft: #f2efe8;
+  --cce-legacy-soft: #f5f3f9;
   --cce-legacy-ink: #242421;
   --cce-legacy-muted: #6e6c66;
-  --cce-legacy-line: #e6e1d8;
+  --cce-legacy-line: #eae6f0;
   --cce-legacy-violet: #6550dd;
   --cce-legacy-violet-deep: #4f3fc9;
   --cce-legacy-lilac: #f0ecfc;
@@ -405,7 +405,7 @@ button.cce-legacy-row:hover { background: rgba(242, 239, 232, 0.65); }
 }
 .cce-legacy-skeleton { display: flex; flex-direction: column; gap: 16px; }
 .cce-legacy-skeleton-bar {
-  border-radius: 10px; background: linear-gradient(90deg, #efece4, #f7f4ee, #efece4);
+  border-radius: 10px; background: linear-gradient(90deg, #efecf4, #f7f4ee, #efecf4);
   background-size: 240% 100%; animation: cce-legacy-shimmer 1.6s ease-in-out infinite;
 }
 .cce-legacy-skeleton-title { height: 46px; width: min(420px, 70%); border-radius: 8px; }

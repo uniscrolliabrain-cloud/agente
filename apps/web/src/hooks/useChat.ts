@@ -69,6 +69,9 @@ export function useChat(
   }, [enabled, threadId]);
 
   const [roleId, setRoleId] = useState<string | undefined>(undefined);
+  // PERSONA_CHAT_SELECT_V1 - profesional digital elegido (LAIA, Marcos...). El
+  // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
+  const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
   const send = useCallback(
     async (text: string, attachment?: ChatAttachment) => {
@@ -127,11 +130,14 @@ export function useChat(
             threadId,
             runId: uid(),
             ...(roleId ? { roleId } : {}),
+            ...(personaId ? { personaId } : {}),
+            // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
+            // envia la cola reciente, el hilo completo sigue guardado.
             messages: history.map((m, i) =>
               i === history.length - 1
                 ? { id: m.id, role: m.role, content: llmContent }
                 : { id: m.id, role: m.role, content: m.content },
-            ),
+            ).slice(personaId ? -16 : 0),
           },
           (event: AgUiEvent) => {
             if (!isCurrentRun()) return;
@@ -210,7 +216,7 @@ export function useChat(
         }
       }
     },
-    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId],
+    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId],
   );
 
   const cancel = useCallback(() => {
@@ -230,5 +236,7 @@ export function useChat(
     threadId,
     roleId,
     setRoleId,
+    personaId,
+    setPersonaId,
   };
 }

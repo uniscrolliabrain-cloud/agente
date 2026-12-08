@@ -6,7 +6,7 @@
 html[data-agntia-visual] .v2-content {
   background:
     radial-gradient(120% 64% at 50% -12%, var(--themed-band) 0%, rgba(252, 250, 246, 0) 60%),
-    linear-gradient(180deg, #fcfaf8 0%, #fcfaf6 42%);
+    linear-gradient(180deg, #fdfcfe 0%, #fdfcfe 42%);
   background-attachment: local;
   background-repeat: no-repeat;
 }
@@ -21,22 +21,22 @@ html[data-agntia-visual] .v2-content .alp-rest-glow {
   display: none;
 }
 
-/* FONDO_UNICO_V2 - el rail seguía en beige #F3F0EB y junto al lavanda del
+/* FONDO_UNICO_V2 - el rail seguía en beige #F5F3F8 y junto al lavanda del
    puesto se veía sucio. Pasa al mismo papel lavanda, y los hovers dejan el
    beige. */
 html[data-agntia-visual] .shell__left {
-  background: color-mix(in srgb, var(--themed-accent) 6%, #fbf9f6);
+  background: color-mix(in srgb, var(--themed-accent) 6%, #fcfbfe);
 }
 
 html[data-agntia-visual] .v2-sidebar .v2-nav-item:hover,
 html[data-agntia-visual] .v2-sidebar .v2-rail-toggle:hover,
 html[data-agntia-visual] .v2-sidebar .v2-sidebar-recent-item:hover,
 html[data-agntia-visual] .v2-sidebar .v2-user-chip:hover {
-  background: color-mix(in srgb, var(--themed-accent) 11%, #fbf9f6);
+  background: color-mix(in srgb, var(--themed-accent) 11%, #fcfbfe);
 }
 
 html[data-agntia-visual] .v2-sidebar .v2-nav-item.active {
-  border-color: color-mix(in srgb, var(--themed-accent) 18%, #fbf9f6);
+  border-color: color-mix(in srgb, var(--themed-accent) 18%, #fcfbfe);
 }
 
 /* CENTRO_MANDO_ETIQUETAS_V1 - en el centro de mando del clon convivían seis
@@ -165,7 +165,7 @@ html[data-agntia-visual][data-accent="naranja"] {
   --themed-soft: #fbeee1;
   --themed-soft-2: #f4dcc2;
   --themed-border: #eed0b1;
-  --themed-on: #fffdfa;
+  --themed-on: #ffffff;
   --themed-band: rgba(224, 133, 58, 0.24);
   --themed-veil: rgba(224, 133, 58, 0.16);
   --themed-accent-dark: #ee9a5f;

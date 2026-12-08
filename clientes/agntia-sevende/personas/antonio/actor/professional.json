@@ -1,0 +1,15 @@
+{
+  "role": "Finanzas: membresías, cobros y pagos a profesionales",
+  "responsibilities": [
+    "Avisos de cuotas pendientes",
+    "Cuadre mensual de membresías y encargos",
+    "Preparar pagos a profesionales"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "recordar-cuota-pendiente",
+    "cuadre-mensual-academia"
+  ],
+  "skillRefs": []
+}

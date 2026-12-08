@@ -57,6 +57,9 @@ interface Props {
   /** SIDEBAR_RAIL_V1 - plegada deja solo los iconos. */
   collapsed: boolean;
   onToggleCollapsed?: () => void;
+  /** DOCK_RAIL_TOGGLE_V1 - barra de accesos visible y su interruptor. */
+  dockOpen?: boolean;
+  onToggleDock?: () => void;
   /** SIDEBAR_SETTINGS_V1 - menu de cuenta y cierre de sesion. */
   onOpenSettings: () => void;
   /** DEMO_VIEWS_V1 - el clon de demostracion anade la entrada Apps; en
@@ -161,6 +164,8 @@ export default function SidebarV2({
   tenant,
   collapsed,
   onToggleCollapsed,
+  dockOpen = false,
+  onToggleDock,
   onOpenSettings,
   showApps,
   showFormation,
@@ -389,6 +394,19 @@ export default function SidebarV2({
             title={collapsed ? "Desplegar menú" : "Plegar menú"}
           >
             {collapsed ? <ChevronsRight size={15} /> : <PanelLeftClose size={15} />}
+          </button>}
+          {/* DOCK_RAIL_TOGGLE_V1 - abre y cierra la barra de accesos (megamenu
+              de trabajo en varios espacios con panel dividido). */}
+          {onToggleDock && <button
+            type="button"
+            className="v2-rail-toggle"
+            data-active={dockOpen ? "true" : undefined}
+            onClick={onToggleDock}
+            aria-label={dockOpen ? "Ocultar barra de accesos" : "Mostrar barra de accesos"}
+            aria-pressed={dockOpen}
+            title={dockOpen ? "Ocultar barra de accesos" : "Mostrar barra de accesos"}
+          >
+            <LayoutGrid size={15} />
           </button>}
         </div>
 

@@ -11,6 +11,8 @@ export interface RunInput {
    * `objetivo` del rol al prompt. Omitirlo deja el comportamiento de siempre.
    */
   roleId?: string;
+  /** PERSONA_CHAT_SELECT_V1 - persona gobernada elegida; viaja en state.personaId. */
+  personaId?: string;
 }
 
 export interface AgUiEvent {
@@ -75,7 +77,10 @@ async function streamForSession(
       context: [],
       // El rol viaja en state: es lo que lee ConversationAgent para anteponer el objetivo
       // del rol al prompt. Sin roleId, state va vacio como antes.
-      state: input.roleId ? { roleId: input.roleId } : {},
+      state: {
+        ...(input.roleId ? { roleId: input.roleId } : {}),
+        ...(input.personaId ? { personaId: input.personaId } : {}),
+      },
     }),
     signal,
   });

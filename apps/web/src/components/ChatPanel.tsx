@@ -4,6 +4,7 @@ import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
 import SuggestionChips from "./SuggestionChips";
 import RoleSelector from "./RoleSelector";
+import PersonaSelector from "./PersonaSelector";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 import type { ToolCall } from "../lib/toolsReducer";
 import { uploadFile } from "../api/files";
@@ -22,6 +23,8 @@ async function uploadForChat(file: File): Promise<ChatAttachment> {
 interface ChatState {
   roleId?: string;
   setRoleId?: (id: string | undefined) => void;
+  personaId?: string;
+  setPersonaId?: (id: string | undefined) => void;
   messages: ChatMessage[];
   streaming: boolean;
   sendDisabled?: boolean;
@@ -108,6 +111,7 @@ export default function ChatPanel({ chat, userName }: Props) {
 
   return (
     <div className="v2-conv">
+      <PersonaSelector value={chat.personaId} onChange={chat.setPersonaId} />
       <RoleSelector value={chat.roleId} onChange={chat.setRoleId} />
       <MessageList
         messages={chat.messages}
