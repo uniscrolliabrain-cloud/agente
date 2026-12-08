@@ -51,8 +51,9 @@ export class DeterministicVerifier implements Verifier {
   }
 
   private evaluate(actual: number, op: string, expected: unknown): boolean {
-    const exp = typeof expected === "number" ? expected : Number(expected);
-    if (!Number.isFinite(exp)) return false;
+    // VERIFIER_FINITE_METRICS_V1 (core-10 PS-01 O75): no implicit numeric coercion.
+    if (typeof expected !== "number" || !Number.isFinite(expected) || !Number.isFinite(actual)) return false;
+    const exp = expected;
     switch (op) {
       case ">=": return actual >= exp;
       case "<=": return actual <= exp;
