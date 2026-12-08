@@ -2635,12 +2635,21 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       .catch(() => null);
     let cursor = saved?.lastUpdatedAt && saved.lastId ? { updatedAt: saved.lastUpdatedAt, id: saved.lastId } : undefined;
     let exhausted = false;
+    const swept = new Set<string>();
     for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
       const page = await scoped.scanWithTenantCursor<SOP>("sops", pageSize, cursor?.updatedAt, cursor?.id);
       for (const row of page) {
         const sop = row.value;
         if (!sop || sop.active !== true) continue;
-        const run = () => sopEvaluator.evaluate(row.owner, sop);
+        // FOLLOWUP_SWEEP_ONCE_V1 - un barrido de seguimiento por tenant/owner y
+        // pasada, antes de su primer SOP; no uno por cada SOP activo.
+        const ownerKey = `${row.tenantId ?? ""}|${row.owner}`;
+        const sweep = !swept.has(ownerKey);
+        swept.add(ownerKey);
+        const run = async () => {
+          if (sweep) await sopEvaluator.sweepFollowUps(row.owner).catch((error) => backgroundFailure("seguimiento respuesta", error));
+          return sopEvaluator.evaluate(row.owner, sop, { sweep: false });
+        };
         try {
           if (row.tenantId) await runInTenantScope({ tenantId: row.tenantId, actorId: row.owner }, run);
           else await run();

@@ -142,12 +142,16 @@ const READ_ONLY_MAPS = {
 export class SOPTriggerEvaluator {
   constructor(private readonly service: AgentService) {}
 
-  async evaluate(owner: string, sop: SOP): Promise<number> {
+  async evaluate(owner: string, sop: SOP, options: { sweep?: boolean } = {}): Promise<number> {
     if (!sop.active) return 0;
     // Una respuesta o una baja cierra el seguimiento antes del siguiente paso.
-    await this.sweepFollowUps(owner).catch((error) =>
-      backgroundFailure("seguimiento respuesta", error),
-    );
+    // FOLLOWUP_SWEEP_ONCE_V1 (core-05 PS-06, S32) - el mantenimiento barre una
+    // vez por owner y pasada (sweep: false aqui); los demas llamantes conservan
+    // el barrido previo a evaluar.
+    if (options.sweep !== false)
+      await this.sweepFollowUps(owner).catch((error) =>
+        backgroundFailure("seguimiento respuesta", error),
+      );
     if (sop.trigger.type === "cron") return this.evaluateCron(owner, sop);
     if (sop.trigger.type === "email_subject") return this.evaluateEmail(owner, sop);
     if (sop.trigger.type === "email_body_match")

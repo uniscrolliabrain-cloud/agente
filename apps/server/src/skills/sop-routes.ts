@@ -147,10 +147,26 @@ export function sopRoutes(
           `Append ?force=1 to start it anyway.`,
         409,
       );
-    const body = ((await c.req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
-    const userInput =
-      body.input && typeof body.input === "object" ? (body.input as Record<string, unknown>) : {};
-    const idempotencyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined;
+    // SOP_RUN_ENVELOPE_V1 (core-05 PS-06, S33) - antes un JSON invalido se
+    // convertia en {} y el SOP arrancaba sin la entrada que el llamante creia
+    // enviar. Cuerpo vacio = sin entrada; cuerpo presente debe ser un objeto
+    // JSON con `input` objeto e `idempotencyKey` texto si vienen.
+    const text = await c.req.text();
+    let body: Record<string, unknown> = {};
+    if (text.trim()) {
+      let parsedBody: unknown;
+      try { parsedBody = JSON.parse(text); }
+      catch { throw new AppError("SOP_RUN_INVALID_JSON: el cuerpo no es JSON valido", 400); }
+      if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody))
+        throw new AppError("SOP_RUN_INVALID_ENVELOPE: el cuerpo debe ser un objeto", 422);
+      body = parsedBody as Record<string, unknown>;
+    }
+    if (body.input !== undefined && (!body.input || typeof body.input !== "object" || Array.isArray(body.input)))
+      throw new AppError("SOP_RUN_INVALID_ENVELOPE: input debe ser un objeto", 422);
+    if (body.idempotencyKey !== undefined && (typeof body.idempotencyKey !== "string" || !body.idempotencyKey.trim() || body.idempotencyKey.length > 200))
+      throw new AppError("SOP_RUN_INVALID_ENVELOPE: idempotencyKey debe ser texto (1-200)", 422);
+    const userInput = (body.input ?? {}) as Record<string, unknown>;
+    const idempotencyKey = body.idempotencyKey as string | undefined;
     const task = await agent.createTask(
       owner,
       {
