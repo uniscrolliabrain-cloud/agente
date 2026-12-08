@@ -114,7 +114,7 @@ export async function readChatEventStream(
     const event = JSON.parse(payload) as AgUiEvent;
     if (!event || typeof event.type !== "string" || finished) throw Error("Evento de chat inválido");
     if ((event.type === "RUN_STARTED" || event.type === "RUN_FINISHED") &&
-      (event.runId !== input.runId || event.threadId !== input.threadId)) throw Error("Respuesta de otra conversación");
+      (event.runId !== input.runId || (event.threadId !== undefined && event.threadId !== input.threadId) || (event.type === "RUN_STARTED" && event.threadId !== input.threadId))) throw Error("Respuesta de otra conversación");
     onEvent(event);
     if (event.type === "RUN_ERROR") throw Error(typeof event.message === "string" ? event.message : "Error del modelo");
     if (event.type === "RUN_FINISHED") finished = true;
