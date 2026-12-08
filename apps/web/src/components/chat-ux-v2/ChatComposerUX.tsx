@@ -14,6 +14,7 @@ interface Props {
   onSend: (text: string, attachment?: ChatAttachment) => void;
   onCancel: () => void;
   streaming: boolean;
+  sendDisabled?: boolean;
   upload: (file: File) => Promise<ChatAttachment>;
 }
 
@@ -38,7 +39,7 @@ interface SpeechWindow extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
-export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSeedConsumed, upload }: Props) {
+export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabled = false, seed, onSeedConsumed, upload }: Props) {
   const [value, setValue] = useState("");
   const [listening, setListening] = useState(false);
   const { attach, clear, pickFile, blocked } = useAttachment(upload);
@@ -63,7 +64,8 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSe
   }, [seed, onSeedConsumed]);
 
   const submit = () => {
-    if (streaming || blocked) return;
+    // CHAT_DRAFT_ADMISSION_V1 (core-07 PS-04, F35): keep draft until thread is ready.
+    if (streaming || blocked || sendDisabled) return;
     if (!value.trim() && attach?.kind !== "ready") return;
     const attachment = attach?.kind === "ready" ? attach.attachment : undefined;
     onSend(value.trim(), attachment);
@@ -117,7 +119,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, seed, onSe
     recognition.start();
   };
 
-  const canSend = !blocked && (Boolean(value.trim()) || attach?.kind === "ready");
+  const canSend = !sendDisabled && !blocked && (Boolean(value.trim()) || attach?.kind === "ready");
 
   return (
     <div className="v2-composer cux-composer" data-listening={listening ? "true" : undefined}>
