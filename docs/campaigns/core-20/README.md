@@ -16,7 +16,8 @@ Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se inte
 | 07 Fast y conversación LAIA | `campaign/core-07-fast` (sobre core-06) | 4 patchsets parciales, validación pendiente ([informe](07-fast.md)) |
 | 08 Bus y eventos | `campaign/core-08-eventos` (sobre core-07) | 3 patchsets parciales, validación pendiente ([informe](08-eventos.md)) |
 | 09 Cinco memorias | `campaign/core-09-memorias` (sobre convergencia 01–08) | 4 correcciones parciales, pruebas pendientes ([informe](09-memorias.md)) |
-| 10–20 | `campaign/core-NN-<tema>` | pendiente |
+| 10 Ontología y verificación | `campaign/core-10-ontologia` | 4 correcciones parciales, pruebas pendientes ([informe](10-ontologia.md)) |
+| 11–20 | `campaign/core-NN-<tema>` | pendiente |
 
 ## Método por aspecto
 
