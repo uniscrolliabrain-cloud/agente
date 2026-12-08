@@ -3,13 +3,13 @@
  * Sin animaciones largas ni ruido: la interacción aparece solo cuando se pide. */
 
 .sux {
-  --sux-paper: #f7f4ed;
-  --sux-card: #fffdf9;
+  --sux-paper: #f8f6fb;
+  --sux-card: #ffffff;
   --sux-line: #e5dfd3;
   --sux-line-strong: #d6cec0;
   --sux-ink: #1b1a17;
   --sux-muted: #736d62;
-  --sux-soft: #efe9dd;
+  --sux-soft: #f1edf7;
   --sux-accent: var(--themed-accent, #6550dd);
   position: fixed;
   inset: 0;
@@ -25,19 +25,19 @@
 }
 
 .sux--company {
-  --sux-paper: var(--co-paper, #f7f4ed);
-  --sux-card: var(--co-card, #fffdf9);
+  --sux-paper: var(--co-paper, #f8f6fb);
+  --sux-card: var(--co-card, #ffffff);
   --sux-line: var(--co-line, #e5dfd3);
   --sux-line-strong: var(--co-line-strong, #d6cec0);
   --sux-ink: var(--co-ink, #1b1a17);
   --sux-muted: var(--co-muted, #736d62);
-  --sux-soft: var(--co-soft, #efe9dd);
+  --sux-soft: var(--co-soft, #f1edf7);
   --sux-accent: var(--co-accent, #6550dd);
 }
 
 .sux--code {
   --sux-paper: var(--ac-paper, #f6f4ee);
-  --sux-card: var(--ac-card, #fffefa);
+  --sux-card: var(--ac-card, #ffffff);
   --sux-line: var(--ac-line, #e4dfd3);
   --sux-line-strong: var(--ac-line-strong, #d3ccbd);
   --sux-ink: var(--ac-ink, #1b1a17);

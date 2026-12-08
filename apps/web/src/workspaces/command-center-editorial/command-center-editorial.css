@@ -40,12 +40,12 @@
 
 .cce-root {
   /* Identidad: mismos valores que la landing real (--lp-*). */
-  --cce-paper: #fcfaf6;
+  --cce-paper: #fdfcfe;
   --cce-surface: #ffffff;
-  --cce-soft: #f2efe8;
+  --cce-soft: #f5f3f9;
   --cce-ink: #242421;
   --cce-muted: #6e6c66;
-  --cce-line: #e6e1d8;
+  --cce-line: #eae6f0;
   --cce-violet: var(--themed-accent, #6550dd);
   --cce-violet-deep: var(--themed-deep, #4f3fc9);
   --cce-lilac: var(--themed-soft, #f0ecfc);
@@ -412,7 +412,7 @@ button.cce-row:hover { background: rgba(242, 239, 232, 0.65); }
 }
 .cce-skeleton { display: flex; flex-direction: column; gap: 16px; }
 .cce-skeleton-bar {
-  border-radius: 10px; background: linear-gradient(90deg, #efece4, #f7f4ee, #efece4);
+  border-radius: 10px; background: linear-gradient(90deg, #efecf4, #f7f4ee, #efecf4);
   background-size: 240% 100%; animation: cce-shimmer 1.6s ease-in-out infinite;
 }
 .cce-skeleton-title { height: 46px; width: min(420px, 70%); border-radius: 8px; }

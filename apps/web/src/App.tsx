@@ -23,6 +23,8 @@ import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
+// BRANDING_V1 - pasada general hacia el patron de Agntia Code; va la ultima.
+import "./design-system/branding-v1.css";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import ProfileModal from "./components/ProfileModal";

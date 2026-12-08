@@ -2,12 +2,12 @@
 
 /* Opt-in. Source of truth: landing/landing.css at 113dcb7. */
 .agntia-workspace {
-  --ag-paper: #fcfaf6;
+  --ag-paper: #fdfcfe;
   --ag-surface: #ffffff;
-  --ag-soft: #f2efe8;
+  --ag-soft: #f5f3f9;
   --ag-ink: #242421;
   --ag-muted: #6e6c66;
-  --ag-line: #e6e1d8;
+  --ag-line: #eae6f0;
   --ag-violet: var(--themed-accent, #6550dd);
   --ag-lilac: var(--themed-soft, #f0ecfc);
   --ag-gold: #b49665;

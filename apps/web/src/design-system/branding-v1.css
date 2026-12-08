@@ -1,0 +1,50 @@
+/* BRANDING_V1 - pasada general ligera hacia el patron de Agntia Code: blanco
+   con lavanda, marca de cinta en degradado, subtitulo morado y menos
+   elementos repetidos. Se carga la ultima; no cambia estructura ni datos. */
+
+/* Marca: subtitulo morado sin reglas doradas, como "Code </>". */
+.cc-brand { gap: 10px; }
+.cc-brand-name { color: #241a30; }
+.cc-brand-sub {
+  gap: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-indent: 0;
+  color: var(--themed-accent, #6d3fd0);
+}
+.cc-brand-sub::before,
+.cc-brand-sub::after { display: none; }
+
+/* Centro de mando: la marca ya esta en el menu lateral; no se repite. */
+html[data-agntia-visual] .v2-content .cce-hero .cc-brand { display: none; }
+
+/* Aviso de datos de demo: etiqueta discreta en vez de caja discontinua. */
+html[data-agntia-visual] .v2-content .cce-sample {
+  border: 1px solid color-mix(in srgb, var(--themed-accent, #6d3fd0) 14%, #ffffff);
+  border-style: solid;
+  background: color-mix(in srgb, var(--themed-accent, #6d3fd0) 4%, #ffffff);
+  border-radius: 14px;
+  padding: 10px 14px;
+  gap: 10px;
+  font-size: 12.5px;
+  box-shadow: none;
+}
+
+/* Contenido: papel blanco con el halo lavanda de Code. */
+html[data-agntia-visual] .v2-content {
+  background:
+    radial-gradient(120% 64% at 50% -12%, var(--themed-band) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #fdfcfe 0%, #ffffff 42%);
+  background-attachment: local;
+  background-repeat: no-repeat;
+}
+
+/* Barra superior: linea fina como la cabecera de Code. */
+html[data-agntia-visual] .v2-topbar { border-bottom: 1px solid #efecf4; }
+
+/* Menu lateral: lavanda muy suave y separacion fina. */
+html[data-agntia-visual] .shell__left {
+  background: color-mix(in srgb, var(--themed-accent) 4%, #ffffff);
+  border-right: 1px solid #efecf4;
+}

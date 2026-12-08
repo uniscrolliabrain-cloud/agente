@@ -39,12 +39,12 @@
 .meta-chats .conv-menu-item.danger{ color: #B42318; }
 .meta-chats .conv-menu-item.danger:hover{ background: #FEF3F2; }
 .meta-chats .conv-menu-hint{ padding: 6px 8px; font-size: 11.5px; color: var(--v2-text-3, var(--text-3)); }
-.meta-chats{--v2-border-strong:#d6cec0;--v2-purple:var(--themed-accent,#6550dd);--v2-bg-soft:#efe9dd;--v2-text-3:#736d62;flex:none;display:flex;flex-direction:column;min-height:0;margin:4px 0 10px;border-top:1px solid #e5dfd3}
+.meta-chats{--v2-border-strong:#d6cec0;--v2-purple:var(--themed-accent,#6550dd);--v2-bg-soft:#f1edf7;--v2-text-3:#736d62;flex:none;display:flex;flex-direction:column;min-height:0;margin:4px 0 10px;border-top:1px solid #e5dfd3}
 .meta-chats-head,.meta-chat-select,.meta-chat-more,.meta-chat-new{display:flex;align-items:center;gap:7px;border:0;background:transparent;text-align:left;cursor:pointer;padding:7px 8px}
 .meta-chats-head{font-size:12px!important;font-weight:600!important}.meta-chats-head small{margin-right:auto}
 .meta-chats-list{min-height:0;overflow:auto;scrollbar-width:thin}
-.meta-chat-row{display:flex;align-items:center;border-radius:7px}.meta-chat-row:hover,.meta-chat-row[data-active=true]{background:#fffdf9}
+.meta-chat-row{display:flex;align-items:center;border-radius:7px}.meta-chat-row:hover,.meta-chat-row[data-active=true]{background:#ffffff}
 .meta-chat-select{flex:1;min-width:0}.meta-chat-select span{min-width:0;display:grid;gap:2px}.meta-chat-select b,.meta-chat-select small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta-chat-select b{font-size:11px}.meta-chat-select small{font-size:10px;color:#736d62}
 .meta-chat-more{flex:none;padding:5px}.meta-chat-new{font-size:11px!important}.meta-chat-row form{min-width:0;flex:1}.meta-chat-row input{width:100%;font-size:11px}
-.meta-chats .conv-menu{z-index:152;background:#fffdf9;color:#242421;max-height:calc(100dvh - 16px);overflow:auto;width:224px}.meta-chats .conv-menu-backdrop{z-index:151}
+.meta-chats .conv-menu{z-index:152;background:#ffffff;color:#242421;max-height:calc(100dvh - 16px);overflow:auto;width:224px}.meta-chats .conv-menu-backdrop{z-index:151}
 .co-rail.is-collapsed .meta-chats,.ac-rail.is-collapsed .meta-chats{display:none}
