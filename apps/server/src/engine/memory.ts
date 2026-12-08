@@ -274,7 +274,9 @@ export class MemoryService {
       return true;
     };
 
-    const filtered = all.filter((m) => byCategory(m) && byRole(m));
+    // MEMORY_EXPIRY_SERVING_V1 (core-09 PS-01): forgotten data is not recallable.
+    const now = Date.now();
+    const filtered = all.filter((m) => (!m.expiresAt || Date.parse(m.expiresAt) > now) && byCategory(m) && byRole(m));
 
     if (words.length === 0) {
       return filtered
