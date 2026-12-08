@@ -109,6 +109,9 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
       const record = await runtime.context.resolve(actor, ref.id, ref.revision);
       if (record?.kind === "card" || record?.kind === "memory") evidence.push({ tenantId: actor.tenantId, kind: record.kind, id: ref.id, revision: ref.revision });
     }
+    // SLOW_EVIDENCE_ADMISSION_V1 (core-06 PS-02, L04): reject unsupported evidence counts explicitly.
+    if (!evidence.length) return c.json({ error: "Contexto sin evidencia utilizable por Slow", code: "SLOW_EVIDENCE_REQUIRED" }, 409);
+    if (evidence.length > 30) return c.json({ error: "Reduce el contexto a 30 referencias", code: "SLOW_EVIDENCE_LIMIT" }, 409);
     const job = await runtime.slow.enqueue({ identity: actor, prompt: input.prompt, evidence, ...(input.origin ? { origin: input.origin } : {}) }, input.key);
     return c.json(job, 202);
   });

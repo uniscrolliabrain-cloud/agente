@@ -27,6 +27,8 @@ export class FiveMemories {
     const [source] = await this.context.projections.db.rawQuery<{ event: SystemEvent }>(`SELECT event FROM cognition_v2_events
       WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3`, [identity.tenantId, eventId, identity.actorId]);
     if (!source || (kind === "procedural" && source.event.type !== "sop.step_completed")) throw Error("SOURCE_NOT_A_RUNTIME_RECEIPT");
+    // MEMORY_SOURCE_REVOCATION_V1 (core-09 PS-03, M15): reject already revoked source.
+    if (await this.context.projections.revoked(identity.tenantId, eventId)) throw Error("MEMORY_SOURCE_REVOKED");
     const event = source.event;
     const body = JSON.stringify({ eventType: event.type, at: event.emittedAt, source: event.source,
       ...(kind === "procedural" ? { sopId: event.payload.sopId, stepId: event.payload.stepId } : {}) });
@@ -47,7 +49,8 @@ export class FiveMemories {
   async autobiographical(identity: CognitiveIdentity, episodeIds: string[]) {
     if (!episodeIds.length || episodeIds.length > 20) throw Error("EPISODE_BUDGET");
     const episodes = [];
-    for (const id of episodeIds) {
+    // MEMORY_EPISODE_UNIQUE_V1 (core-09 PS-04, M11): one reference per episode.
+    for (const id of new Set(episodeIds)) {
       const r = await this.context.resolve(identity, id);
       if (r?.memoryKind !== "episodic") throw Error("AUTHORIZED_EPISODE_REQUIRED");
       episodes.push(r);
