@@ -19,6 +19,7 @@ export interface ChatUXState {
   setRoleId?: (id: string | undefined) => void;
   messages: ChatMessage[];
   streaming: boolean;
+  sendDisabled?: boolean;
   streamBuf: string;
   tools: ToolCall[];
   error: string | null;
@@ -102,10 +103,12 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
       )}
 
       <div className="cux-dock" ref={dockRef} data-phase={phase}>
+        {chat.error && <div role="alert" className="cux-chat-error">{chat.error}</div>}
         <ChatComposerUX
           onSend={chat.send}
           onCancel={chat.cancel}
           streaming={chat.streaming}
+          sendDisabled={chat.sendDisabled}
           seed={isEmpty ? seed : ""}
           onSeedConsumed={() => setSeed("")}
           upload={upload}
