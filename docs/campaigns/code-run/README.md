@@ -72,6 +72,8 @@ Pruebas: `governed-code-run.test.ts` suma 2:
 - el prompt del Fast no tiene sección sin trabajos; con un run en marcha muestra estado y último evento; con una aprobación pendiente muestra la pregunta
 - la delegación resuelve SOP y rol, el prompt llega tal cual al coder, se rechaza un checkout inválido y un rol inactivo da `CODE_WORK_NOT_CONFIGURED`
 
+Suite completa: 1521 tests, 1491 pass, **0 fail**.
+
 ## Pendiente (siguientes fases)
 
 1. **Que no se cuelgue en el bridge:** watchdog sin salida y tiempo máximo por run normal en `bridge.ts`. Hoy solo el bucle y los sprints tienen límite.
