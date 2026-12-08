@@ -6,6 +6,8 @@
 > **Si otro documento contradice este, gana este.** Si el código contradice
 > este, gana el código: actualiza este fichero en el mismo cambio.
 > Mapa de documentación por estado: [00-MAPA-DOCS.md](./00-MAPA-DOCS.md).
+>
+> **Nota de vigencia (2026-12-08):** la topología de este documento sigue siendo la verificada. El estado de diciembre (las tres empresas, las personas V2 híbridas, las campañas core-20 y code-run y la barrera `COGNITION_V2_SHARED_RLS_NOT_CERTIFIED`) está en [agent-context/ESTADO.md](./agent-context/ESTADO.md), que manda donde sea más reciente.
 
 ## 1. Qué es
 

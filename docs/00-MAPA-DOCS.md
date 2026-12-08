@@ -10,6 +10,8 @@
 | Directorio | Estado | Para qué sirve |
 |---|---|---|
 | `00-EMPIEZA-AQUI.md`, `00-MAPA-DOCS.md` | **vigente** | Punto de entrada y este mapa. |
+| `/AGENTS.md`, `agent-context/` | **vigente** (2026-12-08) | Instrucciones y memoria viva para agentes de código: estado de ramas, plan del mes, lecciones y modos. |
+| `campaigns/core-20/` (en las ramas `campaign/core-NN-*`) | vigente en su rama | Informes de la campaña de cierre del core; no están en `main` hasta cerrar los 20. |
 | `02-producto/` | vigente con salvedades | PRODUCT y ROADMAP. Su topología ("un deployment por cliente") está superada; el resto de fases sigue siendo el plan. |
 | `03-arquitectura/` | vigente | Capas, kernel, seguridad, computer. Contraste con código antes de citar límites. |
 | `04-operaciones/DEPLOY.md` | **vigente** | Único procedimiento de despliegue. |
