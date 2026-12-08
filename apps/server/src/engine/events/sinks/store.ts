@@ -78,12 +78,14 @@ export class StoreQuery implements EventQuery {
       : undefined;
     const selectFn = (this.db as unknown as {
       select?: <T>(sql: string, params: unknown[]) => Promise<T[]>;
-    }).select;
+    }).select?.bind(this.db);
     // EVENTBUS_RECENT_SQL_V1
     if (typeof selectFn === "function") {
       try {
         const params: unknown[] = [owner, KIND];
         let sql = "SELECT data FROM records WHERE owner = $1 AND kind = $2";
+        // EVENT_RECENT_CURSOR_V1 (core-08 PS-01, B19): same filter as fallback.
+        if (filter.sinceId) { params.push(filter.sinceId); sql += ` AND id > ${params.length}`; }
         if (filter.since) { params.push(filter.since); sql += ` AND (data->>'emittedAt') >= $${params.length}`; }
         if (filter.until) { params.push(filter.until); sql += ` AND (data->>'emittedAt') <= $${params.length}`; }
         if (filter.sourceId) { params.push(filter.sourceId); sql += ` AND (data->'source'->>'id') = $${params.length}`; }
@@ -181,6 +183,9 @@ export class StoreQuery implements EventQuery {
       params.push(types);
       sql += ` AND (data->>'type') = ANY($${params.length}::text[])`;
     }
+    // EVENT_REPLAY_FILTERS_V1 (core-08 PS-01, B18): filter before LIMIT.
+    if (filter.sourceId) { params.push(filter.sourceId); sql += ` AND (data->'source'->>'id') = ${params.length}`; }
+    if (filter.projectId) { params.push(filter.projectId); sql += ` AND (data->'payload'->>'projectId') = ${params.length}`; }
     params.push(limit);
     sql += ` ORDER BY (data->>'seq')::bigint ASC, id ASC LIMIT $${params.length}`;
     const rows = await selectFn<{ data: SystemEvent }>(sql, params);
