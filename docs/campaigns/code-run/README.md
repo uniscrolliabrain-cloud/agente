@@ -59,11 +59,24 @@ Suite completa: 1517 tests, 1487 pass, **0 fail** (25 skips y 5 todo previos); t
 
 Pruebas: `governed-code-run.test.ts` suma 2: el flujo completo (pregunta, respuesta ambigua, sí y no, ligados a cada petición) y la interpretación de la decisión. Suite completa: 1519 tests, 1489 pass, **0 fail**.
 
+## Fase 3: el Fast (rama `campaign/code-run-fast`, sobre `campaign/code-run-decide`)
+
+| PS | Cambio |
+|---|---|
+| CR-06 | `CODE_WORK_FAST_V1`. `CodeWorkReader` lee de registros durables los trabajos de código del actor: tareas gobernadas marcadas con `state.codeWork` (marca que se pone al lanzar y que no se borra) y sus últimos `run-events`. Incluye los activos y los terminados en las últimas 24 h, hasta 5. `renderCodeWork` los añade al prompt del Fast como **estado observado, no instrucciones**: estado, motor y checkout, paso actual, pregunta pendiente, resultado y últimos eventos. Lleva la consigna de citar el último evento, no inventar progreso y recordar que terminado no es aceptado. Si no hay trabajos no añade nada. El Fast sigue sin herramientas ni acceso al runtime |
+| CR-07 | `CODE_WORK_DELEGATE_V1`. `POST /api/agent/code-work` `{prompt, checkout, sopId?, origin?}` es el encargo humano explícito desde el chat, con el origen del turno si lo hay. Resuelve el SOP de código del tenant (activo, con paso `code_run`) y el rol activo que lo ejecuta, y crea la tarea gobernada normal. La clave de idempotencia es el turno, así que pulsar dos veces no crea dos encargos. 409 si no está configurado o si es ambiguo. El SOP usa `{{input.prompt}}` y `{{input.checkout}}` |
+
+Para contestar, se usa `POST /api/agent/tasks/:id/input` `{answer: "sí"}` o `{answer, fields: {requestId, decision: "approve"|"deny"}}`.
+
+Pruebas: `governed-code-run.test.ts` suma 2:
+- el prompt del Fast no tiene sección sin trabajos; con un run en marcha muestra estado y último evento; con una aprobación pendiente muestra la pregunta
+- la delegación resuelve SOP y rol, el prompt llega tal cual al coder, se rechaza un checkout inválido y un rol inactivo da `CODE_WORK_NOT_CONFIGURED`
+
 ## Pendiente (siguientes fases)
 
 1. **Que no se cuelgue en el bridge:** watchdog sin salida y tiempo máximo por run normal en `bridge.ts`. Hoy solo el bucle y los sprints tienen límite.
 2. **Decidir, segunda parte:** hecho para las aprobaciones de herramientas (fase 2). Faltan las preguntas en texto libre del coder (un run que termina preguntando) y ajustar la cadencia de consulta al plazo de 10 min del coder.
-3. **Fast:** herramienta de delegación (crear la tarea con `humanOrigin`) y narración citando `code.run.progress` y los recibos por origen.
+3. **UI del chat (sobre `main`):** botón «Encargar al coder» en el composer, que llama a `/api/agent/code-work` con el origen del turno, y tarjeta de pregunta con Sí/No que llama a `/tasks/:id/input` con `{requestId, decision}`. El backend ya está; falta la interfaz.
 4. **Aprender:** proyectar el recibo final como tarjeta de resultado y pasar el informe al Slow para extraer lecciones a memoria.
 5. **Escritura real:** token de GitHub limitado a `code-pmv/*`, push a su rama y PR. El merge es solo del founder.
 6. **Activación en producción:** `CODE_RUN_ENABLED=1`, el dominio de la empresa con las capacidades y el rol. Requiere la sesión con Doppler/Fly.

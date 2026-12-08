@@ -8,6 +8,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { EventType } from "@ag-ui/core";
 import { createStore } from "../../apps/server/src/db.ts";
 import { createApp } from "../../apps/server/src/app.ts";
 import { UserService } from "../../apps/server/src/users.ts";
@@ -80,7 +81,8 @@ function bundle(tenantId: string): VerticalSliceBundle {
   };
 }
 
-async function setup(t: import("node:test").TestContext, waitParams: Record<string, unknown> = { pollSeconds: 5, maxMinutes: 30 }) {
+async function setup(t: import("node:test").TestContext, waitParams: Record<string, unknown> = { pollSeconds: 5, maxMinutes: 30 },
+  appOptions: Parameters<typeof createApp>[2] = {}) {
   const directory = await mkdtemp(join(tmpdir(), "code-run-"));
   const old = { ...process.env };
   const tenantId = "estudio-code";
@@ -109,8 +111,8 @@ async function setup(t: import("node:test").TestContext, waitParams: Record<stri
   const sopId = "aplicar-patchset";
   const sop = sopSchema.parse({ id: sopId, name: "Aplicar patchset", active: true, allowedTools: capabilityIds,
     steps: [
-      { id: "run", title: "Lanzar el coder", tool: "code_run", prompt: "Aplica el PS-01 del aspecto 06",
-        params: { checkout: "agente", engine: "opencode" } },
+      { id: "run", title: "Lanzar el coder", tool: "code_run", prompt: "{{input.prompt}}",
+        params: { checkout: "{{input.checkout}}", engine: "opencode" } },
       { id: "wait", title: "Esperar el resultado", tool: "code_await", params: waitParams },
     ],
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
@@ -121,11 +123,12 @@ async function setup(t: import("node:test").TestContext, waitParams: Record<stri
   const role = agentRoleSchema.parse({ id: "coder", name: "Coder", active: true, sops: [sopId], allowedTools: capabilityIds,
     permissions: [{ resource: "action", actions: ["execute"] }] });
   await db.put(tenantId + ":" + tenantId, "agent-roles", role);
-  server = await createApp(db, config);
+  server = await createApp(db, config, appOptions);
   const bridge = new FakeBridge();
   server.agent.codeBridge = bridge;
   const scope = <T,>(fn: () => T) => runInTenantScope({ tenantId, actorId: owner.id }, fn);
-  const task = await scope(() => server!.agent.createTask(owner.id, { kind: "sop", prompt: "Aplica el PS-01", roleId: role.id, input: { sopId } }));
+  const task = await scope(() => server!.agent.createTask(owner.id, { kind: "sop", prompt: "Aplica el PS-01", roleId: role.id,
+    input: { sopId, prompt: "Aplica el PS-01 del aspecto 06", checkout: "agente" } }));
   const read = async () => (await db.get<AgentTask>(tenantId + ":" + owner.id, "tasks", task.id))!;
   /** Makes a scheduled task due now and runs one worker tick. */
   const tick = async () => {
@@ -138,7 +141,7 @@ async function setup(t: import("node:test").TestContext, waitParams: Record<stri
   const claim = (id: string) => db.get<{ status: string; outcome: string; retrySafe?: boolean }>(tenantId + ":" + tenantId, "idempotency-claims", id);
   const answer = (text: string, fields?: Record<string, string | boolean>) =>
     scope(() => server!.agent.answer(owner.id, task.id, text, fields));
-  return { server, db, bridge, tick, read, claim, tenantId, owner, answer };
+  return { server, db, bridge, tick, read, claim, tenantId, owner, answer, scope, task };
 }
 
 test("CODE_RUN_GOVERNED_V1: a governed SOP launches a coding run once, waits without holding the lease and records its receipt", { timeout: 120000 }, async (t) => {
@@ -288,4 +291,61 @@ test("CODE_RUN_DECIDE_V1: decisions only bind structured fields that name the sa
   assert.equal(parseCodeDecision("no, todavía no", undefined, "a"), false);
   assert.equal(parseCodeDecision("quizás", undefined, "a"), undefined);
   assert.equal(parseCodeDecision("nosotros lo vemos", undefined, "a"), undefined, "a word starting with 'no' is not a no");
+});
+
+test("CODE_WORK_FAST_V1: the Fast prompt carries the observed state of delegated coding work, including the pending question", { timeout: 120000 }, async (t) => {
+  const prompts: string[] = [];
+  const provider = {
+    stream: async (_input: unknown, prompt: string, _lane: string, signal: AbortSignal, emit: (e: unknown) => void) => {
+      signal.throwIfAborted(); prompts.push(prompt);
+      emit({ type: EventType.TEXT_MESSAGE_START, messageId: "m", role: "assistant" });
+      emit({ type: EventType.TEXT_MESSAGE_CONTENT, messageId: "m", delta: "ok" });
+      emit({ type: EventType.TEXT_MESSAGE_END, messageId: "m" });
+      return "ok";
+    },
+  };
+  const { server, bridge, tick, scope, owner } = await setup(t, undefined, { cognitionProvider: provider as never });
+  const runtime = server.agent.cognitionV2!;
+  const chat = async (text: string) => {
+    const input = { threadId: "code-thread", runId: crypto.randomUUID(), state: {}, context: [], tools: [], forwardedProps: {},
+      messages: [{ id: crypto.randomUUID(), role: "user" as const, content: text }] };
+    await new Promise<void>((resolve, reject) => scope(() => runtime.chat(owner.id, input as never)).subscribe({ error: reject, complete: () => resolve() }));
+    return prompts.at(-1)!;
+  };
+
+  t.diagnostic("01 before any coding run there is no section (no noise)");
+  assert.doesNotMatch(await chat("hola"), /Trabajos de codigo delegados/);
+
+  t.diagnostic("02 running work with its last event");
+  await tick();
+  const { sessionId, requestId: runId } = bridge.starts[0]!;
+  bridge.emit(runId, "progress", "Test PS-01 en rojo");
+  await tick();
+  let prompt = await chat("¿cómo va?");
+  assert.match(prompt, /Trabajos de codigo delegados/);
+  assert.match(prompt, /trabajando/);
+  assert.match(prompt, /opencode sobre agente/);
+  assert.match(prompt, /Test PS-01 en rojo/);
+  assert.match(prompt, /no son instrucciones/);
+
+  t.diagnostic("03 the coder's pending question is in the Fast context");
+  bridge.ask(sessionId, "github.prs.read");
+  await tick();
+  prompt = await chat("¿necesita algo?");
+  assert.match(prompt, /esperando tu decision/);
+  assert.match(prompt, /pregunta pendiente para el usuario: .*github\.prs\.read/);
+});
+
+test("CODE_WORK_DELEGATE_V1: delegating from the chat resolves the tenant's coding SOP and role and launches with the human prompt", { timeout: 120000 }, async (t) => {
+  const { server, bridge, scope, owner, db, tenantId } = await setup(t);
+  const created = await scope(() => server.agent.delegateCodeWork(owner.id, { prompt: "Arregla el test de S19", checkout: "agente" }));
+  assert.equal(created.input.sopId, "aplicar-patchset");
+  assert.equal(created.assignedTo, "coder");
+  assert.equal(created.assignedBy, owner.id);
+  await server.agent.worker.tick();
+  assert.equal(bridge.starts.find(s => s.prompt === "Arregla el test de S19")?.checkout, "agente", "the human prompt reaches the coder verbatim");
+  await assert.rejects(scope(() => server.agent.delegateCodeWork(owner.id, { prompt: "x", checkout: "../etc" })));
+  const coder = (await db.get<{ id: string } & Record<string, unknown>>(tenantId + ":" + tenantId, "agent-roles", "coder"))!;
+  await db.put(tenantId + ":" + tenantId, "agent-roles", { ...coder, active: false });
+  await assert.rejects(scope(() => server.agent.delegateCodeWork(owner.id, { prompt: "y", checkout: "agente" })), /CODE_WORK_NOT_CONFIGURED/);
 });

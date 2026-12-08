@@ -1670,6 +1670,33 @@ export class AgentService {
     });
     return finalTask;
   }
+  /**
+   * CODE_WORK_DELEGATE_V1 - el humano encarga un trabajo de codigo desde el chat.
+   * Es una admision humana explicita (con el origen del turno si lo hay), no una
+   * accion del Fast. Resuelve el SOP de codigo del tenant (el que tiene un paso
+   * code_run y un rol activo que lo ejecuta) y crea la tarea gobernada normal.
+   */
+  async delegateCodeWork(owner: string, raw: unknown,
+    origin?: { threadId: string; runId: string; inputEventId: string }) {
+    const input = z.strictObject({
+      prompt: z.string().trim().min(1).max(8000),
+      checkout: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
+      sopId: z.string().min(1).max(100).optional(),
+    }).parse(raw);
+    const scope = currentTenantScope();
+    if (!scope) throw new AppError("CODE_WORK_SCOPE_REQUIRED", 403);
+    const sops = (await this.db.list<SOP>(owner, "sops")).filter(s => s.active && s.steps.some(step => step.tool === "code_run") &&
+      (!input.sopId || s.id === input.sopId));
+    const roles = (await this.db.list<AgentRole>(scope.tenantId, "agent-roles")).filter(r => r.active !== false);
+    const pairs = sops.flatMap(s => roles.filter(r => r.sops.includes(s.id)).map(r => ({ sopId: s.id, roleId: r.id })));
+    if (!pairs.length) throw new AppError("CODE_WORK_NOT_CONFIGURED: no hay SOP de codigo con rol activo", 409);
+    if (pairs.length > 1) throw new AppError("CODE_WORK_AMBIGUOUS: indica sopId", 409);
+    const { sopId, roleId } = pairs[0]!;
+    return this.createTask(owner, {
+      kind: "sop", title: `Codigo: ${input.prompt.slice(0, 80)}`, prompt: input.prompt, roleId,
+      input: { sopId, prompt: input.prompt, checkout: input.checkout },
+    }, origin ? `code-work:${origin.inputEventId}` : undefined, false, origin);
+  }
   // SERVICE_ANSWER_STATE_V1
   async answer(
 

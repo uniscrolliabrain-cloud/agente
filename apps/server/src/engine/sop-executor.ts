@@ -459,6 +459,10 @@ export class SOPExecutor {
           }
           const launched=z.object({runId:z.string().min(1),sessionId:z.string().min(1),engine:z.string(),checkout:z.string()}).parse(receipt.value);
           outcome={...launched,claimId:receipt.claimId,receiptDigest:canonicalDigest(receipt)};
+          // CODE_WORK_MARKER_V1 - marca durable (no se limpia al terminar) que
+          // identifica la tarea como trabajo de codigo para la lectura del Fast.
+          task=await ctx.checkpoint({state:{...task.state,codeWork:{runId:launched.runId,engine:launched.engine,
+            checkout:launched.checkout,startedAt:new Date().toISOString()}}});
           await ctx.event("step",`Coding run started: ${step.title}`,`${launched.engine} on ${launched.checkout} (run ${launched.runId})`);
         }else if(strict&&step.tool==="save_artifact"){
           if(!this.capabilityRunner||!roleId||!fence)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
