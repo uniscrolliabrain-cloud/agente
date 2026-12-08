@@ -87,15 +87,13 @@ export function isDemoSession(): boolean {
   return isDemoToken(getSession()?.token);
 }
 
-/** Public presentation uses fixtures even after a real sign-in. Authentication remains separate. */
+/** Fixtures solo en la sesion demo publica; una sesion real usa su empresa. */
 export function isSyntheticWorkspace(): boolean {
-  // All published builds are synthetic until individual capabilities are wired.
-  // Only a developer may explicitly opt out locally; demo always remains isolated.
-  if (isDemoSession()) return true;
-  const env = import.meta.env;
-  // The transport can also be exercised directly in Node without Vite.
-  if (!env && typeof process !== "undefined" && process.versions?.node) return false;
-  return !env?.DEV || env.VITE_CANONICAL_SYNTHETIC !== "false";
+  // CONNECTED_SPACES_V1 - lo sintetico lo decide la sesion, no el build: la
+  // sesion demo publica usa fixtures del navegador; una sesion real usa la API
+  // de su empresa. Los espacios sin capa de datos real no se pintan en sesion
+  // real (lib/connected-spaces.ts), asi que no hay fixtures mezclados.
+  return isDemoSession();
 }
 
 export function clearSession(): void {

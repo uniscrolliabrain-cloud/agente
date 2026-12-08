@@ -1028,7 +1028,8 @@ app.post("/api/billing/customer", async (c) => {
     requestedTenant: tenantId,
     requestId: "switch-" + Date.now(),
   });
-  app.route("/api/auth", authRoutes(db, users, { config, afterLogin: ensureOwnerWorkspace, previewTenantSwitch }, bus));
+  // USER_COMPANIES_V1 - empresas del selector: mismas reglas que el resolver.
+  app.route("/api/auth", authRoutes(db, users, { config, afterLogin: ensureOwnerWorkspace, previewTenantSwitch, listCompanies: (owner) => tenantService.companiesFor(owner) }, bus));
   // OAUTH_LOGIN_V1 - login con Google y GitHub. Se monta aparte de authRoutes
   // porque sus endpoints son redirects completos del navegador, no JSON.
   {

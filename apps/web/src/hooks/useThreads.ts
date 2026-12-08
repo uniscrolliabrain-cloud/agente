@@ -21,6 +21,9 @@ export function useThreads(enabled: boolean) {
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // THREADS_LOADED_V1 - la lista se ha leido bien al menos una vez. Una lista
+  // vacia por error no es "sin conversaciones".
+  const [loaded, setLoaded] = useState(false);
   const mountedRef = useRef(true);
 
   const refresh = useCallback(async () => {
@@ -30,6 +33,7 @@ export function useThreads(enabled: boolean) {
       const list = await listThreads();
       if (!mountedRef.current) return;
       setThreads(list);
+      setLoaded(true);
       setError(null);
     } catch (err) {
       if (!mountedRef.current) return;
@@ -151,6 +155,7 @@ export function useThreads(enabled: boolean) {
     activeId,
     error,
     loading,
+    loaded,
     refresh,
     createNew,
     rename,

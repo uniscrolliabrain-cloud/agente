@@ -88,27 +88,39 @@ try {
  lp.on("pageerror",e=>liveErrors.push(e.message));
  const user={id:"test-owner",email:"owner@example.test",name:"Owner QA",role:"admin",tenantId:"qa-tenant",setup:{sopIds:[],allowedTools:[],greeting:""}};
  await live.addInitScript(u=>{localStorage.setItem("agente_auth",JSON.stringify({token:"qa-fake-live-token",mode:"live"}));localStorage.setItem("agente_user",JSON.stringify(u));},user);
- await lp.route("**/api/**",async route=>{const path=new URL(route.request().url()).pathname;liveRequests.push(path);if(path==="/api/auth/me"&&route.request().method()==="GET")await route.fulfill({json:user});else await route.abort();});
+ // CONNECTED_SPACES_V1 - una sesion real usa la API de su empresa: el QA
+ // responde a lo que la app pide (lecturas) y comprueba que no escribe.
+ await lp.route("**/api/**",async route=>{const path=new URL(route.request().url()).pathname,method=route.request().method();liveRequests.push({path,method});if(path==="/api/auth/me"&&method==="GET")return route.fulfill({json:user});if(path==="/api/whatsapp/inbox"&&method==="GET")return route.fulfill({json:{messages:[],nextCursor:null}});if(method==="GET")return route.fulfill({status:503,json:{error:"QA: servicio no disponible"}});return route.abort();});
  await lp.goto(base+"/?acceso=1",{waitUntil:"domcontentloaded"});
  await lp.locator('nav[data-reorder="true"]').waitFor();
  await lp.locator('[data-cce-version="perceptual-v5"]').waitFor();
  const liveNav=lp.locator('nav[data-reorder="true"]');
  assert.deepEqual((await liveNav.locator("[data-nav-id]").evaluateAll(xs=>xs.map(x=>x.getAttribute("data-nav-id")))).sort(),expected.sort());
- for(const [id,root] of [["tasks",".ta-root"],["whatsapp",".comms"],["documents",".dx-root"],["memory",".kw"],["team",".tev-root"],["projects",".cv-root"],["centro-mando",".av-root"],["apps",".alp-root"],["formation",".fv-root"]]){
+ // Espacios sin capa de datos real: estado honesto, nunca datos de ejemplo.
+ for(const id of ["tasks","documents","memory","team","projects","centro-mando","apps"]){
+   await liveNav.locator('[data-nav-id="'+id+'"]').click();
+   await lp.locator(".snc").getByText("Todavía no conectado",{exact:true}).waitFor({timeout:20000});
+   await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
+ }
+ // Espacios conectados: WhatsApp de la empresa activa y Formacion (contenido comun).
+ for(const [id,root] of [["whatsapp",'[data-whatsapp-mode="real-readonly"]'],["formation",".fv-root"]]){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
    await lp.locator(root).first().waitFor({timeout:20000});
    await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
  }
+ assert.equal(await lp.getByText("Taller Bruma",{exact:true}).count(),0,"Real session must not show demo fixtures");
  await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
  await lp.locator(".settings-menu").getByText("owner@example.test",{exact:true}).waitFor();
  await lp.locator(".settings-menu").getByText("QA-TENANT",{exact:true}).waitFor();
  await lp.locator(".settings-menu").getByRole("button",{name:"Mi perfil"}).click();
  await lp.locator(".modal-sub").getByText("owner@example.test",{exact:true}).waitFor();
- await lp.getByRole("button",{name:"Listo",exact:true}).click();
+ // En una sesion real el perfil es editable; el QA lo cierra sin guardar.
+ await lp.getByRole("button",{name:"Cerrar",exact:true}).click();
  assert.deepEqual(await lp.evaluate(()=>JSON.parse(localStorage.getItem("agente_user"))),user,"Real owner cache must remain unchanged");
- assert(liveRequests.length>0&&liveRequests.every(p=>p==="/api/auth/me"),"Only authentication may use network in a real signed-in synthetic workspace");
+ assert(liveRequests.some(r=>r.path==="/api/auth/me"),"Real session authenticates");
+ assert(liveRequests.every(r=>r.method==="GET"),"Browsing a real session must not write");
  assert.deepEqual(liveErrors,[]);
- report.push("Real-auth session: synthetic views and auth-only network");
+ report.push("Real-auth session: connected spaces read the company, the rest say not connected, no demo data, no writes");
  await lp.route("**/api/code/**", route => route.fulfill({ status: 403, json: { error: "code_forbidden" } }));
  await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
  await lp.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
@@ -140,7 +152,9 @@ try {
  assert.equal(await op.getByText("Taller Bruma",{exact:true}).count(),0);
  assert.equal(await op.locator(".comms-compose textarea").isDisabled(),true);
  assert(ownerRequests.some(r=>r.path==="/api/whatsapp/inbox"));
- assert(ownerRequests.every(r=>r.method==="GET"&&["/api/auth/me","/api/whatsapp/inbox","/api/whatsapp/connection"].includes(r.path)));
+ // Una sesion real lee su empresa (resumen, conversaciones...); lo que importa
+ // es que WhatsApp sea el real y que no se escriba nada al navegar.
+ assert(ownerRequests.every(r=>r.method==="GET"));
  assert.deepEqual(ownerErrors,[]);
  report.push("Canonical real owner: live read-only WhatsApp, no fixtures or writes");
  const savedCode = {

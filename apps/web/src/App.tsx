@@ -11,6 +11,9 @@ import { useRailSwipe } from "./ux/useRailSwipe";
 import SidebarV2, { type AppView } from "./components/SidebarV2";
 // DOCK_RAIL_V1 - barra de accesos independiente, solo en el clon de demostración.
 import DockRail from "./components/DockRail";
+import { SpaceNotConnected } from "./components/SpaceNotConnected";
+import { switchCompany } from "./api/auth";
+import { isSpaceConnected, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
@@ -169,12 +172,19 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [auth.isAuthenticated, threads.createNew]);
 
+  // THREADS_AUTOCREATE_ONCE_V1 - la conversacion inicial solo se crea tras una
+  // lectura correcta de la lista y una vez por sesion. Antes, si la lista o la
+  // creacion fallaban, el efecto se repetia y creaba conversaciones en bucle.
+  const autoCreatedThread = useRef(false);
   useEffect(() => {
     if (!auth.isAuthenticated) return;
     if (threads.activeId) return;
-    if (threads.loading) return;
+    if (threads.loading || !threads.loaded) return;
     if (threads.threads.length > 0) threads.select(threads.threads[0].id);
-    else void threads.createNew();
+    else if (!autoCreatedThread.current) {
+      autoCreatedThread.current = true;
+      void threads.createNew();
+    }
   }, [auth.isAuthenticated, threads]);
 
   useEffect(() => {
@@ -230,6 +240,9 @@ export default function App() {
   // que devuelve /api/auth/me, no del token demo. El sandbox conserva su
   // etiqueta propia porque su tenant sintetico no existe en el backend.
   const demoSession = isDemoSession();
+  // USER_COMPANIES_V1 - nombre visible de la empresa activa (selector y estados).
+  const companyName = demoSession ? DEMO_TENANT_NAME
+    : (auth.user?.companies?.find((company) => company.tenantId === auth.user?.tenantId)?.displayName ?? auth.user?.tenantId ?? null);
   const sessionTenant = demoSession ? null : (auth.user?.tenantId ?? null);
   const contextLabel = demoSession ? DEMO_TENANT_NAME : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
   const chatDockActive = chatDock && !isMobile;
@@ -323,6 +336,11 @@ export default function App() {
   // panel dividido monta exactamente lo mismo que la vista principal.
   const renderViewContent = (requested: AppView): ReactNode => {
     const current = canonicalView(requested);
+    // CONNECTED_SPACES_V1 - en una empresa real, un espacio sin capa de datos
+    // real no pinta sus datos de ejemplo: dice que aun no esta conectado.
+    if (!demoSession && !isSpaceConnected(current)) {
+      return <SpaceNotConnected name={SPACE_LABELS[current] ?? "Este espacio"} tenantLabel={companyName} />;
+    }
     if (current === "today") {
       return (
         <CommandCenterEditorialView
@@ -347,11 +365,10 @@ export default function App() {
       );
     }
     if (current === "whatsapp") {
-      // useAuth has completed the authenticated /me lookup before rendering here.
-      // The simulated owner and all other tenants keep the fixture-only workspace.
-      const real = !demoSession && auth.mode === "live" &&
-        auth.user?.tenantId === "agntia-demo" &&
-        auth.user?.email.toLowerCase() === "uniscrolliabrain@gmail.com";
+      // WHATSAPP_PER_TENANT_V1 - la bandeja real es la de la empresa activa de
+      // cualquier sesion real; el servidor la resuelve y autoriza por tenant.
+      // Antes solo se activaba para agntia-demo y un email concreto.
+      const real = !demoSession && auth.mode === "live" && Boolean(auth.user?.tenantId);
       return visualComposition.communicationsArea({ real });
     }
     const entry = demoViews[current as keyof typeof demoViews];
@@ -415,10 +432,18 @@ export default function App() {
         <TopBarV2
           status={status}
           statusLabel={statusLabel}
-          contextLabel={contextLabel}
+          contextLabel={companyName ?? contextLabel}
           onNewChat={handleNewChat}
           onOpenPalette={() => setPaletteOpen(true)}
           onOpenMenu={() => setMobileNav(true)}
+          // USER_COMPANIES_V1 - el cambio de empresa emite una sesion nueva y
+          // recarga la app: ninguna vista, cache ni stream de la empresa
+          // anterior sobrevive al cambio.
+          {...(!demoSession && auth.mode === "live" ? {
+            companies: auth.user?.companies ?? [],
+            activeTenantId: auth.user?.tenantId ?? null,
+            onSwitchCompany: async (tenantId: string) => { await switchCompany(tenantId); window.location.reload(); },
+          } : {})}
         />
 
         <div className="v2-content" data-split={split ? "true" : undefined} ref={splitArea} style={splitStyle}>
@@ -546,9 +571,13 @@ export default function App() {
         />
       )}
 
-      {companyOpen && companyArea?.({ onClose: () => setCompanyOpen(false) })}
+      {companyOpen && (demoSession
+        ? companyArea?.({ onClose: () => setCompanyOpen(false) })
+        : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live" })}
-      {observabilityOpen && observabilityArea?.({ onClose: () => setObservabilityOpen(false) })}
+      {observabilityOpen && (demoSession
+        ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
+        : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
     </>
   );
 }
