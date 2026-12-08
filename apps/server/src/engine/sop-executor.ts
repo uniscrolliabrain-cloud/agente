@@ -24,6 +24,7 @@ import type { StateMachineRegistry } from "./state-machines.ts";
 import type { KernelContext, KernelTurn } from "../../../../packages/domain/src/kernel.ts";
 import { agentActor } from "../../../../packages/domain/src/actor.ts";
 import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
+import { parseCodeDecision } from "./execution/code-run.ts";
 import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
@@ -697,6 +698,24 @@ export class SOPExecutor {
       failures: z.number().int().nonnegative() }).safeParse(task.state.codeAwait);
     const tracking = previous.success && previous.data.runId === launched.data.runId
       ? previous.data : { runId: launched.data.runId, startedAt: new Date().toISOString(), seen: 0, failures: 0 };
+    // CODE_RUN_DECIDE_V1 - la respuesta humana a una aprobacion pendiente vuelve
+    // al bridge ligada a ESA peticion; despues se sigue esperando el run.
+    if (task.state.pendingInputStepId === step.id) {
+      const pending = z.object({ requestId: z.string().min(1), operation: z.string().min(1) }).safeParse(task.state.codeApproval);
+      if (!pending.success) throw new AppError("CODE_APPROVAL_BINDING_MISSING", 409);
+      const decision = parseCodeDecision(task.state.answer, (task.input as { fields?: unknown }).fields, pending.data.requestId);
+      const cleared = { ...task.state, answer: undefined, pendingInputStepId: undefined, codeApproval: undefined };
+      if (decision === undefined) {
+        // Ambiguo: no se decide por el humano; se vuelve a preguntar.
+        await ctx.checkpoint({ state: cleared });
+        return { kind: "pending", patch: this.codeApprovalPatch(task, cleared, index, results, tracking, pending.data,
+          `No he entendido la respuesta. ${this.codeApprovalQuestion(pending.data.operation)}`) };
+      }
+      const result = await bridge.decide(pending.data.requestId, decision);
+      await ctx.event("step", decision ? `Approved coding tool ${pending.data.operation}` : `Denied coding tool ${pending.data.operation}`,
+        result === "decided" ? "Decision delivered to the coding agent" : "The request was no longer pending (expired or already decided)");
+      task = await ctx.checkpoint({ state: cleared });
+    }
     let status: Awaited<ReturnType<typeof bridge.status>>;
     try {
       status = await bridge.status(launched.data.sessionId, launched.data.runId);
@@ -718,6 +737,14 @@ export class SOPExecutor {
         await bridge.cancel(launched.data.sessionId, launched.data.runId);
         throw new AppError("CODE_RUN_TIMEOUT", 409);
       }
+      // CODE_RUN_DECIDE_V1 - si el coder espera una aprobacion, la tarea pasa a
+      // waiting_input: la pregunta llega al humano (y al Fast) como cualquier
+      // otra espera de la tarea, no como un popup que nadie ve.
+      const approvals = await bridge.pendingApprovals(launched.data.sessionId).catch(() => []);
+      const first = approvals[0];
+      if (first)
+        return { kind: "pending", patch: this.codeApprovalPatch(task, task.state, index, results, next,
+          { requestId: first.id, operation: first.operation }, this.codeApprovalQuestion(first.operation)) };
       return { kind: "pending", patch: this.codeAwaitPatch(task, index, results, next, params.data.pollSeconds,
         `Coding run in progress (${status.progress.length} events)`) };
     }
@@ -729,6 +756,22 @@ export class SOPExecutor {
       acceptance: "not_verified" };
     const updated = await ctx.checkpoint({ state: { ...task.state, codeAwait: undefined, sopResults: results } });
     return { kind: "done", task: updated };
+  }
+
+  private codeApprovalQuestion(operation: string): string {
+    return `El agente de codigo pide permiso para usar la herramienta "${operation.slice(0, 80)}". ¿Lo apruebas? Responde si o no.`;
+  }
+
+  private codeApprovalPatch(task: AgentTask, state: AgentTask["state"], index: number, results: Record<string, unknown>,
+    tracking: { runId: string; startedAt: string; seen: number; failures: number },
+    approval: { requestId: string; operation: string }, question: string): Partial<AgentTask> {
+    return {
+      status: "waiting_input",
+      question,
+      plan: task.plan.map((p, i) => (i === index ? { ...p, status: "waiting" as const, detail: "Waiting for your decision" } : p)),
+      state: { ...state, sopStepIndex: index, sopResults: results, codeAwait: tracking,
+        pendingInputStepId: task.plan[index]?.id ?? undefined, codeApproval: { ...approval, askedAt: new Date().toISOString() } },
+    };
   }
 
   private codeAwaitPatch(task: AgentTask, index: number, results: Record<string, unknown>,
@@ -1245,7 +1288,8 @@ export class SOPExecutor {
 /** A pending interaction belongs to exactly one step and one interaction kind. */
 export function assertSopResumeBinding(state:Record<string,unknown>,stepId:string,tool:string):void {
   const input=state.pendingInputStepId, approval=state.pendingApprovalStepId;
-  if ((input!==undefined && (input!==stepId || tool!=="ask_user")) ||
+  // CODE_RUN_DECIDE_V1 - code_await tambien espera a un humano (aprobaciones del coder).
+  if ((input!==undefined && (input!==stepId || (tool!=="ask_user"&&tool!=="code_await"))) ||
       (approval!==undefined && (approval!==stepId || !["prepare_email","prepare_event"].includes(tool))) ||
       (input!==undefined && approval!==undefined) ||
       (state.answer!==undefined && input===undefined) ||

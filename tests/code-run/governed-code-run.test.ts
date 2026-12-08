@@ -20,7 +20,7 @@ import { applyProvision } from "../../scripts/provision-vertical-slice.ts";
 import type { VerticalSliceBundle } from "../../scripts/lib/vertical-slice-bundle.ts";
 import { agentRoleSchema, type AgentTask } from "../../packages/domain/src/agent.ts";
 import { sopSchema } from "../../packages/domain/src/sop.ts";
-import { HttpCodeBridge, codeRunRequestId, deriveCodeRunStatus, type CodeBridgePort, type CodeRunStatus } from "../../apps/server/src/engine/execution/code-run.ts";
+import { HttpCodeBridge, codeRunRequestId, parseCodeDecision, deriveCodeRunStatus, type CodeBridgePort, type CodeRunStatus } from "../../apps/server/src/engine/execution/code-run.ts";
 import { testConfig } from "../helpers/config.ts";
 
 class FakeBridge implements CodeBridgePort {
@@ -43,6 +43,23 @@ class FakeBridge implements CodeBridgePort {
     return deriveCodeRunStatus(runId, run.progress.map(e => ({ ...e, sessionId: _sessionId, engine: "opencode" })));
   }
   async cancel(_sessionId: string, runId: string) { this.cancels.push(runId); }
+  approvals: { id: string; operation: string; createdAt: string; sessionId: string; status: string }[] = [];
+  decisions: { id: string; approve: boolean }[] = [];
+  async pendingApprovals(sessionId: string) {
+    return this.approvals.filter(a => a.sessionId === sessionId && a.status === "pending").map(({ id, operation, createdAt }) => ({ id, operation, createdAt }));
+  }
+  async decide(id: string, approve: boolean) {
+    const request = this.approvals.find(a => a.id === id);
+    if (!request || request.status !== "pending") return "not_pending" as const;
+    request.status = approve ? "completed" : "denied";
+    this.decisions.push({ id, approve });
+    return "decided" as const;
+  }
+  ask(sessionId: string, operation: string) {
+    const id = crypto.randomUUID();
+    this.approvals.push({ id, operation, createdAt: new Date().toISOString(), sessionId, status: "pending" });
+    return id;
+  }
   exit(runId: string, kind: "progress" | "failed") {
     this.runs.get(runId)!.progress.push({ eventId: runId + ":bridge_exit", kind, message: "Coding CLI exited", timestamp: new Date().toISOString() });
   }
@@ -119,7 +136,9 @@ async function setup(t: import("node:test").TestContext, waitParams: Record<stri
     return read();
   };
   const claim = (id: string) => db.get<{ status: string; outcome: string; retrySafe?: boolean }>(tenantId + ":" + tenantId, "idempotency-claims", id);
-  return { server, db, bridge, tick, read, claim, tenantId, owner };
+  const answer = (text: string, fields?: Record<string, string | boolean>) =>
+    scope(() => server!.agent.answer(owner.id, task.id, text, fields));
+  return { server, db, bridge, tick, read, claim, tenantId, owner, answer };
 }
 
 test("CODE_RUN_GOVERNED_V1: a governed SOP launches a coding run once, waits without holding the lease and records its receipt", { timeout: 120000 }, async (t) => {
@@ -222,4 +241,51 @@ test("CODE_RUN_GOVERNED_V1: HTTP port maps bridge answers to dispatch outcomes",
   await assert.rejects(new HttpCodeBridge("http://bridge", "t", (async () => { throw Error("reset"); }) as never).start(input),
     (e: Error & { outcome?: string }) => e.outcome === undefined && e.message === "CODE_BRIDGE_UNREACHABLE", "no answer is not proof of no effect");
   await assert.rejects(new HttpCodeBridge("http://bridge", "t", reply(202, { runId: codeRunRequestId("other") }) as never).start(input), /RUN_MISMATCH/);
+});
+
+test("CODE_RUN_DECIDE_V1: a coder tool approval becomes a human question on the task and the answer reaches the bridge", { timeout: 120000 }, async (t) => {
+  const { bridge, tick, answer } = await setup(t);
+  let current = await tick();
+  const { requestId: runId, sessionId } = bridge.starts[0]!;
+  void runId;
+
+  t.diagnostic("01 pending approval -> waiting_input with a question");
+  const first = bridge.ask(sessionId, "github.prs.read");
+  current = await tick();
+  assert.equal(current.status, "waiting_input", JSON.stringify({ status: current.status, error: current.error }));
+  assert.match(current.question ?? "", /github\.prs\.read/);
+  assert.equal(current.assignedTo, "coder", "the executor role keeps the task");
+
+  t.diagnostic("02 an ambiguous answer decides nothing and asks again");
+  await answer("bueno, depende");
+  current = await tick();
+  assert.equal(current.status, "waiting_input");
+  assert.match(current.question ?? "", /No he entendido/);
+  assert.deepEqual(bridge.decisions, []);
+
+  t.diagnostic("03 a clear yes is delivered for THAT request, then the wait continues");
+  const queued = await answer("Sí, adelante");
+  assert.equal(queued.assignedTo, "coder");
+  current = await tick();
+  assert.deepEqual(bridge.decisions, [{ id: first, approve: true }]);
+  assert.equal(current.status, "scheduled", JSON.stringify({ status: current.status, error: current.error }));
+
+  t.diagnostic("04 a no denies the next request");
+  const second = bridge.ask(sessionId, "doppler.names");
+  current = await tick();
+  assert.equal(current.status, "waiting_input");
+  await answer("no");
+  current = await tick();
+  assert.deepEqual(bridge.decisions.at(-1), { id: second, approve: false });
+  assert.equal(current.status, "scheduled");
+  assert.equal(bridge.starts.length, 1, "deciding never relaunches the run");
+});
+
+test("CODE_RUN_DECIDE_V1: decisions only bind structured fields that name the same request", () => {
+  assert.equal(parseCodeDecision("", { requestId: "a", decision: "approve" }, "a"), true);
+  assert.equal(parseCodeDecision("", { requestId: "old", decision: "approve" }, "a"), undefined, "stale fields from a previous request do not decide");
+  assert.equal(parseCodeDecision("Sí", undefined, "a"), true);
+  assert.equal(parseCodeDecision("no, todavía no", undefined, "a"), false);
+  assert.equal(parseCodeDecision("quizás", undefined, "a"), undefined);
+  assert.equal(parseCodeDecision("nosotros lo vemos", undefined, "a"), undefined, "a word starting with 'no' is not a no");
 });

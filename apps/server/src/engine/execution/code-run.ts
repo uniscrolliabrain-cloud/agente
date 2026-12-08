@@ -36,6 +36,29 @@ export interface CodeBridgePort {
     Promise<{ runId: string; sessionId: string; replayed: boolean }>;
   status(sessionId: string, runId: string): Promise<CodeRunStatus>;
   cancel(sessionId: string, runId: string): Promise<void>;
+  /** CODE_RUN_DECIDE_V1 - peticiones de herramienta del coder que esperan al founder. */
+  pendingApprovals(sessionId: string): Promise<CodeApprovalRequest[]>;
+  decide(requestId: string, approve: boolean): Promise<"decided" | "not_pending">;
+}
+export interface CodeApprovalRequest { id: string; operation: string; createdAt: string }
+
+/**
+ * CODE_RUN_DECIDE_V1 - interpreta la respuesta humana a una peticion de
+ * aprobacion. Un campo estructurado solo cuenta si nombra ESTA peticion; el
+ * texto libre solo si empieza por una afirmacion o negacion clara. Lo ambiguo
+ * no decide nada (se vuelve a preguntar).
+ */
+export function parseCodeDecision(answer: unknown, fields: unknown, requestId: string): boolean | undefined {
+  const f = fields && typeof fields === "object" ? fields as Record<string, unknown> : {};
+  if (f.requestId === requestId) {
+    if (f.decision === "approve" || f.approve === true) return true;
+    if (f.decision === "deny" || f.approve === false) return false;
+  }
+  if (typeof answer !== "string") return undefined;
+  const text = answer.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  if (/^(si|yes|ok|vale|apruebo|aprobado|adelante|dale|autorizo)\b/.test(text)) return true;
+  if (/^(no|deniego|denegado|rechazo|rechazado|para)\b/.test(text)) return false;
+  return undefined;
 }
 
 /** Error que declara que el run NO se lanzo: el runner puede reintentar. */
@@ -109,6 +132,22 @@ export class HttpCodeBridge implements CodeBridgePort {
     const events = await response.json();
     if (!Array.isArray(events)) throw Error("CODE_BRIDGE_STATUS_INVALID");
     return deriveCodeRunStatus(runId, events);
+  }
+  async pendingApprovals(sessionId: string) {
+    const response = await this.call("/tools", { method: "GET" });
+    if (!response.ok) throw Error("CODE_BRIDGE_TOOLS_" + response.status);
+    const view = await response.json() as { requests?: { id?: unknown; operation?: unknown; status?: unknown; sessionId?: unknown; createdAt?: unknown }[] };
+    return (view.requests ?? [])
+      .filter(r => r.sessionId === sessionId && r.status === "pending" && typeof r.id === "string" && typeof r.operation === "string")
+      .map(r => ({ id: r.id as string, operation: r.operation as string, createdAt: String(r.createdAt ?? "") }))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+  async decide(requestId: string, approve: boolean) {
+    const response = await this.call("/tools/decision", { method: "POST", body: { id: requestId, approve } });
+    if (response.ok) return "decided" as const;
+    // TOOL_NOT_PENDING: caducada (el coder deja de esperar a los 10 min) o ya decidida.
+    if (response.status >= 400 && response.status < 500 || response.status === 500) return "not_pending" as const;
+    throw Error("CODE_BRIDGE_DECISION_" + response.status);
   }
   async cancel(sessionId: string, runId: string) {
     await this.call("/sessions/" + encodeURIComponent(sessionId) + "/cancel", { method: "POST", body: { runId } }).catch(() => undefined);
