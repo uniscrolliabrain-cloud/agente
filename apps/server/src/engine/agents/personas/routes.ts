@@ -39,18 +39,11 @@ export interface PersonaRoutesDeps {
 export function personasRoutes(deps: PersonaRoutesDeps) {
   const app = new Hono<{ Variables: { owner: string; ctx?: { tenantId: string } } }>();
 
-  // PERSONA_ROUTES_ACTIVE_TENANT_V1 - la empresa activa es la que resolvio el
-  // middleware (sesion elegida con switch-tenant, ya validada contra la membresia),
-  // igual que la usa el chat. La membresia por defecto solo queda de respaldo: antes,
-  // un humano con varias empresas veia los profesionales de la empresa por defecto.
-  const tenantIdFor = async (owner: string): Promise<string> => {
-    if (!deps.tenantService) return "default"; // FALLBACK_TENANT_V1
-    try {
-      return await deps.tenantService.tenantIdFor(owner);
-    } catch {
-      return "default"; // FALLBACK_TENANT_V1
-    }
-  };
+  // CORE-13 F25: only the authenticated active tenant is authoritative.
+  app.use("*", async (c, next) => {
+    if (!c.get("owner") || !c.get("ctx")?.tenantId) return c.json({ error: "PERSONA_SCOPE_REQUIRED" }, 403);
+    await next();
+  });
 
   app.post("/laia/automations/:automationId/chat", async (c) => {
     const owner = c.get("owner");
@@ -105,7 +98,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => {
     const owner = c.get("owner");
-    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
+    const tenantId = c.get("ctx")!.tenantId;
     const skins = resolveAllSkins(deps.registry, tenantId);
     return c.json({
       tenantId,
@@ -135,17 +128,17 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id", async (c) => {
     const owner = c.get("owner");
-    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
+    const tenantId = c.get("ctx")!.tenantId;
     const personaId = c.req.param("id");
     const skin = await resolveSkin(deps.registry, tenantId, personaId, {
       refreshStats: true,
       db: deps.db,
-      owner,
+      owner: `${tenantId}:${owner}`,
     });
     if (!skin) {
       throw new AppError(`Persona not found: ${personaId}`, 404);
     }
-    const activity = await activityForPersona(deps.db, owner, personaId, 20);
+    const activity = await activityForPersona(deps.db, `${tenantId}:${owner}`, personaId, 20);
     return c.json({
       tenantId,
       persona: {
@@ -175,7 +168,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/all/nodes", async (c) => {
     const owner = c.get("owner");
-    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
+    const tenantId = c.get("ctx")!.tenantId;
     if (!deps.kernel) {
       return c.json({ tenantId, total: 0, nodes: [], note: "kernel not wired" });
     }
@@ -199,7 +192,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.post("/refresh-stats", async (c) => {
     const owner = c.get("owner");
-    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
+    const tenantId = c.get("ctx")!.tenantId;
     const skins = resolveAllSkins(deps.registry, tenantId);
     let refreshed = 0;
     const errors: string[] = [];
@@ -208,7 +201,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
         await resolveSkin(deps.registry, tenantId, skin.personaId, {
           refreshStats: true,
           db: deps.db,
-          owner,
+          owner: `${tenantId}:${owner}`,
         });
         refreshed += 1;
       } catch (err) {
@@ -222,7 +215,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id/attention", async (c) => {
     const owner = c.get("owner");
-    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
+    const tenantId = c.get("ctx")!.tenantId;
     const personaId = c.req.param("id");
     const skin = await resolveSkin(deps.registry, tenantId, personaId);
     if (!skin) throw new AppError(`Persona not found: ${personaId}`, 404);
@@ -247,7 +240,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:a/attention-pairs/:b", async (c) => {
     const owner = c.get("owner");
-    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
+    const tenantId = c.get("ctx")!.tenantId;
     const a = c.req.param("a");
     const b = c.req.param("b");
     if (!deps.kernel) return c.json({ a, b, pairs: null, note: "kernel not wired" });
@@ -267,7 +260,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id/node", async (c) => {
     const owner = c.get("owner");
-    const tenantId = c.get("ctx")?.tenantId ?? await tenantIdFor(owner);
+    const tenantId = c.get("ctx")!.tenantId;
     const personaId = c.req.param("id");
     const skin = await resolveSkin(deps.registry, tenantId, personaId);
     if (!skin) throw new AppError(`Persona not found: ${personaId}`, 404);
@@ -285,12 +278,14 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
   app.get("/:id/activity", async (c) => {
     const owner = c.get("owner");
     const personaId = c.req.param("id");
+    const tenantId = c.get("ctx")!.tenantId;
+    if (!deps.registry.has(tenantId, personaId)) throw new AppError("Persona not found", 404);
     const limitRaw = c.req.query("limit");
     const limit = limitRaw ? Number(limitRaw) : 20;
-    if (!Number.isFinite(limit) || limit < 1 || limit > 200) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) {
       throw new AppError("limit must be between 1 and 200", 422);
     }
-    const activity = await activityForPersona(deps.db, owner, personaId, limit);
+    const activity = await activityForPersona(deps.db, `${tenantId}:${owner}`, personaId, limit);
     return c.json({ personaId, total: activity.length, activity });
   });
 
