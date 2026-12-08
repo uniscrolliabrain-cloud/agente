@@ -1,7 +1,7 @@
 # Campaña core-20 — terminación del core por aspectos
 
 Una rama por aspecto de la auditoría [`audit/product-completion-20`](https://github.com/uniscrolliabrain-cloud/agente/tree/audit/product-completion-20/docs/audit-product-completion-20).
-Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se integran en orden de dependencias y se cierran.
+CORE-01–10 se integraron en `main` por decisión del founder (07c23689); certificación independiente pendiente. Las siguientes ramas se construyen sobre la base convergente y no se fusionan automáticamente.
 
 ## Ramas
 
@@ -17,7 +17,8 @@ Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se inte
 | 08 Bus y eventos | `campaign/core-08-eventos` (sobre core-07) | 3 patchsets parciales, validación pendiente ([informe](08-eventos.md)) |
 | 09 Cinco memorias | `campaign/core-09-memorias` (sobre convergencia 01–08) | 4 correcciones parciales, pruebas pendientes ([informe](09-memorias.md)) |
 | 10 Ontología y verificación | `campaign/core-10-ontologia` | 4 correcciones parciales, pruebas pendientes ([informe](10-ontologia.md)) |
-| 11–20 | `campaign/core-NN-<tema>` | pendiente |
+| 11 Atención, RAG y ensamblaje contextual | `campaign/core-11-rag-atencion` (sobre main convergente) | 6 patchsets focales, validación pendiente ([informe](11-rag-atencion.md)) |
+| 12–20 | `campaign/core-NN-<tema>` | pendiente |
 
 ## Método por aspecto
 
@@ -36,4 +37,4 @@ Un commit por patchset con el identificador `Campaign core-20 aspect NN, PS-XX`.
 - Ocho tests VIVA/FRACTAL (`viva-c10-reconciliation`, `viva-fractal-catalog`, `viva-representation-inventory`) leen blobs históricos de git y necesitan un clon completo (`fetch-depth: 0`, como en CI). Con un clon parcial fallan por entorno, no por código.
 
 ## Convergencia 01–10
-Candidato integrado sobre main 1908a9bb, con reconciliación de CORE-06–10 y corrección de SQL. Véase [CONVERGENCIA-01-10.md](CONVERGENCIA-01-10.md). Certificación ejecutable y promoción pendientes.
+Candidato integrado sobre main 1908a9bb, con reconciliación de CORE-06–10 y corrección de SQL. Véase [CONVERGENCIA-01-10.md](CONVERGENCIA-01-10.md). Promovido a main en 07c23689; certificación ejecutable pendiente.
