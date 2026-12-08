@@ -7,6 +7,7 @@ import type { AgentService } from "../engine/service.ts";
 import { AppError } from "../errors.ts";
 import type { AuthzDeps } from "../engine/authz/pdp.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
+import { validateSopTrigger } from "../engine/sop-triggers.ts";
 
 const TERMINAL = new Set(["succeeded", "failed", "cancelled"]);
 
@@ -73,6 +74,8 @@ export function sopRoutes(
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.post("/", async (c) => {
     const parsed = sopSchema.parse(await c.req.json());
+    // SOP_TRIGGER_VALIDATION_V1 - cron/regex invalidos se rechazan al guardar.
+    validateSopTrigger(parsed.trigger);
     const at = new Date().toISOString();
     const sop = { ...parsed, createdAt: at, updatedAt: at };
     // SOP_CRUD_LIFECYCLE_V1 - crear no sobrescribe: antes un POST con un id
@@ -108,6 +111,7 @@ export function sopRoutes(
       field in patch && JSON.stringify(patch[field as keyof typeof patch]) !== JSON.stringify(ex[field as keyof SOP]));
     const version = Math.max(patch.version ?? ex.version, changed ? ex.version + 1 : ex.version);
     const up = sopSchema.parse({ ...ex, ...patch, id, version });
+    if (patch.trigger) validateSopTrigger(up.trigger);
     const saved = { ...up, createdAt: ex.createdAt, updatedAt: new Date().toISOString() };
     // Relectura justo antes de escribir: estrecha la ventana entre lectura y put.
     if ((await db.get<SOP>(owner, "sops", id))?.updatedAt !== ex.updatedAt)

@@ -85,6 +85,53 @@ export function parseCron(value: string): (now: Date) => boolean {
   );
 }
 
+// SOP_TRIGGER_VALIDATION_V1 (core-05 PS-05, S27/S31) - un disparador se valida
+// al guardarlo, no en cada pasada de mantenimiento. El matcher de correo se
+// ejecuta sincrono dentro del mantenimiento: se limita su longitud y se
+// rechazan las construcciones con backtracking catastrofico (grupos con
+// cuantificador o alternativa que a su vez se cuantifican) y las
+// retroreferencias.
+const EMAIL_MATCHER_MAX = 200;
+export const EMAIL_HAYSTACK_MAX = 20_000;
+
+export function compileEmailMatcher(pattern: string): RegExp {
+  if (!pattern.trim()) throw new AppError("EMAIL_MATCHER_EMPTY: el disparador de correo requiere un patron", 422);
+  if (pattern.length > EMAIL_MATCHER_MAX)
+    throw new AppError(`EMAIL_MATCHER_TOO_LONG: maximo ${EMAIL_MATCHER_MAX} caracteres`, 422);
+  if (/\\[1-9]|\\k</.test(pattern)) throw new AppError("EMAIL_MATCHER_BACKREFERENCE: no se admiten retroreferencias", 422);
+  const stack: { risky: boolean }[] = [];
+  let inClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === "\\") { i++; continue; }
+    if (inClass) { if (ch === "]") inClass = false; continue; }
+    if (ch === "[") { inClass = true; continue; }
+    if (ch === "(") { stack.push({ risky: false }); continue; }
+    if (ch === "|" && stack.length) { stack[stack.length - 1]!.risky = true; continue; }
+    if (ch === "+" || ch === "*" || ch === "{") { for (const group of stack) group.risky = true; continue; }
+    if (ch === ")") {
+      const group = stack.pop();
+      const next = pattern[i + 1];
+      if (group?.risky && (next === "+" || next === "*" || next === "{"))
+        throw new AppError("EMAIL_MATCHER_NESTED_QUANTIFIER: patron con riesgo de bloqueo", 422);
+    }
+  }
+  try {
+    return new RegExp(pattern, "i");
+  } catch {
+    throw new AppError("EMAIL_MATCHER_INVALID: expresion regular no valida", 422);
+  }
+}
+
+export function validateSopTrigger(trigger: { type: string; value: string }): void {
+  if (trigger.type === "cron") {
+    if (!trigger.value.trim()) throw new AppError("Cron trigger requires a value", 422);
+    parseCron(trigger.value);
+  } else if (trigger.type === "email_subject" || trigger.type === "email_body_match") {
+    compileEmailMatcher(trigger.value);
+  }
+}
+
 // El seguimiento no busca en Places: opera sobre fichas ya aceptadas.
 const READ_ONLY_MAPS = {
   searchLeads: async () => {
@@ -182,7 +229,7 @@ export class SOPTriggerEvaluator {
     if (!pattern) return 0;
     let regex: RegExp;
     try {
-      regex = new RegExp(pattern, "i");
+      regex = compileEmailMatcher(pattern);
     } catch (error) {
       backgroundFailure(`sop ${sop.id} email regex parse`, error);
       return 0;
@@ -204,19 +251,20 @@ export class SOPTriggerEvaluator {
       // las que matchean. Sin esto el inbox se recorre entero cada tick.
       seen.add(message.id);
       newlySeen.push(message.id);
-      const haystack = matchField === "body" ? message.body : message.subject;
+      const haystack = (matchField === "body" ? message.body : message.subject).slice(0, EMAIL_HAYSTACK_MAX);
       if (!regex.test(haystack)) continue;
       await this.service.createTask(
         owner,
         {
           kind: "sop",
           title: `${sop.name}: ${message.subject.slice(0, 80)}`,
-          prompt: `Triggered by email subject match: ${message.subject}`,
+          prompt: `Triggered by email ${matchField} match: ${message.subject}`,
           input: {
             sopId: sop.id,
             messageId: message.id,
             threadId: message.threadId,
-            trigger: { type: "email_subject" },
+            // Procedencia real: antes el match por cuerpo se registraba como email_subject.
+            trigger: { type: matchField === "body" ? "email_body_match" : "email_subject" },
           },
         },
         `sop-email:${sop.id}:${message.id}`,
