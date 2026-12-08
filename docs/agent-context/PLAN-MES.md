@@ -3,6 +3,8 @@
 > v1 · 2026-12-08 · Estado: draft (lo decide el founder)
 >
 > Parte de la valoración externa del 2026-12-08 (madurez arquitectónica 9/10, madurez productiva integral 5,5/10) y de la campaña core-20. Sirve para que un agente sepa **por qué** hace lo que hace y **qué no debe empezar**.
+>
+> **Relación con [`/ROADMAP_ACTUAL_DEC8.md`](../../ROADMAP_ACTUAL_DEC8.md):** ese es el roadmap general del founder: dogfooding productivo V3, tres empresas IA-native y 30 macrorecorridos que mezclan negocio y producto. Este fichero es solo la **pista técnica** que lo sostiene. Si chocan, manda el roadmap general: la actividad real decide qué se desarrolla, se simplifica o se elimina.
 
 ## Principio
 
