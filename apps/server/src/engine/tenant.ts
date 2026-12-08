@@ -224,6 +224,22 @@ export class TenantService {
   }
 
   /** Todos los tenants a los que pertenece un usuario. */
+  /**
+   * USER_COMPANIES_V1 - empresas a las que el usuario puede entrar ahora:
+   * memberships vigentes de empresas no suspendidas ni dadas de baja, con el
+   * nombre visible del registro. Alimenta el selector de empresa; no concede
+   * acceso (switch-tenant y el resolver vuelven a decidir en cada peticion).
+   */
+  async companiesFor(userId: string): Promise<Array<{ tenantId: string; role: string; displayName: string }>> {
+    const out: Array<{ tenantId: string; role: string; displayName: string }> = [];
+    for (const membership of await this.membershipsFor(userId)) {
+      if ((await this.tenantState(membership.tenantId)).suspended) continue;
+      const registry = await this.db.get<{ displayName?: string }>("system", "tenant-membership", membership.tenantId);
+      out.push({ tenantId: membership.tenantId, role: membership.role, displayName: registry?.displayName ?? membership.tenantId });
+    }
+    return out.sort((a, b) => a.displayName.localeCompare(b.displayName, "es"));
+  }
+
   async membershipsFor(userId: string): Promise<TenantMembership[]> {
     const rows = await this.db.list<TenantMembership>(userId, MEMBERSHIPS_KIND);
     return rows.filter(row=>row.userId===userId&&row.id===row.tenantId&&typeof row.tenantId==="string"&&row.tenantId.length>0&&["owner","admin","member"].includes(row.role));

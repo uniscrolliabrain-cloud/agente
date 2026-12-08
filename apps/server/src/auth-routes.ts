@@ -72,6 +72,12 @@ export interface AuthRouteOptions {
   previewTenantSwitch?: (owner: string, tenantId: string) => Promise<
     | { ok: true; principal: { tenantId: string } }
     | { ok: false; status: 403 | 503; code: string; message: string }>;
+  /**
+   * USER_COMPANIES_V1 - empresas a las que el usuario puede entrar ahora:
+   * memberships vigentes de empresas no suspendidas ni dadas de baja. Alimenta
+   * el selector de empresa; no concede acceso (switch-tenant vuelve a decidir).
+   */
+  listCompanies?: (owner: string) => Promise<Array<{ tenantId: string; role: string; displayName: string }>>;
 }
 
 export function authRoutes(
@@ -266,6 +272,7 @@ export function authRoutes(
     // SESSION_TENANT_NOTICE_V1 - la empresa con la que el middleware atendio
     // esta peticion. La UI etiqueta la sesion con esto, nunca con el token.
     const tenantId = c.get("ctx")?.tenantId ?? null;
+    const companies = options.listCompanies ? await options.listCompanies(user.id) : undefined;
     return c.json({
       id: user.id,
       email: user.email,
@@ -273,6 +280,7 @@ export function authRoutes(
       role: user.role,
       setup: user.setup,
       tenantId,
+      ...(companies ? { companies } : {}),
     });
   });
 

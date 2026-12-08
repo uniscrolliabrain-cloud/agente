@@ -1,6 +1,6 @@
 import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 import { demoUser } from "../demo/fixtures";
-import { apiFetch, captureSession, clearSession, setSession, bindSessionTenant } from "./client";
+import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, setSession, bindSessionTenant } from "./client";
 
 export interface AuthUser {
   id: string;
@@ -9,6 +9,8 @@ export interface AuthUser {
   role: "admin" | "user";
   /** SESSION_TENANT_NOTICE_V1 - empresa resuelta por el servidor para esta sesion. */
   tenantId?: string | null;
+  /** USER_COMPANIES_V1 - empresas activas a las que puede entrar (selector). */
+  companies?: { tenantId: string; role: string; displayName: string }[];
   active?: boolean;
   setup: { sopIds: string[]; allowedTools: string[]; greeting: string };
   createdAt?: string;
@@ -77,6 +79,23 @@ export async function me(): Promise<AuthUser> {
   if(!user||typeof user.id!=="string"||!user.id)throw Error("Identidad de sesión inválida");
   bindSessionTenant(pending,user.tenantId);
   return user;
+}
+
+/**
+ * USER_COMPANIES_V1 - cambia la empresa de la sesion real. El servidor decide
+ * con el mismo resolver que la peticion siguiente (membership vigente, empresa
+ * activa) y emite una sesion nueva para esa empresa. Nunca en la demo publica.
+ */
+export async function switchCompany(tenantId: string): Promise<void> {
+  const { session } = captureSession();
+  if (!session || session.mode !== "live" || isDemoSession()) throw new ApiError(403, "La demo no cambia de empresa");
+  const result = await apiFetch<{ ok: boolean; tenantId: string; token: string }>("/api/auth/switch-tenant", {
+    method: "POST",
+    body: { tenantId },
+  });
+  if (!result?.ok || result.tenantId !== tenantId || typeof result.token !== "string" || !result.token)
+    throw new ApiError(409, "El servidor no confirmó el cambio de empresa");
+  setSession({ token: result.token, mode: "live", tenantId });
 }
 
 export function cachedUser(): AuthUser | null {

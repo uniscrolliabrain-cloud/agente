@@ -1,5 +1,6 @@
 // B1_TOPBAR_V1
-import { Menu, Plus, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Menu, Plus, Search } from "lucide-react";
 import NotificationsDropdown from "./NotificationsDropdown";
 
 interface Props {
@@ -11,6 +12,10 @@ interface Props {
   contextLabel?: string;
   /** TOPBAR_MENU_V1 - en movil abre el drawer de navegacion. */
   onOpenMenu?: () => void;
+  /** USER_COMPANIES_V1 - empresas de la sesion real y cambio de empresa. */
+  companies?: { tenantId: string; displayName: string }[];
+  activeTenantId?: string | null;
+  onSwitchCompany?: (tenantId: string) => Promise<void>;
 }
 
 export default function TopBarV2({
@@ -20,7 +25,34 @@ export default function TopBarV2({
   onOpenPalette,
   contextLabel = "MI",
   onOpenMenu,
+  companies = [],
+  activeTenantId = null,
+  onSwitchCompany,
 }: Props) {
+  const [open, setOpen] = useState(false);
+  const [switching, setSwitching] = useState<string | null>(null);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const canSwitch = Boolean(onSwitchCompany) && companies.length > 1;
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", escape); };
+  }, [open]);
+  const choose = async (tenantId: string) => {
+    if (!onSwitchCompany || tenantId === activeTenantId || switching) return;
+    setSwitching(tenantId);
+    setSwitchError(null);
+    try {
+      await onSwitchCompany(tenantId);
+    } catch (error) {
+      setSwitchError(error instanceof Error ? error.message : "No se pudo cambiar de empresa");
+      setSwitching(null);
+    }
+  };
   const dotColor =
     status === "working" ? "var(--v2-purple)" : status === "ok" ? "var(--v2-green)" : "var(--v2-text-3)";
 
@@ -37,10 +69,46 @@ export default function TopBarV2({
             <Menu size={17} />
           </button>
         )}
-        <span className="v2-status-pill">
-          <span style={{ width: 8, height: 8, borderRadius: 999, background: dotColor }} />
-          <span className="v2-status-label">{contextLabel} · {statusLabel}</span>
-        </span>
+        {canSwitch ? (
+          <div className="v2-company" ref={box}>
+            <button
+              type="button"
+              className="v2-status-pill v2-company-trigger"
+              aria-haspopup="listbox"
+              aria-expanded={open}
+              aria-label={`Empresa activa: ${contextLabel}. Cambiar de empresa`}
+              onClick={() => setOpen((value) => !value)}
+            >
+              <span style={{ width: 8, height: 8, borderRadius: 999, background: dotColor }} />
+              <span className="v2-status-label">{contextLabel} · {statusLabel}</span>
+              <ChevronDown size={14} aria-hidden="true" />
+            </button>
+            {open && (
+              <div className="v2-company-menu" role="listbox" aria-label="Tus empresas">
+                {companies.map((company) => (
+                  <button
+                    key={company.tenantId}
+                    type="button"
+                    role="option"
+                    aria-selected={company.tenantId === activeTenantId}
+                    disabled={Boolean(switching)}
+                    onClick={() => void choose(company.tenantId)}
+                  >
+                    <span>{company.displayName}</span>
+                    {company.tenantId === activeTenantId && <Check size={14} aria-hidden="true" />}
+                    {switching === company.tenantId && <small>Cambiando…</small>}
+                  </button>
+                ))}
+                {switchError && <p role="alert">{switchError}</p>}
+              </div>
+            )}
+          </div>
+        ) : (
+          <span className="v2-status-pill">
+            <span style={{ width: 8, height: 8, borderRadius: 999, background: dotColor }} />
+            <span className="v2-status-label">{contextLabel} · {statusLabel}</span>
+          </span>
+        )}
       </div>
       <div className="v2-topbar-right">
         <NotificationsDropdown />
