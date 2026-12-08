@@ -13,24 +13,41 @@ export type KernelHealth = "healthy" | "degraded" | "unavailable";
 
 export interface KernelLifecycleReport {
   health: KernelHealth;
+  /** Puede escribir con evidencia: store, resolvers y cadena de auditoria sanos. */
+  writeReady: boolean;
   checks: {
     storeReachable: boolean;
     auditChainValid: boolean;
+    /** Tenants cuya cadena se verifico; vacio significa que no se verifico ninguna. */
+    auditChainTenants: string[];
+    auditChainInvalidTenants: string[];
     tenantsResolverReady: boolean;
     configResolverReady: boolean;
   };
   notes: string[];
 }
 
+export interface KernelHealthOptions {
+  /** Tenants cuya cadena de auditoria se verifica (acotado a 20). */
+  auditTenants?: readonly string[];
+}
+
+const MAX_AUDIT_TENANTS = 20;
+
 /**
  * Verifica que el kernel puede ejecutar sus 4 operaciones básicas.
  * Devuelve "unavailable" si el store no responde, "degraded" si el
  * audit chain está roto pero el store responde.
  */
-export async function checkKernelHealth(kernel: Kernel): Promise<KernelLifecycleReport> {
+export async function checkKernelHealth(
+  kernel: Kernel,
+  options: KernelHealthOptions = {},
+): Promise<KernelLifecycleReport> {
   const notes: string[] = [];
   let storeReachable = false;
-  let auditChainValid = false;
+  let auditChainValid = true;
+  const auditChainTenants = [...new Set(options.auditTenants ?? [])].slice(0, MAX_AUDIT_TENANTS);
+  const auditChainInvalidTenants: string[] = [];
   let tenantsResolverReady = false;
   let configResolverReady = false;
 
@@ -59,26 +76,38 @@ export async function checkKernelHealth(kernel: Kernel): Promise<KernelLifecycle
     } catch (error) {
       notes.push(`store: ${error instanceof Error ? error.message : "unknown"}`);
     }
-    try {
-      auditChainValid = await kernel.deps.audit.verify("health").catch(() => false);
-      if (!auditChainValid) notes.push("audit chain no verificable en tenant health (esperado)");
-      // P1.2 - auditChainValid refleja el resultado real de verify().
-    } catch (error) {
-      notes.push(`audit: ${error instanceof Error ? error.message : "unknown"}`);
+    // KERNEL_HEALTH_AUDIT_CHAIN_V2 - antes se verificaba el tenant fijo
+    // "health" (vacio, luego valido por definicion) y el resultado no entraba
+    // en `health`. Ahora se verifican los tenants indicados y una cadena rota
+    // degrada el kernel. Campaign core-20, 01 PS-07.
+    for (const tenantId of auditChainTenants) {
+      const valid = await kernel.deps.audit.verify(tenantId).catch(() => false);
+      if (!valid) auditChainInvalidTenants.push(tenantId);
     }
+    auditChainValid = auditChainInvalidTenants.length === 0;
+    if (!auditChainTenants.length) notes.push("audit chain: ningun tenant indicado para verificar");
+    if (!auditChainValid) notes.push(`audit chain invalida: ${auditChainInvalidTenants.join(",")}`);
   } catch (error) {
     notes.push(`import: ${error instanceof Error ? error.message : "unknown"}`);
   }
 
   const health: KernelHealth = !storeReachable
     ? "unavailable"
-    : !tenantsResolverReady || !configResolverReady
+    : !tenantsResolverReady || !configResolverReady || !auditChainValid
       ? "degraded"
       : "healthy";
 
   return {
     health,
-    checks: { storeReachable, auditChainValid, tenantsResolverReady, configResolverReady },
+    writeReady: health === "healthy",
+    checks: {
+      storeReachable,
+      auditChainValid,
+      auditChainTenants,
+      auditChainInvalidTenants,
+      tenantsResolverReady,
+      configResolverReady,
+    },
     notes,
   };
 }
@@ -88,8 +117,8 @@ export async function checkKernelHealth(kernel: Kernel): Promise<KernelLifecycle
  * solo verifica que el kernel responde. Si falla, el caller decide
  * si abortar el arranque o continuar en modo degradado.
  */
-export async function initKernel(kernel: Kernel): Promise<KernelLifecycleReport> {
-  return checkKernelHealth(kernel);
+export async function initKernel(kernel: Kernel, options: KernelHealthOptions = {}): Promise<KernelLifecycleReport> {
+  return checkKernelHealth(kernel, options);
 }
 
 /**

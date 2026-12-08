@@ -35,6 +35,9 @@ export function notificationsStreamRoutes(
   service: AgentService,
   tenantService?: { tenantIdFor: (owner: string) => Promise<string> },
   authz?: AuthzDeps,
+  /** SSE_PRINCIPAL_REVALIDATE_V1 - el stream se abre con un principal valido y
+   * debe cerrarse cuando deja de serlo (membership, usuario o empresa). */
+  stillAuthorized?: (owner: string, tenantId: string) => Promise<boolean>,
 ) {
   const app = new Hono<{ Variables: { owner: string } }>();
 
@@ -69,7 +72,22 @@ export function notificationsStreamRoutes(
 
         push({ ok: true }, "ready");
 
+        let closed = false;
+        const close = () => {
+          if (closed) return;
+          closed = true;
+          clearInterval(timer);
+          try { controller.close(); } catch { /* already closed by the client */ }
+        };
         const tick = async () => {
+          if (closed) return;
+          // SSE_PRINCIPAL_REVALIDATE_V1 - fallo de comprobacion = cierre (fail closed);
+          // el cliente reconecta y pasa otra vez por el resolver.
+          if (stillAuthorized && !(await stillAuthorized(owner, requestTenantId).catch(() => false))) {
+            push({ reason: "principal_revoked" }, "revoked");
+            close();
+            return;
+          }
           try {
             const items = await service.db
               .list<{ id: string; title: string; body: string; read: boolean; createdAt: string; assignedTo?: string }>(
@@ -91,13 +109,10 @@ export function notificationsStreamRoutes(
           }
         };
 
-        void tick();
         const timer = setInterval(() => { void tick(); }, 3000);
+        void tick();
 
-        c.req.raw.signal.addEventListener("abort", () => {
-          clearInterval(timer);
-          controller.close();
-        });
+        c.req.raw.signal.addEventListener("abort", () => close());
       },
     });
 

@@ -1,6 +1,6 @@
 // CAPABILITY_REGISTRY_V1 - registro de capacidades del sistema.
 
-import type { CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
+import { capabilityContractSchema, type CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 
 /** One configuration decision for both discovery and dispatch. */
 export function capabilityScopeMode(env: Readonly<Record<string,string|undefined>> = process.env): "published" | "tenant" | "legacy" {
@@ -31,8 +31,18 @@ export interface CapabilityProvider {
 export class CapabilityRegistry {
   private readonly capabilities = new Map<string, CapabilityContract>();
 
+  // CAPABILITY_REGISTRY_STRICT_V1 - el contrato se normaliza al registrarse
+  // (C03) y un ID ya registrado con otro contrato es una colision (C02): antes
+  // Map.set sobrescribia en silencio y la capacidad anterior desaparecia antes
+  // de cualquier validacion de bundle. Re-registrar el mismo contrato es inocuo.
   register(capability: CapabilityContract): void {
-    this.capabilities.set(capability.id, capability);
+    const parsed = capabilityContractSchema.parse(capability);
+    const existing = this.capabilities.get(parsed.id);
+    if (existing) {
+      if (stableJson(existing) === stableJson(parsed)) return;
+      throw new Error(`CAPABILITY_ID_COLLISION: ${parsed.id}`);
+    }
+    this.capabilities.set(parsed.id, parsed);
   }
 
   async get(id: string): Promise<CapabilityContract | undefined> {
@@ -105,4 +115,10 @@ export class TenantScopedCapabilityRegistry {
   clear(): void {
     this.cache.clear();
   }
+}
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, inner) =>
+    inner && typeof inner === "object" && !Array.isArray(inner)
+      ? Object.fromEntries(Object.entries(inner as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+      : inner);
 }

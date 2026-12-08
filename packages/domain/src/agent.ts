@@ -15,7 +15,10 @@ export type TaskStatus =
 // Guard: canTransitionTask(from, to).
 export const ALLOWED_TASK_TRANSITIONS: Record<TaskStatus, ReadonlySet<TaskStatus>> = {
   queued: new Set(["running", "cancelled", "paused"]),
-  running: new Set(["succeeded", "failed", "waiting_input", "waiting_approval", "paused", "cancelled"]),
+  // running -> scheduled: un monitor termina su comprobacion y se reprograma
+  // (service.ts monitor handler). Faltaba en la tabla y no se notaba porque el
+  // guard del worker se aplicaba despues de persistir (R11).
+  running: new Set(["succeeded", "failed", "waiting_input", "waiting_approval", "paused", "cancelled", "scheduled"]),
   waiting_input: new Set(["queued", "cancelled"]),
   waiting_approval: new Set(["queued", "succeeded", "failed", "cancelled"]),
   scheduled: new Set(["running", "paused", "cancelled"]),

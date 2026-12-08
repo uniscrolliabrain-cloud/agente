@@ -228,6 +228,30 @@ export class TenantScopedStore {
     return out.slice(0, limit);
   }
 
+  /**
+   * SOP_TRIGGER_DURABLE_OWNER_V1 - pagina keyset que conserva el tenant de la
+   * fila. El tenant sale de la clave compuesta durable, no de la membership
+   * primaria del owner ni del primer agent-settings. Es un recorrido de
+   * sistema: con scope de peticion activo se rechaza (fail-closed), porque
+   * filtrar en memoria romperia el cursor keyset.
+   */
+  async scanWithTenantCursor<T>(
+    kind: string,
+    limit: number,
+    cursorUpdatedAt?: string,
+    cursorId?: string,
+  ): Promise<{ tenantId: string | null; owner: string; value: T; updatedAt: string; id: string }[]> {
+    if (currentTenantScope()) throw Error("SCAN_WITH_TENANT_CURSOR_SYSTEM_ONLY");
+    const rows = await this.store.scanWithCursor<T>(kind, limit, cursorUpdatedAt, cursorId);
+    const out: { tenantId: string | null; owner: string; value: T; updatedAt: string; id: string }[] = [];
+    for (const row of rows) {
+      const idx = row.owner.indexOf(":");
+      const tenantId = idx > 0 ? row.owner.slice(0, idx) : null;
+      out.push({ tenantId, owner: this.peel(row.owner), value: row.value, updatedAt: row.updatedAt, id: row.id });
+    }
+    return out;
+  }
+
   // TENANT_SCAN_STATUS_ISOLATION_V1
   // Antes llamaba a store.scanByStatus (crudo) sin filtrar por tenant.
   // Ahora itera por cada prefix conocido y filtra en SQL por prefijo.

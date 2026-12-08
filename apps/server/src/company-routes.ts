@@ -113,6 +113,13 @@ export function companyRoutes(
       return access.actorUserId;
     };
     await authorize();
+    // CAPABILITY_BUNDLE_PUBLISHED_MODE_V1 - en modo published la seleccion activa
+    // forma parte de una publicacion de dominio aprobada (bundle + history +
+    // digest). Un PUT directo dejaba `active` sin publicacion y la siguiente
+    // resolucion fallaba con VIVA_DOMAIN_PUBLICATION_DRIFT (C06). Se rechaza
+    // antes de escribir; el cambio va por la publicacion aprobada.
+    if (service.capabilityMode === "published")
+      throw new AppError("CAPABILITY_BUNDLE_PUBLICATION_REQUIRED: en este despliegue la selección se cambia publicando una revisión aprobada", 409);
     const input = z.strictObject({
       expectedVersion: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - 1),
       capabilityIds: tenantCapabilityBundleSchema.shape.capabilityIds,
@@ -127,6 +134,7 @@ export function companyRoutes(
 
     await global.transaction(async (tx) => {
       const actorId = await authorize();
+      if (service.capabilityMode === "published") throw new AppError("CAPABILITY_BUNDLE_PUBLICATION_REQUIRED", 409);
       const saved = input.expectedVersion === 0
         ? await tx.insertIfAbsent(ctx.tenantId, "capability-bundles", bundle)
         : await tx.compareAndSwap<TenantCapabilityBundle>(ctx.tenantId, "capability-bundles", "active",

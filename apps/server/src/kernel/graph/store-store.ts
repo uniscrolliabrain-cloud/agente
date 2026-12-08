@@ -16,7 +16,7 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { thoughtSchema, type Thought } from "./thought.ts";
 import { turnSchema, type Turn, type TurnCloseReason, type TurnClosedBy } from "./turn.ts";
-import type { TurnStore } from "./store.ts";
+import type { SnapshotImportCounts, TurnStore } from "./store.ts";
 import { AppError } from "../../errors.ts";
 
 export interface StorePort {
@@ -121,6 +121,54 @@ export class StoreTurnStore implements TurnStore {
       await tx.put(thought.tenantId, THOUGHTS_KIND, thought.id, thought);
       await tx.put(turn.tenantId, TURNS_KIND, turn.id, turn);
       return { thought, created: true };
+    });
+  }
+
+  // KERNEL_SNAPSHOT_IMPORT_V2 - restauracion idempotente: un registro igual al
+  // existente no se reescribe; uno distinto con el mismo id es un conflicto.
+  // No pasa por append (que exige turno abierto) ni dispara hooks o bus.
+  async importSnapshot(tenantId: string, rawTurns: Turn[], rawThoughts: Thought[]): Promise<SnapshotImportCounts> {
+    const turns = rawTurns.map((t) => turnSchema.parse(t));
+    const thoughts = rawThoughts.map((t) => thoughtSchema.parse(t));
+    for (const item of [...turns, ...thoughts]) if (item.tenantId !== tenantId) throw tenantMismatch(tenantId, item.tenantId);
+    const turnById = new Map(turns.map((t) => [t.id, t]));
+    if (turnById.size !== turns.length) throw new AppError("Snapshot contains duplicate turns", 409);
+    if (new Set(thoughts.map((t) => t.id)).size !== thoughts.length) throw new AppError("Snapshot contains duplicate thoughts", 409);
+    return this.store.transaction(async (tx) => {
+      const counts: SnapshotImportCounts = { turnsWritten: 0, thoughtsWritten: 0, unchanged: 0 };
+      for (const turn of turns) {
+        await tx.lockKey?.(tenantId, turn.id);
+        const existing = await tx.get(tenantId, TURNS_KIND, turn.id);
+        if (existing) {
+          if (!isDeepStrictEqual(turnSchema.parse(existing), turn)) throw new AppError(`Snapshot turn conflict: ${turn.id}`, 409);
+          counts.unchanged += 1;
+          continue;
+        }
+        await tx.put(tenantId, TURNS_KIND, turn.id, turn);
+        counts.turnsWritten += 1;
+      }
+      for (const thought of thoughts) {
+        let turn = turnById.get(thought.turnId);
+        if (!turn) {
+          const raw = await tx.get(tenantId, TURNS_KIND, thought.turnId);
+          if (!raw) throw new AppError(`Snapshot thought without turn: ${thought.id}`, 409);
+          turn = turnSchema.parse(raw);
+        }
+        if (turn.owner !== thought.owner) throw new AppError(`Snapshot thought owner mismatch: ${thought.id}`, 409);
+        if (!turn.thoughtIds.includes(thought.id)) throw new AppError(`Snapshot thought not listed by its turn: ${thought.id}`, 409);
+        const existing = await tx.get(tenantId, THOUGHTS_KIND, thought.id);
+        if (existing) {
+          if (!isDeepStrictEqual(thoughtSchema.parse(existing), thought)) throw new AppError(`Snapshot thought conflict: ${thought.id}`, 409);
+          counts.unchanged += 1;
+          continue;
+        }
+        await tx.put(tenantId, THOUGHTS_KIND, thought.id, thought);
+        await tx.put(tenantId, TURN_THOUGHT_INDEX_KIND, `${turn.id}:${thought.id}`,
+          { id: `${turn.id}:${thought.id}`, turnId: turn.id, thoughtId: thought.id, tenantId });
+        counts.thoughtsWritten += 1;
+      }
+      for (const turn of turns) this.getTurnCache.delete(`${tenantId}:${turn.id}`);
+      return counts;
     });
   }
 

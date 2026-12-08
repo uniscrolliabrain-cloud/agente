@@ -149,7 +149,7 @@ export function workspacesRoutes(registry: WorkspaceModuleRegistry, dispatcher: 
     };
     const result = await dispatcher.dispatchCommand(m, ctx, envelope);
     if(result.status==="rejected"){
-      const status=result.reason==="WORKSPACE_GOVERNED_COMMAND_REQUIRED"?503:result.reason==="WORKSPACE_SCOPE_DENIED"?403:409;
+      const status=result.reason==="WORKSPACE_GOVERNED_COMMAND_REQUIRED"||result.reason==="WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING"?503:result.reason==="WORKSPACE_SCOPE_DENIED"||result.reason==="WORKSPACE_COMMAND_FORBIDDEN"?403:409;
       return c.json(result,status);
     }
     return c.json(result);

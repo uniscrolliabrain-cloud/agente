@@ -213,6 +213,30 @@ export async function createApp(
     prepare: (owner, input, connectionId) => workspace.prepare(owner, input, connectionId),
     connected: (owner) => workspace.connected(owner),
     connection: (owner) => workspace.connection(owner),
+    // EFFECT_AUTHORITY_RECHECK_V1 - antes de cada efecto (inmediato o diferido)
+    // se relee la autoridad de quien aprobo con la misma matriz que la ruta de
+    // decision: membership fresca, empresa no suspendida, actions.approve y
+    // usuario activo. Una revocacion posterior a la decision corta el envio.
+    authorizeEffect: async (_owner, proposal, approvers) => {
+      const tenantId = (proposal as { tenantId?: string }).tenantId ?? currentTenantScope()?.tenantId;
+      const legacySingleTenant = config.mode === "sample" || config.authProvider === "session";
+      if (!tenantId) {
+        if (legacySingleTenant) return;
+        throw new AppError("EFFECT_AUTHORITY_UNSCOPED", 403);
+      }
+      for (const approver of approvers) {
+        const user = await users.getById(approver).catch(() => null);
+        if (user && (user as { active?: boolean }).active === false) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
+        const membership = await tenantService.findMembership(approver, tenantId);
+        if (membership) {
+          const access = tenantAccess({ membership, state: await tenantService.tenantState(tenantId), permission: "actions.approve" });
+          if (!access.ok) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
+          continue;
+        }
+        if (!legacySingleTenant || await tenantService.hasDurableMemberships(tenantId).catch(() => true))
+          throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
+      }
+    },
   }, bus, policy);
   // TENANT_LIMITER_ORDER_V1 — tenantLimiterShared se crea ANTES de browser y
   // computer para no mover el tenantLimiter original (que ya usa rag/threads).
@@ -316,6 +340,10 @@ export async function createApp(
     // KERNEL_GRAPH_PORT_WIRE_V1
     graph: kernelGraph,
     store: new StoreTurnStore(persistentStorePort),
+    // KERNEL_ATOMIC_EVIDENCE_V1 - store del kernel y audit comparten `db`;
+    // Store.transaction es reentrante, asi ambos escriben en la misma tx.
+    transaction: (fn) => db.transaction(() => fn()),
+    lock: (tenantId, key) => persistentStorePort.lockKey(tenantId, key),
     // SERVICE_TENANT_RESOLVER_WIRE_V1 - en vez de DefaultTenantResolver, usamos
     // ServiceTenantResolver que delega en TenantService. Sin esto, el kernel
     // ignoraba el tenantId del contexto y escribia todo en "default".
@@ -323,19 +351,18 @@ export async function createApp(
     // AUDIT_STORE_ALWAYS_V1 - mismo razonamiento que KERNEL_STORE_ALWAYS_V1:
     // StoreAuditStore siempre. La cadena de hash se persiste.
     audit: new StoreAuditStore(db),
-    // B-12 - DatabaseTenantConfigResolver si hay DATABASE_URL, con fallback a env.
-    // La tabla tenant_configs se crea en bloque aparte. Si no existe, cae a env.
-    config: (() => {
-      const envResolver = new EnvTenantConfigResolver();
-      if (!config.databaseUrl) return envResolver;
-      return envResolver; // B-12 - el wire real requiere SupabasePort; se activa cuando exista la tabla.
-    })(),
+    // KERNEL_TENANT_CONFIG_SOURCE_V1 - la configuracion del kernel sale del
+    // entorno para TODAS las empresas. DatabaseTenantConfigResolver existe pero
+    // la tabla tenant_configs no; /api/health-deep publica el origen efectivo
+    // (kernelConfigSource) en vez de sugerir configuracion por empresa.
+    // Campaign core-20, 01 PS-09.
+    config: new EnvTenantConfigResolver(),
   });
   // APP_KERNEL_INIT_V1 - verifica el kernel al arrancar (fail-soft: warning, no aborta).
   void (async () => {
     try {
       const { initKernel } = await import("./kernel/lifecycle.ts");
-      const report = await initKernel(kernel);
+      const report = await initKernel(kernel, { auditTenants: configuredTenants });
       if (report.health !== "healthy") {
         console.warn("[kernel] init health=" + report.health + " notes=" + report.notes.join("; "));
       }
@@ -353,7 +380,8 @@ export async function createApp(
   const workspaceModuleRegistry = new WorkspaceModuleRegistry();
   workspaceModuleRegistry.registerAll(ALL_WORKSPACES);
   const workspaceCapabilityRegistry = new (await import("./engine/capabilities/registry.ts")).CapabilityRegistry();
-  const workspaceCapabilitiesCount = bridgeWorkspaceCapabilities(workspaceCapabilityRegistry, workspaceModuleRegistry.list());
+  const workspaceCapabilitiesCount = bridgeWorkspaceCapabilities(workspaceCapabilityRegistry, workspaceModuleRegistry.list(),
+    (id, modules) => console.warn(`[capabilities] ${id} declarado por ${modules.join(", ")}: no se registra en el catalogo plano`));
   // Private self-read is distinct from record-level shared projections.
   const authorizeWorkspaceRead:import("./engine/workspaces/dispatcher.ts").WorkspaceReadPort=async ({tenantId,owner,actorId})=>{
     if(owner!==actorId)return false;
@@ -366,7 +394,10 @@ export async function createApp(
   // APP_AUTHZ_WIRE_V2 - PDP instanciado desde policies.ts. authzMiddleware no es la unica defensa.
   const { PolicyDecisionPoint: PDPCtor } = await import("./engine/authz/pdp.ts");
   const { authzMiddleware } = await import("./engine/authz/pep.ts");
-  const { defaultPolicies: defaultPols, buildPoliciesFromAgentRole: buildPols } = await import("./engine/authz/policies.ts");
+  // APP_AUTHZ_POLICIES_V3 - el PDP carga solo las politicas por defecto; los
+  // humanos se autorizan con tenantAccess y los agentes por los permisos
+  // explicitos de su rol (requireExplicitAgentPermission).
+  const { defaultPolicies: defaultPols } = await import("./engine/authz/policies.ts");
   const authzPolicies = [...defaultPols()];
   const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", getAgentRole: async (tenantId: string, roleId: string) => {
     if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
@@ -379,10 +410,30 @@ export async function createApp(
   const { FieldFilter } = await import("./engine/authz/field-filter.ts");
   const fieldFilter = new FieldFilter(pdp);
   const { createWorkspaceSharedProjectionReader } = await import("./engine/workspaces/shared-projection.ts");
+  // WORKSPACE_GOVERNED_COMMAND_WIRE_V1 - el puerto de comandos queda montado:
+  // un comando sin vinculo en el mapa cerrado se rechaza con un motivo estable
+  // y auditado (WORKSPACE_COMMAND_NOT_GOVERNED). El mapa esta vacio y no hay
+  // ejecutores ws-* en tool-executors, asi que un vinculo futuro sin adaptador
+  // de runtime se rechaza en vez de llamar a module.handle. Campaign core-20, 01 PS-06.
+  const { createGovernedCommandPort } = await import("./engine/workspaces/governed-command-port.ts");
+  const executeGovernedCommand = createGovernedCommandPort({
+    authorize: async (context) => {
+      const membership = await tenantService.findMembership(context.actorId, context.tenantId);
+      const user = await users.getById(context.actorId).catch(() => null);
+      return Boolean(membership) && (user as { active?: boolean } | null)?.active !== false &&
+        tenantAccess({ membership, state: await tenantService.tenantState(context.tenantId), permission: "actions.approve" }).ok;
+    },
+    execute: async () => ({ status: "rejected", reason: "WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING" }),
+    audit: async (entry) => {
+      await kernel.deps.audit.append({ tenantId: entry.tenantId, owner: entry.owner, action: entry.action,
+        actor: { kind: "user", id: entry.actorId }, payload: entry.payload });
+    },
+  });
   const workspaceDispatcher = new WorkspaceDispatcher({ db: tdb, bus },{
     workspaceIds:()=>workspaceModuleRegistry.list().map(m=>m.manifest.id),
     authorizeRead:authorizeWorkspaceRead,
     readSharedProjection:createWorkspaceSharedProjectionReader({db:tdb,pdp,fieldFilter,authorizeRead:authorizeWorkspaceRead}),
+    executeGovernedCommand,
   });
 
     const agent = new AgentService(
@@ -551,8 +602,9 @@ export async function createApp(
     // KERNEL_LIFECYCLE_WIRE_V1 - consulta el ciclo de vida del kernel.
     try {
       const { checkKernelHealth } = await import("./kernel/lifecycle.ts");
-      const report = await checkKernelHealth(kernel);
+      const report = await checkKernelHealth(kernel, { auditTenants: configuredTenants });
       checks.kernelHealth = report;
+      checks.kernelConfigSource = "env";
       if (report.health === "unavailable") checks.ok = false;
     } catch (error) {
       checks.kernelHealth = { health: "unknown", error: error instanceof Error ? error.message : "unknown" };
@@ -671,17 +723,22 @@ app.get("/api/health", async (c) => {
       }),
     );
   }
-  // APP_AUTHZ_MOUNT_V2 - authzMiddleware montado antes del ctx (orden critico).
-  app.use("/api/*", authzMiddleware(pdp));
+  // OAUTH_LOGIN_PUBLIC_V1 - el login social ocurre antes de tener sesion: el
+  // start redirige al proveedor y el callback vuelve con un code. Si pasan por
+  // `auth.owner` responden 401 y el flujo nunca arranca.
+  const isPublicAuthPath = (path: string) =>
+    path === "/api/auth/login" ||
+    path === "/api/auth/logout" ||
+    /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
+  // TENANT_SWITCH_PRINCIPAL_V1 - elegir empresa exige identidad, no una empresa
+  // ya resuelta: un usuario con varias memberships y sin primaria no podia ni
+  // llegar al endpoint ("Selecciona una empresa autorizada"). La ruta decide con
+  // el mismo resolver (previewTenantSwitch) que aplicara la peticion siguiente.
+  const isTenantSelectionPath = (path: string) => path === "/api/auth/switch-tenant";
+  const legacyFallbackAllowed = () =>
+    compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session");
   app.use("/api/*", async (c, next) => {
-    // OAUTH_LOGIN_PUBLIC_V1 - el login social ocurre antes de tener sesion: el
-    // start redirige al proveedor y el callback vuelve con un code. Si pasan por
-    // `auth.owner` responden 401 y el flujo nunca arranca.
-    if (
-      c.req.path === "/api/auth/login" ||
-      c.req.path === "/api/auth/logout" ||
-      /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(c.req.path)
-    ) {
+    if (isPublicAuthPath(c.req.path)) {
       await next();
       return;
     }
@@ -694,15 +751,34 @@ app.get("/api/health", async (c) => {
     // no una sesion local: auth.owner lo rechazaria ("Session expired") y toda
     // la API quedaria inaccesible. Con actor verificado, el owner es su userId.
     const jwtActorForTenant = c.get("actor") as Actor | undefined;
+    // SIGNED_LINK_TENANT_V2 - un enlace v2 fija la empresa: el resolver la exige
+    // con membership vigente y empresa activa; no vale la primaria del usuario.
+    const signedLink = signedRoute && c.req.query("signature") ? auth.verifySigned(new URL(c.req.url)) : undefined;
+    if (signedLink && !signedLink.tenantId && !legacyFallbackAllowed())
+      return c.json({ error: "Document link expired; refresh the workspace", code: "SIGNED_LINK_TENANT_REQUIRED" }, 401);
     const owner =
-      signedRoute && c.req.query("signature")
-        ? auth.verify(new URL(c.req.url))
+      signedLink
+        ? signedLink.owner
         : jwtActorForTenant
           ? jwtActorForTenant.kind === "human"
             ? jwtActorForTenant.userId
             : jwtActorForTenant.id
           : await auth.owner(c.req.header("authorization"));
     c.set("owner", owner);
+    // USER_ACTIVE_GUARD_V1 - desactivar un usuario corta tambien las sesiones y
+    // enlaces ya emitidos; antes solo impedia el siguiente login (T06). Un fallo
+    // del store es 503, nunca acceso.
+    if (!jwtActorForTenant || jwtActorForTenant.kind === "human") {
+      let account: Awaited<ReturnType<typeof users.getById>>;
+      try { account = await users.getById(owner); }
+      catch { return c.json({ error: "No se pudo comprobar el usuario", code: "DB_UNAVAILABLE" }, 503); }
+      if (account && account.active === false)
+        return c.json({ error: "Usuario desactivado", code: "USER_INACTIVE", fields: { code: "USER_INACTIVE" } }, 403);
+    }
+    if (isTenantSelectionPath(c.req.path)) {
+      await next();
+      return;
+    }
     // SESSION_TENANT_CHOICE_V1 - orden: JWT (si lo hay), tenant elegido en la
     // sesion y, por ultimo, la membership. El tenant de la sesion solo vale si
     // el usuario sigue siendo miembro: si le revocaron el acceso, cae a su
@@ -715,17 +791,21 @@ app.get("/api/health", async (c) => {
     const queryTenant=c.req.query("tenantId"),headerTenant=c.req.header("x-tenant-id");
     if(queryTenant!==undefined&&headerTenant!==undefined&&queryTenant!==headerTenant)
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
-    const requestedTenant=queryTenant??headerTenant;
+    if(signedLink?.tenantId&&((queryTenant!==undefined&&queryTenant!==signedLink.tenantId)||(headerTenant!==undefined&&headerTenant!==signedLink.tenantId)))
+      return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
+    const requestedTenant=signedLink?.tenantId??queryTenant??headerTenant;
     if(requestedTenant!==undefined&&(!requestedTenant||requestedTenant.trim()!==requestedTenant||
       requestedTenant.length>100||requestedTenant.includes(":")))
       return c.json({error:"Tenant mismatch",code:"TENANT_MISMATCH"},403);
     const principalResolution = await resolveTenantPrincipal({
       // TENANT_LEGACY_FALLBACK_ALLOWED_V1 - el fallback a "default" sólo
       // sobrevive donde el modo single-tenant existe: sample o session.
-      legacyFallbackAllowed: compositionMode==="legacy"&&(config.mode === "sample" || config.authProvider === "session"),
+      legacyFallbackAllowed: legacyFallbackAllowed(),
       owner,
       ...(jwtActorForTenant ? { jwtActor: jwtActorForTenant } : {}),
-      sessionTenant: () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
+      sessionTenant: signedLink?.tenantId
+        ? async () => signedLink.tenantId
+        : () => auth.sessionTenant(c.req.header("authorization")).catch(() => undefined),
       membershipTenant: (o) => tenantService.resolveStrict(o),
       membershipsFor: (id) => tenantService.membershipsFor(id),
       hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
@@ -789,6 +869,10 @@ app.get("/api/health", async (c) => {
     // deja de depender de que cada servicio recuerde pasar el tenantId.
     return runInTenantScope({ tenantId: resolvedTenant, actorId: ctxActor.id }, () => next());
   });
+  // APP_AUTHZ_MOUNT_V3 - el PEP va DESPUES del middleware de principal: asi
+  // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
+  // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
+  app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
@@ -930,7 +1014,21 @@ app.post("/api/billing/customer", async (c) => {
   // Montadas con el store crudo, el panel de un tenant provisionado listaba 0.
   app.route("/api/skills", skillsRoutes(tdb));
   app.route("/api/sops", sopRoutes(tdb, agent));
-  app.route("/api/auth", authRoutes(db, users, { config, afterLogin: ensureOwnerWorkspace }, bus));
+  // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
+  // destino como eleccion de sesion: membership vigente, compat legacy,
+  // suspension y 403/503 coinciden con la peticion siguiente.
+  const previewTenantSwitch = (owner: string, tenantId: string) => resolveTenantPrincipal({
+    legacyFallbackAllowed: legacyFallbackAllowed(),
+    owner,
+    sessionTenant: async () => tenantId,
+    membershipTenant: (o) => tenantService.resolveStrict(o),
+    membershipsFor: (id) => tenantService.membershipsFor(id),
+    hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
+    tenantState: (id) => tenantService.tenantState(id),
+    requestedTenant: tenantId,
+    requestId: "switch-" + Date.now(),
+  });
+  app.route("/api/auth", authRoutes(db, users, { config, afterLogin: ensureOwnerWorkspace, previewTenantSwitch }, bus));
   // OAUTH_LOGIN_V1 - login con Google y GitHub. Se monta aparte de authRoutes
   // porque sus endpoints son redirects completos del navegador, no JSON.
   {
@@ -1082,7 +1180,22 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   {
     const { notificationsStreamRoutes } = await import("./notifications-stream.ts");
     // TENANT_WIRE_NOTIFICATIONS_V1 — pasa tenantService para filtrar SSE por tenant.
-    app.route("/api/notifications", notificationsStreamRoutes(agent, tenantService));
+    // SSE_PRINCIPAL_REVALIDATE_V1 - misma decision que el middleware en cada tick.
+    const stillAuthorized = async (owner: string, tenantId: string) => {
+      const account = await users.getById(owner);
+      if (account && account.active === false) return false;
+      const decision = await resolveTenantPrincipal({
+        legacyFallbackAllowed: legacyFallbackAllowed(), owner,
+        sessionTenant: async () => tenantId,
+        membershipTenant: (o) => tenantService.resolveStrict(o),
+        membershipsFor: (id) => tenantService.membershipsFor(id),
+        hasDurableMemberships: (id) => tenantService.hasDurableMemberships(id),
+        tenantState: (id) => tenantService.tenantState(id),
+        requestedTenant: tenantId, requestId: "sse-revalidate",
+      });
+      return decision.ok;
+    };
+    app.route("/api/notifications", notificationsStreamRoutes(agent, tenantService, undefined, stillAuthorized));
   }
   // APP_NOTIF_PREFS_V1 - preferencias de notificaciones.
   {

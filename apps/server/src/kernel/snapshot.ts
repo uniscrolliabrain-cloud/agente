@@ -1,86 +1,104 @@
-// KERNEL_SNAPSHOT_V1 — export/import del estado del grafo por tenant.
+// KERNEL_SNAPSHOT_V2 - export/import verificable del grafo cognitivo de un tenant.
 //
-// Útil para:
-//   - debug (reproducir un estado)
-//   - recovery (restaurar un punto conocido)
-//   - migración de tenant
+// Usos: debug (reproducir un estado), recovery (restaurar un punto conocido)
+// y migracion de tenant. No reemplaza el audit trail: si snapshot y audit
+// discrepan, gana el audit. Importar NO reejecuta efectos: no toca bus,
+// runtime ni proveedores; solo restaura turnos, thoughts e indices.
 //
-// No reemplaza el audit trail: el snapshot es un atajo, el audit es la
-// verdad. Si el snapshot y el audit discrepan, gana el audit.
-//
-// Ver: auditoría profunda 09.
+// V1 llamaba a kernelContextSchema sin actorId (siempre ZodError), filtraba
+// por un owner ficticio (cero turnos) e importaba solo thoughts mediante
+// append, que exige turno abierto. Campaign core-20, aspecto 01, PS-04.
 
+import { createHash } from "node:crypto";
+import { z } from "zod";
 import type { Kernel } from "./kernel.ts";
-import { kernelContextSchema } from "./context/kernel-context.ts";
-import type { Thought } from "./graph/thought.ts";
-import type { Turn } from "./graph/turn.ts";
+import { thoughtSchema, type Thought } from "./graph/thought.ts";
+import { turnSchema, type Turn } from "./graph/turn.ts";
+import type { SnapshotImportCounts } from "./graph/store.ts";
+
+export const KERNEL_SNAPSHOT_VERSION = 2;
+export const KERNEL_SNAPSHOT_MAX_TURNS = 200;
+const MAX_THOUGHTS = 20_000;
 
 export interface KernelSnapshot {
+  version: typeof KERNEL_SNAPSHOT_VERSION;
   tenantId: string;
   exportedAt: string;
+  /** true si el tenant tiene mas turnos de los exportados (tope del store). */
+  truncated: boolean;
+  /** sha256 de {tenantId, turns, thoughts}; verifica integridad al importar. */
+  contentHash: string;
   turns: Turn[];
   thoughts: Thought[];
+}
+
+const snapshotSchema = z.strictObject({
+  version: z.literal(KERNEL_SNAPSHOT_VERSION),
+  tenantId: z.string().min(1).max(100),
+  exportedAt: z.string(),
+  truncated: z.boolean(),
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/),
+  turns: z.array(turnSchema).max(KERNEL_SNAPSHOT_MAX_TURNS),
+  thoughts: z.array(thoughtSchema).max(MAX_THOUGHTS),
+});
+
+export function snapshotContentHash(tenantId: string, turns: Turn[], thoughts: Thought[]): string {
+  return createHash("sha256").update(JSON.stringify({ tenantId, turns, thoughts })).digest("hex");
 }
 
 export async function exportKernelSnapshot(
   kernel: Kernel,
   tenantId: string,
-  limit = 500,
+  limit = KERNEL_SNAPSHOT_MAX_TURNS,
 ): Promise<KernelSnapshot> {
-  const ctx = kernelContextSchema.parse({
-    tenantId,
-    owner: "snapshot-exporter",
-    role: "system",
-    requestId: `snapshot:${Date.now()}`,
-  });
-  const turns = await kernel.listTurns(ctx, limit);
+  if (!tenantId || tenantId.includes(":")) throw new Error("KERNEL_SNAPSHOT_TENANT_REQUIRED");
+  const capped = Math.min(Math.max(1, limit), KERNEL_SNAPSHOT_MAX_TURNS);
+  // Se lee el tenant entero por el store, no por kernel.listTurns, que filtra
+  // por el owner del contexto.
+  const listed = await kernel.deps.store.listTurns(tenantId, capped + 1);
+  // Orden canonico (por id): el orden de listado del store no es estable
+  // entre bases de datos y el contentHash debe sobrevivir a un roundtrip.
+  const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const turns = listed.slice(0, capped).sort(byId);
   const thoughts: Thought[] = [];
-  for (const turn of turns) {
-    const ts = await kernel.thoughtsOf(ctx, turn.id);
-    thoughts.push(...ts);
-  }
+  for (const turn of turns) thoughts.push(...(await kernel.deps.store.thoughtsOf(tenantId, turn.id)));
+  thoughts.sort(byId);
   return {
+    version: KERNEL_SNAPSHOT_VERSION,
     tenantId,
     exportedAt: new Date().toISOString(),
+    truncated: listed.length > capped,
+    contentHash: snapshotContentHash(tenantId, turns, thoughts),
     turns,
     thoughts,
   };
 }
 
-export interface ImportResult {
-  imported: number;
-  failed: number;
-  errors: string[];
+export interface ImportResult extends SnapshotImportCounts {
+  tenantId: string;
 }
 
+export class SnapshotImportError extends Error {
+  constructor(readonly code: string, readonly status: 400 | 409 | 501) { super(code); }
+}
+
+/** Importa en `targetTenantId`, que debe ser el tenant de la peticion autenticada. */
 export async function importKernelSnapshot(
   kernel: Kernel,
-  snapshot: KernelSnapshot,
+  input: unknown,
+  targetTenantId: string,
 ): Promise<ImportResult> {
-  const errors: string[] = [];
-  let imported = 0;
-  let failed = 0;
-  // SNAPSHOT_IMPORT_TX_V1 - agrupamos los thoughts en lotes de 50 dentro de
-  // una transaccion. Si un lote falla, se revierte el lote entero.
-  const BATCH = 50;
-  for (let i = 0; i < snapshot.thoughts.length; i += BATCH) {
-    const batch = snapshot.thoughts.slice(i, i + BATCH);
-    try {
-      const store = kernel.deps.store as { transaction?: <T>(fn: () => Promise<T>) => Promise<T> };
-      if (typeof store.transaction === "function") {
-        await store.transaction(async () => {
-          for (const thought of batch) await kernel.deps.store.append(thought);
-        });
-      } else {
-        for (const thought of batch) await kernel.deps.store.append(thought);
-      }
-      imported += batch.length;
-    } catch (error) {
-      failed += batch.length;
-      errors.push(
-        `batch ${i / BATCH}: ${error instanceof Error ? error.message : "unknown"}`,
-      );
-    }
+  const parsed = snapshotSchema.safeParse(input);
+  if (!parsed.success) {
+    const version = (input as { version?: unknown } | null)?.version;
+    throw new SnapshotImportError(version === KERNEL_SNAPSHOT_VERSION ? "SNAPSHOT_INVALID" : "SNAPSHOT_VERSION_UNSUPPORTED", 400);
   }
-  return { imported, failed, errors: errors.slice(0, 20) };
+  const snapshot = parsed.data;
+  if (snapshot.tenantId !== targetTenantId) throw new SnapshotImportError("SNAPSHOT_TENANT_MISMATCH", 409);
+  if (snapshotContentHash(snapshot.tenantId, snapshot.turns, snapshot.thoughts) !== snapshot.contentHash)
+    throw new SnapshotImportError("SNAPSHOT_HASH_MISMATCH", 409);
+  const store = kernel.deps.store;
+  if (!store.importSnapshot) throw new SnapshotImportError("SNAPSHOT_IMPORT_UNSUPPORTED", 501);
+  const counts = await store.importSnapshot(snapshot.tenantId, snapshot.turns, snapshot.thoughts);
+  return { tenantId: snapshot.tenantId, ...counts };
 }

@@ -442,7 +442,12 @@ export class SOPExecutor {
           index,
           error: (error instanceof Error ? error.message : "Step failed").slice(0, 2000),
         });
-        if (step.required === false && (!strict || ["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
+        // SOP_OUTCOME_HONEST_V1 (core-05 PS-04, S18) - required:false tolera un
+        // fallo seguro, no la incertidumbre: un efecto que pudo haber ocurrido
+        // (outcome_unknown) no se convierte en "skipped"; la tarea falla y queda
+        // para conciliacion en vez de declararse completada.
+        const uncertain = (error as { code?: unknown } | null)?.code === "outcome_unknown";
+        if (!uncertain && step.required === false && (!strict || ["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
           const detail = error instanceof Error ? error.message : "Step failed";
           await ctx.event("step", `SOP step skipped: ${step.title}`, detail.slice(0, 500));
           results[step.id] = { skipped: true, error: detail.slice(0, 500) };
@@ -576,27 +581,51 @@ export class SOPExecutor {
 
     // A completed procedure must not retain an unconsumed human interaction.
     assertSopResumeBinding(task.state, "", "");
+    // SOP_OUTCOME_HONEST_V1 (core-05 PS-04, S17/S35) - el recorrido terminado
+    // no es un objetivo alcanzado. Se distinguen pasos ejecutados y saltados
+    // (when falso o opcional fallido): un SOP sin ningun paso ejecutado es
+    // no_op, con alguno saltado es partial. Ni la evidencia ni el aprendizaje
+    // afirman pasos que no corrieron.
+    const skippedIds = sop.steps
+      .filter((step) => (results[step.id] as { skipped?: unknown } | undefined)?.skipped === true)
+      .map((step) => step.id);
+    const executedSteps = sop.steps.filter((step) => !skippedIds.includes(step.id));
+    const sopOutcome = {
+      kind: executedSteps.length === 0 ? "no_op" as const : skippedIds.length > 0 ? "partial" as const : "completed" as const,
+      executed: executedSteps.length,
+      skipped: skippedIds.length,
+      skippedStepIds: skippedIds,
+    };
+    const summary = `Ejecutados ${executedSteps.length} de ${sop.steps.length} paso(s)` +
+      (skippedIds.length ? `; saltados ${skippedIds.length} (${skippedIds.join(", ").slice(0, 300)})` : "");
     // Record a structural evidence entry so the task satisfies finish()'s evidence check.
     task = await ctx.checkpoint({
+      state: { ...task.state, sopOutcome },
       evidence: [
         ...task.evidence,
         {
           id: `sop:${sop.id}:${task.id}`,
           kind: "user" as const,
           title: `SOP: ${sop.name}`,
-          excerpt: `Completed ${sop.steps.length} step(s) at ${new Date().toISOString()}.`,
+          excerpt: `${summary} at ${new Date().toISOString()}.`,
         },
       ],
     });
 
     // Promote ONLY structural facts. Never pass step outcomes: those may contain external content.
-    const facts = [
-      `SOP "${sop.name}" (${sop.id}) completed successfully.`,
-      ...sop.steps.map((step, i) => `Step ${i + 1} "${step.title}" (tool: ${step.tool}).`),
-    ];
-    await this.service.learn(owner, task, facts);
+    // A no-op teaches nothing; a partial run only records the steps that ran.
+    if (sopOutcome.kind !== "no_op") {
+      const facts = [
+        sopOutcome.kind === "completed"
+          ? `SOP "${sop.name}" (${sop.id}) completed successfully.`
+          : `SOP "${sop.name}" (${sop.id}) ran partially: ${summary}.`,
+        ...executedSteps.map((step) => `Step ${sop.steps.indexOf(step) + 1} "${step.title}" (tool: ${step.tool}).`),
+      ];
+      await this.service.learn(owner, task, facts);
+    }
     await this.service.ingestTaskArtifacts(owner, task.id).catch(() => {});
-    return this.service.finish(owner, task, ctx, `SOP Ã¢â‚¬Å“${sop.name}Ã¢â‚¬Â completed ${sop.steps.length} step(s).`);
+    const verdict = sopOutcome.kind === "no_op" ? "sin trabajo ejecutado" : sopOutcome.kind === "partial" ? "parcial" : "completado";
+    return this.service.finish(owner, task, ctx, `SOP \u201c${sop.name}\u201d ${verdict}: ${summary}.`);
   }
 
   /**
@@ -718,7 +747,11 @@ export class SOPExecutor {
         return receipt;
       }
       case "query_business": {
-        const source = z.enum(["postgres", "csv", "api", "sheets"]).catch("postgres").parse(params.source);
+        // SOP_QUERY_SOURCE_STRICT_V1 - omitida = postgres (por defecto documentado);
+        // invalida = error. Antes `.catch("postgres")` leia otra fuente en silencio (C16).
+        const parsedSource = z.enum(["postgres", "csv", "api", "sheets"]).default("postgres").safeParse(params.source);
+        if (!parsedSource.success) throw new AppError("SOP_INVALID_PARAM: source", 422);
+        const source = parsedSource.data;
         return this.service.business.query(owner, {
           source,
           query: String(params.query ?? prompt),

@@ -68,6 +68,10 @@ export interface AuthRouteOptions {
    * (en modo sample siembra sus datos de ejemplo). Nunca puede tumbar el login.
    */
   afterLogin?: (owner: string) => Promise<void>;
+  /** TENANT_SWITCH_PRINCIPAL_V1 - resolver real con la empresa destino elegida. */
+  previewTenantSwitch?: (owner: string, tenantId: string) => Promise<
+    | { ok: true; principal: { tenantId: string } }
+    | { ok: false; status: 403 | 503; code: string; message: string }>;
 }
 
 export function authRoutes(
@@ -203,9 +207,23 @@ export function authRoutes(
   // guardar el nuevo token y usarlo en futuras requests.
   // En clone-por-cliente, el usuario solo tiene una membership; si
   // tenantId no coincide, 403.
+  // Sesion opaca (no JWT) con la empresa elegida; mismo formato que /login.
+  const issueTenantSession = async (owner: string, tenantId: string) => {
+    const token = randomBytes(32).toString("base64url");
+    await db.put("system", "sessions", { id: digest(token), owner, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, tenantId });
+    return token;
+  };
   app.post("/switch-tenant", async (c) => {
     const owner = c.get("owner");
     const body = z.object({ tenantId: z.string().min(1).max(100) }).parse(await c.req.json());
+    if (options.previewTenantSwitch) {
+      if (!/^[a-z0-9-]{1,64}$/.test(body.tenantId)) throw new AppError("tenantId invalido", 422);
+      const decision = await options.previewTenantSwitch(owner, body.tenantId);
+      if (!decision.ok) throw new AppError(decision.message, decision.status, { code: decision.code });
+      if (decision.principal.tenantId !== body.tenantId) throw new AppError("tenant mismatch", 403, { code: "TENANT_MISMATCH" });
+      return c.json({ ok: true, tenantId: body.tenantId, token: await issueTenantSession(owner, body.tenantId) });
+    }
+    // Composicion sin resolver (routers aislados): comportamiento previo.
     // Resolver el tenantId activo actual del owner.
     const currentTenantId = await db
       .get<{ tenantId: string }>(owner, "tenant-membership", "default")
@@ -237,15 +255,7 @@ export function authRoutes(
         403,
       );
     }
-    // Emitir un nuevo JWT con tenantId. Mismo formato que /login.
-    const token = randomBytes(32).toString("base64url");
-    await db.put("system", "sessions", {
-      id: digest(token),
-      owner,
-      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-      tenantId: body.tenantId,
-    });
-    return c.json({ ok: true, tenantId: body.tenantId, token });
+    return c.json({ ok: true, tenantId: body.tenantId, token: await issueTenantSession(owner, body.tenantId) });
   });
 
   // GET /api/auth/me -> usuario autenticado actual

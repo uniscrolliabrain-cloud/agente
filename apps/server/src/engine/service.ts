@@ -132,7 +132,7 @@ import {
   isLeadInvestigation,
   leadInvestigationInputSchema,
 } from "./worker.ts";
-import { currentTenantScope } from "../tenant-scope.ts";
+import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import type { EventBus } from "./events/index.ts";
 import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
 import {sopCapabilityFence} from "./execution/sop-fence.ts";
@@ -682,50 +682,7 @@ export class AgentService {
           });
       }      // Evaluate declarative SOP triggers (cron + email_subject). Manual and api triggers
       // are driven by their callers and never scanned here.
-      // MAINTAIN_SOPS_V1 - scan de SOPs con paginacion por keyset.
-      // Antes: scan("sops", 5000) cada minuto. Ahora: 200 por pagina con
-      // cursor (updatedAt, id) y tope de 3 paginas por pasada. Cubre 600
-      // SOPs por minuto sin cargar toda la tabla.
-      // MAINTAIN_SOPS_FIX_V1 - usamos scan() que ya devuelve {owner, value},
-      // en vez de listPaged que requiere owner en el argumento. Con 600 SOPs
-      // por pasada y tope real, no cargamos la tabla entera de golpe.
-      // MAINTAIN_SOPS_CURSOR_FIX_V1 - antes scan("sops", 600) traia siempre los
-      // primeros 600 ordenados por updated_at. Si un tenant tenia >600 SOPs,
-      // los ultimos nunca se evaluaban. Ahora paginamos por cursor: 200 por
-      // pasada, guardamos el cursor en "maintain-cursor" y rotamos. Con
-      // 1 pasada por minuto, 600 SOPs por tenant se cubren en 3 minutos.
-      const sopEvaluator = new SOPTriggerEvaluator(this);
-      const sopCursorKey = "sops-eval";
-      const sopCursor = await this.db
-        .get<{ lastUpdatedAt: string; lastId: string }>("system", "maintain-cursor", sopCursorKey)
-        .catch(() => null);
-      const sopPage = await this.db.scanByStatusWithCursor<SOP & { active?: boolean }>(
-        "sops",
-        ["true"], // no aplica, ver nota abajo
-        200,
-        sopCursor?.lastUpdatedAt,
-        sopCursor?.lastId,
-      ).catch(() => []);
-      // scanByStatusWithCursor filtra por data->>'status', que en SOPs no
-      // existe. Caemos a scan con rotacion de cursor manual.
-      const fallback = await this.db.scan<SOP>("sops", 200).catch(() => []);
-      const sopList = sopPage.length > 0 ? sopPage.map((r) => ({ owner: r.owner, value: r.value })) : fallback;
-      // MAINTAIN_SOPS_BY_OWNER_V1 - antes cada SOP se evaluaba bajo el owner
-      // del scan (el primero que apareciera en la pagina). En multi-tenant
-// eso significa que un SOP de un tenant se evala bajo el owner de otro
-      // si vienen mezclados en la misma pagina. Ahora resolvemos el owner real
-      // del SOP con resolveSopOwner y evaluamos bajo ese owner.
-      for (const record of sopList) {
-        const sop = record.value;
-        if (sop.active === false) continue;
-        const realOwner = (await this.resolveSopOwner(sop)) ?? record.owner;
-        try {
-          await sopEvaluator.evaluate(realOwner, sop);
-        } catch (error) {
-          backgroundFailure(`sop trigger ${sop.id}`, error);
-        }
-      }
-      void sopCursorKey;
+      await this.evaluateSopTriggers();
       // EVENTBUS_DEDUPE_MAINTENANCE_V1 - system.maintenance se emite cada
       // minuto. Deduplicamos con key explicita para no escribir 1440 eventos
       // por dia por owner. Es la unica emision con dedupe en maintain().
@@ -1385,8 +1342,20 @@ export class AgentService {
       );
     }
     const id = idempotencyKey ? hash(`task:${idempotencyKey}`) : randomUUID();
+    // ADMISSION_DIGEST_V1 - la clave de idempotencia identifica UNA peticion
+    // (R08). Reutilizarla con otro contenido o por otro solicitante es 409, no
+    // devolver la tarea anterior como si fuera la pedida. Filas antiguas sin
+    // digest conservan el comportamiento previo.
+    const admissionDigest = idempotencyKey ? hash(JSON.stringify([input.kind, input.prompt, input.title ?? null, input.goalId ?? null,
+      input.input, input.roleId ?? null, input.assignedTo ?? null, scope?.actorId ?? owner])) : undefined;
+    const assertSameAdmission = (task: AgentTask) => {
+      const stored = (task.state as { admissionDigest?: unknown }).admissionDigest;
+      if (admissionDigest && typeof stored === "string" && stored !== admissionDigest)
+        throw new AppError("IDEMPOTENCY_KEY_REUSED: la clave ya se uso para otra peticion", 409);
+      return assertOrigin(task);
+    };
     const existing = await this.db.get<AgentTask>(owner, "tasks", id);
-    if (existing) return assertOrigin(existing);
+    if (existing) return assertSameAdmission(existing);
     // GUARDRAILS_CHECK_TASK_V1 - limite duro por tenant, no por owner.
     const tenantIdForGuard = currentTenantScope()?.tenantId ?? await this.tenantService?.tenantIdFor(owner) ?? owner;
     // CREATE_TASK_COUNT_SCOPED_FIX_V1 - antes db.list(owner, "tasks") sin limit
@@ -1448,8 +1417,7 @@ export class AgentService {
       const sop=parsed.data;
       if(sop.steps.some(step=>!role.allowedTools?.includes(step.tool)))throw new AppError("TASK_DELEGATION_DENIED",403);
       const fence=sopCapabilityFence(sop,await this.patternCatalog.snapshot(scope.tenantId));
-      const publications=await this.db.select<{data:unknown}>(`SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
-        AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[scope.tenantId,owner,sop.id]);
+      const publications=await this.sopPatternPublications(scope.tenantId,owner,sop.id);
       if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
       admissionFence={sopVersion:sop.updatedAt,sopDefinitionDigest:hash(JSON.stringify(sop)),sopCapabilityFence:fence,
         sopPublicationDigest:publications.length?canonicalDigest(publications[0]!.data):null};
@@ -1476,6 +1444,7 @@ export class AgentService {
         connectionId: (await this.workspace.connection(owner))?.id ?? null,
         ...(resolvedRoleId ? { roleId: resolvedRoleId } : {}),
         ...admissionFence,
+        ...(admissionDigest ? { admissionDigest } : {}),
         ...(origin ? { humanOrigin: { threadId: origin.threadId, runId: origin.runId, inputEventId: origin.inputEventId } } : {}),
         // CREATE_TASK_THREAD_V1 - conserva el hilo del chat que delego para
         // que la tarjeta del slow vuelva a ese hilo, no a uno inventado.
@@ -1507,7 +1476,7 @@ export class AgentService {
     if (!inserted) {
       const existingTask = await this.db.get<AgentTask>(owner, "tasks", id);
       if (!existingTask) throw new AppError("Task insertion could not be confirmed", 503);
-      return assertOrigin(existingTask);
+      return assertSameAdmission(existingTask);
     }
     // FASE6_TAXONOMY: los campos opcionales vienen de task.state, nunca por heuristica.
     const taxonomy: Record<string, string> = {};
@@ -1712,7 +1681,15 @@ export class AgentService {
     // ANSWER_ASSIGNEE_V1 - si la tarea esta asignada a otro usuario (por
     // escalateTask), solo ese usuario puede responderla. Cierra #169: antes
     // cualquier usuario autenticado podia responder una tarea escalada a otro.
+    // ANSWER_EXECUTOR_ROLE_V1 (core-05 PS-02, S19) - una tarea profesional
+    // (assignedTo === state.roleId durable, sin escalado) la ejecuta el rol y
+    // la contesta su owner humano. Antes se exigia assignedTo === owner, asi
+    // que la respuesta normal daba 403 y, si pasaba, assignedTo se reescribia
+    // al owner y el worker (que exige assignedTo === roleId) no la reclamaba.
+    const executorRole = typeof task.state.roleId === "string" ? task.state.roleId : undefined;
+    const professional = executorRole !== undefined && task.assignedTo === executorRole && !task.state.escalatedTo;
     if (
+      !professional &&
       task.assignedTo &&
       task.assignedTo !== owner &&
       task.assignedTo !== "system"
@@ -1723,13 +1700,16 @@ export class AgentService {
       owner,
       "tasks",
       id,
-      { status: "waiting_input" },
+      // CAS sobre la interaccion exacta leida: una doble respuesta concurrente
+      // o un cambio intermedio de la tarea no se aplican sobre otra pregunta.
+      { status: "waiting_input", updatedAt: task.updatedAt },
       {
         status: "queued",
         question: null,
         input: { ...task.input, ...(fields ? { fields } : {}) },
 // R9 al responder, la tarea vuelve a su owner original si estaba escalada.
-        assignedTo: owner,
+// Una tarea profesional conserva su rol ejecutor.
+        assignedTo: professional ? executorRole : owner,
 // CLEAR_ESCALATED_ON_ANSWER al responder, la tarea deja de estar escalada.
         state: { ...task.state, answer, escalatedTo: undefined, escalatedAt: undefined },
         updatedAt: date(),
@@ -2619,27 +2599,70 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     };
   }
   /**
-   * MAINTAIN_SOP_OWNER_V1 - resuelve el owner de un SOP.
-   *
-   * Hoy hay un solo owner por deployment. Este helper aisla el problema:
-   * cuando multi-tenant llegue, se sustituye por una lectura real del owner
-   * del SOP (por ejemplo, el SOP guarda owner en su state).
-   *
-   * Devuelve undefined si no encuentra owner, y el caller salta el SOP.
+   * SOP_CRUD_LIFECYCLE_V1 (core-05 PS-03) - publicaciones Pattern Factory de un
+   * SOP (como mucho 2, para detectar ambiguedad). Una sola consulta compartida
+   * por la admision gobernada y por el CRUD, que no puede tocar un SOP aprobado.
    */
-  // RESOLVE_SOP_OWNER_DOC_V1 - metodo legacy documentado.
-  private async resolveSopOwner(sop: SOP): Promise<string | undefined> {
-    // RESOLVE_SOP_OWNER_STATE_V1 - antes cogia el primer owner de
-    // agent-settings, lo cual en multi-tenant hace que todos los SOPs se
-// evalen bajo el mismo owner (el primero que aparezca). Ahora, si el
-// SOP lleva owner en su state (porque se provision con uno), se usa
-    // ese. Si no, se cae al comportamiento previo para no romper single-tenant.
-    const ownerFromState = (sop as unknown as { state?: { owner?: string } }).state?.owner;
-    if (typeof ownerFromState === "string" && ownerFromState.length > 0) {
-      return ownerFromState;
+  async sopPatternPublications(tenantId: string, owner: string, sopId: string): Promise<{ data: unknown }[]> {
+    return this.db.select<{data:unknown}>(`SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
+        AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[tenantId,owner,sopId]);
+  }
+  /**
+   * SOP_TRIGGER_DURABLE_OWNER_V1 (core-05 PS-01, S28/S29) - evalua los
+   * disparadores declarativos de todos los SOPs.
+   *
+   * Antes: scanByStatusWithCursor("sops", ["true"]) siempre vacio (los SOPs no
+   * tienen status), fallback a scan de 200 sin cursor (el SOP 201+ no se
+   * evaluaba nunca) y owner heuristico (state.owner o el primer agent-settings
+   * global), que podia encolar el procedimiento de otra empresa con el mismo
+   * id. Ahora: keyset por (updated_at, id) hasta SOP_TRIGGER_MAX_PAGES paginas
+   * por pasada; tenant y owner salen de la clave durable de la fila y la
+   * evaluacion corre en ese scope. Si se alcanza el tope, el cursor persiste y
+   * la pasada siguiente continua; si no, se reinicia.
+   */
+  private async evaluateSopTriggers(): Promise<void> {
+    const sopEvaluator = new SOPTriggerEvaluator(this);
+    const pageSize = 200;
+    const maxPages = 10;
+    const scoped = this.db as unknown as {
+      scanWithTenantCursor?: <U>(kind: string, limit: number, cursorUpdatedAt?: string, cursorId?: string) =>
+        Promise<{ tenantId: string | null; owner: string; value: U; updatedAt: string; id: string }[]>;
+    };
+    if (typeof scoped.scanWithTenantCursor !== "function") return;
+    const cursorKey = "sops-eval";
+    const saved = await this.db
+      .get<{ lastUpdatedAt?: string; lastId?: string }>("system", "maintain-cursor", cursorKey)
+      .catch(() => null);
+    let cursor = saved?.lastUpdatedAt && saved.lastId ? { updatedAt: saved.lastUpdatedAt, id: saved.lastId } : undefined;
+    let exhausted = false;
+    const swept = new Set<string>();
+    for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
+      const page = await scoped.scanWithTenantCursor<SOP>("sops", pageSize, cursor?.updatedAt, cursor?.id);
+      for (const row of page) {
+        const sop = row.value;
+        if (!sop || sop.active !== true) continue;
+        // FOLLOWUP_SWEEP_ONCE_V1 - un barrido de seguimiento por tenant/owner y
+        // pasada, antes de su primer SOP; no uno por cada SOP activo.
+        const ownerKey = `${row.tenantId ?? ""}|${row.owner}`;
+        const sweep = !swept.has(ownerKey);
+        swept.add(ownerKey);
+        const run = async () => {
+          if (sweep) await sopEvaluator.sweepFollowUps(row.owner).catch((error) => backgroundFailure("seguimiento respuesta", error));
+          return sopEvaluator.evaluate(row.owner, sop, { sweep: false });
+        };
+        try {
+          if (row.tenantId) await runInTenantScope({ tenantId: row.tenantId, actorId: row.owner }, run);
+          else await run();
+        } catch (error) {
+          backgroundFailure(`sop trigger ${sop.id}`, error);
+        }
+      }
+      if (page.length > 0) cursor = { updatedAt: page[page.length - 1]!.updatedAt, id: page[page.length - 1]!.id };
+      if (page.length < pageSize) { exhausted = true; break; }
     }
-    const first = await this.db.scan<{ id: string }>("agent-settings", 1);
-    return first[0]?.owner;
+    await this.db.put("system", "maintain-cursor", exhausted || !cursor
+      ? { id: cursorKey }
+      : { id: cursorKey, lastUpdatedAt: cursor.updatedAt, lastId: cursor.id });
   }
   /**
    * KERNEL_PROMOTE_PERSIST_V1 - escribe los destinos "memory" de un PromotionResult.
@@ -2836,12 +2859,11 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       cursor?.lastUpdatedAt,
       cursor?.lastId,
     );
-    for (const record of page) {
-      await this.publishOutcome(record.owner, record.value).catch((error) =>
-        backgroundFailure("publish outcome " + record.value.id, error),
-      );
-    }
-    const last = page[page.length - 1];
+    // MAINTAIN_CURSOR_ACK_V1 - el cursor solo avanza sobre resultados publicados
+    // (R21). Antes se movia al final de la pagina aunque una publicacion fallara
+    // y ese resultado no se volvia a intentar. Se para en el primer fallo; el
+    // siguiente pase reintenta desde ahi (publishOutcome es idempotente).
+    const last = await this.publishPage(page);
     if (last) {
       await this.db.put(owner, "maintain-cursor", {
         id: cursorKey,
@@ -2851,10 +2873,24 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     }
   }
 
+  private async publishPage(page: { owner: string; id: string; updatedAt: string; value: AgentTask }[]) {
+    let acknowledged: (typeof page)[number] | undefined;
+    for (const record of page) {
+      try {
+        await this.publishOutcome(record.owner, record.value);
+      } catch (error) {
+        backgroundFailure("publish outcome " + record.value.id, error);
+        break;
+      }
+      acknowledged = record;
+    }
+    return acknowledged;
+  }
+
   private async maintainTenantLegacy(tenantId: string): Promise<void> {
     const owner = tenantId;
     const cursorKey = `maintain-cursor-${tenantId}`;
-    const cursor = await this.db.get<{ updatedAt: string; id: string }>(
+    const cursor = await this.db.get<{ updatedAt: string; lastId?: string }>(
       "system",
       "maintenance",
       cursorKey,
@@ -2864,19 +2900,16 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       ["succeeded", "failed", "waiting_input", "waiting_approval", "scheduled"],
       200,
       cursor?.updatedAt,
-      cursor?.id,
+      cursor?.lastId,
     );
-    for (const record of page) {
-      await this.publishOutcome(record.owner, record.value).catch((error) =>
-        backgroundFailure(`publish outcome ${record.value.id}`, error),
-      );
-    }
-    const last = page[page.length - 1];
+    const last = await this.publishPage(page);
     if (last) {
+      // MAINTAIN_CURSOR_ACK_V1 - el keyset lee `lastId`; antes se guardaba `id2`
+      // y se leia `cursor.id` (la propia clave), asi que el cursor no avanzaba.
       await this.db.put("system", "maintenance", {
         id: cursorKey,
         updatedAt: last.updatedAt,
-        id2: last.id,
+        lastId: last.id,
       });
     }
     void owner;

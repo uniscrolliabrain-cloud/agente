@@ -33,6 +33,11 @@ export const auditActionSchema = z.enum([
   "write.denied",
   "write.ok",
   "audit.read.denied",
+  // WORKSPACE_GOVERNED_COMMAND_AUDIT_V1 - decisiones del puerto de comandos.
+  "workspace.command.denied",
+  "workspace.command.ok",
+  "workspace.command.rejected",
+  "workspace.command.deferred",
 ]);
 
 export const auditEntrySchema = z.object({
