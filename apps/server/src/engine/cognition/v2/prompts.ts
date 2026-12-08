@@ -109,7 +109,8 @@ export class PromptRegistry {
     await this.context.assertAuthorized(identity);
     const segments = input.snapshot.segments.map((segment, index) => {
       const ref = input.snapshot.refs[index];
-      if (!ref) throw Error("PROMPT_SEGMENT_UNANCHORED");
+      // PROMPT_SEGMENT_BINDING_V1 (core-11 PS-04, A69).
+      if (!ref || segment.refId !== ref.id || segment.trust !== "untrusted_data") throw Error("PROMPT_SEGMENT_UNANCHORED");
       return {
         id: ref.id,
         revision: ref.revision,
@@ -188,18 +189,25 @@ export class PromptRegistry {
   async resolve(identity: CognitiveIdentity, id: string): Promise<PromptEnvelopeV2 | null> {
     if (!idSchema.safeParse(id).success) return null;
     await this.context.assertAuthorized(identity);
-    const [row] = await this.db.rawQuery<{ data: unknown }>(
-      `SELECT data FROM cognition_v2_prompts WHERE tenant=$1 AND id=$2 AND actor=$3`,
+    // PROMPT_HISTORICAL_AUTHORITY_V1 (core-11 PS-04, A71): same row-level checks as listEvidence.
+    const [row] = await this.db.rawQuery<{ id: string; lane: string; snapshot_id: string; digest: string; data: unknown; revoked: boolean }>(
+      `SELECT p.id,p.lane,p.snapshot_id,p.digest,p.data,EXISTS(
+        SELECT 1 FROM cognition_v2_revocations r WHERE r.tenant=p.tenant AND r.source IN (p.id,p.snapshot_id)
+      ) AS revoked FROM cognition_v2_prompts p WHERE p.tenant=$1 AND p.id=$2 AND p.actor=$3`,
       [identity.tenantId, id, identity.actorId],
     );
     const parsed = promptEnvelopeV2Schema.safeParse(row?.data);
-    if (!parsed.success) return null;
+    if (!row || !parsed.success) return null;
     const envelope = parsed.data;
-    if (envelope.tenantId !== identity.tenantId || envelope.actorId !== identity.actorId) return null;
+    if (row.revoked !== false || row.id !== id || envelope.id !== id || row.lane !== envelope.lane || row.snapshot_id !== envelope.snapshotId || row.digest !== envelope.digest ||
+        envelope.tenantId !== identity.tenantId || envelope.actorId !== identity.actorId ||
+        envelope.identity.tenantId !== identity.tenantId || envelope.identity.actorId !== identity.actorId ||
+        envelope.identity.owner !== identity.owner || envelope.identity.policyRevision !== identity.policyRevision) return null;
     if (Date.parse(envelope.expiresAt) <= this.clock()) return null;
     // El digest publicado tiene que cuadrar con el texto servido: un sobre
     // manipulado en la base no se puede presentar como el prompt que corrio.
     if (envelope.digest !== digest({ text: envelope.text, messages: envelope.messages })) return null;
+    await this.context.assertAuthorized(identity);
     return envelope;
   }
 
