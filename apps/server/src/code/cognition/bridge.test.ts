@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
 import { writeControls } from "../control.ts";
+import { fixtureRepo } from "../work-branch-fixture.ts";
 
 const token = "test-token-not-a-real-secret-0123456789";
 const models = { pi: "vendor/model-a", opencode: "openrouter/vendor/model-b" };
@@ -186,4 +187,46 @@ it("CODE_RUN_WATCHDOG_V1: a silent engine is stopped as a failure with its cause
  assert.equal(exit.kind,"failed");
  assert.match(exit.message,/no output for 2 s|no output for 1 s/);
  assert.ok(!events.some((event:{eventId:string})=>event.eventId===input.requestId+":bridge_cancelled"));
+});
+
+it("CODE_WORK_BRANCH_V1: a governed run starts on its own branch from origin/main and a dirty checkout is refused before launching",async t=>{
+ const repo=await fixtureRepo(t);
+ const state=join(repo.root,"state"), bin=join(repo.root,"bin");
+ const env={
+  CODE_STATE_ROOT:state,CODE_REPOS_ROOT:repo.root,CODE_ALLOWED_CHECKOUT:"agente",
+  OPENROUTER_API_KEY:"synthetic-not-a-real-key",PATH:bin+":"+process.env.PATH,
+  CODE_SANDBOX_REQUIRED:"0",CODE_SANDBOX_LAUNCHER:undefined,
+ };
+ const saved=new Map(Object.keys(env).map(key=>[key,process.env[key]]));
+ for(const [key,value] of Object.entries(env)){
+  if(value===undefined)delete process.env[key];else process.env[key]=value;
+ }
+ t.after(()=>{for(const [key,value] of saved){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
+ await mkdir(bin);
+ await writeFile(join(bin,"tmux"),"#!/bin/sh\necho 'no server running' >&2\nexit 1\n",{mode:0o755});
+ await writeFile(join(bin,"pi"),"#!/bin/sh\nprintf '%s\\n' '{\"type\":\"text\",\"text\":\"hecho\"}'\n",{mode:0o755});
+ await writeControls(state,{engineRuns:true,terminal:false,sprints:false});
+ const head=await repo.advance("v2\n");
+ const app=createCodeBridge(token,models);
+ const input={requestId:randomUUID(),sessionId:"task-a",checkout:"agente",engine:"pi",prompt:"lee AGENTS.md",workBranch:"code-pmv/aaaa1111"};
+ const accepted=await app.request("/runs",{method:"POST",headers:auth,body:JSON.stringify(input)});
+ assert.equal(accepted.status,202);
+ const body=await accepted.json();
+ assert.deepEqual(body.workBranch,{branch:"code-pmv/aaaa1111",base:head,resumed:false});
+ assert.equal(repo.git("rev-parse","--abbrev-ref","HEAD"),"code-pmv/aaaa1111");
+ for(let attempts=0;attempts<200;attempts++){
+  const health=await (await app.request("/health",{headers:auth})).json();
+  if(!health.activeSession&&health.lastExit)break;
+  await delay(50);
+ }
+ const events=await (await app.request("/sessions/task-a/events",{headers:auth})).json();
+ assert.ok(events.some((e:{eventId:string;message:string})=>e.eventId===input.requestId+":work_branch"&&/code-pmv\/aaaa1111 created from origin\/main/.test(e.message)),
+  "the branch is visible in the run's journal");
+ // The previous request left uncommitted work: the next request must not overwrite it.
+ await writeFile(join(repo.checkout,"README.md"),"sin commitear\n");
+ const refused=await app.request("/runs",{method:"POST",headers:auth,body:JSON.stringify({...input,requestId:randomUUID(),sessionId:"task-b",workBranch:"code-pmv/bbbb2222"})});
+ assert.equal(refused.status,409);
+ assert.deepEqual(await refused.json(),{error:"checkout_dirty",files:["README.md"]});
+ assert.equal(repo.git("rev-parse","--abbrev-ref","HEAD"),"code-pmv/aaaa1111");
+ assert.equal((await app.request("/runs",{method:"POST",headers:auth,body:JSON.stringify({...input,requestId:randomUUID(),workBranch:"main"})})).status,400);
 });

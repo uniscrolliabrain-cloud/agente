@@ -25,6 +25,7 @@ import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-h
 import { codeAttachmentMetadata } from "./attachment-metadata.ts";
 import { stageCodeAttachment, inspectCodeAttachment, inspectCodeAttachments } from "./attachment-store.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
+import { prepareWorkBranch, workBranchSchema, type PreparedWorkBranch } from "./work-branch.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   requestId: z.string().uuid().optional(),
@@ -37,6 +38,8 @@ const request = z.strictObject({
   provider:z.enum(["openrouter","muse"]).optional(),
   contributorConsent:z.boolean().optional(),
   trustedHeadless:z.boolean().optional(),
+  // CODE_WORK_BRANCH_V1 - encargo gobernado: rama propia desde origin/main recien traido.
+  workBranch:workBranchSchema.optional(),
 });
 const AUTO_LOOP_MAX_TURNS = 12;
 const AUTO_LOOP_MAX_MS = 60 * 60_000;
@@ -238,6 +241,20 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
           return c.json({ error: "native_session_unavailable" }, 409);
         }
       }
+      // CODE_WORK_BRANCH_V1 - antes de lanzar, rama del encargo desde origin/main.
+      // Un checkout sucio o sin red se rechaza aqui: no se lanzo nada (4xx/5xx).
+      let prepared:PreparedWorkBranch|undefined;
+      if(x.workBranch){
+        if(x.loop||x.sprint)return c.json({error:"work_branch_single_run_only"},400);
+        try{prepared=await prepareWorkBranch(cwd,x.workBranch);}
+        catch(error){
+          const message=error instanceof Error?error.message:"";
+          if(message.startsWith("CODE_CHECKOUT_DIRTY"))return c.json({error:"checkout_dirty",files:((error as {files?:string[]}).files??[]).slice(0,20)},409);
+          if(message==="CODE_CHECKOUT_NOT_GIT")return c.json({error:"checkout_not_git"},409);
+          if(message==="CODE_CHECKOUT_FETCH_FAILED")return c.json({error:"checkout_fetch_failed"},502);
+          return c.json({error:"work_branch_failed"},500);
+        }
+      }
       const attachments=x.attachments;
       if(attachments){
         try {
@@ -359,9 +376,11 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         const initial=plan?campaignPrompt(x.prompt,await readCampaign(cwd)):x.prompt;
         if(plan&&sprint&&Date.now()>=sprint.deadline){await finish("expired");return c.json({error:"sprint_expired"},409);}
         firstTurn=await saveChatTurn(state,{sessionId:x.sessionId,text:x.prompt,engine:x.engine,checkout:x.checkout,provider,model,...(attachments?{attachments:attachments.map(({id,metadata})=>({id,...(metadata?{metadata}:{})}))}:{})},requestId&&requestDigest?{id:requestId,digest:requestDigest}:undefined);
+        if(prepared)await journal.append({sessionId:x.sessionId,eventId:firstTurn.id+":work_branch",engine:x.engine,timestamp:new Date().toISOString(),
+          kind:"progress",message:`Branch ${prepared.branch} ${prepared.resumed?"resumed":"created from origin/main"} @ ${prepared.base.slice(0,12)}`},new Date().toISOString());
         launch(initial+"\n\nFor optional governed tool operations use the CODE gateway client at apps/server/src/code/tool-client.mjs with an operation id. Never read or print authentication variables. The client waits for founder approval. This is a cooperative protocol, not a sandbox.",firstTurn.id);}catch(e){if(x.loop&&loop){loop.status="failed";await saveLoop().catch(()=>{});}await finish("failed");throw e;}
       c.header("X-Code-Run-Id",firstTurn.id);
-      return c.json({ accepted: true, sessionId: x.sessionId, runId: firstTurn.id }, 202);
+      return c.json({ accepted: true, sessionId: x.sessionId, runId: firstTurn.id, ...(prepared?{workBranch:prepared}:{}) }, 202);
     } finally { launching = false; }
   });
   app.get("/terminal", async c => c.json(await terminalSnapshot()));

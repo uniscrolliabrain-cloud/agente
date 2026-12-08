@@ -87,6 +87,20 @@ Pruebas:
 - `tsc` del web y `vite build` limpios. Revisión visual de las tarjetas renderizadas de forma aislada (Chromium); no probado dentro de la app con sesión real.
 - Suite completa: 1525 tests, 1495 pass, **0 fail**.
 
+## Fase 5: el coder trabaja sobre la verdad del repo (rama `code-pmv/rama-por-encargo`)
+
+| PS | Cambio |
+|---|---|
+| CR-10 | `CODE_WORK_BRANCH_V1`. Cada `code_run` gobernado envía `workBranch: code-pmv/<12 caracteres del id de la tarea>`. Antes de lanzar, el bridge (`work-branch.ts`): comprueba que el checkout está limpio, trae `main` con refspec explícito (`+refs/heads/main:refs/remotes/origin/main`, por si el clon tiene el fetch limitado) y crea la rama desde `origin/main`. Si la rama ya existe es la misma tarea (reintento o segundo run) y se continúa. Un checkout sucio devuelve `409 checkout_dirty` con la lista de ficheros: se rechaza antes de lanzar y la tarea falla con esa causa, sin tocar nada. Sin red, `502 checkout_fetch_failed`. La rama queda en el journal del run (`<runId>:work_branch`), en el recibo de `code_run` (`workBranch`, `base`) y en `state.codeWork.branch`. No es otro gestor de checkouts: el checkout es el mismo de `CODE_REPOS_ROOT` y la continuidad nativa sigue en `continuity.ts`/`native-session.ts` |
+
+**Orden de despliegue:** el bridge antes que la API. Un bridge anterior rechaza el campo `workBranch` (`invalid_request`) y la tarea fallaría.
+
+Pruebas:
+- `apps/server/src/code/work-branch.test.ts` (3): nombre de rama, rama nueva por encargo desde `origin/main` (también con refspec limitado), continuidad de la misma tarea, checkout sucio intacto con su causa.
+- `cognition/bridge.test.ts` suma 1: `POST /runs` con `workBranch` crea la rama, la anota en el journal y un checkout sucio da 409 sin lanzar.
+- `governed-code-run.test.ts`: el encargo lleva su rama y el recibo la nombra; el puerto HTTP la envía y mapea `checkout_dirty` a rechazo antes de lanzar.
+- Rojo sin el cableado: 3 tests fallan (2 en `governed-code-run`, 1 en `bridge.test`).
+
 ## Pendiente (siguientes fases)
 
 1. **Que no se cuelgue en el bridge:** watchdog sin salida y tiempo máximo por run normal en `bridge.ts`. Hoy solo el bucle y los sprints tienen límite.

@@ -14,6 +14,7 @@ import { z } from "zod";
 import type { ExecutionContext } from "../../../../../packages/domain/src/index.ts";
 import { confirmed } from "./outcome.ts";
 import type { ToolExecutor } from "./tool-executors.ts";
+import { codeWorkBranch } from "../../code/work-branch.ts";
 
 export const codeRunInputSchema = z.strictObject({
   prompt: z.string().trim().min(1).max(32000),
@@ -32,8 +33,9 @@ export interface CodeRunStatus {
 
 /** Puerto hacia el bridge del Computer. La produccion usa HTTP; los tests, un doble. */
 export interface CodeBridgePort {
-  start(input: { requestId: string; sessionId: string; prompt: string; checkout: string; engine: CodeRunInput["engine"]; model?: string }):
-    Promise<{ runId: string; sessionId: string; replayed: boolean }>;
+  /** CODE_WORK_BRANCH_V1 - workBranch: rama del encargo que el bridge crea desde origin/main. */
+  start(input: { requestId: string; sessionId: string; prompt: string; checkout: string; engine: CodeRunInput["engine"]; model?: string; workBranch?: string }):
+    Promise<{ runId: string; sessionId: string; replayed: boolean; workBranch?: { branch: string; base: string; resumed: boolean } }>;
   status(sessionId: string, runId: string): Promise<CodeRunStatus>;
   cancel(sessionId: string, runId: string): Promise<void>;
   /** CODE_RUN_DECIDE_V1 - peticiones de herramienta del coder que esperan al founder. */
@@ -111,6 +113,7 @@ export class HttpCodeBridge implements CodeBridgePort {
       response = await this.call("/runs", { method: "POST", body: {
         requestId: input.requestId, sessionId: input.sessionId, checkout: input.checkout,
         engine: input.engine, prompt: input.prompt, ...(input.model ? { model: input.model } : {}),
+        ...(input.workBranch ? { workBranch: input.workBranch } : {}),
         ...(input.engine === "openhands" ? { trustedHeadless: true } : {}),
       } });
     } catch (error) {
@@ -118,13 +121,17 @@ export class HttpCodeBridge implements CodeBridgePort {
       // conciliacion y el replay con el mismo requestId lo resolvera.
       throw Object.assign(new Error("CODE_BRIDGE_UNREACHABLE"), { cause: error });
     }
-    const body = await response.json().catch(() => ({})) as { runId?: string; sessionId?: string; replayed?: boolean; error?: string };
+    const body = await response.json().catch(() => ({})) as { runId?: string; sessionId?: string; replayed?: boolean; error?: string;
+      workBranch?: { branch?: unknown; base?: unknown; resumed?: unknown } };
     // 4xx/5xx del bridge son rechazos antes de lanzar el proceso (busy, politica,
     // checkout no autorizado, clave ausente): no hubo efecto.
     if (response.status !== 202) codeRunNotDispatched("CODE_BRIDGE_REJECTED:" + String(body.error ?? response.status).slice(0, 80));
     if (typeof body.runId !== "string" || body.runId.toLowerCase() !== input.requestId.toLowerCase())
       throw Error("CODE_BRIDGE_RUN_MISMATCH");
-    return { runId: body.runId.toLowerCase(), sessionId: input.sessionId, replayed: body.replayed === true };
+    const wb = body.workBranch;
+    const workBranch = wb && typeof wb.branch === "string" && typeof wb.base === "string"
+      ? { branch: wb.branch, base: wb.base, resumed: wb.resumed === true } : undefined;
+    return { runId: body.runId.toLowerCase(), sessionId: input.sessionId, replayed: body.replayed === true, ...(workBranch ? { workBranch } : {}) };
   }
   async status(sessionId: string, runId: string) {
     const response = await this.call("/sessions/" + encodeURIComponent(sessionId) + "/events", { method: "GET" });
@@ -165,12 +172,17 @@ export function codeRunExecutor(bridge: () => CodeBridgePort | undefined): ToolE
       if (!parsed.success) codeRunNotDispatched("CODE_RUN_INPUT_INVALID");
       const input = parsed.data;
       const requestId = codeRunRequestId(key.key);
+      // CODE_WORK_BRANCH_V1 - cada encargo trabaja en su rama, creada desde
+      // origin/main por el bridge antes de lanzar. El nombre sale de la tarea, asi
+      // que un replay o un segundo run de la misma tarea continua esa rama.
+      const workBranch = codeWorkBranch(ctx.taskId);
       const started = await port.start({ requestId, sessionId: codeSessionId(ctx.taskId), prompt: input.prompt,
-        checkout: input.checkout, engine: input.engine, ...(input.model ? { model: input.model } : {}) });
+        checkout: input.checkout, engine: input.engine, ...(input.model ? { model: input.model } : {}), workBranch });
       // Confirmado = el bridge acepto el run con este requestId. El trabajo en si
       // se confirma despues, con code_await; aceptar no es haber terminado.
       return confirmed({ runId: started.runId, sessionId: started.sessionId, engine: input.engine,
-        checkout: input.checkout, replayed: started.replayed });
+        checkout: input.checkout, replayed: started.replayed, workBranch,
+        ...(started.workBranch ? { base: started.workBranch.base } : {}) });
     },
   };
 }

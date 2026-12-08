@@ -457,12 +457,15 @@ export class SOPExecutor {
               plan:task.plan.map((p,i)=>i===index?{...p,status:"waiting" as const,detail:"el coder está ocupado; esperando turno"}:p),
               state:{...task.state,sopStepIndex:index,sopResults:results,codeLaunchRetries:launchRetries+1}};
           }
-          const launched=z.object({runId:z.string().min(1),sessionId:z.string().min(1),engine:z.string(),checkout:z.string()}).parse(receipt.value);
+          // CODE_WORK_BRANCH_V1 - la rama del encargo queda en el resultado del paso:
+          // la leen code_verify y code_publish, y la UI la muestra.
+          const launched=z.object({runId:z.string().min(1),sessionId:z.string().min(1),engine:z.string(),checkout:z.string(),
+            workBranch:z.string().optional(),base:z.string().optional()}).parse(receipt.value);
           outcome={...launched,claimId:receipt.claimId,receiptDigest:canonicalDigest(receipt)};
           // CODE_WORK_MARKER_V1 - marca durable (no se limpia al terminar) que
           // identifica la tarea como trabajo de codigo para la lectura del Fast.
           task=await ctx.checkpoint({state:{...task.state,codeWork:{runId:launched.runId,engine:launched.engine,
-            checkout:launched.checkout,startedAt:new Date().toISOString()}}});
+            checkout:launched.checkout,...(launched.workBranch?{branch:launched.workBranch}:{}),startedAt:new Date().toISOString()}}});
           await ctx.event("step",`Coding run started: ${step.title}`,`${launched.engine} on ${launched.checkout} (run ${launched.runId})`);
         }else if(strict&&step.tool==="save_artifact"){
           if(!this.capabilityRunner||!roleId||!fence)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
