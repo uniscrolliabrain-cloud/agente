@@ -37,7 +37,7 @@ Cada macroturno abarca varios sprints, no una sola respuesta de un agente.
 
 1. **Certificar 06, 07 y 08.** Tienen patchsets sin validación ejecutable (ver `ESTADO.md`).
 2. **Terminar el aspecto 09 (memorias)** con el método completo.
-3. **Revisar e integrar `code-pmv/fluidez`** sobre `main`. Arregla la latencia del Fast y los cuelgues del coder, y se nota en el dogfooding desde el primer día.
+3. **Desplegar y medir `main`:** la latencia del Fast (`cognition_turn_timing`) y los runs del coder (`code_run_timing`) en los logs de Fly.
 4. **Activar `code-run`** para la empresa `agntia` cuando el founder lo decida. Es la herramienta para que el propio agente de código avance este plan.
 
 ## Qué no hacer este mes
