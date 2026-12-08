@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { currentTenantScope } from "./tenant-scope.ts";
 import { z } from "zod";
 import type { EventBus } from "./engine/events/index.ts";
 import { SYSTEM_EVENT_TYPES } from "./engine/events/index.ts";
@@ -50,49 +51,41 @@ export function eventsRoutes(bus: EventBus) {
     c.header("Connection", "keep-alive");
     c.header("X-Accel-Buffering", "no");
 
-    const stream = new ReadableStream({
+    // EVENT_SSE_SCOPE_CLEANUP_V1 (core-08 PS-03, B57): capture scope and close bounded live subscription.
+    const tenantId = currentTenantScope()?.tenantId;
+    if (!tenantId) return c.json({ error: "Empresa no resuelta" }, 403);
+    const signal = c.req.raw.signal;
+    let cleanup = () => {};
+    const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         const encoder = new TextEncoder();
-        const send = (event: string, data: unknown) => {
-          controller.enqueue(
-            encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
-          );
-        };
-
-        send("ready", { ok: true, at: new Date().toISOString() });
-
-        // Heartbeat cada 15s para que proxies no cierren la conexiÃƒÂ³n.
-        const heartbeat = setInterval(() => {
-          try {
-            controller.enqueue(encoder.encode(`: heartbeat ${Date.now()}\n\n`));
-          } catch {
-            /* controller cerrado */
-          }
-        }, 15_000);
-
-        const handle = globalSubscribers.subscribe(
-          owner,
-          (event) => {
-            try {
-              send("event", event);
-            } catch {
-              /* subscriber roto, el heartbeat lo limpiarÃƒÂ¡ */
-            }
-          },
-          types ? { types } : {},
-        );
-
-        c.req.raw.signal.addEventListener("abort", () => {
+        let closed = false;
+        let heartbeat: ReturnType<typeof setInterval> | undefined;
+        let handle: ReturnType<typeof globalSubscribers.subscribe> | undefined;
+        cleanup = () => {
+          if (closed) return;
+          closed = true;
           clearInterval(heartbeat);
-          handle.unsubscribe();
-          try {
-            controller.close();
-          } catch {
-            /* ya cerrado */
-          }
-        });
+          handle?.unsubscribe();
+          signal.removeEventListener("abort", cleanup);
+          try { controller.close(); } catch { /* reader already cancelled */ }
+        };
+        const send = (text: string) => {
+          if (closed) return;
+          if ((controller.desiredSize ?? 0) <= 0) { cleanup(); return; }
+          try { controller.enqueue(encoder.encode(text)); } catch { cleanup(); }
+        };
+        send(`event: ready\ndata: ${JSON.stringify({ ok: true, at: new Date().toISOString() })}\n\n`);
+        handle = globalSubscribers.subscribe(owner, event => {
+          if (event.tenantId !== tenantId) return;
+          send(`event: event\ndata: ${JSON.stringify(event)}\n\n`);
+        }, types ? { types } : {});
+        heartbeat = setInterval(() => send(`: heartbeat ${Date.now()}\n\n`), 15000);
+        signal.addEventListener("abort", cleanup, { once: true });
+        if (signal.aborted) cleanup();
       },
-    });
+      cancel() { cleanup(); },
+    }, { highWaterMark: 200 });
 
     return new Response(stream, {
       headers: {
