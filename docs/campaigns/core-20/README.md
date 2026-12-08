@@ -14,7 +14,8 @@ Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se inte
 | 05 Procedimientos, SOPs y flujos | `campaign/core-05-sops` (sobre core-04) | 6 patchsets (S11, S17–S19, S27–S29, S31–S33, S35); P0 B, S10, S21/S22, S30 y residuales pendientes ([informe](05-sops.md)) |
 | 06 Cognición Slow | `campaign/core-06-cognicion` (sobre core-05) | 3 patchsets, 4 hallazgos; validación ejecutable pendiente ([informe](06-cognicion.md)) |
 | 07 Fast y conversación LAIA | `campaign/core-07-fast` (sobre core-06) | 4 patchsets parciales, validación pendiente ([informe](07-fast.md)) |
-| 08–20 | `campaign/core-NN-<tema>` | pendiente |
+| 08 Bus y eventos | `campaign/core-08-eventos` (sobre core-07) | 3 patchsets parciales, validación pendiente ([informe](08-eventos.md)) |
+| 09–20 | `campaign/core-NN-<tema>` | pendiente |
 
 ## Método por aspecto
 
