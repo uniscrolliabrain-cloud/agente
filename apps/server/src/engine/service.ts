@@ -1693,7 +1693,7 @@ export class AgentService {
     const { sopId, roleId } = pairs[0]!;
     const key = origin ? `code-work:${origin.inputEventId}` : input.requestKey ? `code-work-key:${input.requestKey}` : undefined;
     return this.createTask(owner, {
-      kind: "sop", title: `Codigo: ${input.prompt.slice(0, 80)}`, prompt: input.prompt, roleId,
+      kind: "sop", title: `Código: ${input.prompt.slice(0, 80)}`, prompt: input.prompt, roleId,
       input: { sopId, prompt: input.prompt, checkout },
     }, key, false, origin);
   }

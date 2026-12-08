@@ -84,7 +84,8 @@ Suite completa: 1521 tests, 1491 pass, **0 fail**.
 Pruebas:
 - `governed-code-run.test.ts` suma 1: listado con la aprobación pendiente, decisión con el mismo formato que envía la UI y doble clic idempotente.
 - `tests/code-work-ui-model.test.ts` (3): orden, cadencia de consulta y etiquetas.
-- `tsc` del web y `vite build` limpios. No se ha verificado visualmente en navegador.
+- `tsc` del web y `vite build` limpios. Revisión visual de las tarjetas renderizadas de forma aislada (Chromium); no probado dentro de la app con sesión real.
+- Suite completa: 1525 tests, 1495 pass, **0 fail**.
 
 ## Pendiente (siguientes fases)
 

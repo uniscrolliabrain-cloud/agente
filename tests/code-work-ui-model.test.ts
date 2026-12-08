@@ -1,8 +1,9 @@
 // CODE_WORK_UI_V1 - logica pura de la vista de trabajos de codigo del chat.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isActive, needsDecision, ordered, pollInterval, statusLabel, tone } from "../apps/web/src/components/code-work/model.ts";
-import type { CodeWorkItem } from "../apps/web/src/api/codeWork.ts";
+import { isActive, needsDecision, ordered, pollInterval, statusLabel, tone, type CodeWorkLike } from "../apps/web/src/components/code-work/model.ts";
+
+type CodeWorkItem = CodeWorkLike & { taskId: string; title: string; recent: string[] };
 
 const item = (over: Partial<CodeWorkItem>): CodeWorkItem => ({ taskId: "t", title: "x", status: "scheduled", updatedAt: "2026-12-08T10:00:00Z", recent: [], ...over });
 

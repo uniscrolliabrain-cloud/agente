@@ -454,7 +454,7 @@ export class SOPExecutor {
             if(!busy||launchRetries>=30)throw error;
             await ctx.event("step",`Coding agent busy; waiting for its turn (${launchRetries+1}/30)`);
             return {status:"scheduled",nextRunAt:new Date(Date.now()+60_000).toISOString(),
-              plan:task.plan.map((p,i)=>i===index?{...p,status:"waiting" as const,detail:"Coding agent busy"}:p),
+              plan:task.plan.map((p,i)=>i===index?{...p,status:"waiting" as const,detail:"el coder está ocupado; esperando turno"}:p),
               state:{...task.state,sopStepIndex:index,sopResults:results,codeLaunchRetries:launchRetries+1}};
           }
           const launched=z.object({runId:z.string().min(1),sessionId:z.string().min(1),engine:z.string(),checkout:z.string()}).parse(receipt.value);
@@ -727,11 +727,11 @@ export class SOPExecutor {
       // Un fallo de consulta no es un fallo del run: se reintenta, con tope.
       if (tracking.failures + 1 >= 5) throw new AppError("CODE_BRIDGE_STATUS_UNAVAILABLE", 503);
       return { kind: "pending", patch: this.codeAwaitPatch(task, index, results, { ...tracking, failures: tracking.failures + 1 },
-        params.data.pollSeconds, `Coding run status unavailable: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`) };
+        params.data.pollSeconds, `sin noticias del coder: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`) };
     }
     const fresh = status.progress.slice(tracking.seen);
     for (const event of fresh.slice(-10))
-      await ctx.event("step", `Coding: ${event.message.slice(0, 120)}`, `${event.kind} at ${event.timestamp}`);
+      await ctx.event("step", `Coder: ${event.message.slice(0, 120)}`, `${event.kind} at ${event.timestamp}`);
     if (fresh.length)
       await ctx.busEvent("code.run.progress", { taskId: task.id, runId: launched.data.runId, state: status.state,
         events: status.progress.length, last: fresh[fresh.length - 1]!.message.slice(0, 300) });
@@ -750,7 +750,7 @@ export class SOPExecutor {
         return { kind: "pending", patch: this.codeApprovalPatch(task, task.state, index, results, next,
           { requestId: first.id, operation: first.operation }, this.codeApprovalQuestion(first.operation)) };
       return { kind: "pending", patch: this.codeAwaitPatch(task, index, results, next, params.data.pollSeconds,
-        `Coding run in progress (${status.progress.length} events)`) };
+        `trabajando, ${status.progress.length} eventos`) };
     }
     if (status.state !== "succeeded") throw new AppError(`CODE_RUN_${status.state.toUpperCase()}`, 409);
     const last = status.progress[status.progress.length - 1];
@@ -763,7 +763,7 @@ export class SOPExecutor {
   }
 
   private codeApprovalQuestion(operation: string): string {
-    return `El agente de codigo pide permiso para usar la herramienta "${operation.slice(0, 80)}". ¿Lo apruebas? Responde si o no.`;
+    return `El agente de código pide permiso para usar la herramienta «${operation.slice(0, 80)}». ¿Lo apruebas? Responde sí o no.`;
   }
 
   private codeApprovalPatch(task: AgentTask, state: AgentTask["state"], index: number, results: Record<string, unknown>,
@@ -772,7 +772,7 @@ export class SOPExecutor {
     return {
       status: "waiting_input",
       question,
-      plan: task.plan.map((p, i) => (i === index ? { ...p, status: "waiting" as const, detail: "Waiting for your decision" } : p)),
+      plan: task.plan.map((p, i) => (i === index ? { ...p, status: "waiting" as const, detail: "esperando tu decisión" } : p)),
       state: { ...state, sopStepIndex: index, sopResults: results, codeAwait: tracking,
         pendingInputStepId: task.plan[index]?.id ?? undefined, codeApproval: { ...approval, askedAt: new Date().toISOString() } },
     };

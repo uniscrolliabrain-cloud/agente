@@ -1,5 +1,7 @@
 // CODE_WORK_UI_V1 - logica pura de la vista de trabajos de codigo (testeable sin DOM).
-import type { CodeWorkItem } from "../../api/codeWork";
+// Tipo estructural minimo: el modelo no depende del cliente HTTP (se testea en Node).
+export interface CodeWorkLike { status: string; updatedAt: string; approval?: unknown }
+type CodeWorkItem = CodeWorkLike;
 
 const LABELS: Record<string, string> = {
   queued: "En cola",
@@ -39,7 +41,7 @@ export function tone(item: CodeWorkItem): "attention" | "active" | "done" | "err
 }
 
 /** Orden: primero lo que te necesita, luego lo activo, luego lo terminado. */
-export function ordered(items: CodeWorkItem[]): CodeWorkItem[] {
-  const rank = (item: CodeWorkItem) => (needsDecision(item) ? 0 : isActive(item) ? 1 : 2);
+export function ordered<T extends CodeWorkItem>(items: T[]): T[] {
+  const rank = (item: T) => (needsDecision(item) ? 0 : isActive(item) ? 1 : 2);
   return [...items].sort((a, b) => rank(a) - rank(b) || b.updatedAt.localeCompare(a.updatedAt));
 }
