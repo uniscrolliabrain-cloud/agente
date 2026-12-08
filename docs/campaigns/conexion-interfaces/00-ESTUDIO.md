@@ -62,7 +62,7 @@ Leyenda de backend: **existe** = rutas y servicio reales; **parcial** = hay base
 
 ## 5. Orden propuesto
 
-1. **Fusionar en `main` las campañas del core 01–05** (ya verificadas). Sin el arreglo de `switch-tenant` (02) ni el puerto de comandos (01), la multiempresa de la interfaz no es fiable.
+1. ~~Fusionar en `main` las campañas del core 01–05~~ — hecho (`15521cdf`).
 2. **Base de conexión** (una rama): decisión por sesión, registro de espacios conectados, estados comunes, selector de empresa, WhatsApp por empresa. Gate: con tu cuenta, cambiar entre `agntia-demo` y las tres empresas muestra en cada espacio conectado solo sus datos; los no conectados dicen «no conectado»; la demo pública sigue igual.
 3. **Espacios con backend existente**, uno por rama: Centro de Mando (completar), Equipo, Apps, Chat (SOPs).
 4. **Espacios con backend parcial**: Tareas (sin lienzo), Documentos, Cartera, WhatsApp con `whatsapp.send` gobernado, Analítica operativa, Observabilidad.
@@ -70,9 +70,9 @@ Leyenda de backend: **existe** = rutas y servicio reales; **parcial** = hay base
 
 Cada espacio se cierra con: capa de datos real, demo intacta, pruebas con dos empresas con IDs coincidentes (sin fugas), estado de error visible, y ninguna acción con efecto fuera del circuito propuesta → aprobación → recibo.
 
-## 6. Decisiones del fundador
+## 6. Decisiones del fundador (2026-12-08)
 
-1. ¿Se fusionan ya en `main` las campañas del core 01–05?
-2. Formación: ¿contenido común para todas las empresas o por empresa?
-3. Llamadas/SMS y Slack: ¿entran en esta fase o se ocultan en sesión real hasta tener integración?
-4. Analítica: ¿mostrar solo métricas operativas propias hasta conectar contabilidad/CRM, o esperar?
+1. **Core 01–05 en `main`: sí.** Fusionado en `15521cdf` (typecheck servidor y web, 1522 tests con solo los 8 fallos de entorno, Cognition V2 66/66, build web). core-06 a core-09 quedan para verificar aparte.
+2. **Formación: contenido común por ahora**; más adelante, por empresa. La capa de datos debe aceptar después un origen por tenant sin rehacer la interfaz.
+3. **Llamadas/SMS y Slack: «en construcción»** en sesión real, sin datos de ejemplo.
+4. **Analítica: solo métricas operativas propias** (tareas, aprobaciones, agentes, actividad) hasta conectar contabilidad y CRM; los paneles de negocio sin fuente muestran que falta la integración.
