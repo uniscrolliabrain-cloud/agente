@@ -174,6 +174,9 @@ export class AgentService {
 // MEMORY_PUBLIC_V1 memory pasa a ser publico para que el ContextEngine lo use.
   readonly memory: MemoryService;
   private readonly sopExecutor: SOPExecutor;
+  // CODE_RUN_GOVERNED_V1 - puerto hacia el bridge del Computer; lo monta app.ts
+  // solo si CODE_RUN_ENABLED=1. Sin el, code_run se rechaza antes de despachar.
+  codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
   private lastDedupAt?: number;
   // MAINTAIN_PURGE_V1 - indice rotativo de purgas.
   // SERVICE_MAINTAIN_PURGE_V1 - el indice se mantiene entre pasadas y se

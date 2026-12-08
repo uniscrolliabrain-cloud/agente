@@ -91,6 +91,9 @@ import { TenantService } from "./engine/tenant.ts";
     }
   }
   // KERNEL_STORE_TURN_PERSISTENT_TOGGLE_V1
+// Fixed private Fly address of the Computer bridge, not a user-selected upstream.
+const CODE_BRIDGE_BASE = "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789";
+
 export async function createApp(
   db: Store,
   config: Config,
@@ -876,6 +879,12 @@ app.get("/api/health", async (c) => {
     }, input);
     agent.cognitionV2 = cognitionV2;
   }
+  // CODE_RUN_GOVERNED_V1 - el mismo bridge privado del Computer, como puerto del
+  // runtime para la capacidad gobernada code_run. Apagado salvo CODE_RUN_ENABLED=1.
+  if (process.env.CODE_RUN_ENABLED === "1" && process.env.CODE_BRIDGE_TOKEN) {
+    const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
+    agent.codeBridge = new HttpCodeBridge(CODE_BRIDGE_BASE, process.env.CODE_BRIDGE_TOKEN);
+  }
   // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
   app.all("/api/code/*", bodyLimit({
     maxSize: 160000,
@@ -897,7 +906,7 @@ app.get("/api/health", async (c) => {
     }
     const token = process.env.CODE_BRIDGE_TOKEN;
     // Fixed private Fly address, not a user-selected upstream.
-    const base = "http://8e422ec7167558.vm.agente-eb4t4a.internal:8789";
+    const base = CODE_BRIDGE_BASE;
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
     const path = c.req.path.slice("/api/code".length);
     const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
