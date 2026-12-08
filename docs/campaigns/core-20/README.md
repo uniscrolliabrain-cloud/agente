@@ -12,7 +12,8 @@ Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se inte
 | 03 Runtime determinista y ejecución durable | `campaign/core-03-runtime` (sobre core-02) | 4 patchsets (R02, R05, R06, R08, R10, R11, R21); P0 B y residuales pendientes ([informe](03-runtime-durable.md)) |
 | 04 Capacidades, contratos y registro | `campaign/core-04-capacidades` (sobre core-03) | 4 patchsets (C02, C03, C06, C14, C16); P0 C/D y residuales pendientes ([informe](04-capacidades.md)) |
 | 05 Procedimientos, SOPs y flujos | `campaign/core-05-sops` (sobre core-04) | 6 patchsets (S11, S17–S19, S27–S29, S31–S33, S35); P0 B, S10, S21/S22, S30 y residuales pendientes ([informe](05-sops.md)) |
-| 06–20 | `campaign/core-NN-<tema>` | pendiente |
+| 06 Cognición Slow | `campaign/core-06-cognicion` (sobre core-05) | 3 patchsets, 4 hallazgos; validación ejecutable pendiente ([informe](06-cognicion.md)) |
+| 07–20 | `campaign/core-NN-<tema>` | pendiente |
 
 ## Método por aspecto
 
