@@ -34,14 +34,25 @@ export function assertPatternProcedure(publication:unknown,scope:{tenantId:strin
  * an adapter is routed through that boundary only explicitly read-only or
  * interaction tools may run on this governed path. */
 const directReadOnly=new Set(["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"]);
-export function assertDirectSopStepSupported(entry:Entry) {
-  if(!directReadOnly.has(entry.capabilityId)||entry.requiresApproval||entry.idempotency!=="idempotent"||
-    entry.sideEffects.some(e=>e.kind!=="read"))
-    throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+// Structural on purpose: the catalog computes the path from contracts, so this
+// type cannot depend on the catalog snapshot type (cycle).
+type PathEntry={capabilityId:string;requiresApproval:boolean;idempotency:string;sideEffects:readonly {kind:string;target?:string}[]};
+function directSopEligible(entry:PathEntry) {
+  return directReadOnly.has(entry.capabilityId)&&!entry.requiresApproval&&entry.idempotency==="idempotent"&&
+    entry.sideEffects.every(e=>e.kind==="read");
+}
+export function assertDirectSopStepSupported(entry:PathEntry) {
+  if(!directSopEligible(entry))throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
 }
 
 /** First effect adapter connected to the existing runner, not the direct switch. */
-export function isGovernedSopAdapter(entry:Entry) {
+export function isGovernedSopAdapter(entry:PathEntry) {
   return entry.capabilityId==="save_artifact"&&!entry.requiresApproval&&entry.sideEffects.length>0&&
     entry.sideEffects.every(e=>e.kind==="write"&&e.target==="artifacts");
+}
+
+/** SOP_GOVERNED_PATH_V1 - la misma decision que aplica el executor, expuesta al
+ * catalogo y al compilador (C14): "sintaxis valida" no es "ejecutable". */
+export function governedSopPath(entry:PathEntry):"runner"|"direct"|null {
+  return isGovernedSopAdapter(entry)?"runner":directSopEligible(entry)?"direct":null;
 }

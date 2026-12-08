@@ -16,7 +16,7 @@ function fixture(){
   const root={kind:"pattern",id:"root",version:1};
   const input={id:"draft",name:"Draft",root,timestamp:"2026-11-29T00:00:00.000Z",patterns:[{id:"root",version:1,
     parts:[{kind:"step",capabilityVersion:"1.0.0",step:{id:"ask",title:"Ask",tool:"ask_user",params:{message:"{{input.message}}"}}}]}]};
-  return {compiler,input,changeContract:()=>{contract={...contract,requiresApproval:true};},changeRevision:()=>{revision=2;}};
+  return {compiler,input,changeContract:()=>{contract={...contract,description:"Pregunta reformulada"};},changeRevision:()=>{revision=2;}};
 }
 test("same-version contract change and domain revision change invalidate draft digest",async()=>{
   const f=fixture();

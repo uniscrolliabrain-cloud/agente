@@ -45,6 +45,9 @@ export class PatternCompiler {
         const capability = capabilities.get(part.step.tool);
         if (!capability || !capability.sopCompatible || capability.version !== part.capabilityVersion)
           throw Error("PATTERN_CAPABILITY_MISMATCH");
+        // SOP_GOVERNED_PATH_V1 - no se compila un paso que el executor gobernado
+        // denegara siempre (C14); antes se publicaba y fallaba en ejecucion.
+        if (!capability.sopGovernedPath) throw Error("PATTERN_CAPABILITY_NOT_EXECUTABLE");
         if (steps.length >= 50 || steps.some(s => s.id === part.step.id)) throw Error("PATTERN_STEP_LIMIT_OR_DUPLICATE");
         assertStepReferences(part.step,steps);
         steps.push(structuredClone(part.step));

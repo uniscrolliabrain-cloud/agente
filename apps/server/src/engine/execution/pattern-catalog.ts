@@ -1,3 +1,4 @@
+import { governedSopPath } from "./sop-fence.ts";
 import { z } from "zod";
 import { digest } from "../cognition/v2/storage.ts";
 import { semanticLexiconSchema, resolveSemanticBinding } from "../../../../../packages/domain/src/semantic-lexicon.ts";
@@ -31,7 +32,7 @@ export class PatternCatalog {
           const nativeId=binding?resolveSemanticBinding(lexicon,"capability-registry",binding.semantic):null;
           const contract=nativeId?catalog.get(nativeId):undefined;
           return {source,nativeId:ref.nativeId,semantic:binding?.semantic??null,capabilityId:nativeId,
-            version:contract?.version??null,status:!binding?"unmapped":!contract?"unavailable":contract.sopCompatible?"catalog-match":"not-sop-compatible"};
+            version:contract?.version??null,status:!binding?"unmapped":!contract?"unavailable":!contract.sopCompatible?"not-sop-compatible":contract.sopGovernedPath?"catalog-match":"not-sop-executable"};
         })),authority:"none" as const};
     });
   }
@@ -54,6 +55,9 @@ export class PatternCatalog {
       retryable: contract.retryable, compensatable: contract.compensatable,
       compensationId: contract.compensationId,
       sopCompatible: sopStepSchema.shape.tool.safeParse(contract.id).success,
+      // SOP_GOVERNED_PATH_V1 - camino real en el executor gobernado; null = se deniega.
+      sopGovernedPath: governedSopPath({ capabilityId: contract.id, requiresApproval: contract.requiresApproval,
+        idempotency: contract.idempotency, sideEffects: contract.sideEffects }),
       authority: "none" as const,
     }));
     return {entries,bundleRevision:bundle?.version??null,publicationDigest:bundle?.publicationDigest??null};
