@@ -294,7 +294,7 @@ export class SlowCognitionQueue {
       const terminal = error instanceof z.ZodError || error instanceof SyntaxError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED", "SLOW_OUTPUT_BINDING_CHANGED"].includes(message);
       const code = error instanceof z.ZodError || error instanceof SyntaxError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_ORIGIN_DENIED"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
       // SLOW_WAIT_WITHOUT_ATTEMPT_V1 (core-06 PS-03, L23): admission pressure is not a failed inference.
-      const waiting = !terminal && (message === "LANE_SATURATED" || message === "LANE_BUDGET_EXHAUSTED" || (shutdown?.aborted === true && !cancellation.signal.aborted && message === "INFERENCE_CANCELLED"));
+      const waiting = !terminal && (message === "LANE_SATURATED" || message === "LANE_BUDGET_EXHAUSTED");
       const next = new Date(this.clock() + 1000 * 2 ** job.attempts);
       if (message === "LANE_BUDGET_EXHAUSTED") {
         next.setTime(this.clock());
