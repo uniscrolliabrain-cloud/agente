@@ -22,3 +22,8 @@ test("SSE rechaza error tras texto, JSON inválido y terminal ajeno", async () =
   await assert.rejects(readChatEventStream(stream(started + event("RUN_FINISHED", { ...input, runId: "other" })), input, () => {}), /otra conversación/);
   await assert.rejects(readChatEventStream(stream(started + finished), input, () => { throw Error("callback"); }), /callback/);
 });
+
+test("terminal legacy V1 sin threadId conserva correlación de run", async () => {
+  await readChatEventStream(stream(started + event("RUN_FINISHED", { runId: input.runId })), input, () => {});
+  await assert.rejects(readChatEventStream(stream(started + event("RUN_FINISHED", { ...input, threadId: "other" })), input, () => {}), /otra conversación/);
+});
