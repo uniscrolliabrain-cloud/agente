@@ -41,6 +41,15 @@ const request = z.strictObject({
 const AUTO_LOOP_MAX_TURNS = 12;
 const AUTO_LOOP_MAX_MS = 60 * 60_000;
 const AUTO_LOOP_TURN_MAX_MS = 30 * 60_000;
+// CODE_RUN_WATCHDOG_V1 - un mensaje normal ya no puede ocupar el Computer para
+// siempre. Tope total y tope sin salida (el engine no escribe nada), con
+// limites acotados. Una aprobacion pendiente no cuenta como silencio: es el
+// humano quien tiene el turno.
+function boundedMs(value: string | undefined, fallback: number, min: number, max: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.min(max, Math.max(min, Math.floor(parsed))) : fallback;
+}
+type RunTiming = { acceptedAt: string; spawnMs: number; firstOutputMs: number | null; totalMs: number | null; stoppedBy: "max_duration" | "idle" | null };
 const digest = (s: string) => createHash("sha256").update(s).digest();
 export function createCodeBridge(token: string, models: { pi: string; opencode: string }, allowedModels: string[] = []) {
   const normalize = (model: string) => model.replace(/^openrouter\//, "");
@@ -72,7 +81,9 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   };
   let terminalBusy = false;
   let policyBusy = false;
-  let lastExit: { sessionId: string; runId: string; code: number | null; signal: string | null } | undefined;
+  let lastExit: { sessionId: string; runId: string; code: number | null; signal: string | null; timing?: RunTiming } | undefined;
+  const runMaxMs = boundedMs(process.env.CODE_RUN_MAX_MS, 30 * 60_000, 60_000, 4 * 3600_000);
+  const runIdleMs = boundedMs(process.env.CODE_RUN_IDLE_MS, 5 * 60_000, 1_000, 3600_000);
   const session = (sessionId: string) => new CodeCognitiveSession(journal, { tenantId: "code", owner: "founder", sessionId });
   // Static shell contains no credentials or private data; all API calls require auth.
   app.get("/", async c => {
@@ -168,6 +179,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   // Continuity evidence without exposing anything but engine session identifiers.
   app.get("/sessions/:id/native", async c => c.json({ native: await readSessionNative(state, id.parse(c.req.param("id"))) ?? null }));
   app.post("/runs", async c => {
+    const requestAcceptedAt = Date.now();
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
     const x = input.data;
@@ -248,6 +260,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         if(plan&&sprint){sprint.status=status;await saveSprint();}
       };
       const launch=(prompt:string,runId:string)=>{
+        const acceptedAt=runId===requestId?requestAcceptedAt:Date.now();
         const toolToken=randomBytes(32).toString("hex");
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
@@ -258,17 +271,42 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
         const timeout=x.loop ? setTimeout(()=>child.kill("SIGTERM"),
           Math.max(0,Math.min(AUTO_LOOP_TURN_MAX_MS,loopDeadline-Date.now()))) : undefined;
         timeout?.unref();
+        // CODE_RUN_WATCHDOG_V1 + CODE_RUN_TIMING_V1 - el bridge observa el log de
+        // salida del runner (crece con cada evento del engine) para medir el
+        // tiempo hasta la primera salida y cortar un engine colgado.
+        const spawnedAt=Date.now();
+        const timing:RunTiming={acceptedAt:new Date(acceptedAt).toISOString(),spawnMs:spawnedAt-acceptedAt,firstOutputMs:null,totalMs:null,stoppedBy:null};
+        const outputFile=join(state,"output",x.sessionId,runId+".jsonl");
+        let lastSize=0,lastGrowth=spawnedAt;
+        const watchdog=setInterval(()=>{void (async()=>{
+          const now=Date.now();
+          const size=await stat(outputFile).then(info=>info.size).catch(()=>0);
+          if(size>lastSize){lastSize=size;lastGrowth=now;if(timing.firstOutputMs===null)timing.firstOutputMs=now-spawnedAt;}
+          if(timing.stoppedBy)return;
+          const waitingHuman=await tools.view().then(view=>view.requests.some(r=>r.sessionId===x.sessionId&&r.status==="pending")).catch(()=>false);
+          if(waitingHuman)lastGrowth=now;
+          // Bucles y sprints ya tienen su propio plazo por turno; el tope sin salida vale para todos.
+          const over=!x.loop&&!plan&&now-spawnedAt>=runMaxMs?"max_duration":now-lastGrowth>=runIdleMs?"idle":null;
+          if(over){timing.stoppedBy=over;child.kill("SIGTERM");}
+        })();},Math.max(250,Math.min(1_000,Math.floor(runIdleMs/4))));
+        watchdog.unref();
         let settled=false;
         const complete=async(code:number|null,signal:string|null)=>{
           if(settled)return;settled=true;
           clearTimeout(timeout);
-          lastExit={sessionId:x.sessionId,runId,code,signal};
+          clearInterval(watchdog);
+          timing.totalMs=Date.now()-spawnedAt;
+          lastExit={sessionId:x.sessionId,runId,code,signal,timing};
+          console.log(JSON.stringify({event:"code_run_timing",runId,engine:x.engine,...timing,code}));
           const timestamp=new Date().toISOString();
-          const cancelled=code===130;
+          // Un corte del watchdog no es una cancelacion del humano: es un fallo con causa.
+          const cancelled=code===130&&!timing.stoppedBy;
+          const stopped=timing.stoppedBy==="idle"?`Coding CLI stopped: no output for ${Math.round(runIdleMs/1000)} s`
+            :timing.stoppedBy==="max_duration"?`Coding CLI stopped: exceeded ${Math.round(runMaxMs/60_000)} min`:null;
           await journal.append({
             sessionId:x.sessionId,eventId:runId+(cancelled?":bridge_cancelled":":bridge_exit"),engine:x.engine,timestamp,
-            kind:code===0||cancelled?"progress":"failed",
-            message:cancelled?"Coding CLI cancelled":code===0?"Coding CLI exited successfully":"Coding CLI did not complete successfully",
+            kind:!stopped&&(code===0||cancelled)?"progress":"failed",
+            message:stopped??(cancelled?"Coding CLI cancelled":code===0?"Coding CLI exited successfully":"Coding CLI did not complete successfully"),
           },timestamp).catch(()=>console.warn(JSON.stringify({event:"code_journal_write_failed",runId})));
           let pendingApproval=false;
           try{pendingApproval=(await tools.view()).requests.some(r=>r.sessionId===x.sessionId&&r.status==="pending");await tools.cancelSession(x.sessionId);}catch{code=null;}

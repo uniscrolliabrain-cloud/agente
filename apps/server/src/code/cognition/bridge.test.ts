@@ -146,3 +146,44 @@ it("recovers accepted turns and stops automatic continuation at its turn limit",
  const boundedTurns=await (await restarted.request("/sessions/bounded/messages",{headers:auth})).json();
  assert.equal(boundedTurns.length,12);
 });
+
+it("CODE_RUN_WATCHDOG_V1: a silent engine is stopped as a failure with its cause, and every run reports its timing",async t=>{
+ const root=await mkdtemp(join(tmpdir(),"code-bridge-watchdog-"));
+ const state=join(root,"state"), repos=join(root,"repos"), bin=join(root,"bin");
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ const env={
+  CODE_STATE_ROOT:state,CODE_REPOS_ROOT:repos,CODE_ALLOWED_CHECKOUT:"agente",
+  OPENROUTER_API_KEY:"synthetic-not-a-real-key",PATH:bin+":"+process.env.PATH,
+  CODE_SANDBOX_REQUIRED:"0",CODE_SANDBOX_LAUNCHER:undefined,CODE_RUN_IDLE_MS:"1500",
+ };
+ const saved=new Map(Object.keys(env).map(key=>[key,process.env[key]]));
+ for(const [key,value] of Object.entries(env)){
+  if(value===undefined)delete process.env[key];else process.env[key]=value;
+ }
+ t.after(()=>{for(const [key,value] of saved){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
+ await Promise.all([mkdir(join(repos,"agente"),{recursive:true}),mkdir(bin)]);
+ await writeFile(join(bin,"tmux"),"#!/bin/sh\necho 'no server running' >&2\nexit 1\n",{mode:0o755});
+ // The engine writes one line and then hangs without output.
+ await writeFile(join(bin,"pi"),"#!/bin/sh\nprintf '%s\\n' '{\"type\":\"text\",\"text\":\"pensando\"}'\nexec sleep 60\n",{mode:0o755});
+ await writeControls(state,{engineRuns:true,terminal:false,sprints:false});
+ const app=createCodeBridge(token,models);
+ const input={requestId:randomUUID(),sessionId:"silent",checkout:"agente",engine:"pi",prompt:"cuelga"};
+ const started=Date.now();
+ assert.equal((await app.request("/runs",{method:"POST",headers:auth,body:JSON.stringify(input)})).status,202);
+ let health;
+ for(let attempts=0;attempts<200;attempts++){
+  health=await (await app.request("/health",{headers:auth})).json();
+  if(!health.activeSession&&health.lastExit)break;
+  await delay(50);
+ }
+ assert.equal(health.activeSession,null,"the Computer is free again");
+ assert.ok(Date.now()-started<9000,"stopped by the idle watchdog, not by the engine");
+ assert.equal(health.lastExit.timing.stoppedBy,"idle");
+ assert.equal(typeof health.lastExit.timing.firstOutputMs,"number","first output is measured");
+ const events=await (await app.request("/sessions/silent/events",{headers:auth})).json();
+ const exit=events.find((event:{eventId:string})=>event.eventId===input.requestId+":bridge_exit");
+ assert.ok(exit,"a watchdog stop is an exit, not a human cancellation");
+ assert.equal(exit.kind,"failed");
+ assert.match(exit.message,/no output for 2 s|no output for 1 s/);
+ assert.ok(!events.some((event:{eventId:string})=>event.eventId===input.requestId+":bridge_cancelled"));
+});

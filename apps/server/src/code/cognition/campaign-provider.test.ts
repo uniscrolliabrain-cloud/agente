@@ -24,6 +24,6 @@ test("provider arguments and environment use explicit allowlists",()=>{
  assert.deepEqual(openRouterArguments("opencode","vendor/model"),["run","--format","json","--model","openrouter/vendor/model"]);
  assert.throws(()=>openRouterArguments("pi","--bad"));
  const env={PATH:"/bin",HOME:"/home/node",OPENROUTER_API_KEY:"synthetic",CODE_BRIDGE_TOKEN:"synthetic",DOPPLER_TOKEN:"synthetic",FLY_API_TOKEN:"synthetic",GITHUB_TOKEN:"synthetic",MUSE_API_KEY:"synthetic"};
- assert.deepEqual(codingEnvironment(env),{PATH:"/bin",HOME:"/home/node"});
- assert.deepEqual(codingEnvironment(env,true),{PATH:"/bin",HOME:"/home/node",OPENROUTER_API_KEY:"synthetic"});
+ assert.deepEqual(codingEnvironment(env),{PATH:"/bin",HOME:"/home/node",OPENCODE_DISABLE_AUTOUPDATE:"1",OPENCODE_AUTO_SHARE:"false"});
+ assert.deepEqual(codingEnvironment(env,true),{PATH:"/bin",HOME:"/home/node",OPENROUTER_API_KEY:"synthetic",OPENCODE_DISABLE_AUTOUPDATE:"1",OPENCODE_AUTO_SHARE:"false"});
 });
