@@ -92,35 +92,50 @@ async function streamForSession(
   }
   if (!res.body) throw new Error("Respuesta sin cuerpo");
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buf = "";
+  await readChatEventStream(res.body, input, onEvent, assertCurrent);
+}
 
+// CHAT_TERMINAL_REQUIRED_V1 (core-07 PS-01, F28/F29): EOF is not completion.
+export async function readChatEventStream(
+  body: ReadableStream<Uint8Array>,
+  input: Pick<RunInput, "threadId" | "runId">,
+  onEvent: (event: AgUiEvent) => void,
+  assertCurrent: () => void = () => {},
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let buf = "";
+  let finished = false;
+  const consume = (block: string) => {
+    const payload = block.split(/\r?\n/).filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).replace(/^ /, "")).join("\n");
+    if (!payload || payload === "[DONE]") return;
+    assertCurrent();
+    const event = JSON.parse(payload) as AgUiEvent;
+    if (!event || typeof event.type !== "string" || finished) throw Error("Evento de chat inválido");
+    if ((event.type === "RUN_STARTED" || event.type === "RUN_FINISHED") &&
+      (event.runId !== input.runId || event.threadId !== input.threadId)) throw Error("Respuesta de otra conversación");
+    onEvent(event);
+    if (event.type === "RUN_ERROR") throw Error(typeof event.message === "string" ? event.message : "Error del modelo");
+    if (event.type === "RUN_FINISHED") finished = true;
+  };
   try {
     while (true) {
       const { done, value } = await reader.read();
       assertCurrent();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-
-      // SSE: los eventos se separan por una línea en blanco. El encoder del runtime usa
-      // CRLF, así que se aceptan ambos finales de línea.
+      buf += done ? decoder.decode() : decoder.decode(value, { stream: true });
       const blocks = buf.split(/\r?\n\r?\n/);
       buf = blocks.pop() ?? "";
-      for (const block of blocks) {
-        for (const line of block.split(/\r?\n/)) {
-          if (!line.startsWith("data:")) continue;
-          const payload = line.slice(5).trim();
-          if (!payload || payload === "[DONE]") continue;
-          assertCurrent();
-          try {
-            onEvent(JSON.parse(payload) as AgUiEvent);
-          } catch {
-            /* ignorar payloads no-JSON */
-          }
-        }
+      for (const block of blocks) consume(block);
+      if (done) {
+        if (buf.trim()) consume(buf);
+        break;
       }
     }
+    if (!finished) throw Error("Respuesta interrumpida antes de completarse");
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
   } finally {
     reader.releaseLock();
   }
