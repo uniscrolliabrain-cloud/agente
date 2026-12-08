@@ -233,6 +233,8 @@ export class SlowCognitionQueue {
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
       const output = slowOutputSchema.parse(raw);
       if (Buffer.byteLength(JSON.stringify(raw), "utf8") > 32000) throw Error("SLOW_OUTPUT_BUDGET");
+      // SLOW_EVIDENCE_BEFORE_RECEIPT_V1 (core-06 PS-01, L24): reject fabricated references before durable replay.
+      if (output.evidence.some((r) => !job.data.evidence.some((e) => digest(e) === digest(r)))) throw Error("FABRICATED_EVIDENCE");
       // Persist validated output and its exact input binding together. No replay
       // of a legacy/unbound output, even when a worker lease expires.
       await this.context.assertAuthorized(job.data.identity);
@@ -242,8 +244,6 @@ export class SlowCognitionQueue {
       const saved = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET output=$4::jsonb,output_context_digest=$6,output_digest=$7 WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' AND lease_until>$5 RETURNING id`,
         [tenant, job.id, job.fence, JSON.stringify(output), new Date(this.clock()).toISOString(),contextDigest,outputDigest]);
       if (!saved.length) throw Error("STALE_SLOW_FENCE");
-      // Durable raw output receipt precedes structured extraction/verification.
-      if (output.evidence.some((r) => !job.data.evidence.some((e) => digest(e) === digest(r)))) throw Error("FABRICATED_EVIDENCE");
       // Classification is optional and bounded; it never promotes factuality.
       let classification = await new RulesClassifier().classify(output.body);
       try {
@@ -291,13 +291,21 @@ export class SlowCognitionQueue {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      const terminal = error instanceof z.ZodError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED", "SLOW_OUTPUT_BINDING_CHANGED"].includes(message);
-      const code = error instanceof z.ZodError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_ORIGIN_DENIED"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
+      const terminal = error instanceof z.ZodError || error instanceof SyntaxError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED", "SLOW_OUTPUT_BINDING_CHANGED"].includes(message);
+      const code = error instanceof z.ZodError || error instanceof SyntaxError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_ORIGIN_DENIED"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
+      // SLOW_WAIT_WITHOUT_ATTEMPT_V1 (core-06 PS-03, L23): admission pressure is not a failed inference.
+      const waiting = !terminal && (message === "LANE_SATURATED" || message === "LANE_BUDGET_EXHAUSTED");
+      const next = new Date(this.clock() + 1000 * 2 ** job.attempts);
+      if (message === "LANE_BUDGET_EXHAUSTED") {
+        next.setTime(this.clock());
+        next.setUTCHours(24, 0, 0, 0);
+      }
+      const failed = terminal || (!waiting && job.attempts >= 5);
       await this.db.transaction(async () => {
-        const rows = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state=$4,next_at=$5,lease_until=NULL,failure_code=$6
+        const rows = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state=$4,next_at=$5,lease_until=NULL,failure_code=$6,attempts=attempts-$7
           WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' RETURNING id`, [tenant, job.id, job.fence,
-          terminal || job.attempts >= 5 ? "failed" : "queued", new Date(this.clock() + 1000 * 2 ** job.attempts).toISOString(), code]);
-        if (rows.length && (terminal || job.attempts >= 5)) await this.emit(job.data, job.id, "failed", "failed");
+          failed ? "failed" : "queued", next.toISOString(), code, waiting ? 1 : 0]);
+        if (rows.length && failed) await this.emit(job.data, job.id, "failed", "failed");
       });
     }
     finally { clearInterval(monitor); }

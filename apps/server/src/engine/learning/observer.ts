@@ -29,15 +29,16 @@ export class LearningObserver {
     const now = new Date().toISOString();
     const tenantId = input.tenantId;
 
-    // Hecho: resumen del resultado.
-    if (input.outcome.status === "achieved") {
+    // LEARNING_VERIFIED_SUCCESS_V1 (core-10 PS-04 O80/M63).
+    const confirmed = input.outcome.status === "achieved" && input.outcome.verified === true && input.outcome.evidence.length > 0;
+    if (confirmed) {
       const fact: LearningFact = {
         id: `fact-${input.goal.id}-${Date.now()}`,
         tenantId,
         text: `Goal "${input.goal.title}" logrado con plan ${input.plan.id}`,
         source: `goal:${input.goal.id}`,
         confidence: 0.9,
-        evidenceIds: [],
+        evidenceIds: input.outcome.evidence.map(e => e.id),
         timesUsed: 0,
         successRate: 1,
         createdAt: now,
@@ -53,7 +54,7 @@ export class LearningObserver {
       `pattern-${signature}`,
     );
     if (existing) {
-      existing.successCount += input.outcome.status === "achieved" ? 1 : 0;
+      existing.successCount += confirmed ? 1 : 0;
       existing.failureCount += input.outcome.status === "failed" ? 1 : 0;
       await this.db.put(tenantId, "learning-patterns", existing);
     } else {
@@ -62,7 +63,7 @@ export class LearningObserver {
         tenantId,
         goalKind: input.goal.title.slice(0, 100),
         planSignature: signature,
-        successCount: input.outcome.status === "achieved" ? 1 : 0,
+        successCount: confirmed ? 1 : 0,
         failureCount: input.outcome.status === "failed" ? 1 : 0,
         avgDurationMs: 0,
         proposedAsSop: false,
@@ -108,7 +109,7 @@ export class LearningObserver {
       "learning-patterns",
       `pattern-${signature}`,
     );
-    if (patternRow && patternRow.successCount >= 5 && !patternRow.proposedAsSop) {
+    if (confirmed && patternRow && patternRow.successCount >= 5 && !patternRow.proposedAsSop) {
       const procedural: ProceduralLearning = {
         id: `proc-${signature}`,
         tenantId,

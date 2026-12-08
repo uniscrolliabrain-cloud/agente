@@ -18,7 +18,9 @@ export class DeterministicVerifier implements Verifier {
     const missing: string[] = [];
 
     for (const criterion of goal.successCriteria) {
-      const metric: OutcomeMetric | undefined = outcome.metrics.find((m) => m.key === criterion.key);
+      const matches = outcome.metrics.filter((m) => m.key === criterion.key);
+      if (matches.length > 1) { failed.push(criterion.id); continue; }
+      const metric: OutcomeMetric | undefined = matches[0];
       if (!metric) {
         missing.push(criterion.key);
         continue;
@@ -33,12 +35,15 @@ export class DeterministicVerifier implements Verifier {
     // veredicto era `verified: true`: el ciclo del Business OS firmaba exito
     // sin haber comprobado nada.
     const hasCriteria = goal.successCriteria.length > 0;
-    const verified = hasCriteria && failed.length === 0 && missing.length === 0;
+    // VERIFIER_OUTCOME_STATUS_V1 (core-10 PS-02 O74): criteria alone cannot certify failed work.
+    const verified = outcome.status === "achieved" && hasCriteria && failed.length === 0 && missing.length === 0;
     return {
       verified,
       reason: !hasCriteria
         ? "El goal no declara criterios de exito: no se puede verificar"
-        : verified
+        : outcome.status !== "achieved"
+          ? "El resultado no está logrado"
+          : verified
           ? `Se cumplen ${satisfied.length} criterios`
           : `Fallan ${failed.length} y faltan ${missing.length} criterios`,
       missing,
@@ -51,8 +56,9 @@ export class DeterministicVerifier implements Verifier {
   }
 
   private evaluate(actual: number, op: string, expected: unknown): boolean {
-    const exp = typeof expected === "number" ? expected : Number(expected);
-    if (!Number.isFinite(exp)) return false;
+    // VERIFIER_FINITE_METRICS_V1 (core-10 PS-01 O75): no implicit numeric coercion.
+    if (typeof expected !== "number" || !Number.isFinite(expected) || !Number.isFinite(actual)) return false;
+    const exp = expected;
     switch (op) {
       case ">=": return actual >= exp;
       case "<=": return actual <= exp;

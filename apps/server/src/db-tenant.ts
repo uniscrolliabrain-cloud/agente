@@ -30,6 +30,9 @@ export class TenantScopedStore {
     return prefix + owner;
   }
 
+  // EVENT_SQL_OWNER_KEY_V1 (core-08 PS-02, B19/B20): reuse the same validated storage key for SQL readers.
+  async storageOwnerKey(owner: string): Promise<string> { return this.key(owner); }
+
   async get<T = Record<string, unknown>>(owner: string, kind: string, id: string): Promise<T | null> {
     return this.store.get<T>(await this.key(owner), kind, id);
   }

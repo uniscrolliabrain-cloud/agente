@@ -105,8 +105,12 @@ export async function publishProfileFact(
     source: input.source ?? "bootstrap",
     createdAt: new Date().toISOString(),
   };
-  await db.insertIfAbsent(owner, PROFILE_FACTS_COLLECTION, fact);
-  return { fact, created: true };
+  // PROFILE_FACT_INSERT_WINNER_V1 (core-09 PS-02): honor atomic insert result.
+  const inserted = await db.insertIfAbsent(owner, PROFILE_FACTS_COLLECTION, fact);
+  if (inserted) return { fact: inserted, created: true };
+  const winner = await db.get<ProfileFact>(owner, PROFILE_FACTS_COLLECTION, fact.id);
+  if (!winner || winner.value !== value) throw Error(`FACT_VERSION_CONFLICT: ${key}@${input.version}`);
+  return { fact: winner, created: false };
 }
 
 // MEMORY_CURRENT_FACTS_V1 - un hecho por clave: el de version mas alta.
@@ -274,7 +278,9 @@ export class MemoryService {
       return true;
     };
 
-    const filtered = all.filter((m) => byCategory(m) && byRole(m));
+    // MEMORY_EXPIRY_SERVING_V1 (core-09 PS-01): forgotten data is not recallable.
+    const now = Date.now();
+    const filtered = all.filter((m) => (!m.expiresAt || Date.parse(m.expiresAt) > now) && byCategory(m) && byRole(m));
 
     if (words.length === 0) {
       return filtered

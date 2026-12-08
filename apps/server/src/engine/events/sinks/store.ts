@@ -1,5 +1,5 @@
 import type { Store } from "../../../db.ts";
-import type { TenantScopedStore } from "../../../db-tenant.ts";
+import { TenantScopedStore } from "../../../db-tenant.ts";
 import type {
   EventAggregate,
   EventFilter,
@@ -70,6 +70,7 @@ export class StoreQuery implements EventQuery {
 
   // EVENTS_RECENT_SQL_V1 - filtros en SQL cuando el backend los soporta.
   async recent(owner: string, filter: EventFilter): Promise<SystemEvent[]> {
+    const storageOwner = this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner;
     const limit = Math.min(filter.limit ?? 100, HARD_LIMIT);
     const types = filter.type
       ? Array.isArray(filter.type)
@@ -78,12 +79,14 @@ export class StoreQuery implements EventQuery {
       : undefined;
     const selectFn = (this.db as unknown as {
       select?: <T>(sql: string, params: unknown[]) => Promise<T[]>;
-    }).select;
+    }).select?.bind(this.db);
     // EVENTBUS_RECENT_SQL_V1
     if (typeof selectFn === "function") {
       try {
-        const params: unknown[] = [owner, KIND];
+        const params: unknown[] = [storageOwner, KIND];
         let sql = "SELECT data FROM records WHERE owner = $1 AND kind = $2";
+        // EVENT_RECENT_CURSOR_V1 (core-08 PS-01, B19): same filter as fallback.
+        if (filter.sinceId) { params.push(filter.sinceId); sql += ` AND id > ${params.length}`; }
         if (filter.since) { params.push(filter.since); sql += ` AND (data->>'emittedAt') >= $${params.length}`; }
         if (filter.until) { params.push(filter.until); sql += ` AND (data->>'emittedAt') <= $${params.length}`; }
         if (filter.sourceId) { params.push(filter.sourceId); sql += ` AND (data->'source'->>'id') = $${params.length}`; }
@@ -181,6 +184,9 @@ export class StoreQuery implements EventQuery {
       params.push(types);
       sql += ` AND (data->>'type') = ANY($${params.length}::text[])`;
     }
+    // EVENT_REPLAY_FILTERS_V1 (core-08 PS-01, B18): filter before LIMIT.
+    if (filter.sourceId) { params.push(filter.sourceId); sql += ` AND (data->'source'->>'id') = ${params.length}`; }
+    if (filter.projectId) { params.push(filter.projectId); sql += ` AND (data->'payload'->>'projectId') = ${params.length}`; }
     params.push(limit);
     sql += ` ORDER BY (data->>'seq')::bigint ASC, id ASC LIMIT $${params.length}`;
     const rows = await selectFn<{ data: SystemEvent }>(sql, params);
@@ -188,6 +194,7 @@ export class StoreQuery implements EventQuery {
   }
 
   async aggregate(owner: string, hours: number): Promise<EventAggregate[]> {
+    const storageOwner = this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner;
     const since = new Date(Date.now() - hours * 3600000).toISOString();
     // BUS_AGGREGATE_SQL_V1 - antes traia 5000 eventos a memoria y contaba en
     // JS. Con miles de eventos por hora, el agregado mentia (se truncaba) y
@@ -201,7 +208,7 @@ export class StoreQuery implements EventQuery {
           WHERE owner = $1 AND kind = $2 AND (data->>'emittedAt') >= $3
           GROUP BY data->>'type'
           ORDER BY count DESC`,
-        [owner, KIND, since],
+        [storageOwner, KIND, since],
       );
       return rows.map((row) => ({ type: row.type as SystemEventType, count: row.count }));
     } catch {
