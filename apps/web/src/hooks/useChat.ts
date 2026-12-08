@@ -168,15 +168,20 @@ export function useChat(
         );
 
         if (!isCurrentRun()) return;
-        if (runErrorMessage && !assistantText.trim()) {
+        // CHAT_NO_PARTIAL_COMMIT_V1 (core-07 PS-03, F29): error always defeats partial text.
+        if (runErrorMessage) {
           setError(runErrorMessage);
           return;
         }
 
+        if (!assistantText.trim()) {
+          setError("La respuesta terminó sin texto");
+          return;
+        }
         const finalAssistant: ChatMessage = {
           id: uid(),
           role: "assistant",
-          content: assistantText.trim() || "(sin respuesta)",
+          content: assistantText.trim(),
           timestamp: now(),
           tools: localTools.length > 0 ? localTools : undefined,
         };
@@ -199,6 +204,8 @@ export function useChat(
         flushHandle = null;
         if (isCurrentRun()) {
           setStreaming(false);
+          setStreamBuf("");
+          setTools([]);
           abortRef.current = null;
         }
       }
