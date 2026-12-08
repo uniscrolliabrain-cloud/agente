@@ -172,6 +172,8 @@ export class CognitionV2Runtime {
       void (async () => {
         let accepted = false;
         let admittedKey: string | undefined;
+        const turnStartedAt = Date.now();
+        const timing: { admitMs?: number; snapshotMs?: number; dispatchMs?: number; firstTokenMs?: number; totalMs?: number } = {};
         try {
           if (!scope) throw Error("AUTHENTICATED_SCOPE_REQUIRED");
           const request = { ...input, messages: structuredClone(input.messages) };
@@ -219,18 +221,42 @@ export class CognitionV2Runtime {
               messageId: latest.id, text: humanText, inputDigest: digest(request.messages.filter(message => message.role === "user" || message.role === "assistant")) });
           });
           accepted = true;
+          timing.admitMs = Date.now() - turnStartedAt;
           subscriber.next({ type: EventType.RUN_STARTED, threadId: request.threadId, runId: request.runId });
           const snapshot = prepared
             ? await this.context.readSnapshot(identity, prepared.contextSnapshotId)
             : await this.context.prepared(identity, typeof latest?.content === "string" ? latest.content : "");
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
+          timing.snapshotMs = Date.now() - turnStartedAt;
+          // FAST_STREAM_PERSONA_RECHECK_V1 - la vigencia del perfil se comprueba
+          // como mucho una vez por segundo, no antes de cada token. Antes cada
+          // delta del stream esperaba a reconciliar activaciones, releer el
+          // perfil y el contexto profesional (varias consultas a Postgres por
+          // token): una respuesta larga tardaba decenas de segundos en salir.
+          // El monitor sigue revisando cada 500 ms y aborta si hay revocacion;
+          // tras el primer token, la ventana maxima de tokens despues de una
+          // revocacion queda en ~1 s, y el recibo final vuelve a comprobarlo
+          // todo dentro de la transaccion.
+          // El primer token siempre se verifica en el momento: una revocacion
+          // ocurrida mientras el modelo pensaba no deja salir ninguna palabra.
+          let personaVerifiedAt = 0;
+          let firstDeliveryVerified = false;
+          let personaVerifying: Promise<void> | undefined;
+          const assertPersonaRecent = async () => {
+            if (!personaId) return;
+            if (!firstDeliveryVerified) { firstDeliveryVerified = true; await assertPersonaCurrent(); personaVerifiedAt = Date.now(); return; }
+            if (Date.now() - personaVerifiedAt < 1000) return;
+            personaVerifying ??= assertPersonaCurrent().then(() => { personaVerifiedAt = Date.now(); })
+              .finally(() => { personaVerifying = undefined; });
+            await personaVerifying;
+          };
           let checkingRevocation = false;
           revocationMonitor = setInterval(() => {
             if (checkingRevocation) return;
             checkingRevocation = true;
             void this.context.readSnapshot(identity, snapshot.id).then(async (valid) => {
               if (!valid) controller.abort();
-              else await assertPersonaCurrent();
+              else { await assertPersonaCurrent(); personaVerifiedAt = Date.now(); }
             })
               .catch(() => controller.abort()).finally(() => { checkingRevocation = false; });
           }, 500);
@@ -273,6 +299,8 @@ export class CognitionV2Runtime {
             await assertPersonaCurrent();
             if (!await this.context.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
             await assertPersonaCurrent();
+            personaVerifiedAt = Date.now();
+            timing.dispatchMs = Date.now() - turnStartedAt;
             signal.throwIfAborted();
             let pendingDelivery = Promise.resolve();
             let deliveryFailed = false;
@@ -286,9 +314,10 @@ export class CognitionV2Runtime {
               if (!publicEvent) return;
               pendingDelivery = pendingDelivery.then(async () => {
                 if (signal.aborted || deliveryFailed) return;
-                await assertPersonaCurrent();
+                await assertPersonaRecent();
                 signal.throwIfAborted();
                 if (publicEvent.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in publicEvent && typeof publicEvent.delta === "string") {
+                  if (!streamedResponse) timing.firstTokenMs = Date.now() - turnStartedAt;
                   streamedResponse += publicEvent.delta;
                 }
                 subscriber.next(publicEvent);
@@ -320,6 +349,9 @@ export class CognitionV2Runtime {
             }
           });
           prepared?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
+          timing.totalMs = Date.now() - turnStartedAt;
+          // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
+          console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
           ended = true;
           subscriber.next({ type: EventType.RUN_FINISHED, threadId: request.threadId, runId: request.runId }); subscriber.complete();
         } catch {

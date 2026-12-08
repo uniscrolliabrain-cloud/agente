@@ -14,6 +14,11 @@ export function codingEnvironment(source:NodeJS.ProcessEnv, inference=false):Nod
  const result:NodeJS.ProcessEnv={};
  for(const [key,value] of Object.entries(source))if(allowed.has(key)&&value!==undefined)result[key]=value;
  if(inference&&source.OPENROUTER_API_KEY)result.OPENROUTER_API_KEY=source.OPENROUTER_API_KEY;
+ // CODE_ENGINE_FAST_START_V1 - cada mensaje arranca el engine en frio: sin
+ // comprobacion de actualizaciones por red en cada arranque (ademas, un engine
+ // no debe auto-actualizarse dentro del sandbox) ni compartir sesiones.
+ result.OPENCODE_DISABLE_AUTOUPDATE="1";
+ result.OPENCODE_AUTO_SHARE="false";
  return result;
 }
 
