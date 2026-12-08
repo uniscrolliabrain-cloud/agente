@@ -4041,6 +4041,8 @@ html[data-theme="dark"] .v3-chat-reopen { background: var(--v2-bg-card); color: 
   color: var(--v2-text-3); cursor: pointer;
 }
 .v2-rail-toggle:hover { background: #EFE8DC; color: var(--v2-text); }
+/* DOCK_RAIL_TOGGLE_V1 - interruptor de la barra de accesos encendido. */
+.v2-rail-toggle[data-active="true"] { background: #EFE8F8; color: #6D3FD0; border-color: #DDD0F5; }
 .v2-sidebar-nav { padding: 0 8px; }
 .v2-sidebar-recent-block { padding: 22px 8px 0; }
 
