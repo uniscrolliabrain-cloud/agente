@@ -10,7 +10,8 @@ Ninguna rama se fusiona en `main` hasta cerrar los 20 aspectos; después se inte
 | 01 Kernel, invariantes, autoridad y gobierno | `campaign/core-01-kernel-autoridad` | terminado: 10/10 patchsets ([informe](01-kernel-autoridad.md)) |
 | 02 Identidad, multitenancy y aislamiento | `campaign/core-02-identidad` (sobre core-01) | 4 patchsets (P0 A parcial, B, C, D); E/F/G pendientes ([informe](02-identidad-aislamiento.md)) |
 | 03 Runtime determinista y ejecución durable | `campaign/core-03-runtime` (sobre core-02) | 4 patchsets (R02, R05, R06, R08, R10, R11, R21); P0 B y residuales pendientes ([informe](03-runtime-durable.md)) |
-| 04–20 | `campaign/core-NN-<tema>` | pendiente |
+| 04 Capacidades, contratos y registro | `campaign/core-04-capacidades` (sobre core-03) | 4 patchsets (C02, C03, C06, C14, C16); P0 C/D y residuales pendientes ([informe](04-capacidades.md)) |
+| 05–20 | `campaign/core-NN-<tema>` | pendiente |
 
 ## Método por aspecto
 
