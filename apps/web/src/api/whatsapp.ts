@@ -37,3 +37,7 @@ export const listRealWhatsAppInbox = (signal?: AbortSignal, cursor?: string) =>
     `/api/whatsapp/inbox${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { signal, realWhatsAppRead: true });
 export const getRealWhatsAppConnection = (signal?: AbortSignal) =>
   apiFetch<WhatsAppConnection>("/api/whatsapp/connection", { signal, realWhatsAppRead: true });
+
+export const listRealWhatsAppDrafts = (signal?: AbortSignal, cursor?: string) =>
+  apiFetch<{ drafts: WhatsAppDraft[]; nextCursor: string | null }>(
+    `/api/whatsapp/drafts${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { signal, realWhatsAppRead: true });

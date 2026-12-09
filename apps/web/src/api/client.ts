@@ -145,8 +145,8 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   const { realAuth, realWhatsAppRead, realCode, ...requestOptions } = options;
   const authOnly = realAuth === true && (path === "/api/auth/me" && (options.method ?? "GET") === "GET" || path === "/api/auth/logout" && options.method === "POST");
   const waRead = realWhatsAppRead === true && (options.method ?? "GET") === "GET" &&
-    /^\/api\/whatsapp\/(?:connection|inbox(?:\?cursor=[A-Za-z0-9_%.-]+)?)$/.test(path);
-  if (realWhatsAppRead && (!waRead || !session || session.mode !== "live" || isDemoSession())) {
+    /^\/api\/whatsapp\/(?:connection|(?:inbox|drafts)(?:\?cursor=[A-Za-z0-9_%.-]+)?)$/.test(path);
+  if (realWhatsAppRead && (!waRead || !session || session.mode !== "live" || !session.tenantId || isDemoSession())) {
     throw new ApiError(403, "Lectura real de WhatsApp no autorizada");
   }
   const codeRoute = /^\/api\/code(?:\/|\?|$)/.test(path);
@@ -158,7 +158,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   if (diagnostic && (!session?.tenantId || isSyntheticWorkspace())) {
     throw new ApiError(403, "Diagnóstico real no disponible en demo");
   }
-  const scoped = code || diagnostic || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\?|$)|workspace(?:\?|$))/.test(path);
+  const scoped = waRead || code || diagnostic || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\?|$)|workspace(?:\?|$))/.test(path);
   const headers = new Headers(requestOptions.headers);
   options.signal?.throwIfAborted();
   const tenant = session?.tenantId;

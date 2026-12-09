@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, RefreshCw, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
-import { getRealWhatsAppConnection, listRealWhatsAppInbox, type WhatsAppConnection, type WhatsAppInboxMessage } from "../../api/whatsapp";
+import { getRealWhatsAppConnection, listRealWhatsAppInbox, listRealWhatsAppDrafts, type WhatsAppDraft, type WhatsAppConnection, type WhatsAppInboxMessage } from "../../api/whatsapp";
 
+import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
+import {draftStatusLabel} from "./whatsapp-read-model";
 const errorText=(e:unknown)=>e instanceof Error?e.message:"No se pudo consultar el canal";
 const label=(m:WhatsAppInboxMessage)=>m.from.startsWith("+")?m.from:/^\d+$/.test(m.from)?"+"+m.from:m.from;
 const date=(v:string)=>Number.isFinite(Date.parse(v))?new Date(v).toLocaleString("es-ES"):"Fecha no disponible";
@@ -11,6 +13,27 @@ const groupKey=(m:WhatsAppInboxMessage)=>JSON.stringify([m.provider,m.from]);
  * Sender/provider grouping is a presentation projection, not a provider thread ID.
  * No fake summaries, read receipts, agent assignments or external writes. */
 export default function RealWhatsAppInbox(){
+  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  return <ScopedInbox key={revision}/>;
+}
+function ScopedInbox(){
+  const [session]=useState(captureSession);
+  const [drafts,setDrafts]=useState<WhatsAppDraft[]>([]);
+  const [draftError,setDraftError]=useState("");
+  const [draftCursor,setDraftCursor]=useState<string|null>(null);
+  const [draftPage,setDraftPage]=useState<string|null>(null);
+  const [draftLoading,setDraftLoading]=useState(true);
+  useEffect(()=>{
+    const abort=new AbortController();
+    setDraftLoading(true);
+    void listRealWhatsAppDrafts(abort.signal,draftPage??undefined).then(page=>{
+      if(abort.signal.aborted||!session.isCurrent())return;
+      setDrafts(old=>draftPage?[...new Map([...old,...page.drafts].map(d=>[d.id,d])).values()]:page.drafts);
+      setDraftCursor(page.nextCursor);setDraftError("");setDraftLoading(false);
+    }).catch(e=>{if(!abort.signal.aborted&&session.isCurrent()){setDrafts([]);setDraftCursor(null);setDraftError(errorText(e));setDraftLoading(false);}});
+    return ()=>abort.abort();
+  },[draftPage,session]);
+
   const [messages,setMessages]=useState<WhatsAppInboxMessage[]>([]);
   const [connection,setConnection]=useState<WhatsAppConnection|null>(null);
   const [inboxError,setInboxError]=useState("");
@@ -27,7 +50,7 @@ export default function RealWhatsAppInbox(){
     setLoading(true);
     void Promise.allSettled([listRealWhatsAppInbox(abort.signal,nextPage??undefined),getRealWhatsAppConnection(abort.signal)])
       .then(([inbox,conn])=>{
-        if(abort.signal.aborted)return;
+        if(abort.signal.aborted||!session.isCurrent())return;
         if(inbox.status==="fulfilled"){
           setMessages(old=>nextPage?[...new Map([...old,...inbox.value.messages].map(m=>[m.id,m])).values()]:inbox.value.messages);
           setCursor(inbox.value.nextCursor);setInboxError("");
@@ -37,7 +60,7 @@ export default function RealWhatsAppInbox(){
         setLoading(false);
       });
     return ()=>abort.abort();
-  },[reload,nextPage]);
+  },[reload,nextPage,session]);
   const groups=useMemo(()=>{
     const result=new Map<string,WhatsAppInboxMessage[]>();
     for(const m of messages){const key=groupKey(m);result.set(key,[...(result.get(key)??[]),m]);}
@@ -47,9 +70,10 @@ export default function RealWhatsAppInbox(){
   const selected=groups.find(g=>g.key===selectedKey)??groups[0];
   const latest=selected?.items.at(-1);
   const refresh=()=>{setNextPage(null);setReload(x=>x+1);};
+  if(!session.isCurrent())return null;
   return <div className="comms-layout" data-whatsapp-mode="real-readonly">
     <aside className={"comms-inbox "+(mobile!=="lista"?"comms-mobile-hide":"")}>
-      <div className="comms-inbox-top"><div className="comms-section-title"><div><p className="comms-eyebrow">BANDEJA REAL</p><h2>Conversaciones <span>{groups.length}</span></h2></div><button aria-label="Actualizar mensajes reales" disabled={loading} onClick={refresh}><RefreshCw size={17}/></button></div>
+      <div className="comms-inbox-top"><div className="comms-section-title"><div><p className="comms-eyebrow">BANDEJA REAL</p><h2>Conversaciones cargadas <span>{groups.length}</span></h2></div><button aria-label="Actualizar mensajes reales" disabled={loading} onClick={refresh}><RefreshCw size={17}/></button></div>
         <label className="comms-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar conversación…"/></label>
       </div>
       <div className="comms-inbox-list">
@@ -71,7 +95,7 @@ export default function RealWhatsAppInbox(){
     </main>
     <aside className={"comms-inspector "+(mobile!=="contexto"?"comms-mobile-hide":"")}>
       <div className="comms-inspector-head"><button className="comms-back" aria-label="Volver al chat" onClick={()=>setMobile("chat")}><ArrowLeft size={19}/></button><strong>Supervisión</strong></div>
-      <div className="comms-inspector-scroll"><div className="comms-inspector-card"><p className="comms-eyebrow">CANAL</p><h3>WhatsApp Business</h3><p>{connection?connection.enabled?"Conexión provisionada":"Conexión desactivada":"Conexión pendiente"}</p>{connectionError&&<p className="comms-muted" role="status">{connectionError}</p>}<p>Envío deshabilitado en esta vista.</p></div><div className="comms-inspector-card"><p className="comms-eyebrow">MENSAJE DE ENTRADA</p><p>{latest?label(latest):"Sin mensaje seleccionado"}</p>{latest&&<><p>Proveedor: {latest.provider}</p><p>Estado de entrada: {latest.status}</p>{latest.taskId&&<p>Tarea: {latest.taskId}</p>}</>}</div><div className="comms-inspector-card soft"><p className="comms-eyebrow">CONTROL HUMANO</p><p>No se generan respuestas ni se ejecutan aprobaciones desde esta bandeja. No se muestran datos de ejemplo.</p></div></div>
+      <div className="comms-inspector-scroll"><div className="comms-inspector-card"><p className="comms-eyebrow">CANAL</p><h3>WhatsApp Business</h3><p>{connection?connection.enabled?"Conexión provisionada":"Conexión desactivada":"Conexión pendiente"}</p>{connectionError&&<p className="comms-muted" role="status">{connectionError}</p>}<p>{connection?.outboundEnabled?"Salida configurada en el servidor; no habilitada en esta vista.":"Salida no confirmada o deshabilitada."}</p></div><div className="comms-inspector-card"><p className="comms-eyebrow">MENSAJE DE ENTRADA</p><p>{latest?label(latest):"Sin mensaje seleccionado"}</p>{latest&&<><p>Proveedor: {latest.provider}</p><p>Estado de entrada: {latest.status}</p>{latest.taskId&&<p>Tarea: {latest.taskId}</p>}</>}</div><div className="comms-inspector-card soft"><p className="comms-eyebrow">CONTROL HUMANO</p><p>No se generan respuestas ni se ejecutan aprobaciones desde esta bandeja. No se muestran datos de ejemplo.</p></div><div className="comms-inspector-card"><p className="comms-eyebrow">BORRADORES Y DECISIONES · SOLO LECTURA</p>{draftLoading&&<p role="status">Consultando borradores…</p>}{draftError&&<p role="alert">{draftError}</p>}{!draftLoading&&!draftError&&!drafts.length&&<p>No hay borradores en esta consulta.</p>}{drafts.map(d=><div key={d.id}><p><strong>{draftStatusLabel(d)}</strong></p><p>{d.to} · {d.channel?.provider??"Canal no verificado"}</p><p>{d.text}</p>{d.providerId&&<p>Referencia del proveedor: {d.providerId}</p>}{d.requiresReconciliation&&<p>Revisión del proveedor necesaria. No reintentar.</p>}</div>)}{draftCursor&&<button className="comms-action" disabled={draftLoading} onClick={()=>setDraftPage(draftCursor)}>Cargar más borradores</button>}</div></div>
     </aside>
   </div>;
 }
