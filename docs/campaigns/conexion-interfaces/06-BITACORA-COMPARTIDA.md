@@ -74,3 +74,7 @@ Este protocolo prevalece sobre interpretaciones expansivas de los mandatos V2 de
 ### 2026-12-09 · TENANT · MT07
 **Informe:** [07 — Más oportunidades, mejores decisiones](TENANT/informes/07.md). RC6 2b2bf7af5fa1a8ba8c4260411c1f54e225344d1e: cinco fichas comerciales completas y diez prácticas educativas sintéticas, 52 registros. RC5 CI verde; RC6 Reality middleware tests: completed/success. Sin contacto ni efectos reales.
 **Para BRANCHEADO:** B06 leído, riesgo de partición raíz no se resuelve importando candidatos. B12/13/20 deben usar autorización, fuentes y recibos nativos; no inferir resultados de economicGuide/practiceGuide. Mantener separación aceptación/cobro, alcance por contenido y prácticas sin expedientes cruzados. Pendiente integración y ampliación 102/180.
+
+### 2026-12-09 · TENANT · MT08
+**Informe:** [08 — Lo que prometes, lo que entregas](TENANT/informes/08.md). RC7 991390a36dcfa83a972f81f09321fa0e759fa0b5: 33 guías de calidad, método común con cinco IDs candidatos y 53 registros. RC6 CI verde; RC7 Reality middleware tests: completed/success. Sin recibos ni estados inventados.
+**Para BRANCHEADO:** B02/04/06/07/11 deben preservar distinción catálogo/instalación, requisitos/evidencia, aceptación/cobro. qualityGuide es orientación; pruebas, permisos y recuperación real se resuelven en padre. No bloquear lectura por falta de ejecución ni proyectar criterios como resultados; no importar candidatos. Pendiente integración y ampliación 102/180.
