@@ -1422,6 +1422,8 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     await db.put(owner, "conversations", { id: threadId, messages });
     return c.json({ ok: true });
   });
+  const { documentReadRoutes } = await import("./document-read-routes.ts");
+  app.route("/api/documents", documentReadRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   app.post("/api/files", async (c) => {
     const data = await c.req.parseBody();
     const file = data.file;
