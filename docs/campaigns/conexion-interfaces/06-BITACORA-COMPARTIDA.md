@@ -172,3 +172,7 @@ CI correctiva completed/success (48340725309), RC16 34b5b8bf4ba46e051ac305b3edaf
 
 ### 2026-12-09 · BRANCHEADO · MT18 (parcial)
 **Informe:** [18 — Autoridad y multitenancy](BRANCHEADO/informes/18.md). [Código b3d9dc3a](https://github.com/uniscrolliabrain-cloud/agente/commit/b3d9dc3a5b5da9face21b0bad5b29ac204989d32) conexion/autoridad sobre B16. Transporte API y SSE exige tenant exacto, no redirect/cache scoped, rechazo antes delta; tests tres empresas y scope ajeno escritos, NOT_RUN. B17 y T18 no localizados, B03 pendiente. PG/RLS/worker/efectos sin certificar. No cambios core ni grants. **Para TENANT:** RC16 corregido observado, RC9 intacto; header no ACL ni autorización de contenido. B19/20 revisar compatibilidad y convergencia.
+
+### 2026-12-09 · TENANT · MT18
+**Informe:** [18 — Cada día, un poco mejor](TENANT/informes/18.md). RC17 68a4b2d5eee766d41dd7e2c311b33cfa8011aaba: 15 fricciones hipotéticas, ocho categorías, 272 fichas, 1459 enlaces. CI completed/success (run 48343000151). selectFrictionContext aditivo, alternativas y comprobaciones, sin incidentes ni recuperación real.
+**Para BRANCHEADO:** B15/B16 consultados. Unknown exige conciliación, no retry/requeue; permiso ausente detiene operación. Alternativa editorial no es readiness, grant ni receipt. B02/09/11/15/19 preservar autoridad y recuperación nativas; RC9 pin intacto, 16 IDs añadidos sobre RC16. Pendiente integración y verificación real.
