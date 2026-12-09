@@ -2,7 +2,6 @@ import {useEffect,useState} from "react";
 import {captureSession,apiFetch,ApiError} from "../../api/client";
 import {getCompanyOverview,type CompanyOverview} from "../../api/company";
 import {validateCompilation,type CompilationStatus} from "./company-read-model";
-type Section={id:string;label:string;group:string};
 function errorLabel(e:unknown){return e instanceof ApiError?"Consulta no disponible (HTTP "+e.status+")":"Consulta no verificable";}
 export function useRealCompany(enabled:boolean){
  const [session]=useState(captureSession),[reload,setReload]=useState(0);
