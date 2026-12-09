@@ -1065,7 +1065,11 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
   app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
-  app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
+  // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
+  // proyectos se guardaban bajo el usuario y no bajo la empresa: el mismo
+  // proyecto aparecia en todas sus empresas y Cartera (que lee por empresa) no
+  // lo veia. Con tdb la clave es empresa+usuario, como skills, SOPs y tareas.
+  app.route("/api/projects", projectRoutes(tdb, { pdp, fieldFilter }));
   const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
   const actorActivation = createScopedActorActivationService(db,undefined,bus);
   const activationApprovalId = z.string().min(1).max(100);

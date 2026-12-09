@@ -9,6 +9,7 @@ import type {
   ProjectStatus,
 } from "../../../packages/domain/src/agent.ts";
 import type { Store } from "./db.ts";
+import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import { globalPresence } from "./engine/presence.ts";
 import type { AuthzDeps } from "./engine/authz/pdp.ts";
@@ -29,7 +30,7 @@ const statusSchema: z.ZodType<ProjectStatus> = z.enum([
 ]);
 
 export function projectRoutes(
-  db: Store,
+  db: Store | TenantScopedStore,
   authz?: AuthzDeps,
 ) {
   const app = new Hono<{ Variables: { owner: string } }>();
