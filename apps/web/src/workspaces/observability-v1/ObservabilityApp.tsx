@@ -9,7 +9,9 @@
 //
 // Qué NO hace: no consulta el backend, no pide métricas, no ejecuta ningún
 // comando y no presenta los textos de relleno como datos medidos.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {captureSession,getSessionRevision,isDemoSession,subscribeToSessionChanges} from "../../api/client";
+import RealObservability from "./RealObservability";
 import {
   Activity,
   ArrowLeft,
@@ -155,7 +157,8 @@ function Block({ title, hint }: { title: string; hint: string }) {
 
 // SPLIT_PANE_V1 - el cuerpo de un workspace, extraído para poder pintar dos a
 // la vez sin duplicar contenido.
-function Workspace({ section }: { section: Section }) {
+function Workspace({ section, demo }: { section: Section; demo:boolean }) {
+  if(!demo)return <RealObservability key={section.id} section={section.id} title={section.title}/>;
   return (
     <>
       <article className="ob-hero">
@@ -190,6 +193,12 @@ function Workspace({ section }: { section: Section }) {
 }
 
 export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
+ const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+ return <ScopedObservability key={revision} onClose={onClose}/>;
+}
+function ScopedObservability({ onClose }: { onClose: () => void }) {
+ const demo=isDemoSession();
+ const [session]=useState(captureSession);
   const nav = useSmartNav<ObservabilitySectionId>({
     storageKey: "agntia_obs_nav_v1",
     ids: SECTION_IDS,
@@ -204,7 +213,7 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
   // RAIL_SWIPE_V1 - el mismo gesto de borde que en Conocimiento.
   useRailSwipe({ open: drawer, onOpen: () => setDrawer(true), onClose: () => setDrawer(false) });
   const [notice, setNotice] = useState<string | null>(null);
-  const [chats, setChats] = useState<ObsChat[]>(SEED_CHATS);
+  const [chats, setChats] = useState<ObsChat[]>(demo?SEED_CHATS:[]);
   const [chatId, setChatId] = useState<string | null>(null);
 
   const section = SECTIONS.find((entry) => entry.id === nav.sectionId) ?? SECTIONS[0];
@@ -293,12 +302,13 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
     { keys: "alt + ↑↓", label: "Mover un acceso fijado", group: "Accesos" },
   ];
 
+  if(!session.isCurrent())return null;
   return (
     <div
       className={"ob-root meta-dock-root" + (collapsed ? " is-collapsed" : "")}
       role="dialog"
       aria-modal="true"
-      aria-label="Observabilidad y Ciberseguridad · meta-app de laboratorio"
+      aria-label={demo?"Observabilidad y Ciberseguridad · meta-app de laboratorio":"Observabilidad y Ciberseguridad · piloto"}
     >
       <MetaDock entries={SECTIONS} activeView={section.id} onSelectView={go} namespace="agntia_obs" />
       <OrderGhost drag={orderDrag} />
@@ -326,7 +336,7 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <MetaChats
+        {demo&&<MetaChats
           namespace="agntia_obs"
           items={chats}
           active={chatId}
@@ -345,7 +355,7 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
               ...list,
             ])
           }
-        />
+        />}
 
         <nav className="ob-nav" aria-label="Workspaces de observabilidad">
           {pins.length > 0 && (
@@ -410,7 +420,7 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
             <span className="ob-track">
               <i style={{ width: "100%" }} />
             </span>
-            <small>Estructura lista · contenido lorem ipsum</small>
+            <small>{demo?"Estructura lista · contenido lorem ipsum":"18 espacios diseñados · conexión parcial"}</small>
           </div>
           <button type="button" className="ob-back" onClick={onClose}>
             <ArrowLeft size={15} />
@@ -419,8 +429,8 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
           <div className="ob-user">
             <span className="ob-avatar">OW</span>
             <div>
-              <b>Agntia Demo</b>
-              <small>Propietario · demo</small>
+              <b>{demo?"Agntia Demo":"Sesión actual"}</b>
+              <small>{demo?"Propietario · demo":"Acceso según servidor"}</small>
             </div>
             <PanelLeft size={15} />
           </div>
@@ -462,7 +472,7 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
               <Search size={16} />
             </button>
             <span className="ob-demo">
-              <span /> Lorem ipsum
+              <span /> {demo?"Lorem ipsum":"Piloto de diagnóstico"}
             </span>
             <button
               type="button"
@@ -479,6 +489,7 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               className="ob-btn ob-btn--ghost ob-only-desktop"
+              disabled={!demo}
               onClick={() => setNotice("El dump real llegará cuando el runtime exponga la traza.")}
             >
               Exportar traza
@@ -497,15 +508,14 @@ export default function ObservabilityApp({ onClose }: { onClose: () => void }) {
         <div className="ob-scroll">
           <SplitPane
             label={splitSection?.title ?? ""}
-            {...(splitSection ? { side: <Workspace section={splitSection} /> } : {})}
+            {...(splitSection ? { side: <Workspace section={splitSection} demo={demo} /> } : {})}
             onClose={() => setSplitId(null)}
           >
-            <Workspace section={section} />
+            <Workspace section={section} demo={demo} />
           </SplitPane>
 
           <footer className="ob-note">
-            <b>Contenido de relleno.</b> Este workspace existe para validar navegación, densidad y comportamiento. Ningún texto ni
-            cifra de esta pantalla describe el sistema real.
+            {demo?<><b>Contenido de relleno.</b> Este workspace existe para validar navegación, densidad y comportamiento. Ningún texto ni cifra de esta pantalla describe el sistema real.</>:<><b>Diagnóstico parcial.</b> Sin autoridad operativa. No se muestran logs globales ni se ejecutan recuperaciones.</>}
           </footer>
         </div>
       </div>

@@ -86,3 +86,8 @@ export function validateTelemetryHealth(raw:unknown):TelemetryHealth{
 export async function readTelemetryHealth(signal:AbortSignal){
   return validateTelemetryHealth(await request("/api/cognition-v2/telemetry-health","GET",signal));
 }
+
+export async function readCognitiveJourney(after:string,signal:AbortSignal){
+ const {validateJourney}=await import("../workspaces/observability-v1/observability-read-model");
+ return validateJourney(await request("/api/cognition-v2/journey?after="+encodeURIComponent(after),"GET",signal),after);
+}
