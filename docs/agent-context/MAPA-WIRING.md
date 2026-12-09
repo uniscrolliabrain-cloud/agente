@@ -59,20 +59,27 @@ operaciones es el LLM del chat V1 o el del worker, con herramientas.
   `ActionService`.
 - El chat V2 no tiene herramientas: es el camino correcto.
 
-## 5. Capacidades, workspaces y repos hijos
+## 5. La cadena del founder: empresa → SOPs → capacidades
 
-- `packages/workspaces/01..34`: contratos completos (manifest, queries,
-  commands, views, events, capabilities) pero **guardan su estado en registros
-  propios** (`ws-linear-workitems`…); **no llaman al software real**
-  (Linear, Holded…). Son mini-aplicaciones internas, no adaptadores.
-- Registro **estático** (`engine/workspaces/registry.ts` importa el barrel del
-  paquete): no hay mecanismo para **instalar** un módulo externo (repo hijo).
-- Integraciones reales con proveedor: `packages/integrations/src`.
-- Los ~20 repos hijos y `@agntia/enterprise-reality` **no están instalados**.
-  El lector RC9 (`engine/reality/`) está listo e inerte.
-- Vistas dinámicas: existe el resolver (`/api/views/resolve`,
-  `RuntimeViewSpec`) y cada módulo declara vistas; es la base de las
-  "interfaces servidas dinámicamente".
+Modelo (founder, 2026-12-09): **definir bien qué hace una empresa, quién, cómo
+y cuándo** (ontologías, taxonomías, relaciones, eventos, permisos), convertirlo
+en **SOPs deterministas** (a veces con pasos LLM) y ejecutarlos con
+**capacidades que se desarrollan en los repos hijos y llegan al padre**.
+Los 34 workspaces de `packages/workspaces` son espacios de negocio del
+producto (contratos de UI/negocio), **no** tienen relación con los repos hijos.
+
+| Eslabón | Qué existe | Dónde | Qué falta |
+| --- | --- | --- | --- |
+| Definición de la empresa | Perfil comercial (oferta, ICP, precios, pipeline), equipo y personas | `clientes/<tenant>/agency.json`, `team.json`, `personas/` | Un único artefacto con quién/qué/cuándo, eventos y permisos de la empresa |
+| Ontología, taxonomías, relaciones | Esquemas y una **publicación de dominio por empresa** (ontología, entidades, relaciones, léxico, bundle de capacidades) | `packages/domain/src/ontology*.ts`, `taxonomy.ts`, `business-*.ts`; `engine/capabilities/domain-publication.ts` | Se publica con scripts offline (`scripts/lib/viva-domain-publication.ts`), no desde el producto |
+| Estados y eventos | Máquinas de estado y bus tipado | `engine/state-machines.ts`, `engine/events/` | Eventos de negocio declarados por empresa |
+| Permisos | Roles por empresa, PDP | `engine/authz/tenant-permissions.ts`, `policies.ts` | Derivarlos de la definición de la empresa |
+| SOPs | Esquema, ejecutor durable con aprobación y recibos, disparadores (manual, API, cron, email), paso `llm_generate` | `packages/domain/src/sop.ts`, `engine/sop-executor.ts`, `engine/sop-triggers.ts`, `clientes/<t>/sops.ts` | **El tipo de paso es una lista cerrada de 17 herramientas**: un SOP no puede usar una capacidad nueva sin cambiar el código. Los SOPs se escriben a mano en TS, no se compilan desde la definición |
+| Capacidades | Contrato completo (entradas, salidas, riesgo, efectos, permisos, idempotencia, aprobación), registro, ejecutor con claim+PDP+recibo, selección por empresa (`tenantCapabilityBundle`) | `packages/domain/src/capability.ts`, `engine/capabilities/registry.ts`, `bootstrap.ts`, `engine/execution/capability-runner.ts` | **Registro estático** (`bootstrap.ts`): no hay forma de instalar una capacidad desde un repo hijo (paquete versionado + contrato + ejecutor) |
+| Plan de trabajo transitorio | Paquete `@agntia/enterprise-reality` (solo lectura) | repo `agntiapro-tenant`; lector `engine/reality/` | Instalación (credencial del repo privado) |
+
+Integraciones con proveedor real que ya existen: `packages/integrations/src`
+(Google, Meta WhatsApp, Resend, Vapi, PDF, Maps).
 
 ## 6. Multiempresa
 
@@ -93,22 +100,27 @@ Sin conectar: Equipo, Estudio, Usuarios, Operaciones, Centro de control.
 
 ## 8. ¿Se puede llegar al concepto desde aquí?
 
-Sí, sin reescribir: las piezas difíciles (runtime durable, aprobaciones con
-hash, recibos, bus causal, cognición V2, PDP/PEP, contratos de workspace,
-resolver de vistas) existen y están probadas. Lo que falta es **unir** y
-**retirar caminos paralelos**, en este orden:
+Sí, sin reescribir el motor: runtime durable, aprobaciones con hash, recibos,
+bus causal, cognición V2, PDP/PEP, contrato de capacidad, ejecutor de SOPs y
+publicación de dominio existen y están probados. Falta unirlos y retirar lo
+paralelo:
 
-1. **Contrato de propuesta operativa de Slow**: ampliar la salida de Slow con
-   una propuesta tipada que solo pueda mapear a puertas existentes
-   (`ActionService.propose`, comando gobernado de workspace, tarea durable).
-2. **Fachada de autoridad** (`Kernel.authorize`) que reciba esa propuesta y
-   delegue en PDP + `ActionService` + `CapabilityRunner`. Sin motor nuevo.
-3. **Retirar el chat V1** por fases: sus lecturas pasan a contexto preparado;
-   sus escrituras (tareas, objetivos, memorias, monitores, briefings) pasan a
-   propuestas de Slow.
-4. **Escrituras de los espacios** por el mismo circuito (crear tarea,
-   proyecto, subir documento, publicar SOP).
-5. **Instalación de módulos externos**: registro dinámico de `WorkspaceModule`
-   desde paquetes versionados (repos hijos), con puerto de proveedor real en
-   lugar del store interno.
-6. **Multiempresa restante**: hilos, notificaciones y demás rutas crudas.
+1. **Borrar el chat V1 entero** (`engine/conversation.ts` y su enrutado en
+   `agent.ts`). Todo el chat pasa por Cognition V2; lo que V1 hacía con
+   herramientas pasa a ser contexto (lecturas) o propuestas (escrituras).
+2. **Contrato de propuesta operativa de Slow** y **fachada de autoridad**
+   (`Kernel.authorize`) que delegue en PDP + `ActionService` +
+   `CapabilityRunner`. Lo único que Slow puede proponer: lanzar un SOP
+   publicado, una capacidad del bundle de la empresa o una acción con
+   aprobación.
+3. **Definición de empresa como artefacto compilable** (quién, qué, cuándo,
+   ontología, taxonomías, relaciones, eventos, permisos) que se publica con
+   la publicación de dominio existente, desde el producto y no solo desde
+   scripts.
+4. **SOPs que referencian capacidades del registro** en vez de la lista
+   cerrada de 17 herramientas (las 17 pasan a ser capacidades registradas).
+5. **Instalación de capacidades desde repos hijos**: paquete versionado que
+   exporta contratos `CapabilityContract` + ejecutores; el padre los registra,
+   la empresa los activa en su bundle y el PDP/`CapabilityRunner` los gobierna.
+6. **Escrituras de los espacios** y **multiempresa restante** (hilos,
+   notificaciones) por el mismo circuito.
