@@ -25,3 +25,6 @@ La unidad de trabajo es el circuito empresarial completo, no el endpoint ni la p
 
 ## Evidencia de preparación
 Revisión estática focal de README, whitepapers, agent-context, árbol y símbolos del código main 0643edc9; recuperación de los veinte documentos de audit/product-completion-20 en 4a902d45. Informes 16/18/19/20 están pendientes en esa rama: no se consideran diagnósticos completos. Se extrajeron hallazgos, secuencias y gates de los restantes; no equivale a auditoría exhaustiva de cada línea ni a certificación. CI del SHA consultado in_progress, Vercel canonical success. 04–05 fundacionales no visibles en HEAD documental anterior. Revalidar fuentes y ramas antes de actuar. No se modificó código ni main.
+
+## Protocolo vinculante posterior del fundador
+Leer y actualizar obligatoriamente la [bitácora compartida](../06-BITACORA-COMPARTIDA.md) antes/después de cada turno. Criticar los prompts del otro agente sin editarlos unilateralmente. Priorizar brancheado útil y cierres mínimos autorizados, conservando compatibilidad con arquitectura objetivo; profundización integral después de estas dos semanas. Este protocolo se aplica a los veinte prompts y prevalece sobre cualquier interpretación expansiva de los mandatos V2.

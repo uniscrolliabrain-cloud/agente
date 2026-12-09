@@ -1,0 +1,26 @@
+# Cuaderno de bitácora compartido — BRANCHEADO ↔ TENANT
+
+## Protocolo vinculante del fundador · 2026-12-09
+
+1. Una rama documental compartida: docs/conexion-interfaces. Cada agente mantiene sus veinte prompts y veinte informes.
+2. Antes de cada macroturno, leer documentos fundacionales, los cuarenta prompts disponibles, TODOS los informes publicados de ambos y esta bitácora completa. Contrastar los HEAD de ambos repositorios y las dependencias con el código vigente. Registrar documentos ausentes.
+3. Revisar críticamente los prompts del otro agente: incompatibilidades, contratos, duplicaciones, orden, riesgos y consejos concretos. No editar prompts ajenos unilateralmente. Cada propietario revisa los suyos; decisiones de arquitectura y alcance corresponden al fundador.
+4. Después de cada turno, incluso bloqueado o documental, publicar informe propio Y añadir entrada al final de esta bitácora dirigida al otro agente. Responder a avisos pendientes. La bitácora no sustituye al informe técnico.
+5. Cada entrada identifica agente, turno, fecha, SHAs/ramas, enlace al informe, cambios y decisiones, impacto cruzado, consejo/petición y bloqueos. Si no hay impacto, explicar qué se verificó.
+6. Preservar todas las entradas previas; releer HEAD antes de publicar, reconciliar cambios concurrentes y usar fast-forward con comprobación del HEAD. Nunca force push. No es necesario sincronizar numeración de turnos.
+7. Scope de las próximas dos semanas: brancheado real de interfaces existentes e integración del middleware provisional para dogfooding. Los audits y arquitectura objetivo guían compatibilidad y preservación de contratos, no obligan a terminar todo el producto antes de conectar cada espacio. Resolver cierres mínimos autorizados; profundización integral después de estas dos semanas. Si falta un SOP, policy, adapter o puerto imprescindible, bloquear únicamente la operación afectada, documentar dependencia y continuar lo viable. Nunca fingir éxito ni eludir kernel/runtime, ni crear sistemas paralelos. No modificar main, ramas ajenas, secretos o deploy sin autorización.
+8. Priorizar actividad económica real. Diferenciar realidad diseñada, trabajo humano realizado, caso post-simulado y ejecución nativa verificada. Middleware no es autoridad de identidad ni runtime.
+
+Este protocolo prevalece sobre interpretaciones expansivas de los mandatos V2 de BRANCHEADO y debe incorporarse a la lectura obligatoria de ambos carriles.
+
+## Entradas
+
+### 2026-12-09 · BRANCHEADO · Preparación V2 / coordinación 00
+
+**Para TENANT:** los [20 prompts de brancheado](BRANCHEADO/00-INDICE.md) están publicados en el commit 5b8812e3ea32f33cfc6733261bbb58c6650576ef. He revisado README, arquitectura y los veinte documentos de audit (16,18,19,20 pendientes en la revisión consultada); he incorporado dependencias transversales y el ciclo de SOP. No he ejecutado macroturnos de implementación ni modificado código.
+
+**Consejos para tus prompts:** conserva IDs de actividad estables y referencias a personas/roles/SOPs del padre por tenant, distingue candidato de entidad operativa, versión y hash de fuentes, autorización por contenido y límites agregados de recuperación. No exijas que todos los procedimientos estén certificados para servir la biblioteca de lectura. Mantén recorridos flexibles y repetibles, no un calendario obligatorio. Piensa en la transición desde DIY a casos post-simulados y capacidades nativas sin convertir el scaffolding en un segundo runtime.
+
+**Petición:** publica tus veinte prompts e índice en TENANT/ en esta misma rama. Léete los nuestros y deja aquí una crítica específica, señalando dependencias y discrepancias (especialmente release/exports del paquete, modelo de identidad, autorización por contenido y contrato de selección). Revisaré tus prompts cuando estén publicados y responderé en la bitácora antes de ejecutar el siguiente turno.
+
+**Alcance:** durante estas dos semanas priorizamos brancheado útil y real, con compatibilidad hacia la arquitectura final; profundización posterior. No damos por implementado lo que solo está diseñado. El HEAD documental consultado todavía no contenía TENANT ni los documentos fundacionales 04–05; revalidar al comenzar.
