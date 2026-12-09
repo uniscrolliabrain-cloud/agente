@@ -9,7 +9,9 @@ const kind=z.enum(["plan","knowledge","candidate"]);
 const id=z.string().min(1).max(160);
 const manifestSchema=z.object({schemaVersion:z.literal(1),bundleId:z.literal("agntia-reality"),version:z.literal(REALITY_PIN.version),authority:z.literal("host-only"),mode:z.literal("read-only"),classification:z.literal("designed-work-not-operational-fact"),kinds:z.array(kind),tenants:z.array(z.string()),limits:z.object({pageSize:z.literal(20),responseBytes:z.literal(32768),queryChars:z.literal(160)})});
 const requestSchema=z.strictObject({kind:kind.optional(),text:z.string().max(160).default(""),limit:z.number().int().min(1).max(20).default(10),cursor:z.string().max(256).nullable().default(null)});
-const itemSchema=z.object({id,kind,title:z.string().max(1000),summary:z.string().max(8000).optional(),sourceIds:z.array(id).max(100),items:z.array(id).max(100).optional()});
+const prose=z.string().max(8000);
+const guide=z.object({classification:z.string().max(160),inputs:z.array(prose).max(50),steps:z.array(z.object({id,text:prose})).max(50),humanDecision:prose,expectedOutput:prose,acceptanceChecks:z.array(prose).max(50),variants:z.array(prose).max(50),nextCandidateIds:z.array(id).max(100)});
+const itemSchema=z.object({text:prose.optional(),method:prose.optional(),acceptance:prose.optional(),resultGuide:guide.optional(),id,kind,title:z.string().max(1000),summary:z.string().max(8000).optional(),sourceIds:z.array(id).max(100),items:z.array(id).max(100).optional()});
 const pageSchema=z.object({version:z.literal(REALITY_PIN.version),authority:z.literal("host-only"),classification:z.literal("designed-work-not-operational-fact"),items:z.array(itemSchema).max(20),nextCursor:z.string().max(256).nullable()});
 type Query=z.infer<typeof requestSchema>;
 export interface RealityPackage {
@@ -49,10 +51,12 @@ export function createRealityReader(pkg:RealityPackage,ports:RealityReadPorts){
   if(page.items.length>query.limit||new Set(page.items.map(x=>x.id)).size!==page.items.length)throw Error("REALITY_RESPONSE_INVALID");
   for(const item of page.items){
    if(!set.has(item.id)||!reviewedInventory.some(x=>x.id===item.id&&x.kind===item.kind)||
-     (query.kind&&item.kind!==query.kind)||[...item.sourceIds,...(item.items??[])].some(x=>!set.has(x)))
+     (query.kind&&item.kind!==query.kind)||[...item.sourceIds,...(item.items??[]),...(item.resultGuide?.nextCandidateIds??[])].some(x=>!set.has(x)))
     throw Error("REALITY_RESPONSE_SCOPE");
   }
   if(JSON.stringify(await authorized())!==JSON.stringify(allowed))throw new AppError("Reality authorization changed",409);
-  return {tenantId,packageVersion:REALITY_PIN.version,packageCommit:REALITY_PIN.commit,classification:"untrusted-editorial-content" as const,authority:"none" as const,items:page.items,nextCursor:page.nextCursor};
+  const result={tenantId,packageVersion:REALITY_PIN.version,packageCommit:REALITY_PIN.commit,classification:"untrusted-editorial-content" as const,authority:"none" as const,items:page.items,nextCursor:page.nextCursor};
+  if(Buffer.byteLength(JSON.stringify(result))>32768)throw Error("REALITY_RESPONSE_LIMIT");
+  return result;
  };
 }

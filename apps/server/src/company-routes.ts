@@ -102,7 +102,7 @@ export function companyRoutes(
   };
 
   const scanTenant = async <T>(kind: string, tenantId: string, limit: number): Promise<Array<{ owner: string; value: T }>> =>
-    global.scanByOwnerPrefix<T>(kind, `${tenantId}:`, limit).catch(() => []);
+    global.scanByOwnerPrefix<T>(kind, `${tenantId}:`, limit);
 
   app.put("/capability-bundle", async (c) => {
     const ctx = c.get("ctx");
@@ -154,7 +154,7 @@ export function companyRoutes(
 
     const registry = await global
       .get<{ displayName?: string }>("system", "tenant-membership", ctx.tenantId)
-      .catch(() => null);
+      ;
 
     // Personas: la lista de usuarios es global, la pertenencia a la empresa no.
     const allUsers = await users.list();
@@ -181,8 +181,8 @@ export function companyRoutes(
       owner: peelOwner(owner, ctx.tenantId),
     }));
 
-    const taskRows = await scanTenant<StoredTask>("tasks", ctx.tenantId, 500);
-    const tasks = taskRows.map(({ owner, value }) => ({
+    const taskRows = await scanTenant<StoredTask>("tasks", ctx.tenantId, 501);
+    const tasks = taskRows.slice(0,500).map(({ owner, value }) => ({
       id: value.id,
       title: value.title,
       kind: value.kind,
@@ -197,6 +197,7 @@ export function companyRoutes(
 
     const count = (predicate: (task: (typeof tasks)[number]) => boolean) => tasks.filter(predicate).length;
 
+    await requireMembership(ctx);
     return c.json({
       tenant: {
         id: ctx.tenantId,
@@ -207,6 +208,7 @@ export function companyRoutes(
       members,
       agents,
       tasks: {
+        coverage: "bounded-sample",
         total: tasks.length,
         running: count((task) => task.status === "running"),
         waiting: count((task) => task.status === "waiting_approval" || task.status === "waiting_input"),
