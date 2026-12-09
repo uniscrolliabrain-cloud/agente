@@ -37,4 +37,11 @@
 | D-03-06 | D | 03 | Memoria longitudinal apagada |
 | D-03-07 | D | 03 | 9 ficheros muertos en cognición |
 | A-03-08 | A | 03 | Contexto y memorias V1 paralelos a V2 |
+| A-04-01 | A | 04 | Voz V2 (conversación con la cognición) implementada y sin montar |
+| D-04-02 | D | 04 | Observer apagado en producción |
+| D-04-03 | D | 04 | 204 variables de entorno; estado real oculto en secretos |
+| B-04-04 | B | 04 | README de stubs falso: `/api/billing/*` usa el stub de Stripe y responde 503 |
+| D-04-05 | D | 04 | `app.ts` con lógica de rutas dentro (1.607 líneas) |
+| D-04-06 | D | 04 | 9 ficheros muertos en plataforma y agentes |
+| A-04-07 | A | 04 | Chat V1 (ver qué se pierde en bloque 04 §5) |
 | B-00-01 | B | conexión | `/api/threads` guarda por usuario, no por empresa: el historial de chat sale en todas las empresas del usuario (las notificaciones sí van por empresa) |
