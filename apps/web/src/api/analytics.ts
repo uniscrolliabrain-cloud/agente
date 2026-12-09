@@ -63,7 +63,9 @@ export interface AnalyticsAgent {
   title?: string;
 }
 
+export interface AnalyticsScanCoverage { scanned: number; limit: number; possiblyTruncated: boolean }
 export interface AnalyticsOverview {
+  coverage?: { kind: "bounded-scan"; tasks: AnalyticsScanCoverage; projects: AnalyticsScanCoverage; business: AnalyticsScanCoverage; actions: AnalyticsScanCoverage; notifications: AnalyticsScanCoverage; agents: AnalyticsScanCoverage };
   tenantId: string;
   range: AnalyticsRange;
   generatedAt: string;
@@ -88,6 +90,6 @@ export interface AnalyticsOverview {
   agents: AnalyticsAgent[];
 }
 
-export async function fetchAnalyticsOverview(range: AnalyticsRange): Promise<AnalyticsOverview> {
-  return apiFetch<AnalyticsOverview>(`/api/analytics/overview?range=${encodeURIComponent(range)}`);
+export async function fetchAnalyticsOverview(range: AnalyticsRange, signal?: AbortSignal): Promise<AnalyticsOverview> {
+  return apiFetch<AnalyticsOverview>(`/api/analytics/overview?range=${encodeURIComponent(range)}`, { signal });
 }

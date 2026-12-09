@@ -85,7 +85,7 @@ function parseRange(raw: string | undefined): Range {
 function within(iso: string | undefined, days: number, now: number): boolean {
   if (!iso) return false;
   const at = new Date(iso).getTime();
-  return Number.isFinite(at) && now - at <= days * 86_400_000;
+  return Number.isFinite(at) && at <= now && now - at <= days * 86_400_000;
 }
 
 export function analyticsRoutes(deps: { db: TenantScopedStore }) {
@@ -128,6 +128,15 @@ export function analyticsRoutes(deps: { db: TenantScopedStore }) {
       tenantId,
       range,
       generatedAt: new Date(now).toISOString(),
+      coverage: {
+        kind: "bounded-scan",
+        tasks: { scanned: tasks.length, limit: 2000, possiblyTruncated: tasks.length >= 2000 },
+        projects: { scanned: projects.length, limit: 2000, possiblyTruncated: projects.length >= 2000 },
+        business: { scanned: business.length, limit: 2000, possiblyTruncated: business.length >= 2000 },
+        actions: { scanned: actions.length, limit: 2000, possiblyTruncated: actions.length >= 2000 },
+        notifications: { scanned: notifications.length, limit: 2000, possiblyTruncated: notifications.length >= 2000 },
+        agents: { scanned: agents.length, limit: 200, possiblyTruncated: agents.length >= 200 },
+      },
       kpis: {
         openTasks: openTasks.length,
         running: openTasks.filter((task) => task.status === "running").length,

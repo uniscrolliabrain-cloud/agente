@@ -142,3 +142,13 @@ test("range invalido cae a 30d y no rompe", async () => {
   assert.equal(response.status, 200);
   assert.equal(((await response.json()) as { range: string }).range, "30d");
 });
+
+test("bounded scan coverage is explicit and future timestamps do not count as done", async () => {
+  await db.put(`${ACME}:${ADMIN}`, "tasks", {id:"t-future",status:"succeeded",updatedAt:new Date(Date.now()+86400000).toISOString()});
+  const response=await app(ACME).request("/api/analytics/overview?range=7d");
+  const body=await response.json();
+  assert.equal(body.kpis.done,1);
+  assert.equal(body.coverage.kind,"bounded-scan");
+  assert.equal(body.coverage.tasks.limit,2000);
+  assert.equal(body.coverage.tasks.possiblyTruncated,false);
+});
