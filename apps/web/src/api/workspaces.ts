@@ -37,9 +37,9 @@ export interface WorkspaceDetail {
   queries: string[];
 }
 
-export async function listWorkspaces(): Promise<WorkspaceListEntry[]> {
+export async function listWorkspaces(signal?:AbortSignal): Promise<WorkspaceListEntry[]> {
   const pending=captureSession();
-  const result=await apiFetch<WorkspaceListEntry[]>("/api/workspaces");
+  const result=await apiFetch<WorkspaceListEntry[]>("/api/workspaces",{signal});
   pending.assertCurrent();
   if(!Array.isArray(result)||result.some(row=>!row||
     [row.id,row.slug,row.family,row.title,row.reference].some(value=>typeof value!=="string"||!value.trim()))||

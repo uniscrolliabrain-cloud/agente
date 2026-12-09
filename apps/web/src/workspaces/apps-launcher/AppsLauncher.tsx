@@ -4,7 +4,7 @@
 // apertura de apps) traducido al lenguaje de AgntiaPro. Sin backend, sin
 // autenticación real, sin APIs ni servicios externos: todo el contenido es
 // sintético y está identificado como demostración.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { APP_BY_ID, type LauncherApp } from "./launcher-catalog";
 import { useClock, useInputModality, useLauncher, usePrefersReducedMotion } from "./launcher-state";
 import { RestScreen } from "./RestScreen";
@@ -16,8 +16,15 @@ import { LauncherFolder } from "./LauncherFolder";
 import { EMPTY_WORKSPACE_STATE, type WorkspaceActivity } from "./workspaces/WorkspaceDemo";
 import { WORKSPACES_BY_ID, type DemoRecord } from "./workspaces/scenarios";
 import "./launcher.css";
+import { isSyntheticWorkspace, getSessionRevision, subscribeToSessionChanges } from "../../api/client";
+import { LiveAppsLauncher } from "./LiveAppsLauncher";
 
 export default function AppsLauncher() {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  return isSyntheticWorkspace() ? <DemoAppsLauncher key={revision} /> : <LiveAppsLauncher key={revision} />;
+}
+
+function DemoAppsLauncher() {
   const api = useLauncher();
   const modality = useInputModality();
   const reduced = usePrefersReducedMotion();
