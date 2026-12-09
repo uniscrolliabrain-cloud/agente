@@ -93,6 +93,9 @@ test("academias: cada empresa sirve sus cinco profesionales gobernados por V2 y 
         threadId: "t-" + randomUUID(), runId: randomUUID(), messages: [{ id: randomUUID(), role: "user", content: text }],
         tools: [], context: [], state }) });
       assert.equal(res.status, 200, await res.clone().text());
+      // CHAT_STREAM_TENANT_HEADER_V1 (integracion conexion-20): la web (api/chat.ts)
+      // descarta un stream cuya cabecera X-Tenant-Id no sea la empresa de la sesion.
+      assert.equal(res.headers.get("X-Tenant-Id"), headers["X-Tenant-Id"], "el stream del chat declara la empresa que lo atiende");
       return res.text();
     };
 
