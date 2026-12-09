@@ -30,7 +30,7 @@ Niveles de fallo: **B** bug confirmado · **B?** bug probable (falta test) ·
 | 05 | Paquetes: domain, workspaces, integrations, backends | 426 / 22.290 | hecho |
 | 06 | Web: API, sesión, estructura y espacios (incluye 07) | 407 / 39.206 | hecho |
 | 07 | (agrupado en 06) | | — |
-| 08 | Scripts, clientes, worker, computer, ui-lab | | pendiente |
+| 08 | Scripts, clientes, worker, Computer, ui-lab | ~150 / ~20.500 | hecho |
 | 09 | Síntesis: mapa definitivo, conservar/borrar/unir, orden | | pendiente |
 
 ## Registro global de fallos

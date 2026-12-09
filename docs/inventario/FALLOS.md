@@ -58,4 +58,9 @@
 | D-06-04 | D | 06 | `POST /api/rag/reingest/:id` registrado dos veces |
 | A-06-05 | A | 06 | Equipo sin conectar |
 | D-06-06 | D | 06 | Conocimiento y Observabilidad en piloto (dependen de V2 completo) |
+| A-08-01 | A | 08 | Compilación de empresas = scripts manuales; sin compilador en el producto |
+| D-08-02 | D | 08 | Tres formatos de definición de empresa en `clientes/` |
+| A-08-03 | A | 08 | Identidad de la empresa guardada como memorias V1 |
+| A-08-04 | A | 08 | 8 skills de negocio en Python sin camino de ejecución en producción |
+| D-08-05 | D | 08 | `clientes/` desplegado en volumen, puede divergir del repo |
 | B-00-01 | B | conexión | `/api/threads` guarda por usuario, no por empresa: el historial de chat sale en todas las empresas del usuario (las notificaciones sí van por empresa) |
