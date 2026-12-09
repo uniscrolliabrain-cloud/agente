@@ -42,7 +42,7 @@ multicapa → la empresa aprende.
 `engine/cognition/v2/business-read.ts`, `engine/voice-v2/*`,
 `engine/capabilities/child-bindings.ts`, `packages/domain/src/child-*.ts`,
 `engine/execution/pattern-drafts.ts`, `engine/execution/pattern-publication.ts`,
-`engine/security-v2/*`, `engine/reality/*`, `engine/observer/*`,
+`engine/security-v2/*`, `engine/reality/*`, `engine/observer/*`, el camino rápido de `engine/cognition/v2/runtime.ts` (`chat()`),
 `apps/server/src/code/*`, `apps/computer/*`, `engine/learning/*`.
 
 ## 4. Dónde está cada cosa (mapa mínimo)
@@ -101,7 +101,8 @@ Detalle por bloque: `docs/inventario/01..08`. Registro de fallos:
    (Chromium: `QA_CHROMIUM_EXECUTABLE`).
 8. Texto mal codificado (`Ã¢â‚¬`) en ~30 ficheros: no lo copies; existe
    `scripts/fix-mojibake.mjs`.
-9. Un test del servidor no puede importar ficheros de `apps/web` con imports
+9. **Latencia de Fast protegida.** El founder trabajó mucho para que Fast V2 responda sin latencia (vídeo con avatar Anam en tiempo real, todo en Europa: servidor en `fra`). En `engine/cognition/v2/runtime.ts`: `FAST_TURN_TIMING_V1` (mide admisión, contexto, envío, primer token, total) y `FAST_STREAM_PERSONA_RECHECK_V1` (revalidación como mucho cada 1 s, no por token). **No añadas trabajo síncrono antes del primer token**; cualquier cambio en `chat()` debe mostrar en su informe las cifras de `cognition_turn_timing` antes y después. Encolar a Slow (A02) va **después** del recibo, fuera del camino caliente.
+10. Un test del servidor no puede importar ficheros de `apps/web` con imports
    sin extensión (rompe el typecheck raíz); extrae módulos puros.
 
 ## 6. Método obligatorio (de `AGENTS.md`)
