@@ -36,7 +36,7 @@ test("a previous session's 401 cannot close the current session", async (t) => {
 
 test("logout invalidates the old stream even when the same token is restored", async (t) => {
   mockBrowser(t);
-  const session = { token: "synthetic-reused", mode: "live" } as const;
+  const session = { token: "synthetic-reused", mode: "live", tenantId:"A" } as const;
   setSession(session);
   const captured = captureSession();
   let invalidations = 0;
@@ -185,4 +185,24 @@ test("exporter health never presents inconsistent counters as verified",()=>{
   assert.equal(validateTelemetryHealth(health).otlp.stats?.uncertain,1);
   assert.throws(()=>validateTelemetryHealth({...health,otlp:{status:"enabled",stats:{...stats,exported:2}}}));
   assert.throws(()=>validateTelemetryHealth({...health,scope:"tenant"}));
+});
+
+test("three companies use exact header and never accept foreign or missing scope",async t=>{
+ mockBrowser(t);
+ let responseTenant:string|null=null,calls=0;
+ t.mock.method(globalThis,"fetch",async(_path:unknown,init:RequestInit)=>{
+  calls++;assert.equal(new Headers(init.headers).get("X-Tenant-Id"),getSession()?.tenantId);assert.equal(init.cache,"no-store");assert.equal(init.redirect,"error");
+  return new Response("{}",{headers:{"Content-Type":"application/json",...(responseTenant?{"X-Tenant-Id":responseTenant}:{})}});
+ });
+ for(const tenant of ["A","B","C"]){setSession({token:"same",mode:"live",tenantId:tenant});for(const path of ["/api/threads","/api/projects","/api/rag/sources","/api/files","/api/tasks","/api/actions","/api/company/members","/api/analytics/overview","/api/whatsapp/inbox"]){
+ responseTenant=tenant;await apiFetch(path);responseTenant=null;await assert.rejects(apiFetch(path),{status:409});responseTenant="foreign";await assert.rejects(apiFetch(path),{status:409});
+ }}
+ const before=calls;await assert.rejects(apiFetch("/api/projects?tenantId=C&tenantId=A"),{status:403});await assert.rejects(apiFetch("/api/../auth/me"),{status:400});await assert.rejects(apiFetch("https://example.invalid/api/projects"),{status:400});assert.equal(calls,before);
+});
+test("chat rejects unbound and foreign SSE before delivering any delta",async t=>{
+ mockBrowser(t);let calls=0;const events:unknown[]=[];
+ t.mock.method(globalThis,"fetch",async(_path:unknown,init:RequestInit)=>{calls++;assert.equal(new Headers(init.headers).get("X-Tenant-Id"),"B");return new Response('data: {"type":"TEXT_MESSAGE_CONTENT","delta":"foreign"}\n\n',{headers:{"X-Tenant-Id":"A","Content-Type":"text/event-stream"}});});
+ const run=()=>streamChat({threadId:"same",runId:"same",messages:[]},e=>events.push(e),new AbortController().signal);
+ setSession({token:"same",mode:"live"});await assert.rejects(run(),{status:403});assert.equal(calls,0);
+ setSession({token:"same",mode:"live",tenantId:"B"});await assert.rejects(run(),{status:409});assert.deepEqual(events,[]);
 });
