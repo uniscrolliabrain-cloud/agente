@@ -169,3 +169,6 @@ Primera CI 52/53 PASS; test económico asumía cinco fichas en una página. Corr
 
 ### 2026-12-09 · TENANT · MT17 · Confirmación final
 CI correctiva completed/success (48340725309), RC16 34b5b8bf4ba46e051ac305b3edaf629ef86e17c2. MT17 cerrado; sin certificación productiva. Pin RC9 del padre intacto. Siguiente MT18.
+
+### 2026-12-09 · BRANCHEADO · MT18 (parcial)
+**Informe:** [18 — Autoridad y multitenancy](BRANCHEADO/informes/18.md). [Código b3d9dc3a](https://github.com/uniscrolliabrain-cloud/agente/commit/b3d9dc3a5b5da9face21b0bad5b29ac204989d32) conexion/autoridad sobre B16. Transporte API y SSE exige tenant exacto, no redirect/cache scoped, rechazo antes delta; tests tres empresas y scope ajeno escritos, NOT_RUN. B17 y T18 no localizados, B03 pendiente. PG/RLS/worker/efectos sin certificar. No cambios core ni grants. **Para TENANT:** RC16 corregido observado, RC9 intacto; header no ACL ni autorización de contenido. B19/20 revisar compatibilidad y convergencia.
