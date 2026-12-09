@@ -44,4 +44,12 @@
 | D-04-05 | D | 04 | `app.ts` con lógica de rutas dentro (1.607 líneas) |
 | D-04-06 | D | 04 | 9 ficheros muertos en plataforma y agentes |
 | A-04-07 | A | 04 | Chat V1 (ver qué se pierde en bloque 04 §5) |
+| A-05-01 | A | 05 | No hay modelo de procesos de la empresa; vocabulario disperso en 6–7 esquemas |
+| D-05-02 | D | 05 | `OntologyBundle` es solo una lista de nombres |
+| D-05-03 | D | 05 | Estado de workspaces contradictorio (MANIFEST vs contract) |
+| A-05-04 | A | 05 | 34 workspaces inertes: almacén interno, sin proveedor real, sin comandos ejecutables |
+| B-05-05 | B | 05 | README de stubs falso (Stripe y WhatsApp-stub sí se usan) |
+| D-05-06 | D | 05 | 10 ficheros sin uso en paquetes |
+| D-05-07 | D | 05 | Partes `PENDING(2027-03-31)` declaradas sin implementar |
+| D-05-08 | D | 05 | Catálogo de pantallas (1.533 l) dentro del dominio |
 | B-00-01 | B | conexión | `/api/threads` guarda por usuario, no por empresa: el historial de chat sale en todas las empresas del usuario (las notificaciones sí van por empresa) |
