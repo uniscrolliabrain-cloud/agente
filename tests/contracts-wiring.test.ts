@@ -65,7 +65,10 @@ test("LearningObserver guarda un hecho con la forma LearningFact", async () => {
     tenantId: "t1",
     goal: { id: "g1", title: "Cerrar lead" },
     plan: { id: "p1", steps: [{ id: "s1", status: "pending" }] },
-    outcome: { status: "achieved", summary: "ok" },
+    // LEARNING_VERIFIED_SUCCESS_V1 (core-10): solo un logro verificado y con
+    // evidencia se convierte en hecho; el caso no verificado lo cubre
+    // tests/core-10/learning.test.ts.
+    outcome: { status: "achieved", summary: "ok", verified: true, evidence: [{ id: "ev-1" }] },
   } as never);
   const fact = [...rows.entries()].find(([k]) => k.startsWith("learning-facts:"))?.[1] as {
     text: string;
@@ -73,4 +76,5 @@ test("LearningObserver guarda un hecho con la forma LearningFact", async () => {
   };
   assert.ok(fact.text.includes("Cerrar lead"));
   assert.ok(fact.createdAt);
+  assert.deepEqual((fact as unknown as { evidenceIds: string[] }).evidenceIds, ["ev-1"]);
 });
