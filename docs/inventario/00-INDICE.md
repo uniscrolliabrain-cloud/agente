@@ -1,0 +1,38 @@
+# Inventario del código — índice
+
+> Iniciado 2026-12-09 sobre `main` `de7378c3`. Solo código: la documentación no
+> se usa como fuente. Cada afirmación se verifica con el código (lectura,
+> `grep` de usos o test). Lo que no se ha leído se dice.
+
+## Método por bloque
+
+1. Ficha automática de cada fichero: exportaciones, métodos y **quién lo
+   importa en producción** (índice de imports de todo el monorepo).
+2. Lectura de la lógica crítica y de los caminos de ejecución.
+3. Para cada pieza: qué hace, quién la usa, estado (vivo, legado, muerto,
+   duplicado), qué falta para que funcione en tu concepto y fallos.
+
+Estados: **vivo** (en uso y coherente) · **legado** (en uso, de un producto
+anterior o contrario a la arquitectura) · **muerto** (sin uso en producción) ·
+**duplicado** (otra pieza hace lo mismo) · **incompleto** (falta wiring).
+
+Niveles de fallo: **B** bug confirmado · **B?** bug probable (falta test) ·
+**A** desviación de arquitectura · **D** deuda.
+
+## Bloques
+
+| # | Bloque | Ficheros / líneas | Estado |
+| --- | --- | --- | --- |
+| 01 | Servidor: núcleo (kernel, autorización, acciones, runtime) | 100 / 17.512 | hecho |
+| 02 | Servidor: SOPs, capacidades, eventos, workspaces | | pendiente |
+| 03 | Servidor: Cognition V2 | | pendiente |
+| 04 | Servidor: rutas, app.ts, multiempresa, chat V1, voz, observer, Code | | pendiente |
+| 05 | Paquetes: domain, workspaces, integrations, backends | | pendiente |
+| 06 | Web: API y sesión | | pendiente |
+| 07 | Web: espacios | | pendiente |
+| 08 | Scripts, clientes, worker, computer, ui-lab | | pendiente |
+| 09 | Síntesis: mapa definitivo, conservar/borrar/unir, orden | | pendiente |
+
+## Registro global de fallos
+
+Se mantiene en [FALLOS.md](FALLOS.md).
