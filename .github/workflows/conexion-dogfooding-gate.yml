@@ -1,0 +1,45 @@
+name: Conexion dogfooding offline gate
+on:
+  push:
+    branches: [conexion/dogfooding]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    if: github.ref == 'refs/heads/conexion/dogfooding'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VITE_CONNECTION_PILOT: 'true'
+      VITE_PUBLIC_DEMO: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Web typecheck
+        run: pnpm --filter @agente/web typecheck
+      - name: Server typecheck
+        run: pnpm exec tsc --noEmit
+      - name: Read models and session boundary
+        run: node --import tsx --test apps/web/tests/*.test.ts
+      - name: Build pilot
+        run: pnpm --filter @agente/web build
+      - name: Browser QA with intercepted network
+        run: |
+          pnpm --filter @agente/ui-lab exec playwright install --with-deps chromium
+          pnpm --filter @agente/web exec vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/ux-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node apps/ui-lab/scripts/qa-canonical-web.mjs http://127.0.0.1:4173
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dogfooding-offline-browser
+          path: /tmp/ux01-browser
+          if-no-files-found: ignore
