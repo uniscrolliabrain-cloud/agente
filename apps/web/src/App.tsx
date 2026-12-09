@@ -13,7 +13,7 @@ import SidebarV2, { type AppView } from "./components/SidebarV2";
 import DockRail from "./components/DockRail";
 import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
-import { isSpaceConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
+import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
@@ -571,7 +571,7 @@ export default function App() {
         />
       )}
 
-      {companyOpen && (demoSession || isPilotMetaapp("company",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
+      {companyOpen && (demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("company"))
         ? companyArea?.({ onClose: () => setCompanyOpen(false) })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live" })}

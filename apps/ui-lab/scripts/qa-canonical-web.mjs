@@ -98,12 +98,30 @@ try {
  const liveNav=lp.locator('nav[data-reorder="true"]');
  assert.deepEqual((await liveNav.locator("[data-nav-id]").evaluateAll(xs=>xs.map(x=>x.getAttribute("data-nav-id")))).sort(),expected.sort());
  // Espacios sin capa de datos real: estado honesto, nunca datos de ejemplo.
- for(const id of ["tasks","documents","memory","team","projects","centro-mando","apps"].filter(id=>!pilot||!["memory","centro-mando","apps","tasks","projects","documents"].includes(id))){
+ for(const id of ["memory","team"].filter(id=>!pilot||id!=="memory")){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
    await lp.locator(".snc").getByText("Todavía no conectado",{exact:true}).waitFor({timeout:20000});
    await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
  }
- if(pilot){for(const [id,root] of [["memory",".kw"],["centro-mando",".av-root"],["tasks",".ta-root"],["projects",".cv-root"],["documents",".dx-root"],["apps",".alp-root"]]){await liveNav.locator(`[data-nav-id="${id}"]`).click();await lp.locator(root).first().waitFor();await lp.getByRole("alert").first().waitFor();}for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();await lp.locator(".settings-menu").getByRole("button",{name}).click();await lp.locator(root).waitFor();await lp.locator(root+" "+back).click();await lp.locator(root).waitFor({state:"detached"});}}
+ // CONNECTED_SPACES_V2: lecturas certificadas. El QA responde 503 a toda
+ // lectura no simulada: cada espacio debe pedir su endpoint real de la empresa
+ // y enseñar un error honesto, nunca datos de ejemplo.
+ for(const [id,root,endpoint] of [["tasks",".ta-root","/api/agent/tasks"],["projects",".cv-root","/api/portfolio/projects"],["documents",".dx-root","/api/documents"],["apps",".alp-root","/api/workspaces"],["centro-mando",".av-root","/api/analytics/overview"]]){
+   await liveNav.locator('[data-nav-id="'+id+'"]').click();
+   await lp.locator(root).first().waitFor({timeout:20000});
+   await lp.getByRole("alert").first().waitFor({timeout:20000});
+   assert(liveRequests.some(r=>r.path===endpoint&&r.method==="GET"),id+" reads "+endpoint);
+   assert.equal(await lp.locator(".snc").count(),0,id+" is connected");
+   await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
+ }
+ await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ const companyStatus=lp.waitForResponse(r=>new URL(r.url()).pathname==="/api/company/compilation-status",{timeout:20000});
+ await lp.locator(".settings-menu").getByRole("button",{name:"Tu Empresa"}).click();
+ await lp.locator(".co-root").waitFor();
+ await companyStatus; // Mi Empresa lee su estado de compilacion de la API real.
+ await lp.locator(".co-root .co-back").click();
+ await lp.locator(".co-root").waitFor({state:"detached"});
+ if(pilot){await liveNav.locator('[data-nav-id="memory"]').click();await lp.locator(".kw").first().waitFor();await lp.getByRole("alert").first().waitFor();await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();await lp.locator(".settings-menu").getByRole("button",{name:"Observabilidad y Ciberseguridad"}).click();await lp.locator(".ob-root").waitFor();await lp.locator(".ob-root .ob-back").click();await lp.locator(".ob-root").waitFor({state:"detached"});}
  // Espacios conectados: WhatsApp de la empresa activa y Formacion (contenido comun).
  for(const [id,root] of [["whatsapp",'[data-whatsapp-mode="real-readonly"]'],["formation",".fv-root"]]){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
