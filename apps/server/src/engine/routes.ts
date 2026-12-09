@@ -9,6 +9,7 @@ import type {
 // AGENT_ROLE_V2_ROUTE ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â el schema vive en el dominio para que ruta y tipo no divergan.
 import { agentRoleSchema, type AgentRoleInput } from "../../../../packages/domain/src/agent.ts";
 import { AppError } from "../errors.ts";
+import { readTaskBoard } from "./task-board-read.ts";
 import type { AgentService } from "./service.ts";
 import type { AuthzDeps, PolicyContext } from "./authz/pdp.ts";
 
@@ -84,6 +85,11 @@ export function agentRoutes(
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => c.json(await service.snapshot(c.get("owner"))));
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
+  app.get("/tasks", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const cursor = z.object({cursorUpdatedAt:z.string().datetime({offset:true}).optional(),cursorId:z.string().min(1).max(200).optional()}).parse(c.req.query());
+    return c.json(await readTaskBoard(service.db, authz, c.get("ctx"), c.get("owner"), cursor));
+  });
   app.post("/tasks", async (c) => {
     const raw = await c.req.json();
     const origin = z.object({ origin: z.strictObject({
