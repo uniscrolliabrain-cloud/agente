@@ -213,6 +213,9 @@ antiguos guardados por usuario (decidir migración).
 
 ## 6. Orden de trabajo para estos días
 
+Cada fila está troceada en aspectos con su prompt: [02-INDICE-ASPECTOS.md](02-INDICE-ASPECTOS.md)
+(arranque para agentes: [03-PROMPT-ARRANQUE.md](03-PROMPT-ARRANQUE.md); reglas: [01-CONTEXTO-TRANSVERSAL.md](01-CONTEXTO-TRANSVERSAL.md)).
+
 | # | Trabajo | Capa | Por qué en este orden |
 | --- | --- | --- | --- |
 | 0 | Desplegar `de7378c3`; borrar ramas integradas; etiqueta del tenant (founder) | — | pendiente de ayer |
