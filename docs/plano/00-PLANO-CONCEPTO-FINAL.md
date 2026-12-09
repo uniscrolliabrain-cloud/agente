@@ -229,6 +229,12 @@ Cada fila está troceada en aspectos con su prompt: [02-INDICE-ASPECTOS.md](02-I
 | 8 | Experiencia: voz V2 y avatar, agenda de empleados, vistas por intención, escrituras de espacios | 5 | humanización sobre un núcleo que ya funciona |
 | 9 | Multiempresa pendiente (hilos), Observer encendido, limpieza de muertos confirmados | 6–7 | |
 
+## 6b. Después de los 22 aspectos: jardinería
+
+Antes de la fase de capacidades, definiciones de empresa y humanización, una
+campaña de refactor, limpieza profunda y documentación nueva:
+[jardineria/00-CAMPANA.md](jardineria/00-CAMPANA.md).
+
 ## 7. Pendiente de confirmar por el founder
 
 - Proveedor de voz (¿ElevenLabs?) y de avatar en vídeo.
