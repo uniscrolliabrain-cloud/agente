@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readChatEventStream } from "../../apps/web/src/api/chat.ts";
+import { readChatEventStream } from "../../apps/web/src/api/chat-stream.ts";
 const input = { threadId: "thread", runId: "run" };
 const event = (type: string, extra = {}) => "data: " + JSON.stringify({ type, ...extra }) + "\r\n\r\n";
 const started = event("RUN_STARTED", input);
