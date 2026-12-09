@@ -1022,6 +1022,8 @@ app.post("/api/billing/customer", async (c) => {
   // SOP_SKILLS_TENANT_WIRE_V1 - skills y SOPs viven bajo `tenantId:owner`.
   // Montadas con el store crudo, el panel de un tenant provisionado listaba 0.
   app.route("/api/skills", skillsRoutes(tdb));
+  const { chatSopCatalogRoutes } = await import("./chat-sop-catalog-routes.ts");
+  app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   app.route("/api/sops", sopRoutes(tdb, agent));
   // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
   // destino como eleccion de sesion: membership vigente, compat legacy,
@@ -1061,7 +1063,13 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/rag", ragRoutes(rag, db, files, tenantLimiter, tenantService, { pdp, fieldFilter }));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
-  app.route("/api/projects", projectRoutes(db, { pdp, fieldFilter }));
+  const { portfolioRoutes } = await import("./portfolio-routes.ts");
+  app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
+  // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
+  // proyectos se guardaban bajo el usuario y no bajo la empresa: el mismo
+  // proyecto aparecia en todas sus empresas y Cartera (que lee por empresa) no
+  // lo veia. Con tdb la clave es empresa+usuario, como skills, SOPs y tareas.
+  app.route("/api/projects", projectRoutes(tdb, { pdp, fieldFilter }));
   const { createScopedActorActivationService } = await import("./engine/agents/personas/activation.ts");
   const actorActivation = createScopedActorActivationService(db,undefined,bus);
   const activationApprovalId = z.string().min(1).max(100);
@@ -1420,6 +1428,8 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     await db.put(owner, "conversations", { id: threadId, messages });
     return c.json({ ok: true });
   });
+  const { documentReadRoutes } = await import("./document-read-routes.ts");
+  app.route("/api/documents", documentReadRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   app.post("/api/files", async (c) => {
     const data = await c.req.parseBody();
     const file = data.file;

@@ -9,7 +9,7 @@ import type { CompanyOverview } from "../../api/company";
 export function briefingText(overview: CompanyOverview): string {
   const { tasks, agents, members, tenant } = overview;
   if (tasks.total === 0) {
-    return `Todavía no hay actividad registrada en ${tenant.name}. Cuando los agentes empiecen a trabajar, el resumen aparecerá aquí.`;
+    return `No hay tareas en la consulta disponible de ${tenant.name}. No acredita ausencia de actividad empresarial.`;
   }
 
   const head: string[] = [];
@@ -17,7 +17,7 @@ export function briefingText(overview: CompanyOverview): string {
     head.push(`${tasks.running} ${tasks.running === 1 ? "tarea sigue en marcha" : "tareas siguen en marcha"}`);
   }
   if (tasks.waiting > 0) {
-    head.push(`${tasks.waiting} ${tasks.waiting === 1 ? "espera" : "esperan"} tu autorización`);
+    head.push(`${tasks.waiting} ${tasks.waiting === 1 ? "espera" : "esperan"} una decisión o información`);
   }
   if (tasks.failed > 0) {
     head.push(`${tasks.failed} ${tasks.failed === 1 ? "ha fallado" : "han fallado"}`);
@@ -32,7 +32,7 @@ export function briefingText(overview: CompanyOverview): string {
   return [
     head.length > 0 ? `${head.join(", ")}.` : "",
     done,
-    `${activeAgents} ${activeAgents === 1 ? "agente activo" : "agentes activos"} y ${members.length} ${
+    `${activeAgents} ${activeAgents === 1 ? "agente habilitado" : "agentes habilitados"} y ${members.length} ${
       members.length === 1 ? "persona" : "personas"
     } en ${tenant.name}.`,
   ]

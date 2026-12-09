@@ -45,7 +45,24 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     const actor = await identity(c);
     return c.json(await migration(() => runtime.legacyBackfill.apply(actor, c.req.param("id"), input.planDigest)), 202);
   });
-  app.get("/memories", async (c) => c.json(await runtime.memories.recall(await identity(c), memoryKindSchema.parse(c.req.query("kind")))));
+  app.get("/memories", async (c) => {
+    const actor=await identity(c);
+    const kind=memoryKindSchema.parse(c.req.query("kind"));
+    const limit=c.req.query("limit");
+    if(limit===undefined)return c.json(await runtime.memories.recall(actor,kind));
+    const max=z.coerce.number().int().min(1).max(50).parse(limit);
+    const result=await runtime.memories.recall(actor,kind);
+    const hits=[];
+    for(const row of result.hits.slice(0,max)){
+      const current=await runtime.context.resolve(actor,row.id,row.revision);
+      if(!current||current.kind!=="memory"||current.memoryKind!==kind)throw new AppError("El conocimiento cambió durante la consulta",409);
+      const {id,tenantId,revision,title,epistemic,memoryKind,lifecycle,createdAt,expiresAt}=current;
+      hits.push({id,tenantId,revision,title,epistemic,memoryKind,lifecycle,createdAt,expiresAt});
+    }
+    await runtime.context.assertAuthorized(actor);
+    c.header("Cache-Control","no-store");
+    return c.json({hits,degraded:result.degraded||result.hits.length>max,reason:result.reason??(result.hits.length>max?"PILOT_LIMIT":null)});
+  });
   app.post("/attention", async (c) => {
     const input = contextRequestV2Schema.parse(await c.req.json());
     return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens));
@@ -73,8 +90,23 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
   });
   app.get("/graph/:id", async (c) => {
     const { CognitiveGraphQuery } = await import("./engine/cognition/v2/graph.ts");
-    const result = await new CognitiveGraphQuery(runtime.context).neighbors(await identity(c), c.req.param("id"), 2);
-    return result ? c.json(result) : c.json({ error: "No disponible" }, 404);
+    const actor=await identity(c);
+    const result = await new CognitiveGraphQuery(runtime.context).neighbors(actor, c.req.param("id"), 2);
+    c.header("Cache-Control","no-store");
+    if(!result)return c.json({error:"No disponible"},404);
+    // Opt-in minimal read projection for the study UI. Preserve old contract.
+    if(c.req.query("projection")!=="study")return c.json(result);
+    const revision=z.coerce.number().int().positive().parse(c.req.query("revision"));
+    const root=result.nodes[0];
+    if(!root||root.id!==c.req.param("id")||root.revision!==revision||!["memory","card","claim"].includes(root.kind))return c.json({error:"No disponible"},404);
+    const nodes=result.nodes.filter(n=>["memory","card","claim"].includes(n.kind)).map(n=>({
+      id:n.id,tenantId:n.tenantId,revision:n.revision,kind:n.kind,title:n.title,epistemic:n.epistemic,lifecycle:n.lifecycle,createdAt:n.createdAt,...(n.expiresAt?{expiresAt:n.expiresAt}:{})
+    }));
+    const keys=new Set(nodes.map(n=>JSON.stringify([n.id,n.revision,n.kind])));
+    const {cognitiveEdgeSchema}=await import("../../../packages/domain/src/cognition-v2.ts");
+    const edges=result.edges.map(e=>cognitiveEdgeSchema.parse(e)).filter(e=>e.relation==="derived_from"&&keys.has(JSON.stringify([e.from.id,e.from.revision,e.from.kind]))&&keys.has(JSON.stringify([e.to.id,e.to.revision,e.to.kind])));
+    await runtime.context.assertAuthorized(actor);
+    return c.json({tenantId:actor.tenantId,root:{id:root.id,revision:root.revision,kind:root.kind},nodes,edges,truncated:result.truncated||nodes.length!==result.nodes.length||edges.length!==result.edges.length,authority:"none",generatedAt:new Date().toISOString(),sourceAsOf:null});
   });
   app.delete("/references/:id", async (c) => {
     const actor = await identity(c);

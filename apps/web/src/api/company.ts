@@ -36,6 +36,7 @@ export interface CompanyOverview {
   agents: CompanyAgent[];
   tasks: {
     total: number;
+    coverage?: "bounded-sample";
     running: number;
     waiting: number;
     succeeded: number;
@@ -44,8 +45,8 @@ export interface CompanyOverview {
   };
 }
 
-export async function getCompanyOverview(): Promise<CompanyOverview> {
-  return apiFetch<CompanyOverview>("/api/company");
+export async function getCompanyOverview(signal?: AbortSignal): Promise<CompanyOverview> {
+  return apiFetch<CompanyOverview>("/api/company", { signal });
 }
 
 export interface InviteMemberInput {

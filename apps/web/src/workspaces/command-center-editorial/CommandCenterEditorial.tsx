@@ -13,6 +13,7 @@ import { briefingText } from "../../components/command-center/BriefingCard";
 import SampleDashboardLegacy from "../../components/command-center/SampleDashboardLegacy";
 import { ROLE_LABEL, isAttention, type CommandFilter } from "../../components/command-center/labels";
 import { relativeTime } from "../../lib/format";
+import RealityJourney from "./RealityJourney";
 import { EditorialFrame } from "./EditorialFrame";
 import { PresentationChanges } from "./PresentationChanges";
 import { EditorialAttention } from "./components/EditorialAttention";
@@ -88,10 +89,9 @@ export function CommandCenterEditorial({
     return map;
   }, [overview]);
 
-  const whoFor = (task: CompanyTask) =>
-    (task.assignedTo ? agentNames.get(task.assignedTo) : undefined) ??
-    memberNames.get(task.owner) ??
-    "Sistema";
+  const whoFor = (task: CompanyTask) => task.assignedTo
+    ? agentNames.get(task.assignedTo) ?? memberNames.get(task.assignedTo) ?? "Responsable no resuelto"
+    : "Sin asignación registrada";
 
   const recent = overview?.tasks.recent ?? [];
   const attention = recent.filter((task) => isAttention(task.status));
@@ -104,7 +104,7 @@ export function CommandCenterEditorial({
     .slice(0, 6);
 
   // El ejemplo histórico es opt-in y no sustituye por defecto al CompanyOverview.
-  const sampleAvailable = overview !== null && (demoSession || overview.tasks.total === 0);
+  const sampleAvailable = overview !== null && demoSession;
   const showSample = sampleAvailable && !sampleHidden;
 
   const show = {
@@ -189,6 +189,8 @@ export function CommandCenterEditorial({
           onAddPerson={() => setMemberModal(true)}
         />
 
+        {!demoSession && !labNavigation && <RealityJourney onOpenChat={onOpenChat}/>}
+        {!demoSession && overview && <p className="cce-row-meta">Trabajo registrado: muestra acotada de hasta 500 tareas, no censo completo. Objetivos, agenda y resultados verificados requieren fuentes independientes.</p>}
         {notice && <Notice text={notice} onClose={() => setNotice(null)} />}
 
         {error && overview && (

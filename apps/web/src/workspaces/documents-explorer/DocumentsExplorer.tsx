@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type ReactNode} from "react";
+import {useEffect,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
 import {ArrowLeft,ArrowRight,Search,Plus,Upload,LayoutGrid,List,SlidersHorizontal,X,Home,Clock3,Star,Users,Trash2,Folder as FolderIcon,ChevronDown,ChevronRight} from "lucide-react";
 import {useExplorer} from "./useExplorer";
 import {DocumentPreview} from "./DocumentPreview";
@@ -6,8 +6,11 @@ import {FolderTile,FileRow} from "./ExplorerParts";
 import {pathOf,normalize,type Folder} from "./model";
 import "../../design-system/editorial-tokens.css";
 import "./explorer.css";
+import {isSyntheticWorkspace,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
+import LiveDocumentsExplorer from "./LiveDocumentsExplorer";
 const scopeIcons={home:Home,recent:Clock3,favorites:Star,shared:Users,trash:Trash2};
-export default function DocumentsExplorer(){
+export default function DocumentsExplorer(){const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);return isSyntheticWorkspace()?<DemoDocuments key={revision}/>:<LiveDocumentsExplorer key={revision}/>;}
+function DemoDocuments(){
 const e=useExplorer(),search=useRef<HTMLInputElement>(null),upload=useRef<HTMLInputElement>(null);
 const [panel,setPanel]=useState<"filters"|"new"|"actions"|"upload"|null>(null),[name,setName]=useState(""),[target,setTarget]=useState<string|null>(null);
 const [expanded,setExpanded]=useState<string[]>([]),[checked,setChecked]=useState<string[]>([]),[destination,setDestination]=useState("f0");

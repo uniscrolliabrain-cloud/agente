@@ -13,7 +13,7 @@ import SidebarV2, { type AppView } from "./components/SidebarV2";
 import DockRail from "./components/DockRail";
 import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
-import { isSpaceConnected, SPACE_LABELS } from "./lib/connected-spaces";
+import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
 import TopBarV2 from "./components/TopBarV2";
 import ChatPanel from "./components/ChatPanel";
 import CommandCenterEditorialView from "./components/CommandCenterEditorialView";
@@ -338,7 +338,7 @@ export default function App() {
     const current = canonicalView(requested);
     // CONNECTED_SPACES_V1 - en una empresa real, un espacio sin capa de datos
     // real no pinta sus datos de ejemplo: dice que aun no esta conectado.
-    if (!demoSession && !isSpaceConnected(current)) {
+    if (!demoSession && !isSpaceConnected(current) && !isPilotSpace(current, auth.mode === "live" && Boolean(sessionTenant), import.meta.env.VITE_CONNECTION_PILOT === "true", import.meta.env.VITE_KNOWLEDGE_PILOT === "true")) {
       return <SpaceNotConnected name={SPACE_LABELS[current] ?? "Este espacio"} tenantLabel={companyName} />;
     }
     if (current === "today") {
@@ -571,11 +571,11 @@ export default function App() {
         />
       )}
 
-      {companyOpen && (demoSession
+      {companyOpen && (demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("company"))
         ? companyArea?.({ onClose: () => setCompanyOpen(false) })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
       {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live" })}
-      {observabilityOpen && (demoSession
+      {observabilityOpen && (demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
     </>

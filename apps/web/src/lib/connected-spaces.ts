@@ -12,7 +12,25 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "chat", // Cognition V2 con los profesionales de la empresa.
   "whatsapp", // Bandeja real de la empresa activa (lectura).
   "formation", // Contenido comun a todas las empresas (decision 2026-12-08).
+  // CONNECTED_SPACES_V2 (integracion conexion-20, 2026-12-09): lecturas
+  // certificadas con la app y politicas reales en dos empresas
+  // (tests/conexion/read-spaces-isolation.test.ts). Solo lectura: ningun
+  // boton escribe sin su circuito gobernado.
+  "tasks", // GET /api/agent/tasks: tareas nativas de la empresa.
+  "projects", // GET /api/portfolio/projects: proyectos de la empresa.
+  "documents", // GET /api/documents: metadatos de ficheros de la empresa.
+  "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.
+  "centro-mando", // GET /api/analytics/overview: solo metricas operativas (decision 4).
 ]);
+
+// Metaapps (overlays) con lectura real certificada en sesion real.
+const CONNECTED_METAAPPS: ReadonlySet<string> = new Set([
+  "company", // GET /api/company y /api/company/compilation-status (solo owner).
+]);
+
+export function isMetaappConnected(app: string): boolean {
+  return CONNECTED_METAAPPS.has(app);
+}
 
 export function isSpaceConnected(view: AppView): boolean {
   return CONNECTED.has(view);
@@ -36,3 +54,9 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   formation: "Formación",
   users: "Usuarios",
 };
+
+// Explicitly opt-in, uncertified read candidates. Never promote CONNECTED here.
+export function isPilotSpace(view:AppView,live:boolean,pilot:boolean,knowledge=false){
+ return live&&((pilot||knowledge)&&view==="memory");
+}
+export function isPilotMetaapp(app:string,live:boolean,pilot:boolean){return live&&pilot&&app==="observability";}

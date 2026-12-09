@@ -55,7 +55,8 @@ async function streamForSession(
     return;
   }
 
-  if (!session) throw new Error("No hay sesión activa");
+  if (!session?.tenantId) throw new ApiError(403,"Empresa de sesión no resuelta");
+  signal.throwIfAborted();
 
   const res = await fetch("/api/copilotkit/run", {
     method: "POST",
@@ -63,6 +64,7 @@ async function streamForSession(
       "Content-Type": "application/json",
       Authorization: `Bearer ${session.token}`,
       Accept: "text/event-stream",
+      "X-Tenant-Id": session.tenantId,
     },
     body: JSON.stringify({
       threadId: input.threadId,
@@ -78,6 +80,8 @@ async function streamForSession(
       },
     }),
     signal,
+    cache:"no-store",
+    redirect:"error",
   });
 
   assertCurrent();
@@ -90,6 +94,8 @@ async function streamForSession(
     assertCurrent();
     throw new Error(text || `Error ${res.status}`);
   }
+  if(res.headers.get("X-Tenant-Id")!==session.tenantId){await res.body?.cancel();throw new ApiError(409,"Respuesta de empresa no verificada");}
+  signal.throwIfAborted();
   if (!res.body) throw new Error("Respuesta sin cuerpo");
 
   await readChatEventStream(res.body, input, onEvent, assertCurrent);
