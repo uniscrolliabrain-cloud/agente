@@ -1,6 +1,6 @@
 # J00 · Auditoría previa a la jardinería
 
-> Campaña de jardinería · Depende de: A01–A22 cerrados · Rama: `jardineria/j00-auditoria-previa` · Informe: `docs/plano/jardineria/informes/J00.md`
+> Campaña de jardinería · Depende de: A01–A22 y B01–B11 cerrados · Rama: `jardineria/j00-auditoria-previa` · Informe: `docs/plano/jardineria/informes/J00.md`
 
 ## Antes de empezar (obligatorio)
 

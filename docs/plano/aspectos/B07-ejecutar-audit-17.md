@@ -1,0 +1,37 @@
+# B07 · Ejecutar el audit 17 (megaapps, workspaces, representación profesional)
+
+> Grupo B (audits pendientes integrados en el plano) · Depende de: B01 · Rama: `plano/b07-ejecutar-audit-17` · Informe: `docs/plano/informes/B07.md`
+
+## Antes de empezar (obligatorio)
+
+1. Lee entero [01-CONTEXTO-TRANSVERSAL.md](../01-CONTEXTO-TRANSVERSAL.md) y el [plano](../00-PLANO-CONCEPTO-FINAL.md).
+2. **El plano manda sobre los audits.** Los hallazgos de un audit son evidencia; si una recomendación contradice los principios del plano (p. ej. que un LLM ejecute), no se aplica: se anota como decisión para el founder.
+3. Verifica cada hallazgo contra el código actual: muchos pueden estar ya resueltos.
+
+## Objetivo
+
+Implementar el orden mínimo del audit 17 alineado con el plano.
+
+## Qué leer
+
+- docs/plano/audits/17.md (matriz de entrega por superficie)
+- aspectos A18 (escrituras de espacios), J10 (workspaces), Equipo
+- apps/web/src/lib/connected-spaces.ts
+
+## Patchsets
+
+- PS1: cruzar la matriz del audit con el estado actual (10 espacios conectados) y con A18/J10.
+- PS2: implementar lo que falte, un patchset por superficie, test servidor dos empresas + QA canónica.
+
+## Aceptación
+
+- Superficies del audit cerradas o asignadas.
+
+## Prohibido
+
+- Datos de ejemplo en sesión real.
+- Todo lo de §7 del contexto transversal.
+
+## Al terminar
+
+Informe `docs/plano/informes/B07.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.

@@ -229,6 +229,12 @@ Cada fila está troceada en aspectos con su prompt: [02-INDICE-ASPECTOS.md](02-I
 | 8 | Experiencia: voz V2 y avatar, agenda de empleados, vistas por intención, escrituras de espacios | 5 | humanización sobre un núcleo que ya funciona |
 | 9 | Multiempresa pendiente (hilos), Observer encendido, limpieza de muertos confirmados | 6–7 | |
 
+## 6a. Audits pendientes (grupo B)
+
+Los 20 audits de producto quedan integrados aquí como aspectos B01–B11 (ver
+[02-INDICE-ASPECTOS.md](02-INDICE-ASPECTOS.md); copias en [audits/](audits/)).
+No hace falta volver a la rama de audits.
+
 ## 6b. Después de los 22 aspectos: jardinería
 
 Antes de la fase de capacidades, definiciones de empresa y humanización, una

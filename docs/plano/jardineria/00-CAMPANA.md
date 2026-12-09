@@ -1,6 +1,6 @@
 # Campaña de jardinería: refactor, limpieza profunda y documentación nueva
 
-> v1 · 2026-12-09 · **Se ejecuta después** de los 22 aspectos del plano
+> v1 · 2026-12-09 · **Se ejecuta después** de los 22 aspectos del plano y de los audits pendientes (grupo B)
 > (`docs/plano/02-INDICE-ASPECTOS.md`) y **después de una auditoría** (J00).
 > Es una campaña abierta: cada aspecto empieza verificando el estado real,
 > porque el repo habrá cambiado.

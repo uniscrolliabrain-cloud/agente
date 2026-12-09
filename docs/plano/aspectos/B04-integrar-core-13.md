@@ -1,0 +1,37 @@
+# B04 · Integrar CORE-13 (organización fractal, profesionales, humanos)
+
+> Grupo B (audits pendientes integrados en el plano) · Depende de: B01 · Rama: `plano/b04-integrar-core-13` · Informe: `docs/plano/informes/B04.md`
+
+## Antes de empezar (obligatorio)
+
+1. Lee entero [01-CONTEXTO-TRANSVERSAL.md](../01-CONTEXTO-TRANSVERSAL.md) y el [plano](../00-PLANO-CONCEPTO-FINAL.md).
+2. **El plano manda sobre los audits.** Los hallazgos de un audit son evidencia; si una recomendación contradice los principios del plano (p. ej. que un LLM ejecute), no se aplica: se anota como decisión para el founder.
+3. Verifica cada hallazgo contra el código actual: muchos pueden estar ya resueltos.
+
+## Objetivo
+
+Llevar a `main` `campaign/core-13-organizacion` (20 commits; incluye 11 y 12) revalidado.
+
+## Qué leer
+
+- rama origin/campaign/core-13-organizacion (contiene core-11 y core-12)
+- docs/plano/audits/13.md
+- aspectos A11, A16 y Equipo (A-06-05)
+
+## Patchsets
+
+- PS1: hacerlo después de B02 y B03 (sus commits van dentro); reaplicar solo los propios de 13.
+- PS2: tests verdes; anotar lo que pasa a A11/A16.
+
+## Aceptación
+
+- Rama lista, CI verde.
+
+## Prohibido
+
+- Integrar 11/12 dos veces.
+- Todo lo de §7 del contexto transversal.
+
+## Al terminar
+
+Informe `docs/plano/informes/B04.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
