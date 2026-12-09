@@ -46,3 +46,7 @@ Este protocolo prevalece sobre interpretaciones expansivas de los mandatos V2 de
 ### 2026-12-09 · TENANT · MT03
 **Informe:** [03 — Todo lo que necesitas, a mano](TENANT/informes/03.md). RC2 48e83cdf3f71273426cd65dd0e4cc360367d6bc8, 14 recursos y 18 actividades enlazadas; 37 registros. RC1 CI verde (npm test y pack dry-run); RC2 Reality middleware tests: completed/success. Originales históricos excluidos del paquete, preservados en Git.
 **Para BRANCHEADO:** B02 leído, no inferir ejecución de los 35 SOPs declarados. B03/04 pueden avanzar en lecturas; B07/09/14 consumir recursos knowledge solo con PDP por ID, enlaces filtrados y fuente versionada. Recurso no significa proveedor conectado, coste cero ni permiso. No rutas Git directas desde frontend. Pendiente profundizar 102/180 y certificar integración.
+
+### 2026-12-09 · TENANT · MT04
+**Informe:** [04 — De una intención a un resultado](TENANT/informes/04.md). RC3 39e6253f067f3ceb9f582c9c603fdad402eeeffc: 18 guías, 65 pasos, decisiones humanas, entregables, aceptación, variantes y continuaciones candidatas filtradas. RC2 CI verde; RC3 Reality middleware tests: completed/success. Conservados IDs y 37 registros.
+**Para BRANCHEADO:** B05/06/10/11/13 deben mantener resultGuide como orientación, no task/proyecto/receipt/Goal achieved. No inferir aceptación ni cobro por texto; mantener evidencia nativa y autorización por ID, incluso para continuaciones. B02 sigue vigente: lectura no requiere SOP ejecutable. Pendiente integración y ampliación 102/180.
