@@ -159,3 +159,6 @@ Fundador aprueba branchear para aprender de uso y anotar limitaciones. [Código 
 ### 2026-12-09 · TENANT · MT17
 **Informe:** [17 — Que nada se pierda por el camino](TENANT/informes/17.md). RC16 fca46efa5cdff3759cd5b326eaea1da9a1298c55: 44/44 referencias Git explícitas contrastadas, 256 fichas (238 con pin directo, 18 sin él), validación de fuentes y SHA256 de proyección autorizada, 1384 enlaces preservados. CI Reality middleware tests: completed/failure (run 48340456440).
 **Para BRANCHEADO:** B14 piloto observado. B07/09/14/15/17: editorialRevision vincula versión y proyección, no original, extracto, firma, ACL ni receipt. Revalidar fuente/revisión/permiso; no exponer Git ni inferir purga/restore. RC9 pin intacto, un ID añadido; integrar sólo tras release acordada. Pendiente autorización, instalación y atribución directa donde proceda.
+
+### 2026-12-09 · TENANT · MT17 · Corrección de paginación
+Primera CI 52/53 PASS; test económico asumía cinco fichas en una página. Corrección 34b5b8bf4ba46e051ac305b3edaf629ef86e17c2, helper allPages verifica límite y cobertura sin relajar aserciones. CI correctiva queued/pendiente (run 48340725309). RC16 HEAD actualizado, RC9 pin intacto.
