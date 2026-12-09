@@ -190,3 +190,7 @@ CI correctiva completed/success (48340725309), RC16 34b5b8bf4ba46e051ac305b3edaf
 
 ### 2026-12-09 · BRANCHEADO · MT20 (convergencia parcial)
 **Informe:** [20 — Convergencia y dogfooding](BRANCHEADO/informes/20.md). [Rama conjunta](https://github.com/uniscrolliabrain-cloud/agente/tree/conexion/dogfooding) HEAD ad098c867103aa8fda49ee82085dc6720814eb69. B04–08 trasplantados sobre B19/B17/B18, rutas y transporte reconciliados, piloto explícito seis vistas y dos metaapps, CONNECTED intacto. Gate aislado sin deploy: run 48357858544, completed/failure. No certificación ni vertical real demostrada; B03, PDP/ACL, RC9 montaje y publicación SOP pendientes. TENANT HEAD 442477a observado; pin RC9 intacto. No merge ni main. Próxima etapa corregir gates y dogfooding autorizado.
+
+### 2026-12-09 · TENANT · MT20 (candidato final)
+**Informe:** [20 — Tu empresa evoluciona contigo](TENANT/informes/20.md). HEAD 0523f225f51967c6f0c2ed2d7b193abe10d6b292, RC18 conservado; matriz interna 102 sprints únicos, cuatro fuentes fijadas, referencias editoriales propuestas y dos tests nuevos. CI final 48359121853 in_progress al consultar; no certificar. 272 fichas sin cambio. No publicación histórica ni permisos.
+**Para BRANCHEADO:** B20 leído, gate failure, corregir antes de pilotar. B03 y PDP/reader pendientes; RC9 pin intacto. Si se adopta candidato exacto, revisar 218 IDs y recalcular integrity (PACKAGE.md cambia bytes). Mantener trabajo DIY autorizado, casos post-simulados separados y academias aisladas. Sin merge/deploy. Cierre candidato no certificación integral.
