@@ -8,8 +8,8 @@
 El repositorio tiene **casi todas las piezas** del concepto, pero están
 conectadas en **dos circuitos distintos** que no se tocan:
 
-- **Circuito cognitivo (conectado):** conversación → bus → Slow → card →
-  proyección → memorias/grafo → atención → Fast. Funciona en el chat V2.
+- **Circuito cognitivo (construido, sin encender):** conversación → bus → Slow → card →
+  proyección → memorias/grafo → atención → Fast. En el chat V2 funciona el tramo final (contexto → Fast); el arranque (turno → Slow) no está encendido.
 - **Circuito operativo (conectado, pero por otra puerta):** herramientas del
   chat V1, SOPs y tareas del runtime → `ActionService` (propuesta, aprobación
   humana con hash) → `CapabilityRunner` → recibo → bus.
@@ -24,7 +24,7 @@ operaciones es el LLM del chat V1 o el del worker, con herramientas.
 | --- | --- | --- | --- |
 | Humano ↔ Fast | Conectada, **doble** | `agent.ts` `makeRuntime`; `/api/copilotkit/*` en `app.ts` | Si la empresa/persona está en Cognition V2 → `CognitionV2ChatAgent`; si no → `ConversationAgent` (V1) |
 | Fast → Bus (interacción registrada) | Conectada en V2 | `cognition/v2/runtime.ts` `chat()`, `human-turns.ts` | Turnos y eventos `cognition.v2.*` en `cognition_v2_events` |
-| Bus → Slow | Conectada en V2 | `cognition/v2/slow-observation.ts` → `slow.enqueue` | Cola durable de inferencias (`workers.ts`) |
+| Bus → Slow | **Construida, sin encender** (corregido 2026-12-09) | `cognition/v2/slow-observation.ts` (`SlowObservationBridge`, nadie lo instancia) → `slow.enqueue` | Slow solo se encola desde `POST /api/cognition-v2/slow`, sin cliente. Ver `docs/inventario/03` |
 | Slow ↔ JEV | Conectada | `jev-classifier.ts`, `jev-composition.ts` | Clasificación semántica; sin autoridad |
 | **Slow → Kernel (propuestas operativas)** | **No existe** | `packages/domain/src/cognition-v2.ts` `slowOutputSchema` | La salida de Slow es `{title, body, epistemic, evidence, ontology}`: una card. No hay campo de operación |
 | Slow → validación → cards/memorias | Conectada | `slow.ts` (`cognition.v2.record.proposed`), `projector.ts`, `memory.ts` | Card propuesta → proyección validada |

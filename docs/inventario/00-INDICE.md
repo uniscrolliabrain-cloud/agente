@@ -1,5 +1,9 @@
 # Inventario del código — índice
 
+> **Anexo de consulta.** El documento que manda es [el plano](../plano/00-PLANO-CONCEPTO-FINAL.md).
+> Varias piezas marcadas aquí como "muertas" están **dormidas** (construidas,
+> sin encender) y no se borran: ver plano §5.
+
 > Iniciado 2026-12-09 sobre `main` `de7378c3`. Solo código: la documentación no
 > se usa como fuente. Cada afirmación se verifica con el código (lectura,
 > `grep` de usos o test). Lo que no se ha leído se dice.
