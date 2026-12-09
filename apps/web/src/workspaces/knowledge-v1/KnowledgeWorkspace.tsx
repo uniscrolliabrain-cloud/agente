@@ -1,6 +1,8 @@
 import {useState,useRef,useEffect,type ReactNode} from "react";
 import {Home,BookOpen,PanelLeft,Search,Plus,ChevronRight,ChevronDown,Star,Network,History,Notebook,MessageCircle,X,GripVertical,FileText,ArrowLeft} from "lucide-react";
 import {initial,type Page,type Block} from "./model";
+import {isSyntheticWorkspace} from "../../api/client";
+import RealKnowledge from "./RealKnowledge";
 import "../../design-system/editorial-tokens.css";
 import "./knowledge.css";
 import ArticleEditor from "./ArticleEditor";
@@ -25,7 +27,8 @@ import "../chat-transversal-v3/chat-v3.css";
 // NAV_KNOWLEDGE_V1 - el workspace tiene un solo menú: el de Conocimiento. La
 // navegación entre áreas la da la app, así que aquí no se duplica.
 type AppNavView="today"|"apps"|"documents"|"projects"|"team"|"formation";
-export default function KnowledgeWorkspace(_props:{onNavigate?:(view:AppNavView)=>void}={}){
+export default function KnowledgeWorkspace(_props:{onNavigate?:(view:AppNavView)=>void}={}){return isSyntheticWorkspace()?<DemoKnowledge/>:<RealKnowledge/>;}
+function DemoKnowledge(){
  const [pages,setPages]=useState(initial),[id,setId]=useState("home"),[open,setOpen]=useState(true),[width,setWidth]=useState(70),[expanded,setExpanded]=useState<string[]>(["home","p3"]),[query,setQuery]=useState(""),[view,setView]=useState("page"),[favorites,setFavorites]=useState<string[]>([]),[chat,setChat]=useState(false),[draft,setDraft]=useState(""),[messages,setMessages]=useState<string[]>([]),[editingHome,setEditingHome]=useState(false),[menu,setMenu]=useState(false),[history,setHistory]=useState<string[]>([]),[mobile,setMobile]=useState(false),[chatWidth,setChatWidth]=useState(390);
  useEffect(()=>{const m=matchMedia("(max-width: 700px)");const sync=()=>setMobile(m.matches);sync();m.addEventListener("change",sync);return()=>m.removeEventListener("change",sync);},[]);
  const root=useRef<HTMLDivElement>(null),drag=useRef<{x:number;width:number}|null>(null);

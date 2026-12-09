@@ -338,7 +338,7 @@ export default function App() {
     const current = canonicalView(requested);
     // CONNECTED_SPACES_V1 - en una empresa real, un espacio sin capa de datos
     // real no pinta sus datos de ejemplo: dice que aun no esta conectado.
-    if (!demoSession && !isSpaceConnected(current)) {
+    if (!demoSession && !isSpaceConnected(current) && !(import.meta.env.VITE_KNOWLEDGE_PILOT === "true" && current === "memory")) {
       return <SpaceNotConnected name={SPACE_LABELS[current] ?? "Este espacio"} tenantLabel={companyName} />;
     }
     if (current === "today") {

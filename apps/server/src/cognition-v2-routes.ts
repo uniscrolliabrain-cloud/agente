@@ -45,7 +45,24 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     const actor = await identity(c);
     return c.json(await migration(() => runtime.legacyBackfill.apply(actor, c.req.param("id"), input.planDigest)), 202);
   });
-  app.get("/memories", async (c) => c.json(await runtime.memories.recall(await identity(c), memoryKindSchema.parse(c.req.query("kind")))));
+  app.get("/memories", async (c) => {
+    const actor=await identity(c);
+    const kind=memoryKindSchema.parse(c.req.query("kind"));
+    const limit=c.req.query("limit");
+    if(limit===undefined)return c.json(await runtime.memories.recall(actor,kind));
+    const max=z.coerce.number().int().min(1).max(50).parse(limit);
+    const result=await runtime.memories.recall(actor,kind);
+    const hits=[];
+    for(const row of result.hits.slice(0,max)){
+      const current=await runtime.context.resolve(actor,row.id,row.revision);
+      if(!current||current.kind!=="memory"||current.memoryKind!==kind)throw new AppError("El conocimiento cambió durante la consulta",409);
+      const {id,tenantId,revision,title,epistemic,memoryKind,lifecycle,createdAt,expiresAt}=current;
+      hits.push({id,tenantId,revision,title,epistemic,memoryKind,lifecycle,createdAt,expiresAt});
+    }
+    await runtime.context.assertAuthorized(actor);
+    c.header("Cache-Control","no-store");
+    return c.json({hits,degraded:result.degraded||result.hits.length>max,reason:result.reason??(result.hits.length>max?"PILOT_LIMIT":null)});
+  });
   app.post("/attention", async (c) => {
     const input = contextRequestV2Schema.parse(await c.req.json());
     return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens));
