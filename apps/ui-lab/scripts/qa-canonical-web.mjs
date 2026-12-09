@@ -98,12 +98,12 @@ try {
  const liveNav=lp.locator('nav[data-reorder="true"]');
  assert.deepEqual((await liveNav.locator("[data-nav-id]").evaluateAll(xs=>xs.map(x=>x.getAttribute("data-nav-id")))).sort(),expected.sort());
  // Espacios sin capa de datos real: estado honesto, nunca datos de ejemplo.
- for(const id of ["tasks","documents","memory","team","projects","centro-mando","apps"].filter(id=>!pilot||!["memory","centro-mando"].includes(id))){
+ for(const id of ["tasks","documents","memory","team","projects","centro-mando","apps"].filter(id=>!pilot||!["memory","centro-mando","apps","tasks","projects","documents"].includes(id))){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
    await lp.locator(".snc").getByText("Todavía no conectado",{exact:true}).waitFor({timeout:20000});
    await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
  }
- if(pilot){for(const [id,root] of [["memory",".kw"],["centro-mando",".av-root"]]){await liveNav.locator(`[data-nav-id="${id}"]`).click();await lp.locator(root).first().waitFor();await lp.getByRole("alert").first().waitFor();}for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();await lp.locator(".settings-menu").getByRole("button",{name}).click();await lp.locator(root).waitFor();await lp.locator(root+" "+back).click();await lp.locator(root).waitFor({state:"detached"});}}
+ if(pilot){for(const [id,root] of [["memory",".kw"],["centro-mando",".av-root"],["tasks",".ta-root"],["projects",".cv-root"],["documents",".dx-root"],["apps",".alp-root"]]){await liveNav.locator(`[data-nav-id="${id}"]`).click();await lp.locator(root).first().waitFor();await lp.getByRole("alert").first().waitFor();}for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();await lp.locator(".settings-menu").getByRole("button",{name}).click();await lp.locator(root).waitFor();await lp.locator(root+" "+back).click();await lp.locator(root).waitFor({state:"detached"});}}
  // Espacios conectados: WhatsApp de la empresa activa y Formacion (contenido comun).
  for(const [id,root] of [["whatsapp",'[data-whatsapp-mode="real-readonly"]'],["formation",".fv-root"]]){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
