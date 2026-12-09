@@ -28,5 +28,13 @@
 | D-02-09 | D | 02 | 9 ficheros muertos en capacidades y eventos |
 | D-02-10 | D | 02 | Sin API/UI para reglas evento → SOP |
 | A-02-11 | A | 02 | El ejecutor de SOPs escribe en el kernel V1 |
-| A-03-00 | A | 03 | Slow no se ejecuta en producción: nadie encola observaciones (detalle en bloque 03) |
+| A-03-00 | A | 03 | Slow no se ejecuta en producción: nadie encola observaciones |
+| A-03-01 | A | 03 | Slow solo produce cards; sin propuesta operativa |
+| A-03-02 | A | 03 | Resultados del runtime no se convierten en memoria |
+| A-03-03 | A | 03 | Conocimiento V2 solo privado por actor; no hay conocimiento de empresa |
+| A-03-04 | A | 03 | Chat normal de las tres empresas en V1 (solo profesionales gobernados en V2) |
+| D-03-05 | D | 03 | JEV implementado, no montado |
+| D-03-06 | D | 03 | Memoria longitudinal apagada |
+| D-03-07 | D | 03 | 9 ficheros muertos en cognición |
+| A-03-08 | A | 03 | Contexto y memorias V1 paralelos a V2 |
 | B-00-01 | B | conexión | `/api/threads` guarda por usuario, no por empresa: el historial de chat sale en todas las empresas del usuario (las notificaciones sí van por empresa) |
