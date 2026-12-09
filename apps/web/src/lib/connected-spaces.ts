@@ -36,3 +36,9 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   formation: "Formación",
   users: "Usuarios",
 };
+
+// Explicitly opt-in, uncertified read candidates. Never promote CONNECTED here.
+export function isPilotSpace(view:AppView,live:boolean,pilot:boolean,knowledge=false){
+ return live&&((pilot&&(view==="memory"||view==="centro-mando"))||(knowledge&&view==="memory"));
+}
+export function isPilotMetaapp(app:string,live:boolean,pilot:boolean){return live&&pilot&&(app==="company"||app==="observability");}

@@ -2,6 +2,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const base=process.argv[2];
+const pilot=process.env.VITE_CONNECTION_PILOT==="true";
 const dir="/tmp/ux01-browser";
 await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROMIUM_EXECUTABLE});
@@ -90,18 +91,19 @@ try {
  await live.addInitScript(u=>{localStorage.setItem("agente_auth",JSON.stringify({token:"qa-fake-live-token",mode:"live"}));localStorage.setItem("agente_user",JSON.stringify(u));},user);
  // CONNECTED_SPACES_V1 - una sesion real usa la API de su empresa: el QA
  // responde a lo que la app pide (lecturas) y comprueba que no escribe.
- await lp.route("**/api/**",async route=>{const path=new URL(route.request().url()).pathname,method=route.request().method();liveRequests.push({path,method});if(path==="/api/auth/me"&&method==="GET")return route.fulfill({json:user});if(path==="/api/whatsapp/inbox"&&method==="GET")return route.fulfill({json:{messages:[],nextCursor:null}});if(method==="GET")return route.fulfill({status:503,json:{error:"QA: servicio no disponible"}});return route.abort();});
+ await lp.route("**/api/**",async route=>{const path=new URL(route.request().url()).pathname,method=route.request().method();liveRequests.push({path,method});if(path==="/api/auth/me"&&method==="GET")return route.fulfill({json:user});if(path==="/api/whatsapp/inbox"&&method==="GET")return route.fulfill({headers:{"X-Tenant-Id":user.tenantId},json:{messages:[],nextCursor:null}});if(method==="GET")return route.fulfill({status:503,json:{error:"QA: servicio no disponible"}});return route.abort();});
  await lp.goto(base+"/?acceso=1",{waitUntil:"domcontentloaded"});
  await lp.locator('nav[data-reorder="true"]').waitFor();
  await lp.locator('[data-cce-version="perceptual-v5"]').waitFor();
  const liveNav=lp.locator('nav[data-reorder="true"]');
  assert.deepEqual((await liveNav.locator("[data-nav-id]").evaluateAll(xs=>xs.map(x=>x.getAttribute("data-nav-id")))).sort(),expected.sort());
  // Espacios sin capa de datos real: estado honesto, nunca datos de ejemplo.
- for(const id of ["tasks","documents","memory","team","projects","centro-mando","apps"]){
+ for(const id of ["tasks","documents","memory","team","projects","centro-mando","apps"].filter(id=>!pilot||!["memory","centro-mando"].includes(id))){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
    await lp.locator(".snc").getByText("Todavía no conectado",{exact:true}).waitFor({timeout:20000});
    await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
  }
+ if(pilot){for(const [id,root] of [["memory",".kw"],["centro-mando",".av-root"]]){await liveNav.locator(`[data-nav-id="${id}"]`).click();await lp.locator(root).first().waitFor();await lp.getByRole("alert").first().waitFor();}for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();await lp.locator(".settings-menu").getByRole("button",{name}).click();await lp.locator(root).waitFor();await lp.locator(root+" "+back).click();await lp.locator(root).waitFor({state:"detached"});}}
  // Espacios conectados: WhatsApp de la empresa activa y Formacion (contenido comun).
  for(const [id,root] of [["whatsapp",'[data-whatsapp-mode="real-readonly"]'],["formation",".fv-root"]]){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
@@ -140,7 +142,7 @@ try {
    ownerRequests.push({path,method});
    if(method!=="GET")return route.abort();
    if(path==="/api/auth/me")return route.fulfill({json:canonicalUser});
-   if(path==="/api/whatsapp/inbox")return route.fulfill({json:{messages:[{id:"qa-real-inbox",from:"34000000000",text:"Mensaje real de prueba QA",receivedAt:"2026-11-29T12:00:00Z",provider:"meta",status:"enqueued",canReply:false}],nextCursor:null}});
+   if(path==="/api/whatsapp/inbox")return route.fulfill({headers:{"X-Tenant-Id":canonicalUser.tenantId},json:{messages:[{id:"qa-real-inbox",from:"34000000000",text:"Mensaje real de prueba QA",receivedAt:"2026-11-29T12:00:00Z",provider:"meta",status:"enqueued",canReply:false}],nextCursor:null}});
    if(path==="/api/whatsapp/connection")return route.fulfill({status:503,json:{error:"Provisiona la conexion WhatsApp de esta empresa"}});
    return route.abort();
  });

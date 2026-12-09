@@ -10,7 +10,7 @@ export default function RealKnowledge(){
 function ScopedKnowledge(){
  const [session]=useState(captureSession),[kind,setKind]=useState<MemoryKind>("semantic"),[query,setQuery]=useState(""),[reload,setReload]=useState(0);
  const [rows,setRows]=useState<Ref[]>([]),[partial,setPartial]=useState(false),[error,setError]=useState(""),[loading,setLoading]=useState(true);
- const [selected,setSelected]=useState<Ref|null>(null),[detail,setDetail]=useState<Detail|null>(null),[detailError,setDetailError]=useState("");
+ const [selected,setSelected]=useState<Ref|null>(null),[detailTick,setDetailTick]=useState(0),[detail,setDetail]=useState<Detail|null>(null),[detailError,setDetailError]=useState("");
  const tenant=session.session?.tenantId;
  useEffect(()=>{
   const ctrl=new AbortController();setRows([]);setSelected(null);setDetail(null);setDetailError("");setLoading(true);setError("");setPartial(false);
@@ -22,16 +22,16 @@ function ScopedKnowledge(){
   return ()=>ctrl.abort();
  },[kind,reload,session,tenant]);
  useEffect(()=>{
-  const ctrl=new AbortController();setDetail(null);setDetailError("");
+  const ctrl=new AbortController();setDetailError("");
   if(!selected||!tenant)return;
   void readKnowledge(selected.id,ctrl.signal).then(result=>{
    if(!ctrl.signal.aborted&&session.isCurrent())setDetail(validateDetail(result,selected,tenant));
   }).catch(e=>{if(!ctrl.signal.aborted&&session.isCurrent()){setDetail(null);setDetailError(e instanceof Error?e.message:"Referencia no disponible");}});
   return ()=>ctrl.abort();
- },[selected,session,tenant]);
+ },[selected,session,tenant,detailTick]);
  useEffect(()=>{
   if(!selected)return;
-  const timer=window.setInterval(()=>{if(!validRef(selected,tenant??"")){setSelected(null);setDetail(null);}else{setSelected({...selected});}},15000);
+  const timer=window.setInterval(()=>{if(!validRef(selected,tenant??"")){setSelected(null);setDetail(null);}else{setDetailTick(n=>n+1);}},15000);
   return ()=>window.clearInterval(timer);
  },[selected,tenant]);
  if(!session.isCurrent())return null;

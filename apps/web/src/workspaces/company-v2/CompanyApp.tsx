@@ -10,7 +10,7 @@ import SplitPane, { SplitDropHint } from "../../ux/SplitPane";
 // No hay motor de compilación ni backend; los botones solo describen el gesto.
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import {captureSession,getSessionRevision,isDemoSession,subscribeToSessionChanges} from "../../api/client";
-import RealCompany from "./RealCompany";
+import {RealCompanySection,useRealCompany} from "./RealCompany";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -424,9 +424,11 @@ function ChatView({
 
 export default function CompanyApp({ onClose }: { onClose: () => void }) {
  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
- return isDemoSession()?<DemoCompany key={revision} onClose={onClose}/>:<RealCompany key={revision} onClose={onClose} sections={SECTIONS}/>;
+ return <ScopedCompany key={revision} onClose={onClose} demo={isDemoSession()}/>;
 }
-function DemoCompany({ onClose }: { onClose: () => void }) {
+function ScopedCompany({ onClose,demo }: { onClose: () => void;demo:boolean }) {
+  const [session]=useState(captureSession);
+  const real=useRealCompany(!demo);
   const {
     sectionId,
     go,
@@ -477,7 +479,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
   useRailSwipe({ open: drawer, onOpen: () => setDrawer(true), onClose: () => setDrawer(false) });
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<string[] | null>(null);
-  const [chats, setChats] = useState<Chat[]>(SEED_CHATS);
+  const [chats, setChats] = useState<Chat[]>(demo?SEED_CHATS:[]);
   const [chatId, setChatId] = useState<string | null>(null);
   
   const [messages, setMessages] = useState<Record<string, ChatTurn[]>>({});
@@ -494,6 +496,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
     : [];
 
   const newChat = () => {
+    if(!demo)return;
     const id = `chat-${Date.now()}`;
     setChats((list) => [
       { id, idea: sectionId==="mercado"||sectionId==="modelo"||sectionId==="ecosistema"?2:sectionId==="economia"||sectionId==="tecnologia"?3:1, title: section.label, preview: content.next, when: "Ahora", state: "Explorando" },
@@ -508,6 +511,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
   const nowTime = () => new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
   const sendMessage = (chat: Chat, text: string) => {
+    if(!demo)return;
     const clean = text.trim();
     if (!clean || thinking === chat.id) return;
     const seed = SEED_CHATS.some((entry) => entry.id === chat.id)
@@ -546,12 +550,13 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
   }, [sectionId, chatId]);
 
   useEffect(() => {
+    if(!demo)return;
     try {
       window.localStorage.setItem("agntia_company_version", version);
     } catch {
       // La demo sigue funcionando sin memoria de preferencias.
     }
-  }, [version]);
+  }, [version,demo]);
 
   useEffect(() => {
     if (!notice) return;
@@ -580,7 +585,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
         id: entry.id,
         label: entry.label,
         group: entry.group,
-        hint: `${entry.group} · ${version.split(" ·")[0]}`,
+        hint: demo?`${entry.group} · ${version.split(" ·")[0]}`:entry.group,
         keywords: `${entry.variant} ${entry.id}`,
         icon: <Icon size={15} />,
         canPin: true,
@@ -596,7 +601,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
       icon: <MessageSquare size={15} />,
       run: () => openChat(chat),
     })),
-    {
+    ...(demo?[{
       id: "action-new-chat",
       label: "Nueva conversación",
       group: "Acciones",
@@ -619,7 +624,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
       hint: VERSIONS.join(" · "),
       icon: <Layers size={15} />,
       run: () => setVersionOpen(true),
-    },
+    }] as SmartCommand[]:[]),
     {
       id: "action-rail",
       label: collapsed ? "Expandir menú" : "Plegar menú",
@@ -702,6 +707,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
     setCollapsed,
   ]);
 
+  if(!session.isCurrent())return null;
   return (
     <div className="co-root meta-dock-root" role="dialog" aria-modal="true" aria-label="Tu Empresa · estudio de compilación">
       <MetaDock entries={SECTIONS} activeView={sectionId} onSelectView={choose} namespace="agntia_co"/>
@@ -730,7 +736,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <div className="co-version">
+        {demo?<div className="co-version">
           <button type="button" onClick={() => setVersionOpen((v) => !v)} aria-expanded={versionOpen}>
             <span className="co-version-dot" />
             <span>
@@ -759,9 +765,9 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
               ))}
             </div>
           )}
-        </div>
+        </div>:<div className="co-version"><span>Publicación: {real.publication?.publication.state==="published"?`rev. ${real.publication.publication.version}`:"No verificada"}</span></div>}
 
-        <MetaChats namespace="agntia_company" items={chats} active={chatId} onSelect={id=>{setChatId(id);setDrawer(false)}} onRename={(id,title)=>setChats(list=>list.map(c=>c.id===id?{...c,title}:c))} onNew={newChat}/>
+        {demo&&<MetaChats namespace="agntia_company" items={chats} active={chatId} onSelect={id=>{setChatId(id);setDrawer(false)}} onRename={(id,title)=>setChats(list=>list.map(c=>c.id===id?{...c,title}:c))} onNew={newChat}/>}
         <nav className="co-nav" aria-label="Secciones del compilador">
           {pins.length > 0 && (
             <div className="co-nav-group co-nav-group--pins">
@@ -805,7 +811,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
                   <Icon size={16} />
                   <span>{label}</span>
                   {isPinned(id) && <Pin size={11} className="co-nav-pinmark" aria-hidden="true" />}
-                  {id === "versiones" && <em className="co-nav-badge">3</em>}
+                  {demo && id === "versiones" && <em className="co-nav-badge">3</em>}
                 </button>
               ))}
             </div>
@@ -813,7 +819,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
         </nav>
 
         <div className="co-rail-foot">
-          <div className="co-completeness">
+          {demo&&<div className="co-completeness">
             <div>
               <span>Objetivo clientes</span>
               <b>8 / 10</b>
@@ -822,7 +828,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
               <i style={{ width: "80%" }} />
             </span>
             <small>Escenario de 90 días</small>
-          </div>
+          </div>}
           <button type="button" className="co-back" onClick={onClose}>
             <ArrowLeft size={15} />
             <span>Volver a la app</span>
@@ -830,8 +836,8 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
           <div className="co-user">
             <span className="co-avatar">OW</span>
             <div>
-              <b>Agntia Demo</b>
-              <small>Propietario · demo</small>
+              <b>{demo?"Agntia Demo":real.company?.tenant.name??"Sesión actual"}</b>
+              <small>{demo?"Propietario · demo":real.company?.role??"Rol no verificado"}</small>
             </div>
             <PanelLeft size={15} />
           </div>
@@ -872,7 +878,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
             >
               <Search size={16} />
             </button>
-            <span className="co-demo"><span /> Datos sintéticos</span>
+            <span className="co-demo"><span /> {demo?"Datos sintéticos":"Piloto de lectura"}</span>
             <button
               type="button"
               className="co-top-search"
@@ -885,10 +891,10 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
               <span>Buscar en la compilación…</span>
               <kbd>⌘K</kbd>
             </button>
-            <button type="button" className="co-btn co-btn--ghost co-only-desktop">
+            <button type="button" disabled={!demo} className="co-btn co-btn--ghost co-only-desktop">
               <Plus size={15} /> Nuevo
             </button>
-            <button type="button" className="co-btn co-btn--solid" onClick={() => setNotice("Publicar llegará cuando conectemos el backend.")}>
+            <button type="button" className="co-btn co-btn--solid" disabled={!demo} onClick={() => setNotice("Publicar llegará cuando conectemos el backend.")}>
               Publicar borrador
             </button>
             <span className="co-avatar co-avatar--sm">OW</span>
@@ -896,7 +902,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
         </header>
 
         <div className="co-scroll" ref={scroller}>
-          {activeChat && activeIdea ? (
+          {demo && activeChat && activeIdea ? (
             <ChatView
               key={activeChat.id}
               chat={activeChat}
@@ -912,7 +918,7 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
           ) : (
           <SplitPane
             label={splitSection?.label ?? ""}
-            {...(splitSection ? { side: <Workspace key={splitSection.id} section={splitSection} onSelect={setSelected}/> } : {})}
+            {...(splitSection ? { side: demo?<Workspace key={splitSection.id} section={splitSection} onSelect={setSelected}/>:<RealCompanySection section={splitSection.id} state={real}/> } : {})}
             onClose={() => setSplitId(null)}
           >
           <main className="co-page">
@@ -922,34 +928,34 @@ function DemoCompany({ onClose }: { onClose: () => void }) {
                   {section.group} · {String(SECTIONS.findIndex((s) => s.id === sectionId) + 1).padStart(2, "0")}
                 </span>
                 <h1>{section.label}</h1>
-                <p>{content.hero} {content.desc}</p>
+                <p>{demo?`${content.hero} ${content.desc}`:"Fuentes nativas disponibles y conexiones pendientes."}</p>
               </div>
               <div className="co-head-actions">
                 <span className="co-status">
-                  <span className="co-status-dot" /> {version}
+                  <span className="co-status-dot" /> {demo?version:"Piloto"}
                 </span>
-                <button type="button" className="co-btn co-btn--ghost" onClick={newChat}>
+                <button type="button" className="co-btn co-btn--ghost" disabled={!demo} onClick={newChat}>
                   <Sparkles size={15} /> Abrir con LAIA
                 </button>
-                <button type="button" className="co-btn co-btn--solid" onClick={()=>setNotice("Acción prevista: "+content.action+". Sin cambios reales.")}>
+                <button type="button" className="co-btn co-btn--solid" disabled={!demo} onClick={()=>setNotice("Acción prevista: "+content.action+". Sin cambios reales.")}>
                   {content.action} <Plus size={15} />
                 </button>
               </div>
             </header>
 
             <div className="co-page-body">
-              <div className="co-main"><Workspace key={sectionId} section={section} onSelect={setSelected}/></div>
+              <div className="co-main">{demo?<Workspace key={sectionId} section={section} onSelect={setSelected}/>:<RealCompanySection section={sectionId} state={real}/>}</div>
 
-              <aside className="co-inspector" aria-label="Inspector contextual">
+              {demo?<aside className="co-inspector" aria-label="Inspector contextual">
  <section className="co-insp-card">{!["dashboard","editorial","cards"].includes(section.variant)&&<SectionArt section={section}/>}<span className="co-kicker">Contexto · {section.label}</span><h3>{selected?.[0]??content.hero}</h3><p>{selected?selected.slice(1).join(" · "):content.desc}</p>{selected&&<button className="co-mini" onClick={()=>setSelected(null)}>Cerrar detalle</button>}</section>
  <section className="co-insp-card"><span className="co-kicker">Siguiente paso</span><p>{content.next}</p><button className="co-btn co-btn--ghost" onClick={newChat}>Hablar con LAIA <ArrowUpRight size={14}/></button></section>
  <section className="co-insp-card"><span className="co-kicker">Procedencia</span><p>Kickoff CEO · Visión founder · Dataset Agntia Demo</p><p>Datos sintéticos. No certifican capacidades operativas.</p><button className="co-mini" onClick={()=>choose("fuentes")}>Ver fuentes</button></section>
- </aside>
+ </aside>:<aside className="co-inspector"><section className="co-insp-card"><h3>Procedencia</h3><p>Lectura de empresa y publicación de dominio. Sin autorización de ejecución.</p><button className="co-btn" onClick={real.refresh}>Actualizar fuentes</button></section></aside>}
             </div>
 
             <footer className="co-page-foot">
-              <span>AGNTIAPRO · TU EMPRESA · DEMO</span>
-              <span>Seguimiento comercial · contenido de ejemplo</span>
+              <span>AGNTIAPRO · TU EMPRESA · {demo?"DEMO":"PILOTO"}</span>
+              <span>{demo?"Seguimiento comercial · contenido de ejemplo":"Cobertura parcial · sin publicación desde la vista"}</span>
               <span className="co-foot-icons">
                 <BarChart3 size={14} />
                 <CalendarDays size={14} />

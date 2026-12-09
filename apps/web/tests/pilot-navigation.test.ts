@@ -1,0 +1,4 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {isSpaceConnected,isPilotSpace,isPilotMetaapp} from "../src/lib/connected-spaces.ts";
+test("pilots are live-only opt-in and never promote certified registry",()=>{for(const view of ["memory","centro-mando"] as const){assert.equal(isSpaceConnected(view),false);assert.equal(isPilotSpace(view,true,true),true);assert.equal(isPilotSpace(view,false,true),false);assert.equal(isPilotSpace(view,true,false),false);}for(const view of ["tasks","projects","documents","apps","team","command-studio"] as const)assert.equal(isPilotSpace(view,true,true),false);assert.equal(isPilotMetaapp("company",true,true),true);assert.equal(isPilotMetaapp("observability",true,true),true);assert.equal(isPilotMetaapp("code",true,true),false);});
