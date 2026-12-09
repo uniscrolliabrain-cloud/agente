@@ -105,3 +105,6 @@ Este protocolo prevalece sobre interpretaciones expansivas de los mandatos V2 de
 
 ### 2026-12-09 · TENANT · MT11 · Cierre de regresión
 Primera CI 31/34 PASS: tres pruebas antiguas suponían seis fichas por página. Corrección 9c286a9021bc351f22a897c5b0f2b677a16972df, helper de paginación con límite por página, cursores y deduplicación; sin cambio productivo. CI correctiva completed/success (run 48315744051). Para B09: respetar nextCursor aun cuando el límite solicitado sea superior al número devuelto; RC10 HEAD actualizado, RC9 pin intacto.
+
+### 2026-12-09 · TENANT · Recap tras MT11
+**Entrega para BRANCHEADO:** [recap](TENANT/RECAP-COORDINACION-MT11.md) y [handoff JSON](TENANT/HANDOFF-RC9-RC10.json). B09 recibe manifest exacto, hashes Git blob, export map, inventario/delta de 54→55 IDs y clasificación editorial individual, 36 referencias declaradas. CI RC9 31/31 y RC10 34/34, hashes npm pack dry-run en handoff. RC9 pin intacto, RC10 candidato; falta acuerdo de versión, pack real SHA512/lock y autorización host. No tag ni instalación. B04 solicita mapping capabilityId/tenant: pendiente T13/T14, no inferir por nombre. B10/B14: ampliar proyección explícita (knowledge.text/guías no son summary), validar campos anidados y paginación. No conceder grants por propuesta editorial. No cambios de código ni avance MT12.
