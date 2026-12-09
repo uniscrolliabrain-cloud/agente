@@ -19,6 +19,8 @@
 
 ## Objetivo
 
+**Ya existe el contrato**: `packages/domain/src/operation-proposal.ts` (`operationProposalSchema`, `authorityDecisionSchema`) con tests en `tests/contratos/`. Tu trabajo es que Slow lo produzca y registrarlo; si necesitas cambiar el esquema, cambia también los tests y avisa en la bitácora (lo consumen 6 aspectos).
+
 Que Slow, además de cards, pueda producir propuestas operativas tipadas que solo apunten a un SOP publicado, una capacidad del bundle de la empresa o una acción con aprobación.
 
 ## Qué leer en el código (existe, no lo reescribas)

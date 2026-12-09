@@ -40,7 +40,7 @@ empezar y antes de tocar un fichero caliente.
 - [ ] Test rojo demostrado antes de cada arreglo; verde después.
 - [ ] Typecheck servidor y web limpios.
 - [ ] Suite completa verde (salvo los 8 fallos de entorno conocidos).
-- [ ] `pnpm test:capacidades` verde (desde que existe A01).
+- [ ] `pnpm test:capacidades` y `pnpm test:arquitectura` verdes.
 - [ ] Si tocaste `chat()`: cifras de latencia antes/después.
 - [ ] Si tocaste la web: QA canónica verde.
 - [ ] Contratos producidos documentados (ver 04).

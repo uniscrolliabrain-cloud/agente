@@ -19,6 +19,8 @@
 
 ## Objetivo
 
+**Ya existe**: arnés `tests/capacidades/harness.ts`, dos capacidades de ejemplo (`proyectos.test.ts`, `tareas.test.ts`), script `pnpm test:capacidades` y [CAPACIDADES.md](../CAPACIDADES.md) con la lista "Por cubrir". Sigue ese patrón; no crees otro arnés.
+
 Antes de mover o borrar nada, demostrar con tests lo que el sistema sabe hacer hoy, para que ningún cambio posterior pierda capacidades.
 
 ## Qué leer en el código (existe, no lo reescribas)

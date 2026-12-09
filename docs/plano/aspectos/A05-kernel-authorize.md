@@ -19,6 +19,8 @@
 
 ## Objetivo
 
+**Ya existe la interfaz**: `apps/server/src/engine/authority/contract.ts` (`AuthorityPort`). Impleméntala delegando en PDP, runner, ejecutor de SOPs y revisión con hash; no cambies la firma sin actualizar a los consumidores.
+
 Una puerta única que recibe propuestas (de Slow o de un botón de un espacio) y decide delegando en lo existente: PDP, aprobación humana y runner gobernado.
 
 ## Qué leer en el código (existe, no lo reescribas)

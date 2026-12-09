@@ -8,3 +8,4 @@
 | Fecha | Aspecto | Rama | Evento |
 | --- | --- | --- | --- |
 | 2026-12-09 | plano | docs/plano-agntiapro | Plano, aspectos A/B, jardinería y coordinación creados |
+| 2026-12-09 | plano | docs/plano-agntiapro | Contratos C1/C4/C5/C8 en código y tests de arquitectura añadidos (tests/arquitectura, tests/contratos, tests/capacidades) |

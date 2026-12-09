@@ -105,6 +105,17 @@ Detalle por bloque: `docs/inventario/01..08`. Registro de fallos:
 10. Un test del servidor no puede importar ficheros de `apps/web` con imports
    sin extensión (rompe el typecheck raíz); extrae módulos puros.
 
+## 5b. Reglas que se comprueban solas (`pnpm test:arquitectura`)
+
+`tests/arquitectura/reglas.test.ts` falla en CI si: (1) un fichero nuevo usa
+`defineTool` (herramientas ejecutables para un LLM); (2) una ruta nueva se monta
+con el store crudo; (3) alguien nuevo lee el tenant de la query o de la ruta;
+(4) desaparece o se vacía un fichero dormido protegido; (5) una política por
+defecto concede un allow general; (6) el camino rápido de Fast pierde su
+medición o vuelve a revalidar por token. Las listas permitidas de ese test
+**solo se pueden reducir**; ampliarlas requiere decisión del founder en la
+bitácora. `tests/contratos/` fija los contratos C4, C5 y C8.
+
 ## 6. Método obligatorio (de `AGENTS.md`)
 
 1. Verifica el hallazgo en el código actual; si no se reproduce, anótalo.

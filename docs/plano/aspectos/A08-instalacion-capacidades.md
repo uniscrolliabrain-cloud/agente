@@ -19,6 +19,8 @@
 
 ## Objetivo
 
+**Ya existe el contrato de paquete**: `packages/domain/src/capability-package.ts` (`capabilityPackageManifestSchema`, `CapabilityExecutor`, `validateCapabilityPackage`) con tests. Tu trabajo es el cargador, el registro y la activación por empresa. Sustituye la mención a `CONTRATO-PAQUETE.md` del PS1 por este fichero.
+
 Que una capacidad programada en un repo hijo llegue al padre como paquete versionado, se registre con su contrato y ejecutor, la empresa la active en su bundle y se ejecute gobernada.
 
 ## Qué leer en el código (existe, no lo reescribas)
