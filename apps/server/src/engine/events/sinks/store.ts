@@ -86,7 +86,9 @@ export class StoreQuery implements EventQuery {
         const params: unknown[] = [storageOwner, KIND];
         let sql = "SELECT data FROM records WHERE owner = $1 AND kind = $2";
         // EVENT_RECENT_CURSOR_V1 (core-08 PS-01, B19): same filter as fallback.
-        if (filter.sinceId) { params.push(filter.sinceId); sql += ` AND id > ${params.length}`; }
+        // SQL_PLACEHOLDER_SIGIL_V1 (fix main verde): sin `$` el SQL fallaba y el
+        // catch caia al filtrado en memoria, ocultando el defecto.
+        if (filter.sinceId) { params.push(filter.sinceId); sql += ` AND id > $${params.length}`; }
         if (filter.since) { params.push(filter.since); sql += ` AND (data->>'emittedAt') >= $${params.length}`; }
         if (filter.until) { params.push(filter.until); sql += ` AND (data->>'emittedAt') <= $${params.length}`; }
         if (filter.sourceId) { params.push(filter.sourceId); sql += ` AND (data->'source'->>'id') = $${params.length}`; }
@@ -185,8 +187,10 @@ export class StoreQuery implements EventQuery {
       sql += ` AND (data->>'type') = ANY($${params.length}::text[])`;
     }
     // EVENT_REPLAY_FILTERS_V1 (core-08 PS-01, B18): filter before LIMIT.
-    if (filter.sourceId) { params.push(filter.sourceId); sql += ` AND (data->'source'->>'id') = ${params.length}`; }
-    if (filter.projectId) { params.push(filter.projectId); sql += ` AND (data->'payload'->>'projectId') = ${params.length}`; }
+    // SQL_PLACEHOLDER_SIGIL_V1 (fix main verde): faltaba el `$`; Postgres
+    // comparaba con el literal entero (text = integer) y el replay fallaba.
+    if (filter.sourceId) { params.push(filter.sourceId); sql += ` AND (data->'source'->>'id') = $${params.length}`; }
+    if (filter.projectId) { params.push(filter.projectId); sql += ` AND (data->'payload'->>'projectId') = $${params.length}`; }
     params.push(limit);
     sql += ` ORDER BY (data->>'seq')::bigint ASC, id ASC LIMIT $${params.length}`;
     const rows = await selectFn<{ data: SystemEvent }>(sql, params);
