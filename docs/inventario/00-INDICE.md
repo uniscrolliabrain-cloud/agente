@@ -28,8 +28,8 @@ Niveles de fallo: **B** bug confirmado · **B?** bug probable (falta test) ·
 | 03 | Servidor: cognición (V2, contexto V1, memoria, RAG) | 62 / 7.673 | hecho |
 | 04 | Servidor: rutas, composición, chat V1, Agntia Code, voz, observer, WhatsApp, plataforma | 148 / 22.718 | hecho |
 | 05 | Paquetes: domain, workspaces, integrations, backends | 426 / 22.290 | hecho |
-| 06 | Web: API y sesión | | pendiente |
-| 07 | Web: espacios | | pendiente |
+| 06 | Web: API, sesión, estructura y espacios (incluye 07) | 407 / 39.206 | hecho |
+| 07 | (agrupado en 06) | | — |
 | 08 | Scripts, clientes, worker, computer, ui-lab | | pendiente |
 | 09 | Síntesis: mapa definitivo, conservar/borrar/unir, orden | | pendiente |
 

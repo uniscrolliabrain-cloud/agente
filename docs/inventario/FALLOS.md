@@ -52,4 +52,10 @@
 | D-05-06 | D | 05 | 10 ficheros sin uso en paquetes |
 | D-05-07 | D | 05 | Partes `PENDING(2027-03-31)` declaradas sin implementar |
 | D-05-08 | D | 05 | Catálogo de pantallas (1.533 l) dentro del dominio |
+| D-06-01 | D | 06 | 24 ficheros web sin uso + 31 carpetas de workspace vacías |
+| D-06-02 | D | 06 | Tres versiones del centro de mando |
+| A-06-03 | A | 06 | Ningún espacio escribe por un circuito gobernado (salvo WhatsApp y chat) |
+| D-06-04 | D | 06 | `POST /api/rag/reingest/:id` registrado dos veces |
+| A-06-05 | A | 06 | Equipo sin conectar |
+| D-06-06 | D | 06 | Conocimiento y Observabilidad en piloto (dependen de V2 completo) |
 | B-00-01 | B | conexión | `/api/threads` guarda por usuario, no por empresa: el historial de chat sale en todas las empresas del usuario (las notificaciones sí van por empresa) |
