@@ -91,6 +91,11 @@ const PROTEGIDOS = [
   "apps/server/src/engine/observer/diagnostic-session.ts",
   "apps/server/src/code/bridge.ts",
   "apps/server/src/code/cognition/session.ts",
+  "apps/server/src/code/chat-history.ts",
+  "apps/server/src/code/providers.ts",
+  "apps/web/src/workspaces/code-v1/hooks/useCodeLive.ts",
+  "apps/web/src/workspaces/code-v1/adapters/CodeTransport.ts",
+  "apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx",
   "apps/server/src/engine/cognition/v2/code-work.ts",
   "apps/server/src/engine/execution/code-run.ts",
   // Piezas V1 de las que depende la cognicion de Agntia Code (migrar antes, J03 PS0):
@@ -120,4 +125,15 @@ test("regla 6: el camino rapido de Fast conserva su medicion y su revalidacion a
   const src = readFileSync(join(SERVER, "engine/cognition/v2/runtime.ts"), "utf8");
   assert.match(src, /cognition_turn_timing/, "No quites FAST_TURN_TIMING_V1");
   assert.match(src, /Date\.now\(\) - personaVerifiedAt < 1000/, "No vuelvas a revalidar la persona en cada token");
+});
+
+// Regla 7 - fluidez de Agntia Code (trabajo del founder 2026-12-05..08): los runs
+// no pueden colgarse ni quedarse pensando; cada envio deja recibo y la
+// continuacion automatica esta acotada.
+test("regla 7: Agntia Code conserva watchdog, timing de runs y recibos de chat", () => {
+  const bridge = readFileSync(join(SERVER, "code/bridge.ts"), "utf8");
+  assert.match(bridge, /CODE_RUN_WATCHDOG_V1/, "No quites el watchdog de los runs de Code");
+  assert.match(bridge, /stoppedBy/, "No quites el timing de los runs (CODE_RUN_TIMING_V1)");
+  assert.match(bridge, /findChatReceipt/, "No quites los recibos de chat de Code (reintentos sin duplicar)");
+  assert.match(bridge, /runIdleMs/, "No quites el corte por inactividad del run");
 });
