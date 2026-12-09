@@ -90,6 +90,14 @@ const PROTEGIDOS = [
   "apps/server/src/engine/reality/reader.ts",
   "apps/server/src/engine/observer/diagnostic-session.ts",
   "apps/server/src/code/bridge.ts",
+  "apps/server/src/code/cognition/session.ts",
+  "apps/server/src/engine/cognition/v2/code-work.ts",
+  "apps/server/src/engine/execution/code-run.ts",
+  // Piezas V1 de las que depende la cognicion de Agntia Code (migrar antes, J03 PS0):
+  "apps/server/src/kernel/observers/meta.ts",
+  "apps/server/src/kernel/graph/progress.ts",
+  "apps/server/src/kernel/cognition/card-store.ts",
+  "apps/server/src/engine/context/cognition-cards.ts",
   "apps/server/src/engine/learning/observer.ts",
   "apps/computer/Dockerfile.code-service",
 ];

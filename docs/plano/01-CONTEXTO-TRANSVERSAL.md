@@ -45,6 +45,13 @@ multicapa → la empresa aprende.
 `engine/security-v2/*`, `engine/reality/*`, `engine/observer/*`, el camino rápido de `engine/cognition/v2/runtime.ts` (`chat()`),
 `apps/server/src/code/*`, `apps/computer/*`, `engine/learning/*`.
 
+**Agntia Code usa piezas V1**: `code/cognition/*` depende de
+`kernel/observers/meta.ts`, `kernel/graph/progress.ts`, `kernel/graph/thought.ts`,
+`kernel/graph/attention.ts`, `kernel/cognition/card-store.ts` y
+`engine/context/cognition-cards.ts`. No se retiran sin migrar antes el contexto
+de Code a V2 (jardinería J03, PS0). La integración Code ↔ V2 de 2026-12-07/08
+(`engine/cognition/v2/code-work.ts`, `code_run`) es la vigente.
+
 ## 4. Dónde está cada cosa (mapa mínimo)
 
 | Pieza | Ruta |

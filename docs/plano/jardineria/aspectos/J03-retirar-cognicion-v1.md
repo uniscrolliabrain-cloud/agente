@@ -11,6 +11,17 @@
 
 ## Objetivo
 
+**Agntia Code depende de piezas V1 (no romperlo).** La cognición propia de Code
+(`apps/server/src/code/cognition/`: sesión, diario, avisos, progreso; 2026-12-01..06)
+arma el contexto de los prompts con piezas V1: `kernel/observers/meta.ts`,
+`kernel/graph/progress.ts`, `kernel/graph/thought.ts`, `kernel/graph/attention.ts`,
+`kernel/cognition/card-store.ts`, `engine/context/cognition-cards.ts`
+(`code/cognition/context.ts`, `observer.ts`, `focus.ts`). La integración de Code con
+V2 (2026-12-07/08: `engine/cognition/v2/code-work.ts`, `code_run`, delegación desde el
+chat) ya está en `main` y es la buena. Antes de retirar cualquiera de esas piezas V1:
+migrar el contexto de Code a Cognition V2 (snapshot/contexto preparado) con
+`pnpm test:code-pmv` y los tests de `code-run` en verde, y confirmación del founder.
+
 Quitar lo que queda de la primera cognición tras borrar el chat V1, migrando sus consumidores al bus/V2.
 
 ## Qué revisar
@@ -21,6 +32,7 @@ Quitar lo que queda de la primera cognición tras borrar el chat V1, migrando su
 
 ## Patchsets
 
+- PS0: migrar el contexto de Agntia Code (`code/cognition/context.ts`, `observer.ts`, `focus.ts`) a Cognition V2; `pnpm test:code-pmv` y tests de code-run verdes.
 - PS1: tests de capacidad de lo que hoy depende de kernel/ (turnos de SOP, personas, rutas /api/kernel).
 - PS2: sustituir escrituras de turnos/pensamientos del ejecutor de SOPs por eventos del bus.
 - PS3: retirar bucles Meta/consolidación V1 del mantenimiento.

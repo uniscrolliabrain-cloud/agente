@@ -44,7 +44,7 @@ Que el chat normal de las tres empresas vaya por Cognition V2 y retirar el chat 
 ## Prohibido en este aspecto
 
 - Borrar V1 antes de que A01 pase por V2.
-- Borrar kernel/* (lo usan model.ts, service.ts, sop-executor.ts).
+- Borrar kernel/* (lo usan model.ts, service.ts, sop-executor.ts y **Agntia Code**: `code/cognition/*`).
 - Todo lo de §7 del contexto transversal.
 
 ## Al terminar
