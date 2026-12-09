@@ -8,7 +8,9 @@ import SplitPane, { SplitDropHint } from "../../ux/SplitPane";
 // contenido es día 90 a propósito: primero se valida la estructura y el
 // comportamiento del entorno, después se sustituye texto e imágenes una a una.
 // No hay motor de compilación ni backend; los botones solo describen el gesto.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import {captureSession,getSessionRevision,isDemoSession,subscribeToSessionChanges} from "../../api/client";
+import RealCompany from "./RealCompany";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -421,6 +423,10 @@ function ChatView({
 /* ------------------------------------------------------------------ shell */
 
 export default function CompanyApp({ onClose }: { onClose: () => void }) {
+ const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+ return isDemoSession()?<DemoCompany key={revision} onClose={onClose}/>:<RealCompany key={revision} onClose={onClose} sections={SECTIONS}/>;
+}
+function DemoCompany({ onClose }: { onClose: () => void }) {
   const {
     sectionId,
     go,

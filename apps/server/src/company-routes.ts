@@ -11,6 +11,7 @@
 // fija su empresa de entrada para que no tenga que hacer `switch-tenant`.
 
 import { Hono } from "hono";
+import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
 import type { AgentRole } from "../../../packages/domain/src/agent.ts";
 import {
@@ -145,6 +146,26 @@ export function companyRoutes(
         throw new AppError("La revisión del bundle ya existe", 409);
     });
     return c.json(bundle);
+  });
+
+  // Read-only pilot: descriptive publication metadata, not execution eligibility.
+  app.get("/compilation-status", async (c) => {
+    const ctx=c.get("ctx");
+    if(!ctx||ctx.actor.kind!=="human")throw new AppError("Acceso denegado",403);
+    const before=await requireMembership(ctx);
+    if(!before.membership||before.membership.role!=="owner")throw new AppError("Acceso denegado",403);
+    let publication:{state:"published";version:number;digest:string;capabilityCount:number}|{state:"unavailable"};
+    try{
+      const record=await readPublishedDomain(global,ctx.tenantId);
+      publication={state:"published",version:record.version,digest:record.digest,capabilityCount:record.plan.capabilityBundle.capabilityIds.length};
+    }catch(error){
+      if(!(error instanceof Error)||error.message!=="VIVA_DOMAIN_PUBLICATION_REQUIRED")throw error;
+      publication={state:"unavailable"};
+    }
+    const after=await requireMembership(ctx);
+    if(!after.membership||after.membership.role!=="owner"||after.actorUserId!==before.actorUserId)throw new AppError("Acceso denegado",403);
+    c.header("Cache-Control","no-store");
+    return c.json({tenantId:ctx.tenantId,authority:"none",publication,activation:"unknown",readiness:"unknown"});
   });
 
   // GET /api/company -> estado de la empresa para el espacio "Hoy".
