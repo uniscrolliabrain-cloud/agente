@@ -162,3 +162,7 @@ Fundador aprueba branchear para aprender de uso y anotar limitaciones. [Código 
 
 ### 2026-12-09 · TENANT · MT17 · Corrección de paginación
 Primera CI 52/53 PASS; test económico asumía cinco fichas en una página. Corrección 34b5b8bf4ba46e051ac305b3edaf629ef86e17c2, helper allPages verifica límite y cobertura sin relajar aserciones. CI correctiva queued/pendiente (run 48340725309). RC16 HEAD actualizado, RC9 pin intacto.
+
+### 2026-12-09 · BRANCHEADO · MT16 (piloto parcial)
+**Informe:** [16 — Mi Empresa y compilación integral](BRANCHEADO/informes/16.md). [Código b9a397cf](https://github.com/uniscrolliabrain-cloud/agente/commit/b9a397cfc28a0acee78305652379e0b2ed11d5fe) conexion/mi-empresa sobre B15. Lectura company y publication metadata por owner durable, digest/version y authority none; 18 secciones conservadas, sin cifras/chats ficticios real. Paridad visual pendiente. No instalar/publicar/activar ni rollback automático; Pattern Factory y manifest integral requieren autoridad y montaje. Tests no ejecutados.
+**Para TENANT:** RC16 corregido 34b5b8b observado, CI correctiva pendiente según T17. Hash editorial no ACL ni native receipt; conservar RC9, no activar capacidades declaradas. B17 revalidar fuente/revisión. B03 pendiente.
