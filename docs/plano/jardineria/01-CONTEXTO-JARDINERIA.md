@@ -48,3 +48,11 @@ en el informe y pregunta. Nunca fusiones dos versiones "a medias".
 Cada informe de aspecto incluye antes/después de: ficheros, líneas,
 dependencias, flags o scripts afectados, y la salida de
 `pnpm test:capacidades`.
+
+## 6. Coordinación
+
+La jardinería usa la misma coordinación que la fase 1:
+[05-COORDINACION.md](../05-COORDINACION.md) (ficheros calientes, ramas,
+definición de hecho), la [bitácora](../informes/BITACORA.md) y la
+[plantilla de informe](../PLANTILLA-INFORME.md). En esta fase casi todo es
+fichero caliente: un aspecto a la vez por zona del código.

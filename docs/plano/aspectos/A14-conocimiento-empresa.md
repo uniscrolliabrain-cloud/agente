@@ -2,9 +2,17 @@
 
 > Capa del plano: 4 · Depende de: A02, A03 · Rama: `plano/a14-conocimiento-empresa` · Informe: `docs/plano/informes/A14.md`
 
+## Encaje en el plano
+
+- Fase 1 · oleada 5 ([hoja de ruta](../02-INDICE-ASPECTOS.md)).
+- Contratos que **produce**: C10 · que **consume**: C1, C2, C3, C9 ([04-CONTRATOS-COMPARTIDOS](../04-CONTRATOS-COMPARTIDOS.md)).
+- Ficheros calientes: policies.ts, cognition-v2.ts — anótalo en la [bitácora](../informes/BITACORA.md) antes de tocarlos ([05-COORDINACION](../05-COORDINACION.md)).
+- Aspectos relacionados: A15, A17.
+- Informe con la [plantilla](../PLANTILLA-INFORME.md); definición de hecho en 05-COORDINACION §4.
+
 ## Antes de empezar (obligatorio)
 
-1. Lee entero [01-CONTEXTO-TRANSVERSAL.md](../01-CONTEXTO-TRANSVERSAL.md).
+1. Lee [README](../README.md), [01-CONTEXTO-TRANSVERSAL.md](../01-CONTEXTO-TRANSVERSAL.md), [04-CONTRATOS-COMPARTIDOS](../04-CONTRATOS-COMPARTIDOS.md) y [05-COORDINACION](../05-COORDINACION.md).
 2. Lee el plano [00-PLANO-CONCEPTO-FINAL.md](../00-PLANO-CONCEPTO-FINAL.md) (§1–§5).
 3. Comprueba que las dependencias están en `main` o en su rama; si no, para y avisa.
 4. Crea tu rama desde `main` actualizado.

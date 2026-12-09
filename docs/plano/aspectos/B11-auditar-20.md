@@ -2,9 +2,17 @@
 
 > Grupo B (audits pendientes integrados en el plano) · Depende de: A01–A22, B01–B10 · Rama: `plano/b11-auditar-20` · Informe: `docs/plano/informes/B11.md`
 
+## Encaje en el plano
+
+- Fase 1 · oleada 7 ([hoja de ruta](../02-INDICE-ASPECTOS.md)).
+- Contratos que **produce**: — · que **consume**: todos ([04-CONTRATOS-COMPARTIDOS](../04-CONTRATOS-COMPARTIDOS.md)).
+- Ficheros calientes: — — anótalo en la [bitácora](../informes/BITACORA.md) antes de tocarlos ([05-COORDINACION](../05-COORDINACION.md)).
+- Aspectos relacionados: todos.
+- Informe con la [plantilla](../PLANTILLA-INFORME.md); definición de hecho en 05-COORDINACION §4.
+
 ## Antes de empezar (obligatorio)
 
-1. Lee entero [01-CONTEXTO-TRANSVERSAL.md](../01-CONTEXTO-TRANSVERSAL.md) y el [plano](../00-PLANO-CONCEPTO-FINAL.md).
+1. Lee [README](../README.md), [01-CONTEXTO-TRANSVERSAL.md](../01-CONTEXTO-TRANSVERSAL.md), el [plano](../00-PLANO-CONCEPTO-FINAL.md), [04-CONTRATOS-COMPARTIDOS](../04-CONTRATOS-COMPARTIDOS.md) y [05-COORDINACION](../05-COORDINACION.md).
 2. **El plano manda sobre los audits.** Los hallazgos de un audit son evidencia; si una recomendación contradice los principios del plano (p. ej. que un LLM ejecute), no se aplica: se anota como decisión para el founder.
 3. Verifica cada hallazgo contra el código actual: muchos pueden estar ya resueltos.
 

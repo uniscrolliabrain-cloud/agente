@@ -1,0 +1,10 @@
+# Bitácora compartida de los agentes
+
+> Una línea por evento, en orden cronológico. Léela antes de empezar y antes
+> de tocar un fichero caliente (ver `../05-COORDINACION.md`).
+>
+> Formato: `AAAA-MM-DD · <aspecto> · <rama> · <empiezo | toco <fichero> | necesito <contrato Cn> | bloqueado por <x> | termino>`
+
+| Fecha | Aspecto | Rama | Evento |
+| --- | --- | --- | --- |
+| 2026-12-09 | plano | docs/plano-agntiapro | Plano, aspectos A/B, jardinería y coordinación creados |

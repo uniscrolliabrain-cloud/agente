@@ -2,9 +2,17 @@
 
 > Capa del plano: 2-3 · Depende de: A05 · Rama: `plano/a07-sop-paso-capacidad` · Informe: `docs/plano/informes/A07.md`
 
+## Encaje en el plano
+
+- Fase 1 · oleada 3 ([hoja de ruta](../02-INDICE-ASPECTOS.md)).
+- Contratos que **produce**: C7 · que **consume**: C1, C5 ([04-CONTRATOS-COMPARTIDOS](../04-CONTRATOS-COMPARTIDOS.md)).
+- Ficheros calientes: sop.ts, sop-executor.ts, sop-fence.ts, capability-runner.ts — anótalo en la [bitácora](../informes/BITACORA.md) antes de tocarlos ([05-COORDINACION](../05-COORDINACION.md)).
+- Aspectos relacionados: A08, A09, A13, A16, B06.
+- Informe con la [plantilla](../PLANTILLA-INFORME.md); definición de hecho en 05-COORDINACION §4.
+
 ## Antes de empezar (obligatorio)
 
-1. Lee entero [01-CONTEXTO-TRANSVERSAL.md](../01-CONTEXTO-TRANSVERSAL.md).
+1. Lee [README](../README.md), [01-CONTEXTO-TRANSVERSAL.md](../01-CONTEXTO-TRANSVERSAL.md), [04-CONTRATOS-COMPARTIDOS](../04-CONTRATOS-COMPARTIDOS.md) y [05-COORDINACION](../05-COORDINACION.md).
 2. Lee el plano [00-PLANO-CONCEPTO-FINAL.md](../00-PLANO-CONCEPTO-FINAL.md) (§1–§5).
 3. Comprueba que las dependencias están en `main` o en su rama; si no, para y avisa.
 4. Crea tu rama desde `main` actualizado.

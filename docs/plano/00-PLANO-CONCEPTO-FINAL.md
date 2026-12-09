@@ -4,6 +4,8 @@
 > conversación con el founder; pendiente de afinar con sus documentos de
 > visión (README, whitepaper, roadmap, campañas trans/viva/fractal/agentes).
 >
+> Puerta de entrada de la carpeta: [README.md](README.md). Hoja de ruta: [02-INDICE-ASPECTOS.md](02-INDICE-ASPECTOS.md).
+>
 > **Este documento manda.** El inventario (`docs/inventario/`) y el mapa de
 > wiring (`docs/agent-context/MAPA-WIRING.md`) son anexos de consulta: dicen
 > qué hay hoy, no qué hay que construir. El repo está medio construido; si se
