@@ -24,7 +24,7 @@ Niveles de fallo: **B** bug confirmado · **B?** bug probable (falta test) ·
 | # | Bloque | Ficheros / líneas | Estado |
 | --- | --- | --- | --- |
 | 01 | Servidor: núcleo (kernel, autorización, acciones, runtime) | 100 / 17.512 | hecho |
-| 02 | Servidor: SOPs, capacidades, eventos, workspaces | | pendiente |
+| 02 | Servidor: SOPs, capacidades, eventos, workspaces | 70 / 10.402 | hecho |
 | 03 | Servidor: Cognition V2 | | pendiente |
 | 04 | Servidor: rutas, app.ts, multiempresa, chat V1, voz, observer, Code | | pendiente |
 | 05 | Paquetes: domain, workspaces, integrations, backends | | pendiente |
