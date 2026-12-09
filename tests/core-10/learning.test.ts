@@ -6,7 +6,7 @@ test("unverified achievements do not become facts or SOP proposals",async()=>{
  const db=await createStore();
  try{
  const observer=new LearningObserver(db);
- const input={tenantId:"A",goal:{id:"g",title:"Cita"},plan:{id:"p",steps:[{id:"s"}]},outcome:{status:"achieved",verified:false,evidence:[],metrics:[],summary:"unconfirmed"}} as Observation;
+ const input={tenantId:"A",goal:{id:"g",title:"Cita"},plan:{id:"p",steps:[{id:"s"}]},outcome:{status:"achieved",verified:false,evidence:[],metrics:[],summary:"unconfirmed"}} as unknown as Observation; // fixture parcial: el observer solo lee estos campos
  for(let i=0;i<5;i++) await observer.observe(input);
  assert.equal((await db.list("A","learning-facts")).length,0);
  assert.equal((await db.list("A","procedural-learning")).length,0);
