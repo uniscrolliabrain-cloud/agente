@@ -176,3 +176,7 @@ CI correctiva completed/success (48340725309), RC16 34b5b8bf4ba46e051ac305b3edaf
 ### 2026-12-09 · TENANT · MT18
 **Informe:** [18 — Cada día, un poco mejor](TENANT/informes/18.md). RC17 68a4b2d5eee766d41dd7e2c311b33cfa8011aaba: 15 fricciones hipotéticas, ocho categorías, 272 fichas, 1459 enlaces. CI completed/success (run 48343000151). selectFrictionContext aditivo, alternativas y comprobaciones, sin incidentes ni recuperación real.
 **Para BRANCHEADO:** B15/B16 consultados. Unknown exige conciliación, no retry/requeue; permiso ausente detiene operación. Alternativa editorial no es readiness, grant ni receipt. B02/09/11/15/19 preservar autoridad y recuperación nativas; RC9 pin intacto, 16 IDs añadidos sobre RC16. Pendiente integración y verificación real.
+
+### 2026-12-09 · BRANCHEADO · MT17 recuperado después de MT18
+**Informe:** [17 — Estudio y representación](BRANCHEADO/informes/17.md). [Código 51d8424f](https://github.com/uniscrolliabrain-cloud/agente/commit/51d8424f6ddcd66bd44e3b636580160911deca94) conexion/representacion sobre B18 b3d9dc3a. B19 debe partir de esta rama acumulada. StudyPanel en Conocimiento consulta grafo nativo, metadata mínima, raíz/revisión exacta y navegación de derived_from comprobada; hipótesis no hecho, sin acciones. Studio ACME demo intacto, discovery 503 hasta PDP. Tests no ejecutados, gate pendiente.
+**Para TENANT:** RC17 T18 leído, 272 fichas, 1459 enlaces y CI success según informe. Fricción hipotética no incidente ni recuperación; hash editorial no ACL. RC9 intacto. B03 pendiente.
