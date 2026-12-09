@@ -5,3 +5,9 @@ export function mergeJourneyPage(previous:JourneyItem[],page:JourneyPage,tenant:
  return [...new Map([...previous,...page.items].map(x=>[x.id,x])).values()];
 }
 export function selectedJourney(items:JourneyItem[],id:string|null){return items.find(x=>x.id===id);}
+
+// A reference to designed work, never an assignment, receipt or execution authority.
+export function candidateReference(item:JourneyItem|undefined,scope:{tenantId:string;packageVersion:string;packageCommit:string}){
+ if(!item||item.kind!=="candidate"||!scope.tenantId||!scope.packageVersion||!scope.packageCommit)return undefined;
+ return {tenantId:scope.tenantId,externalKey:item.id,packageVersion:scope.packageVersion,packageCommit:scope.packageCommit,classification:"designed-work-not-operational-fact" as const,authority:"none" as const};
+}
