@@ -1,7 +1,7 @@
 // ROLE_SELECTOR_V1 - dropdown de rol activo del chat.
 
-import { useEffect, useState } from "react";
-import { apiFetch } from "../api/client";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { apiFetch, captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 
 interface AgentRole {
   id: string;
@@ -15,22 +15,28 @@ interface Props {
 }
 
 export default function RoleSelector({ value, onChange }: Props) {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
   const [roles, setRoles] = useState<AgentRole[]>([]);
 
   useEffect(() => {
+    const session = captureSession();
+    const controller = new AbortController();
     let cancelled = false;
+    setLoadedRevision(null);
+    setRoles([]);
     void (async () => {
       try {
-        const list = await apiFetch<AgentRole[]>("/api/agent/roles");
-        if (!cancelled) setRoles(list.filter((r) => r.active));
+        const list = await apiFetch<AgentRole[]>("/api/agent/roles", {signal:controller.signal});
+        if (!cancelled && session.isCurrent()) { setRoles(list.filter((r) => r.active)); setLoadedRevision(revision); }
       } catch {
         /* silencio */
       }
     })();
-    return () => { cancelled = true; };
-  }, []);
+    return () => { cancelled = true; controller.abort(); };
+  }, [revision]);
 
-  if (roles.length === 0) return null;
+  if (loadedRevision !== revision || roles.length === 0) return null;
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>

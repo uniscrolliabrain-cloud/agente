@@ -1,5 +1,6 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { streamChat, type AgUiEvent } from "../api/chat";
 import { getThread, saveThreadMessages } from "../api/threads";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
@@ -27,6 +28,8 @@ export function useChat(
   onSaved?: (id: string) => void,
   onUserIntent?: (text: string, messageId: string, threadId: string) => void,
 ) {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  const loadedRevision = useRef<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [streamBuf, setStreamBuf] = useState("");
@@ -37,6 +40,9 @@ export function useChat(
   const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
 
   useEffect(() => {
+    loadedRevision.current = null;
+    setRoleId(undefined);
+    setPersonaId(undefined);
     setMessages([]);
     setAutomation(null);
     setStreaming(false);
@@ -46,17 +52,19 @@ export function useChat(
     setLoadedThreadId(null);
     if (!enabled || !threadId) return;
 
+    const session = captureSession();
     let cancelled = false;
     void (async () => {
       try {
         const thread = await getThread(threadId);
-        if (cancelled) return;
+        if (cancelled || !session.isCurrent()) return;
+        loadedRevision.current = revision;
         setLoadedThreadId(threadId);
         setMessages(thread.messages ?? []);
         setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
         setError(null);
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled || !session.isCurrent()) return;
         setError(err instanceof Error ? err.message : "No se pudo cargar la conversación");
       }
     })();
@@ -66,7 +74,7 @@ export function useChat(
       abortRef.current = null;
       previousRun?.abort();
     };
-  }, [enabled, threadId]);
+  }, [enabled, threadId, revision]);
 
   const [roleId, setRoleId] = useState<string | undefined>(undefined);
   // PERSONA_CHAT_SELECT_V1 - profesional digital elegido (LAIA, Marcos...). El
@@ -75,6 +83,8 @@ export function useChat(
 
   const send = useCallback(
     async (text: string, attachment?: ChatAttachment) => {
+      if (loadedRevision.current !== getSessionRevision()) return;
+      const session = captureSession();
       if ((!text.trim() && !attachment) || streaming || !threadId || loadedThreadId !== threadId || abortRef.current) return;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
@@ -93,7 +103,7 @@ export function useChat(
 
       const controller = new AbortController();
       abortRef.current = controller;
-      const isCurrentRun = () => abortRef.current === controller;
+      const isCurrentRun = () => abortRef.current === controller && session.isCurrent();
 
       const llmContent = attachment
         ? `${trimmed || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]`
@@ -196,10 +206,11 @@ export function useChat(
         setStreamBuf("");
         setTools([]);
         try {
+          session.assertCurrent();
           await saveThreadMessages(threadId, finalHistory);
-          onSaved?.(threadId);
+          if (isCurrentRun()) onSaved?.(threadId);
         } catch {
-          /* se persiste en el próximo turno */
+          if (isCurrentRun()) setError("Respuesta recibida; persistencia del historial no confirmada");
         }
       } catch (err) {
         if (!isCurrentRun()) return;
@@ -224,19 +235,19 @@ export function useChat(
   }, []);
 
   return {
-    messages,
-    streaming,
-    sendDisabled: !enabled || !threadId || threadId !== loadedThreadId,
-    streamBuf,
-    tools,
-    error,
-    automation,
+    messages: loadedRevision.current === revision ? messages : [],
+    streaming: loadedRevision.current === revision && streaming,
+    sendDisabled: !enabled || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+    streamBuf: loadedRevision.current === revision ? streamBuf : "",
+    tools: loadedRevision.current === revision ? tools : [],
+    error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
+    automation: loadedRevision.current === revision ? automation : null,
     send,
     cancel,
     threadId,
-    roleId,
+    roleId: loadedRevision.current === revision ? roleId : undefined,
     setRoleId,
-    personaId,
+    personaId: loadedRevision.current === revision ? personaId : undefined,
     setPersonaId,
   };
 }

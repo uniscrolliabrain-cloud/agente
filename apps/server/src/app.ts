@@ -1022,6 +1022,8 @@ app.post("/api/billing/customer", async (c) => {
   // SOP_SKILLS_TENANT_WIRE_V1 - skills y SOPs viven bajo `tenantId:owner`.
   // Montadas con el store crudo, el panel de un tenant provisionado listaba 0.
   app.route("/api/skills", skillsRoutes(tdb));
+  const { chatSopCatalogRoutes } = await import("./chat-sop-catalog-routes.ts");
+  app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   app.route("/api/sops", sopRoutes(tdb, agent));
   // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
   // destino como eleccion de sesion: membership vigente, compat legacy,

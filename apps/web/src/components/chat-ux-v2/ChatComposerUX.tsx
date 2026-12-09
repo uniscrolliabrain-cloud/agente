@@ -6,6 +6,7 @@
 import { ArrowUp, Check, CodeXml, LoaderCircle, Mic, Paperclip, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
+import SopCatalogChip from "./SopCatalogChip";
 import { useAttachment } from "../../shared/attachments/useAttachment";
 
 interface Props {
@@ -205,9 +206,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
           >
             <Mic size={16} aria-hidden="true" />
           </button>
-          <button className="v2-composer-chip cux-sop" type="button">
-            SOPs de Mi empresa
-          </button>
+          <SopCatalogChip disabled={streaming} />
           {onDelegateCode && (
             <button
               className="v2-composer-tool cux-tool"

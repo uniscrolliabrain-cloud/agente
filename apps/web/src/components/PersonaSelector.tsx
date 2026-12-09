@@ -2,8 +2,8 @@
 // Marcos, Pedro, Antonio, Juan). Solo lista las personas gobernadas que el
 // servidor marca como activadas para ti; el runtime vuelve a autorizar en cada
 // turno, asi que este control es de presentacion, no un permiso.
-import { useEffect, useState } from "react";
-import { apiFetch } from "../api/client";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { apiFetch, captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 
 interface PersonaEntry {
   personaId: string;
@@ -18,22 +18,28 @@ interface Props {
 }
 
 export default function PersonaSelector({ value, onChange }: Props) {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
   const [personas, setPersonas] = useState<PersonaEntry[]>([]);
 
   useEffect(() => {
+    const session = captureSession();
+    const controller = new AbortController();
     let cancelled = false;
+    setLoadedRevision(null);
+    setPersonas([]);
     void (async () => {
       try {
-        const res = await apiFetch<{ personas: PersonaEntry[] }>("/api/agent-personas");
-        if (!cancelled) setPersonas((res.personas ?? []).filter((p) => p.chatSelectable === true));
+        const res = await apiFetch<{ personas: PersonaEntry[] }>("/api/agent-personas", {signal:controller.signal});
+        if (!cancelled && session.isCurrent()) { setPersonas((res.personas ?? []).filter((p) => p.chatSelectable === true)); setLoadedRevision(revision); }
       } catch {
         /* sin personas gobernadas: el chat sigue como siempre */
       }
     })();
-    return () => { cancelled = true; };
-  }, []);
+    return () => { cancelled = true; controller.abort(); };
+  }, [revision]);
 
-  if (personas.length === 0) return null;
+  if (loadedRevision !== revision || personas.length === 0) return null;
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }} aria-label="Profesional digital">
