@@ -42,7 +42,7 @@ try{
   const sources=page.getByRole("button",{name:/Web actual/});
   await sources.click();
   await page.getByLabel("Dirección de tu web").fill("https://example.com");
-  await page.getByRole("button",{name:"Anotar URL"}).click();
+  await page.locator("#aw-source-form").getByRole("button",{name:"Anotar URL",exact:true}).click();
   await page.getByText("https://example.com/",{exact:true}).waitFor();
   await page.getByRole("button",{name:"Volver al chat"}).click();
   await page.getByRole("button",{name:"Probar chat en modo local"}).click();
