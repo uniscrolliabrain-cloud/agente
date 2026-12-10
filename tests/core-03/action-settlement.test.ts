@@ -55,3 +55,64 @@ test("R06: the normal path still settles the action it dispatched", async () => 
     assert.equal((await db.get<ActionProposal>("settle-owner-2", "actions", proposal.id))?.status, "succeeded");
   } finally { await db.close(); }
 });
+
+  
+// B01 CORE01 R04: status + content hash do not identify a dispatch attempt.
+// Simulate replacement of an expired intent by another worker. No second
+// provider call is started; this isolates the stale-result settlement fence.
+test("B01 R04: stale provider result cannot settle a replacement dispatch intent", async () => {
+  const db = await createStore();
+  const owner = "settle-b01-owner";
+  let release!: () => void;
+  let entered!: () => void;
+  const gate = new Promise<void>(r => { release = r; });
+  const inside = new Promise<void>(r => { entered = r; });
+  let sends = 0;
+  let decided: Promise<ActionProposal> | undefined;
+  try {
+    const svc = new ActionService(db, {
+      connected: async () => true,
+      execute: async () => { sends++; entered(); await gate; return "old attempt sent"; },
+    });
+    const proposal = await svc.propose(owner, email);
+    decided = svc.decide(owner, proposal.id, proposal.hash, "approve", "approver");
+    await Promise.race([
+      inside,
+      decided.then(() => { throw new Error("dispatch did not enter provider"); }),
+    ]);
+    const intent = await db.get<ActionDispatchIntent>(owner, "action-dispatch", proposal.id);
+    assert.ok(intent?.workerId);
+    // Expired attempt is first reconciled via the existing recovery path.
+    await db.put(owner, "action-dispatch", {
+      ...intent, decidedAt: "2001-01-01T00:00:00Z", leaseExpiresAt: "2001-01-01T00:00:00Z",
+    });
+    await svc.reconcileDispatchIntents();
+    const unknown = await db.get<ActionProposal>(owner, "actions", proposal.id);
+    assert.equal(unknown?.status, "outcome_unknown");
+    assert.ok(unknown);
+    // Fixture of a separately admitted replacement after human resolution.
+    // The test does not authorize or perform another external effect.
+    const replacement = {
+      ...intent, status: "pending" as const, workerId: "replacement-worker",
+      attemptId: "replacement-attempt",
+      decidedAt: new Date().toISOString(),
+      leaseExpiresAt: new Date(Date.now() + 300000).toISOString(),
+    };
+    await db.transaction(async () => {
+      await db.put(owner, "actions", { ...unknown, status: "executing" });
+      await db.put(owner, "action-dispatch", replacement);
+    });
+    release();
+    await decided;
+    const final = await db.get<ActionProposal>(owner, "actions", proposal.id);
+    const currentIntent = await db.get<ActionDispatchIntent>(owner, "action-dispatch", proposal.id);
+    assert.equal(final?.status, "executing", "old receipt cannot settle a newer attempt");
+    assert.equal(currentIntent?.status, "pending", "replacement intent must not be closed");
+    assert.equal(currentIntent?.workerId, replacement.workerId);
+    assert.equal(sends, 1);
+  } finally {
+    release();
+    if (decided) await decided.catch(() => {});
+    await db.close();
+  }
+});
