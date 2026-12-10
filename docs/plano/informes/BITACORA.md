@@ -36,3 +36,4 @@
 | 2026-12-10 | MT-02 | plano/b01-rls-records | Pendientes CI y rol efectivo de Supabase. Sin migración, activación ni despliegue. |
 | 2026-12-10 | MT-02 | plano/b01-rls-records | #66 activa CI. PG17 verde en `57d01ac9`. Diagnóstico histórico Supabase 17.11 con BYPASSRLS. |
 | 2026-12-10 | MT-02 | plano/b01-rls-records | Se verifica el heartbeat del worker, la rotación por catálogo y el aislamiento de la suspensión. |
+| 2026-12-11 | reparto | plano/reparto-5-agentes | Lo pendiente (A y B, cierre incluido; sin jardinería) se reparte entre AG1–AG5 (07-REPARTO-5-AGENTES). Ramas de carril plano/ag1-autoridad … plano/ag5-superficies. |

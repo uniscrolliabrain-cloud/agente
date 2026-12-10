@@ -11,7 +11,8 @@
 4. [04-CONTRATOS-COMPARTIDOS.md](04-CONTRATOS-COMPARTIDOS.md) — lo que un aspecto produce y otros consumen.
 5. [05-COORDINACION.md](05-COORDINACION.md) — ficheros calientes, bitácora, ramas y definición de hecho.
 6. [06-GUIAS-EJECUTOR.md](06-GUIAS-EJECUTOR.md) — revisión más reciente y pautas vigentes.
-7. Tu aspecto en `aspectos/` (fase 1) o `jardineria/aspectos/` (fase 2).
+7. [07-REPARTO-5-AGENTES.md](07-REPARTO-5-AGENTES.md) — reparto vigente de todo lo pendiente (salvo jardinería) entre 5 agentes; prompts en [agentes/](agentes/COMUN.md).
+8. Tu aspecto en `aspectos/` (fase 1) o `jardineria/aspectos/` (fase 2).
 
 Arranque rápido para un agente: [03-PROMPT-ARRANQUE.md](03-PROMPT-ARRANQUE.md).
 
