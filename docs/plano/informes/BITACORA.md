@@ -20,3 +20,4 @@
 | 2026-12-10 | A20 | plano/a20-sop-llm-chunks | PS0 tras hallazgo de MT05. Toco `sop-executor.ts` para recoger texto del SDK. |
 | 2026-12-10 | A01 | plano/a01-mt05-sops-reales | Desde MT04 `c2e0feb3`. Tres SOPs empresariales en verde local con A20 PS0. |
 | 2026-12-10 | A01 | plano/a01-mt05-sops-reales | Reacción sin principal denegada. Falta identidad de servicio para el camino positivo. |
+| 2026-12-10 | A01 | plano/a01-mt05-sops-reales | CI `48560071239` verde en `313458a5`. Se registran 21 capacidades C1 verificadas. |

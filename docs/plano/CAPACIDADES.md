@@ -7,6 +7,10 @@
 
 ## Cubiertas
 
+CI MT05 [48560071239](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48560071239)
+(head `313458a5`): 1571 pass, 0 fail, 25 skip y 5 TODO. Total: 21 capacidades C1
+verificadas. La denegación de reacción no acredita el recorrido positivo.
+
 CI MT04 [48547979796](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48547979796) (head `c2e0feb3`):
 1566 pass, 0 fail, 25 skip y 5 TODO. Total: 18 capacidades C1 verificadas.
 
@@ -39,6 +43,9 @@ CI del PR #51, run `48536900391` (head `3fb94a45`): los siete tests del arnés i
 | `chat.v2.persona` | Personas publicadas, recibos separados y Fast sin herramientas | Chat V2 | `tests/capacidades/chat-v2.test.ts` | gobernado (persona V2; composición híbrida) |
 | `whatsapp.borrador-aprobacion-envio` | Revisión, efecto único y aislamiento | WhatsApp | `tests/capacidades/whatsapp.test.ts` | legacy (circuito propio de aprobación; proveedor simulado) |
 | `whatsapp.reconciliar` | Resultado incierto, evidencia y no reenvío | WhatsApp | `tests/capacidades/whatsapp.test.ts` | legacy (circuito propio) |
+| `sop.ejecutar.agntia.revisar-pipeline` | Consulta de negocio e informe de pipeline | SOP API y worker | `tests/capacidades/sops-agntia.test.ts` | legacy |
+| `sop.ejecutar.agntia-iadev.plan-dia-challenge` | Temario de la empresa y plan de la cohorte | SOP API y worker | `tests/capacidades/sops-agntia-iadev.test.ts` | legacy |
+| `sop.ejecutar.agntia-sevende.revisar-entrega-encargo` | Recuperación de alcance y revisión de entrega | SOP API y worker | `tests/capacidades/sops-agntia-sevende.test.ts` | legacy |
 
 Modo = recorrido demostrado por el test, no estado de producción.
 Pendiente = sin evidencia C1; no se presume modo gobernado.
@@ -50,9 +57,10 @@ El chat V2 híbrido no acredita C5/C7 ni el dominio publicado completo.
 - [x] Acciones aprobadas y disparadores cron/email (legacy).
 - [x] Chat V2 con persona y recibo (CI MT04).
 - [x] WhatsApp envío y reconciliación (CI MT04).
-- [ ] Un SOP empresarial real por empresa: pruebas MT05, CI pendiente.
+- [x] Un SOP empresarial real por empresa (CI MT05 en modo legacy).
 - [ ] Reacción evento a SOP: denegación probada localmente, recorrido positivo bloqueado (A05/A07).
-- [ ] CI verde y scripts dedicados, integración por founder.
+- [x] CI MT05 y scripts dedicados verdes.
+- [ ] Integración por founder, pendiente del recorrido positivo de reacción.
 
 El resto continúa en A01-bis tras integrar este mínimo. No activar
 el catálogo de 100 SOPs ni modificar C4/C5/C7/C8 desde A01.
@@ -132,7 +140,7 @@ Fuentes: `clientes/agntia/sops.ts` (12 exportados), `clientes/agntia-iadev/sops.
 | `sop.ejecutar.agntia.follow-up-3-dias` | `clientes/agntia/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia.primer-contacto` | `clientes/agntia/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia.recordar-pago-vencido` | `clientes/agntia/sops.ts` | Pendiente | pendiente |
-| `sop.ejecutar.agntia.revisar-pipeline` | `clientes/agntia/sops.ts` | `tests/capacidades/sops-agntia.test.ts` (CI pendiente) | legacy |
+| `sop.ejecutar.agntia.revisar-pipeline` | `clientes/agntia/sops.ts` | `tests/capacidades/sops-agntia.test.ts` (CI MT05) | legacy |
 | `sop.ejecutar.agntia.conciliacion-mensual` | `clientes/agntia/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia.auditar-web-lead` | `clientes/agntia/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia.agendar-discovery-call` | `clientes/agntia/sops.ts` | Pendiente | pendiente |
@@ -151,7 +159,7 @@ Fuentes: `clientes/agntia/sops.ts` (12 exportados), `clientes/agntia-iadev/sops.
 | `sop.ejecutar.agntia-iadev.recordar-cuota-pendiente` | `clientes/agntia-iadev/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia-iadev.cuadre-mensual-academia` | `clientes/agntia-iadev/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia-iadev.revisar-proyecto-alumno` | `clientes/agntia-iadev/sops.ts` | Pendiente | pendiente |
-| `sop.ejecutar.agntia-iadev.plan-dia-challenge` | `clientes/agntia-iadev/sops.ts` | `tests/capacidades/sops-agntia-iadev.test.ts` (CI pendiente) | legacy |
+| `sop.ejecutar.agntia-iadev.plan-dia-challenge` | `clientes/agntia-iadev/sops.ts` | `tests/capacidades/sops-agntia-iadev.test.ts` (CI MT05) | legacy |
 | `sop.ejecutar.agntia-sevende.bienvenida-miembro` | `clientes/agntia-sevende/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia-sevende.responder-consulta-miembro` | `clientes/agntia-sevende/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia-sevende.resumen-academia` | `clientes/agntia-sevende/sops.ts` | Pendiente | pendiente |
@@ -162,7 +170,7 @@ Fuentes: `clientes/agntia/sops.ts` (12 exportados), `clientes/agntia-iadev/sops.
 | `sop.ejecutar.agntia-sevende.proponer-encargo-supervisado` | `clientes/agntia-sevende/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia-sevende.recordar-cuota-pendiente` | `clientes/agntia-sevende/sops.ts` | Pendiente | pendiente |
 | `sop.ejecutar.agntia-sevende.cuadre-mensual-academia` | `clientes/agntia-sevende/sops.ts` | Pendiente | pendiente |
-| `sop.ejecutar.agntia-sevende.revisar-entrega-encargo` | `clientes/agntia-sevende/sops.ts` | `tests/capacidades/sops-agntia-sevende.test.ts` (CI pendiente) | legacy |
+| `sop.ejecutar.agntia-sevende.revisar-entrega-encargo` | `clientes/agntia-sevende/sops.ts` | `tests/capacidades/sops-agntia-sevende.test.ts` (CI MT05) | legacy |
 
 ## Evidencia reutilizable de la suite anterior (no equivale a cobertura del glob C1)
 
