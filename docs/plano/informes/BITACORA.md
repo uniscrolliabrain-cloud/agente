@@ -34,3 +34,4 @@
 | 2026-12-10 | MT-01 | main | Integrado en `cf8ea544` con CI verde `48634470409`. |
 | 2026-12-10 | MT-02 | plano/b01-rls-records | PR #62 reproducido 2/7. RLS 7/7 + 4 regresiones, MT-01 6/6. Supavisor de sesión identificado por Doppler. |
 | 2026-12-10 | MT-02 | plano/b01-rls-records | Pendientes CI y rol efectivo de Supabase. Sin migración, activación ni despliegue. |
+| 2026-12-10 | MT-02 | plano/b01-rls-records | #66 activa CI. PG17 verde en `57d01ac9`. Diagnóstico histórico Supabase 17.11 con BYPASSRLS. |

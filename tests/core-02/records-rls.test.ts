@@ -38,6 +38,12 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
   await db.put("system", kind, { id: "system-row", marker: "system" });
   await db.put(owner, kind, { id: "unattributed", tenantId: a });
   await db.put(`${a}:${owner}`, kind, { id: "contradictory", tenantId: b });
+  await db.rawQuery("ALTER TABLE records ADD COLUMN tenant_id text NOT NULL DEFAULT 'default'");
+  await db.rawQuery("ALTER TABLE records ENABLE ROW LEVEL SECURITY");
+  await db.rawQuery("ALTER TABLE records FORCE ROW LEVEL SECURITY");
+  await db.rawQuery("CREATE POLICY tenant_isolation ON records USING (tenant_id = current_setting('app.tenant_id', true))");
+  await db.rawQuery("INSERT INTO records(owner,kind,id,data,tenant_id) VALUES($1,$2,'prior-conflict','{}',$3)", [`${a}:${owner}`, kind, b]);
+  await db.put(`default:${owner}`, kind, { id: "fallback-prefix" });
   assert.equal(await enableRls(db), true);
   await db.rawQuery(`CREATE ROLE ${role} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
   await db.rawQuery(`GRANT SELECT, INSERT, UPDATE, DELETE ON records TO ${role}`);
@@ -94,16 +100,21 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
   });
 
   await t.test("unattributed and contradictory legacy rows remain residual", async () => {
-    const rows = await db.rawQuery<{ tenant_id: string | null }>(
-      "SELECT tenant_id FROM records WHERE kind=$1 AND id IN ('unattributed','contradictory')", [kind],
+    // Reapplying the migration must preserve evidence from the original tenant column.
+    assert.equal(await enableRls(db), true);
+    const rows = await db.rawQuery<{ id: string; tenant_id: string | null }>(
+      "SELECT id, tenant_id FROM records WHERE kind=$1 AND id IN ('unattributed','contradictory','prior-conflict','fallback-prefix')", [kind],
     );
-    assert.deepEqual(rows.map(row => row.tenant_id), [null, null]);
-    await restricted(() => withTenantRls(db, a, async () => {
-      assert.equal(await db.get(`${a}:${owner}`, kind, "contradictory"), null);
+    assert.deepEqual(new Map(rows.map(row => [row.id, row.tenant_id])),
+      new Map([["unattributed", null], ["contradictory", null], ["prior-conflict", b], ["fallback-prefix", null]]));
+    for (const tenantId of [a, b]) await restricted(() => withTenantRls(db, tenantId, async () => {
+      assert.equal(await db.get(`${a}:${owner}`, kind, "prior-conflict"), null);
+    }));
+    await assert.rejects(restricted(() => withTenantRls(db, a, async () => {
       await assert.rejects(db.compareAndSwap(`${a}:${owner}`, kind, "shared-id", {}, { tenantId: b }), /row.level security/i);
       // The error aborts the transaction, so deliberately roll it back.
       throw Error("rollback after denied update");
-    })).catch(error => assert.match(String(error), /rollback after denied update/));
+    })), /rollback after denied update/);
   });
 
   // The original cases use SET LOCAL ROLE on one fixture transaction. The

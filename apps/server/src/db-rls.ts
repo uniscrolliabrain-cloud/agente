@@ -8,17 +8,17 @@ const partitionFunction = `
     SELECT CASE
       WHEN jsonb_typeof(record_data) <> 'object' THEN NULL
       WHEN record_owner = 'system' AND record_kind = 'tenant-membership'
-        AND record_id NOT IN ('', 'system') AND position(':' in record_id) = 0
+        AND record_id NOT IN ('', 'system', 'default') AND position(':' in record_id) = 0
         AND record_id !~ '[[:space:][:cntrl:]]'
         AND record_data->>'tenantId' = record_id THEN 'system'
       WHEN record_owner = 'system' AND record_kind = 'maintain-cursor'
         AND NOT (record_data ? 'tenantId') THEN 'system'
       WHEN record_kind = 'sequences' AND record_id = 'system-events'
-        AND record_owner NOT IN ('', 'system') AND position(':' in record_owner) = 0
+        AND record_owner NOT IN ('', 'system', 'default') AND position(':' in record_owner) = 0
         AND record_owner !~ '[[:space:][:cntrl:]]'
         AND (NOT (record_data ? 'tenantId') OR record_data->>'tenantId' = record_owner)
         THEN record_owner
-      WHEN strpos(record_owner, ':') > 1 AND split_part(record_owner, ':', 1) <> 'system'
+      WHEN strpos(record_owner, ':') > 1 AND split_part(record_owner, ':', 1) NOT IN ('system', 'default')
         AND split_part(record_owner, ':', 1) !~ '[[:space:][:cntrl:]]'
         AND length(record_owner) > strpos(record_owner, ':')
         AND (NOT (record_data ? 'tenantId') OR record_data->>'tenantId' = split_part(record_owner, ':', 1))
@@ -39,13 +39,19 @@ export async function enableRls(store: Store): Promise<boolean> {
     if (unexpected.length) throw Error("RECORDS_RLS_UNREVIEWED_POLICY");
     await store.rawQuery("ALTER TABLE records NO FORCE ROW LEVEL SECURITY");
     await store.rawQuery("ALTER TABLE records ADD COLUMN IF NOT EXISTS tenant_id text");
+    const [legacy] = await store.rawQuery<{ used_default: boolean }>(`
+      SELECT pg_get_expr(d.adbin, d.adrelid) = $1 AS used_default
+      FROM pg_attrdef d JOIN pg_attribute a ON a.attrelid=d.adrelid AND a.attnum=d.adnum
+      WHERE d.adrelid='records'::regclass AND a.attname='tenant_id'
+    `, ["'default'::text"]);
     await store.rawQuery("ALTER TABLE records ALTER COLUMN tenant_id DROP DEFAULT, ALTER COLUMN tenant_id DROP NOT NULL");
     await store.rawQuery(partitionFunction);
     await store.rawQuery("DROP TRIGGER IF EXISTS agntia_records_fill_tenant ON records");
     await store.rawQuery(`
       UPDATE records SET tenant_id = agntia_records_partition(owner, kind, id, data)
-      WHERE tenant_id IS DISTINCT FROM agntia_records_partition(owner, kind, id, data)
-    `);
+      WHERE (tenant_id IS NULL OR ($1::boolean AND tenant_id = 'default'))
+        AND tenant_id IS DISTINCT FROM agntia_records_partition(owner, kind, id, data)
+    `, [legacy?.used_default === true]);
     await store.rawQuery(`
       CREATE OR REPLACE FUNCTION agntia_records_fill_tenant()
       RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $fill$
