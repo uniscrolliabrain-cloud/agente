@@ -1,0 +1,67 @@
+// PENDING(2027-03-31) contrato C4 del plano, lo consume Slow en el aspecto A04: OperationTarget.
+// OPERATION_PROPOSAL_V1 (plano, contrato C4) - una propuesta operativa.
+//
+// Es lo unico que Slow (o un boton de un espacio) puede producir para que algo
+// pase en la empresa. Una propuesta NO concede nada (`authority: "none"`): la
+// decide la puerta de autoridad (contrato C5) y la ejecuta el runtime.
+// Solo puede apuntar a algo ya instalado y publicado: un SOP o una capacidad
+// del bundle de la empresa. Si la capacidad requiere aprobacion, la puerta
+// abre una revision humana; la propuesta no lo decide.
+//
+// Lo produce el aspecto A04; lo consumen A05, A10, A15, A17, A18 y B05.
+// Cambiarlo exige actualizar a todos sus consumidores (04-CONTRATOS-COMPARTIDOS).
+import { z } from "zod";
+import { cognitiveRefSchema } from "./cognitive-reference.ts";
+
+const id = z.string().min(1).max(200);
+const hex64 = z.string().regex(/^[a-f0-9]{64}$/);
+
+export const operationTargetSchema = z.discriminatedUnion("kind", [
+  /** Lanzar un SOP publicado de la empresa, fijado a su version. */
+  z.strictObject({ kind: z.literal("sop"), sopId: id, version: z.number().int().positive() }),
+  /** Ejecutar una capacidad del bundle de la empresa, fijada al digest de su contrato. */
+  z.strictObject({ kind: z.literal("capability"), capabilityId: id, contractDigest: hex64 }),
+]);
+
+export const operationProposerSchema = z.discriminatedUnion("kind", [
+  /** Slow: siempre con evidencia autorizada. */
+  z.strictObject({ kind: z.literal("slow"), actorId: id, jobId: id }),
+  /** Un humano desde un espacio de la web (boton). */
+  z.strictObject({ kind: z.literal("human"), actorId: id, surface: z.string().min(1).max(100) }),
+]);
+
+export const operationProposalSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  id,
+  tenantId: id,
+  proposer: operationProposerSchema,
+  target: operationTargetSchema,
+  /** Entrada para el SOP o la capacidad; la valida su propio contrato en la puerta. */
+  input: z.record(z.string(), z.unknown()).default({}),
+  /** Por que se propone, en lenguaje claro (lo vera el humano si hay revision). */
+  rationale: z.string().min(1).max(2000),
+  evidence: z.array(cognitiveRefSchema).max(30).default([]),
+  /** Misma clave = misma propuesta (reintentos no duplican). */
+  idempotencyKey: z.string().min(8).max(200),
+  createdAt: z.string().datetime({ offset: true }),
+  authority: z.literal("none"),
+}).superRefine((p, ctx) => {
+  if (p.proposer.kind === "slow" && p.evidence.length === 0)
+    ctx.addIssue({ code: "custom", path: ["evidence"], message: "Una propuesta de Slow necesita evidencia autorizada" });
+  if (p.evidence.some((ref) => ref.tenantId !== p.tenantId))
+    ctx.addIssue({ code: "custom", path: ["evidence"], message: "La evidencia debe ser de la misma empresa" });
+});
+
+export type OperationTarget = z.infer<typeof operationTargetSchema>;
+export type OperationProposal = z.infer<typeof operationProposalSchema>;
+
+/** Resultado de la puerta de autoridad (contrato C5). */
+export const authorityDecisionSchema = z.discriminatedUnion("status", [
+  /** Ejecutado (o encolado como tarea durable) con recibo. */
+  z.strictObject({ status: z.literal("accepted"), proposalId: id, receiptId: id, taskId: id.optional() }),
+  /** Necesita revision humana: se aprueba con el hash exacto de la revision. */
+  z.strictObject({ status: z.literal("pending_approval"), proposalId: id, reviewId: id, revision: hex64 }),
+  /** Denegado: permisos, objetivo no instalado, empresa distinta, caducado... */
+  z.strictObject({ status: z.literal("denied"), proposalId: id, reason: z.string().min(1).max(500) }),
+]);
+export type AuthorityDecision = z.infer<typeof authorityDecisionSchema>;

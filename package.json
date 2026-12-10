@@ -75,7 +75,9 @@
     "test:code-pmv": "tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts",
     "code:pmv": "tsx apps/server/src/code/cli.ts",
     "code:inspect": "tsx apps/server/src/code/inspect.ts",
-    "code:bridge": "tsx apps/server/src/code/bridge.ts"
+    "code:bridge": "tsx apps/server/src/code/bridge.ts",
+    "test:capacidades": "tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-force-exit \"tests/capacidades/*.test.ts\"",
+    "test:arquitectura": "tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-force-exit \"tests/arquitectura/*.test.ts\" \"tests/contratos/*.test.ts\""
   },
   "dependencies": {
     "@ag-ui/client": "0.0.59",
