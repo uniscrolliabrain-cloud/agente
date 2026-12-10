@@ -11,3 +11,4 @@
 | 2026-12-09 | plano | docs/plano-agntiapro | Contratos C1/C4/C5/C8 en código y tests de arquitectura añadidos (tests/arquitectura, tests/contratos, tests/capacidades) |
 | 2026-12-09 | plano | docs/plano-agntiapro | Agntia Code depende de piezas V1: protegido en reglas 4, J03 (PS0 migrar a V2) y A10 |
 | 2026-12-09 | plano | docs/plano-agntiapro | Fluidez de Agntia Code (watchdog, timing, recibos) protegida: regla 7 |
+| 2026-12-10 | B01 | plano/b01-residuales-core-01-10 | Retomo checkpoint Codex; R01 regresión de autoridad real, solo test; CI roja pendiente. Reservar app.ts para arreglo tras rojo, coordinar A19/A21. |
