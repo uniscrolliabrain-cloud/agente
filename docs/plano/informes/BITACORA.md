@@ -11,3 +11,5 @@
 | 2026-12-09 | plano | docs/plano-agntiapro | Contratos C1/C4/C5/C8 en código y tests de arquitectura añadidos (tests/arquitectura, tests/contratos, tests/capacidades) |
 | 2026-12-09 | plano | docs/plano-agntiapro | Agntia Code depende de piezas V1: protegido en reglas 4, J03 (PS0 migrar a V2) y A10 |
 | 2026-12-09 | plano | docs/plano-agntiapro | Fluidez de Agntia Code (watchdog, timing, recibos) protegida: regla 7 |
+| 2026-12-10 | A21 | plano/a21-observer-diagnostico | Toco `app.ts` en la composición de Observer y control fundador de Code. |
+| 2026-12-10 | A21 | plano/a21-observer-diagnostico | Coordinado con A19 #55. Sus cambios de persistencia quedan en su propio PR. |

@@ -107,7 +107,7 @@ export async function createApp(
 ) {
   // Validate strict profile before creating providers or bootstrapping stores.
   const compositionMode=capabilityScopeMode();
-  capabilityRunnerProfile(compositionMode);
+  const runnerProfile = capabilityRunnerProfile(compositionMode);
   const configuredTenants=(process.env.COGNITION_V2_TENANTS??"").split(",").map(t=>t.trim()).filter(Boolean);
   if(configuredTenants.length>100||new Set(configuredTenants).size!==configuredTenants.length||
      configuredTenants.some(t=>t.length>100||t.includes(":")||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
@@ -876,6 +876,7 @@ app.get("/api/health", async (c) => {
   // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
+  let observerStatus: { mode: "semantic" | "metadata"; capacity: number; dailyLimit: number } | undefined;
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
@@ -891,6 +892,11 @@ app.get("/api/health", async (c) => {
         throw Error("OBSERVER_LIMITS_INVALID");
       const observer = bindObserver(cognitionV2, { capacity, dailyLimit });
       app.route("/api/observer", observerRoutes(observer));
+      observerStatus = {
+        mode: process.env.OBSERVER_SEMANTIC_ENABLED === "true" ? "semantic" : "metadata",
+        capacity,
+        dailyLimit,
+      };
     }
     cognitionV2.slow.capture = (identity, input) => kernel.captureAsyncResult({
       tenantId: identity.tenantId, owner: identity.owner, actorId: identity.actorId, role: "system", requestId: input.operationId, ...(input.correlationId ? { correlationId: input.correlationId } : {}),
@@ -903,25 +909,46 @@ app.get("/api/health", async (c) => {
     const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
     agent.codeBridge = new HttpCodeBridge(CODE_BRIDGE_BASE, process.env.CODE_BRIDGE_TOKEN);
   }
-  // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
-  app.all("/api/code/*", bodyLimit({
-    maxSize: 160000,
-    onError: (c) => c.json({ error: "body_too_large" }, 413),
-  }), async (c) => {
-    const principal = c.get("ctx");
+  // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
+  // canonical owner check, including the live registry and membership.
+  const isFounder = async (principal: AppCtx) => {
     if (config.mode === "sample" || principal.tenantId !== CANONICAL_TENANT_ID ||
         principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) {
-      return c.json({ error: "code_forbidden" }, 403);
+      return false;
     }
     const [me, membership, registry] = await Promise.all([
       users.getById(principal.actor.userId),
       tenantService.findMembership(principal.actor.userId, CANONICAL_TENANT_ID),
       db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
     ]);
-    if (!me?.active || !isCanonicalOwnerEmail(me.email) || membership?.role !== "owner" ||
-        registry?.adminUserId !== me.id) {
-      return c.json({ error: "code_forbidden" }, 403);
-    }
+    return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" &&
+      registry?.adminUserId === me.id);
+  };
+  app.get("/api/observer/status", async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
+    c.header("Cache-Control", "no-store");
+    return c.json({
+      observer: observerStatus ? { mounted: true, ...observerStatus } : { mounted: false },
+      cognition: {
+        mode: cognitionV2?.enabledForRequest() ? "full" : personaTenants.includes(principal.tenantId) ? "persona" : "legacy",
+        embeddedWorkerConfigured: Boolean(cognitionV2 && process.env.COGNITION_V2_EMBEDDED_WORKER === "true"),
+      },
+      capabilities: { scope: compositionMode, runnerProfile },
+      code: {
+        proxyConfigured: Boolean(process.env.CODE_BRIDGE_TOKEN && process.env.CODE_PROXY_ENABLED === "1"),
+        runBridgeMounted: Boolean(agent.codeBridge),
+        executionCertified: process.env.CODE_EXECUTION_CERTIFIED === "1",
+      },
+    });
+  });
+  // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
+  app.all("/api/code/*", bodyLimit({
+    maxSize: 160000,
+    onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
     const token = process.env.CODE_BRIDGE_TOKEN;
     // Fixed private Fly address, not a user-selected upstream.
     const base = CODE_BRIDGE_BASE;
