@@ -17,7 +17,12 @@ export interface KernelLifecycleReport {
   writeReady: boolean;
   checks: {
     storeReachable: boolean;
+    /** True only when the nonempty requested set was fully verified and valid. */
     auditChainValid: boolean;
+    /** B01 R05: separate verification coverage from observed invalid chains. */
+    auditChainCoverage: "not_verified" | "partial" | "complete";
+    auditChainRequestedCount: number;
+    auditChainOmittedCount: number;
     /** Tenants cuya cadena se verifico; vacio significa que no se verifico ninguna. */
     auditChainTenants: string[];
     auditChainInvalidTenants: string[];
@@ -45,9 +50,14 @@ export async function checkKernelHealth(
 ): Promise<KernelLifecycleReport> {
   const notes: string[] = [];
   let storeReachable = false;
-  let auditChainValid = true;
-  const auditChainTenants = [...new Set(options.auditTenants ?? [])].slice(0, MAX_AUDIT_TENANTS);
+  // KERNEL_AUDIT_COVERAGE_V1 (B01 R05): never infer positive evidence
+  // from an empty or truncated verification set.
+  let auditChainValid = false;
+  const requestedTenants = [...new Set(options.auditTenants ?? [])];
+  const auditChainTenants = requestedTenants.slice(0, MAX_AUDIT_TENANTS);
   const auditChainInvalidTenants: string[] = [];
+  let checkedCount = 0;
+  let auditChainCoverage: KernelLifecycleReport["checks"]["auditChainCoverage"] = "not_verified";
   let tenantsResolverReady = false;
   let configResolverReady = false;
 
@@ -83,10 +93,16 @@ export async function checkKernelHealth(
     for (const tenantId of auditChainTenants) {
       const valid = await kernel.deps.audit.verify(tenantId).catch(() => false);
       if (!valid) auditChainInvalidTenants.push(tenantId);
+      checkedCount += 1;
     }
-    auditChainValid = auditChainInvalidTenants.length === 0;
+    auditChainCoverage = checkedCount === 0 ? "not_verified"
+      : checkedCount === requestedTenants.length ? "complete" : "partial";
+    auditChainValid = auditChainCoverage === "complete" && auditChainInvalidTenants.length === 0;
     if (!auditChainTenants.length) notes.push("audit chain: ningun tenant indicado para verificar");
-    if (!auditChainValid) notes.push(`audit chain invalida: ${auditChainInvalidTenants.join(",")}`);
+    if (auditChainCoverage === "partial")
+      notes.push(`audit chain: cobertura parcial (${checkedCount}/${requestedTenants.length})`);
+    if (auditChainInvalidTenants.length)
+      notes.push(`audit chain invalida: ${auditChainInvalidTenants.join(",")}`);
   } catch (error) {
     notes.push(`import: ${error instanceof Error ? error.message : "unknown"}`);
   }
@@ -103,6 +119,9 @@ export async function checkKernelHealth(
     checks: {
       storeReachable,
       auditChainValid,
+      auditChainCoverage,
+      auditChainRequestedCount: requestedTenants.length,
+      auditChainOmittedCount: requestedTenants.length - checkedCount,
       auditChainTenants,
       auditChainInvalidTenants,
       tenantsResolverReady,

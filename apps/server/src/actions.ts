@@ -68,6 +68,8 @@ export interface ActionsStore {
   // Opcional: con un store crudo (tests de servicio) la aprobacion sigue siendo
   // owner-scoped y las rutas que la necesitan responden 404, no adivinan.
   scanByPrefix?<T>(kind: string, tenantId: string, limit?: number): Promise<{ owner: string; value: T }[]>;
+  /** Actual partition key, provided by TenantScopedStore. */
+  storageOwnerKey?(owner: string): Promise<string>;
   // ACTION_DISPATCH_RECOVERY_V1 - el barrido de intenciones de despacho usa el
   // scan por estado que el store ya expone; es opcional para stores de test.
   scanByStatus?<T>(kind: string, statuses: string[], limit?: number): Promise<{ owner: string; value: T }[]>;
@@ -91,6 +93,8 @@ export interface ActionDispatchIntent {
   reconciledAt?: string;
   actionStatus?: string;
   workerId?: string;
+  /** ACTION_DISPATCH_ATTEMPT_FENCE_V1: unique for each admitted dispatch. */
+  attemptId?: string;
   leaseExpiresAt?: string;
 }
 
@@ -159,6 +163,8 @@ interface Options {
   // inmediatamente antes del efecto (directo o diferido). Si lanza, la accion
   // queda fallida sin llamar al proveedor. Campaign core-20, 01 PS-05.
   authorizeEffect?: (owner: string, proposal: ActionProposal, approvers: string[]) => Promise<void>;
+  /** Governed composition must supply an authority port and an explicit signer. */
+  requireExplicitApprover?: boolean;
 }
 
 // APPROVAL_REVISION_DIGEST_V2 - una sola formula para la revision revisada:
@@ -192,6 +198,8 @@ export class ActionService {
     policy?: PolicyEngine,
     private readonly assignments?: import("./engine/assignments/service.ts").AssignmentService,
   ) {
+    if (options.requireExplicitApprover && !options.authorizeEffect)
+      throw new AppError("EFFECT_AUTHORITY_PORT_REQUIRED", 500);
     this.bus = bus;
     this.policy = policy;
     this.now = options.now ?? Date.now;
@@ -352,15 +360,16 @@ export class ActionService {
       throw new AppError("Connect Google before preparing an action", 409);
     const prepared = await this.options.prepare?.(owner, parsed, connection?.id);
     const input = proposalSchema.parse(prepared?.input ?? parsed);
+    // ACTION_TITLES_UTF8_V1 (A20 PS1, B-01-05): preserve readable review titles.
     const title =
       input.kind === "email.send"
-        ? `Send Ã¢â‚¬Å“${input.data.subject}Ã¢â‚¬Â`
+        ? `Send “${input.data.subject}”`
         : input.kind === "calendar.delete"
           ? `Delete ${input.data.title}`
           : input.kind === "drive.trash"
-            ? `Move Ã¢â‚¬Å“${input.data.name}Ã¢â‚¬Â to trash`
+            ? `Move “${input.data.name}” to trash`
             : input.kind === "drive.rename"
-              ? `Rename file to Ã¢â‚¬Å“${input.data.name}Ã¢â‚¬Â`
+              ? `Rename file to “${input.data.name}”`
               : `${input.kind === "calendar.create" ? "Create" : "Update"} ${input.data.title}`;
     const createdAt = new Date(this.now()).toISOString();
     // APPROVAL_PRINCIPAL_REVISION_V1 (campana 14) - la propuesta queda atada al
@@ -512,12 +521,15 @@ export class ActionService {
         throw error;
       }
     }
+    if (decision === "approve" && this.options.requireExplicitApprover && !userId?.trim())
+      throw new AppError("EFFECT_APPROVER_REQUIRED", 403);
     // APPROVAL_PRIMITIVE_WIRE_V1 - la decision deja de ser informal: se
     // persiste el ApprovalRequest formal con su estado (approved/rejected).
     const approvalStatus: ApprovalStatus = decision === "deny" ? "rejected" : "approved";
+    const approvalTenant = await this.approvalTenant(owner, proposal);
     const approval: ApprovalRequest = {
       id: proposal.id,
-      tenantId: currentTenantScope()?.tenantId ?? owner,
+      tenantId: approvalTenant,
       owner,
       ...(proposal.taskId ? { taskId: proposal.taskId } : {}),
       capabilityId: `action:${proposal.kind}`,
@@ -528,8 +540,11 @@ export class ActionService {
       requestedAt: proposal.createdAt,
       expiresAt: proposal.expiresAt,
       decidedAt: new Date(this.now()).toISOString(),
-      ...(userId ? { decidedBy: userId } : {}),
+      // Legacy direct callers explicitly approve as owner at decision time;
+      // dispatch never substitutes owner for missing historical evidence.
+      ...(decision === "approve" ? { decidedBy: userId ?? owner } : userId ? { decidedBy: userId } : {}),
     };
+    const attemptId = randomUUID();
     const claimed = await this.db.transaction(async (tx) => {
       const existingApproval = await tx.get<ApprovalRequest>(owner, "approval-requests", id);
       if (existingApproval && existingApproval.capabilityId !== approval.capabilityId)
@@ -546,7 +561,10 @@ export class ActionService {
       if (winner) {
         await tx.put(owner, "approval-requests", {
           ...approval,
-          payload: { data: winner.data, hash: winner.hash, decision },
+          payload: {
+            data: winner.data, hash: winner.hash, decision,
+            revision: (winner as { revision?: string }).revision ?? null,
+          },
         });
         // ACTION_DECIDE_ATOMIC_V1 - auditoria, actividad e intencion de
         // despacho se escriben en la misma transaccion que el claim. Antes,
@@ -564,6 +582,7 @@ export class ActionService {
             decidedBy: userId ?? owner,
             decidedAt: new Date(this.now()).toISOString(),
             workerId: this.workerId,
+            attemptId,
             leaseExpiresAt: new Date(Date.now() + this.dispatchLeaseMs).toISOString(),
           } as ActionDispatchIntent & { id: string });
         }
@@ -632,7 +651,7 @@ export class ActionService {
         return (await this.db.get<ActionProposal>(owner, "actions", claimed.id)) ?? claimed;
       }
     }
-    return this.run(owner, claimed, userId ?? owner);
+    return this.run(owner, claimed, attemptId, userId ?? owner);
   }
 
   /**
@@ -665,6 +684,71 @@ export class ActionService {
       );
   }
 
+  // EFFECT_APPROVAL_TENANT_V1: background/legacy direct callers may
+  // have no request scope. Use the actual store partition, never the user
+  // ID as a substitute for a known company.
+  private async approvalTenant(owner: string, proposal: ActionProposal): Promise<string> {
+    const scope = currentTenantScope()?.tenantId;
+    const proposalTenant = (proposal as { tenantId?: string }).tenantId;
+    let tenant = scope ?? owner;
+    if (this.db.storageOwnerKey) {
+      const key = await this.db.storageOwnerKey(owner);
+      const suffix = `:${owner}`;
+      if (!key.endsWith(suffix)) throw new AppError("EFFECT_APPROVAL_TENANT_MISMATCH", 403);
+      tenant = key.slice(0, -suffix.length);
+      if (!tenant || (scope && scope !== tenant))
+        throw new AppError("EFFECT_APPROVAL_TENANT_MISMATCH", 403);
+    }
+    if (proposalTenant && proposalTenant !== tenant)
+      throw new AppError("EFFECT_APPROVAL_TENANT_MISMATCH", 403);
+    return tenant;
+  }
+
+  // EFFECT_APPROVAL_SIGNERS_V1 (B01 R02): use the durable decision and
+  // deferred signature record, not an unverified mirror or owner fallback.
+  private async verifiedApprovers(owner: string, proposal: ActionProposal, decidedBy?: string): Promise<string[]> {
+    const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", proposal.id);
+    const tenantId = await this.approvalTenant(owner, proposal);
+    if (!approval || approval.id !== proposal.id || approval.owner !== owner ||
+        approval.tenantId !== tenantId ||
+        approval.capabilityId !== `action:${proposal.kind}` ||
+        approval.status !== "approved" || approval.payload?.decision !== "approve" ||
+        typeof approval.decidedBy !== "string" || !approval.decidedBy.trim())
+      throw new AppError("EFFECT_APPROVAL_EVIDENCE_REQUIRED", 403);
+    if (decidedBy !== undefined) {
+      if (approval.decidedBy !== decidedBy) throw new AppError("EFFECT_APPROVER_MISMATCH", 403);
+      return [approval.decidedBy];
+    }
+    const record = await this.options.deferred?.get(proposal.id);
+    const mirror = (proposal as { signers?: unknown; needed?: unknown });
+    if (!record || record.actionId !== proposal.id || record.owner !== owner ||
+        !["scheduled", "running"].includes(record.status) ||
+        !Number.isInteger(record.needed) || record.needed < 1 ||
+        !Array.isArray(record.signers) || record.signers.length < record.needed ||
+        record.signers.some(id => typeof id !== "string" || !id.trim()) ||
+        new Set(record.signers).size !== record.signers.length ||
+        record.signers.at(-1) !== approval.decidedBy ||
+        mirror.needed !== record.needed ||
+        canonicalJson(mirror.signers) !== canonicalJson(record.signers))
+      throw new AppError("EFFECT_APPROVAL_SIGNERS_UNVERIFIED", 403);
+    return [...record.signers];
+  }
+
+  // EFFECT_APPROVAL_REVISION_V1 (B01 R03): bind the persisted decision
+  // to the exact content and target, not merely the mutable action hash.
+  private async assertReviewedEffect(owner: string, proposal: ActionProposal): Promise<void> {
+    const stored = proposal as { revision?: string; revisionVersion?: number };
+    const reviewed = proposalSchema.safeParse({ kind: proposal.kind, data: proposal.data });
+    const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", proposal.id);
+    if (!reviewed.success || stored.revisionVersion !== ACTION_REVISION_VERSION ||
+        !stored.revision ||
+        stored.revision !== actionRevisionDigest(reviewed.data, proposal.target, proposal.targetVersion) ||
+        !approval || approval.payload?.hash !== proposal.hash ||
+        approval.payload?.revision !== stored.revision ||
+        canonicalJson(approval.payload?.data) !== canonicalJson(proposal.data))
+      throw new AppError("EFFECT_APPROVAL_REVISION_MISMATCH", 409);
+  }
+
   /**
    * APPROVAL_RUN_V1 (campana 14) - la unica puerta al proveedor. Persiste el
    * proveedor, el recibo confirmado o la ambiguedad, y nunca reintenta solo.
@@ -672,6 +756,7 @@ export class ActionService {
   private async run(
     owner: string,
     claimed: ActionProposal,
+    attemptId: string,
     decidedBy?: string,
   ): Promise<ActionProposal> {
     const executedAt = new Date(this.now()).toISOString();
@@ -679,11 +764,18 @@ export class ActionService {
     // ACTION_DISPATCH_STARTED_V1 - distingue un rechazo confirmado antes de
     // invocar al proveedor de un error posterior al despacho.
     let dispatched = false;
-    const renew = () => this.db.compareAndSwap<ActionDispatchIntent>(
-      owner, "action-dispatch", claimed.id,
-      { status: "pending", workerId: this.workerId },
-      { leaseExpiresAt: new Date(Date.now() + this.dispatchLeaseMs).toISOString() },
-    );
+    const fence = { attemptId, workerId: this.workerId, hash: claimed.hash };
+    const renew = async () => {
+      const intent = await this.db.get<ActionDispatchIntent>(owner, "action-dispatch", claimed.id);
+      if (!intent || intent.status !== "pending" || intent.attemptId !== attemptId ||
+          intent.workerId !== this.workerId || intent.hash !== claimed.hash ||
+          !intent.leaseExpiresAt || !(Date.parse(intent.leaseExpiresAt) > Date.now())) return null;
+      return this.db.compareAndSwap<ActionDispatchIntent>(
+        owner, "action-dispatch", claimed.id,
+        { ...fence, status: "pending", leaseExpiresAt: intent.leaseExpiresAt },
+        { leaseExpiresAt: new Date(Date.now() + this.dispatchLeaseMs).toISOString() },
+      );
+    };
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     try {
       if (!await renew()) throw new AppError("Dispatch lease unavailable", 409);
@@ -696,20 +788,24 @@ export class ActionService {
       // EFFECT_AUTHORITY_RECHECK_V1 - quien aprobo debe seguir autorizado ahora,
       // no solo cuando decidio (revocacion entre decision y despacho diferido).
       if (this.options.authorizeEffect) {
-        const signers = (claimed as { signers?: unknown }).signers;
-        const approvers = decidedBy
-          ? [decidedBy]
-          : Array.isArray(signers)
-            ? signers.map((signer) => typeof signer === "string" ? signer : (signer as { userId?: string })?.userId).filter((id): id is string => !!id)
-            : [];
-        await this.options.authorizeEffect(owner, claimed, approvers.length ? approvers : [owner]);
+        const approvers = await this.verifiedApprovers(owner, claimed, decidedBy);
+        await this.assertReviewedEffect(owner, claimed);
+        await this.options.authorizeEffect(owner, claimed, approvers);
       }
       const input = proposalSchema.parse({ kind: claimed.kind, data: claimed.data });
       const live = await this.db.transaction(async () => {
         const current = await this.db.compareAndSwap<ActionProposal>(
           owner, "actions", claimed.id, { status: "executing", hash: claimed.hash }, {},
         );
-        return current && await renew();
+        if (!current) return false;
+        if (this.options.authorizeEffect) {
+          // Recheck the winning row, not only the earlier claim snapshot.
+          if (canonicalJson(current) !== canonicalJson(claimed))
+            throw new AppError("EFFECT_APPROVAL_REVISION_MISMATCH", 409);
+          await this.assertReviewedEffect(owner, current);
+          await this.verifiedApprovers(owner, current, decidedBy);
+        }
+        return await renew();
       });
       if (!live) throw new AppError("Dispatch authority expired", 409);
       dispatched = true;
@@ -777,36 +873,48 @@ export class ActionService {
       } as unknown as ActionProposal;
     }
     clearInterval(heartbeat);
-    // ACTION_SETTLE_CAS_V1 - se liquida solo la accion que este despacho dejo en
-    // `executing` con el hash revisado (R06). Si entretanto la conciliacion la
-    // marco (lease vencido -> outcome_unknown, revision humana...), el resultado
-    // tardio NO la sobrescribe: queda como evidencia `lateEffect` para conciliar,
-    // sin reenvio y sin cerrar un intent que ya no es de este despacho.
+    // ACTION_DISPATCH_ATTEMPT_FENCE_V1 (B01 R04): lock action first,
+    // as admission does, then settle only the exact attempt. Content hashes
+    // are not dispatch identities. Preserve same-attempt recovery semantics.
     const observed = finished;
-    const late = await this.db.transaction(async () => {
-      const won = await this.db.compareAndSwap<ActionProposal>(
-        owner, "actions", observed.id, { status: "executing", hash: claimed.hash }, observed as unknown as Partial<ActionProposal>,
-      );
-      if (won) {
-        await this.settleDispatch(owner, observed.id, observed.status);
-        return null;
-      }
+    const settlement = await this.db.transaction(async () => {
       const current = await this.db.get<ActionProposal>(owner, "actions", observed.id);
-      if (!current) return null;
-      // A recovery sweep that only marked THIS dispatch as unknown (lease expired,
-      // no human decision yet) is exactly the ambiguity the late receipt resolves.
+      if (!current) throw new AppError("Dispatch action no longer exists", 409);
+      const locked = await this.db.compareAndSwap<ActionProposal>(
+        owner, "actions", observed.id, { status: current.status, hash: current.hash }, {},
+      );
+      if (!locked) throw new AppError("Dispatch action changed during settlement", 409);
       const intent = await this.db.get<ActionDispatchIntent>(owner, "action-dispatch", observed.id);
-      if (current.status === "outcome_unknown" && current.hash === claimed.hash &&
-          intent?.status === "reconciled" && intent.actionStatus === "outcome_unknown") {
-        const resolved = await this.db.compareAndSwap<ActionProposal>(
-          owner, "actions", observed.id, { status: "outcome_unknown", hash: claimed.hash }, observed as unknown as Partial<ActionProposal>,
+      const sameAttempt = intent?.attemptId === attemptId && intent.workerId === this.workerId &&
+        intent.hash === claimed.hash;
+      const eligible = locked.hash === claimed.hash && sameAttempt && (
+        (locked.status === "executing" && intent.status === "pending") ||
+        (locked.status === "outcome_unknown" && intent.status === "reconciled" &&
+          intent.actionStatus === "outcome_unknown")
+      );
+      if (eligible && intent) {
+        const settled = await this.db.compareAndSwap<ActionDispatchIntent>(
+          owner, "action-dispatch", observed.id, { ...fence, status: intent.status }, {
+            status: "settled", actionStatus: observed.status, settledAt: new Date(this.now()).toISOString(),
+          },
         );
-        if (resolved) {
-          await this.settleDispatch(owner, observed.id, observed.status);
-          return null;
-        }
+        if (!settled) throw new AppError("Dispatch attempt changed during settlement", 409);
+        const saved = await this.db.compareAndSwap<ActionProposal>(
+          owner, "actions", observed.id, { status: locked.status, hash: claimed.hash },
+          observed as unknown as Partial<ActionProposal>,
+        );
+        if (!saved) throw new AppError("Dispatch action changed during settlement", 409);
+        // Keep the original human decision; only update its execution
+        // projection, in the same transaction. Do not invent missing evidence.
+        const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", observed.id);
+        if (approval) await this.db.put(owner, "approval-requests", {
+          ...approval, executionStatus: saved.status,
+          result: saved.result ?? saved.error ?? null,
+        });
+        return { action: saved, settled: true };
       }
       const evidence = {
+        attemptId, workerId: this.workerId,
         status: observed.status,
         ...(observed.result !== undefined ? { result: observed.result } : {}),
         ...(observed.error !== undefined ? { error: observed.error } : {}),
@@ -814,28 +922,17 @@ export class ActionService {
         executedAt,
         observedAt: new Date(this.now()).toISOString(),
       };
-      return (await this.db.compareAndSwap<ActionProposal>(
-        owner, "actions", observed.id, { status: current.status, hash: current.hash },
+      const saved = await this.db.compareAndSwap<ActionProposal>(
+        owner, "actions", observed.id, { status: locked.status, hash: locked.hash },
         { lateEffect: evidence, reconciliationRequired: true } as unknown as Partial<ActionProposal>,
-      )) ?? current;
+      );
+      if (!saved) throw new AppError("Dispatch action changed during evidence recording", 409);
+      return { action: saved, settled: false };
     });
-    if (late) finished = late;
-    if (finished.status === "succeeded" && !late) await this.markFollowUpSent(owner, finished);
-    // Preserve the human decision independently of the provider outcome.
-    const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", finished.id);
-    await this.db
-      .put(owner, "approval-requests", {
-        ...approval,
-        id: finished.id,
-        tenantId: currentTenantScope()?.tenantId ?? approval?.tenantId ?? owner,
-        owner,
-        status: approval?.status ?? "approved",
-        executionStatus: finished.status,
-        decidedAt: approval?.decidedAt ?? new Date().toISOString(),
-        decidedBy: approval?.decidedBy ?? owner,
-        result: finished.result ?? finished.error ?? null,
-      })
-      .catch(() => {});
+    finished = settlement.action;
+    // The superseded attempt has no authority to publish a successor outcome.
+    if (!settlement.settled) return finished;
+    if (finished.status === "succeeded") await this.markFollowUpSent(owner, finished);
     const finishedTitle = finished.title.slice(0, 300);
     if (finished.status === "succeeded")
       await this.bus?.emit(owner, "action.executed", { kind: "action", id: finished.id }, {
@@ -909,6 +1006,7 @@ export class ActionService {
         return { executed: false, reason: "connection_changed" };
       }
     }
+    const attemptId = randomUUID();
     const claimed = await this.db.transaction(async (tx) => {
       const winner = await this.db.compareAndSwap<ActionProposal>(
         owner, "actions", actionId,
@@ -919,12 +1017,13 @@ export class ActionService {
         id: actionId, actionId, status: "pending", hash: winner.hash,
         decidedAt: new Date(this.now()).toISOString(),
         workerId: this.workerId,
+        attemptId,
         leaseExpiresAt: new Date(Date.now() + this.dispatchLeaseMs).toISOString(),
       } satisfies ActionDispatchIntent);
       return winner;
     });
     if (!claimed) return { executed: false, reason: "already_dispatched" };
-    const finished = await this.run(owner, claimed);
+    const finished = await this.run(owner, claimed, attemptId);
     return finished.status === "succeeded"
       ? { executed: true }
       : { executed: false, reason: finished.error ?? finished.status };
@@ -1073,62 +1172,50 @@ export class ActionService {
       Date.now() - (Number(process.env.ACTION_DISPATCH_STUCK_MS ?? "300000") || 300000);
     let reconciled = 0;
     for (const { owner, value } of rows) {
-      await this.db.transaction(async () => {
-        if (Date.parse(value.leaseExpiresAt ?? "") > Date.now()) return;
-        const decidedAt = Date.parse(value.decidedAt ?? "");
-        if (!Number.isFinite(decidedAt) || decidedAt > cutoff) return;
+      const moved = await this.db.transaction(async () => {
+        // Keep admission/settlement lock order: action, then intent.
         const action = await this.db.get<ActionProposal>(owner, "actions", value.actionId);
-        if (!action) {
-          await this.db.compareAndSwap(owner, "action-dispatch", value.id, { status: "pending" }, {
-            status: "orphaned",
-            reconciledAt: new Date(this.now()).toISOString(),
-          });
-          return;
-        }
-        if (action.status !== "executing") {
-          await this.db.compareAndSwap(owner, "action-dispatch", value.id, { status: "pending" }, {
-            status: "settled",
-            actionStatus: action.status,
-            settledAt: new Date(this.now()).toISOString(),
-          });
-          return;
-        }
-        const moved = await this.db.compareAndSwap<ActionProposal>(
-          owner,
-          "actions",
-          action.id,
-          { status: "executing" },
-          {
+        if (action && !await this.db.compareAndSwap<ActionProposal>(
+          owner, "actions", action.id, { status: action.status, hash: action.hash }, {},
+        )) return false;
+        const live = await this.db.get<ActionDispatchIntent>(owner, "action-dispatch", value.id);
+        if (!live || live.status !== "pending" || live.actionId !== value.actionId ||
+            live.attemptId !== value.attemptId || live.workerId !== value.workerId ||
+            live.decidedAt !== value.decidedAt || live.hash !== value.hash) return false;
+        if (Date.parse(live.leaseExpiresAt ?? "") > Date.now()) return false;
+        const decidedAt = Date.parse(live.decidedAt ?? "");
+        if (!Number.isFinite(decidedAt) || decidedAt > cutoff) return false;
+        if (action && live.hash !== undefined && action.hash !== live.hash) return false;
+        // Exact fresh lease CAS; a heartbeat after the read invalidates it.
+        // Old intents without attemptId still recover conservatively, never
+        // dispatch. No new producer emits an unfenced attempt.
+        const expected = {
+          status: "pending", actionId: live.actionId, hash: live.hash,
+          attemptId: live.attemptId, workerId: live.workerId,
+          decidedAt: live.decidedAt, leaseExpiresAt: live.leaseExpiresAt,
+        };
+        const at = new Date(this.now()).toISOString();
+        const patch = !action ? { status: "orphaned", reconciledAt: at }
+          : action.status !== "executing"
+            ? { status: "settled", actionStatus: action.status, settledAt: at }
+            : { status: "reconciled", actionStatus: "outcome_unknown", reconciledAt: at };
+        const reserved = await this.db.compareAndSwap<ActionDispatchIntent>(
+          owner, "action-dispatch", live.id, expected, patch,
+        );
+        if (!reserved || !action || action.status !== "executing") return false;
+        const updated = await this.db.compareAndSwap<ActionProposal>(
+          owner, "actions", action.id, { status: "executing", hash: action.hash }, {
             status: "outcome_unknown",
-            error:
-              "Decision committed but no receipt was persisted. Check the provider before retrying.",
-            errorKind: "outcome_unknown",
-            reconciliationRequired: true,
+            error: "Decision committed but no receipt was persisted. Check the provider before retrying.",
+            errorKind: "outcome_unknown", reconciliationRequired: true,
           },
         );
-        if (!moved) return;
-        await this.db.compareAndSwap(owner, "action-dispatch", value.id, { status: "pending" }, {
-          status: "reconciled",
-          actionStatus: "outcome_unknown",
-          reconciledAt: new Date(this.now()).toISOString(),
-        });
-        if (moved) reconciled += 1;
+        if (!updated) throw new AppError("Dispatch action changed during recovery", 409);
+        return true;
       });
+      if (moved) reconciled += 1;
     }
     return reconciled;
-  }
-
-  /** Cierra la intencion de despacho cuando la accion ya tiene receipt. */
-  private async settleDispatch(owner: string, actionId: string, status: string): Promise<void> {
-    const patch = {
-      status: "settled",
-      actionStatus: status,
-      settledAt: new Date(this.now()).toISOString(),
-    };
-    const settled = await this.db.compareAndSwap(owner, "action-dispatch", actionId, { status: "pending" }, patch);
-    if (!settled) {
-      await this.db.compareAndSwap(owner, "action-dispatch", actionId, { status: "reconciled" }, patch);
-    }
   }
 
   private async audit(owner: string, action: ActionProposal, kind: string, detail: string, actorId?: string) {

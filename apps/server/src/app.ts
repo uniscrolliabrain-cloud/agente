@@ -51,6 +51,7 @@ import { authRoutes } from "./auth-routes.ts";
 import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
+import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
 import { PersonaRegistry, bootstrapPersonas } from "./engine/agents/personas/index.ts";
 import { createPersonaActivationReconciler, loadInstalledPersonas, refreshInstalledPersona } from "./kernel/personas-bootstrap.ts";
@@ -107,7 +108,7 @@ export async function createApp(
 ) {
   // Validate strict profile before creating providers or bootstrapping stores.
   const compositionMode=capabilityScopeMode();
-  capabilityRunnerProfile(compositionMode);
+  const runnerProfile = capabilityRunnerProfile(compositionMode);
   const configuredTenants=(process.env.COGNITION_V2_TENANTS??"").split(",").map(t=>t.trim()).filter(Boolean);
   if(configuredTenants.length>100||new Set(configuredTenants).size!==configuredTenants.length||
      configuredTenants.some(t=>t.length>100||t.includes(":")||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
@@ -212,6 +213,7 @@ export async function createApp(
     execute: (owner, input, connectionId, targetVersion) =>
       workspace.executeEffect(owner, input, connectionId, targetVersion),
     requireTypedEffect: true,
+    requireExplicitApprover: compositionMode !== "legacy" || (config.mode !== "sample" && config.authProvider !== "session"),
     expectedEffectMode: config.mode,
     prepare: (owner, input, connectionId) => workspace.prepare(owner, input, connectionId),
     connected: (owner) => workspace.connected(owner),
@@ -222,16 +224,23 @@ export async function createApp(
     // usuario activo. Una revocacion posterior a la decision corta el envio.
     authorizeEffect: async (_owner, proposal, approvers) => {
       const tenantId = (proposal as { tenantId?: string }).tenantId ?? currentTenantScope()?.tenantId;
-      const legacySingleTenant = config.mode === "sample" || config.authProvider === "session";
+      // EFFECT_APPROVER_IDENTITY_V1 (B01, CORE01 R01): membership is
+      // not identity evidence. Only explicit legacy composition without
+      // durable memberships may use the historical session/sample fallback.
+      const legacySingleTenant = compositionMode === "legacy" &&
+        (config.mode === "sample" || config.authProvider === "session");
       if (!tenantId) {
         if (legacySingleTenant) return;
         throw new AppError("EFFECT_AUTHORITY_UNSCOPED", 403);
       }
       for (const approver of approvers) {
-        const user = await users.getById(approver).catch(() => null);
-        if (user && (user as { active?: boolean }).active === false) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
+        const user = await users.getById(approver).catch(() => {
+          throw new AppError("EFFECT_AUTHORITY_UNVERIFIED", 403);
+        });
+        if (user?.active === false) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
         const membership = await tenantService.findMembership(approver, tenantId);
         if (membership) {
+          if (user?.active !== true) throw new AppError("EFFECT_AUTHORITY_UNVERIFIED", 403);
           const access = tenantAccess({ membership, state: await tenantService.tenantState(tenantId), permission: "actions.approve" });
           if (!access.ok) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
           continue;
@@ -505,7 +514,8 @@ export async function createApp(
     console.warn("[ontology] bundle no cargado:", error instanceof Error ? error.message : error);
   }
 
-  const runtime = makeRuntime(config, agent, auth);
+  const automationThreads = new AutomationThreads(db);
+  const runtime = makeRuntime(config, agent, auth, automationThreads);
   // APP_CTX_VARIABLES_V1 - app.ts pone `ctx` y `actor` como variables, pero solo
   // `owner` estaba declarado, asi que c.set("ctx", ...) no tenia overload valido.
   // AppCtx = ctx que consumen authz (PolicyContext) + los campos planos que ya
@@ -876,6 +886,7 @@ app.get("/api/health", async (c) => {
   // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
+  let observerStatus: { mode: "semantic" | "metadata"; capacity: number; dailyLimit: number } | undefined;
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
@@ -891,6 +902,11 @@ app.get("/api/health", async (c) => {
         throw Error("OBSERVER_LIMITS_INVALID");
       const observer = bindObserver(cognitionV2, { capacity, dailyLimit });
       app.route("/api/observer", observerRoutes(observer));
+      observerStatus = {
+        mode: process.env.OBSERVER_SEMANTIC_ENABLED === "true" ? "semantic" : "metadata",
+        capacity,
+        dailyLimit,
+      };
     }
     cognitionV2.slow.capture = (identity, input) => kernel.captureAsyncResult({
       tenantId: identity.tenantId, owner: identity.owner, actorId: identity.actorId, role: "system", requestId: input.operationId, ...(input.correlationId ? { correlationId: input.correlationId } : {}),
@@ -903,25 +919,46 @@ app.get("/api/health", async (c) => {
     const { HttpCodeBridge } = await import("./engine/execution/code-run.ts");
     agent.codeBridge = new HttpCodeBridge(CODE_BRIDGE_BASE, process.env.CODE_BRIDGE_TOKEN);
   }
-  // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
-  app.all("/api/code/*", bodyLimit({
-    maxSize: 160000,
-    onError: (c) => c.json({ error: "body_too_large" }, 413),
-  }), async (c) => {
-    const principal = c.get("ctx");
+  // FOUNDER_STATUS_GATE_V1 (A21 PS1): diagnostics and Code share the same
+  // canonical owner check, including the live registry and membership.
+  const isFounder = async (principal: AppCtx) => {
     if (config.mode === "sample" || principal.tenantId !== CANONICAL_TENANT_ID ||
         principal.actor.kind !== "human" || principal.actor.userId !== principal.owner) {
-      return c.json({ error: "code_forbidden" }, 403);
+      return false;
     }
     const [me, membership, registry] = await Promise.all([
       users.getById(principal.actor.userId),
       tenantService.findMembership(principal.actor.userId, CANONICAL_TENANT_ID),
       db.get<{ adminUserId?: string }>("system", "tenant-membership", CANONICAL_TENANT_ID),
     ]);
-    if (!me?.active || !isCanonicalOwnerEmail(me.email) || membership?.role !== "owner" ||
-        registry?.adminUserId !== me.id) {
-      return c.json({ error: "code_forbidden" }, 403);
-    }
+    return Boolean(me?.active && isCanonicalOwnerEmail(me.email) && membership?.role === "owner" &&
+      registry?.adminUserId === me.id);
+  };
+  app.get("/api/observer/status", async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "observer_status_forbidden" }, 403);
+    c.header("Cache-Control", "no-store");
+    return c.json({
+      observer: observerStatus ? { mounted: true, ...observerStatus } : { mounted: false },
+      cognition: {
+        mode: cognitionV2?.enabledForRequest() ? "full" : personaTenants.includes(principal.tenantId) ? "persona" : "legacy",
+        embeddedWorkerConfigured: Boolean(cognitionV2 && process.env.COGNITION_V2_EMBEDDED_WORKER === "true"),
+      },
+      capabilities: { scope: compositionMode, runnerProfile },
+      code: {
+        proxyConfigured: Boolean(process.env.CODE_BRIDGE_TOKEN && process.env.CODE_PROXY_ENABLED === "1"),
+        runBridgeMounted: Boolean(agent.codeBridge),
+        executionCertified: process.env.CODE_EXECUTION_CERTIFIED === "1",
+      },
+    });
+  });
+  // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
+  app.all("/api/code/*", bodyLimit({
+    maxSize: 160000,
+    onError: (c) => c.json({ error: "body_too_large" }, 413),
+  }), async (c) => {
+    const principal = c.get("ctx");
+    if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
     const token = process.env.CODE_BRIDGE_TOKEN;
     // Fixed private Fly address, not a user-selected upstream.
     const base = CODE_BRIDGE_BASE;
@@ -1062,7 +1099,7 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — rag recibe tenantService para rate limit real.
   app.route("/api/rag", ragRoutes(rag, db, files, tenantLimiter, tenantService, { pdp, fieldFilter }));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
-  app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
+  app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter }));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
   app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
@@ -1153,6 +1190,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,
+    automationThreads,
     kernel,
     ...(tenantService ? { tenantService } : {}),
     authz: { pdp, fieldFilter },
@@ -1399,25 +1437,27 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     );
   });
   const ensureMainThreadId = async (owner: string) => {
-    await db.insertIfAbsent(owner, "conversation-settings", { id: "main", threadId: randomUUID(), existing: false });
-    const main = await db.get<{ threadId: string }>(owner, "conversation-settings", "main");
+    // MAIN_CONVERSATION_TENANT_V1 (A19 PS1): the main pointer and its messages
+    // must use the same session-scoped store as the other conversation routes.
+    await tdb.insertIfAbsent(owner, "conversation-settings", { id: "main", threadId: randomUUID(), existing: false });
+    const main = await tdb.get<{ threadId: string }>(owner, "conversation-settings", "main");
     if (!main) throw new AppError("Main conversation could not be loaded", 503);
     return main.threadId;
   };
   app.get("/api/main-thread", async (c) => {
     const owner = c.get("owner");
     const threadId = await ensureMainThreadId(owner);
-    const created = await db.insertIfAbsent(owner, "conversations", {
+    const created = await tdb.insertIfAbsent(owner, "conversations", {
       id: threadId,
       messages: [],
       createdAt: new Date().toISOString(),
-    } as any);
+    });
     return c.json({ threadId, existing: !created });
   });
   app.get("/api/conversation", async (c) => {
     const owner = c.get("owner");
     const threadId = await ensureMainThreadId(owner);
-    return c.json((await db.get(owner, "conversations", threadId)) ?? { id: threadId, messages: [] });
+    return c.json((await tdb.get(owner, "conversations", threadId)) ?? { id: threadId, messages: [] });
   });
   app.put("/api/conversation", async (c) => {
     const owner = c.get("owner");
@@ -1425,7 +1465,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     const body = await c.req.json();
     const messages = z.array(z.unknown()).max(1000).parse(body.messages);
     for (const message of messages) MessageSchema.parse(message);
-    await db.put(owner, "conversations", { id: threadId, messages });
+    await tdb.put(owner, "conversations", { id: threadId, messages });
     return c.json({ ok: true });
   });
   const { documentReadRoutes } = await import("./document-read-routes.ts");

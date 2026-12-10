@@ -12,6 +12,7 @@ import type { Config } from "./config.ts";
 import { ConversationAgent } from "./engine/conversation.ts";
 import type { AgentService } from "./engine/service.ts";
 import { CognitionV2ChatAgent } from "./engine/cognition/v2/chat-agent.ts";
+import type { AutomationThreads } from "./engine/automation-thread.ts";
 
 export function agentConfigured(config: Config) {
   let fastConfigured = false;
@@ -28,7 +29,7 @@ export function agentConfigured(config: Config) {
         ))
   );
 }
-export function makeRuntime(config: Config, service: AgentService, auth: Auth) {
+export function makeRuntime(config: Config, service: AgentService, auth: Auth, automationThreads?: AutomationThreads) {
   const ownerFor = async (request: Request) => service.cognitionV2?.enabledForRequest()
     ? currentTenantScope()!.actorId
     : auth.owner(request.headers.get("authorization") ?? undefined);
@@ -43,7 +44,7 @@ export function makeRuntime(config: Config, service: AgentService, auth: Auth) {
     const cognition = service.cognitionV2;
     return { default: cognition?.enabledForRequest()
       ? new CognitionV2ChatAgent(cognition, owner)
-      : new ConversationAgent(config, service, owner) };
+      : new ConversationAgent(config, service, owner, automationThreads) };
   };
   const runtime = new CopilotRuntime({ agents });
   return createCopilotHonoHandler({ runtime, basePath: "/api/copilotkit" });
