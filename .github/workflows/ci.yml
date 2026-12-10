@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "plano/ag[1-5]-*-*", "plano/b01-resto", "plano/reparto-5-agentes"]
+    paths-ignore: ["docs/plano/informes/BITACORA.md"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   unit:
@@ -35,6 +37,8 @@ jobs:
       - run: pnpm test
         env:
           ALLOW_NETWORK: "0"
+      - run: pnpm test:capacidades
+      - run: pnpm test:arquitectura
       # CI_AUDITS_ENFORCED_V1 — antes los audits tenían `continue-on-error: true`,
       # así que un audit rojo no rompía el CI. Ahora sí lo rompe.
       - name: audits

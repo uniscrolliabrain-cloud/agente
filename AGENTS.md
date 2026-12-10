@@ -6,7 +6,7 @@ Lo leen OpenCode, Pi, Claude Code, Codex y cualquier agente que trabaje aquí. E
 
 ## Qué es este repo
 
-AgntiaPro: runtime de agentes durables para pymes y autónomos. Backend Hono/TypeScript (`apps/server`), web React/Vite (`apps/web`), dominio Zod compartido (`packages/domain`), Postgres en producción (Neon) y PGlite en tests. Se despliega en Fly como una sola app multitenant.
+AgntiaPro: runtime de agentes durables para pymes y autónomos. Backend Hono/TypeScript (`apps/server`), web React/Vite (`apps/web`), dominio Zod compartido (`packages/domain`), Postgres en producción (Supabase; ver MT-02) y PGlite en tests. Se despliega en Fly como una sola app multitenant.
 
 Piezas que tienes que reconocer:
 
@@ -20,7 +20,7 @@ Piezas que tienes que reconocer:
 ## Reglas que no se rompen
 
 1. **No crees sistemas paralelos.** Completa el cableado de lo que ya existe: si hay un store, un bus, un runner o un recibo, úsalo. Un segundo motor, cola o almacén es un error, aunque funcione.
-2. **Nada a `main` sin el founder.** Trabaja en tu rama (`campaign/…`, `code-pmv/…`) y nunca hagas force push a `main`.
+2. **Integración autorizada.** AG1–AG5 integran directamente sus macroturnos certificados según `docs/plano/05-COORDINACION.md`; otros encargos requieren autorización expresa del founder. Nunca hagas force push a main ni despliegues sin autorización.
 3. **Nada de secretos** en commits, logs ni documentos. No toques Fly, Doppler ni Neon salvo que te lo pidan expresamente.
 4. **No añadas tenants a `COGNITION_V2_TENANTS`** (V2 completo). Las personas van por `COGNITION_V2_PERSONA_TENANTS`.
 5. **El código manda.** Los documentos, incluido este, son evidencia fechada. Si el código los contradice, actualiza el documento en el mismo cambio.

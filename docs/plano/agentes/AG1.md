@@ -11,12 +11,12 @@ runtime**: el camino crítico del que dependen los demás. Al final haces el **c
 Antes de nada:
 1. `git fetch origin && git checkout plano/ag1-autoridad`.
 2. Lee entero `docs/plano/agentes/COMUN.md` y lo que él manda leer.
-3. Lee tu ledger `docs/plano/informes/LEDGER-AG1.md` y las últimas líneas de la bitácora.
+3. Lee tu ledger `docs/plano/informes/LEDGER-AG1.md` (en main tras integrar el reparto) y las últimas líneas de la bitácora viva.
 
 ## Tu zona (solo tú la modificas)
 
 `apps/server/src/actions.ts`, `apps/server/src/engine/authority/`,
-`engine/execution/capability-runner.ts`, `engine/sop-executor.ts`,
+`engine/worker.ts`, `engine/service.ts`, `engine/execution/capability-runner.ts`, `engine/sop-executor.ts`,
 `engine/execution/sop-fence.ts`, `packages/domain/src/sop.ts`.
 Produces los contratos **C4, C5, C6, C7** (`04-CONTRATOS-COMPARTIDOS`). C4 y C5 ya
 existen en código (`packages/domain/src/operation-proposal.ts`,
@@ -26,15 +26,15 @@ existen en código (`packages/domain/src/operation-proposal.ts`,
 
 ### AG1-1 · B01 resto (MT-03) — en curso
 - Rama existente `plano/b01-resto` (lleva `afb9340d`, fence de admisión de runs
-  fallidos). Continúa ahí: `git checkout plano/b01-resto && git merge origin/main`.
+  fallidos). Continúa ahí. Integra el main actualizado sin perder los arreglos; la línea histórica de MT-03 ya está en la bitácora viva.
 - Tabla única en `docs/plano/informes/B01.md`: cada residual de
   `audits/RESIDUALES-CORE-01-10.md` → `cerrado (prueba)` / `asignado a Axx` /
   `arreglar aquí` / `founder`. Arregla solo P0/P1 "arreglar aquí", agrupados por fichero.
-- Hecho: los 59 con estado y los arreglados con test verde. PR a `main`.
+- Hecho: los 59 con estado y los arreglados con test verde. Integración directa certificada.
 
 ### AG1-2 · A04 propuesta operativa de Slow (C4)
 - Ficha A04. **Depende de A02 (AG2)**: Slow debe estar observando. Si A02 no está en
-  `main`, parte de la rama de AG2 y dilo en la bitácora, o adelanta A05.
+  `main`, adelanta trabajo independiente de A05 y solicita el punto de emisión a AG2; AG1 define C4 y AG2 implementa su emisión en Slow.
 - Slow emite `operationProposalSchema`; nada ejecuta todavía. `cognition-v2.ts` es de
   AG2: el punto de emisión se acuerda en la bitácora.
 
