@@ -352,15 +352,16 @@ export class ActionService {
       throw new AppError("Connect Google before preparing an action", 409);
     const prepared = await this.options.prepare?.(owner, parsed, connection?.id);
     const input = proposalSchema.parse(prepared?.input ?? parsed);
+    // ACTION_TITLES_UTF8_V1 (A20 PS1, B-01-05): preserve readable review titles.
     const title =
       input.kind === "email.send"
-        ? `Send Ã¢â‚¬Å“${input.data.subject}Ã¢â‚¬Â`
+        ? `Send “${input.data.subject}”`
         : input.kind === "calendar.delete"
           ? `Delete ${input.data.title}`
           : input.kind === "drive.trash"
-            ? `Move Ã¢â‚¬Å“${input.data.name}Ã¢â‚¬Â to trash`
+            ? `Move “${input.data.name}” to trash`
             : input.kind === "drive.rename"
-              ? `Rename file to Ã¢â‚¬Å“${input.data.name}Ã¢â‚¬Â`
+              ? `Rename file to “${input.data.name}”`
               : `${input.kind === "calendar.create" ? "Create" : "Update"} ${input.data.title}`;
     const createdAt = new Date(this.now()).toISOString();
     // APPROVAL_PRINCIPAL_REVISION_V1 (campana 14) - la propuesta queda atada al

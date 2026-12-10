@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { ActionService } from "../apps/server/src/actions.ts";
 import { createStore, type Store } from "../apps/server/src/db.ts";
-import { type ActionProposal, eventDraftSchema } from "../packages/domain/src/index.ts";
+import { type ActionProposal, eventDraftSchema, type ProposalInput } from "../packages/domain/src/index.ts";
 
 function deferred<T>() {
   let resolve: (value: T) => void = () => {
@@ -32,6 +32,23 @@ const email = {
     attachmentIds: [],
   },
 };
+test("proposal titles preserve readable quotes for mail and Drive", async () => {
+  const service = new ActionService(db, {
+    execute: async () => { throw new Error("review must precede execution"); },
+    connected: async () => true,
+  });
+  const driveData = { fileId: "report-id", name: "Revisión de abril" };
+  const cases: [ProposalInput, string][] = [
+    [email, "Send “Visit”"],
+    [{ kind: "drive.trash", data: driveData }, "Move “Revisión de abril” to trash"],
+    [{ kind: "drive.rename", data: driveData }, "Rename file to “Revisión de abril”"],
+  ];
+  for (const [input, title] of cases) {
+    const proposal = await service.propose("review-titles", input);
+    assert.equal(proposal.title, title);
+  }
+});
+
 test("denying a persisted proposal never calls its adapter", async () => {
   let calls = 0;
   const service = new ActionService(db, {
