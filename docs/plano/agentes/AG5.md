@@ -12,7 +12,7 @@ por V2 con la retirada de V1.
 Antes de nada:
 1. `git fetch origin && git checkout plano/ag5-superficies`.
 2. Lee entero `docs/plano/agentes/COMUN.md` y lo que él manda leer.
-3. Lee tu ledger `docs/plano/informes/LEDGER-AG5.md` y las últimas líneas de la bitácora.
+3. Lee tu ledger `docs/plano/informes/LEDGER-AG5.md` (en main tras integrar el reparto) y las últimas líneas de la bitácora viva.
 
 ## Tu zona (solo tú la modificas)
 
@@ -28,6 +28,12 @@ Antes de nada:
 - **Voz y avatar Anam**, todo en Europa. **Observer**.
 - QA canónica web verde en cada macroturno que toque la web.
 
+## Conectores externos
+
+Consulta las evidencias de `campaign/external-infrastructure-readiness` antes de
+trabajar con proveedores. No repitas certificaciones ni edites adaptadores que
+Codex tenga abiertos; pide el handoff en la bitácora.
+
 ## Macroturnos (en orden)
 
 ### AG5-1 · B09 auditar y ejecutar el 18 (Agntia Code)
@@ -38,8 +44,8 @@ Antes de nada:
 - Ficha B10 + `audits/19.md`. Activar Observer en producción → **F5**.
 
 ### AG5-3 · A15 voz V2 y avatar
-- **Depende de A02 (AG2) y de F6** (voz/ElevenLabs, región UE de Anam y del modelo
-  de Fast). Sin F6, prepara todo tras una configuración y anótalo.
+- **Depende de A02 (AG2) y de F6** (ElevenLabs ya autorizado; compatibilidad Anam/ElevenLabs y regiones UE
+  pendientes de certificación). Consume el informe de Codex sin repetir pruebas.
 
 ### AG5-4 · B07 ejecutar el audit 17 (megaapps, workspaces, representación profesional)
 - Ficha B07 + `audits/17.md`. QA canónica verde.
@@ -59,4 +65,4 @@ AG3·A22 (A10) · AG1·B11 (todo). Piezas web que te pedirán: AG2·A17.
 
 ## Decisiones del founder que te tocan
 
-F5 (Observer en producción), F6 (voz, región UE de Anam y de Fast).
+F5 (Observer en producción), F6 (ElevenLabs autorizado; compatibilidad y regiones UE pendientes).

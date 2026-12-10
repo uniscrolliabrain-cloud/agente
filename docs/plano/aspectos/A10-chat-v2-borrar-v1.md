@@ -49,4 +49,4 @@ Que el chat normal de las tres empresas vaya por Cognition V2 y retirar el chat 
 
 ## Al terminar
 
-Escribe `docs/plano/informes/A10.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. No hagas merge a `main` ni despliegues.
+Escribe `docs/plano/informes/A10.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

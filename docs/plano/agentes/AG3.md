@@ -30,6 +30,12 @@ sus propios agentes; **no saben uno del otro**. Léelos para el cargador y B06, 
 no les escribas, no les dejes instrucciones y no toques sus ramas. Lo que necesites
 de ellos: al informe, para el founder.
 
+## Conectores externos
+
+Consulta las evidencias de `campaign/external-infrastructure-readiness` antes de
+trabajar con proveedores. No repitas certificaciones ni edites adaptadores que
+Codex tenga abiertos; pide el handoff en la bitácora.
+
 ## Macroturnos (en orden)
 
 ### AG3-1 · A01-bis cobertura completa

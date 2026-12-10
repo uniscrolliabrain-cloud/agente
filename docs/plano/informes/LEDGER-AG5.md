@@ -4,7 +4,7 @@
 
 ## 1. Macroturnos
 
-| Macroturno | Aspecto | Rama | PR | CI | Estado |
+| Macroturno | Aspecto | Rama | SHA integrado | CI | Estado |
 | --- | --- | --- | --- | --- | --- |
 | AG5-1 | B09 | — | — | — | PENDIENTE |
 | AG5-2 | B10 | — | — | — | PENDIENTE |

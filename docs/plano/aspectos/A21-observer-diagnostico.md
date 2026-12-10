@@ -45,4 +45,4 @@ Encender el observer con presupuesto y dar al founder una vista del estado efect
 
 ## Al terminar
 
-Escribe `docs/plano/informes/A21.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. No hagas merge a `main` ni despliegues.
+Escribe `docs/plano/informes/A21.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

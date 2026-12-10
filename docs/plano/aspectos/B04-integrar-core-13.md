@@ -42,4 +42,4 @@ Llevar a `main` `campaign/core-13-organizacion` (20 commits; incluye 11 y 12) re
 
 ## Al terminar
 
-Informe `docs/plano/informes/B04.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
+Informe `docs/plano/informes/B04.md` (commits, tests, pendientes, decisiones). Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

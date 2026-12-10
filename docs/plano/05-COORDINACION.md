@@ -15,25 +15,43 @@ tener cambios abiertos en cada uno; los demás esperan o se coordinan en la
 | `apps/server/src/engine/events/schemas.ts` | A03, A04, A05, A13 | tipos nuevos versionados; nunca cambiar uno existente |
 | `packages/domain/src/cognition-v2.ts` | A04, A14, A17 | contratos C4 y C10 |
 | `apps/server/src/engine/authz/policies.ts` | A14, B01 | ningún allow general |
+| `apps/server/src/engine/worker.ts`, `engine/service.ts` | AG1; B01, A05–A07, B10 | lease, CAS y cancelación; otros agentes solicitan cambios |
 | `apps/server/src/actions.ts` | A06, A20, J09 | binding de aprobación intacto |
 | `apps/web/src/lib/connected-spaces.ts`, `apps/ui-lab/scripts/qa-canonical-web.mjs` | A18, B07 | QA canónica verde |
 | `fly.toml`, secretos | **solo el founder** | — |
 
-## 2. Bitácora
+## 2. Bitácora viva
 
-[informes/BITACORA.md](informes/BITACORA.md), una línea por evento, en
-orden: fecha · aspecto · rama · qué (empiezo / toco fichero caliente X /
-necesito cambio en contrato Cn / bloqueado por / termino). Leerla antes de
-empezar y antes de tocar un fichero caliente.
+Única referencia: rama `plano/reparto-5-agentes`, archivo
+`docs/plano/informes/BITACORA.md`. Consultar con:
+`git fetch origin plano/reparto-5-agentes && git show FETCH_HEAD:docs/plano/informes/BITACORA.md`.
+Publicar inicio, reserva, petición a otro agente, bloqueo y cierre mediante
+commit append-only en esa rama (worktree separado o API GitHub). Actualizar
+sin force; ante carrera, partir de la nueva punta y repetir el append.
+La copia en main o en un carril es una instantánea, no el estado vivo.
+No incluir modificaciones de BITACORA.md en ramas de ejecución.
+Contratos, código e informes por macroturno siguen en main.
 
-## 3. Ramas
+## 3. Ramas e integración directa
 
-- Fase 1: `plano/<id>-<slug>` (p. ej. `plano/a02-encender-slow`), desde
-  `main` actualizado.
-- Fase 2: `jardineria/<id>-<slug>`.
-- Si tu dependencia no está en `main`, parte de su rama y dilo en la
-  bitácora; al integrarse, rebase.
-- Nunca toques la rama de otro agente.
+- Fase 1: `plano/agX-<aspecto>-<slug>`, desde main actualizado.
+  MT-03 continúa excepcionalmente en `plano/b01-resto`.
+- Dependencias funcionales deben estar integradas; si faltan, ejecutar trabajo
+  independiente. No incorporar una rama ajena no certificada.
+- Publicar candidato sobre el último main; registrar SHA y gates de §4.
+  Los workflows de CI se disparan en ramas de ejecución sin PR.
+- Integración autorizada para AG1–AG5 mediante
+  `git push origin <SHA-certificado>:refs/heads/main` sin force
+  (o actualización de ref equivalente con force=false).
+  Verificar que la base sigue siendo main; si cambió, rebase y repetir gates.
+  No usar un merge no certificado ni ignorar un rechazo de rama protegida.
+- Verificar SHA en main y CI posterior; si aparece fallo, registrar y
+  coordinar arreglo/reversión certificada. No hacer force push.
+- No ejecutar despliegues ni promover producción. Si el diff activa un
+  workflow automático de despliegue productivo (p. ej. Vercel en main),
+  bloquear exclusivamente esa integración hasta que el founder autorice
+  la promoción o desacople ese workflow. No cambiarlo unilateralmente.
+- La jardinería queda fuera de esta etapa y conserva su propia autorización.
 
 ## 4. Definición de hecho (todos los aspectos)
 
@@ -45,4 +63,4 @@ empezar y antes de tocar un fichero caliente.
 - [ ] Si tocaste la web: QA canónica verde.
 - [ ] Contratos producidos documentados (ver 04).
 - [ ] Informe con la [plantilla](PLANTILLA-INFORME.md) y línea en la bitácora.
-- [ ] Sin merge a `main` ni despliegue: lo integra el founder.
+- [ ] CI del SHA candidato verde y merge directo verificado según §3; sin despliegue no autorizado.

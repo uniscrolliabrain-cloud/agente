@@ -1,5 +1,14 @@
 name: B01 isolated PostgreSQL RLS
 on:
+  workflow_dispatch:
+  push:
+    branches: ["plano/ag[1-5]-*-*", "plano/b01-resto"]
+    paths:
+      - tests/core-02/records-rls.test.ts
+      - apps/server/src/db-rls.ts
+      - apps/server/src/db.ts
+      - apps/server/src/db-tenant.ts
+      - .github/workflows/b01-rls-fixture.yml
   pull_request:
     paths:
       - tests/core-02/records-rls.test.ts
