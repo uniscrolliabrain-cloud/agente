@@ -22,6 +22,7 @@ export const EMPRESAS: Record<Empresa, string> = { a: "empresa-a", b: "empresa-b
 
 export interface Arnes {
   db: Store;
+  ownerId: string;
   server: Awaited<ReturnType<typeof createApp>>;
   tokens: Record<Empresa, string>;
   pedir(empresa: Empresa, path: string, init?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<Response>;
@@ -29,18 +30,27 @@ export interface Arnes {
   cerrar(): Promise<void>;
 }
 
-export async function arrancar(): Promise<Arnes> {
+export interface OpcionesArnes {
+  config?: Parameters<typeof testConfig>[0];
+  app?: Parameters<typeof createApp>[2];
+  // Publicaciones de prueba antes del montaje de la app (no producción).
+  preparar?: (db: Store, email: string) => Promise<void>;
+}
+export async function arrancar(options: OpcionesArnes = {}): Promise<Arnes> {
   const directory = await mkdtemp(join(tmpdir(), "agente-capacidades-"));
   const db = await createStore({ dataDir: join(directory, "db") });
-  const server = await createApp(db, testConfig({ dataDir: directory }));
+  const config = testConfig({ ...options.config, dataDir: directory });
+  const initial = options.preparar ? undefined : await createApp(db, config, options.app);
   const credenciales = { email: "fundador@capacidades.local", password: "contrasena-larga-9", name: "Fundador" };
   const fundador = await new UserService(db).create({ ...credenciales, role: "user" });
-  const tenants = new TenantService(db, server.agent.config as never);
+  const tenants = new TenantService(db, config);
   for (const [tenantId, displayName] of [[EMPRESAS.a, "Empresa A"], [EMPRESAS.b, "Empresa B"]])
     await db.put("system", "tenant-membership", { id: tenantId, tenantId, displayName, createdAt: new Date().toISOString() });
   await tenants.setMembership(fundador.id, EMPRESAS.a);
   await tenants.addMembership(fundador.id, EMPRESAS.a, "owner");
   await tenants.addMembership(fundador.id, EMPRESAS.b, "owner");
+  await options.preparar?.(db, credenciales.email);
+  const server = initial ?? await createApp(db, config, options.app);
   const login = await server.app.request("/api/auth/login", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: credenciales.email, password: credenciales.password }),
   });
@@ -58,7 +68,7 @@ export async function arrancar(): Promise<Arnes> {
     ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   });
   return {
-    db, server, tokens, pedir,
+    db, ownerId: fundador.id, server, tokens, pedir,
     async json(empresa, path, init) {
       const response = await pedir(empresa, path, init);
       assert.ok(response.status < 300, `${init?.method ?? "GET"} ${path} -> ${response.status} ${await response.clone().text()}`);
