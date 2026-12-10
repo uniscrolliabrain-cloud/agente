@@ -63,6 +63,12 @@ test("API protects private data and rejects unrelated web origins", async () => 
   });
   assert.equal(indexWithoutGoogle.status, 409, "la ruta existe, pero no opera si Drive no esta conectado");
 });
+test("RAG exposes exactly one reingest handler", () => {
+  const routes = app.routes.filter(({ method, path }) =>
+    method === "POST" && path === "/api/rag/reingest/:id");
+  assert.equal(routes.length, 1);
+});
+
 test("sample workspace serves a real PDF and filling creates a new version", async () => {
   const response = await app.request("/api/workspace", { headers: headers() });
   assert.equal(response.status, 200);
