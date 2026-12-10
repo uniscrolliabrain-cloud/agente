@@ -222,16 +222,23 @@ export async function createApp(
     // usuario activo. Una revocacion posterior a la decision corta el envio.
     authorizeEffect: async (_owner, proposal, approvers) => {
       const tenantId = (proposal as { tenantId?: string }).tenantId ?? currentTenantScope()?.tenantId;
-      const legacySingleTenant = config.mode === "sample" || config.authProvider === "session";
+      // EFFECT_APPROVER_IDENTITY_V1 (B01, CORE01 R01): membership is
+      // not identity evidence. Only explicit legacy composition without
+      // durable memberships may use the historical session/sample fallback.
+      const legacySingleTenant = compositionMode === "legacy" &&
+        (config.mode === "sample" || config.authProvider === "session");
       if (!tenantId) {
         if (legacySingleTenant) return;
         throw new AppError("EFFECT_AUTHORITY_UNSCOPED", 403);
       }
       for (const approver of approvers) {
-        const user = await users.getById(approver).catch(() => null);
-        if (user && (user as { active?: boolean }).active === false) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
+        const user = await users.getById(approver).catch(() => {
+          throw new AppError("EFFECT_AUTHORITY_UNVERIFIED", 403);
+        });
+        if (user?.active === false) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
         const membership = await tenantService.findMembership(approver, tenantId);
         if (membership) {
+          if (user?.active !== true) throw new AppError("EFFECT_AUTHORITY_UNVERIFIED", 403);
           const access = tenantAccess({ membership, state: await tenantService.tenantState(tenantId), permission: "actions.approve" });
           if (!access.ok) throw new AppError("EFFECT_AUTHORITY_REVOKED", 403);
           continue;
