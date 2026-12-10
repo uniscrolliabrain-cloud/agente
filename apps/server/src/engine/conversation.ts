@@ -31,6 +31,8 @@ import type { ActionProposal } from "../../../../packages/domain/src/index.ts";
 import { publishCardVersion, type OperationsCard } from "./published-card.ts";
 import { renderAuthorizedCard } from "./context/fixed-card-renderer.ts";
 import type { AgentService } from "./service.ts";
+import { AutomationThreads } from "./automation-thread.ts";
+import { currentTenantScope } from "../tenant-scope.ts";
 
 
 /** Un registro real del dia, con empresa e id para poder citarlo. */
@@ -134,12 +136,13 @@ export class ConversationAgent extends AbstractAgent {
     private readonly config: Config,
     private readonly service: AgentService,
     private readonly owner: string,
+    private readonly automationThreads = new AutomationThreads(service.db),
   ) {
     super({ agentId: "default" });
   }
 
   clone(): ConversationAgent {
-    return new ConversationAgent(this.config, this.service, this.owner);
+    return new ConversationAgent(this.config, this.service, this.owner, this.automationThreads);
   }
 
   run(input: RunAgentInput): Observable<BaseEvent> {
@@ -190,11 +193,12 @@ export class ConversationAgent extends AbstractAgent {
     let automationBinding: { entityId?: string; executionId?: string } | undefined;
     const automationBindingPromise = (async () => {
       try {
-        const { AutomationThreads } = await import("./automation-thread.ts");
-        const tenantId = this.service.tenantService
-          ? await this.service.tenantService.tenantIdFor(this.owner)
-          : "default";
-        const link = await new AutomationThreads(this.service.db).get(
+        // AUTOMATION_THREAD_SESSION_V1 (A19 PS1): use the selected company
+        // and the same link repository as the routes.
+        const tenantId = currentTenantScope()?.tenantId
+          ?? await this.service.tenantService?.tenantIdFor(this.owner)
+          ?? "default";
+        const link = await this.automationThreads.get(
           { tenantId, actorId: this.owner },
           input.threadId,
         );

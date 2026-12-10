@@ -51,6 +51,7 @@ import { authRoutes } from "./auth-routes.ts";
 import { RagService } from "./engine/rag.ts";
 import { ragRoutes } from "./rag-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
+import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
 import { PersonaRegistry, bootstrapPersonas } from "./engine/agents/personas/index.ts";
 import { createPersonaActivationReconciler, loadInstalledPersonas, refreshInstalledPersona } from "./kernel/personas-bootstrap.ts";
@@ -505,7 +506,8 @@ export async function createApp(
     console.warn("[ontology] bundle no cargado:", error instanceof Error ? error.message : error);
   }
 
-  const runtime = makeRuntime(config, agent, auth);
+  const automationThreads = new AutomationThreads(db);
+  const runtime = makeRuntime(config, agent, auth, automationThreads);
   // APP_CTX_VARIABLES_V1 - app.ts pone `ctx` y `actor` como variables, pero solo
   // `owner` estaba declarado, asi que c.set("ctx", ...) no tenia overload valido.
   // AppCtx = ctx que consumen authz (PolicyContext) + los campos planos que ya
@@ -1062,7 +1064,7 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — rag recibe tenantService para rate limit real.
   app.route("/api/rag", ragRoutes(rag, db, files, tenantLimiter, tenantService, { pdp, fieldFilter }));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
-  app.route("/api/threads", threadRoutes(db, tenantLimiter, tenantService, { pdp, fieldFilter }));
+  app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter }));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
   app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
@@ -1153,6 +1155,7 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,
+    automationThreads,
     kernel,
     ...(tenantService ? { tenantService } : {}),
     authz: { pdp, fieldFilter },
@@ -1399,25 +1402,27 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     );
   });
   const ensureMainThreadId = async (owner: string) => {
-    await db.insertIfAbsent(owner, "conversation-settings", { id: "main", threadId: randomUUID(), existing: false });
-    const main = await db.get<{ threadId: string }>(owner, "conversation-settings", "main");
+    // MAIN_CONVERSATION_TENANT_V1 (A19 PS1): the main pointer and its messages
+    // must use the same session-scoped store as the other conversation routes.
+    await tdb.insertIfAbsent(owner, "conversation-settings", { id: "main", threadId: randomUUID(), existing: false });
+    const main = await tdb.get<{ threadId: string }>(owner, "conversation-settings", "main");
     if (!main) throw new AppError("Main conversation could not be loaded", 503);
     return main.threadId;
   };
   app.get("/api/main-thread", async (c) => {
     const owner = c.get("owner");
     const threadId = await ensureMainThreadId(owner);
-    const created = await db.insertIfAbsent(owner, "conversations", {
+    const created = await tdb.insertIfAbsent(owner, "conversations", {
       id: threadId,
       messages: [],
       createdAt: new Date().toISOString(),
-    } as any);
+    });
     return c.json({ threadId, existing: !created });
   });
   app.get("/api/conversation", async (c) => {
     const owner = c.get("owner");
     const threadId = await ensureMainThreadId(owner);
-    return c.json((await db.get(owner, "conversations", threadId)) ?? { id: threadId, messages: [] });
+    return c.json((await tdb.get(owner, "conversations", threadId)) ?? { id: threadId, messages: [] });
   });
   app.put("/api/conversation", async (c) => {
     const owner = c.get("owner");
@@ -1425,7 +1430,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
     const body = await c.req.json();
     const messages = z.array(z.unknown()).max(1000).parse(body.messages);
     for (const message of messages) MessageSchema.parse(message);
-    await db.put(owner, "conversations", { id: threadId, messages });
+    await tdb.put(owner, "conversations", { id: threadId, messages });
     return c.json({ ok: true });
   });
   const { documentReadRoutes } = await import("./document-read-routes.ts");
