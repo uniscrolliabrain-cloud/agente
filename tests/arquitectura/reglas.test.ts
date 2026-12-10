@@ -42,7 +42,6 @@ test("regla 1: ningun fichero nuevo define herramientas ejecutables para un LLM"
 // Regla 2 - datos por empresa: ninguna ruta nueva se monta con el store crudo.
 const PERMITIDO_STORE_CRUDO = new Set([
   "/api/auth", "/api/auth/oauth", "/api/billing", "/api/notifications",
-  "/api/threads", // bug B-00-01: lo corrige A19 y entonces se quita de aqui
 ]);
 test("regla 2: ninguna ruta nueva se monta con el store crudo (usa tdb)", () => {
   const app = readFileSync(join(SERVER, "app.ts"), "utf8");

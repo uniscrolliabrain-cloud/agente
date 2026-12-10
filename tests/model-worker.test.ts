@@ -91,7 +91,11 @@ test("CopilotKit model worker executes server tools and persists the confirmed o
     assert.ok(pending.actionId);
     const proposal = await tdb.get<ActionProposal>("owner", "actions", pending.actionId);
     assert.ok(proposal);
-    await server.actions.decide("owner", proposal.id, proposal.hash, "approve");
+    const decided = await server.actions.decide("owner", proposal.id, proposal.hash, "approve");
+    assert.equal(decided.status, "succeeded", decided.error ?? undefined);
+    const approval = await tdb.get<{ tenantId: string; decidedBy: string }>("owner", "approval-requests", proposal.id);
+    assert.equal(approval?.tenantId, "default");
+    assert.equal(approval?.decidedBy, "owner");
     requests.length = 0;
     calls.splice(0, calls.length, {
       name: "finish_task",

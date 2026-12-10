@@ -12,3 +12,21 @@
 | 2026-12-09 | plano | docs/plano-agntiapro | Agntia Code depende de piezas V1: protegido en reglas 4, J03 (PS0 migrar a V2) y A10 |
 | 2026-12-09 | plano | docs/plano-agntiapro | Fluidez de Agntia Code (watchdog, timing, recibos) protegida: regla 7 |
 | 2026-12-10 | revisión | plano/guias-ejecutor | Revisión del día y pautas: docs/plano/06-GUIAS-EJECUTOR.md (A19 ampliado prioritario; catálogo 100 SOPs = backlog fase 3) |
+| 2026-12-10 | A01 | plano/a01-registro-capacidades | Empiezo desde a3def598; solo inventario y tests; ningún fichero de producción. Certificación push de main en curso; no se integrará sin gates. |
+| 2026-12-10 | A01 | plano/a01-registro-capacidades | Incremento parcial publicado: inventario V1/bootstrap y tests de espacios; informe A01.md; CI pendiente; no se da A01 por terminado. A19: revisar también main-thread/conversation y consumidores antes de montar tdb. |
+| 2026-12-10 | A01 | plano/a01-registro-capacidades | MT02: CI MT01 verde (1558 pass, 0 fail); 9 capacidades verificadas; 3 tests de circuitos publicados y 35 SOPs inventariados; nueva CI pendiente. A01 sigue abierto. |
+| 2026-12-10 | A01 | plano/a01-registro-capacidades | MT03: CI MT02 verde (1561 pass, 0 fail); 12 capacidades certificadas; publicados 3 tests de SOP/worker/cron/email; pendiente nueva CI y ejecución individual de 35 SOPs. Sin cambios productivos. |
+| 2026-12-10 | A01 | plano/a01-registro-capacidades | Pausa: MT03 verde (1564 pass, 0 fail); 15 capacidades C1. Guías del supervisor leídas. 100 SOPs ajenos, sólo huecos de C1. Un push por incremento. Ver A01-ALINEACION-SUPERVISOR.md. |
+| 2026-12-10 | A01 | plano/a01-registro-capacidades | MT04: modo C1 y gate parcial; tests chat V2 y WhatsApp; reacción bloqueada por identidad/idempotencia (A05/A07); CI pendiente; un push. |
+| 2026-12-10 | A20 | plano/a20-sop-llm-chunks | PS0 tras hallazgo de MT05. Toco `sop-executor.ts` para recoger texto del SDK. |
+| 2026-12-10 | A01 | plano/a01-mt05-sops-reales | Desde MT04 `c2e0feb3`. Tres SOPs empresariales en verde local con A20 PS0. |
+| 2026-12-10 | A01 | plano/a01-mt05-sops-reales | Reacción sin principal denegada. Falta identidad de servicio para el camino positivo. |
+| 2026-12-10 | A01 | plano/a01-mt05-sops-reales | CI `48560071239` verde en `313458a5`. Se registran 21 capacidades C1 verificadas. |
+| 2026-12-10 | A20 | plano/a20-bugs-rapidos | Continúo desde PS0 `83e4fc07`. Toco `actions.ts` únicamente en los títulos de revisión. |
+| 2026-12-10 | A19 | plano/a19-multiempresa-pendiente | Empiezo desde `a3def598`. Toco `app.ts` para montar la persistencia por empresa. |
+| 2026-12-10 | A19 | plano/a19-multiempresa-pendiente | 29 regresiones verdes. Migración de filas globales pendiente de decisión. |
+| 2026-12-10 | A21 | plano/a21-observer-diagnostico | Toco `app.ts` en la composición de Observer y control fundador de Code. |
+| 2026-12-10 | A21 | plano/a21-observer-diagnostico | Coordinado con A19 #55. Sus cambios de persistencia quedan en su propio PR. |
+| 2026-12-10 | B01 | plano/b01-residuales-core-01-10 | Retomo checkpoint Codex; R01 regresión de autoridad real, solo test; CI roja pendiente. Reservar app.ts para arreglo tras rojo, coordinar A19/A21. |
+| 2026-12-10 | B01 | plano/b01-residuales-core-01-10 | MT03: rojo R01 demostrado (CI 48576276364); fix app.ts autoridad de identidad, verde pendiente; coordinar A19/A21. |
+| 2026-12-10 | MT-00 | plano/integracion-oleada-1 | Integración acumulativa local completa; CI pendiente; #62/#63 excluidos. |

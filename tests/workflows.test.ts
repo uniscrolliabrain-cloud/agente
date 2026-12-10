@@ -80,7 +80,10 @@ test("document job runs without a client, waits for review, and resumes from its
   );
   await server.agent.control(owner, task.id, "resume");
   const receipt = await server.actions.decide(owner, action.id, action.hash, "approve");
-  assert.equal(receipt.status, "succeeded");
+  assert.equal(receipt.status, "succeeded", receipt.error ?? undefined);
+  const approval = await tdb.get<{ tenantId: string; decidedBy: string }>(owner, "approval-requests", action.id);
+  assert.equal(approval?.tenantId, "default");
+  assert.equal(approval?.decidedBy, owner);
   await server.agent.worker.tick();
   assert.equal((await server.agent.getTask(owner, task.id)).status, "succeeded");
   const notices = await tdb.list<AgentNotification>(owner, "notifications");

@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { Store } from "./db.ts";
+import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import type { RateLimiter } from "./rate-limit.ts";
 import { globalPresence } from "./engine/presence.ts";
 import { globalEditLock } from "./engine/edit-lock.ts"; // TYPE_FIX_EDIT_LOCK_IMPORT_V1
 import type { AuthzDeps } from "./engine/authz/pdp.ts";
-import { AutomationThreads } from "./engine/automation-thread.ts";
+import type { AutomationThreads } from "./engine/automation-thread.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 // THREADS_EDIT_LOCK_FIX_V1
 
 interface Thread {
@@ -25,12 +26,21 @@ interface Thread {
 }
 
 export function threadRoutes(
-  db: Store,
+  db: TenantScopedStore,
   limiter: RateLimiter,
-  tenantService?: { tenantIdFor: (owner: string) => Promise<string> },
+  automationThreads: AutomationThreads,
   authz?: AuthzDeps,
 ) {
-  const app = new Hono<{ Variables: { owner: string } }>();
+  const app = new Hono<{ Variables: { owner: string; threadTenantId: string } }>();
+  // THREAD_TENANT_SCOPE_V1 (A19 PS1): the selected session also partitions
+  // rate limits, automation links, presence and edit locks.
+  app.use("*", async (c, next) => {
+    const scope = currentTenantScope();
+    if (!scope) throw new AppError("Session required", 401);
+    c.set("threadTenantId", scope.tenantId);
+    await next();
+  });
+  const resourceKey = (tenantId: string, owner: string, id: string) => JSON.stringify([tenantId, owner, id]);
 
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => {
@@ -39,16 +49,12 @@ export function threadRoutes(
     return c.json(threads.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
   });
 
-  // TAKE_FOR_TENANT_THREADS_V1 - un intento por tenant+owner antes de crear
-  // el thread. Deuda Fase 6: usar tenantService cuando este cableado aqui.
+  // TAKE_FOR_TENANT_THREADS_V1 - un intento por tenant+owner antes de crear el thread.
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.post("/", async (c) => {
     const owner = c.get("owner");
     // TAKE_FOR_TENANT_TENANTID_V1 â€” tenantId real, no owner.
-    const tenantIdForRate = tenantService
-      ? await tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
-    const verdict = limiter.takeForTenant(tenantIdForRate, owner, "threads.create");
+    const verdict = limiter.takeForTenant(c.get("threadTenantId"), owner, "threads.create");
     if (!verdict.allowed) {
       const retrySec = Math.max(1, Math.ceil(verdict.retryAfterMs / 1000));
       c.header("Retry-After", String(retrySec));
@@ -80,7 +86,7 @@ export function threadRoutes(
     if (!thread) throw new AppError("Thread not found", 404);
     // THREADS_USER_HEADER_VALIDATE_V1
     const userId = c.req.header("x-user-id") ?? owner;
-    const result = globalPresence.touch(userId, "thread", id);
+    const result = globalPresence.touch(userId, "thread", resourceKey(c.get("threadTenantId"), owner, id));
     return c.json(result);
   });
 
@@ -89,7 +95,7 @@ export function threadRoutes(
     const owner = c.get("owner");
     const id = c.req.param("id");
     const userId = c.req.header("x-user-id") ?? owner;
-    globalPresence.leave(userId, "thread", id);
+    globalPresence.leave(userId, "thread", resourceKey(c.get("threadTenantId"), owner, id));
     return c.json({ ok: true });
   });
 
@@ -127,10 +133,7 @@ export function threadRoutes(
     const conv = await db.get<{ messages: unknown[] }>(owner, "conversations", id);
     // AUTOMATION_THREAD_EXPOSE_V1 (campana 13) - el panel ve a que automatizacion
     // y ejecucion esta vinculado el hilo, para enlazar la evidencia.
-    const tenantId = tenantService
-      ? await tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
-    const automation = await new AutomationThreads(db).get({ tenantId, actorId: owner }, id);
+    const automation = await automationThreads.get({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
     return c.json({ ...thread, messages: conv?.messages ?? [], automation });
   });
 
@@ -140,7 +143,8 @@ export function threadRoutes(
     const id = c.req.param("id");
     // THREAD_EDIT_LOCK_V1 - evita doble-tab del mismo usuario.
     const lockUser: string = c.req.header("x-user-id") ?? owner;
-    const lock = globalEditLock.acquire(lockUser, "thread", id);
+    const lockResource = resourceKey(c.get("threadTenantId"), owner, id);
+    const lock = globalEditLock.acquire(lockUser, "thread", lockResource);
     if (!lock) throw new AppError("Ya estas editando este thread en otro tab.", 409);
     try {
     const thread = await db.get<Thread>(owner, "threads", id);
@@ -200,7 +204,7 @@ export function threadRoutes(
     return c.json(updated);
     } finally {
       // THREAD_EDIT_UNLOCK_V1 - libera el lock siempre.
-      globalEditLock.release(lockUser, "thread", id);
+      globalEditLock.release(lockUser, "thread", lockResource);
     }
   });
 
@@ -250,10 +254,7 @@ export function threadRoutes(
     await db.remove(owner, "threads", id);
     await db.remove(owner, "conversations", id);
     // AUTOMATION_FORGET_V1 - un hilo borrado no deja vinculo reanudable.
-    const tenantId = tenantService
-      ? await tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
-    await new AutomationThreads(db).forget({ tenantId, actorId: owner }, id);
+    await automationThreads.forget({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
     return c.json({ ok: true });
   });
 
