@@ -73,4 +73,23 @@ test("without tenants to verify the report says so instead of claiming a checked
   const report = await checkKernelHealth(kernel);
   assert.deepEqual(report.checks.auditChainTenants, []);
   assert.ok(report.notes.some((note) => note.includes("ningun tenant")));
+  // B01 R05: absence of verification is not positive write readiness.
+  assert.equal(report.writeReady, false);
+  assert.notEqual(report.health, "unavailable", "diagnostic reads still work");
+});
+
+test("B01 R05: bounded audit verification must not certify omitted tenants", async () => {
+  const tenants = Array.from({ length: 21 }, (_, i) => `b01-audit-${i}`);
+  const report = await checkKernelHealth(kernel, { auditTenants: tenants });
+  assert.equal(report.checks.auditChainTenants.length, 20, "bounded check remains bounded");
+  assert.equal(report.writeReady, false, "incomplete coverage cannot certify the requested set");
+  assert.notEqual(report.health, "unavailable");
+});
+
+test("B01 R05: deduplicated verification covers the full requested set", async () => {
+  const report = await checkKernelHealth(kernel, {
+    auditTenants: Array.from({ length: 21 }, () => "empresa-a"),
+  });
+  assert.deepEqual(report.checks.auditChainTenants, ["empresa-a"]);
+  assert.equal(report.writeReady, true);
 });
