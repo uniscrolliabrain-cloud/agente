@@ -1,0 +1,42 @@
+name: B01 isolated PostgreSQL RLS
+on:
+  pull_request:
+    paths:
+      - tests/core-02/records-rls.test.ts
+      - apps/server/src/db-rls.ts
+      - apps/server/src/db.ts
+      - apps/server/src/db-tenant.ts
+      - .github/workflows/b01-rls-fixture.yml
+permissions:
+  contents: read
+jobs:
+  records-rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: agntia_b01_rls_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d agntia_b01_rls_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/core-02/records-rls.test.ts
+        env:
+          B01_RLS_FIXTURE_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_b01_rls_test
+          ALLOW_NETWORK: '0'
