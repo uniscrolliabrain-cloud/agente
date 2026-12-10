@@ -46,4 +46,4 @@ Que las 8 skills Python de la VM (factura, facturación, propuesta, auditoría w
 
 ## Al terminar
 
-Escribe `docs/plano/informes/A09.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. No hagas merge a `main` ni despliegues.
+Escribe `docs/plano/informes/A09.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

@@ -38,3 +38,6 @@
 | 2026-12-10 | MT-02 | plano/b01-rls-records | Se verifica el heartbeat del worker, la rotación por catálogo y el aislamiento de la suspensión. |
 | 2026-12-11 | reparto | plano/reparto-5-agentes | Lo pendiente (A y B, cierre incluido; sin jardinería) se reparte entre AG1–AG5 (07-REPARTO-5-AGENTES). Ramas de carril plano/ag1-autoridad … plano/ag5-superficies. |
 | 2026-12-11 | MT-02 | main | CI de `761686a8` verde (unit, web, worker, integration, records-rls, release gate). Pendiente del founder (F9): verificar en Supabase rol efectivo, privilegios y políticas de `records`. |
+
+| 2026-12-10 | Coordinación | plano/reparto-5-agentes | Founder autoriza integración directa certificada AG1–AG5; bitácora viva única, AG1 worker/service, F6 ElevenLabs, handoff Codex. |
+| 2026-12-10 | MT-03 | plano/b01-resto | Worker R12 y control S23; rojo-verde local; no DB/RLS. Matriz B01 provisional, CI pendiente. |

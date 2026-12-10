@@ -46,4 +46,4 @@ Llevar a `main` el trabajo ya hecho en `campaign/core-11-rag-atencion` (11 commi
 
 ## Al terminar
 
-Informe `docs/plano/informes/B02.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
+Informe `docs/plano/informes/B02.md` (commits, tests, pendientes, decisiones). Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.
