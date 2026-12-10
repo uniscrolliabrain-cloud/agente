@@ -10,7 +10,7 @@ El PR de A01 sigue abierto. GitHub confirmó CI verde para ese SHA.
 | Trabajo | Estado |
 | --- | --- |
 | Plano integrado | [PR #50](https://github.com/uniscrolliabrain-cloud/agente/pull/50) |
-| Guías del supervisor | Leídas en `165f3451`. Integración documental pendiente. |
+| Guías del supervisor | [PR #54](https://github.com/uniscrolliabrain-cloud/agente/pull/54) desde `165f3451), con [CI verde](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48560850012). |
 | Despliegue Fly | [48526383002](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48526383002) verde en `de7378c3`. |
 | Etiqueta tenant | [v0.3.0-rc.18](https://github.com/uniscrolliabrain-cloud/agntiapro-tenant/tree/v0.3.0-rc.18) en `f069e4b`. |
 | Ramas de la convergencia inicial | Actualmente sin ramas `conexion/*` en agente ni en tenant. |
@@ -37,10 +37,10 @@ Un rojo de caracterización solo se registra cuando se ejecutó y falló.
 
 | Aspecto | Patchset | Estado | Depende de | Base | Head | Rojo | Verde | CI | PR | Bloqueo o siguiente acción |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [A01](../aspectos/A01-registro-capacidades.md) | MT05 | VALIDACION_PENDIENTE | A20 PS0 | `c2e0feb3` | `313458a5` | 3 SOPs sin texto en base | Capacidades 19/19, arquitectura 13/13, typechecks, audits y smoke | [48560071239](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48560071239) | [#53](https://github.com/uniscrolliabrain-cloud/agente/pull/53) | Esperar CI. Recorrido positivo de reacciones pendiente de decisión sobre principal, permisos y evento causal. |
-| [A19](../aspectos/A19-multiempresa-pendiente.md) | PS1 · persistencia | EN_CURSO | — | `a3def598` | — | 2 fallos de persistencia contractual | — | — | — | Validar aislamiento y enlaces de automatizaciones. |
-| [A20](../aspectos/A20-bugs-rapidos.md) | PS0 · texto de SOP | VALIDACION_PENDIENTE | — | `a3def598` | `83e4fc07` | 1 fallo: sin texto | 20/20 regresiones focales | [48559259048](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48559259048) | [#52](https://github.com/uniscrolliabrain-cloud/agente/pull/52) | Esperar CI. PS1–PS5 pendientes. |
-| [A21](../aspectos/A21-observer-diagnostico.md) | — | PENDIENTE | — | — | — | — | — | — | — | Revisar ficha y dependencias |
+| [A01](../aspectos/A01-registro-capacidades.md) | MT05 | CERTIFICADO_EN_RAMA | A20 PS0 | `c2e0feb3` | `313458a5` certificado; `9dc1e3c0` documenta | 3 SOPs sin texto en base | 21 capacidades, CI 1571 pass, cero fallos | [48560071239](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48560071239) | [#53](https://github.com/uniscrolliabrain-cloud/agente/pull/53) | Recorrido positivo de reacciones pendiente de decisión sobre principal, permisos y evento causal. |
+| [A19](../aspectos/A19-multiempresa-pendiente.md) | PS1 · persistencia | VALIDACION_PENDIENTE | — | `a3def598` | `7d0f5d15` | 2 fallos de persistencia contractual | 29 regresiones y typecheck raíz | [48561318082](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48561318082) | [#55](https://github.com/uniscrolliabrain-cloud/agente/pull/55) | Esperar CI. Migración de filas globales pendiente de decisión. |
+| [A20](../aspectos/A20-bugs-rapidos.md) | PS0 certificado; PS1, PS2, PS4 y PS5 | VALIDACION_PENDIENTE | — | `a3def598` | `83e4fc07`, `ef55c132` | Sin texto, títulos corruptos y reingesta duplicada | 20 regresiones PS0, 31 del segundo incremento | [PS0](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48559259048), [segundo incremento](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48562336260) | [#52](https://github.com/uniscrolliabrain-cloud/agente/pull/52), [#56](https://github.com/uniscrolliabrain-cloud/agente/pull/56) | Esperar CI. PS3: precedencia de claves históricas y compatibilidad V1/V2. |
+| [A21](../aspectos/A21-observer-diagnostico.md) | PS1 · diagnóstico | EN_CURSO | — | `a3def598` | — | Falta ruta: 404 en el test | — | — | — | Verificar estado efectivo y control fundador. |
 | [B01](../aspectos/B01-residuales-core-01-10.md) | — | PENDIENTE | — | — | — | — | — | — | — | Revisar ficha y dependencias |
 | [A02](../aspectos/A02-encender-slow.md) | — | PENDIENTE | A01 | — | — | — | — | — | — | Revisar ficha y dependencias |
 | [A03](../aspectos/A03-recibos-a-memoria.md) | — | PENDIENTE | A01 | — | — | — | — | — | — | Revisar ficha y dependencias |
