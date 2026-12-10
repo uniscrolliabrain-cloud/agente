@@ -7,6 +7,10 @@ import { createProvisioningStore, createStore } from "../../apps/server/src/db.t
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
 import { enableRls, withTenantRls } from "../../apps/server/src/db-rls.ts";
 import { runInTenantScope } from "../../apps/server/src/tenant-scope.ts";
+import { AgentService } from "../../apps/server/src/engine/service.ts";
+import { TaskWorker } from "../../apps/server/src/engine/worker.ts";
+import { TenantService } from "../../apps/server/src/engine/tenant.ts";
+import { testConfig } from "../helpers/config.ts";
 
 const url = process.env.B01_RLS_FIXTURE_URL;
 test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !url }, async (t) => {
@@ -167,11 +171,11 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
       const [first] = await fresh.scanWithTenantCursor(scanKind, 1);
       assert.equal(first?.tenantId, a);
       assert.equal((await fresh.scanWithTenantCursor(scanKind, 1, first!.updatedAt, first!.id, first!.cursorOwner))[0]?.tenantId, b);
-      await fresh.put("system", "maintain-cursor", { id: scanKind, last: first!.cursorOwner });
-      assert.equal((await fresh.get<{ last: string }>("system", "maintain-cursor", scanKind))?.last, first!.cursorOwner);
+      await fresh.put("system", "maintain-cursor", { id: "sops-eval", last: first!.cursorOwner });
+      assert.equal((await fresh.get<{ last: string }>("system", "maintain-cursor", "sops-eval"))?.last, first!.cursorOwner);
       await scope(a, async () => {
         await assert.rejects(fresh.scanWithTenantCursor(scanKind, 1), /SYSTEM_ONLY/);
-        await assert.rejects(fresh.get("system", "maintain-cursor", scanKind), /SCOPE_MISMATCH|SYSTEM_ONLY/);
+        await assert.rejects(fresh.get("system", "maintain-cursor", "sops-eval"), /SCOPE_MISMATCH|SYSTEM_ONLY/);
       });
       await Promise.all([a, b].map(tenantId => withTenantRls(app, tenantId, async () => {
         await app.put(`${tenantId}:${owner}`, "actions", { id: scanKind, status: "executing" });
@@ -202,6 +206,38 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
         const action = await app.get<{ status: string }>(`${b}:${owner}`, "actions", id);
         assert.equal(action?.status, "awaiting_review");
         assert.equal(await app.nextSequence(b, "system-events"), 1);
+      });
+    });
+
+    await t.test("worker heartbeat, maintenance rotation and tenant suspension preserve scope", async () => {
+      const fresh = new TenantScopedStore(app, async () => { throw Error("must use durable control records"); });
+      const maintenance = Object.assign(Object.create(AgentService.prototype), { db: fresh }) as {
+        collectActiveTenants(): Promise<string[]>;
+      };
+      assert.deepEqual(await maintenance.collectActiveTenants(), [a, b]);
+      await fresh.put("system", "maintenance", { id: "maintain-tenant-cursor", index: 1 });
+      assert.equal((await fresh.get<{ index: number }>("system", "maintenance", "maintain-tenant-cursor"))?.index, 1);
+      await assert.rejects(scope(a, () => fresh.put("system", "maintenance", {
+        id: "maintain-tenant-cursor", index: 0,
+      })), /SCOPE_MISMATCH|SYSTEM_ONLY/);
+
+      const worker = new TaskWorker(fresh, async () => { throw Error("fixture has no runnable tasks"); }, { pollMs: 60_000 });
+      worker.start();
+      try { await worker.tick(); } finally { await worker.stop(); }
+      assert.ok(await scope(a, () => fresh.get("system", "worker-status", "tasks")));
+      assert.equal((await app.rawQuery("SELECT 1 FROM records WHERE kind='worker-status'")).length, 0);
+
+      await withTenantRls(app, "system", () => app.put("system", "tenant-state", { id: b, suspended: true }));
+      const tenants = new TenantService(app, testConfig());
+      assert.equal((await tenants.tenantState(a)).suspended, false);
+      assert.equal((await tenants.tenantState(b)).suspended, true);
+      await scope(a, async () => {
+        assert.equal(await app.get("system", "tenant-state", b), null);
+        await assert.rejects(tenants.tenantState(b), /SCOPE_MISMATCH/);
+      });
+      await scope(b, async () => {
+        assert.equal(await app.compareAndSwap("system", "tenant-state", b, { suspended: true }, { suspended: false }), null);
+        assert.equal((await tenants.tenantState(b)).suspended, true);
       });
     });
   } finally {

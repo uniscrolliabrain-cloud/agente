@@ -13,6 +13,7 @@
 
 import type { Store } from "../db.ts";
 import type { Config } from "../config.ts";
+import { withTenantRls } from "../db-rls.ts";
 
 const DEFAULT_TENANT_ID = "default";
 const MEMBERSHIP_KIND = "tenant-membership";
@@ -188,11 +189,13 @@ export class TenantService {
    * exigiría conocer su owner.
    */
   async tenantState(tenantId: string): Promise<TenantState> {
-    const row = await this.db.get<{ suspended?: boolean; suspendedReason?: string; deleted?: boolean }>(
+    const row = await withTenantRls(this.db, tenantId, () => this.db.get<{
+      suspended?: boolean; suspendedReason?: string; deleted?: boolean;
+    }>(
       "system",
       "tenant-state",
       tenantId,
-    );
+    ));
     // A tombstone is suspended even if a later write forgot the flag.
     const deleted = row?.deleted === true;
     return {

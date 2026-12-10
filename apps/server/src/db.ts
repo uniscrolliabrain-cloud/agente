@@ -90,6 +90,12 @@ export class Store {
 
   /** Discover registered partitions durably. Each callback runs in a separate tenant transaction. */
   async forEachRecordsTenant(fn: (tenantId: string) => Promise<void>): Promise<void> {
+    for await (const tenantId of this.registeredRecordsTenants()) {
+      await this.withRecordsTenant(tenantId, () => fn(tenantId));
+    }
+  }
+
+  async *registeredRecordsTenants(): AsyncGenerator<string> {
     if (!this.recordsRls || currentTenantScope() || this.inTransaction) throw Error("RECORDS_RLS_MAINTENANCE_SYSTEM_ONLY");
     let after = "";
     for (;;) {
@@ -97,7 +103,7 @@ export class Store {
         "SELECT id FROM records WHERE owner='system' AND kind='tenant-membership' AND id>$1 ORDER BY id LIMIT 100",
         [after],
       ));
-      for (const { id } of rows) await this.withRecordsTenant(id, () => fn(id));
+      for (const { id } of rows) yield id;
       if (rows.length < 100) return;
       after = rows[rows.length - 1]!.id;
     }

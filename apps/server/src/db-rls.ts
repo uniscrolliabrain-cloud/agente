@@ -11,7 +11,13 @@ const partitionFunction = `
         AND record_id NOT IN ('', 'system', 'default') AND position(':' in record_id) = 0
         AND record_id !~ '[[:space:][:cntrl:]]'
         AND record_data->>'tenantId' = record_id THEN 'system'
-      WHEN record_owner = 'system' AND record_kind = 'maintain-cursor'
+      WHEN record_owner = 'system' AND record_kind = 'maintain-cursor' AND record_id = 'sops-eval'
+        AND NOT (record_data ? 'tenantId') THEN 'system'
+      WHEN record_owner = 'system'
+        AND ((record_kind = 'worker-status' AND record_id = 'tasks')
+          OR (record_kind = 'maintenance' AND record_id IN ('maintain-tenant-cursor', 'meta-loop-cursor'))
+          OR (record_kind = 'tenant-state' AND record_id NOT IN ('', 'system', 'default')
+            AND position(':' in record_id) = 0 AND record_id !~ '[[:space:][:cntrl:]]'))
         AND NOT (record_data ? 'tenantId') THEN 'system'
       WHEN record_kind = 'sequences' AND record_id = 'system-events'
         AND record_owner NOT IN ('', 'system', 'default') AND position(':' in record_owner) = 0
@@ -34,7 +40,7 @@ export async function enableRls(store: Store): Promise<boolean> {
     await store.rawQuery("LOCK TABLE records IN ACCESS EXCLUSIVE MODE");
     const unexpected = await store.rawQuery(`
       SELECT polname FROM pg_policy WHERE polrelid = 'records'::regclass
-      AND polname NOT IN ('tenant_isolation', 'agntia_records_tenant_isolation')
+      AND polname NOT IN ('tenant_isolation', 'agntia_records_tenant_isolation', 'agntia_records_control_read')
     `);
     if (unexpected.length) throw Error("RECORDS_RLS_UNREVIEWED_POLICY");
     await store.rawQuery("ALTER TABLE records NO FORCE ROW LEVEL SECURITY");
@@ -70,11 +76,22 @@ export async function enableRls(store: Store): Promise<boolean> {
     await store.rawQuery("CREATE INDEX IF NOT EXISTS records_tenant_owner_kind_idx ON records(tenant_id, owner, kind, id)");
     await store.rawQuery("DROP POLICY IF EXISTS tenant_isolation ON records");
     await store.rawQuery("DROP POLICY IF EXISTS agntia_records_tenant_isolation ON records");
+    await store.rawQuery("DROP POLICY IF EXISTS agntia_records_control_read ON records");
     const predicate = `tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
        AND tenant_id = agntia_records_partition(owner, kind, id, data)`;
     await store.rawQuery(`
       CREATE POLICY agntia_records_tenant_isolation ON records
       USING (${predicate}) WITH CHECK (${predicate})
+    `);
+    // A worker must see the kill switch for the company it is about to run.
+    // Tenants can read the heartbeat and their own switch, with no platform writes.
+    await store.rawQuery(`
+      CREATE POLICY agntia_records_control_read ON records FOR SELECT
+      USING (tenant_id = 'system' AND owner = 'system'
+        AND agntia_records_partition(owner, kind, id, data) = 'system'
+        AND NULLIF(current_setting('app.tenant_id', true), '') IS NOT NULL
+        AND ((kind = 'worker-status' AND id = 'tasks')
+          OR (kind = 'tenant-state' AND id = current_setting('app.tenant_id', true))))
     `);
     await store.rawQuery("ALTER TABLE records ENABLE ROW LEVEL SECURITY");
     await store.rawQuery("ALTER TABLE records FORCE ROW LEVEL SECURITY");
@@ -110,8 +127,9 @@ export async function assertRecordsRls(store: Store): Promise<void> {
         AND t.tgname = 'agntia_records_fill_tenant' AND t.tgenabled IN ('O', 'A')
       )
       AND (
-        SELECT count(*) = 1 AND bool_and(polname = 'agntia_records_tenant_isolation'
-          AND polcmd = '*' AND polqual IS NOT NULL AND polwithcheck IS NOT NULL)
+        SELECT count(*) = 2 AND bool_and(
+          (polname = 'agntia_records_tenant_isolation' AND polcmd = '*' AND polqual IS NOT NULL AND polwithcheck IS NOT NULL)
+          OR (polname = 'agntia_records_control_read' AND polcmd = 'r' AND polqual IS NOT NULL AND polwithcheck IS NULL))
         FROM pg_policy WHERE polrelid = c.oid
       ) AS ready
     FROM pg_class c WHERE c.oid = to_regclass('records')

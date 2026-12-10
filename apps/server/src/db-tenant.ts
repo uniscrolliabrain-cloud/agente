@@ -14,6 +14,12 @@ function tenantPrefix(tenantId: string): string {
   return `${tenantId}:`;
 }
 
+function isSystemMaintenanceRecord(owner: string, kind: string, id: string): boolean {
+  return owner === "system" && ((kind === "maintain-cursor" && id === "sops-eval")
+    || (kind === "maintenance" && (id === "maintain-tenant-cursor" || id === "meta-loop-cursor"))
+    || (kind === "worker-status" && id === "tasks"));
+}
+
 export class TenantScopedStore {
   usesTransactionStore(store: Store): boolean { return this.store === store; }
   constructor(
@@ -40,13 +46,14 @@ export class TenantScopedStore {
     return tenantPrefix(await this.tenantFor(owner)) + owner;
   }
 
-  withTenant<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
+  private withTenant<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
     return withTenantRls(this.store, tenantId, fn);
   }
 
   async get<T = Record<string, unknown>>(owner: string, kind: string, id: string): Promise<T | null> {
-    if (this.store.recordsRls && owner === "system" && kind === "maintain-cursor") {
-      return this.withTenant("system", () => this.store.get<T>(owner, kind, id));
+    if (this.store.recordsRls && isSystemMaintenanceRecord(owner, kind, id)) {
+      const tenantId = kind === "worker-status" ? currentTenantScope()?.tenantId ?? "system" : "system";
+      return this.withTenant(tenantId, () => this.store.get<T>(owner, kind, id));
     }
     return this.forOwner(owner, key => this.store.get<T>(key, kind, id));
   }
@@ -68,7 +75,7 @@ export class TenantScopedStore {
   }
 
   async put<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T> {
-    if (this.store.recordsRls && owner === "system" && kind === "maintain-cursor") {
+    if (this.store.recordsRls && isSystemMaintenanceRecord(owner, kind, value.id)) {
       return this.withTenant("system", () => this.store.put(owner, kind, value));
     }
     return this.forOwner(owner, key => this.store.put(key, kind, value));
@@ -384,7 +391,10 @@ export class TenantScopedStore {
   afterCommit(commit: () => void | Promise<void>, rollback?: (error: unknown) => void): boolean { return this.store.afterCommit(commit, rollback); }
   get inTransaction() { return this.store.inTransaction; }
   get backend() { return this.store.backend; }
+  get recordsRls() { return this.store.recordsRls; }
   get pgvectorReady() { return this.store.pgvectorReady; }
+
+  registeredRecordsTenants(): AsyncGenerator<string> { return this.store.registeredRecordsTenants(); }
 
   async select<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
     return this.store.select<T>(sql, params);

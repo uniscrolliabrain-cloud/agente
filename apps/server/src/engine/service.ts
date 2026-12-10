@@ -58,7 +58,7 @@ import { ComputerService } from "../computer.ts";
 import type { Config } from "../config.ts";
 import type { Store } from "../db.ts";
 // SERVICE_TENANT_DB_V1 - el service acepta Store o TenantScopedStore.
-import type { TenantScopedStore } from "../db-tenant.ts";
+import { TenantScopedStore } from "../db-tenant.ts";
 import { AppError } from "../errors.ts";
 import { UserService } from "../users.ts";
 import type { Files } from "../files.ts";
@@ -2799,6 +2799,14 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
 
   // MAINTAIN_TENANT_CURSOR_V1 - devuelve tenants activos.
   private async collectActiveTenants(): Promise<string[]> {
+    if (this.db instanceof TenantScopedStore && this.db.recordsRls) {
+      const registered: string[] = [];
+      for await (const tenantId of this.db.registeredRecordsTenants()) {
+        registered.push(tenantId);
+        if (registered.length >= 5000) break;
+      }
+      return registered;
+    }
     // COLLECT_TENANTS_VIA_MEMBERSHIP_V1 - antes escaneaba agent-settings
     // (hasta 2000 filas) y resolvia el tenant uno a uno. Con 5000 owners,
     // se leian 2000 y se ignoraban 3000. Ahora leemos directamente de
