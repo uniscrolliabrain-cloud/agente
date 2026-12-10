@@ -554,7 +554,10 @@ export class ActionService {
       if (winner) {
         await tx.put(owner, "approval-requests", {
           ...approval,
-          payload: { data: winner.data, hash: winner.hash, decision },
+          payload: {
+            data: winner.data, hash: winner.hash, decision,
+            revision: (winner as { revision?: string }).revision ?? null,
+          },
         });
         // ACTION_DECIDE_ATOMIC_V1 - auditoria, actividad e intencion de
         // despacho se escriben en la misma transaccion que el claim. Antes,
@@ -704,6 +707,21 @@ export class ActionService {
     return [...record.signers];
   }
 
+  // EFFECT_APPROVAL_REVISION_V1 (B01 R03): bind the persisted decision
+  // to the exact content and target, not merely the mutable action hash.
+  private async assertReviewedEffect(owner: string, proposal: ActionProposal): Promise<void> {
+    const stored = proposal as { revision?: string; revisionVersion?: number };
+    const reviewed = proposalSchema.safeParse({ kind: proposal.kind, data: proposal.data });
+    const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", proposal.id);
+    if (!reviewed.success || stored.revisionVersion !== ACTION_REVISION_VERSION ||
+        !stored.revision ||
+        stored.revision !== actionRevisionDigest(reviewed.data, proposal.target, proposal.targetVersion) ||
+        !approval || approval.payload?.hash !== proposal.hash ||
+        approval.payload?.revision !== stored.revision ||
+        canonicalJson(approval.payload?.data) !== canonicalJson(proposal.data))
+      throw new AppError("EFFECT_APPROVAL_REVISION_MISMATCH", 409);
+  }
+
   /**
    * APPROVAL_RUN_V1 (campana 14) - la unica puerta al proveedor. Persiste el
    * proveedor, el recibo confirmado o la ambiguedad, y nunca reintenta solo.
@@ -736,6 +754,7 @@ export class ActionService {
       // no solo cuando decidio (revocacion entre decision y despacho diferido).
       if (this.options.authorizeEffect) {
         const approvers = await this.verifiedApprovers(owner, claimed, decidedBy);
+        await this.assertReviewedEffect(owner, claimed);
         await this.options.authorizeEffect(owner, claimed, approvers);
       }
       const input = proposalSchema.parse({ kind: claimed.kind, data: claimed.data });
@@ -743,7 +762,15 @@ export class ActionService {
         const current = await this.db.compareAndSwap<ActionProposal>(
           owner, "actions", claimed.id, { status: "executing", hash: claimed.hash }, {},
         );
-        return current && await renew();
+        if (!current) return false;
+        if (this.options.authorizeEffect) {
+          // Recheck the winning row, not only the earlier claim snapshot.
+          if (canonicalJson(current) !== canonicalJson(claimed))
+            throw new AppError("EFFECT_APPROVAL_REVISION_MISMATCH", 409);
+          await this.assertReviewedEffect(owner, current);
+          await this.verifiedApprovers(owner, current, decidedBy);
+        }
+        return await renew();
       });
       if (!live) throw new AppError("Dispatch authority expired", 409);
       dispatched = true;
