@@ -45,7 +45,7 @@ function Access({auth}:{auth:ReturnType<typeof useAuth>}) {
  {error&&<p role="alert">{error}</p>}<button className="aw-primary" disabled={busy||!open} type="submit">{busy?"Accediendo…":"Entrar"}</button>
  <p className="aw-muted">Usa tu cuenta de AgntiaPro. La ejecución de webs aún está pendiente de certificación.</p></form></dialog></>;
 }
-function Workspace({realSession,booting}:{realSession:boolean;booting:boolean}){
+function Workspace({realSession,booting,onResetDemo}:{realSession:boolean;booting:boolean;onResetDemo:()=>void}){
  const chat=useCodePreview();
  const [demo,setDemo]=useState(false);
  const [rail,setRail]=useState(false);
@@ -80,7 +80,7 @@ function Workspace({realSession,booting}:{realSession:boolean;booting:boolean}){
        onSend={()=>{if(demoActive)chat.submit();}} onStop={()=>{}} attachmentsExecutable={false}/>
     </div>
     <div className="aw-note" role="status">{booting?"Comprobando sesión.":realSession?"Sesión real · generación y adjuntos pendientes de certificación.":demoActive?"Demo explícita · sólo notas de ejemplo en memoria, no datos personales.":"Explora el diseño. La generación real aún no está conectada."}</div>
-    {!realSession&&!booting&&<button className="aw-text-button" onClick={()=>{if(demoActive){setDemo(false);newConversation();}else{setDemo(true);}}}>{demoActive?"Salir de la demo":"Probar chat en modo local"} <ArrowUpRight size={14}/></button>}
+    {!realSession&&!booting&&<button className="aw-text-button" onClick={()=>{if(demoActive){onResetDemo();}else{setDemo(true);}}}>{demoActive?"Salir de la demo":"Probar chat en modo local"} <ArrowUpRight size={14}/></button>}
     <div className="aw-shortcuts"><button onClick={()=>scroll(gallery)}><LayoutTemplate size={16}/> Elegir plantilla</button><button onClick={()=>{setSourceOpen(true);document.getElementById("aw-sources")?.scrollIntoView({block:"start"});}}><Globe2 size={16}/> Tengo una web</button></div>
    </div>
    <button className="aw-discover" onClick={()=>scroll(gallery)}>Explorar diseños <ArrowDown size={16}/></button>
@@ -113,6 +113,7 @@ function Workspace({realSession,booting}:{realSession:boolean;booting:boolean}){
 export default function AutoWebApp(){
  const auth=useAuth();
  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+ const [epoch,setEpoch]=useState(0);
  return <div className="aw-root"><div className="aw-access"><Access auth={auth}/></div>
- <Workspace key={revision} realSession={auth.isAuthenticated&&auth.mode==="live"} booting={auth.booting}/></div>;
+ <Workspace key={revision+":"+epoch} realSession={auth.isAuthenticated&&auth.mode==="live"} booting={auth.booting} onResetDemo={()=>setEpoch(x=>x+1)}/></div>;
 }
