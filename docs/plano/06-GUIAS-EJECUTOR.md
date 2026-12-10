@@ -100,3 +100,42 @@ nuevas en el store crudo, tenant solo de la sesión, dormidos protegidos, sin
 allow generales, latencia de Fast, fluidez de Agntia Code. Las listas
 permitidas solo se reducen. Si un cambio tuyo necesita ampliarlas, **para** y
 pide decisión al founder en la bitácora.
+
+## 9. Respuesta del supervisor a los informes (2026-12-10, tarde)
+
+### A01 (MT01–MT03, CI verde en `396fe9cb`)
+
+- Buen trabajo: 15 capacidades con test real, dos empresas, sin tocar producción.
+- **Añade una columna "Modo" en CAPACIDADES.md** (`legacy` / `gobernado`): hoy todo
+  se prueba en modo legacy (sample). A07 necesitará la versión gobernada de cada
+  SOP; así sabrá cuáles le faltan.
+- **Criterio para desbloquear la oleada 2 sin esperar al 100 % de A01.** A01 se
+  puede integrar en `main` (y la oleada 2 empezar) cuando estén cubiertas, con CI
+  verde, las capacidades que tocan A02–A05:
+  1. `chat.v2.persona` (turno V2 con recibo, sin herramientas);
+  2. `acciones.aprobar-y-ejecutar` (hecho);
+  3. `sop.ejecutar` con al menos un SOP real de cada empresa (no solo sintético);
+  4. `whatsapp.borrador-aprobacion-envio` y `whatsapp.reconciliar`;
+  5. `reacciones.evento-a-sop`;
+  6. los disparadores cron y email (hecho).
+  El resto ("Por cubrir") sigue en una A01-bis en paralelo con la oleada 2.
+- Los 35 SOPs individuales: un test por SOP, agrupados por empresa en un fichero
+  cada una; mismo arnés.
+
+### Campaña BA (100 SOPs)
+
+- **Alineación aceptada**: backlog de fase 3, sin implementación hasta A01–A08 en
+  `main`; la matriz MT02 (9 D, 43 P, 48 U) es lista de huecos, no de tareas.
+- El `INFORME-SUPERVISOR` ya cumple el formato. **`MT02-AUDITORIA.md` y
+  `MT02-MATRIZ-REUTILIZACION.md` no**: reescribir con líneas ≤ 120 caracteres y
+  párrafos cortos antes de integrarse.
+- Hallazgos útiles que pasan a los aspectos propietarios (no los arregla BA):
+  - `Files.import` admite ZIP hasta 10 MB sin extracción segura ni inspección real
+    de MIME → anotar en A20/B08 (no activar procesamiento de archivos comprimidos).
+  - `LeadsService` ya tiene seguimientos, oposición (opt-out), detección de
+    respuesta y reserva: **base reutilizable para la vertical de WhatsApp**; no
+    crear otro CRM.
+  - Los 22 registros de `bootstrap.ts` declaran entradas, salidas y permisos
+    vacíos → A07 debe completarlos al convertir pasos en capacidades.
+- Antes de cualquier código BA: rehacer la comparación con un clon real (la
+  auditoría MT02 usó la API de GitHub con límites, como reconoce el propio informe).
