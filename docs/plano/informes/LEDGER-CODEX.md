@@ -125,4 +125,4 @@ Corrección de estado anterior: A20 segundo incremento y A21 verdes según super
 | Campaña | Estado | Evidencia | Bloqueos |
 | --- | --- | --- | --- |
 | MT-02 / B01 CORE02 | INTEGRADO | `761686a8`, [CI main](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48654235798) | Rol productivo de Supabase y activación RLS |
-| External Infrastructure & Connector Readiness | EN RAMA | [Inventario](../../campaigns/external-infrastructure-readiness/01-INVENTARIO-DOPPLER.md), [bitácora](../../campaigns/external-infrastructure-readiness/BITACORA.md) | Scopes, cuentas y recursos de pruebas según proveedor |
+| External Infrastructure & Connector Readiness | CERTIFICADO EN RAMA PARA LECTURAS ACOTADAS | 75/75 nombres visibles, 123 integraciones, 25 operaciones en 12 proveedores; [matriz](../../campaigns/external-infrastructure-readiness/15-MATRIZ-CERTIFICACION.md) | Composio 401, WhatsApp WABA/BUSINESS BLOCKED, Resend sin remitente observado, Supabase prod pendiente |

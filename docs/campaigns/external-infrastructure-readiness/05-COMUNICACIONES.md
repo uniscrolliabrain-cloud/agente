@@ -24,6 +24,7 @@ correo. A05/A06/A07/A18 poseen la autoridad del correo empresarial y sus aprobac
 ## WhatsApp Cloud API y Evolution
 
 - El ID coincide con un número Cloud API. Calidad GREEN, verificación del número `EXPIRED`.
+- Health de Meta muestra `BLOCKED` en WABA y BUSINESS, y `AVAILABLE` en PHONE_NUMBER y APP.
 - El WABA devuelve cinco plantillas `APPROVED` y dos apps suscritas. Esto acredita inventario; el número
   de prueba, el remitente productivo, la URL efectiva del webhook y los permisos de envío necesitan evidencia adicional.
 - [config.ts](../../../apps/server/src/config.ts) normaliza los alias de token y phone ID. La salida requiere

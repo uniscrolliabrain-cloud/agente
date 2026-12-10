@@ -38,9 +38,9 @@ como consumidor efectivo. `consumer-not-located` señala huecos para revisión, 
 | `ADMIN_*`, `AGENTE_ACCESS_KEY`, `TOKEN_ENCRYPTION_KEY` | Credenciales y configuración de plataforma. Vínculos, cifrado y operador se validan en su circuito, no mediante APIs SaaS. |
 
 Los 401 solo prueban rechazo del token en el endpoint observado. WhatsApp sí devolvió `EXPIRED` para la
-verificación del número, que es un estado del número y no la fecha de caducidad del token. Los 403 de Google
-indican scopes insuficientes para la operación probada. Un 429 de inferencia requiere distinguir cuota y ritmo
+verificación del número, que es un estado del número y no la fecha de caducidad del token. Los 403 de Workspace probados indican scopes insuficientes; Geocoding devolvió 403 sin causa certificada. Un 429 de inferencia requiere distinguir cuota y ritmo
 en la consola antes de cambiar nada.
 
-Se comprobó igualdad solo en pares justificados. El acceso disponible impide confirmar duplicados entre
+Se compararon en memoria 16 nombres agrupados por proveedor o pareja. Los únicos valores idénticos
+fueron los dos DSN. Las ocho páginas usan tokens distintos. El acceso disponible impide confirmar duplicados entre
 entornos, la cuenta personal, la configuración productiva y todos los tiempos de rotación.

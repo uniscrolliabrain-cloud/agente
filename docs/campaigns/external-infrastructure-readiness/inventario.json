@@ -35,7 +35,35 @@
     "observedVariableNames": 75,
     "classifiedVariableNames": 75,
     "visibleConfigCount": 1,
-    "requestedConfigCount": 5
+    "requestedConfigCount": 5,
+    "connectorRows": 123,
+    "connectorStates": {
+      "ADAPTADOR_PREPARADO": 4,
+      "CERTIFICADO_REAL": 25,
+      "CONECTIVIDAD_VERIFICADA": 11,
+      "CONFIGURACION_CADUCADA": 1,
+      "CREDENCIALES_INCOMPLETAS": 8,
+      "NO_VERIFICADO": 9,
+      "PENDIENTE_CORE": 8,
+      "PENDIENTE_FOUNDER": 49,
+      "PERMISOS_INSUFICIENTES": 8
+    },
+    "certifiedReadOrSyntheticProviders": [
+      "Anam",
+      "Apify",
+      "Cloudflare",
+      "Doppler",
+      "ElevenLabs",
+      "Fly.io",
+      "GitHub",
+      "Google",
+      "Meta",
+      "Resend",
+      "Vapi",
+      "Vercel"
+    ],
+    "newRuntimeAdapters": 0,
+    "readinessProbesPrepared": 2
   },
   "variables": [
     {
@@ -1409,6 +1437,33 @@
     },
     {
       "id": "fly",
+      "op": "first-machine-metadata",
+      "http": 200,
+      "ms": 552,
+      "details": {
+        "region": "ams",
+        "state": "started",
+        "checkCount": 0,
+        "checkStates": {},
+        "releaseImagePresent": true
+      },
+      "capturedAt": "2026-12-10T22:34:11.671Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "fly",
+      "op": "machine-check-summary",
+      "http": 200,
+      "ms": 842,
+      "details": {
+        "configuredChecks": 0,
+        "statuses": {}
+      },
+      "capturedAt": "2026-12-10T22:34:11.671Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "fly",
       "op": "machines",
       "http": 200,
       "ms": 846,
@@ -1562,11 +1617,243 @@
       "config": "dev_campaign_transversal_leads_ia"
     },
     {
+      "id": "github-child",
+      "op": "agntia-branding",
+      "http": 200,
+      "ms": 699,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-ciberseguridad",
+      "http": 200,
+      "ms": 669,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-clientes",
+      "http": 200,
+      "ms": 1203,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-comunicacion",
+      "http": 200,
+      "ms": 735,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-dise-o",
+      "http": 200,
+      "ms": 769,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-finanzas",
+      "http": 200,
+      "ms": 749,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-formacion",
+      "http": 200,
+      "ms": 604,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-gestoria",
+      "http": 200,
+      "ms": 765,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-iadev",
+      "http": 200,
+      "ms": 676,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-iamotion",
+      "http": 200,
+      "ms": 769,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-legal",
+      "http": 200,
+      "ms": 669,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-marketing",
+      "http": 200,
+      "ms": 1289,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-redes",
+      "http": 200,
+      "ms": 1303,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-seguros",
+      "http": 200,
+      "ms": 680,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-ventas",
+      "http": 200,
+      "ms": 1232,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-child",
+      "op": "agntia-video",
+      "http": 200,
+      "ms": 660,
+      "details": {
+        "pull": true,
+        "push": true,
+        "admin": true,
+        "archived": false
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
       "id": "gmail",
       "op": "authorized-read",
       "http": 200,
       "ms": 756,
       "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "google-maps",
+      "op": "public-geocode",
+      "http": 403,
+      "ms": 701,
+      "capturedAt": "2026-12-10T22:34:11.671Z",
       "config": "dev_campaign_transversal_leads_ia"
     },
     {
@@ -1592,6 +1879,17 @@
         "tokenPresent": true
       },
       "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "google-places",
+      "op": "public-ids-only",
+      "http": 200,
+      "ms": 792,
+      "details": {
+        "places": 1
+      },
+      "capturedAt": "2026-12-10T22:34:11.671Z",
       "config": "dev_campaign_transversal_leads_ia"
     },
     {
@@ -1659,6 +1957,31 @@
       "totalMs": 250,
       "reason": "model_not_found",
       "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "instagram-business",
+      "op": "linked-identity",
+      "http": 200,
+      "ms": 1481,
+      "details": {
+        "linked": true
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "instagram-business",
+      "op": "sample-media",
+      "http": 200,
+      "ms": 538,
+      "details": {
+        "sample": 1,
+        "mediaTypes": {
+          "IMAGE": 1
+        }
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
       "config": "dev_campaign_transversal_leads_ia"
     },
     {
@@ -1762,6 +2085,18 @@
         "instagramLinked": false
       },
       "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "sample-published-posts",
+      "http": 200,
+      "ms": 1999,
+      "details": {
+        "sample": 1,
+        "more": true
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
       "config": "dev_campaign_transversal_leads_ia"
     },
     {
@@ -1995,6 +2330,32 @@
     },
     {
       "id": "vercel",
+      "op": "canonical-deployment-metadata",
+      "http": 200,
+      "ms": 386,
+      "details": {
+        "deployments": 5,
+        "states": {
+          "READY": 5
+        }
+      },
+      "capturedAt": "2026-12-10T22:34:11.671Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "vercel",
+      "op": "canonical-project-metadata",
+      "http": 200,
+      "ms": 795,
+      "details": {
+        "canonicalMatch": true,
+        "productionTargetPresent": true
+      },
+      "capturedAt": "2026-12-10T22:34:11.671Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "vercel",
       "op": "project-list",
       "http": 200,
       "ms": 824,
@@ -2003,6 +2364,35 @@
         "more": false
       },
       "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "whatsapp",
+      "op": "number-health",
+      "http": 200,
+      "ms": 1703,
+      "details": {
+        "canSend": "BLOCKED",
+        "entities": [
+          {
+            "type": "PHONE_NUMBER",
+            "canSend": "AVAILABLE"
+          },
+          {
+            "type": "WABA",
+            "canSend": "BLOCKED"
+          },
+          {
+            "type": "BUSINESS",
+            "canSend": "BLOCKED"
+          },
+          {
+            "type": "APP",
+            "canSend": "AVAILABLE"
+          }
+        ]
+      },
+      "capturedAt": "2026-12-10T22:24:29.045Z",
       "config": "dev_campaign_transversal_leads_ia"
     },
     {
@@ -2055,5 +2445,3890 @@
       "capturedAt": "2026-12-10T22:16:55.246Z",
       "config": "dev_campaign_transversal_leads_ia"
     }
-  ]
+  ],
+  "connectors": [
+    {
+      "id": "gemini-embedding",
+      "provider": "Google",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Documentos y RAG",
+      "variablesObserved": [
+        "GEMINI_API_KEY"
+      ],
+      "adapter": "apps/server/src/engine/embeddings.ts",
+      "capabilityId": null,
+      "operation": "embeddings",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de proyecto",
+      "credentialScope": "global-plataforma",
+      "endpoint": "POST https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+      "officialDocs": "https://ai.google.dev/api/embeddings",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Vector sintético de 16 dimensiones obtenido. Certificar presupuesto y dimensión del índice del runtime.",
+      "evidence": [
+        "gemini/embedding-synthetic",
+        "gemini/flash-catalog",
+        "gemini/models",
+        "gemini/secondary-models",
+        "gemini/selected-stream-model",
+        "gemini/stream-structured-confirmed-model",
+        "gemini/stream-structured-synthetic"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "@ai-sdk/google en el padre y REST Gemini",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "gemini-generation",
+      "provider": "Google",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Chat, extracción y visión",
+      "variablesObserved": [
+        "GEMINI_API_KEY",
+        "GEMINI_API_KEY_2"
+      ],
+      "adapter": "apps/server/src/engine/cognition/v2/provider.ts",
+      "capabilityId": "chat.v2.persona",
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key de proyecto",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://generativelanguage.googleapis.com/v1beta/models",
+      "officialDocs": "https://ai.google.dev/api/generate-content",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Catálogo 200 en dos claves; stream estructurado 404. Confirmar endpoint y modelo del proyecto.",
+      "evidence": [
+        "gemini/embedding-synthetic",
+        "gemini/flash-catalog",
+        "gemini/models",
+        "gemini/secondary-models",
+        "gemini/selected-stream-model",
+        "gemini/stream-structured-confirmed-model",
+        "gemini/stream-structured-synthetic"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "@ai-sdk/google en el padre y REST Gemini",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "openai",
+      "provider": "OpenAI",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Chat, extracción y RAG",
+      "variablesObserved": [
+        "OPENAI_API_KEY"
+      ],
+      "adapter": "apps/server/src/engine/model-chain.ts",
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key de proyecto",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://api.openai.com/v1/models",
+      "officialDocs": "https://platform.openai.com/docs/api-reference",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Catálogo 200; generación estructurada y embeddings 429. Revisar límite y facturación del proyecto.",
+      "evidence": [
+        "openai/embedding-synthetic",
+        "openai/models",
+        "openai/structured-output-synthetic"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "@ai-sdk/openai en el padre para inferencia; REST oficial para embeddings e imágenes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "anthropic",
+      "provider": "Anthropic",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Slow y Agntia Code",
+      "variablesObserved": [
+        "ANTHROPIC_API_KEY"
+      ],
+      "adapter": "apps/server/src/engine/model-chain.ts",
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key de workspace",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://api.anthropic.com/v1/models",
+      "officialDocs": "https://docs.anthropic.com/en/api/messages",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Catálogo 200; muestra de streaming con propuesta de herramienta 400. Revisar payload y modelo con AG2/B09.",
+      "evidence": [
+        "anthropic/haiku-catalog",
+        "anthropic/models",
+        "anthropic/selected-stream-model",
+        "anthropic/stream-tool-proposal-confirmed-model",
+        "anthropic/stream-tool-proposal-synthetic"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "@ai-sdk/anthropic en el padre; REST Messages para métricas declarativas",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "groq",
+      "provider": "Groq",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Fast y clasificación",
+      "variablesObserved": [
+        "GROQ_API_KEY"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key de proyecto",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://api.groq.com/openai/v1/models",
+      "officialDocs": "https://console.groq.com/docs/api-reference",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Catálogo 200 y SSE con un modelo vigente. La muestra no dejó texto final dentro del presupuesto. Evaluar cliente OpenAI-compatible existente.",
+      "evidence": [
+        "groq/models",
+        "groq/public-family-selection",
+        "groq/selected-stream-model",
+        "groq/stream-confirmed-model",
+        "groq/stream-synthetic"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST OpenAI-compatible; adaptación de perfil por AG2",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "openrouter-key",
+      "provider": "OpenRouter",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "CREDENCIALES_INCOMPLETAS",
+      "workspace": "Slow, JEV y Agntia Code",
+      "variablesObserved": [
+        "OPENROUTER_API_KEY"
+      ],
+      "adapter": "apps/server/src/llm-config.ts",
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key por carril",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://openrouter.ai/api/v1/key",
+      "officialDocs": "https://openrouter.ai/docs/api-reference/overview",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "HTTP 401 en API de credencial. Confirmar clave del proyecto sin mezclarla con OPEN_ROUTER_API_KEY.",
+      "evidence": [
+        "openrouter/key-metadata"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST OpenAI-compatible; binding separado por carril",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "openrouter-catalog",
+      "provider": "OpenRouter",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Catálogo de modelos",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Catálogo público",
+      "credentialScope": "publico",
+      "endpoint": "GET https://openrouter.ai/api/v1/models",
+      "officialDocs": "https://openrouter.ai/docs/api-reference/list-available-models",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "474 entradas observadas; el listado y los precios no acreditan acceso de inferencia.",
+      "evidence": [
+        "openrouter-catalog/public-models"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "endpoint público sin credencial",
+      "sdk": "REST OpenAI-compatible; binding separado por carril",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "dato público; cache y uso posterior sujetos a política de empresa",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "deepseek",
+      "provider": "DeepSeek",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Slow y clasificación",
+      "variablesObserved": [],
+      "adapter": "apps/server/src/llm-config.ts",
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key directa o cuenta OpenRouter Slow",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://api-docs.deepseek.com/",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Verificar modelo y cuenta del carril antes de incorporar.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST oficial OpenAI-compatible",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "qwen",
+      "provider": "Qwen / Alibaba Cloud",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Coding, extracción y visión",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key DashScope o pasarela aprobada",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://www.alibabacloud.com/help/en/model-studio/",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Catálogo OpenRouter muestra Qwen. Obtener cuenta directa y validar región, coste y compatibilidad.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "DashScope REST u oficial OpenAI-compatible",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "nvidia-nemotron",
+      "provider": "NVIDIA",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Slow y clasificación",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key NIM o pasarela aprobada",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://build.nvidia.com/",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Confirmar modelo, cuenta y región antes de usar SDK o endpoint OpenAI-compatible.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "NIM REST OpenAI-compatible",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "aws-bedrock",
+      "provider": "Amazon Bedrock",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Fast, Slow y embeddings",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "IAM por workload y región",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.aws.amazon.com/bedrock/",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Solicitar rol limitado a modelos y probar acceso regional; evaluar adaptación SDK sin modificar routing.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "AWS SDK Bedrock Runtime, candidato sin instalar",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "vertex-ai",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Fast, Slow, visión y RAG",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "ADC de GCP, proyecto y región",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/vertex-ai/generative-ai/docs",
+      "ownership": "B08 / A07",
+      "next": "Separar Vertex de API key de Gemini. Validar service account y roles de modelos en sandbox.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "meta-muse",
+      "provider": "Meta",
+      "section": "02-PROVEEDORES-LLM.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Fast y Agntia Code",
+      "variablesObserved": [
+        "MUSE_API_KEY"
+      ],
+      "adapter": "apps/server/src/llm-config.ts",
+      "capabilityId": null,
+      "operation": "inferencia",
+      "effects": [
+        "inferencia"
+      ],
+      "authAndScopes": "API key del perfil Meta",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://api.meta.ai/v1/models",
+      "officialDocs": "https://api.meta.ai/v1/models",
+      "ownership": "AG2 / B02; B09 para Code",
+      "next": "Catálogo autenticado de 11 modelos. Inferencia, términos, región y routing requieren certificar en AG2/B09.",
+      "evidence": [
+        "meta-muse/models"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST Graph; MetaWhatsAppClient vigente para el canal",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "jev",
+      "provider": "JEV",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "PENDIENTE_CORE",
+      "workspace": "Conocimiento y observación",
+      "variablesObserved": [
+        "JEV_API_KEY"
+      ],
+      "adapter": "apps/server/src/engine/cognition/v2/jev-egress.ts",
+      "capabilityId": null,
+      "operation": "procesamiento de conocimiento",
+      "effects": [
+        "procesamiento de conocimiento"
+      ],
+      "authAndScopes": "Credencial y egress por política de tenant",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://github.com/uniscrolliabrain-cloud/agente",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Usar contrato dormido y egress aprobado; confirmar nombre efectivo de la credencial.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "elevenlabs-voice",
+      "provider": "ElevenLabs",
+      "section": "03-VOZ-Y-AVATARES.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Voz V2",
+      "variablesObserved": [
+        "ELEVENLABS_API_KEY",
+        "ELEVENLABS_VOICE_ID"
+      ],
+      "adapter": "apps/server/src/engine/voice-v2/contracts.ts",
+      "capabilityId": null,
+      "operation": "lectura de catálogo",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de voz",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://api.elevenlabs.io/v1/voices/{voice}",
+      "officialDocs": "https://elevenlabs.io/docs/api-reference/voices/get",
+      "ownership": "A15 / AG5",
+      "next": "Listado paginado y voz exacta 200; endpoint de suscripción 401. TTS, cuotas y región por verificar.",
+      "evidence": [
+        "elevenlabs/configured-voice",
+        "elevenlabs/subscription",
+        "elevenlabs/voices"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST y SDK oficial de voz, pendiente prueba de media",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "elevenlabs-media",
+      "provider": "ElevenLabs",
+      "section": "03-VOZ-Y-AVATARES.md",
+      "state": "PENDIENTE_CORE",
+      "workspace": "Voz V2",
+      "variablesObserved": [
+        "ELEVENLABS_API_KEY",
+        "ELEVENLABS_VOICE_ID"
+      ],
+      "adapter": "apps/server/src/engine/voice-v2/contracts.ts",
+      "capabilityId": null,
+      "operation": "sesión multimedia",
+      "effects": [
+        "sesión multimedia"
+      ],
+      "authAndScopes": "API key con permisos de audio",
+      "credentialScope": "global-plataforma",
+      "endpoint": null,
+      "officialDocs": "https://elevenlabs.io/docs/overview/capabilities/text-to-speech",
+      "ownership": "A15 / AG5",
+      "next": "Probar streaming TTS y transcripción con audio sintético y consentimiento antes de montar.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST y SDK oficial de voz, pendiente prueba de media",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "anam-catalog",
+      "provider": "Anam",
+      "section": "03-VOZ-Y-AVATARES.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Avatares y conversación",
+      "variablesObserved": [
+        "ANAM_API_KEY",
+        "ANAM_AVATAR_ID_2"
+      ],
+      "adapter": "scripts/trans-provider-readiness.mjs",
+      "capabilityId": null,
+      "operation": "lectura de catálogo",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de proyecto",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://api.anam.ai/v1/avatars",
+      "officialDocs": "https://docs.anam.ai/",
+      "ownership": "A15 / AG5",
+      "next": "Catálogos 200: 10 avatares en la respuesta y 3 personas. La configuración de un avatar concreto queda separada.",
+      "evidence": [
+        "anam/avatars",
+        "anam/configured-avatar",
+        "anam/personas"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST y SDK de sesión sujeto a AvatarProviderPort",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "anam-session",
+      "provider": "Anam",
+      "section": "03-VOZ-Y-AVATARES.md",
+      "state": "CREDENCIALES_INCOMPLETAS",
+      "workspace": "Avatares y conversación",
+      "variablesObserved": [
+        "ANAM_API_KEY",
+        "ANAM_AVATAR_ID_2"
+      ],
+      "adapter": "apps/server/src/engine/voice-v2/contracts.ts",
+      "capabilityId": null,
+      "operation": "sesión multimedia",
+      "effects": [
+        "sesión multimedia"
+      ],
+      "authAndScopes": "API key en servidor y token efímero",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://api.anam.ai/v1/avatars/{avatar}",
+      "officialDocs": "https://docs.anam.ai/",
+      "ownership": "A15 / AG5",
+      "next": "No se encontró el avatar configurado en los listados y GET individual 404. Confirmar ID y contrato de sesión.",
+      "evidence": [
+        "anam/avatars",
+        "anam/configured-avatar",
+        "anam/personas"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST y SDK de sesión sujeto a AvatarProviderPort",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "vapi-catalog",
+      "provider": "Vapi",
+      "section": "03-VOZ-Y-AVATARES.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Telefonía",
+      "variablesObserved": [
+        "VAPI_API_KEY"
+      ],
+      "adapter": "packages/integrations/src/vapi.ts",
+      "capabilityId": "voz.llamada",
+      "operation": "lectura de catálogo",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de proyecto",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://api.vapi.ai/assistant",
+      "officialDocs": "https://docs.vapi.ai/api-reference/assistants/list",
+      "ownership": "A15 / AG5",
+      "next": "GET de asistentes 200 con una entrada. Separar metadatos de teléfono y autorización de llamadas.",
+      "evidence": [
+        "vapi/assistant-list"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "VapiClient HTTP vigente para telefonía",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "vapi-calls",
+      "provider": "Vapi",
+      "section": "03-VOZ-Y-AVATARES.md",
+      "state": "CREDENCIALES_INCOMPLETAS",
+      "workspace": "Telefonía",
+      "variablesObserved": [
+        "VAPI_API_KEY"
+      ],
+      "adapter": "apps/server/src/voice-routes.ts",
+      "capabilityId": "voz.llamada",
+      "operation": "llamada externa",
+      "effects": [
+        "llamada externa"
+      ],
+      "authAndScopes": "API key, asistente y número autorizados",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.vapi.ai/",
+      "ownership": "A15 / AG5",
+      "next": "Faltan VAPI_ASSISTANT_ID y VAPI_PHONE_NUMBER_ID en la configuración visible; webhook y llamada pendientes.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "VapiClient HTTP vigente para telefonía",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "google-oauth",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Integraciones de Workspace",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "intercambio de token",
+      "effects": [
+        "intercambio de token"
+      ],
+      "authAndScopes": "OAuth2 de cuenta autorizada",
+      "credentialScope": "grant-de-diagnostico; oauth-de-runtime-por-tenant",
+      "endpoint": "POST https://oauth2.googleapis.com/token",
+      "officialDocs": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "ownership": "B08 / A07",
+      "next": "Refresh 200 y 12 scopes declarados. Separar el grant de diagnóstico de conexiones durables de clientes.",
+      "evidence": [
+        "google-oauth/refresh"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "gmail-read",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "gmail",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": "sop.disparar.email",
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "OAuth2 Workspace por tenant",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://gmail.googleapis.com/gmail/v1/users/me/profile",
+      "officialDocs": "https://developers.google.com/workspace/gmail/api/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "Perfil 200 con proyección mínima. Buscar scopes de solo lectura para cuentas nuevas.",
+      "evidence": [
+        "gmail/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "Toolkit Gmail/Drive/Slack activo en sesión alojada; binding de producto no verificado",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "gmail-write",
+      "provider": "Google",
+      "section": "05-COMUNICACIONES.md",
+      "state": "PENDIENTE_CORE",
+      "workspace": "gmail",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET"
+      ],
+      "adapter": "apps/server/src/actions.ts",
+      "capabilityId": "acciones.aprobar-y-ejecutar",
+      "operation": "envío",
+      "effects": [
+        "envío"
+      ],
+      "authAndScopes": "OAuth2 y scopes de correo por tenant",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/workspace/gmail/api/reference/rest",
+      "ownership": "B08 / A06 / A18",
+      "next": "Reusar aprobación exacta y probar solo con destinatario expresamente autorizado.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "Toolkit Gmail/Drive/Slack activo en sesión alojada; binding de producto no verificado",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "drive",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "google-drive",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "drive.readonly / drive.file",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://www.googleapis.com/drive/v3/files",
+      "officialDocs": "https://developers.google.com/workspace/drive/api/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "GET de archivos 200 con fields mínimos. Las escrituras requieren archivo de prueba y autoridad.",
+      "evidence": [
+        "drive/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "Toolkit Gmail/Drive/Slack activo en sesión alojada; binding de producto no verificado",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "google-docs",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "ADAPTADOR_PREPARADO",
+      "workspace": "google-drive",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "lectura y escritura preparada",
+      "effects": [
+        "lectura y escritura preparada"
+      ],
+      "authAndScopes": "documents",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/workspace/docs/api/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "Scope otorgado. Conseguir ID de documento de prueba antes de ejecutar GET y pruebas reversibles.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "google-sheets",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "ADAPTADOR_PREPARADO",
+      "workspace": "google-drive y datos",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "lectura y escritura preparada",
+      "effects": [
+        "lectura y escritura preparada"
+      ],
+      "authAndScopes": "spreadsheets",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/workspace/sheets/api/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "Scope otorgado. Conseguir ID y rango de spreadsheet de prueba.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "google-slides",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "ADAPTADOR_PREPARADO",
+      "workspace": "google-drive",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "lectura y escritura preparada",
+      "effects": [
+        "lectura y escritura preparada"
+      ],
+      "authAndScopes": "presentations",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/workspace/slides/api/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "Scope otorgado. Conseguir ID de presentación de prueba.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "calendar",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "google-calendar",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "calendar.readonly",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://www.googleapis.com/calendar/v3/users/me/calendarList",
+      "officialDocs": "https://developers.google.com/workspace/calendar/api/v3/reference",
+      "ownership": "B08 / A07",
+      "next": "Listado de calendarios 200. Crear o invitar requiere aprobación y recurso autorizado.",
+      "evidence": [
+        "calendar/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "meet",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "google-calendar",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "meetings.space.readonly",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://meet.googleapis.com/v2/conferenceRecords",
+      "officialDocs": "https://developers.google.com/workspace/meet/api/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "Listado de conferencia 200 con fields mínimos; crear sesión no comprobado.",
+      "evidence": [
+        "meet/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "people",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Contactos y CRM",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "contacts.readonly",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://people.googleapis.com/v1/people/me/connections",
+      "officialDocs": "https://developers.google.com/people/api/rest",
+      "ownership": "B08 / A07",
+      "next": "GET de conexiones 200 con proyección mínima. No extraer contactos para cruzarlos con otra empresa.",
+      "evidence": [
+        "people/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "tasks",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "google-calendar y tareas",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/google.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "tasks",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://tasks.googleapis.com/tasks/v1/users/@me/lists",
+      "officialDocs": "https://developers.google.com/workspace/tasks/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "GET 204 en el endpoint; falta verificar payload y comportamiento sobre lista de prueba.",
+      "evidence": [
+        "tasks/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "classroom",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PERMISOS_INSUFICIENTES",
+      "workspace": "Formación",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "classroom.courses.readonly",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/workspace/classroom/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "403 por scope insuficiente. Solicitar grant de lectura de cuenta de formación de prueba.",
+      "evidence": [
+        "classroom/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "business-profile",
+      "provider": "Google",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PERMISOS_INSUFICIENTES",
+      "workspace": "Presencia local",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/stubs/gmb.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "business.manage y revisión de proyecto",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/my-business/",
+      "ownership": "B08 / A18",
+      "next": "403 por scope. API con requisitos de acceso; solicitar cuenta empresarial y revisar permisos.",
+      "evidence": [
+        "business-profile/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "google-maps",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PERMISOS_INSUFICIENTES",
+      "workspace": "Leads y rutas",
+      "variablesObserved": [
+        "GOOGLE_MAPS_API_KEY"
+      ],
+      "adapter": "packages/integrations/src/google-maps.ts",
+      "capabilityId": null,
+      "operation": "consulta facturable",
+      "effects": [
+        "consulta facturable"
+      ],
+      "authAndScopes": "API key restringida por API y origen",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://geocode.googleapis.com/v4beta/geocode/address/{public-address}",
+      "officialDocs": "https://developers.google.com/maps/documentation/geocoding/",
+      "ownership": "B08 / A07",
+      "next": "Geocoding v4beta con key en header devolvió 403. Confirmar API habilitada, restricciones de la clave y facturación.",
+      "evidence": [
+        "google-maps/public-geocode"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "google-places",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Leads y ubicación",
+      "variablesObserved": [
+        "GOOGLE_MAPS_API_KEY"
+      ],
+      "adapter": "packages/integrations/src/google-maps.ts",
+      "capabilityId": null,
+      "operation": "consulta facturable",
+      "effects": [
+        "consulta facturable"
+      ],
+      "authAndScopes": "API key restringida y FieldMask",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "POST https://places.googleapis.com/v1/places:searchText",
+      "officialDocs": "https://developers.google.com/maps/documentation/places/web-service",
+      "ownership": "B08 / A07",
+      "next": "Text Search IDs-only 200 con una ubicación pública. Revalidar campos, cuotas, restricciones de la clave y coste antes de usarlo.",
+      "evidence": [
+        "google-places/public-ids-only"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "analytics",
+      "provider": "Google",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PERMISOS_INSUFICIENTES",
+      "workspace": "Analítica y Marketing",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "analytics.readonly y propiedad GA4",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/analytics/devguides/reporting/data/v1",
+      "ownership": "B08 / A18",
+      "next": "403 por scope en Analytics Admin. Obtener propiedad de prueba y usar Data API.",
+      "evidence": [
+        "analytics/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "search-console",
+      "provider": "Google",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PERMISOS_INSUFICIENTES",
+      "workspace": "SEO y Agntia Webdesign",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "webmasters.readonly y propiedad verificada",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/webmaster-tools/v1/api_reference_index",
+      "ownership": "B08 / A18",
+      "next": "403 por scope. Obtener acceso de solo lectura a propiedad aprobada.",
+      "evidence": [
+        "search-console/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "youtube",
+      "provider": "Google",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PERMISOS_INSUFICIENTES",
+      "workspace": "Vídeo y Redes",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "youtube.readonly",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.google.com/youtube/v3",
+      "ownership": "B08 / A18",
+      "next": "403 por scope. Canal empresarial, cuota y publicación requieren revisión separada.",
+      "evidence": [
+        "youtube/authorized-read"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "GoogleClient existente para Workspace; REST oficial para las operaciones pendientes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "bigquery",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PERMISOS_INSUFICIENTES",
+      "workspace": "Datos y reporting",
+      "variablesObserved": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REFRESH_TOKEN"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura facturable",
+      "effects": [
+        "lectura facturable"
+      ],
+      "authAndScopes": "IAM Data Viewer, Job User solo para consultas",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/bigquery/docs/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "403 por scope con grant Workspace. Usar proyecto de prueba y dry-run de consultas.",
+      "evidence": [
+        "bigquery/authorized-read"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "cloud-logging",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Observabilidad",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "IAM Logging Viewer con identidad de workload",
+      "credentialScope": "infraestructura",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/logging/docs/reference/v2/rest",
+      "ownership": "B08 / A07",
+      "next": "Obtener proyecto y redacción de logs antes de leer.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "cloud-monitoring",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Observabilidad",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "IAM Monitoring Viewer con identidad de workload",
+      "credentialScope": "infraestructura",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/monitoring/api/ref_v3/rest",
+      "ownership": "B08 / A07",
+      "next": "Probar listado acotado de series en un proyecto de prueba.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "cloud-trace",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Observabilidad",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "IAM Cloud Trace User con identidad de workload",
+      "credentialScope": "infraestructura",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/trace/docs/reference/v2/rest",
+      "ownership": "B08 / A07",
+      "next": "Verificar proyecto, permisos y política de datos de trazas.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "secret-manager",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Infraestructura",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "metadatos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "IAM Secret Manager Viewer, sin acceso a versiones",
+      "credentialScope": "infraestructura",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/secret-manager/docs/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "Listar solo metadatos. Custodia del runtime y política del founder.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "pubsub",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Bus y webhooks",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "metadatos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "IAM Pub/Sub Viewer por recursos",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/pubsub/docs/reference/rest",
+      "ownership": "B08 / A07",
+      "next": "Proyecto y tema de pruebas. Consumo con ack y publicación requieren autorización separada.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "datastore",
+      "provider": "Google",
+      "section": "04-GOOGLE-CLOUD-WORKSPACE.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Datos y almacenamiento",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "IAM Datastore Viewer en ambiente aislado",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/datastore/docs/reference/data/rest",
+      "ownership": "B08 / A07",
+      "next": "Acreditar proyecto y necesidad; no duplicar Store.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "resend-domains",
+      "provider": "Resend",
+      "section": "05-COMUNICACIONES.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Correo transaccional",
+      "variablesObserved": [
+        "RESEND_API_KEY"
+      ],
+      "adapter": "packages/integrations/src/resend.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de proyecto",
+      "credentialScope": "global-plataforma",
+      "endpoint": "GET https://api.resend.com/domains",
+      "officialDocs": "https://resend.com/docs/api-reference/domains/list-domains",
+      "ownership": "B08 / A06 / A18",
+      "next": "Un dominio verificado eu-west-1, SPF y DKIM según proveedor. DNS DMARC no encontrado.",
+      "evidence": [
+        "resend/dns-dmarc",
+        "resend/dns-spf-apex",
+        "resend/domains",
+        "resend/verified-domain-records"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "ResendClient HTTP vigente; REST de dominios y correo",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "resend-delivery",
+      "provider": "Resend",
+      "section": "05-COMUNICACIONES.md",
+      "state": "CREDENCIALES_INCOMPLETAS",
+      "workspace": "Correo transaccional",
+      "variablesObserved": [
+        "RESEND_API_KEY"
+      ],
+      "adapter": "packages/integrations/src/resend.ts",
+      "capabilityId": null,
+      "operation": "envío y recepción",
+      "effects": [
+        "envío y recepción"
+      ],
+      "authAndScopes": "API key de envío por dominio y firma webhook",
+      "credentialScope": "global-plataforma",
+      "endpoint": "POST https://api.resend.com/emails",
+      "officialDocs": "https://resend.com/docs/dashboard/webhooks/introduction",
+      "ownership": "B08 / A06 / A18",
+      "next": "Falta EMAIL_FROM. Verificar límites, bounce y webhook con sandbox o destinatario autorizado.",
+      "evidence": [
+        "resend/dns-dmarc",
+        "resend/dns-spf-apex",
+        "resend/domains",
+        "resend/verified-domain-records"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "ResendClient HTTP vigente; REST de dominios y correo",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "whatsapp-account",
+      "provider": "Meta",
+      "section": "05-COMUNICACIONES.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "whatsapp",
+      "variablesObserved": [
+        "WHATSAPP_ACCESS_TOKEN",
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "WHATSAPP_BUSINESS_ACCOUNT_ID"
+      ],
+      "adapter": "packages/integrations/src/meta-whatsapp.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Meta OAuth de WABA",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://graph.facebook.com/v21.0/{phone}",
+      "officialDocs": "https://developers.facebook.com/docs/whatsapp/cloud-api/",
+      "ownership": "B08 / A06 / A18",
+      "next": "Phone y WABA legibles, 5 plantillas aprobadas y 2 suscripciones de app.",
+      "evidence": [
+        "whatsapp/number-health",
+        "whatsapp/phone-metadata",
+        "whatsapp/subscribed-apps",
+        "whatsapp/templates"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST Graph; MetaWhatsAppClient vigente para el canal",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "whatsapp-number",
+      "provider": "Meta",
+      "section": "05-COMUNICACIONES.md",
+      "state": "CONFIGURACION_CADUCADA",
+      "workspace": "whatsapp",
+      "variablesObserved": [
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "WHATSAPP_ACCESS_TOKEN"
+      ],
+      "adapter": "apps/server/src/engine/whatsapp-outbound.ts",
+      "capabilityId": "whatsapp.borrador-aprobacion-envio",
+      "operation": "envío",
+      "effects": [
+        "envío"
+      ],
+      "authAndScopes": "Número aprobado y permisos de mensajería",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://graph.facebook.com/v21.0/{phone}?fields=health_status",
+      "officialDocs": "https://developers.facebook.com/docs/whatsapp/cloud-api/",
+      "ownership": "B08 / A06 / A18",
+      "next": "Verificación EXPIRED. Meta indica BLOCKED a nivel WABA y BUSINESS, con PHONE_NUMBER y APP disponibles.",
+      "evidence": [
+        "whatsapp/number-health",
+        "whatsapp/phone-metadata",
+        "whatsapp/subscribed-apps",
+        "whatsapp/templates"
+      ],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST Graph; MetaWhatsAppClient vigente para el canal",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "whatsapp-webhook",
+      "provider": "Meta",
+      "section": "05-COMUNICACIONES.md",
+      "state": "CREDENCIALES_INCOMPLETAS",
+      "workspace": "whatsapp",
+      "variablesObserved": [
+        "WHATSAPP_VERIFY_TOKEN",
+        "WHATSAPP_APP_SECRET"
+      ],
+      "adapter": "apps/server/src/engine/whatsapp-inbound.ts",
+      "capabilityId": "whatsapp.bandeja",
+      "operation": "recepción",
+      "effects": [
+        "recepción"
+      ],
+      "authAndScopes": "HMAC Meta y binding por canal",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks/",
+      "ownership": "B08 / A06 / A18",
+      "next": "Falta WHATSAPP_WEBHOOK_BINDINGS en el alcance visible; falta recorrido controlado recepción→inbox.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST Graph; MetaWhatsAppClient vigente para el canal",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "evolution",
+      "provider": "Evolution API",
+      "section": "05-COMUNICACIONES.md",
+      "state": "CREDENCIALES_INCOMPLETAS",
+      "workspace": "whatsapp",
+      "variablesObserved": [],
+      "adapter": "packages/integrations/src/stubs/whatsapp.ts",
+      "capabilityId": null,
+      "operation": "mensajería",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Clave y URL de instancia dedicada",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://doc.evolution-api.com/",
+      "ownership": "B08 / A06 / A18",
+      "next": "Confirmar si sigue instalada; faltan clave, URL e instancia.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "slack",
+      "provider": "Slack",
+      "section": "05-COMUNICACIONES.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Comunicaciones y equipo",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y envío",
+      "effects": [
+        "lectura y envío"
+      ],
+      "authAndScopes": "OAuth por workspace, scopes por acción",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://api.slack.com/",
+      "ownership": "B08 / A06 / A18",
+      "next": "Toolkit alojado visible. Solicitar sandbox y binding de proyecto AgntiaPro.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "Toolkit Gmail/Drive/Slack activo en sesión alojada; binding de producto no verificado",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "outlook",
+      "provider": "Microsoft",
+      "section": "05-COMUNICACIONES.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Correo empresarial",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y envío",
+      "effects": [
+        "lectura y envío"
+      ],
+      "authAndScopes": "Entra OAuth Mail.Read / Mail.Send separados",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://learn.microsoft.com/graph/outlook-mail-concept-overview",
+      "ownership": "B08 / A06 / A18",
+      "next": "App y buzón de prueba. Comparar Graph directo con Composio por tenant.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Microsoft Graph SDK o REST Graph con Entra OAuth",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "teams",
+      "provider": "Microsoft",
+      "section": "05-COMUNICACIONES.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Reuniones y equipo",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y envío",
+      "effects": [
+        "lectura y envío"
+      ],
+      "authAndScopes": "Entra OAuth con permisos de equipo/recurso",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://learn.microsoft.com/graph/api/resources/teams-api-overview",
+      "ownership": "B08 / A06 / A18",
+      "next": "Equipo de pruebas, permisos y aprobación de invitados o mensajes.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Microsoft Graph SDK o REST Graph con Entra OAuth",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "zoom",
+      "provider": "Zoom",
+      "section": "05-COMUNICACIONES.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Reuniones",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y creación",
+      "effects": [
+        "lectura y creación"
+      ],
+      "authAndScopes": "OAuth por cuenta y scopes de reuniones",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.zoom.us/docs/api/",
+      "ownership": "B08 / A06 / A18",
+      "next": "Solicitar cuenta de prueba, revisión de app y webhooks con firma.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "telegram",
+      "provider": "Telegram",
+      "section": "05-COMUNICACIONES.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Mensajería",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y envío",
+      "effects": [
+        "lectura y envío"
+      ],
+      "authAndScopes": "Token de Bot API y webhook secret",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://core.telegram.org/bots/api",
+      "ownership": "B08 / A06 / A18",
+      "next": "Bot de prueba y chat autorizado por empresa. Validar secret token y actualizaciones.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "discord",
+      "provider": "Discord",
+      "section": "05-COMUNICACIONES.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Comunidad y comunicaciones",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y envío",
+      "effects": [
+        "lectura y envío"
+      ],
+      "authAndScopes": "Bot OAuth, intents y permisos de canal",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://discord.com/developers/docs/intro",
+      "ownership": "B08 / A06 / A18",
+      "next": "Servidor sandbox y autorización por guild/canal.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "meta-pages",
+      "provider": "Meta",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Marketing y Redes",
+      "variablesObserved": [
+        "ALUNA_PAGE_ID",
+        "ALUNA_PAGE_TOKEN",
+        "CIRCLE_PAGE_ID",
+        "CIRCLE_PAGE_TOKEN",
+        "DEPRADO_PAGE_ID",
+        "DEPRADO_PAGE_TOKEN",
+        "ESPIRAL_PAGE_ID",
+        "ESPIRAL_PAGE_TOKEN",
+        "FUN_PAGE_ID",
+        "FUN_PAGE_TOKEN",
+        "LONDON_PAGE_ID",
+        "LONDON_PAGE_TOKEN",
+        "NOMAD_PAGE_ID",
+        "NOMAD_PAGE_TOKEN",
+        "SOLUNA_PAGE_ID",
+        "SOLUNA_PAGE_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/stubs/social.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Tokens de página, scopes separados para contenidos",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://graph.facebook.com/v21.0/{page}/published_posts",
+      "officialDocs": "https://developers.facebook.com/docs/pages-api/",
+      "ownership": "B08 / A18",
+      "next": "Los ocho pares respondieron a metadatos. Revisar bindings, revisión de app, scopes de métricas y escritura.",
+      "evidence": [
+        "meta-pages/aluna-page-metadata",
+        "meta-pages/circle-page-metadata",
+        "meta-pages/deprado-page-metadata",
+        "meta-pages/espiral-page-metadata",
+        "meta-pages/fun-page-metadata",
+        "meta-pages/london-page-metadata",
+        "meta-pages/nomad-page-metadata",
+        "meta-pages/sample-published-posts",
+        "meta-pages/soluna-page-metadata"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST Graph; MetaWhatsAppClient vigente para el canal",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "instagram-business",
+      "provider": "Meta",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Agntia Redes y Ads",
+      "variablesObserved": [
+        "ALUNA_PAGE_TOKEN",
+        "SOLUNA_PAGE_TOKEN"
+      ],
+      "adapter": "packages/integrations/src/stubs/social.ts",
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Meta OAuth por cuenta profesional",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://graph.facebook.com/v21.0/{ig-user}/media",
+      "officialDocs": "https://developers.facebook.com/docs/instagram-platform/",
+      "ownership": "B08 / A18",
+      "next": "Dos páginas muestran cuenta vinculada. Una muestra de listado multimedia respondió 200.",
+      "evidence": [
+        "instagram-business/linked-identity",
+        "instagram-business/sample-media"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST Graph; MetaWhatsAppClient vigente para el canal",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "meta-marketing",
+      "provider": "Meta",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Campañas y analítica",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "métricas y publicación",
+      "effects": [
+        "métricas y publicación"
+      ],
+      "authAndScopes": "Meta OAuth ads_read con cuenta empresarial",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.facebook.com/docs/marketing-apis/",
+      "ownership": "B08 / A18",
+      "next": "Solicitar cuenta sandbox y scopes de lectura. Escrituras requieren revisión de app y autoridad.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "REST Graph; MetaWhatsAppClient vigente para el canal",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "linkedin",
+      "provider": "LinkedIn",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia Redes",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y publicación",
+      "effects": [
+        "lectura y publicación"
+      ],
+      "authAndScopes": "OAuth, Community Management y rol organización",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://learn.microsoft.com/linkedin/",
+      "ownership": "B08 / A18",
+      "next": "Revisión de app y empresa de prueba; alcance de lectura separado de publicación.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "tiktok",
+      "provider": "TikTok",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia Redes y vídeo",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y publicación",
+      "effects": [
+        "lectura y publicación"
+      ],
+      "authAndScopes": "Login Kit / Content Posting con revisión",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.tiktok.com/",
+      "ownership": "B08 / A18",
+      "next": "Cuenta de prueba y app verificada. Mantener el modo privado de pruebas si el proveedor lo permite.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "substack",
+      "provider": "Substack",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "Newsletter y contenido",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura pública",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "RSS público o enlace autorizado",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://support.substack.com/",
+      "ownership": "B08 / A18",
+      "next": "Acreditar API oficial antes de automatizar publicación; alternativa de enlace/RSS público.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "wordpress",
+      "provider": "WordPress",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia Webdesign y CMS",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y publicación",
+      "effects": [
+        "lectura y publicación"
+      ],
+      "authAndScopes": "REST API y credencial de aplicación por sitio",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developer.wordpress.org/rest-api/",
+      "ownership": "B08 / A18",
+      "next": "Sitio staging, rol editor limitado y autorización de publicación.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "seo-data",
+      "provider": "Herramientas SEO",
+      "section": "06-MARKETING-SEO-SOCIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia Webdesign",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "consulta facturable",
+      "effects": [
+        "consulta facturable"
+      ],
+      "authAndScopes": "API de datos con cuenta limitada",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.dataforseo.com/",
+      "ownership": "B08 / A18",
+      "next": "Evaluar fuentes oficiales, cuota de consulta y valor frente a Search Console.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "github",
+      "provider": "GitHub",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Agntia Code",
+      "variablesObserved": [
+        "GITHUB_TOKEN"
+      ],
+      "adapter": "apps/server/src/code/providers.ts",
+      "capabilityId": null,
+      "operation": "lectura de repos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token fino o GitHub App instalada",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.github.com/repos/{owner}/{repository}",
+      "officialDocs": "https://docs.github.com/rest",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Identidad y repo 200; token actual tiene push y admin. Reducir al mínimo del consumidor.",
+      "evidence": [
+        "github/repository",
+        "github/token-identity"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST o Octokit mediante GitHub App instalada",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "github-actions",
+      "provider": "GitHub",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Agntia Code e infraestructura",
+      "variablesObserved": [
+        "GITHUB_TOKEN"
+      ],
+      "adapter": ".github/workflows/ci.yml",
+      "capabilityId": null,
+      "operation": "lectura de workflows",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "GitHub App o token Actions Read",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.github.com/repos/{owner}/{repository}/actions/workflows",
+      "officialDocs": "https://docs.github.com/rest/actions",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Se observaron 27 workflows por REST. Dispatch y despliegue fuera de la lectura.",
+      "evidence": [
+        "github-actions/workflows"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST o Octokit mediante GitHub App instalada",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "github-children",
+      "provider": "GitHub",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Repos hijos",
+      "variablesObserved": [
+        "GITHUB_TOKEN"
+      ],
+      "adapter": "packages/domain/src/child-inventory.ts",
+      "capabilityId": null,
+      "operation": "lectura de metadatos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Permisos por repositorio y paquete",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.github.com/repos/{organization}/{child}",
+      "officialDocs": "https://docs.github.com/rest/repos",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Los 16 repos son legibles y el token informa push/admin en los 16. Revisar privilegios y probar paquetes por separado.",
+      "evidence": [
+        "github-child/agntia-branding",
+        "github-child/agntia-ciberseguridad",
+        "github-child/agntia-clientes",
+        "github-child/agntia-comunicacion",
+        "github-child/agntia-dise-o",
+        "github-child/agntia-finanzas",
+        "github-child/agntia-formacion",
+        "github-child/agntia-gestoria",
+        "github-child/agntia-iadev",
+        "github-child/agntia-iamotion",
+        "github-child/agntia-legal",
+        "github-child/agntia-marketing",
+        "github-child/agntia-redes",
+        "github-child/agntia-seguros",
+        "github-child/agntia-ventas",
+        "github-child/agntia-video"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST o Octokit mediante GitHub App instalada",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "fly",
+      "provider": "Fly.io",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "API, worker y Computer",
+      "variablesObserved": [
+        "FLY_API_TOKEN",
+        "FLY_APP_NAME"
+      ],
+      "adapter": "fly.toml",
+      "capabilityId": null,
+      "operation": "lectura de infraestructura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token de lectura por app u organización",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.machines.dev/v1/apps/{app}/machines",
+      "officialDocs": "https://fly.io/docs/machines/api/",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "App coincide, una máquina started y un volumen ams. API de máquina sin checks declarados observables en ese recurso.",
+      "evidence": [
+        "fly/app",
+        "fly/machines",
+        "fly/volumes",
+        "fly/first-machine-metadata",
+        "fly/machine-check-summary"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "vercel",
+      "provider": "Vercel",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Web y previews",
+      "variablesObserved": [
+        "VERCEL_TOKEN"
+      ],
+      "adapter": ".github/workflows/vercel-web.yml",
+      "capabilityId": null,
+      "operation": "lectura de proyectos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token por equipo/proyecto",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.vercel.com/v9/projects",
+      "officialDocs": "https://vercel.com/docs/rest-api",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Tres proyectos visibles. Proyecto canónico y target production confirmados. Cinco deployments READY en la muestra; health HTTP y rollback por ejecutar.",
+      "evidence": [
+        "vercel/project-list",
+        "vercel/canonical-deployment-metadata",
+        "vercel/canonical-project-metadata"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "cloudflare-zone",
+      "provider": "Cloudflare",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Zonas y dominios",
+      "variablesObserved": [
+        "CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_ZONE_ID"
+      ],
+      "adapter": "scripts/lib/connections.ts",
+      "capabilityId": null,
+      "operation": "lectura de infraestructura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token de zona con permisos Zone Read",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.cloudflare.com/client/v4/zones/{zone}",
+      "officialDocs": "https://developers.cloudflare.com/api/",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Token activo y zona visible. Cambios de zona o redelegación requieren autorización.",
+      "evidence": [
+        "cloudflare/token-verify",
+        "cloudflare/zone"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "cloudflare-dns",
+      "provider": "Cloudflare",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "DNS",
+      "variablesObserved": [
+        "CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_ZONE_ID"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de DNS",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token DNS Read por zona",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.cloudflare.com/client/v4/zones/{zone}/dns_records",
+      "officialDocs": "https://developers.cloudflare.com/dns/",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "El endpoint informa 62 registros. No se exportaron valores.",
+      "evidence": [
+        "cloudflare-dns/record-list"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "cloudflare-workers",
+      "provider": "Cloudflare",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Workers y red",
+      "variablesObserved": [
+        "CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_ACCOUNT_ID"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de inventario",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Workers Scripts Read por cuenta",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.cloudflare.com/client/v4/accounts/{account}/workers/scripts",
+      "officialDocs": "https://developers.cloudflare.com/workers/",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Listado 200 con cero scripts visibles. Verificar cuenta si se espera un despliegue.",
+      "evidence": [
+        "cloudflare-workers/scripts"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "doppler",
+      "provider": "Doppler",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Secretos",
+      "variablesObserved": [
+        "DOPPLER_PROJECT",
+        "DOPPLER_CONFIG",
+        "DOPPLER_ENVIRONMENT"
+      ],
+      "adapter": "scripts/connections.ts",
+      "capabilityId": null,
+      "operation": "nombres de secretos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token de configuración con menor privilegio",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://api.doppler.com/v3/configs/config/secrets/names",
+      "officialDocs": "https://docs.doppler.com/reference",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Proyecto visible y 75 nombres. El resto de configuraciones solicitadas devolvió HTTP 400.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "supabase-jwks",
+      "provider": "Supabase",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Auth y datos",
+      "variablesObserved": [
+        "SUPABASE_URL",
+        "SUPABASE_SECRET_KEY"
+      ],
+      "adapter": "apps/server/src/engine/auth/jwt-verify.ts",
+      "capabilityId": null,
+      "operation": "metadatos JWKS",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "JWKS público y JWT de sesión independiente",
+      "credentialScope": "publico",
+      "endpoint": "GET {supabase-origin}/auth/v1/.well-known/jwks.json",
+      "officialDocs": "https://supabase.com/docs/guides/auth/jwts",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Una clave ES256 publicada por JWKS. Falta prueba de un token y principal reales del runtime.",
+      "evidence": [
+        "supabase/auth-jwks",
+        "supabase/connection-classification"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "endpoint público sin credencial",
+      "sdk": "pg y JWT en el padre; cliente oficial de Storage solo si se aprueba",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "dato público; cache y uso posterior sujetos a política de empresa",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "supabase-postgres",
+      "provider": "Supabase",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "Persistencia",
+      "variablesObserved": [
+        "DATABASE_URL",
+        "SUPABASE_DATABASE_URL"
+      ],
+      "adapter": "apps/server/src/db-rls.ts",
+      "capabilityId": null,
+      "operation": "lectura PostgreSQL",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Rol restringido y TLS verificado",
+      "credentialScope": "infraestructura",
+      "endpoint": "PostgreSQL TLS por Supavisor de sesión",
+      "officialDocs": "https://supabase.com/docs/guides/database/connecting-to-postgres",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Aliased Supavisor sesión. Privilegios efectivos no verificados desde Cloud. Ver informe MT-02.",
+      "evidence": [
+        "supabase/auth-jwks",
+        "supabase/connection-classification"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "pg y JWT en el padre; cliente oficial de Storage solo si se aprueba",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "alta",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "supabase-storage",
+      "provider": "Supabase",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Documentos y artefactos",
+      "variablesObserved": [
+        "SUPABASE_URL"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de storage",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "JWT de usuario y políticas bucket por tenant",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://supabase.com/docs/guides/storage",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Pedir bucket de pruebas y validar política. Reusar File/Artifact contracts.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "pg y JWT en el padre; cliente oficial de Storage solo si se aprueba",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "neon",
+      "provider": "Neon",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "Persistencia",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "metadatos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Credencial de proyecto aprobada",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://neon.com/docs/manage/api-keys",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Referencia histórica. La configuración observada de PostgreSQL es Supabase.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "registry",
+      "provider": "Registro OCI",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia Code y build",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "pull de manifiestos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token de pull por repo o workload identity",
+      "credentialScope": "infraestructura",
+      "endpoint": null,
+      "officialDocs": "https://github.com/opencontainers/distribution-spec",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "Confirmar registro usado, permisos de pull y digest fijado. Push y deploy requieren autorización.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "computer",
+      "provider": "Computer Use",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "PENDIENTE_CORE",
+      "workspace": "Agntia Code",
+      "variablesObserved": [],
+      "adapter": "apps/server/src/code/bridge.ts",
+      "capabilityId": "code_run",
+      "operation": "ejecución gobernada",
+      "effects": [
+        "ejecución gobernada"
+      ],
+      "authAndScopes": "Binding aislado por empresa y bridge privado",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://github.com/uniscrolliabrain-cloud/agente",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "B09 verifica bridge, lease, credenciales de VM y recibo sin conceder autoridad externa.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "grafana",
+      "provider": "Grafana",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "Observabilidad",
+      "variablesObserved": [
+        "GRAFANA_URL",
+        "GRAFANA_SERVICE_ACCOUNT_TOKEN",
+        "GRAFANA_CLOUD_TOKEN"
+      ],
+      "adapter": "scripts/lib/connections.ts",
+      "capabilityId": null,
+      "operation": "lectura de organización",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Service account con rol Viewer",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET {grafana-origin}/api/org",
+      "officialDocs": "https://grafana.com/docs/grafana/latest/developers/http_api/",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "GET a la organización devolvió 503. Distinguir servicio, proxy y credencial de métricas.",
+      "evidence": [
+        "grafana/organization"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "sentry",
+      "provider": "Sentry",
+      "section": "07-INFRAESTRUCTURA-CODING.md",
+      "state": "PERMISOS_INSUFICIENTES",
+      "workspace": "Observabilidad",
+      "variablesObserved": [
+        "SENTRY_AUTH_TOKEN",
+        "SENTRY_ORG",
+        "SENTRY_PROJECT",
+        "SENTRY_DSN"
+      ],
+      "adapter": "scripts/trans-provider-readiness.mjs",
+      "capabilityId": null,
+      "operation": "lectura de proyecto",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token project:read separado de DSN de ingesta",
+      "credentialScope": "infraestructura",
+      "endpoint": "GET https://sentry.io/api/0/projects/{org}/{project}/",
+      "officialDocs": "https://docs.sentry.io/api/",
+      "ownership": "B09 / B10; founder para infraestructura",
+      "next": "403 al leer el proyecto configurado. Confirmar región, scope y organización.",
+      "evidence": [
+        "sentry/project"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "identidad operativa de infraestructura acotada al recurso",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "composio",
+      "provider": "Composio",
+      "section": "08-COMPOSIO-MCP.md",
+      "state": "CREDENCIALES_INCOMPLETAS",
+      "workspace": "Automatización y conectores",
+      "variablesObserved": [
+        "COMPOSIO_API_KEY"
+      ],
+      "adapter": "scripts/trans-provider-readiness.mjs",
+      "capabilityId": null,
+      "operation": "metadatos de proyecto",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "x-api-key y cuentas OAuth por empresa",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://backend.composio.dev/api/v3/connected_accounts y /toolkits",
+      "officialDocs": "https://docs.composio.dev/",
+      "ownership": "A08 / B06 / B08",
+      "next": "401 en connected_accounts y toolkits. No hay inventario válido del proyecto AgntiaPro.",
+      "evidence": [
+        "composio/account-summary",
+        "composio/connected-accounts-page",
+        "composio/toolkit-catalog"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "API v3 REST de metadatos; SDK y ejecución pendientes de C8",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "composio-hosted",
+      "provider": "Composio",
+      "section": "08-COMPOSIO-MCP.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Descubrimiento de herramientas",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "descubrimiento",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Sesión alojada autorizada",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.composio.dev/",
+      "ownership": "A08 / B06 / B08",
+      "next": "Gmail, Drive y Slack activos según descubrimiento. Cuenta alojada separada del proyecto del producto.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "API v3 REST de metadatos; SDK y ejecución pendientes de C8",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "mcp",
+      "provider": "MCP",
+      "section": "08-COMPOSIO-MCP.md",
+      "state": "PENDIENTE_CORE",
+      "workspace": "Conectores y Agntia Code",
+      "variablesObserved": [],
+      "adapter": "packages/domain/src/capability-package.ts",
+      "capabilityId": null,
+      "operation": "descubrimiento y ejecución gobernada",
+      "effects": [
+        "descubrimiento y ejecución gobernada"
+      ],
+      "authAndScopes": "Servidor allowlisted y credenciales por tenant",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://modelcontextprotocol.io/specification",
+      "ownership": "A08 / B06 / B08",
+      "next": "Tipar operaciones autorizadas y no exponer ejecución genérica. A08/B06 y B08.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "n8n",
+      "provider": "n8n",
+      "section": "08-COMPOSIO-MCP.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "n8n y automatización",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de workflows",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key acotada al entorno de pruebas",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.n8n.io/api/",
+      "ownership": "A08 / B06 / B08",
+      "next": "Solicitar instancia y workflow de lectura. Trigger productivo pasa por el runtime.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST de administración con token acotado",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "make",
+      "provider": "Make",
+      "section": "08-COMPOSIO-MCP.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Automatización",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de escenarios",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token acotado a organización y entorno",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.make.com/api-documentation",
+      "ownership": "A08 / B06 / B08",
+      "next": "Obtener tokens de solo lectura y escenario de pruebas.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "REST de escenarios con OAuth/token acotado",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "webhooks",
+      "provider": "Webhooks propios",
+      "section": "08-COMPOSIO-MCP.md",
+      "state": "PENDIENTE_CORE",
+      "workspace": "Canales y automatización",
+      "variablesObserved": [],
+      "adapter": "apps/server/src/engine/whatsapp-inbound.ts",
+      "capabilityId": null,
+      "operation": "recepción de eventos",
+      "effects": [
+        "recepción de eventos"
+      ],
+      "authAndScopes": "Firma, timestamp y binding de identidad",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://github.com/uniscrolliabrain-cloud/agente",
+      "ownership": "A08 / B06 / B08",
+      "next": "Extender contratos por proveedor y aislar inbox, recibo, deduplicación y reintentos.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "gohighlevel",
+      "provider": "GoHighLevel",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Ventas y CRM",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y escritura de CRM",
+      "effects": [
+        "lectura y escritura de CRM"
+      ],
+      "authAndScopes": "OAuth o token de subcuenta de prueba",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://marketplace.gohighlevel.com/docs/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Ubicación de pruebas, scopes de contactos/oportunidades y dedupe de webhooks.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "hubspot",
+      "provider": "HubSpot",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "hubspot",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y escritura de CRM",
+      "effects": [
+        "lectura y escritura de CRM"
+      ],
+      "authAndScopes": "OAuth y scopes CRM por objeto",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.hubspot.com/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Cuenta de prueba, scopes CRM read y aprobación de lifecycle writes.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "airtable",
+      "provider": "Airtable",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "airtable",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y escritura de tablas",
+      "effects": [
+        "lectura y escritura de tablas"
+      ],
+      "authAndScopes": "OAuth o PAT con scopes y bases concretas",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://airtable.com/developers/web/api/introduction",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Base dummy; separar schema read, record read y mutation.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "notion",
+      "provider": "Notion",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "notion",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura y edición de documentos",
+      "effects": [
+        "lectura y edición de documentos"
+      ],
+      "authAndScopes": "OAuth e instalación en páginas compartidas",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.notion.com/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Workspace y páginas de pruebas, scopes por objeto, IDs validados por tenant.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "microsoft365",
+      "provider": "Microsoft",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Documentos y agenda",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Graph OAuth Entra y scopes Files.Read",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://learn.microsoft.com/graph/overview",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Cuenta empresarial de test. Graph directo o toolkit sujeto a la misma aprobación.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Microsoft Graph SDK o REST Graph con Entra OAuth",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "stripe",
+      "provider": "Stripe",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "CREDENCIALES_INCOMPLETAS",
+      "workspace": "stripe",
+      "variablesObserved": [],
+      "adapter": "packages/integrations/src/stubs/stripe.ts",
+      "capabilityId": null,
+      "operation": "lectura financiera y efectos aislados",
+      "effects": [
+        "lectura financiera y efectos aislados"
+      ],
+      "authAndScopes": "Clave restringida en modo prueba; webhook signing secret",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.stripe.com/api",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Cliente HTTP existente y receptor de firma separado. Faltan credenciales de prueba y certificar tenant y dedupe.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "StripeClient HTTP vigente en el padre; SDK oficial como alternativa a evaluar",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "shopify",
+      "provider": "Shopify",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "shopify",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de catálogo y pedidos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "OAuth por tienda, read_products/read_orders según operación",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://shopify.dev/docs/api/admin-graphql",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Tienda dev y scopes de datos de clientes por revisión. Cobros, pedidos y reembolsos solo sandbox.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Admin GraphQL y SDK de Shopify para OAuth por instalación",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "woocommerce",
+      "provider": "WooCommerce",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Comercio",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de catálogo y pedidos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "REST key read-only por tienda de pruebas",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developer.woocommerce.com/docs/apis/rest-api/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Probar metadatos de catálogo; control de idempotencia para operaciones futuras.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "calendly",
+      "provider": "Calendly",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Reservas y agenda",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de disponibilidad",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "OAuth / token de equipo autorizado",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developer.calendly.com/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Probar un tipo de evento de pruebas. Crear invitación requiere aprobación específica.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "alta",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "holded",
+      "provider": "Holded",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "holded y tesorería",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura contable",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de empresa de prueba",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.holded.com/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Pedir empresa sandbox y permisos de lectura de documentos. Facturas requieren circuito aprobado.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "odoo",
+      "provider": "Odoo",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "odoo-inventory, odoo-purchase y odoo-manufacturing",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de ERP",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key del usuario y base de pruebas",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://www.odoo.com/documentation/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Versionar modelo y política de campos. Inventario, compras y fabricación tienen bindings separados.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "factorial",
+      "provider": "Factorial",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "factorial",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de RR. HH.",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "OAuth por empresa y rol limitado",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://apidoc.factorialhr.com/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Cuentas de prueba sin datos de empleados reales. Validar scopes y minimización de campos.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "personio",
+      "provider": "Personio",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "personio",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de RR. HH.",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Client credentials por empresa y atributos permitidos",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developer.personio.de/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Usar datos sintéticos, no reutilizar credenciales de empleados.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "linear",
+      "provider": "Linear",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "linear",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de proyectos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "OAuth por workspace o key de pruebas",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.linear.app/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Workspace sandbox y permisos de issues read. Escritura vía Runtime.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "trello",
+      "provider": "Trello",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "trello",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de proyectos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "OAuth por board y scopes mínimos",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developer.atlassian.com/cloud/trello/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Tablero dummy autorizado y binding por empresa.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "docusign",
+      "provider": "DocuSign",
+      "section": "09-GESTION-EMPRESARIAL.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "docusign",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de documentos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "OAuth en cuenta developer y entorno demo",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.docusign.com/",
+      "ownership": "B08 / A18; AG4 para definición",
+      "next": "Leer sobres sintéticos. Envío o firma requiere aprobación y demo.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "coinbase-public",
+      "provider": "Coinbase",
+      "section": "10-FINANZAS.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Agntia Finanzas",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "datos públicos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Endpoint público sin credencial",
+      "credentialScope": "publico",
+      "endpoint": "GET https://api.coinbase.com/v2/exchange-rates",
+      "officialDocs": "https://docs.cdp.coinbase.com/coinbase-app/track-apis/exchange-rates",
+      "ownership": "B08 / A18; founder para autorización económica",
+      "next": "Tipos públicos USD 200. No acredita cartera, permisos privados ni trading.",
+      "evidence": [
+        "coinbase-public/exchange-rates"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "endpoint público sin credencial",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "dato público; cache y uso posterior sujetos a política de empresa",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "coinbase-account",
+      "provider": "Coinbase",
+      "section": "10-FINANZAS.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia Finanzas",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de cartera",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "CDP API key de lectura y límites por cuenta",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.cdp.coinbase.com/",
+      "ownership": "B08 / A18; founder para autorización económica",
+      "next": "Solicitar acceso read-only o sandbox oficial; excluir trade, transferencia y custodia.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "condicionada",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "binance-public",
+      "provider": "Binance",
+      "section": "10-FINANZAS.md",
+      "state": "CONECTIVIDAD_VERIFICADA",
+      "workspace": "Agntia Finanzas",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "datos públicos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Endpoint oficial de mercado público",
+      "credentialScope": "publico",
+      "endpoint": "GET https://data-api.binance.vision/api/v3/time",
+      "officialDocs": "https://developers.binance.com/docs/binance-spot-api-docs/rest-api/general-endpoints",
+      "ownership": "B08 / A18; founder para autorización económica",
+      "next": "Reloj público 200. La consulta no autentica cuenta ni región de trading.",
+      "evidence": [
+        "binance-public/clock"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "endpoint público sin credencial",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "dato público; cache y uso posterior sujetos a política de empresa",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "binance-account",
+      "provider": "Binance",
+      "section": "10-FINANZAS.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia Finanzas",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura de cuenta",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Clave read-only y restricción de IP",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://developers.binance.com/docs/binance-spot-api-docs/rest-api",
+      "ownership": "B08 / A18; founder para autorización económica",
+      "next": "Solo cuenta sandbox/read-only con controles regionales. Sin permisos de órdenes, retiro ni custodia.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "condicionada",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "etoro",
+      "provider": "eToro",
+      "section": "10-FINANZAS.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "Agntia Finanzas",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "consulta o enlace",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Acceso oficial aprobado por plataforma",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://api.etoro.com/",
+      "ownership": "B08 / A18; founder para autorización económica",
+      "next": "Verificar documentación y permisos de lectura en cuenta autorizada. Enlace externo si la cuenta carece de acceso.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "condicionada",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "sego",
+      "provider": "Sego Finance",
+      "section": "10-FINANZAS.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "Agntia Finanzas",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "enlace externo",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Integración oficial por confirmar",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://segofinance.com/",
+      "ownership": "B08 / A18; founder para autorización económica",
+      "next": "Sin API oficial ni permisos acreditados en esta campaña. Usar enlace externo mientras se verifica.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "condicionada",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "alpha-vantage",
+      "provider": "Alpha Vantage",
+      "section": "10-FINANZAS.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Datos bursátiles",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "datos de mercado",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de lectura con licencia de datos",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://www.alphavantage.co/documentation/",
+      "ownership": "B08 / A18; founder para autorización económica",
+      "next": "Confirmar plan, retardos y redistribución antes de incorporar.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "fred",
+      "provider": "FRED",
+      "section": "10-FINANZAS.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Datos macroeconómicos",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "datos económicos",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de lectura",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://fred.stlouisfed.org/docs/api/fred/",
+      "ownership": "B08 / A18; founder para autorización económica",
+      "next": "Evaluar series públicas, atribución, cuota y licencia.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "apify",
+      "provider": "Apify",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "CERTIFICADO_REAL",
+      "workspace": "Leads y conocimiento",
+      "variablesObserved": [
+        "APIFY_TOKEN"
+      ],
+      "adapter": "scripts/lib/connections.ts",
+      "capabilityId": null,
+      "operation": "lectura de cuenta",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Token con recursos limitados",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": "GET https://api.apify.com/v2/users/me",
+      "officialDocs": "https://docs.apify.com/api/v2",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Cuenta 200. No se ejecutó ningún actor. Futuro uso solo en fuentes autorizadas con coste acotado.",
+      "evidence": [
+        "apify/account"
+      ],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "openai-images",
+      "provider": "OpenAI",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "Agntia IAMotion",
+      "variablesObserved": [
+        "OPENAI_API_KEY"
+      ],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "generación de imagen",
+      "effects": [
+        "generación de imagen"
+      ],
+      "authAndScopes": "API key de proyecto con presupuesto",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://platform.openai.com/docs/guides/image-generation",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Evaluar modelo, cuota y evidencia sintética dentro de un presupuesto. Sin generación multimedia en campaña.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "@ai-sdk/openai en el padre para inferencia; REST oficial para embeddings e imágenes",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "runway",
+      "provider": "Runway",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia IAMotion",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "generación de vídeo",
+      "effects": [
+        "generación de vídeo"
+      ],
+      "authAndScopes": "API key con cuota por proyecto",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.dev.runwayml.com/",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Obtener sandbox o presupuesto y verificar trabajos, estado y cancelación.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "condicionada",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "fal",
+      "provider": "fal.ai",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia IAMotion",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "generación de imagen y vídeo",
+      "effects": [
+        "generación de imagen y vídeo"
+      ],
+      "authAndScopes": "API key de proyecto",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://docs.fal.ai/",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Probar cola mínima y coste, política de imágenes y referencias de entrada autorizadas.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "condicionada",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "google-document-ai",
+      "provider": "Google",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Documentos y OCR",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "procesamiento de documentos",
+      "effects": [
+        "procesamiento de documentos"
+      ],
+      "authAndScopes": "ADC de GCP y procesador dedicado",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://cloud.google.com/document-ai/docs",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Solicitar procesador regional, límites, juego documental sintético y controles de retención.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "google-auth-library y SDK específico de GCP, candidatos sin instalar",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "condicionada",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "pdf",
+      "provider": "PDF local",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "ADAPTADOR_PREPARADO",
+      "workspace": "Documentos y Agntia Code",
+      "variablesObserved": [],
+      "adapter": "packages/integrations/src/pdf.ts",
+      "capabilityId": null,
+      "operation": "conversión local",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Sin proveedor remoto",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://github.com/uniscrolliabrain-cloud/agente",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Reusar pdf-lib y contratos de artefacto. OCR remoto o escritura documental son otras operaciones.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "music",
+      "provider": "Música y audio",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "Agntia IAMotion",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "generación multimedia",
+      "effects": [
+        "generación multimedia"
+      ],
+      "authAndScopes": "API oficial comercial a seleccionar",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://elevenlabs.io/docs/",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Confirmar derechos y oferta API de música. No automatizar servicios que carecen de API aprobada.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "condicionada",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "search",
+      "provider": "Búsqueda web",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "PENDIENTE_FOUNDER",
+      "workspace": "Agntia Webdesign y conocimiento",
+      "variablesObserved": [],
+      "adapter": null,
+      "capabilityId": null,
+      "operation": "lectura",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "API key de búsqueda con contrato de datos",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://api.search.brave.com/app/documentation",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Evaluar proveedor oficial, cuota y atribución. No sustituir detección de permisos por scraping.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "vector-store",
+      "provider": "pgvector",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "NO_VERIFICADO",
+      "workspace": "RAG y conocimiento",
+      "variablesObserved": [
+        "DATABASE_URL"
+      ],
+      "adapter": "apps/server/src/db.ts",
+      "capabilityId": null,
+      "operation": "persistencia vectorial",
+      "effects": [
+        "persistencia vectorial"
+      ],
+      "authAndScopes": "Rol SQL y partición tenant",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://github.com/pgvector/pgvector",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Diagnóstico histórico 0.8.2; extensión efectiva actual y roles pendientes. Reusar Store.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no aplica al circuito de infraestructura o persistencia",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "web-design",
+      "provider": "Agntia Webdesign",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "PENDIENTE_CORE",
+      "workspace": "Diseño web y CMS",
+      "variablesObserved": [],
+      "adapter": "packages/domain/src/child-inventory.ts",
+      "capabilityId": null,
+      "operation": "paquete de capacidades",
+      "effects": [
+        "lectura"
+      ],
+      "authAndScopes": "Repo/version/binding verificados",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://github.com/uniscrolliabrain-cloud/agente",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Reutilizar C8 y permisos de dominio. El diseño no publica sin autoridad.",
+      "evidence": [],
+      "approval": "Autorización de lectura y binding por recurso",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    },
+    {
+      "id": "video-results",
+      "provider": "Agntia IAMotion",
+      "section": "11-MULTIMEDIA-Y-CONOCIMIENTO.md",
+      "state": "PENDIENTE_CORE",
+      "workspace": "Vídeo y multimedia",
+      "variablesObserved": [],
+      "adapter": "apps/server/src/engine/capabilities/video-render-result.ts",
+      "capabilityId": null,
+      "operation": "procesamiento multimedia",
+      "effects": [
+        "procesamiento multimedia"
+      ],
+      "authAndScopes": "Binding y proveedor por empresa",
+      "credentialScope": "oauth-o-binding-tenant",
+      "endpoint": null,
+      "officialDocs": "https://github.com/uniscrolliabrain-cloud/agente",
+      "ownership": "B02 / B06 / B08 y repos hijo en su propio carril",
+      "next": "Reusar el contrato existente y ejecutar en el repo hijo cuando se certifique su adaptador.",
+      "evidence": [],
+      "approval": "Autoridad Kernel; efectos externos, sesiones y coste según contrato y aprobación aplicable",
+      "planEvidence": "no verificado",
+      "sdk": "Cliente REST oficial con esquemas tipados y scopes mínimos",
+      "composioAvailability": "no verificado en proyecto de AgntiaPro",
+      "priority": "media",
+      "tenantBinding": "vínculo de la sesión a cuenta/recurso con ID del servidor; actor autorizado y salida filtrada",
+      "rateLimitEvidence": "no verificado; respetar Retry-After y límites del perfil"
+    }
+  ],
+  "duplicateComparisons": [
+    {
+      "names": [
+        "DATABASE_URL",
+        "SUPABASE_DATABASE_URL"
+      ],
+      "compared": 2,
+      "identical": [
+        [
+          "DATABASE_URL",
+          "SUPABASE_DATABASE_URL"
+        ]
+      ]
+    },
+    {
+      "names": [
+        "GEMINI_API_KEY",
+        "GEMINI_API_KEY_2"
+      ],
+      "compared": 2,
+      "identical": []
+    },
+    {
+      "names": [
+        "MUSE_API_KEY",
+        "OPENMUSE_ACCESS_KEY"
+      ],
+      "compared": 2,
+      "identical": []
+    },
+    {
+      "names": [
+        "GRAFANA_CLOUD_TOKEN",
+        "GRAFANA_SERVICE_ACCOUNT_TOKEN"
+      ],
+      "compared": 2,
+      "identical": []
+    },
+    {
+      "names": [
+        "ALUNA_PAGE_TOKEN",
+        "CIRCLE_PAGE_TOKEN",
+        "DEPRADO_PAGE_TOKEN",
+        "ESPIRAL_PAGE_TOKEN",
+        "FUN_PAGE_TOKEN",
+        "LONDON_PAGE_TOKEN",
+        "NOMAD_PAGE_TOKEN",
+        "SOLUNA_PAGE_TOKEN"
+      ],
+      "compared": 8,
+      "identical": []
+    }
+  ],
+  "verification": {
+    "readinessTests": {
+      "baselinePassed": 12,
+      "baselineFailed": 2,
+      "passed": 14,
+      "failed": 0
+    },
+    "architectureTests": {
+      "passed": 13,
+      "failed": 0
+    },
+    "typecheck": "pass",
+    "frozenLockfile": "pass",
+    "generalSuite": {
+      "passed": 1597,
+      "failed": 0,
+      "skipped": 26,
+      "todo": 5
+    },
+    "liveReadiness": {
+      "anam": "avatar-catalog 200",
+      "composio": "connected-accounts 401; toolkit-catalog 401",
+      "resend": "EMAIL_FROM missing"
+    }
+  }
 }

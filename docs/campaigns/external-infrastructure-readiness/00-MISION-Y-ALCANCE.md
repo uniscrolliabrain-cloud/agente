@@ -26,6 +26,8 @@ y decidir la activación RLS siguen siendo decisiones de infraestructura. Se con
 - [Datos estructurados](inventario.json).
 - [Comunicaciones y Resend](05-COMUNICACIONES.md).
 - [Composio y MCP](08-COMPOSIO-MCP.md).
+- [Matriz y estados](15-MATRIZ-CERTIFICACION.md).
+- [Handoff para agentes](16-HANDOFF-AGENTES.md).
 - [Bitácora](BITACORA.md).
 
 [mt02]: https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48654235798
