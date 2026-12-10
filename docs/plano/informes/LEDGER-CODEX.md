@@ -105,3 +105,10 @@ La ejecución requiere la aceptación de la fase 1.
 | MT-00 | VALIDACION_PENDIENTE | Integración local de #54 #53 (incluye #51 #52) #56 #55 #57 #58 #59 #60 #61; sin conflictos de código; bitácora por unión | CI de integración y F1; no merge |
 
 Corrección de estado anterior: A20 segundo incremento y A21 verdes según supervisor V2; B01 R01/R02/R03/R04 y cobertura R05 certificados en ramas, fence de admisión pendiente. #63 R16 rojo intencional, MT-01. #62 RLS PG17 2/7, MT-02 sin activar; founder indica Supabase, verificar proveedor y configuración real sin leer secretos. No migrar datos.
+
+## Reconciliación MT-01 (2026-12-10)
+
+| MT | Estado | Evidencia | Siguiente |
+| --- | --- | --- | --- |
+| MT-00 | INTEGRADO | #64, main 2798af73; CI 48604745112 y 48604745117 success | Cierre de integración confirmado |
+| MT-01 / B01 R16 | VALIDACION_PENDIENTE | Rojo unitario 0 != 1; verde 4/4; test PGlite #63 conservado; informe MT-01.md | CI del commit publicado, integración directa autorizada tras verde |

@@ -441,18 +441,39 @@ export class AgentService {
     }
   }
 
+  // Maintenance uses the durable partition, not the owner's default membership.
+  private async maintenanceRows<T>(kind: string, limit: number, statuses?: string[]) {
+    const scoped = this.db as TenantScopedStore;
+    if (typeof scoped.scanByStatusWithTenant === "function") {
+      const rows = statuses ? await scoped.scanByStatusWithTenant<T>(kind, statuses, limit)
+        : await scoped.scanWithTenant<T>(kind, limit);
+      return rows.filter(row => row.tenantId && row.owner &&
+        ((row.value as { tenantId?: string | null }).tenantId == null ||
+          (row.value as { tenantId?: string | null }).tenantId === row.tenantId));
+    }
+    const rows = statuses ? await this.db.scanByStatus<T>(kind, statuses, limit)
+      : await this.db.scan<T>(kind, limit);
+    return rows.map(row => ({ ...row, tenantId: null }));
+  }
+
+  private inMaintenanceRow<T>(row: { tenantId: string | null; owner: string }, fn: () => Promise<T>): Promise<T> {
+    return row.tenantId ? runInTenantScope({ tenantId: row.tenantId, actorId: row.owner }, fn) : fn();
+  }
+
   async recoverInterruptedTasks(): Promise<number> {
     // Governed recovery belongs to TaskWorker.dueTasks/inRowTenant: a global
     // legacy scan peels owner prefixes and could recover the wrong company.
     if(this.capabilityMode!=="legacy")return 0;
     const now = Date.now();
-    const rows = await this.db.scanByStatus<AgentTask>("tasks", ["running"], 5000);
+    const rows = await this.maintenanceRows<AgentTask>("tasks", 5000, ["running"]);
     let recovered = 0;
-    for (const { owner, value } of rows) {
+    for (const row of rows) {
+      const { owner, value } = row;
       const leaseUntil = value.leaseUntil ? Date.parse(value.leaseUntil) : 0;
       if (!leaseUntil || leaseUntil > now) continue;
       // RECOVER_CAS_V1 - CAS con expected explicito del lease para evitar
       // que dos procesos reviertan la misma task a la vez.
+      await this.inMaintenanceRow(row, async () => {
       const updated = await this.db.compareAndSwap<AgentTask>(
         owner,
         "tasks",
@@ -474,6 +495,7 @@ export class AgentService {
           to: "queued",
         }).catch(() => {});
       }
+      });
     }
     return recovered;
   }
@@ -530,16 +552,17 @@ export class AgentService {
         .reconcileDispatchIntents()
         .catch((error) => backgroundFailure("maintain reconcileDispatchIntents", error));
       const nowIso = new Date().toISOString();
-      const pendingActions = await this.db.scanByStatus<{ id: string; expiresAt: string }>("actions", ["awaiting_review"], 500);
-      for (const { owner, value } of pendingActions) {
+      const pendingActions = await this.maintenanceRows<{ id: string; expiresAt: string }>("actions", 500, ["awaiting_review"]);
+      for (const row of pendingActions) {
+        const { owner, value } = row;
         if (value.expiresAt && value.expiresAt < nowIso) {
-          await this.db.compareAndSwap(
+          await this.inMaintenanceRow(row, () => this.db.compareAndSwap(
             owner,
             "actions",
             value.id,
             { status: "awaiting_review", expiresAt: value.expiresAt },
             { status: "expired" },
-          ).catch(() => {});
+          )).catch(() => {});
         }
       }
 
@@ -566,21 +589,15 @@ export class AgentService {
           backgroundFailure(`alerts tenant ${tenant}`, error),
         );
       }
-      const taskStatusPage = await this.db.scanByStatusWithCursor<AgentTask>(
-        "tasks",
-        ["queued", "scheduled", "running"],
-        200,
-      );
-      for (const { owner, value } of taskStatusPage) {
-        await this.publishOutcome(owner, value).catch((error) =>
-          backgroundFailure(`publish outcome ${value.id}`, error),
-        );
+      const taskStatusPage = await this.maintenanceRows<AgentTask>("tasks", 200, ["queued", "scheduled", "running"]);
+      for (const row of taskStatusPage) {
+        await this.inMaintenanceRow(row, () => this.publishOutcome(row.owner, row.value)).catch(error =>
+          backgroundFailure(`publish outcome ${row.value.id}`, error));
       }
-      const monitorPage = await this.db.scanByStatus<Monitor>("monitors", ["active"], 500);
-      for (const { owner, value } of monitorPage) {
-        await this.activateMonitor(owner, value).catch((error) =>
-          backgroundFailure(`activate monitor ${value.id}`, error),
-        );
+      const monitorPage = await this.maintenanceRows<Monitor>("monitors", 500, ["active"]);
+      for (const row of monitorPage) {
+        await this.inMaintenanceRow(row, () => this.activateMonitor(row.owner, row.value)).catch(error =>
+          backgroundFailure(`activate monitor ${row.value.id}`, error));
       }
       // SERVICE_MAINTAIN_MONITORS_V1
     // SERVICE_MAINTAIN_SOP_TRIGGERS_V1
@@ -629,60 +646,48 @@ export class AgentService {
       // MAINTAIN_EMBEDDINGS_V1 - retry de embeddings. Antes escaneaba 5000
       // chunks cada minuto. Ahora escanea 500 por pasada y rota el cursor,
       // cubriendo toda la tabla en ~10 pasadas sin cargarla de golpe.
-      const missingOwners = new Set<string>();
-      const chunkPage = await this.db.scan<{ embedding: number[] | null }>("rag-chunks", 500);
-      for (const { owner, value } of chunkPage) {
-        if (!value.embedding || value.embedding.length === 0) missingOwners.add(owner);
+      const missingOwners = new Map<string, { tenantId: string | null; owner: string }>();
+      const chunkPage = await this.maintenanceRows<{ embedding: number[] | null }>("rag-chunks", 500);
+      for (const row of chunkPage) {
+        if (!row.value.embedding || row.value.embedding.length === 0)
+          missingOwners.set(JSON.stringify([row.tenantId, row.owner]), row);
       }
-      for (const owner of missingOwners) {
-        await this.memory
-          .retryMissingEmbeddings(owner)
-          .catch((error) => backgroundFailure("retry embeddings", error));
+      for (const row of missingOwners.values()) {
+        await this.inMaintenanceRow(row, () => this.memory.retryMissingEmbeddings(row.owner))
+          .catch(error => backgroundFailure("retry embeddings", error));
       }
-
-      // MAINTAIN_DEDUP_V1 - dedupe cada 5 min, tope de 500 owners por pasada.
       if (!this.lastDedupAt || Date.now() - this.lastDedupAt > 5 * 60 * 1000) {
         this.lastDedupAt = Date.now();
-        const memoryOwners = new Set<string>();
-        const memoryPage = await this.db.scan<{ id: string }>("memories", 500);
-        for (const { owner } of memoryPage) memoryOwners.add(owner);
-        for (const owner of memoryOwners) {
-          await this.memory
-            .dedupMemories(owner)
-            .catch((error) => backgroundFailure("dedup memories", error));
+        const memoryOwners = new Map<string, { tenantId: string | null; owner: string }>();
+        for (const row of await this.maintenanceRows<{ id: string }>("memories", 500))
+          memoryOwners.set(JSON.stringify([row.tenantId, row.owner]), row);
+        for (const row of memoryOwners.values()) {
+          await this.inMaintenanceRow(row, () => this.memory.dedupMemories(row.owner))
+            .catch(error => backgroundFailure("dedup memories", error));
         }
       }
-      for (const { owner, value } of await this.db.scanByStatus<Idea>("ideas", ["accepted"], 200))
-        if (
-          value.status === "accepted" &&
-          value.taskId &&
-          !(await this.db.get(owner, "tasks", value.taskId))
-        )
-          await this.decideIdea(owner, value.id, "accept").catch(async (error) => {
-            backgroundFailure("recover accepted idea", error);
-            await this.notify(
-              owner,
-              "Accepted idea needs attention",
-              "Open the idea again after making room for another task.",
-              undefined,
-              `idea-recovery:${value.id}`,
-            );
-          });
-      for (const { owner, value } of await this.db.scan<{ id: string; lastIdeasAt?: string }>(
-        "agent-settings",
-        5000,
-      )) {
+      for (const row of await this.maintenanceRows<Idea>("ideas", 200, ["accepted"])) {
+        const { owner, value } = row;
+        await this.inMaintenanceRow(row, async () => {
+          if (value.status === "accepted" && value.taskId && !(await this.db.get(owner, "tasks", value.taskId))) {
+            if (this.capabilityMode !== "legacy") return;
+            await this.decideIdea(owner, value.id, "accept").catch(async error => {
+              backgroundFailure("recover accepted idea", error);
+              await this.notify(owner, "Accepted idea needs attention",
+                "Open the idea again after making room for another task.", undefined, `idea-recovery:${value.id}`);
+            });
+          }
+        }).catch(error => backgroundFailure("recover idea scope", error));
+      }
+      for (const row of await this.maintenanceRows<{ id: string; lastIdeasAt?: string }>("agent-settings", 5000)) {
+        const { owner, value } = row;
         if (value.id !== "identity") continue;
         if (!value.lastIdeasAt || Date.now() - Date.parse(value.lastIdeasAt) > 15 * 60000)
-          await this.refreshIdeas(owner).catch(async () => {
-            await this.notify(
-              owner,
-              "Source refresh needs attention",
-              "Reconnect the source or refresh Ideas to see the error.",
-              undefined,
-              `source-error:${Math.floor(Date.now() / 3600000)}`,
-            );
-          });
+          await this.inMaintenanceRow(row, () => this.refreshIdeas(owner).catch(async () => {
+            await this.notify(owner, "Source refresh needs attention",
+              "Reconnect the source or refresh Ideas to see the error.", undefined,
+              `source-error:${Math.floor(Date.now() / 3600000)}`);
+          })).catch(error => backgroundFailure("refresh idea scope", error));
       }      // Evaluate declarative SOP triggers (cron + email_subject). Manual and api triggers
       // are driven by their callers and never scanned here.
       await this.evaluateSopTriggers();
@@ -1794,7 +1799,7 @@ export class AgentService {
     // goal queda creado igual y se puede reejecutar manualmente.
     void (async () => {
       try {
-        const tenantId = (await this.tenantService?.tenantIdFor(owner)) ?? owner;
+        const tenantId = currentTenantScope()?.tenantId ?? (await this.tenantService?.tenantIdFor(owner)) ?? owner;
         // SERVICE_GOAL_ADAPTER_V2 - Goal de agent.ts y Goal de goal.ts son
         // tipos distintos con el mismo nombre. Adaptamos el primero al
         // shape del segundo para que el orquestador lo acepte.
@@ -1916,6 +1921,8 @@ export class AgentService {
   private async activateMonitor(owner: string, monitor: Monitor) {
     if (monitor.status !== "active") return;
     const task = await this.getTask(owner, monitor.taskId);
+    const scope = currentTenantScope();
+    if (scope && task.tenantId !== scope.tenantId) throw Error("MAINTENANCE_MONITOR_TENANT_MISMATCH");
     if (task.status !== "paused" || !task.state.initializingMonitor) return;
     await this.db.compareAndSwap(
       owner,
@@ -2835,27 +2842,28 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     // scan de owners se reutiliza y la alerta va a cada uno (los owners
     // son los que reciben notificaciones en la app).
     const now = Date.now();
-    const failed = await this.db.scanByStatus<AgentTask>("tasks", ["failed"], 200);
-    const owners: string[] = [];
-    for (const { owner: o } of await this.db.scan<{ id: string }>("agent-settings", 500)) {
-      const oTenant = await this.tenantService?.tenantIdFor(o) ?? "default";
-      if (oTenant === tenantId) owners.push(o);
-      if (owners.length >= 50) break;
+    const scoped = typeof (this.db as TenantScopedStore).scanByStatusWithTenant === "function";
+    const failed = await this.maintenanceRows<AgentTask>("tasks", 200, ["failed"]);
+    const owners = new Set<string>();
+    for (const row of await this.maintenanceRows<{ id: string }>("agent-settings", 500)) {
+      if (scoped ? row.tenantId === tenantId : (await this.tenantService?.tenantIdFor(row.owner) ?? "default") === tenantId)
+        owners.add(row.owner);
+      if (owners.size >= 50) break;
     }
-    const myFailed = failed.filter((r) => owners.includes(r.owner));
+    const myFailed = failed.filter(row => owners.has(row.owner) && (!scoped || row.tenantId === tenantId));
     const recentFailed = myFailed.filter(
       (r) => now - Date.parse(r.value.updatedAt) < 3600000,
     );
     if (recentFailed.length >= 10) {
       // Avisamos a cada owner del tenant por separado.
       for (const targetOwner of owners) {
-        await this.notify(
+        await this.inMaintenanceRow({ owner: targetOwner, tenantId: scoped ? tenantId : null }, () => this.notify(
           targetOwner,
           "Muchas tareas fallidas",
 `${recentFailed.length} tareas fallidas en tu tenant en laltima hora.`,
           undefined,
           `alert-failed:${tenantId}:${targetOwner}:${Math.floor(now / 3600000)}`,
-        ).catch(() => {});
+        )).catch(() => {});
       }
     }
   }
@@ -2879,14 +2887,15 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
             all.filter((r) => r.owner.startsWith(`${tenantId}:`) || r.owner === tenantId),
           );
     for (const { owner } of rows) {
-      const ownerTenant = await this.tenantService?.tenantIdFor(owner) ?? "default";
-      if (ownerTenant === tenantId) owners.push(owner);
+      if (typeof withPrefix.scanByPrefix === "function" ||
+          (await this.tenantService?.tenantIdFor(owner) ?? "default") === tenantId) owners.push(owner);
       if (owners.length >= 50) break;
     }
-    for (const owner of owners) {
-      await this.maintainOwner(owner).catch((error) =>
-        backgroundFailure("maintain owner " + owner, error),
-      );
+    for (const owner of new Set(owners)) {
+      const run = () => this.maintainOwner(owner);
+      await (typeof withPrefix.scanByPrefix === "function"
+        ? runInTenantScope({ tenantId, actorId: owner }, run) : run()).catch(error =>
+        backgroundFailure("maintain owner " + owner, error));
     }
   }
 
@@ -2914,7 +2923,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     // (R21). Antes se movia al final de la pagina aunque una publicacion fallara
     // y ese resultado no se volvia a intentar. Se para en el primer fallo; el
     // siguiente pase reintenta desde ahi (publishOutcome es idempotente).
-    const last = await this.publishPage(page);
+    const last = await this.publishPage(page, owner);
     if (last) {
       await this.db.put(owner, "maintain-cursor", {
         id: cursorKey,
@@ -2924,9 +2933,10 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     }
   }
 
-  private async publishPage(page: { owner: string; id: string; updatedAt: string; value: AgentTask }[]) {
+  private async publishPage(page: { owner: string; id: string; updatedAt: string; value: AgentTask }[], onlyOwner?: string) {
     let acknowledged: (typeof page)[number] | undefined;
     for (const record of page) {
+      if (onlyOwner !== undefined && record.owner !== onlyOwner) { acknowledged = record; continue; }
       try {
         await this.publishOutcome(record.owner, record.value);
       } catch (error) {
@@ -2968,6 +2978,9 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
 
   private async publishOutcome(owner: string, saved: AgentTask) {
     const task = await this.getTask(owner, saved.id);
+    const scope = currentTenantScope();
+    if (scope && (saved.tenantId !== scope.tenantId || task.tenantId !== scope.tenantId))
+      throw Error("MAINTENANCE_TASK_TENANT_MISMATCH");
     const bus = this.bus;
     if (bus) {
       const src = { kind: "task" as const, id: task.id };

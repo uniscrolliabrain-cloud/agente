@@ -199,36 +199,26 @@ export class TenantScopedStore {
       const rows=await this.scopedStatus<T>(kind,statuses,limit,scope.tenantId);
       return rows.map(r=>({...r,tenantId:scope.tenantId}));
     }
-    const prefixes = this.allTenantPrefixes();
-    const matches = (value: unknown) => {
-      const status = (value as { status?: string }).status;
-      return Boolean(status && statuses.includes(status));
-    };
-    if (prefixes.length > 0) {
-      const out: { tenantId: string; owner: string; value: T }[] = [];
-      for (const prefix of prefixes) {
-        const rows = await this.scanByPrefix<T>(kind, prefix, limit);
-        for (const row of rows) {
-          if (matches(row.value)) out.push({ tenantId: prefix, owner: row.owner, value: row.value });
-        }
-        if (out.length >= limit) break;
-      }
-      if (out.length > 0) return out.slice(0, limit);
+    // A process-local prefix cache cannot discover companies after restart.
+    // The global status query is bounded and returns the physical owner key.
+    const rows = await this.store.scanByStatus<T>(kind, statuses, limit);
+    return rows.map(row => this.withPhysicalTenant(row));
+  }
+
+  private withPhysicalTenant<T>(row: { owner: string; value: T }) {
+    const idx = row.owner.indexOf(":");
+    return { tenantId: idx > 0 ? row.owner.slice(0, idx) : null,
+      owner: this.peel(row.owner), value: row.value };
+  }
+
+  /** Maintenance discovery without dropping the durable partition identity. */
+  async scanWithTenant<T>(kind: string, limit = 1000): Promise<{ tenantId: string | null; owner: string; value: T }[]> {
+    const scope = currentTenantScope();
+    if (scope) {
+      const rows = await this.scanByPrefix<T>(kind, scope.tenantId, limit);
+      return rows.map(row => ({ ...row, tenantId: scope.tenantId }));
     }
-    // Sin prefijos conocidos (arranque del worker) se deriva el tenant de la
-    // propia clave compuesta, que es donde vive la verdad.
-    const rows = await this.store.scan<T>(kind, limit);
-    const out: { tenantId: string | null; owner: string; value: T }[] = [];
-    for (const row of rows) {
-      if (!matches(row.value)) continue;
-      const idx = row.owner.indexOf(":");
-      out.push({
-        tenantId: idx > 0 ? row.owner.slice(0, idx) : null,
-        owner: this.peel(row.owner),
-        value: row.value,
-      });
-    }
-    return out.slice(0, limit);
+    return (await this.store.scan<T>(kind, limit)).map(row => this.withPhysicalTenant(row));
   }
 
   /**

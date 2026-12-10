@@ -30,3 +30,4 @@
 | 2026-12-10 | B01 | plano/b01-residuales-core-01-10 | Retomo checkpoint Codex; R01 regresión de autoridad real, solo test; CI roja pendiente. Reservar app.ts para arreglo tras rojo, coordinar A19/A21. |
 | 2026-12-10 | B01 | plano/b01-residuales-core-01-10 | MT03: rojo R01 demostrado (CI 48576276364); fix app.ts autoridad de identidad, verde pendiente; coordinar A19/A21. |
 | 2026-12-10 | MT-00 | plano/integracion-oleada-1 | Integración acumulativa local completa; CI pendiente; #62/#63 excluidos. |
+| 2026-12-10 | MT-01 | plano/b01-recuperacion-scope | MT-00 integrado; R16 rojo-verde 4/4 unitarios, mantenimiento por scope físico; CI pendiente. |
