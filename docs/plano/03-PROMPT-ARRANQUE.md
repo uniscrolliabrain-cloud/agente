@@ -12,7 +12,8 @@ Antes de escribir código, lee en este orden y entero:
 2. `docs/plano/00-PLANO-CONCEPTO-FINAL.md` (qué es el producto y hacia dónde va).
 3. `docs/plano/01-CONTEXTO-TRANSVERSAL.md` (reglas, mapa, trampas, lista protegida).
 4. `docs/plano/04-CONTRATOS-COMPARTIDOS.md` y `docs/plano/05-COORDINACION.md`.
-5. `docs/plano/informes/BITACORA.md` (qué están haciendo otros agentes).
+5. `docs/plano/06-GUIAS-EJECUTOR.md` (revisión más reciente y pautas) y
+   `docs/plano/informes/BITACORA.md` (qué están haciendo otros agentes).
 6. Tu aspecto: `docs/plano/aspectos/XXX-*.md` (fase 1) o
    `docs/plano/jardineria/aspectos/XXX-*.md` (fase 2, más
    `docs/plano/jardineria/01-CONTEXTO-JARDINERIA.md`).

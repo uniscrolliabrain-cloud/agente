@@ -10,7 +10,8 @@
 3. [02-INDICE-ASPECTOS.md](02-INDICE-ASPECTOS.md) — **hoja de ruta**: fases, oleadas, todos los aspectos y su orden.
 4. [04-CONTRATOS-COMPARTIDOS.md](04-CONTRATOS-COMPARTIDOS.md) — lo que un aspecto produce y otros consumen.
 5. [05-COORDINACION.md](05-COORDINACION.md) — ficheros calientes, bitácora, ramas y definición de hecho.
-6. Tu aspecto en `aspectos/` (fase 1) o `jardineria/aspectos/` (fase 2).
+6. [06-GUIAS-EJECUTOR.md](06-GUIAS-EJECUTOR.md) — revisión más reciente y pautas vigentes.
+7. Tu aspecto en `aspectos/` (fase 1) o `jardineria/aspectos/` (fase 2).
 
 Arranque rápido para un agente: [03-PROMPT-ARRANQUE.md](03-PROMPT-ARRANQUE.md).
 
