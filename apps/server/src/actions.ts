@@ -18,7 +18,7 @@ import type {
   ApprovalRequest,
   ApprovalStatus,
 } from "../../../packages/domain/src/messaging.ts";
-import { currentTenantScope } from "./tenant-scope.ts";
+import { currentTenantScope, runInTenantScope } from "./tenant-scope.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import {
   LeadsService,
@@ -73,6 +73,7 @@ export interface ActionsStore {
   // ACTION_DISPATCH_RECOVERY_V1 - el barrido de intenciones de despacho usa el
   // scan por estado que el store ya expone; es opcional para stores de test.
   scanByStatus?<T>(kind: string, statuses: string[], limit?: number): Promise<{ owner: string; value: T }[]>;
+  scanByStatusWithTenant?<T>(kind: string, statuses: string[], limit?: number): Promise<{ tenantId: string | null; owner: string; value: T }[]>;
 }
 
 /**
@@ -1166,15 +1167,24 @@ export class ActionService {
    * la accion ya es terminal, la intencion se cierra como `settled`.
    */
   async reconcileDispatchIntents(limit = 50): Promise<number> {
-    if (typeof this.db.scanByStatus !== "function") return 0;
-    const rows = await this.db.scanByStatus<ActionDispatchIntent>("action-dispatch", ["pending"], limit);
+    // B01_R16_RECOVERY_SCOPE_V1: restore the physical partition, never infer
+    // it from an owner's primary membership or from the intent payload.
+    const scoped = typeof this.db.scanByStatusWithTenant === "function";
+    const rows = this.db.scanByStatusWithTenant
+      ? await this.db.scanByStatusWithTenant<ActionDispatchIntent>("action-dispatch", ["pending"], limit)
+      : (await this.db.scanByStatus?.<ActionDispatchIntent>("action-dispatch", ["pending"], limit) ?? [])
+        .map(row => ({ ...row, tenantId: null }));
     const cutoff =
       Date.now() - (Number(process.env.ACTION_DISPATCH_STUCK_MS ?? "300000") || 300000);
     let reconciled = 0;
-    for (const { owner, value } of rows) {
-      const moved = await this.db.transaction(async () => {
+    for (const { owner, value, tenantId } of rows) {
+      // Unpartitioned records cannot safely be recovered by a tenant store.
+      // Raw-store callers keep their historical owner-scoped behavior.
+      if (scoped && (!tenantId || (value.tenantId != null && value.tenantId !== tenantId))) continue;
+      const recover = () => this.db.transaction(async () => {
         // Keep admission/settlement lock order: action, then intent.
-        const action = await this.db.get<ActionProposal>(owner, "actions", value.actionId);
+        const action = await this.db.get<ActionProposal & { tenantId?: string }>(owner, "actions", value.actionId);
+        if (tenantId && action?.tenantId != null && action.tenantId !== tenantId) return false;
         if (action && !await this.db.compareAndSwap<ActionProposal>(
           owner, "actions", action.id, { status: action.status, hash: action.hash }, {},
         )) return false;
@@ -1182,6 +1192,7 @@ export class ActionService {
         if (!live || live.status !== "pending" || live.actionId !== value.actionId ||
             live.attemptId !== value.attemptId || live.workerId !== value.workerId ||
             live.decidedAt !== value.decidedAt || live.hash !== value.hash) return false;
+        if (tenantId && live.tenantId != null && live.tenantId !== tenantId) return false;
         if (Date.parse(live.leaseExpiresAt ?? "") > Date.now()) return false;
         const decidedAt = Date.parse(live.decidedAt ?? "");
         if (!Number.isFinite(decidedAt) || decidedAt > cutoff) return false;
@@ -1213,6 +1224,9 @@ export class ActionService {
         if (!updated) throw new AppError("Dispatch action changed during recovery", 409);
         return true;
       });
+      const moved = tenantId
+        ? await runInTenantScope({ tenantId, actorId: value.decidedBy ?? owner }, recover)
+        : await recover();
       if (moved) reconciled += 1;
     }
     return reconciled;
