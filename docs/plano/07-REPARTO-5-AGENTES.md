@@ -95,7 +95,7 @@ con lo que no depende de él (columna "mientras tanto").
 | F6 | Voz (¿ElevenLabs?), región UE de Anam y del modelo de Fast | AG5 (A15) |
 | F7 | Cerrar PR antiguos (#32, #34, #47) y revisar #19 #20 #23 #24 #28; cerrar #53 #56 #62 #63 ya integrados o sustituidos | higiene |
 | F8 | Aprobar el diseño de la definición de empresa | AG4 (A11 PS2 en adelante) |
-| F9 | Revisar MT-02 antes del próximo despliegue | producción |
+| F9 | Revisar MT-02 antes del próximo despliegue y **verificar en Supabase** (SQL editor, solo lectura) el rol efectivo de producción, si tiene `BYPASSRLS`/superusuario, sus privilegios sobre `records` y las políticas instaladas. Codex no pudo conectarse a prd (Doppler solo identificó Supavisor). Ningún agente lo hace: requiere credenciales de producción | producción, F4 |
 
 ## 6. Prompts y ramas
 
