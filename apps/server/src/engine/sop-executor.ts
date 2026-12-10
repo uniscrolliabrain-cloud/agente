@@ -1142,8 +1142,10 @@ export class SOPExecutor {
       }, 120000);
       run.events.subscribe({
         next: (event) => {
+          // SOP_LLM_TEXT_CHUNKS_V1 (A20 PS0): the SDK emits chunks on the raw
+          // run stream. Keep accepting normalized content events as well.
           if (
-            event.type === EventType.TEXT_MESSAGE_CONTENT &&
+            (event.type === EventType.TEXT_MESSAGE_CONTENT || event.type === EventType.TEXT_MESSAGE_CHUNK) &&
             "delta" in event &&
             typeof event.delta === "string"
           )
