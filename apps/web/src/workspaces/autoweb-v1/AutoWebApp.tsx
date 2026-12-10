@@ -70,7 +70,8 @@ function Workspace({realSession,booting,onResetDemo}:{realSession:boolean;bootin
     <h1 id="aw-heading">Tu próxima web<br/> empieza hablando.</h1>
     <p className="aw-lede">Cuéntame qué haces, cómo quieres que se vea tu marca y qué necesitas conseguir.</p>
     <div className="aw-chat agcode-shell" data-autoweb="true">
-      {demoActive&&chat.current&&<div className="aw-thread" aria-live="polite" aria-label="Mensajes de prueba">{chat.current.messages.map(m=><CodeMessage key={m.id} message={m}/>)}<p className="aw-muted">Nota local registrada. No se ha llamado a ningún agente.</p></div>}
+      {demoActive&&chat.current&&<div className="aw-thread" aria-live="polite" aria-label="Mensajes de prueba">{chat.current.messages.map(m=><CodeMessage key={m.id} message={m}/>)}</div>}
+      {demoActive&&chat.current&&<p className="aw-muted" role="status">Nota local registrada. No se ha llamado a ningún agente.</p>}
       {choices&&<div className="aw-selection" aria-label="Preferencias locales">
        {selected&&<button onClick={()=>setPrefs(s=>toggleTemplate(s,selected.id))}>{selected.name}<X size={13}/></button>}
        {prefs.profileId&&<button onClick={()=>setPrefs(s=>toggleProfile(s,s.profileId!))}>{labels[prefs.profileId]}<X size={13}/></button>}
