@@ -48,14 +48,15 @@ try{
   await page.getByRole("button",{name:"Probar chat en modo local"}).click();
   await composer.fill("Web de ejemplo ficticia");
   await send.click();
-  await page.getByText("Web de ejemplo ficticia",{exact:true}).waitFor();
-  await page.getByText("Nota local registrada. No se ha llamado a ningún agente.").waitFor();
+  await page.locator(".aw-thread article").filter({hasText:"Web de ejemplo ficticia"}).waitFor();
+  await page.getByRole("status").filter({hasText:"Nota local registrada. No se ha llamado a ningún agente."}).waitFor();
   await page.getByRole("button",{name:"Salir de la demo"}).click();
   await page.getByRole("button",{name:"Probar chat en modo local"}).click();
   assert.equal(await page.getByText("Web de ejemplo ficticia",{exact:true}).count(),0);
   assert.equal(await send.isDisabled(),true);
   assert.equal(await page.locator(".aw-root").evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
   assert.deepEqual(calls,[]);assert.deepEqual(errors,[]);
+  await page.screenshot({path:output+"/demo-reset-"+width+".png"});
   await context.close();
   console.log("PASS AutoWeb fixture",width,height);
  }
