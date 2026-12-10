@@ -9,7 +9,7 @@
 
 - Desplegar `de7378c3` (CI verde `48362542099`) con el workflow certificado.
 - Borrar las ramas integradas y crear la etiqueta `v0.3.0-rc.18` del repo tenant.
-- Confirmar: proveedor de voz (¿ElevenLabs?), región europea de Anam y del modelo de Fast.
+- ElevenLabs autorizado; certificar compatibilidad con Anam y regiones europeas de los proveedores y Fast.
 
 ## Fase 1 · Núcleo del concepto
 

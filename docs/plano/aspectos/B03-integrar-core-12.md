@@ -43,4 +43,4 @@ Llevar a `main` `campaign/core-12-compilador` (15 commits) revalidado, como base
 
 ## Al terminar
 
-Informe `docs/plano/informes/B03.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
+Informe `docs/plano/informes/B03.md` (commits, tests, pendientes, decisiones). Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

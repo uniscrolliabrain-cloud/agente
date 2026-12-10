@@ -4,7 +4,7 @@
 
 ## 1. Macroturnos
 
-| Macroturno | Aspecto | Rama | PR | CI | Estado |
+| Macroturno | Aspecto | Rama | SHA integrado | CI | Estado |
 | --- | --- | --- | --- | --- | --- |
 | AG1-1 | B01 resto (MT-03) | `plano/b01-resto` | — | — | EN CURSO (`afb9340d`) |
 | AG1-2 | A04 | — | — | — | PENDIENTE |

@@ -42,4 +42,4 @@ Hacer la auditoría 16 (está sin ejecutar) y luego sus patchsets. Incluye Whats
 
 ## Al terminar
 
-Informe `docs/plano/informes/B08.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
+Informe `docs/plano/informes/B08.md` (commits, tests, pendientes, decisiones). Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.
