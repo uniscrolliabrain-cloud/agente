@@ -4,6 +4,7 @@
 // tenants distintos no colisionan. Todos los metodos del Store pasan por aqui.
 
 import type { ListOptions, Store } from "./db.ts";
+import { withTenantRls } from "./db-rls.ts";
 import { currentTenantScope } from "./tenant-scope.ts";
 
 function tenantPrefix(tenantId: string): string {
@@ -20,25 +21,38 @@ export class TenantScopedStore {
     private readonly resolver: (owner: string) => Promise<string>,
   ) {}
 
-  // DB_TENANT_SCOPED_DEFAULT_V1
-  private async key(owner: string): Promise<string> {
+  private async tenantFor(owner: string): Promise<string> {
     const tenantId = await this.resolver(owner);
-    const scope=currentTenantScope();
-    if(scope&&tenantId!==scope.tenantId)throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
-    const prefix = tenantPrefix(tenantId);
+    const scope = currentTenantScope();
+    if (scope && tenantId !== scope.tenantId) throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
+    tenantPrefix(tenantId);
     this.tenantPrefixes.add(tenantId);
-    return prefix + owner;
+    return tenantId;
   }
 
-  // EVENT_SQL_OWNER_KEY_V1 (core-08 PS-02, B19/B20): reuse the same validated storage key for SQL readers.
-  async storageOwnerKey(owner: string): Promise<string> { return this.key(owner); }
+  private async forOwner<T>(owner: string, fn: (key: string) => Promise<T>): Promise<T> {
+    const tenantId = await this.tenantFor(owner);
+    return withTenantRls(this.store, tenantId, () => fn(tenantPrefix(tenantId) + owner));
+  }
+
+  // EVENT_SQL_OWNER_KEY_V1 (core-08 PS-02, B19/B20)
+  async storageOwnerKey(owner: string): Promise<string> {
+    return tenantPrefix(await this.tenantFor(owner)) + owner;
+  }
+
+  withTenant<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
+    return withTenantRls(this.store, tenantId, fn);
+  }
 
   async get<T = Record<string, unknown>>(owner: string, kind: string, id: string): Promise<T | null> {
-    return this.store.get<T>(await this.key(owner), kind, id);
+    if (this.store.recordsRls && owner === "system" && kind === "maintain-cursor") {
+      return this.withTenant("system", () => this.store.get<T>(owner, kind, id));
+    }
+    return this.forOwner(owner, key => this.store.get<T>(key, kind, id));
   }
 
   async list<T = Record<string, unknown>>(owner: string, kind: string, options: ListOptions = {}): Promise<T[]> {
-    return this.store.list<T>(await this.key(owner), kind, options);
+    return this.forOwner(owner, key => this.store.list<T>(key, kind, options));
   }
 
   async listPaged<T = Record<string, unknown>>(
@@ -46,19 +60,22 @@ export class TenantScopedStore {
     kind: string,
     options: ListOptions = {},
   ): Promise<{ data: T; updatedAt: string }[]> {
-    return this.store.listPaged<T>(await this.key(owner), kind, options);
+    return this.forOwner(owner, key => this.store.listPaged<T>(key, kind, options));
   }
 
   async count(owner: string, kind: string): Promise<number> {
-    return this.store.count(await this.key(owner), kind);
+    return this.forOwner(owner, key => this.store.count(key, kind));
   }
 
   async put<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T> {
-    return this.store.put(await this.key(owner), kind, value);
+    if (this.store.recordsRls && owner === "system" && kind === "maintain-cursor") {
+      return this.withTenant("system", () => this.store.put(owner, kind, value));
+    }
+    return this.forOwner(owner, key => this.store.put(key, kind, value));
   }
 
   async remove(owner: string, kind: string, id: string): Promise<void> {
-    return this.store.remove(await this.key(owner), kind, id);
+    return this.forOwner(owner, key => this.store.remove(key, kind, id));
   }
 
   async compareAndSwap<T>(
@@ -68,11 +85,11 @@ export class TenantScopedStore {
     expected: Record<string, unknown>,
     patch: Record<string, unknown>,
   ): Promise<T | null> {
-    return this.store.compareAndSwap<T>(await this.key(owner), kind, id, expected, patch);
+    return this.forOwner(owner, key => this.store.compareAndSwap<T>(key, kind, id, expected, patch));
   }
 
   async insertIfAbsent<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T | null> {
-    return this.store.insertIfAbsent(await this.key(owner), kind, value);
+    return this.forOwner(owner, key => this.store.insertIfAbsent(key, kind, value));
   }
 
   /**
@@ -81,7 +98,7 @@ export class TenantScopedStore {
    * ser el mismo para todos los escritores de esa particion.
    */
   async nextSequence(scope: string, kind: string): Promise<number> {
-    return this.store.nextSequence(scope, kind);
+    return withTenantRls(this.store, scope, () => this.store.nextSequence(scope, kind));
   }
 
   // DB_CLAIM_HASH_V1 - propaga la revision esperada tras componer la clave.
@@ -92,15 +109,15 @@ export class TenantScopedStore {
     now: string,
     expectedHash?: string,
   ): Promise<T | null> {
-    return this.store.claim(await this.key(owner), id, status, now, expectedHash);
+    return this.forOwner(owner, key => this.store.claim(key, id, status, now, expectedHash));
   }
 
   async take<T>(owner: string, kind: string, id: string): Promise<T | null> {
-    return this.store.take<T>(await this.key(owner), kind, id);
+    return this.forOwner(owner, key => this.store.take<T>(key, kind, id));
   }
 
   async updateCredential(owner: string, connectionId: string, secret: string): Promise<boolean> {
-    return this.store.updateCredential(await this.key(owner), connectionId, secret);
+    return this.forOwner(owner, key => this.store.updateCredential(key, connectionId, secret));
   }
 
   async transaction<T>(fn: (tx: TenantScopedStore) => Promise<T>): Promise<T> {
@@ -134,7 +151,8 @@ export class TenantScopedStore {
     const scope=currentTenantScope();
     if(scope&&scope.tenantId!==tenantId)throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
     const prefix = tenantPrefix(tenantId);
-    const rows = await this.store.scanByOwnerPrefix<T>(kind, prefix, limit);
+    const rows = await withTenantRls(this.store, tenantId, () =>
+      this.store.scanByOwnerPrefix<T>(kind, prefix, limit));
     if(rows.some(r=>!r.owner.startsWith(prefix)))throw Error("TENANT_SCAN_SCOPE_MISMATCH");
     return rows.map((r) => ({ owner: this.peel(r.owner), value: r.value }));
   }
@@ -142,6 +160,9 @@ export class TenantScopedStore {
   async scan<T>(kind: string, limit = 1000): Promise<{ owner: string; value: T }[]> {
     const scope=currentTenantScope();
     if(scope)return this.scanByPrefix<T>(kind,scope.tenantId,limit);
+    if (this.store.recordsRls) {
+      return (await this.scanWithTenant<T>(kind, limit)).map(({ owner, value }) => ({ owner, value }));
+    }
     // TENANT_SCAN_PEEL_V1 - el store subyacente guarda owner = "tenantId:owner".
     // El caller (TaskWorker) espera el owner limpio para poder volver a componer
     // la clave al hacer compareAndSwap/get. Si devolveramos el owner compuesto,
@@ -199,6 +220,9 @@ export class TenantScopedStore {
       const rows=await this.scopedStatus<T>(kind,statuses,limit,scope.tenantId);
       return rows.map(r=>({...r,tenantId:scope.tenantId}));
     }
+    if (this.store.recordsRls) {
+      return (await this.scanPartitions<T>(kind, limit, statuses)).map(row => this.withPhysicalTenant(row));
+    }
     // A process-local prefix cache cannot discover companies after restart.
     // The global status query is bounded and returns the physical owner key.
     const rows = await this.store.scanByStatus<T>(kind, statuses, limit);
@@ -218,7 +242,8 @@ export class TenantScopedStore {
       const rows = await this.scanByPrefix<T>(kind, scope.tenantId, limit);
       return rows.map(row => ({ ...row, tenantId: scope.tenantId }));
     }
-    return (await this.store.scan<T>(kind, limit)).map(row => this.withPhysicalTenant(row));
+    const rows = this.store.recordsRls ? await this.scanPartitions<T>(kind, limit) : await this.store.scan<T>(kind, limit);
+    return rows.map(row => this.withPhysicalTenant(row));
   }
 
   /**
@@ -233,16 +258,33 @@ export class TenantScopedStore {
     limit: number,
     cursorUpdatedAt?: string,
     cursorId?: string,
-  ): Promise<{ tenantId: string | null; owner: string; value: T; updatedAt: string; id: string }[]> {
+    cursorOwner?: string,
+  ): Promise<{ tenantId: string | null; owner: string; value: T; updatedAt: string; id: string; cursorOwner: string }[]> {
     if (currentTenantScope()) throw Error("SCAN_WITH_TENANT_CURSOR_SYSTEM_ONLY");
-    const rows = await this.store.scanWithCursor<T>(kind, limit, cursorUpdatedAt, cursorId);
-    const out: { tenantId: string | null; owner: string; value: T; updatedAt: string; id: string }[] = [];
-    for (const row of rows) {
-      const idx = row.owner.indexOf(":");
-      const tenantId = idx > 0 ? row.owner.slice(0, idx) : null;
-      out.push({ tenantId, owner: this.peel(row.owner), value: row.value, updatedAt: row.updatedAt, id: row.id });
-    }
-    return out;
+    const rows = this.store.recordsRls
+      ? await this.scanPartitions<T>(kind, limit, undefined, cursorUpdatedAt, cursorId, cursorOwner)
+      : await this.store.scanWithCursor<T>(kind, limit, cursorUpdatedAt, cursorId, cursorOwner);
+    return rows.map(row => ({
+      ...this.withPhysicalTenant(row), updatedAt: row.updatedAt, id: row.id, cursorOwner: row.owner,
+    }));
+  }
+
+  private async scanPartitions<T>(
+    kind: string, limit: number, statuses?: string[], updatedAt?: string, id?: string, owner?: string,
+  ) {
+    const bounded = Math.min(Math.max(1, Math.floor(limit)), 5000);
+    let result: { owner: string; value: T; updatedAt: string; id: string }[] = [];
+    await this.store.forEachRecordsTenant(async tenantId => {
+      const prefix = tenantPrefix(tenantId);
+      const rows = statuses
+        ? await this.store.scanByStatusWithCursor<T>(kind, statuses, bounded, updatedAt, id, prefix)
+        : await this.store.scanWithCursor<T>(kind, bounded, updatedAt, id, owner, prefix);
+      result = result.concat(rows).sort((a, b) =>
+        a.updatedAt.localeCompare(b.updatedAt) || Buffer.compare(Buffer.from(a.id), Buffer.from(b.id))
+          || Buffer.compare(Buffer.from(a.owner), Buffer.from(b.owner))
+      ).slice(0, bounded);
+    });
+    return result;
   }
 
   // TENANT_SCAN_STATUS_ISOLATION_V1
@@ -257,6 +299,9 @@ export class TenantScopedStore {
   async scanByStatus<T>(kind: string, statuses: string[], limit = 1000): Promise<{ owner: string; value: T }[]> {
     const scope=currentTenantScope();
     if(scope)return this.scopedStatus<T>(kind,statuses,limit,scope.tenantId);
+    if (this.store.recordsRls) {
+      return (await this.scanByStatusWithTenant<T>(kind, statuses, limit)).map(({ owner, value }) => ({ owner, value }));
+    }
     const prefixes = this.allTenantPrefixes();
     if (prefixes.length === 0) {
       const rows = await this.store.scanByStatus<T>(kind, statuses, limit);
@@ -305,6 +350,10 @@ export class TenantScopedStore {
       if(scoped.some(r=>!r.owner.startsWith(prefix)))throw Error("TENANT_SCAN_SCOPE_MISMATCH");
       return scoped.map(r=>({...r,owner:this.peel(r.owner)}));
     }
+    if (this.store.recordsRls) {
+      const rows = await this.scanPartitions<T>(kind, limit, statuses, cursorUpdatedAt, cursorId);
+      return rows.map(row => ({ ...row, owner: this.peel(row.owner) }));
+    }
     const rows = await this.store.scanByStatusWithCursor<T>(kind, statuses, limit, cursorUpdatedAt, cursorId);
     const prefixes = this.allTenantPrefixes();
     const filtered = prefixes.length > 0
@@ -326,7 +375,10 @@ export class TenantScopedStore {
   }
 
   async purgeOlderThan(kind: string, days: number): Promise<number> {
-    return this.store.purgeOlderThan(kind, days);
+    if (!this.store.recordsRls || currentTenantScope()) return this.store.purgeOlderThan(kind, days);
+    let removed = 0;
+    await this.store.forEachRecordsTenant(async () => { removed += await this.store.purgeOlderThan(kind, days); });
+    return removed;
   }
 
   afterCommit(commit: () => void | Promise<void>, rollback?: (error: unknown) => void): boolean { return this.store.afterCommit(commit, rollback); }

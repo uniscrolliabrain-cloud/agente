@@ -2683,19 +2683,20 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     const pageSize = 200;
     const maxPages = 10;
     const scoped = this.db as unknown as {
-      scanWithTenantCursor?: <U>(kind: string, limit: number, cursorUpdatedAt?: string, cursorId?: string) =>
-        Promise<{ tenantId: string | null; owner: string; value: U; updatedAt: string; id: string }[]>;
+      scanWithTenantCursor?: <U>(kind: string, limit: number, cursorUpdatedAt?: string, cursorId?: string, cursorOwner?: string) =>
+        Promise<{ tenantId: string | null; owner: string; value: U; updatedAt: string; id: string; cursorOwner: string }[]>;
     };
     if (typeof scoped.scanWithTenantCursor !== "function") return;
     const cursorKey = "sops-eval";
     const saved = await this.db
-      .get<{ lastUpdatedAt?: string; lastId?: string }>("system", "maintain-cursor", cursorKey)
+      .get<{ lastUpdatedAt?: string; lastId?: string; lastOwner?: string }>("system", "maintain-cursor", cursorKey)
       .catch(() => null);
-    let cursor = saved?.lastUpdatedAt && saved.lastId ? { updatedAt: saved.lastUpdatedAt, id: saved.lastId } : undefined;
+    let cursor = saved?.lastUpdatedAt && saved.lastId
+      ? { updatedAt: saved.lastUpdatedAt, id: saved.lastId, owner: saved.lastOwner } : undefined;
     let exhausted = false;
     const swept = new Set<string>();
     for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
-      const page = await scoped.scanWithTenantCursor<SOP>("sops", pageSize, cursor?.updatedAt, cursor?.id);
+      const page = await scoped.scanWithTenantCursor<SOP>("sops", pageSize, cursor?.updatedAt, cursor?.id, cursor?.owner);
       for (const row of page) {
         const sop = row.value;
         if (!sop || sop.active !== true) continue;
@@ -2715,12 +2716,13 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
           backgroundFailure(`sop trigger ${sop.id}`, error);
         }
       }
-      if (page.length > 0) cursor = { updatedAt: page[page.length - 1]!.updatedAt, id: page[page.length - 1]!.id };
+      const last = page.at(-1);
+      if (last) cursor = { updatedAt: last.updatedAt, id: last.id, owner: last.cursorOwner };
       if (page.length < pageSize) { exhausted = true; break; }
     }
     await this.db.put("system", "maintain-cursor", exhausted || !cursor
       ? { id: cursorKey }
-      : { id: cursorKey, lastUpdatedAt: cursor.updatedAt, lastId: cursor.id });
+      : { id: cursorKey, lastUpdatedAt: cursor.updatedAt, lastId: cursor.id, lastOwner: cursor.owner });
   }
   /**
    * KERNEL_PROMOTE_PERSIST_V1 - escribe los destinos "memory" de un PromotionResult.

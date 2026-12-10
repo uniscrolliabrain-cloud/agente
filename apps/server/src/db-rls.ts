@@ -1,76 +1,119 @@
-// DB_RLS_V1 - Row Level Security opcional para Postgres real.
-//
-// Solo aplica si el backend es "postgres". En PGlite no existe.
-//
-// La idea: cuando multi-tenant este activo en un mismo Postgres (varios
-// tenants en la misma tabla records), se activa RLS por tenant_id. Mientras
-// el modelo sea "un deployment por cliente", RLS no aporta nada, porque
-// cada deployment solo tiene un tenant.
-//
-// Uso:
-//   await enableRls(store);   // al arrancar, si DATABASE_URL y
-//                             // MULTI_TENANT_SHARED=true
-//
-// Requiere que la tabla records tenga columna tenant_id. Si no la tiene,
-// la anade con backfill a 'default'. Si el modelo es un deployment por
-// cliente, esto es decorativo y se puede saltar.
-
 import type { Store } from "./db.ts";
-import { backgroundFailure } from "./log.ts";
 
-  // DB_RLS_ENABLED_FLAG_V1
+// The physical key is the provenance for scoped records. Plain keys only
+// carry provenance where the existing writer defines their meaning.
+const partitionFunction = `
+  CREATE OR REPLACE FUNCTION agntia_records_partition(record_owner text, record_kind text, record_id text, record_data jsonb)
+  RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $partition$
+    SELECT CASE
+      WHEN jsonb_typeof(record_data) <> 'object' THEN NULL
+      WHEN record_owner = 'system' AND record_kind = 'tenant-membership'
+        AND record_id NOT IN ('', 'system') AND position(':' in record_id) = 0
+        AND record_id !~ '[[:space:][:cntrl:]]'
+        AND record_data->>'tenantId' = record_id THEN 'system'
+      WHEN record_owner = 'system' AND record_kind = 'maintain-cursor'
+        AND NOT (record_data ? 'tenantId') THEN 'system'
+      WHEN record_kind = 'sequences' AND record_id = 'system-events'
+        AND record_owner NOT IN ('', 'system') AND position(':' in record_owner) = 0
+        AND record_owner !~ '[[:space:][:cntrl:]]'
+        AND (NOT (record_data ? 'tenantId') OR record_data->>'tenantId' = record_owner)
+        THEN record_owner
+      WHEN strpos(record_owner, ':') > 1 AND split_part(record_owner, ':', 1) <> 'system'
+        AND split_part(record_owner, ':', 1) !~ '[[:space:][:cntrl:]]'
+        AND length(record_owner) > strpos(record_owner, ':')
+        AND (NOT (record_data ? 'tenantId') OR record_data->>'tenantId' = split_part(record_owner, ':', 1))
+        THEN split_part(record_owner, ':', 1)
+      ELSE NULL
+    END
+  $partition$`;
+
+/** Explicit schema maintenance, using a migration connection. Never called by the runtime. */
 export async function enableRls(store: Store): Promise<boolean> {
-  if (store.backend !== "postgres") {
-    return false;
-  }
-  if (process.env.MULTI_TENANT_SHARED !== "true") {
-    // Un deployment por cliente: no aplica.
-    return false;
-  }
-  try {
-    // 1. Columna tenant_id con backfill.
-    await store.select(
-      "ALTER TABLE records ADD COLUMN IF NOT EXISTS tenant_id text NOT NULL DEFAULT 'default'",
-    );
-    // 2. Indice compuesto.
-    await store.select(
-      "CREATE INDEX IF NOT EXISTS records_tenant_owner_kind_idx ON records(tenant_id, owner, kind, id)",
-    );
-    // 3. Politica RLS. El usuario de la app debe usar SET LOCAL app.tenant_id
-    //    antes de cada query. Si no lo hace, no ve nada. Esto es defensa en
-    //    profundidad: aunque alguien olvide filtrar por tenant, RLS bloquea.
-    await store.select("ALTER TABLE records ENABLE ROW LEVEL SECURITY");
-    await store.select("DROP POLICY IF EXISTS tenant_isolation ON records");
-    await store.select(
-      "CREATE POLICY tenant_isolation ON records USING (tenant_id = current_setting('app.tenant_id', true))",
-    );
-    // 4. Forzar RLS al owner de la tabla.
-    await store.select("ALTER TABLE records FORCE ROW LEVEL SECURITY");
-    return true;
-  } catch (error) {
-    backgroundFailure("enableRls", error);
-    return false;
-  }
+  if (!store.recordsRls) return false;
+  await store.transaction(async () => {
+    await store.rawQuery("LOCK TABLE records IN ACCESS EXCLUSIVE MODE");
+    const unexpected = await store.rawQuery(`
+      SELECT polname FROM pg_policy WHERE polrelid = 'records'::regclass
+      AND polname NOT IN ('tenant_isolation', 'agntia_records_tenant_isolation')
+    `);
+    if (unexpected.length) throw Error("RECORDS_RLS_UNREVIEWED_POLICY");
+    await store.rawQuery("ALTER TABLE records NO FORCE ROW LEVEL SECURITY");
+    await store.rawQuery("ALTER TABLE records ADD COLUMN IF NOT EXISTS tenant_id text");
+    await store.rawQuery("ALTER TABLE records ALTER COLUMN tenant_id DROP DEFAULT, ALTER COLUMN tenant_id DROP NOT NULL");
+    await store.rawQuery(partitionFunction);
+    await store.rawQuery("DROP TRIGGER IF EXISTS agntia_records_fill_tenant ON records");
+    await store.rawQuery(`
+      UPDATE records SET tenant_id = agntia_records_partition(owner, kind, id, data)
+      WHERE tenant_id IS DISTINCT FROM agntia_records_partition(owner, kind, id, data)
+    `);
+    await store.rawQuery(`
+      CREATE OR REPLACE FUNCTION agntia_records_fill_tenant()
+      RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $fill$
+      BEGIN
+        IF NEW.tenant_id IS NULL THEN
+          NEW.tenant_id := agntia_records_partition(NEW.owner, NEW.kind, NEW.id, NEW.data);
+        END IF;
+        RETURN NEW;
+      END
+      $fill$
+    `);
+    await store.rawQuery(`
+      CREATE TRIGGER agntia_records_fill_tenant BEFORE INSERT ON records
+      FOR EACH ROW EXECUTE FUNCTION agntia_records_fill_tenant()
+    `);
+    await store.rawQuery("CREATE INDEX IF NOT EXISTS records_tenant_owner_kind_idx ON records(tenant_id, owner, kind, id)");
+    await store.rawQuery("DROP POLICY IF EXISTS tenant_isolation ON records");
+    await store.rawQuery("DROP POLICY IF EXISTS agntia_records_tenant_isolation ON records");
+    const predicate = `tenant_id = NULLIF(current_setting('app.tenant_id', true), '')
+       AND tenant_id = agntia_records_partition(owner, kind, id, data)`;
+    await store.rawQuery(`
+      CREATE POLICY agntia_records_tenant_isolation ON records
+      USING (${predicate}) WITH CHECK (${predicate})
+    `);
+    await store.rawQuery("ALTER TABLE records ENABLE ROW LEVEL SECURITY");
+    await store.rawQuery("ALTER TABLE records FORCE ROW LEVEL SECURITY");
+  });
+  return true;
 }
 
-/**
- * Envuelve una query en un SET LOCAL app.tenant_id para que RLS aplique.
- * Uso:
- *   await withTenantRls(store, tenantId, async () => store.list(...));
- */
-  // DB_RLS_TENANT_CTX_V1
-export async function withTenantRls<T>(
-  store: Store,
-  tenantId: string,
-  fn: () => Promise<T>,
-): Promise<T> {
-  // TENANT_RLS_TX_V1 | 2026-10-21 | applied
-  // store.transaction() comparte conexion entre set_config y la query.
-  if (store.backend !== "postgres" || process.env.MULTI_TENANT_SHARED !== "true") {
-    return fn();
-  }
-  return store.transaction(async () => {
-    await store.select("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
-    return fn();
-  });
+/** Runtime startup checks metadata only. Inherited administrative authority is unsafe too. */
+export async function assertRecordsRls(store: Store): Promise<void> {
+  const [row] = await store.select<{ ready: boolean }>(`
+    SELECT c.relrowsecurity AND c.relforcerowsecurity
+      AND NOT pg_has_role(c.relowner, 'MEMBER')
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_roles r
+        WHERE (r.rolsuper OR r.rolbypassrls) AND pg_has_role(r.oid, 'MEMBER')
+      )
+      AND NOT has_schema_privilege(c.relnamespace, 'CREATE')
+      AND NOT has_table_privilege(c.oid, 'TRUNCATE')
+      AND NOT has_table_privilege(c.oid, 'TRIGGER')
+      AND NOT has_table_privilege(c.oid, 'REFERENCES')
+      AND has_table_privilege(c.oid, 'SELECT')
+      AND has_table_privilege(c.oid, 'INSERT')
+      AND has_table_privilege(c.oid, 'UPDATE')
+      AND has_table_privilege(c.oid, 'DELETE')
+      AND NULLIF(current_setting('app.tenant_id', true), '') IS NULL
+      AND EXISTS (
+        SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid
+        AND a.attname = 'tenant_id' AND a.atttypid = 'text'::regtype
+        AND NOT a.attisdropped AND NOT a.atthasdef
+      )
+      AND EXISTS (
+        SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid
+        AND t.tgname = 'agntia_records_fill_tenant' AND t.tgenabled IN ('O', 'A')
+      )
+      AND (
+        SELECT count(*) = 1 AND bool_and(polname = 'agntia_records_tenant_isolation'
+          AND polcmd = '*' AND polqual IS NOT NULL AND polwithcheck IS NOT NULL)
+        FROM pg_policy WHERE polrelid = c.oid
+      ) AS ready
+    FROM pg_class c WHERE c.oid = to_regclass('records')
+  `);
+  if (row?.ready !== true) throw Error("RECORDS_RLS_RUNTIME_NOT_READY");
+}
+
+/** Reuses the Store's transaction connection, including nested Store calls. */
+export function withTenantRls<T>(store: Store, tenantId: string, fn: () => Promise<T>): Promise<T> {
+  return store.recordsRls ? store.withRecordsTenant(tenantId, fn) : fn();
 }

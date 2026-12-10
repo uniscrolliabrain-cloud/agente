@@ -6,12 +6,19 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { backgroundFailure } from "./log.ts";
+import { assertRecordsRls } from "./db-rls.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 
 type Row = { data: Record<string, unknown>; updated_at?: unknown };
 interface Database {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: Row[] }>;
   close: () => Promise<void>;
   transaction?: <T>(fn: (connection: Database) => Promise<T>) => Promise<T>;
+}
+interface StoreTransaction {
+  connection: Database;
+  active: boolean;
+  binding?: { tenantId: string; ready: Promise<unknown> };
 }
 
 // An adapter rejection is not proof of rollback: COMMIT may have succeeded
@@ -37,17 +44,63 @@ export class Store {
   private readonly transactionHooks = new AsyncLocalStorage<{ commit: (() => void | Promise<void>)[]; rollback: ((error: unknown) => void)[] }>();
   afterCommit(commit: () => void | Promise<void>, rollback?: (error: unknown) => void): boolean {
     const hooks = this.transactionHooks.getStore();
-    if (!hooks) return false;
+    if (!hooks || !this.inTransaction) return false;
     hooks.commit.push(commit); if (rollback) hooks.rollback.push(rollback); return true;
   }
-  private readonly transactionConnection = new AsyncLocalStorage<Database>();
+  private readonly transactionConnection = new AsyncLocalStorage<StoreTransaction>();
+  private readonly recordsTenant = new AsyncLocalStorage<string>();
   private readonly db: Database;
+  readonly recordsRls: boolean;
   constructor(private readonly database: Database, backend: "pglite" | "postgres" = "pglite") {
     this.backend = backend;
+    this.recordsRls = backend === "postgres" && process.env.MULTI_TENANT_SHARED === "true";
     this.db = {
-      query: (sql, params) => (this.transactionConnection.getStore() ?? database).query(sql, params),
+      query: async (sql, params) => {
+        const tx = this.transactionConnection.getStore();
+        if (tx && !tx.active) throw Error("STORE_TRANSACTION_CLOSED");
+        const tenantId = currentTenantScope()?.tenantId ?? this.recordsTenant.getStore();
+        if (this.recordsRls && tenantId !== undefined) {
+          return this.withRecordsTenant(tenantId, () => this.transactionConnection.getStore()!.connection.query(sql, params));
+        }
+        if (tx?.binding) throw Error("RECORDS_RLS_SCOPE_REQUIRED");
+        return (tx?.connection ?? database).query(sql, params);
+      },
       close: () => database.close(),
     };
+  }
+
+  async withRecordsTenant<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
+    if (!this.recordsRls) return fn();
+    if (!tenantId || /[:\u0000-\u0020\u007f]/.test(tenantId)) throw Error("RECORDS_RLS_INVALID_PARTITION");
+    const active = currentTenantScope()?.tenantId ?? this.recordsTenant.getStore();
+    if (active !== undefined && active !== tenantId) throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
+    if (tenantId === "system" && currentTenantScope()) throw Error("RECORDS_RLS_SYSTEM_ONLY");
+    return this.onTransactionConnection(async () => {
+      const tx = this.transactionConnection.getStore()!;
+      if (tx.binding && tx.binding.tenantId !== tenantId) throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
+      // Share a single set_config even when the caller uses Promise.all.
+      tx.binding ??= {
+        tenantId,
+        ready: tx.connection.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]),
+      };
+      await tx.binding.ready;
+      return this.recordsTenant.run(tenantId, fn);
+    });
+  }
+
+  /** Discover registered partitions durably. Each callback runs in a separate tenant transaction. */
+  async forEachRecordsTenant(fn: (tenantId: string) => Promise<void>): Promise<void> {
+    if (!this.recordsRls || currentTenantScope() || this.inTransaction) throw Error("RECORDS_RLS_MAINTENANCE_SYSTEM_ONLY");
+    let after = "";
+    for (;;) {
+      const rows = await this.withRecordsTenant("system", () => this.select<{ id: string }>(
+        "SELECT id FROM records WHERE owner='system' AND kind='tenant-membership' AND id>$1 ORDER BY id LIMIT 100",
+        [after],
+      ));
+      for (const { id } of rows) await this.withRecordsTenant(id, () => fn(id));
+      if (rows.length < 100) return;
+      after = rows[rows.length - 1]!.id;
+    }
   }
 
   /** true cuando el motor soporta pgvector (Postgres real, no PGlite). */
@@ -305,7 +358,11 @@ export class Store {
     if (!statuses.length) return [];
     const params: unknown[] = [kind, ...statuses];
     const placeholders = statuses.map((_, i) => `$${i + 2}`).join(",");
-    let sql = `SELECT jsonb_build_object('owner',owner,'value',data) AS data, updated_at, id FROM records WHERE kind=$1 AND data->>'status' IN (${placeholders})`;
+    const cursorTime = this.recordsRls
+      ? `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`
+      : "updated_at";
+    const idOrder = this.recordsRls ? 'id COLLATE "C"' : "id";
+    let sql = `SELECT jsonb_build_object('owner',owner,'value',data) AS data, ${cursorTime}, id FROM records WHERE kind=$1 AND data->>'status' IN (${placeholders})`;
     if(ownerPrefix!==undefined){
       if(!ownerPrefix||!ownerPrefix.endsWith(":"))throw Error("Invalid owner prefix");
       params.push(ownerPrefix);
@@ -313,9 +370,9 @@ export class Store {
     }
     if (cursorUpdatedAt && cursorId) {
       params.push(cursorUpdatedAt, cursorId);
-      sql += ` AND (updated_at, id) > ($${params.length - 1}::timestamptz, $${params.length})`;
+      sql += ` AND (updated_at, ${idOrder}) > ($${params.length - 1}::timestamptz, $${params.length})`;
     }
-    sql += ` ORDER BY updated_at ASC, id ASC LIMIT $${params.length + 1}`;
+    sql += ` ORDER BY updated_at ASC, ${idOrder} ASC, owner COLLATE "C" ASC LIMIT $${params.length + 1}`;
     params.push(limit);
     const result = await this.db.query(sql, params);
     return result.rows.map((row) => {
@@ -346,15 +403,29 @@ export class Store {
     limit: number,
     cursorUpdatedAt?: string,
     cursorId?: string,
+    cursorOwner?: string,
+    ownerPrefix?: string,
   ): Promise<{ owner: string; value: T; updatedAt: string; id: string }[]> {
     const params: unknown[] = [kind];
-    let sql = "SELECT jsonb_build_object('owner',owner,'value',data) AS data, updated_at, id FROM records WHERE kind=$1";
+    const idOrder = 'id COLLATE "C"';
+    const ownerOrder = 'owner COLLATE "C"';
+    let sql = `SELECT jsonb_build_object('owner',owner,'value',data) AS data,
+      to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at, id FROM records WHERE kind=$1`;
     if (cursorUpdatedAt && cursorId) {
       params.push(cursorUpdatedAt, cursorId);
-      sql += ` AND (updated_at, id) > ($2::timestamptz, $3)`;
+      if (cursorOwner) {
+        params.push(cursorOwner);
+        sql += ` AND (updated_at, ${idOrder}, ${ownerOrder}) > ($2::timestamptz, $3, $4)`;
+      } else {
+        sql += ` AND (updated_at, ${idOrder}) > ($2::timestamptz, $3)`;
+      }
+    }
+    if (ownerPrefix !== undefined) {
+      params.push(ownerPrefix);
+      sql += ` AND left(owner,length($${params.length}::text))=$${params.length}`;
     }
     params.push(Math.min(Math.max(1, Math.floor(limit)), 5000));
-    sql += ` ORDER BY updated_at ASC, id ASC LIMIT $${params.length}`;
+    sql += ` ORDER BY updated_at ASC, ${idOrder}, ${ownerOrder} LIMIT $${params.length}`;
     const result = await this.db.query(sql, params);
     return result.rows.map((row) => {
       const value = row.data as { owner: string; value: T };
@@ -405,17 +476,34 @@ export class Store {
   // DB_TRANSACTION_GUARD_V1
   // C02_TX_CONNECTION_V2: scope the connection to the async call chain, never
   // a process-wide boolean. Closures using this Store see the same transaction.
-  get inTransaction(): boolean { return Boolean(this.transactionConnection.getStore()); }
+  get inTransaction(): boolean { return this.transactionConnection.getStore()?.active === true; }
   async transaction<T>(fn: (tx: Store) => Promise<T>): Promise<T> {
-    if (this.transactionConnection.getStore()) return fn(this);
+    const tenantId = currentTenantScope()?.tenantId;
+    return this.recordsRls && tenantId !== undefined
+      ? this.withRecordsTenant(tenantId, () => fn(this))
+      : this.onTransactionConnection(fn);
+  }
+
+  private async onTransactionConnection<T>(fn: (tx: Store) => Promise<T>): Promise<T> {
+    const existing = this.transactionConnection.getStore();
+    if (existing) {
+      if (!existing.active) throw Error("STORE_TRANSACTION_CLOSED");
+      return fn(this);
+    }
     if (!this.database.transaction) {
       throw new Error("TRANSACTION_UNSUPPORTED: adapter must provide an atomic connection");
     }
     const hooks = { commit: [] as (() => void | Promise<void>)[], rollback: [] as ((error: unknown) => void)[] };
     let result: T;
     try {
-      result = await this.database.transaction((connection) => this.transactionHooks.run(hooks, () =>
-        this.transactionConnection.run(connection, () => fn(this))));
+      result = await this.database.transaction(async (connection) => {
+        const tx: StoreTransaction = { connection, active: true };
+        try {
+          return await this.transactionHooks.run(hooks, () => this.transactionConnection.run(tx, () => fn(this)));
+        } finally {
+          tx.active = false;
+        }
+      });
     } catch (error) {
       const outcome = transactionOutcome(error) ?? "unknown";
       const tagged = withTransactionOutcome(error, outcome);
@@ -454,6 +542,9 @@ export class Store {
   }
   // DB_RECOVER_INTERRUPTED_ACTIONS_V1
   async recoverInterruptedActions(): Promise<void> {
+    if (this.recordsRls && !this.recordsTenant.getStore() && !currentTenantScope()) {
+      return this.forEachRecordsTenant(() => this.recoverInterruptedActions());
+    }
     await this.db.query(
       `UPDATE records AS action SET data=action.data || '{"status":"outcome_unknown","reconciliationRequired":true,"errorKind":"outcome_unknown","error":"No active execution lease remains. Check the provider before creating another action."}'::jsonb
        WHERE action.kind='actions' AND action.data->>'status'='executing'
@@ -521,6 +612,18 @@ export function createPool(connectionString: string) {
 export async function createStore(
   options: { dataDir?: string; databaseUrl?: string } = {},
 ): Promise<Store> {
+  return openStore(options, false);
+}
+
+/** Provisioning entry point used by the isolated PostgreSQL fixture. */
+export function createProvisioningStore(databaseUrl: string): Promise<Store> {
+  return openStore({ databaseUrl }, true);
+}
+
+async function openStore(
+  options: { dataDir?: string; databaseUrl?: string },
+  provision: boolean,
+): Promise<Store> {
   // RLS_REQUIRED_IN_SHARED_V1 - si MULTI_TENANT_SHARED=true, RLS es
   // obligatorio y PGlite no lo soporta. Antes se arrancaba sin RLS y el
   // aislamiento dependia solo de TenantScopedStore. Ahora es defensa en
@@ -549,17 +652,22 @@ export async function createStore(
       transaction: async (fn) => {
         const client = await pool.connect();
         let committing = false;
+        let discard = false;
         try {
           await client.query("BEGIN");
           const value = await fn({ query: (sql, params) => client.query(sql, params), close: async () => {} });
           committing = true;
-          await client.query("COMMIT");
+          const commit = await client.query("COMMIT");
+          if (commit.command === "ROLLBACK") {
+            throw withTransactionOutcome(Error("STORE_TRANSACTION_ABORTED"), "rolled_back");
+          }
           return value;
         } catch (error) {
+          if (transactionOutcome(error) === "rolled_back" && committing) throw error;
           let rolledBack = false;
-          try { await client.query("ROLLBACK"); rolledBack = true; } catch { /* connection outcome unknown */ }
+          try { await client.query("ROLLBACK"); rolledBack = true; } catch { discard = true; }
           throw withTransactionOutcome(error, !committing && rolledBack ? "rolled_back" : "unknown");
-        } finally { client.release(); }
+        } finally { client.release(discard); }
       },
     };
   } else {
@@ -580,6 +688,22 @@ export async function createStore(
         }); } catch (error) { throw withTransactionOutcome(error, callbackError !== undefined && error === callbackError ? "rolled_back" : "unknown"); }
       },
     };
+  }
+  const store = new Store(database, options.databaseUrl ? "postgres" : "pglite");
+  if (store.recordsRls && !provision) {
+    try {
+      await assertRecordsRls(store);
+      const [row] = await store.select<{ ready: boolean }>(`
+        SELECT EXISTS (SELECT 1 FROM pg_attribute
+          WHERE attrelid = 'records'::regclass AND attname = 'embedding'
+            AND NOT attisdropped AND atttypid = to_regtype('vector')) AS ready
+      `);
+      (database as { pgvectorReady?: boolean }).pgvectorReady = row?.ready === true;
+      return store;
+    } catch (error) {
+      await store.close();
+      throw error;
+    }
   }
   await database.query(
     "CREATE TABLE IF NOT EXISTS records(owner text NOT NULL,kind text NOT NULL,id text NOT NULL,data jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(owner,kind,id))",
@@ -686,5 +810,5 @@ export async function createStore(
     "CREATE INDEX IF NOT EXISTS records_system_events_seq_idx ON records(kind, ((data->>'seq')::bigint)) WHERE kind = 'system-events'",
   );
   (database as { pgvectorReady?: boolean }).pgvectorReady = pgvectorReady;
-  return new Store(database, options.databaseUrl ? "postgres" : "pglite");
+  return store;
 }

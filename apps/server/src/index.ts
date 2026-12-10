@@ -17,29 +17,6 @@ const db = await createStore({
   databaseUrl: config.databaseUrl,
 });
 await db.recoverInterruptedActions();
-// INDEX_ENABLE_RLS_V1 - RLS opcional (solo Postgres + MULTI_TENANT_SHARED=true).
-// RLS_REQUIRED_IN_SHARED_V1 | 2026-10-21 | applied
-// Si MULTI_TENANT_SHARED=true y el backend es postgres, enableRls DEBE devolver
-// true. Si devuelve false (backend inesperado, falta de permisos, columna
-// inexistente), abortamos el arranque: un deployment shared sin RLS es un
-// deployment sin defensa en profundidad.
-{
-  const { enableRls } = await import("./db-rls.ts");
-  const enabled = await enableRls(db);
-  if (enabled) {
-    console.log("[Laia] RLS activo en records");
-  } else if (process.env.MULTI_TENANT_SHARED === "true") {
-    if (db.backend === "postgres") {
-      throw new Error(
-        "RLS_REQUIRED_IN_SHARED_V1: MULTI_TENANT_SHARED=true y backend postgres, pero enableRls devolvio false. Abortando arranque.",
-      );
-    } else {
-      throw new Error(
-        "RLS_REQUIRED_IN_SHARED_V1: MULTI_TENANT_SHARED=true requiere backend postgres; el backend actual es " + db.backend + ".",
-      );
-    }
-  }
-}
 // KERNEL_STORE_TURN_PERSISTENT_V1
 if (process.env.AGENTE_KERNEL_STORE !== "memory") {
   process.env.AGENTE_KERNEL_STORE = "store";

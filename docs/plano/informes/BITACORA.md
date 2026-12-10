@@ -31,3 +31,6 @@
 | 2026-12-10 | B01 | plano/b01-residuales-core-01-10 | MT03: rojo R01 demostrado (CI 48576276364); fix app.ts autoridad de identidad, verde pendiente; coordinar A19/A21. |
 | 2026-12-10 | MT-00 | plano/integracion-oleada-1 | Integración acumulativa local completa; CI pendiente; #62/#63 excluidos. |
 | 2026-12-10 | MT-01 | plano/b01-recuperacion-scope | MT-00 integrado; R16 rojo-verde 4/4 unitarios, mantenimiento por scope físico; CI pendiente. |
+| 2026-12-10 | MT-01 | main | Integrado en `cf8ea544` con CI verde `48634470409`. |
+| 2026-12-10 | MT-02 | plano/b01-rls-records | PR #62 reproducido 2/7. RLS 7/7 + 4 regresiones, MT-01 6/6. Supavisor de sesión identificado por Doppler. |
+| 2026-12-10 | MT-02 | plano/b01-rls-records | Pendientes CI y rol efectivo de Supabase. Sin migración, activación ni despliegue. |

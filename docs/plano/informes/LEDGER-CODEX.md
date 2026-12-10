@@ -112,3 +112,10 @@ Corrección de estado anterior: A20 segundo incremento y A21 verdes según super
 | --- | --- | --- | --- |
 | MT-00 | INTEGRADO | #64, main 2798af73; CI 48604745112 y 48604745117 success | Cierre de integración confirmado |
 | MT-01 / B01 R16 | VALIDACION_PENDIENTE | Rojo unitario 0 != 1; verde 4/4; test PGlite #63 conservado; informe MT-01.md | CI del commit publicado, integración directa autorizada tras verde |
+
+## Reconciliación MT-02 (2026-12-10)
+
+| MT | Estado | Evidencia | Siguiente |
+| --- | --- | --- | --- |
+| MT-01 / B01 R16 | INTEGRADO | `cf8ea544`, [CI verde](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48634470409) | 6 regresiones locales en MT-02 |
+| MT-02 / B01 CORE02 | VALIDACIÓN EN RAMA | Base `cf8ea544`. PG17 local 2/7 → 7/7 más 4 regresiones. [Informe](MT-02.md) | CI externa y comprobación del rol efectivo de Supabase pendientes |
