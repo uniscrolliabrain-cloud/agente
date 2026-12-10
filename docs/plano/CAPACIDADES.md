@@ -7,17 +7,13 @@
 
 ## Cubiertas
 
+CI del PR #51, run `48536900391` (head `3fb94a45`): los siete tests del arnés incluidos en la suite general pasaron; 1558 pass, 0 fail, 25 skip, 5 todo. [Evidencia](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48536900391).
+
 | Id | Qué hace | Superficie | Test |
 | --- | --- | --- | --- |
 | `proyectos.crear-y-listar` | Crear un proyecto en la empresa activa y verlo en Cartera; nunca en otra empresa | Cartera, API | `tests/capacidades/proyectos.test.ts` |
 | `tareas.tablero` | Leer el tablero de tareas de la empresa (paginado, sin caché) | Tareas | `tests/capacidades/tareas.test.ts` |
 
-## Tests escritos en A01 (certificación pendiente)
-
-No se consideran cubiertos hasta obtener la salida verde de CI del commit que los contiene.
-
-| Id | Qué hace | Superficie | Test |
-| --- | --- | --- | --- |
 | `documentos.subir` | Subir PNG real y leer sus bytes en su empresa | `/api/files` | `tests/capacidades/espacios.test.ts` |
 | `documentos.listar` | Metadatos de documento propio, sin enlaces firmados ni cruces | `/api/documents` | `tests/capacidades/espacios.test.ts` |
 | `analitica.resumen` | Proyectos reales por empresa y cobertura de consulta | `/api/analytics/overview` | `tests/capacidades/espacios.test.ts` |
@@ -25,6 +21,14 @@ No se consideran cubiertos hasta obtener la salida verde de CI del commit que lo
 | `empresas.cambiar` | Tokens de dos empresas y rechazo de cabecera incompatible | `/api/auth/switch-tenant`, `/api/company` | `tests/capacidades/espacios.test.ts` |
 | `empresa.compilacion` | Estado descriptivo sin autoridad ni activación inventada | `/api/company/compilation-status` | `tests/capacidades/espacios.test.ts` |
 | `apps.catalogo` | Catálogo registrado y detalle, con sesión | `/api/workspaces` | `tests/capacidades/espacios.test.ts` |
+
+## Tests escritos en MT02 (certificación pendiente)
+
+| Id | Qué hace | Superficie | Test |
+| --- | --- | --- | --- |
+| `acciones.aprobar-y-ejecutar` | Propuesta, revisión exacta, aislamiento, ejecución sample, replay | `/api/actions` | `tests/capacidades/circuitos.test.ts` |
+| `apps.vista-modulo` | Vista normalizada, procedencia, identidad, sin escritura | `/api/workspaces/:id/view` | `tests/capacidades/circuitos.test.ts` |
+| `whatsapp.bandeja` | Bandeja con mensaje persistido local, aislamiento, sin envío | `/api/whatsapp/inbox` | `tests/capacidades/circuitos.test.ts` |
 
 ## Por cubrir (A01)
 
@@ -54,12 +58,11 @@ Fuente: inventario (`docs/inventario/02`, `04` §5, `06` §3). Cada fila pasa a
 | `chat.v1.who_is_doing_what` | Consultar coordinación del trabajo | `engine/conversation.ts` (chat V1; migración A10) |
 | `chat.v1.explain_previous_day` | Explicar actividad previa | `engine/conversation.ts` (chat V1; migración A10) |
 | `chat.v1.create_briefing` | Guardar briefing y memoria | `engine/conversation.ts` (chat V1; migración A10) |
-| `acciones.aprobar-y-ejecutar` | Propuesta Google → revisión con hash → ejecución → recibo | `actions.ts` |
-| `whatsapp.bandeja`, `whatsapp.borrador-aprobacion-envio`, `whatsapp.reconciliar` | Bandeja, borradores, aprobación, envío, reconciliación | `whatsapp-routes.ts`, `engine/whatsapp-outbound.ts` |
-| `sop.ejecutar` (una por SOP de cada empresa) | Ejecutar los SOPs de agntia, agntia-iadev, agntia-sevende | `engine/sop-executor.ts`, `clientes/*/sops.ts` |
+| `whatsapp.borrador-aprobacion-envio` | Borrador, revisión y envío con efecto único | `whatsapp-routes.ts`, `engine/whatsapp-outbound.ts` |
+| `whatsapp.reconciliar` | Resolver incertidumbre sin reenviar | `engine/whatsapp-outbound.ts` |
+| `sop.ejecutar.*` | Véase inventario individual de 35 definiciones más abajo | `engine/sop-executor.ts`, `clientes/*/sops.ts` |
 | `sop.disparar.cron`, `sop.disparar.email` | Disparadores de SOP | `engine/sop-triggers.ts` |
 | `reacciones.evento-a-sop` | Un evento lanza un SOP | `engine/reactions/*` |
-| `apps.vista-modulo` | Vista ejecutada y normalizada; catálogo por separado | `routes/workspaces.ts` |
 | `rag.ingestar`, `rag.buscar` | Conocimiento documental | `rag-routes.ts` |
 | `voz.llamada` | Llamada Vapi | `voice-routes.ts` |
 | `code.sesion`, `code.run` | Agntia Code (fundador) y capacidad `code_run` | `/api/code/*`, `engine/execution/code-run.ts` |
@@ -95,3 +98,56 @@ Fuente comprobada: `apps/server/src/engine/capabilities/bootstrap.ts` (main `a3d
 | `bootstrap.send_email` | Enviar correo aprobado | Runtime/acción | Pendiente |
 | `bootstrap.send_whatsapp` | Enviar WhatsApp aprobado | Runtime/canal | Pendiente |
 | `bootstrap.create_calendar_event` | Crear evento aprobado | Runtime/acción | Pendiente |
+
+## SOPs por empresa: inventario de definición, ejecución pendiente
+
+Fuentes: `clientes/agntia/sops.ts` (12 exportados), `clientes/agntia-iadev/sops.ts` (12), `clientes/agntia-sevende/sops.ts` (11); las dos academias expanden `clientes/_academia/sops-academia.ts` (10 comunes por empresa). Los IDs de empresa forman parte de la clave documental, no del ID real del SOP. No se afirma que estén publicados o ejecutables en producción; el test debe probar el recorrido autorizado con adaptadores locales.
+
+| ID documental | Definición | Evidencia E2E |
+| --- | --- | --- |
+| `sop.ejecutar.agntia.resumen-negocio` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.follow-up-3-dias` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.primer-contacto` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.recordar-pago-vencido` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.revisar-pipeline` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.conciliacion-mensual` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.auditar-web-lead` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.agendar-discovery-call` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.investigar-leads` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.preparar-propuesta-piloto` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.plan-implementacion-piloto` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia.verificar-base-contacto` | `clientes/agntia/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.bienvenida-alumno` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.responder-consulta-alumno` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.resumen-academia` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.responder-interesado` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.resumen-comunidad-semanal` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.preparar-leccion-personalizada` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.feedback-entrevista-practica` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.proponer-encargo-supervisado` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.recordar-cuota-pendiente` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.cuadre-mensual-academia` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.revisar-proyecto-alumno` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-iadev.plan-dia-challenge` | `clientes/agntia-iadev/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.bienvenida-miembro` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.responder-consulta-miembro` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.resumen-academia` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.responder-interesado` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.resumen-comunidad-semanal` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.preparar-leccion-personalizada` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.feedback-entrevista-practica` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.proponer-encargo-supervisado` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.recordar-cuota-pendiente` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.cuadre-mensual-academia` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+| `sop.ejecutar.agntia-sevende.revisar-entrega-encargo` | `clientes/agntia-sevende/sops.ts` | Pendiente |
+
+## Evidencia reutilizable de la suite anterior (no equivale a cobertura del glob C1)
+
+| Capacidad | Test existente revisado | Evidencia run 48536900391 | Límite |
+| --- | --- | --- | --- |
+| Acciones Google | `tests/api.test.ts`, `tests/c05-shared-actions.test.ts` | ok 164, 266, 268 | Sample local; MT02 incorpora caso de mismo usuario multitenant al arnés |
+| WhatsApp envío | `tests/whatsapp-outbound.test.ts` | ok 1526, 1536 | HTTP de rutas y proveedor simulado; no createApp completa |
+| WhatsApp reconciliación | `tests/whatsapp-outbound.test.ts` | ok 1522 | Servicio + store real, no HTTP de app completa |
+| Vista de workspace | `tests/workspaces-tenant.test.ts` | ok 1567 | Ruta montada con store simulado; MT02 prueba createApp |
+
+Los tests reutilizables deben incorporarse al recorrido C1 o reforzarse sin duplicar la lógica de dominio. No se da por certificada ninguna fila pendiente por esta tabla.
