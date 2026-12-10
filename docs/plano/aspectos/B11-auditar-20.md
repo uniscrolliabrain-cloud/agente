@@ -42,4 +42,4 @@ Auditoría final de convergencia antes de la jardinería: ¿el circuito del plan
 
 ## Al terminar
 
-Informe `docs/plano/informes/B11.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
+Informe `docs/plano/informes/B11.md` (commits, tests, pendientes, decisiones). Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

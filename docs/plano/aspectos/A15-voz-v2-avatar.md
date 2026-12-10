@@ -23,6 +23,8 @@ Conversación por vídeo y voz en tiempo real con LAIA y los empleados digitales
 
 **Proveedor de avatar decidido por el founder: Anam** (avatares de vídeo en tiempo real; el founder ya tiene API, IDs de agentes y avatares creados y probados; ~0,16 €/min). Anam pone cara y voz; **Fast V2 es el cerebro** (sus respuestas, su contexto preparado y su gobierno no se sustituyen por el LLM del proveedor).
 
+**Proveedor de voz autorizado: ElevenLabs.** Certificar compatibilidad con Anam y consumir las evidencias de la campaña externa de Codex. No asumir interoperabilidad ni duplicar adaptadores.
+
 **Requisito duro: latencia ultrabaja y todo en Europa.** El servidor está en `fra` (`fly.toml`); el proveedor de LLM de Fast y la región de Anam deben ser europeos. El founder hizo mucho trabajo de latencia en V2: no se puede empeorar (ver contexto transversal §8).
 
 ## Qué leer en el código (existe, no lo reescribas)
@@ -53,4 +55,4 @@ Conversación por vídeo y voz en tiempo real con LAIA y los empleados digitales
 
 ## Al terminar
 
-Escribe `docs/plano/informes/A15.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. No hagas merge a `main` ni despliegues.
+Escribe `docs/plano/informes/A15.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

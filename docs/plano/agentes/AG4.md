@@ -12,7 +12,7 @@ Antonio, Ana), el compilador que la convierte en producto y la agenda de los emp
 Antes de nada:
 1. `git fetch origin && git checkout plano/ag4-empresa`.
 2. Lee entero `docs/plano/agentes/COMUN.md` y lo que él manda leer.
-3. Lee tu ledger `docs/plano/informes/LEDGER-AG4.md` y las últimas líneas de la bitácora.
+3. Lee tu ledger `docs/plano/informes/LEDGER-AG4.md` (en main tras integrar el reparto) y las últimas líneas de la bitácora viva.
 
 ## Tu zona (solo tú la modificas)
 

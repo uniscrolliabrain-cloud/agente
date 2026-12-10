@@ -43,4 +43,4 @@ Hacer la auditoría 19 y sus patchsets. Observer se conserva.
 
 ## Al terminar
 
-Informe `docs/plano/informes/B10.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
+Informe `docs/plano/informes/B10.md` (commits, tests, pendientes, decisiones). Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

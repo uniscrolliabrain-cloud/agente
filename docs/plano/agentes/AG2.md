@@ -11,14 +11,14 @@ Slow observe, recuerde y conozca la empresa, sin tocar la latencia de Fast.
 Antes de nada:
 1. `git fetch origin && git checkout plano/ag2-cognicion`.
 2. Lee entero `docs/plano/agentes/COMUN.md` y lo que él manda leer.
-3. Lee tu ledger `docs/plano/informes/LEDGER-AG2.md` y las últimas líneas de la bitácora.
+3. Lee tu ledger `docs/plano/informes/LEDGER-AG2.md` (en main tras integrar el reparto) y las últimas líneas de la bitácora viva.
 
 ## Tu zona (solo tú la modificas)
 
 `apps/server/src/engine/cognition/v2/*` (incluido `runtime.ts` **`chat()`**),
 `engine/context/*`, `engine/rag.ts`, `engine/memory.ts`,
 `packages/domain/src/cognition-v2.ts`, `engine/authz/policies.ts`.
-Produces los contratos **C2, C3, C10**. Eres el guardián de `chat()`: AG1 (A04) y AG5
+Produces los contratos **C2, C3, C10**. Eres el guardián de `chat()`: AG1 (A04: AG1 define C4, tú implementas la emisión en Slow) y AG5
 (A15, A10) te pedirán puntos de enganche por la bitácora; atiéndelos sin romper latencia.
 
 ## Regla de latencia (la más importante de tu carril)
