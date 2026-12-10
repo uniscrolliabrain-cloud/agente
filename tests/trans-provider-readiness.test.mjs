@@ -78,3 +78,33 @@ test("live probes need an explicit provider filter",async()=>{
  await assert.rejects(main(["--probe"],{}));
  await assert.rejects(main(["--only=unknown"],{}));
 });
+
+test("Composio probes its project through read-only metadata and redacts provider payloads",async()=>{
+ const secret="composio-key-fixture";
+ const urls=[];
+ const result=await probe(spec("composio"),{COMPOSIO_API_KEY:secret},async(url,opts)=>{
+  urls.push(url);
+  assert.equal(opts.headers["x-api-key"],secret);
+  assert.equal(opts.method,"GET");
+  assert.equal(opts.redirect,"error");
+  return new Response("private-connected-account",{status:urls.length===1?401:200});
+ });
+ assert.deepEqual(urls,[
+  "https://backend.composio.dev/api/v3/connected_accounts?limit=1",
+  "https://backend.composio.dev/api/v3/toolkits?limit=1",
+ ]);
+ assert.equal(result.status,"probe_failed");
+ assert.deepEqual(result.checks.map(check=>check.status),["authentication_failed","probe_pass"]);
+ assert.doesNotMatch(JSON.stringify(result),/composio-key-fixture|private-connected-account/);
+});
+
+test("Anam readiness reads the avatar catalog without creating a session",async()=>{
+ const result=await probe(spec("anam"),{ANAM_API_KEY:"fixture",ANAM_AVATAR_ID_2:"private-avatar"},async(url,opts)=>{
+  assert.equal(url,"https://api.anam.ai/v1/avatars");
+  assert.equal(opts.method,"GET");
+  assert.equal(opts.headers.Authorization,"Bearer fixture");
+  return ok();
+ });
+ assert.equal(result.status,"probe_pass");
+ assert.doesNotMatch(JSON.stringify(result),/private-avatar/);
+});

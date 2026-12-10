@@ -454,8 +454,8 @@ export const SPECS = [
         "ANAM_AVATAR_ID_2"
       ]
     ],
-    "probe": null,
-    "note": "Confirm exact avatar API contract."
+    "probe": "anam",
+    "note": "Authenticated avatar catalog only. Selected avatar, sessions and media require separate verification."
   },
   {
     "id": "elevenlabs",
@@ -483,8 +483,8 @@ export const SPECS = [
         "COMPOSIO_API_KEY"
       ]
     ],
-    "probe": null,
-    "note": "Optional; selected toolkit and account binding."
+    "probe": "composio",
+    "note": "Connected-account and toolkit metadata only. Tool execution and tenant binding require separate verification."
   },
   {
     "id": "apify",
@@ -747,6 +747,14 @@ export async function probe(spec,env,fetcher=globalThis.fetch){
  case "resend":await check("domains","https://api.resend.com/domains",auth("RESEND_API_KEY"));break;
  case "vapi":await check("assistant","https://api.vapi.ai/assistant/"+encodeURIComponent(read("VAPI_ASSISTANT_ID")),auth("VAPI_API_KEY"));break;
  case "elevenlabs":await check("voice","https://api.elevenlabs.io/v1/voices/"+encodeURIComponent(read("ELEVENLABS_VOICE_ID")),{"xi-api-key":read("ELEVENLABS_API_KEY")});break;
+ // CONNECTOR_METADATA_PROBES_V1 - GETs explícitos, sin ejecución ni sesión de medios.
+ case "anam":await check("avatar-catalog","https://api.anam.ai/v1/avatars",auth("ANAM_API_KEY"));break;
+ case "composio":{
+  const headers={"x-api-key":read("COMPOSIO_API_KEY")};
+  await check("connected-accounts","https://backend.composio.dev/api/v3/connected_accounts?limit=1",headers);
+  await check("toolkit-catalog","https://backend.composio.dev/api/v3/toolkits?limit=1",headers);
+  break;
+ }
  case "apify":await check("account","https://api.apify.com/v2/users/me",auth("APIFY_TOKEN"));break;
  case "grafana":await check("org",httpsBase(read("GRAFANA_URL"))+"/api/org",auth("GRAFANA_SERVICE_ACCOUNT_TOKEN"));break;
  case "sentry":await check("project","https://sentry.io/api/0/projects/"+encodeURIComponent(read("SENTRY_ORG"))+"/"+encodeURIComponent(read("SENTRY_PROJECT"))+"/",auth("SENTRY_AUTH_TOKEN"));break;

@@ -1,0 +1,2059 @@
+{
+  "schemaVersion": 1,
+  "baseline": "761686a8851ffe35cc9f7dce022136b4d5c78298",
+  "inventoryScope": "name-only-visible-configs",
+  "project": "agntiapro",
+  "configs": [
+    {
+      "config": "dev",
+      "http": 400,
+      "inventory": "unavailable"
+    },
+    {
+      "config": "dev_personal",
+      "http": 400,
+      "inventory": "unavailable"
+    },
+    {
+      "config": "dev_campaign_transversal_leads_ia",
+      "http": 200,
+      "inventory": "name-list",
+      "count": 75
+    },
+    {
+      "config": "stg",
+      "http": 400,
+      "inventory": "unavailable"
+    },
+    {
+      "config": "prd",
+      "http": 400,
+      "inventory": "unavailable"
+    }
+  ],
+  "coverage": {
+    "observedVariableNames": 75,
+    "classifiedVariableNames": 75,
+    "visibleConfigCount": 1,
+    "requestedConfigCount": 5
+  },
+  "variables": [
+    {
+      "name": "ADMIN_API_KEY",
+      "provider": "agntiapro",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "ADMIN_EMAIL",
+      "provider": "agntiapro",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/app.ts",
+        "apps/server/src/auth-routes.ts",
+        "apps/server/src/oauth-login.ts"
+      ],
+      "toolingReferences": [
+        "scripts/admin-create.ts",
+        "scripts/diagnose-users.ts",
+        "scripts/provision-acme-tenant.ts",
+        "scripts/provision-client.ts",
+        "scripts/secrets-check.ts",
+        "scripts/seed-acme.ts",
+        "scripts/seed-demo.ts"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "ADMIN_NAME",
+      "provider": "agntiapro",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/app.ts"
+      ],
+      "toolingReferences": [
+        "scripts/admin-create.ts",
+        "scripts/provision-acme-tenant.ts",
+        "scripts/seed-demo.ts"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "ADMIN_PASSWORD",
+      "provider": "agntiapro",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/app.ts",
+        "apps/server/src/auth-routes.ts",
+        "apps/server/src/oauth-login.ts"
+      ],
+      "toolingReferences": [
+        "scripts/admin-create.ts",
+        "scripts/diagnose-users.ts",
+        "scripts/provision-acme-tenant.ts",
+        "scripts/provision-client.ts",
+        "scripts/secrets-check.ts",
+        "scripts/seed-demo.ts"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "AGENTE_ACCESS_KEY",
+      "provider": "agntiapro",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/provision-acme-tenant.ts",
+        "scripts/provision-agntia.ts",
+        "scripts/secrets-check.ts",
+        "scripts/seed-sops-agency.ts",
+        "scripts/smoke-deploy.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "ALLOWED_ORIGINS",
+      "provider": "agntiapro",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "apps/server/src/demo/entry.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "fly.toml",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "ALUNA_PAGE_ID",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "ALUNA_PAGE_TOKEN",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "ANAM_API_KEY",
+      "provider": "anam",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "ANAM_AVATAR_ID_2",
+      "provider": "anam",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "ANTHROPIC_API_KEY",
+      "provider": "anthropic",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/agent.ts",
+        "apps/server/src/engine/model-chain.ts"
+      ],
+      "toolingReferences": [],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "APIFY_TOKEN",
+      "provider": "apify",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "CIRCLE_PAGE_ID",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "CIRCLE_PAGE_TOKEN",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "CLOUDFLARE_ACCOUNT_ID",
+      "provider": "cloudflare",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "CLOUDFLARE_API_TOKEN",
+      "provider": "cloudflare",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "CLOUDFLARE_ZONE_ID",
+      "provider": "cloudflare",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "COMPOSIO_API_KEY",
+      "provider": "composio",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "DATABASE_URL",
+      "provider": "postgres-supabase",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/app.ts",
+        "apps/server/src/backup.ts",
+        "apps/server/src/cognition-worker-entry.ts",
+        "apps/server/src/config.ts",
+        "apps/server/src/db.ts",
+        "apps/server/src/worker-entry.ts"
+      ],
+      "toolingReferences": [
+        "scripts/admin-create.ts",
+        "scripts/backfill-task-tenant.ts",
+        "scripts/diagnose-users.ts",
+        "scripts/drop-tenant-id-column.ts",
+        "scripts/lib/connections.ts",
+        "scripts/migrate-tenant-id.ts",
+        "scripts/migrate-tenant-membership.ts",
+        "scripts/migrate-tenant-scope.ts",
+        "scripts/migrate-vertical-slice-records.ts",
+        "scripts/pmv-agentes.ts",
+        "scripts/provision-acme-tenant.ts",
+        "scripts/provision-agntia.ts",
+        "scripts/provision-vertical-slice.ts",
+        "scripts/secrets-check.ts",
+        "scripts/seed-acme.ts",
+        "scripts/seed-business-schema.ts",
+        "scripts/seed-demo.ts",
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/configure-prod-db.yml"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "DEPRADO_PAGE_ID",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "DEPRADO_PAGE_TOKEN",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "DOPPLER_CONFIG",
+      "provider": "doppler",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        ".github/workflows/configure-prod-db.yml",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "DOPPLER_ENVIRONMENT",
+      "provider": "doppler",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "DOPPLER_PROJECT",
+      "provider": "doppler",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/connections.ts",
+        ".github/workflows/configure-prod-db.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "ELEVENLABS_API_KEY",
+      "provider": "elevenlabs",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "ELEVENLABS_VOICE_ID",
+      "provider": "elevenlabs",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "ESPIRAL_PAGE_ID",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "ESPIRAL_PAGE_TOKEN",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "FLY_API_TOKEN",
+      "provider": "fly",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "apps/server/src/code/cognition/campaign-provider.test.ts",
+        "scripts/lib/connections.ts",
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/configure-prod-db.yml",
+        ".github/workflows/deploy-api-certified.yml",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "FLY_APP_NAME",
+      "provider": "fly",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "FUN_PAGE_ID",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "FUN_PAGE_TOKEN",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "GEMINI_API_KEY",
+      "provider": "gemini",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "apps/server/src/engine/embeddings.ts",
+        "apps/server/src/engine/model-chain.ts",
+        "apps/server/src/index.ts",
+        "apps/server/src/kernel/config/env-resolver.ts",
+        "apps/server/src/rag-routes.ts",
+        "apps/web/src/components/DocumentsView.tsx"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs",
+        "fly.toml"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "GEMINI_API_KEY_2",
+      "provider": "gemini",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "GITHUB_CLIENT_ID",
+      "provider": "github",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/oauth-login.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "GITHUB_CLIENT_SECRET",
+      "provider": "github",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/oauth-login.ts"
+      ],
+      "toolingReferences": [],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "GITHUB_TOKEN",
+      "provider": "github",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "apps/server/src/code/cognition/campaign-provider.test.ts",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "GOOGLE_CLIENT_ID",
+      "provider": "google-oauth",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "apps/server/src/google-auth.ts",
+        "apps/server/src/oauth-login.ts",
+        "apps/web/src/api/google.ts",
+        "apps/web/src/components/ProfileModal.tsx"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "GOOGLE_CLIENT_SECRET",
+      "provider": "google-oauth",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "apps/server/src/google-auth.ts",
+        "apps/server/src/oauth-login.ts",
+        "apps/web/src/components/ProfileModal.tsx"
+      ],
+      "toolingReferences": [
+        "scripts/connections.ts",
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "GOOGLE_MAPS_API_KEY",
+      "provider": "google-maps",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/leads-routes.ts",
+        "packages/integrations/src/google-maps.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "GOOGLE_REFRESH_TOKEN",
+      "provider": "google-oauth",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "GRAFANA_CLOUD_TOKEN",
+      "provider": "grafana",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/merge-runtime-secrets.py",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "GRAFANA_SERVICE_ACCOUNT_TOKEN",
+      "provider": "grafana",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/merge-runtime-secrets.py",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "GRAFANA_URL",
+      "provider": "grafana",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/merge-runtime-secrets.py",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "GROQ_API_KEY",
+      "provider": "groq",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "JEV_API_KEY",
+      "provider": "jev",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "LONDON_PAGE_ID",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "LONDON_PAGE_TOKEN",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "MODEL",
+      "provider": "model-routing",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "apps/server/src/demo/entry.ts",
+        "apps/server/src/engine/model.ts",
+        "apps/server/src/engine/sop-executor.ts",
+        "apps/computer/pmv-bootstrap.sh",
+        "apps/computer/pmv-chromebook.sh"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "MUSE_API_KEY",
+      "provider": "meta-muse",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/code/bridge.ts",
+        "apps/server/src/code/openhands-adapter.ts",
+        "apps/server/src/code/providers.ts",
+        "apps/server/src/engine/model-chain.ts",
+        "apps/server/src/llm-config.ts",
+        "apps/computer/coder-service.sh",
+        "apps/computer/pmv-bootstrap.sh"
+      ],
+      "toolingReferences": [
+        "apps/server/src/code/cognition/campaign-provider.test.ts",
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "NOMAD_PAGE_ID",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "NOMAD_PAGE_TOKEN",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "OPENAI_API_KEY",
+      "provider": "openai",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/agent.ts",
+        "apps/server/src/config.ts",
+        "apps/server/src/demo/entry.ts",
+        "apps/server/src/engine/model-chain.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "OPENMUSE_ACCESS_KEY",
+      "provider": "meta-muse",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "OPENROUTER_API_KEY",
+      "provider": "openrouter",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/code/bridge.ts",
+        "apps/server/src/code/openhands-adapter.ts",
+        "apps/server/src/code/providers.ts",
+        "apps/computer/pmv-bootstrap.sh"
+      ],
+      "toolingReferences": [
+        "apps/server/src/code/cognition/bridge.test.ts",
+        "apps/server/src/code/cognition/campaign-provider.test.ts",
+        "apps/server/src/code/terminal.test.ts",
+        "scripts/lib/connections.ts",
+        "scripts/merge-runtime-secrets.py",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/agrocircle-atlas-parallel.yml",
+        ".github/workflows/deploy.yml",
+        ".github/workflows/generate-editorial-images.yml"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "PUBLIC_API_URL",
+      "provider": "agntiapro",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "apps/server/src/demo/entry.ts",
+        "apps/server/src/gmb-routes.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs",
+        "fly.toml",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "RESEND_API_KEY",
+      "provider": "resend",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/auth-signup.ts",
+        "apps/server/src/config.ts",
+        "packages/integrations/src/resend.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "SENTRY_AUTH_TOKEN",
+      "provider": "sentry",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "SENTRY_DSN",
+      "provider": "sentry",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/engine/observability/lifecycle.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/merge-runtime-secrets.py",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/deploy.yml"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "SENTRY_ORG",
+      "provider": "sentry",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "SENTRY_PROJECT",
+      "provider": "sentry",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "SOLUNA_PAGE_ID",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "SOLUNA_PAGE_TOKEN",
+      "provider": "meta-pages",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "SUPABASE_DATABASE_URL",
+      "provider": "postgres-supabase",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        ".github/workflows/configure-prod-db.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "SUPABASE_SECRET_KEY",
+      "provider": "postgres-supabase",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/merge-runtime-secrets.py",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "SUPABASE_URL",
+      "provider": "postgres-supabase",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "TOKEN_ENCRYPTION_KEY",
+      "provider": "agntiapro",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/auth.ts",
+        "apps/server/src/config.ts",
+        "apps/server/src/google-auth.ts",
+        "apps/web/src/api/google.ts",
+        "apps/web/src/components/ProfileModal.tsx"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/provision-whatsapp.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "VAPI_API_KEY",
+      "provider": "vapi",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "packages/integrations/src/vapi.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "VERCEL_TOKEN",
+      "provider": "vercel",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/trans-provider-readiness.mjs",
+        ".github/workflows/vercel-web.yml"
+      ],
+      "status": "referenced-tooling"
+    },
+    {
+      "name": "WHATSAPP_ACCESS_TOKEN",
+      "provider": "whatsapp",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/provision-whatsapp.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "WHATSAPP_APP_ID",
+      "provider": "whatsapp",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [],
+      "toolingReferences": [],
+      "status": "consumer-not-located"
+    },
+    {
+      "name": "WHATSAPP_APP_SECRET",
+      "provider": "whatsapp",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "apps/server/src/engine/whatsapp-inbound.ts",
+        "apps/server/src/whatsapp-routes.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "WHATSAPP_BUSINESS_ACCOUNT_ID",
+      "provider": "whatsapp",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "WHATSAPP_PHONE_NUMBER_ID",
+      "provider": "whatsapp",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts"
+      ],
+      "toolingReferences": [
+        "scripts/connections.ts",
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    },
+    {
+      "name": "WHATSAPP_VERIFY_TOKEN",
+      "provider": "whatsapp",
+      "configs": [
+        "dev_campaign_transversal_leads_ia"
+      ],
+      "runtimeReferences": [
+        "apps/server/src/config.ts",
+        "apps/server/src/engine/whatsapp-inbound.ts",
+        "apps/server/src/whatsapp-routes.ts"
+      ],
+      "toolingReferences": [
+        "scripts/lib/connections.ts",
+        "scripts/secrets-check.ts",
+        "scripts/trans-provider-readiness.mjs"
+      ],
+      "status": "referenced-runtime"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "analytics",
+      "op": "authorized-read",
+      "http": 403,
+      "ms": 869,
+      "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "anam",
+      "op": "avatars",
+      "http": 200,
+      "ms": 1033,
+      "details": {
+        "avatars": 10,
+        "configuredIdFound": false,
+        "more": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "anam",
+      "op": "configured-avatar",
+      "http": 404,
+      "ms": 1024,
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "anam",
+      "op": "personas",
+      "http": 200,
+      "ms": 989,
+      "details": {
+        "personas": 3
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "anthropic",
+      "op": "haiku-catalog",
+      "http": 200,
+      "ms": 306,
+      "details": {
+        "haiku": [
+          "claude-haiku-5-5",
+          "claude-haiku-4-5-20251001"
+        ]
+      },
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "anthropic",
+      "op": "models",
+      "http": 200,
+      "ms": 291,
+      "details": {
+        "models": 14,
+        "more": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "anthropic",
+      "op": "selected-stream-model",
+      "model": "claude-haiku-5-5",
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "anthropic",
+      "op": "stream-tool-proposal-confirmed-model",
+      "http": 400,
+      "headerMs": 277,
+      "totalMs": 278,
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "anthropic",
+      "op": "stream-tool-proposal-synthetic",
+      "http": 400,
+      "headerMs": 411,
+      "totalMs": 412,
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "apify",
+      "op": "account",
+      "http": 200,
+      "ms": 802,
+      "details": {
+        "accountPresent": true,
+        "planReturned": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "bigquery",
+      "op": "authorized-read",
+      "http": 403,
+      "ms": 768,
+      "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "binance-public",
+      "op": "clock",
+      "http": 200,
+      "ms": 1719,
+      "details": {
+        "clockAvailable": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "business-profile",
+      "op": "authorized-read",
+      "http": 403,
+      "ms": 850,
+      "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "calendar",
+      "op": "authorized-read",
+      "http": 200,
+      "ms": 956,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "classroom",
+      "op": "authorized-read",
+      "http": 403,
+      "ms": 734,
+      "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "cloudflare",
+      "op": "token-verify",
+      "http": 200,
+      "ms": 335,
+      "details": {
+        "state": "active",
+        "success": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "cloudflare",
+      "op": "zone",
+      "http": 200,
+      "ms": 440,
+      "details": {
+        "state": "active",
+        "success": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "cloudflare-dns",
+      "op": "record-list",
+      "http": 200,
+      "ms": 499,
+      "details": {
+        "total": 62
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "cloudflare-workers",
+      "op": "scripts",
+      "http": 200,
+      "ms": 701,
+      "details": {
+        "scripts": 0
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "coinbase-public",
+      "op": "exchange-rates",
+      "http": 200,
+      "ms": 77,
+      "details": {
+        "rates": 664
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "composio",
+      "op": "account-summary",
+      "totals": {},
+      "toolkits": {},
+      "paginationCapped": false,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "composio",
+      "op": "connected-accounts-page",
+      "http": 401,
+      "ms": 230,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "composio",
+      "op": "toolkit-catalog",
+      "http": 401,
+      "ms": 195,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "drive",
+      "op": "authorized-read",
+      "http": 200,
+      "ms": 794,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "elevenlabs",
+      "op": "configured-voice",
+      "http": 200,
+      "ms": 297,
+      "details": {
+        "idMatches": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "elevenlabs",
+      "op": "subscription",
+      "http": 401,
+      "ms": 281,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "elevenlabs",
+      "op": "voices",
+      "http": 200,
+      "ms": 935,
+      "details": {
+        "voices": 10,
+        "more": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "fly",
+      "op": "app",
+      "http": 200,
+      "ms": 1081,
+      "details": {
+        "configuredAppMatches": true,
+        "organizationPresent": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "fly",
+      "op": "machines",
+      "http": 200,
+      "ms": 846,
+      "details": {
+        "machines": 1,
+        "regions": {
+          "ams": 1
+        },
+        "states": {
+          "started": 1
+        }
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "fly",
+      "op": "volumes",
+      "http": 200,
+      "ms": 566,
+      "details": {
+        "volumes": 1,
+        "regions": {
+          "ams": 1
+        }
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "gemini",
+      "op": "embedding-synthetic",
+      "http": 200,
+      "headerMs": 771,
+      "totalMs": 772,
+      "details": {
+        "dimensions": 16
+      },
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "gemini",
+      "op": "flash-catalog",
+      "http": 200,
+      "ms": 661,
+      "details": {
+        "flash": [
+          "models/gemini-2.5-flash",
+          "models/gemini-2.5-flash-lite",
+          "models/gemini-3.1-flash-lite",
+          "models/gemini-3.5-flash",
+          "models/gemini-3.5-flash-lite",
+          "models/gemini-3.6-flash",
+          "models/gemini-3.7-flash",
+          "models/gemini-3.8-flash"
+        ]
+      },
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "gemini",
+      "op": "models",
+      "http": 200,
+      "ms": 708,
+      "details": {
+        "models": 50,
+        "methods": {
+          "countTokens": 50,
+          "generateContent": 50,
+          "batchGenerateContent": 34,
+          "createCachedContent": 17
+        },
+        "truncated": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "gemini",
+      "op": "secondary-models",
+      "http": 200,
+      "ms": 603,
+      "details": {
+        "models": 1
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "gemini",
+      "op": "selected-stream-model",
+      "model": "models/gemini-2.5-flash-lite",
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "gemini",
+      "op": "stream-structured-confirmed-model",
+      "http": 404,
+      "headerMs": 259,
+      "totalMs": 260,
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "gemini",
+      "op": "stream-structured-synthetic",
+      "http": 404,
+      "headerMs": 675,
+      "totalMs": 675,
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github",
+      "op": "repository",
+      "http": 200,
+      "ms": 1139,
+      "details": {
+        "private": false,
+        "pull": true,
+        "push": true,
+        "admin": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github",
+      "op": "token-identity",
+      "http": 200,
+      "ms": 921,
+      "details": {
+        "identity": true,
+        "scopes": []
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "github-actions",
+      "op": "workflows",
+      "http": 200,
+      "ms": 492,
+      "details": {
+        "total": 27
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "gmail",
+      "op": "authorized-read",
+      "http": 200,
+      "ms": 756,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "google-oauth",
+      "op": "refresh",
+      "http": 200,
+      "ms": 787,
+      "details": {
+        "scopes": [
+          "calendar.events",
+          "documents",
+          "meetings.space.readonly",
+          "drive.readonly",
+          "contacts.readonly",
+          "gmail.modify",
+          "calendar.readonly",
+          "presentations",
+          "spreadsheets",
+          "drive.file",
+          "tasks",
+          "meetings.space.created"
+        ],
+        "tokenPresent": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "grafana",
+      "op": "organization",
+      "http": 503,
+      "ms": 9725,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "groq",
+      "op": "models",
+      "http": 200,
+      "ms": 305,
+      "details": {
+        "models": 11,
+        "maxReportedContext": 131072
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "groq",
+      "op": "public-family-selection",
+      "http": 200,
+      "ms": 259,
+      "details": {
+        "safeIds": [
+          "qwen/qwen3.8-27b",
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ]
+      },
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "groq",
+      "op": "selected-stream-model",
+      "model": "openai/gpt-oss-120b",
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "groq",
+      "op": "stream-confirmed-model",
+      "http": 200,
+      "headerMs": 338,
+      "totalMs": 381,
+      "details": {
+        "contentTypeSse": true,
+        "events": 19,
+        "firstEventMs": 338,
+        "textReceived": false
+      },
+      "capturedAt": "2026-12-10T22:19:32.586Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "groq",
+      "op": "stream-synthetic",
+      "http": 404,
+      "headerMs": 249,
+      "totalMs": 250,
+      "reason": "model_not_found",
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meet",
+      "op": "authorized-read",
+      "http": 200,
+      "ms": 787,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-muse",
+      "op": "models",
+      "http": 200,
+      "ms": 2397,
+      "details": {
+        "models": 11
+      },
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "aluna-page-metadata",
+      "http": 200,
+      "ms": 1759,
+      "details": {
+        "idMatches": true,
+        "instagramLinked": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "circle-page-metadata",
+      "http": 200,
+      "ms": 722,
+      "details": {
+        "idMatches": true,
+        "instagramLinked": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "deprado-page-metadata",
+      "http": 200,
+      "ms": 700,
+      "details": {
+        "idMatches": true,
+        "instagramLinked": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "espiral-page-metadata",
+      "http": 200,
+      "ms": 620,
+      "details": {
+        "idMatches": true,
+        "instagramLinked": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "fun-page-metadata",
+      "http": 200,
+      "ms": 666,
+      "details": {
+        "idMatches": true,
+        "instagramLinked": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "london-page-metadata",
+      "http": 200,
+      "ms": 584,
+      "details": {
+        "idMatches": true,
+        "instagramLinked": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "nomad-page-metadata",
+      "http": 200,
+      "ms": 644,
+      "details": {
+        "idMatches": true,
+        "instagramLinked": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "meta-pages",
+      "op": "soluna-page-metadata",
+      "http": 200,
+      "ms": 758,
+      "details": {
+        "idMatches": true,
+        "instagramLinked": true
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "openai",
+      "op": "embedding-synthetic",
+      "http": 429,
+      "headerMs": 2103,
+      "totalMs": 2103,
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "openai",
+      "op": "models",
+      "http": 200,
+      "ms": 1135,
+      "details": {
+        "models": 100,
+        "embeddingModels": [
+          "text-embedding-3-small",
+          "text-embedding-ada-002",
+          "text-embedding-3-large"
+        ]
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "openai",
+      "op": "structured-output-synthetic",
+      "http": 429,
+      "headerMs": 1328,
+      "totalMs": 1328,
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "openrouter",
+      "op": "key-metadata",
+      "http": 401,
+      "ms": 301,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "openrouter-catalog",
+      "op": "public-models",
+      "http": 200,
+      "ms": 235,
+      "details": {
+        "models": 474,
+        "sample": [
+          {
+            "model": "google/gemini-2.5-flash-lite",
+            "context": 1048576,
+            "inputUsdPerMillion": 0.09999999999999999,
+            "outputUsdPerMillion": 0.39999999999999997,
+            "tools": true,
+            "structured": true
+          },
+          {
+            "model": "qwen/qwen3-32b",
+            "context": 131072,
+            "inputUsdPerMillion": 0.08,
+            "outputUsdPerMillion": 0.28,
+            "tools": true,
+            "structured": true
+          },
+          {
+            "model": "openai/gpt-4.1-mini",
+            "context": 1047576,
+            "inputUsdPerMillion": 0.39999999999999997,
+            "outputUsdPerMillion": 1.5999999999999999,
+            "tools": true,
+            "structured": true
+          },
+          {
+            "model": "deepseek/deepseek-chat",
+            "context": 163840,
+            "inputUsdPerMillion": 0.32,
+            "outputUsdPerMillion": 0.8899999999999999,
+            "tools": true,
+            "structured": true
+          }
+        ]
+      },
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "people",
+      "op": "authorized-read",
+      "http": 200,
+      "ms": 745,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "resend",
+      "op": "dns-dmarc",
+      "http": 200,
+      "ms": 684,
+      "details": {
+        "dnsStatus": 3,
+        "recordFound": false
+      },
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "resend",
+      "op": "dns-spf-apex",
+      "http": 200,
+      "ms": 206,
+      "details": {
+        "dnsStatus": 0,
+        "recordFound": true
+      },
+      "capturedAt": "2026-12-10T22:18:25.251Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "resend",
+      "op": "domains",
+      "http": 200,
+      "ms": 264,
+      "details": {
+        "domains": 1,
+        "statuses": {
+          "verified": 1
+        },
+        "regions": {
+          "eu-west-1": 1
+        },
+        "more": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "resend",
+      "op": "verified-domain-records",
+      "http": 200,
+      "ms": 166,
+      "details": {
+        "recordTypes": {
+          "TXT": 2,
+          "MX": 1,
+          "CNAME": 1
+        },
+        "statuses": {
+          "verified": 4
+        },
+        "spfConfigured": true,
+        "dkimConfigured": true,
+        "dmarcListed": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "search-console",
+      "op": "authorized-read",
+      "http": 403,
+      "ms": 879,
+      "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "sentry",
+      "op": "project",
+      "http": 403,
+      "ms": 692,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "supabase",
+      "op": "auth-jwks",
+      "http": 200,
+      "ms": 807,
+      "details": {
+        "keys": 1,
+        "algorithms": {
+          "ES256": 1
+        }
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "supabase",
+      "op": "connection-classification",
+      "runtimeEndpoint": "supavisor-session",
+      "otherEndpoint": "supavisor-session",
+      "aliasesMatch": true,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "tasks",
+      "op": "authorized-read",
+      "http": 204,
+      "ms": 961,
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "vapi",
+      "op": "assistant-list",
+      "http": 200,
+      "ms": 342,
+      "details": {
+        "assistants": 1
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "vercel",
+      "op": "project-list",
+      "http": 200,
+      "ms": 824,
+      "details": {
+        "projects": 3,
+        "more": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "whatsapp",
+      "op": "phone-metadata",
+      "http": 200,
+      "ms": 1551,
+      "details": {
+        "match": true,
+        "platform": "CLOUD_API",
+        "verification": "EXPIRED",
+        "quality": "GREEN"
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "whatsapp",
+      "op": "subscribed-apps",
+      "http": 200,
+      "ms": 693,
+      "details": {
+        "subscriptions": 2,
+        "more": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "whatsapp",
+      "op": "templates",
+      "http": 200,
+      "ms": 764,
+      "details": {
+        "templates": 5,
+        "statuses": {
+          "APPROVED": 5
+        },
+        "more": false
+      },
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    },
+    {
+      "id": "youtube",
+      "op": "authorized-read",
+      "http": 403,
+      "ms": 573,
+      "reason": "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+      "capturedAt": "2026-12-10T22:16:55.246Z",
+      "config": "dev_campaign_transversal_leads_ia"
+    }
+  ]
+}

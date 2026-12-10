@@ -119,3 +119,10 @@ Corrección de estado anterior: A20 segundo incremento y A21 verdes según super
 | --- | --- | --- | --- |
 | MT-01 / B01 R16 | INTEGRADO | `cf8ea544`, [CI MT-01](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48634470409), [CI main](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48640142828) | 6 regresiones locales en MT-02 |
 | MT-02 / B01 CORE02 | VALIDACIÓN EN RAMA | Base `cf8ea544`. PG17 local 2/7 → 7/7 más 5 regresiones. [PR #66](https://github.com/uniscrolliabrain-cloud/agente/pull/66), [informe](MT-02.md) | Verificar CI de la punta y el rol efectivo de Supabase |
+
+## Frontera externa (2026-12-10)
+
+| Campaña | Estado | Evidencia | Bloqueos |
+| --- | --- | --- | --- |
+| MT-02 / B01 CORE02 | INTEGRADO | `761686a8`, [CI main](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48654235798) | Rol productivo de Supabase y activación RLS |
+| External Infrastructure & Connector Readiness | EN RAMA | [Inventario](../../campaigns/external-infrastructure-readiness/01-INVENTARIO-DOPPLER.md), [bitácora](../../campaigns/external-infrastructure-readiness/BITACORA.md) | Scopes, cuentas y recursos de pruebas según proveedor |
