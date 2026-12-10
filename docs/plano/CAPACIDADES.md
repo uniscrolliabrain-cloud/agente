@@ -7,6 +7,11 @@
 
 ## Cubiertas
 
+CI MT03 `48541574220` (head `396fe9cb`): 1594 tests, 1564 pass, 0 fail,
+25 skip y 5 todo. Casos 308–310 verdes: SOP API/worker, cron y correo.
+Total: 15 capacidades C1 verificadas dentro de su alcance sample/legacy.
+[CI MT03](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48541574220).
+
 CI MT02 `48539552869` (head `84c1a0eb`): 1591 tests, 1561 pass, 0 fail, 25 skip, 5 todo. Casos 299–301: acciones, vista y bandeja WhatsApp en verde. Total 12 capacidades C1 verificadas. [Evidencia](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48539552869).
 
 CI del PR #51, run `48536900391` (head `3fb94a45`): los siete tests del arnés incluidos en la suite general pasaron; 1558 pass, 0 fail, 25 skip, 5 todo. [Evidencia](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48536900391).
@@ -28,10 +33,6 @@ CI del PR #51, run `48536900391` (head `3fb94a45`): los siete tests del arnés i
 | `apps.vista-modulo` | Vista normalizada, procedencia, identidad, sin escritura | `/api/workspaces/:id/view` | `tests/capacidades/circuitos.test.ts` |
 | `whatsapp.bandeja` | Bandeja con mensaje persistido local, aislamiento, sin envío | `/api/whatsapp/inbox` | `tests/capacidades/circuitos.test.ts` |
 
-## Tests escritos en MT03 (certificación pendiente)
-
-| Id | Qué hace | Superficie | Test |
-| --- | --- | --- | --- |
 | `sop.ejecutar.api` | Admisión API, idempotencia, worker, evidencia estructural y artefacto persistido; aislamiento | `/api/sops/:id/run`, `/api/agent/tasks/:id` | `tests/capacidades/sops-runtime.test.ts` |
 | `sop.disparar.cron` | Evaluador real, deduplicación del minuto y estado durable | `SOPTriggerEvaluator` | `tests/capacidades/sops-runtime.test.ts` |
 | `sop.disparar.email` | Match del cuerpo, procedencia y deduplicación de mensajes locales | `SOPTriggerEvaluator` | `tests/capacidades/sops-runtime.test.ts` |
@@ -89,7 +90,7 @@ Fuente comprobada: `apps/server/src/engine/capabilities/bootstrap.ts` (main `a3d
 | `bootstrap.prepare_email` | Preparar propuesta local de correo | SOP | Pendiente |
 | `bootstrap.prepare_event` | Preparar propuesta local de evento | SOP | Pendiente |
 | `bootstrap.read_web` | Leer web | SOP | Pendiente |
-| `bootstrap.save_artifact` | Persistir artefacto | SOP | Candidato MT03: `tests/capacidades/sops-runtime.test.ts` (modo sample/legacy; no certifica el runner gobernado) |
+| `bootstrap.save_artifact` | Persistir artefacto | SOP | Evidencia MT03 verde: `tests/capacidades/sops-runtime.test.ts` (sample/legacy; runner gobernado pendiente) |
 | `bootstrap.ask_user` | Solicitar entrada humana | SOP | Pendiente |
 | `bootstrap.computer_command` | Ejecutar comando de VM | SOP | Pendiente |
 | `bootstrap.query_business` | Consultar negocio | SOP | Pendiente |
@@ -98,7 +99,7 @@ Fuente comprobada: `apps/server/src/engine/capabilities/bootstrap.ts` (main `a3d
 | `bootstrap.transition_entity` | Transición de entidad | SOP | Pendiente |
 | `bootstrap.code_run` | Lanzar trabajo de código | Runtime | Pendiente |
 | `bootstrap.code_await` | Consultar estado durable de trabajo de código | Runtime | Pendiente |
-| `bootstrap.run_sop` | Ejecutar SOP registrado | Runtime | Candidato MT03: recorrido API/worker; no certifica invocación por el registro de capacidades |
+| `bootstrap.run_sop` | Ejecutar SOP registrado | Runtime | Evidencia MT03 verde: recorrido API/worker; invocación por registro de capacidades pendiente |
 | `bootstrap.investigar-leads` | Cualificar fichas aceptadas | Runtime | Pendiente |
 | `bootstrap.send_email` | Enviar correo aprobado | Runtime/acción | Pendiente |
 | `bootstrap.send_whatsapp` | Enviar WhatsApp aprobado | Runtime/canal | Pendiente |

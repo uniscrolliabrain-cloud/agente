@@ -15,3 +15,4 @@
 | 2026-12-10 | A01 | plano/a01-registro-capacidades | Incremento parcial publicado: inventario V1/bootstrap y tests de espacios; informe A01.md; CI pendiente; no se da A01 por terminado. A19: revisar también main-thread/conversation y consumidores antes de montar tdb. |
 | 2026-12-10 | A01 | plano/a01-registro-capacidades | MT02: CI MT01 verde (1558 pass, 0 fail); 9 capacidades verificadas; 3 tests de circuitos publicados y 35 SOPs inventariados; nueva CI pendiente. A01 sigue abierto. |
 | 2026-12-10 | A01 | plano/a01-registro-capacidades | MT03: CI MT02 verde (1561 pass, 0 fail); 12 capacidades certificadas; publicados 3 tests de SOP/worker/cron/email; pendiente nueva CI y ejecución individual de 35 SOPs. Sin cambios productivos. |
+| 2026-12-10 | A01 | plano/a01-registro-capacidades | Pausa: MT03 verde (1564 pass, 0 fail); 15 capacidades C1. Guías del supervisor leídas. 100 SOPs ajenos, sólo huecos de C1. Un push por incremento. Ver A01-ALINEACION-SUPERVISOR.md. |
