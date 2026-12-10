@@ -82,6 +82,7 @@ test("B01 R04: stale provider result cannot settle a replacement dispatch intent
     ]);
     const intent = await db.get<ActionDispatchIntent>(owner, "action-dispatch", proposal.id);
     assert.ok(intent?.workerId);
+    assert.ok(intent.attemptId, "admitted attempts have their own durable identity");
     // Expired attempt is first reconciled via the existing recovery path.
     await db.put(owner, "action-dispatch", {
       ...intent, decidedAt: "2001-01-01T00:00:00Z", leaseExpiresAt: "2001-01-01T00:00:00Z",
@@ -109,6 +110,10 @@ test("B01 R04: stale provider result cannot settle a replacement dispatch intent
     assert.equal(final?.status, "executing", "old receipt cannot settle a newer attempt");
     assert.equal(currentIntent?.status, "pending", "replacement intent must not be closed");
     assert.equal(currentIntent?.workerId, replacement.workerId);
+    assert.equal(currentIntent?.attemptId, replacement.attemptId);
+    const evidence = (final as ActionProposal & { lateEffect?: { attemptId: string; status: string } })?.lateEffect;
+    assert.equal(evidence?.attemptId, intent.attemptId);
+    assert.equal(evidence?.status, "succeeded");
     assert.equal(sends, 1);
   } finally {
     release();
