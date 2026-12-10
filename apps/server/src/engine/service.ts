@@ -1635,31 +1635,25 @@ export class AgentService {
         await this.actions.decide(owner, proposal.id, proposal.hash, "deny");
 // R8 limpiar pending* para que un futuro resume no reabra una aprobacion
       // o una pregunta ya cerradas.
+      // CORE05_S23_CANCEL_STATE_V1: clear pending fields and record the
+      // uncertain external outcome in one CAS, never restore stale state.
       const cleared = await this.db.compareAndSwap<AgentTask>(
         owner,
         "tasks",
         id,
-        { status },
+        { status, state: updated.state },
         {
           state: {
             ...updated.state,
             pendingApprovalStepId: undefined,
             pendingInputStepId: undefined,
             approvalResult: undefined,
+            ...(proposal?.status === "executing" || proposal?.status === "outcome_unknown"
+              ? { externalActionMayComplete: true } : {}),
           },
         },
       );
       if (cleared) finalTask = cleared;
-      if (proposal?.status === "executing" || proposal?.status === "outcome_unknown") {
-        const withWarning = await this.db.compareAndSwap<AgentTask>(
-          owner,
-          "tasks",
-          id,
-          { status },
-          { state: { ...updated.state, externalActionMayComplete: true } },
-        );
-        if (withWarning) finalTask = withWarning;
-      }
     }
     await this.db.put(owner, "run-events", {
       id: randomUUID(),

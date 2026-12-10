@@ -36,3 +36,4 @@
 | 2026-12-10 | MT-02 | plano/b01-rls-records | Pendientes CI y rol efectivo de Supabase. Sin migración, activación ni despliegue. |
 | 2026-12-10 | MT-02 | plano/b01-rls-records | #66 activa CI. PG17 verde en `57d01ac9`. Diagnóstico histórico Supabase 17.11 con BYPASSRLS. |
 | 2026-12-10 | MT-02 | plano/b01-rls-records | Se verifica el heartbeat del worker, la rotación por catálogo y el aislamiento de la suspensión. |
+| 2026-12-10 | MT-03 | plano/b01-resto | Worker R12 y control S23; rojo-verde local; no DB/RLS. Matriz B01 provisional, CI pendiente. |

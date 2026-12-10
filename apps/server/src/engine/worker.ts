@@ -556,7 +556,23 @@ export class TaskWorker {
     if (typeof task.state.roleId === "string") runMeta.roleId = task.state.roleId;
     if (typeof task.state.runtimeId === "string") runMeta.runtimeId = task.state.runtimeId;
     if (typeof task.state.entityId === "string") runMeta.entityId = task.state.entityId;
-    await this.db.put(owner, "runs", runMeta);
+    // CORE03_R12_RUN_ADMISSION_V1: no handler has run yet. Release only
+    // this attempt's lease if writing the run metadata fails; never overwrite
+    // a concurrent cancellation or a lease acquired by another worker.
+    try {
+      await this.db.put(owner, "runs", runMeta);
+    } catch (error) {
+      try {
+        await this.db.compareAndSwap(owner, "tasks", taskId,
+          { status: "running", leaseId, attempts: task.attempts },
+          { status: "queued", leaseId: null, leaseUntil: null,
+            attempts: previous.attempts, updatedAt: new Date(this.now()).toISOString() },
+        );
+      } finally {
+        this.active.delete(activeKey);
+      }
+      throw error;
+    }
     const heartbeat = setInterval(
       () => {
         // WORKER_GUARD_INVALIDATE_V1 - el heartbeat toca DB: invalidamos cache
