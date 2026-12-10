@@ -18,3 +18,5 @@
 | 2026-12-10 | A01 | plano/a01-registro-capacidades | Pausa: MT03 verde (1564 pass, 0 fail); 15 capacidades C1. Guías del supervisor leídas. 100 SOPs ajenos, sólo huecos de C1. Un push por incremento. Ver A01-ALINEACION-SUPERVISOR.md. |
 | 2026-12-10 | A01 | plano/a01-registro-capacidades | MT04: modo C1 y gate parcial; tests chat V2 y WhatsApp; reacción bloqueada por identidad/idempotencia (A05/A07); CI pendiente; un push. |
 | 2026-12-10 | A20 | plano/a20-sop-llm-chunks | PS0 tras hallazgo de MT05. Toco `sop-executor.ts` para recoger texto del SDK. |
+| 2026-12-10 | A01 | plano/a01-mt05-sops-reales | Desde MT04 `c2e0feb3`. Tres SOPs empresariales en verde local con A20 PS0. |
+| 2026-12-10 | A01 | plano/a01-mt05-sops-reales | Reacción sin principal denegada. Falta identidad de servicio para el camino positivo. |

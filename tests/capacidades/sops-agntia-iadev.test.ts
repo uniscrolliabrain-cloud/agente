@@ -1,14 +1,25 @@
 import { test } from "node:test";
 import { sops } from "../../clientes/agntia-iadev/sops.ts";
+import { EMPRESAS } from "./harness.ts";
 import { verificarSopEmpresarial } from "./sop-empresarial.ts";
 
 test("sop.ejecutar.agntia-iadev.plan-dia-challenge", async (t) => {
-  const texto = "Falta el temario para concretar la práctica del día.";
+  const texto = "Practicar tipos y validación con datos de ejemplo.";
   await verificarSopEmpresarial(t, sops, {
     id: "plan-dia-challenge",
     input: { dia: 4, cohorte: "cohorte-mt05" },
     texto,
-    contexto: "challenge 30 dias dia 4 conceptos",
+    contexto: "temario-propio-mt05",
+    contextoAjeno: "temario-ajeno-mt05",
     artefacto: { title: "Challenge dia 4", data: { plan: texto } },
+    async prepararDatos(h) {
+      const createdAt = new Date().toISOString();
+      await h.db.put(`${EMPRESAS.a}:${h.ownerId}`, "memories", {
+        id: "temario-mt05", text: "Challenge conceptos: tipos y validación (temario-propio-mt05).", createdAt,
+      });
+      await h.db.put(`${EMPRESAS.b}:${h.ownerId}`, "memories", {
+        id: "temario-mt05", text: "Challenge conceptos: redes (temario-ajeno-mt05).", createdAt,
+      });
+    },
   });
 });

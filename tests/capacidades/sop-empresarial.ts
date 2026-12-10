@@ -12,7 +12,8 @@ type CasoSop = {
   texto: string;
   artefacto: { title: string; data: Record<string, string> };
   contexto: string;
-  prepararDatos?: (h: Arnes) => Promise<void>;
+  contextoAjeno: string;
+  prepararDatos: (h: Arnes) => Promise<void>;
 };
 
 // A01 MT05: la definición original entra por HTTP y el worker real la ejecuta.
@@ -24,7 +25,7 @@ export async function verificarSopEmpresarial(t: TestContext, sops: SOP[], caso:
   const h = await arrancar({ config: { model: "openai/fixture" } });
   t.after(() => h.cerrar());
   assert.equal(h.server.agent.capabilityMode, "legacy");
-  await caso.prepararDatos?.(h);
+  await caso.prepararDatos(h);
 
   const saved = await h.json<SOP>("a", "/api/sops", { method: "POST", body: sop });
   assert.deepEqual(saved.steps, sop.steps);
@@ -91,6 +92,7 @@ export async function verificarSopEmpresarial(t: TestContext, sops: SOP[], caso:
   const llamada = modelo.requests[0];
   assert.equal(llamada.path, "/v1/responses");
   assert.ok(llamada.body.includes(caso.contexto), "el paso declarado recibe el contexto del SOP");
+  assert.ok(!llamada.body.includes(caso.contextoAjeno), "el contexto de otra empresa queda aislado");
   const request = JSON.parse(llamada.body) as { tools?: { name: string }[] };
   const herramientasDeEstado = new Set(["AGUISendStateSnapshot", "AGUISendStateDelta"]);
   assert.ok((request.tools ?? []).every(({ name }) => herramientasDeEstado.has(name)));
