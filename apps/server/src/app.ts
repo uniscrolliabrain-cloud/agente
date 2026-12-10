@@ -212,6 +212,7 @@ export async function createApp(
     execute: (owner, input, connectionId, targetVersion) =>
       workspace.executeEffect(owner, input, connectionId, targetVersion),
     requireTypedEffect: true,
+    requireExplicitApprover: compositionMode !== "legacy" || (config.mode !== "sample" && config.authProvider !== "session"),
     expectedEffectMode: config.mode,
     prepare: (owner, input, connectionId) => workspace.prepare(owner, input, connectionId),
     connected: (owner) => workspace.connected(owner),

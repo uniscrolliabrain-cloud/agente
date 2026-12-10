@@ -159,6 +159,8 @@ interface Options {
   // inmediatamente antes del efecto (directo o diferido). Si lanza, la accion
   // queda fallida sin llamar al proveedor. Campaign core-20, 01 PS-05.
   authorizeEffect?: (owner: string, proposal: ActionProposal, approvers: string[]) => Promise<void>;
+  /** Governed composition must supply an authority port and an explicit signer. */
+  requireExplicitApprover?: boolean;
 }
 
 // APPROVAL_REVISION_DIGEST_V2 - una sola formula para la revision revisada:
@@ -192,6 +194,8 @@ export class ActionService {
     policy?: PolicyEngine,
     private readonly assignments?: import("./engine/assignments/service.ts").AssignmentService,
   ) {
+    if (options.requireExplicitApprover && !options.authorizeEffect)
+      throw new AppError("EFFECT_AUTHORITY_PORT_REQUIRED", 500);
     this.bus = bus;
     this.policy = policy;
     this.now = options.now ?? Date.now;
@@ -512,6 +516,8 @@ export class ActionService {
         throw error;
       }
     }
+    if (decision === "approve" && this.options.requireExplicitApprover && !userId?.trim())
+      throw new AppError("EFFECT_APPROVER_REQUIRED", 403);
     // APPROVAL_PRIMITIVE_WIRE_V1 - la decision deja de ser informal: se
     // persiste el ApprovalRequest formal con su estado (approved/rejected).
     const approvalStatus: ApprovalStatus = decision === "deny" ? "rejected" : "approved";
@@ -528,7 +534,9 @@ export class ActionService {
       requestedAt: proposal.createdAt,
       expiresAt: proposal.expiresAt,
       decidedAt: new Date(this.now()).toISOString(),
-      ...(userId ? { decidedBy: userId } : {}),
+      // Legacy direct callers explicitly approve as owner at decision time;
+      // dispatch never substitutes owner for missing historical evidence.
+      ...(decision === "approve" ? { decidedBy: userId ?? owner } : userId ? { decidedBy: userId } : {}),
     };
     const claimed = await this.db.transaction(async (tx) => {
       const existingApproval = await tx.get<ApprovalRequest>(owner, "approval-requests", id);
@@ -665,6 +673,37 @@ export class ActionService {
       );
   }
 
+  // EFFECT_APPROVAL_SIGNERS_V1 (B01 R02): use the durable decision and
+  // deferred signature record, not an unverified mirror or owner fallback.
+  private async verifiedApprovers(owner: string, proposal: ActionProposal, decidedBy?: string): Promise<string[]> {
+    const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", proposal.id);
+    const proposalTenant = (proposal as { tenantId?: string }).tenantId;
+    const tenantId = currentTenantScope()?.tenantId ?? proposalTenant ?? owner;
+    if (!approval || approval.id !== proposal.id || approval.owner !== owner ||
+        approval.tenantId !== tenantId || (proposalTenant && proposalTenant !== tenantId) ||
+        approval.capabilityId !== `action:${proposal.kind}` ||
+        approval.status !== "approved" || approval.payload?.decision !== "approve" ||
+        typeof approval.decidedBy !== "string" || !approval.decidedBy.trim())
+      throw new AppError("EFFECT_APPROVAL_EVIDENCE_REQUIRED", 403);
+    if (decidedBy !== undefined) {
+      if (approval.decidedBy !== decidedBy) throw new AppError("EFFECT_APPROVER_MISMATCH", 403);
+      return [approval.decidedBy];
+    }
+    const record = await this.options.deferred?.get(proposal.id);
+    const mirror = (proposal as { signers?: unknown; needed?: unknown });
+    if (!record || record.actionId !== proposal.id || record.owner !== owner ||
+        !["scheduled", "running"].includes(record.status) ||
+        !Number.isInteger(record.needed) || record.needed < 1 ||
+        !Array.isArray(record.signers) || record.signers.length < record.needed ||
+        record.signers.some(id => typeof id !== "string" || !id.trim()) ||
+        new Set(record.signers).size !== record.signers.length ||
+        record.signers.at(-1) !== approval.decidedBy ||
+        mirror.needed !== record.needed ||
+        canonicalJson(mirror.signers) !== canonicalJson(record.signers))
+      throw new AppError("EFFECT_APPROVAL_SIGNERS_UNVERIFIED", 403);
+    return [...record.signers];
+  }
+
   /**
    * APPROVAL_RUN_V1 (campana 14) - la unica puerta al proveedor. Persiste el
    * proveedor, el recibo confirmado o la ambiguedad, y nunca reintenta solo.
@@ -696,13 +735,8 @@ export class ActionService {
       // EFFECT_AUTHORITY_RECHECK_V1 - quien aprobo debe seguir autorizado ahora,
       // no solo cuando decidio (revocacion entre decision y despacho diferido).
       if (this.options.authorizeEffect) {
-        const signers = (claimed as { signers?: unknown }).signers;
-        const approvers = decidedBy
-          ? [decidedBy]
-          : Array.isArray(signers)
-            ? signers.map((signer) => typeof signer === "string" ? signer : (signer as { userId?: string })?.userId).filter((id): id is string => !!id)
-            : [];
-        await this.options.authorizeEffect(owner, claimed, approvers.length ? approvers : [owner]);
+        const approvers = await this.verifiedApprovers(owner, claimed, decidedBy);
+        await this.options.authorizeEffect(owner, claimed, approvers);
       }
       const input = proposalSchema.parse({ kind: claimed.kind, data: claimed.data });
       const live = await this.db.transaction(async () => {
