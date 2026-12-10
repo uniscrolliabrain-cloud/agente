@@ -41,7 +41,7 @@
 ## Integrador
 
 - **Objetivo:** llevar ramas encadenadas a `main` sin perder nada.
-- **Puede:** hacer rebase o merge en una rama de integración y resolver conflictos. **No puede:** empujar a `main`; abre un PR.
+- **Puede:** hacer rebase o merge en una rama de integración y resolver conflictos. **Puede integrar directamente:** únicamente con autorización expresa y gates del SHA exacto, según 05-COORDINACION para AG1–AG5; nunca force push.
 - **Termina cuando:** la rama de integración contiene `main` y la cadena completa, con la suite en verde, y cada conflicto está documentado: qué versión ganó y por qué.
 - **Conflictos conocidos:** sección final de `ESTADO.md`.
 

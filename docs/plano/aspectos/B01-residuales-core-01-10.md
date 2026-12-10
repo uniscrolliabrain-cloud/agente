@@ -45,4 +45,4 @@ Verificar y cerrar los 59 residuales que dejaron los informes de CORE 01–10 (e
 
 ## Al terminar
 
-Informe `docs/plano/informes/B01.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
+Informe `docs/plano/informes/B01.md` (commits, tests, pendientes, decisiones). Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

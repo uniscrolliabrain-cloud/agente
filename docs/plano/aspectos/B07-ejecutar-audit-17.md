@@ -42,4 +42,4 @@ Implementar el orden mínimo del audit 17 alineado con el plano.
 
 ## Al terminar
 
-Informe `docs/plano/informes/B07.md` (commits, tests, pendientes, decisiones). Sin merge a `main` ni despliegue.
+Informe `docs/plano/informes/B07.md` (commits, tests, pendientes, decisiones). Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

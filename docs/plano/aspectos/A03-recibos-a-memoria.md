@@ -47,4 +47,4 @@ Que lo que la empresa hizo de verdad (pasos de SOP completados, acciones ejecuta
 
 ## Al terminar
 
-Escribe `docs/plano/informes/A03.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. No hagas merge a `main` ni despliegues.
+Escribe `docs/plano/informes/A03.md`: commits, tests con su salida, qué quedó pendiente y qué decisiones necesita el founder. Integra directamente tras certificar según 05-COORDINACION; sin despliegue no autorizado.

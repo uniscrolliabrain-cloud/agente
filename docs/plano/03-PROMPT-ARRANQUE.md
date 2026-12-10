@@ -13,7 +13,7 @@ Antes de escribir código, lee en este orden y entero:
 3. `docs/plano/01-CONTEXTO-TRANSVERSAL.md` (reglas, mapa, trampas, lista protegida).
 4. `docs/plano/04-CONTRATOS-COMPARTIDOS.md` y `docs/plano/05-COORDINACION.md`.
 5. `docs/plano/06-GUIAS-EJECUTOR.md` (revisión más reciente y pautas) y
-   `docs/plano/informes/BITACORA.md` (qué están haciendo otros agentes).
+   la bitácora viva en `plano/reparto-5-agentes:docs/plano/informes/BITACORA.md` (qué están haciendo otros agentes).
 6. Tu aspecto: `docs/plano/aspectos/XXX-*.md` (fase 1) o
    `docs/plano/jardineria/aspectos/XXX-*.md` (fase 2, más
    `docs/plano/jardineria/01-CONTEXTO-JARDINERIA.md`).
@@ -30,7 +30,7 @@ Reglas que no se negocian:
 - El plano manda sobre los audits y sobre la documentación antigua.
 - Test rojo primero, arreglo mínimo, un commit por patchset, suite verde.
 - Rama propia; anota en la bitácora al empezar, al tocar un fichero caliente
-  y al terminar. Sin merge a `main` ni despliegues.
+  y al terminar. Para AG1–AG5 en fase 1, integración directa certificada según 05-COORDINACION; otros encargos requieren autorización expresa. Sin despliegues no autorizados.
 
 Si algo del aspecto no cuadra con el código actual, no improvises: anótalo
 en el informe y sigue con lo que sí se puede hacer.
