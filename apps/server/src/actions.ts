@@ -68,6 +68,8 @@ export interface ActionsStore {
   // Opcional: con un store crudo (tests de servicio) la aprobacion sigue siendo
   // owner-scoped y las rutas que la necesitan responden 404, no adivinan.
   scanByPrefix?<T>(kind: string, tenantId: string, limit?: number): Promise<{ owner: string; value: T }[]>;
+  /** Actual partition key, provided by TenantScopedStore. */
+  storageOwnerKey?(owner: string): Promise<string>;
   // ACTION_DISPATCH_RECOVERY_V1 - el barrido de intenciones de despacho usa el
   // scan por estado que el store ya expone; es opcional para stores de test.
   scanByStatus?<T>(kind: string, statuses: string[], limit?: number): Promise<{ owner: string; value: T }[]>;
@@ -521,9 +523,10 @@ export class ActionService {
     // APPROVAL_PRIMITIVE_WIRE_V1 - la decision deja de ser informal: se
     // persiste el ApprovalRequest formal con su estado (approved/rejected).
     const approvalStatus: ApprovalStatus = decision === "deny" ? "rejected" : "approved";
+    const approvalTenant = await this.approvalTenant(owner, proposal);
     const approval: ApprovalRequest = {
       id: proposal.id,
-      tenantId: currentTenantScope()?.tenantId ?? owner,
+      tenantId: approvalTenant,
       owner,
       ...(proposal.taskId ? { taskId: proposal.taskId } : {}),
       capabilityId: `action:${proposal.kind}`,
@@ -676,14 +679,33 @@ export class ActionService {
       );
   }
 
+  // EFFECT_APPROVAL_TENANT_V1: background/legacy direct callers may
+  // have no request scope. Use the actual store partition, never the user
+  // ID as a substitute for a known company.
+  private async approvalTenant(owner: string, proposal: ActionProposal): Promise<string> {
+    const scope = currentTenantScope()?.tenantId;
+    const proposalTenant = (proposal as { tenantId?: string }).tenantId;
+    let tenant = scope ?? owner;
+    if (this.db.storageOwnerKey) {
+      const key = await this.db.storageOwnerKey(owner);
+      const suffix = `:${owner}`;
+      if (!key.endsWith(suffix)) throw new AppError("EFFECT_APPROVAL_TENANT_MISMATCH", 403);
+      tenant = key.slice(0, -suffix.length);
+      if (!tenant || (scope && scope !== tenant))
+        throw new AppError("EFFECT_APPROVAL_TENANT_MISMATCH", 403);
+    }
+    if (proposalTenant && proposalTenant !== tenant)
+      throw new AppError("EFFECT_APPROVAL_TENANT_MISMATCH", 403);
+    return tenant;
+  }
+
   // EFFECT_APPROVAL_SIGNERS_V1 (B01 R02): use the durable decision and
   // deferred signature record, not an unverified mirror or owner fallback.
   private async verifiedApprovers(owner: string, proposal: ActionProposal, decidedBy?: string): Promise<string[]> {
     const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", proposal.id);
-    const proposalTenant = (proposal as { tenantId?: string }).tenantId;
-    const tenantId = currentTenantScope()?.tenantId ?? proposalTenant ?? owner;
+    const tenantId = await this.approvalTenant(owner, proposal);
     if (!approval || approval.id !== proposal.id || approval.owner !== owner ||
-        approval.tenantId !== tenantId || (proposalTenant && proposalTenant !== tenantId) ||
+        approval.tenantId !== tenantId ||
         approval.capabilityId !== `action:${proposal.kind}` ||
         approval.status !== "approved" || approval.payload?.decision !== "approve" ||
         typeof approval.decidedBy !== "string" || !approval.decidedBy.trim())
