@@ -13,7 +13,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # DOCKER_BUILD_WEB_V1 - el API sirve apps/web/dist en el mismo origen
 # (app.ts, serveStatic). Sin este build la imagen arranca solo con API y el
 # panel da 404, que es peor que un fallo de build visible.
-RUN pnpm build:server && pnpm --filter @agente/web build
+RUN pnpm build:server && pnpm --filter @agente/web build \
+    && chmod a+r package.json prod-ca-2021.crt \
+    && chmod -R a+rX dist apps/web/dist clientes/_template clientes/maitreya/personas apps/computer/workspace-template
 
 # ---------- runtime ----------
 FROM node:22-bookworm-slim AS runtime
@@ -37,6 +39,9 @@ COPY --from=build /app/apps/computer/workspace-template ./dist/apps/computer/wor
 RUN mkdir -p /data && chown -R node:node /data
 ENV DATA_DIR=/data
 USER node
+# Verify the startup certificate and signup assets with the runtime permissions.
+RUN test -r /app/prod-ca-2021.crt \
+    && test -r /app/dist/clientes/maitreya/personas/laia/actor/identity.json
 EXPOSE 8787
 ENTRYPOINT ["/usr/bin/tini","--"]
 CMD ["node","dist/apps/server/src/index.js"]
