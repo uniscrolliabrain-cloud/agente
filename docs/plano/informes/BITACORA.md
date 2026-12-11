@@ -53,3 +53,4 @@
 | 2026-12-11 | AG3 MT02 | plano/ag3-mt02-cobertura | Inicio desde main; reserva tests/capacidades de SOPs empresariales, sin tocar runtime. MT01 candidato independiente. |
 | 2026-12-11 | AG4 F8 | plano/ag4-empresa | Founder aprueba C9 v1 (ampliable posteriormente). Reserva packages/domain/src/company-definition.ts y tests/contratos/company-definition.test.ts. PS2 autorizado; sin grants, publicación ni migración. |
 | 2026-12-11 | AG5·B07 | plano/ag5-a15-voz-recuperacion | Incremento acumulativo MT04: panel contextual y presentación de frescura; sin activar escrituras ni editar contratos AG2. A15 aún no certificado. |
+| 2026-12-11 | AG3 MT03 | plano/ag3-mt03-paquetes | Inicio C8 desde main; reserva capabilities/ y tests propios. Necesito de AG1 punto de montaje C7/runner para ejecutores C8, y AG4 publicación autorizada de bundle. Sin tocar app.ts ni runner. |
