@@ -46,7 +46,9 @@ export class CapabilityRegistry {
   }
 
   async get(id: string): Promise<CapabilityContract | undefined> {
-    return this.capabilities.get(id);
+    const contract = this.capabilities.get(id);
+    // CAPABILITY_REGISTRY_INTEGRITY_V1 (AG3 MT01 PS1): discovery must not mutate authority metadata.
+    return contract === undefined ? undefined : structuredClone(contract);
   }
 
   async list(filter?: { kind?: string; tag?: string; risk?: string }): Promise<CapabilityContract[]> {
@@ -54,7 +56,7 @@ export class CapabilityRegistry {
     if (filter?.kind) all = all.filter((c) => c.kind === filter.kind);
     if (filter?.tag) all = all.filter((c) => c.tags.includes(filter.tag!));
     if (filter?.risk) all = all.filter((c) => c.risk === filter.risk);
-    return all;
+    return structuredClone(all);
   }
 }
 // TENANT_SCOPED_CAPABILITY_REGISTRY_V1 - registry por tenant con cache TTL.
