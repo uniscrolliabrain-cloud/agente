@@ -12,6 +12,18 @@ export class FiveMemories {
     id: string, body: string, evidence: CognitiveRecord["evidence"], createdAt: string, expiresAt?: string, epistemic: CognitiveRecord["epistemic"] = "reported_fact") {
     await this.context.assertAuthorized(identity);
     if (evidence.some((ref) => ref.tenantId !== identity.tenantId)) throw Error("EVIDENCE_TENANT_MISMATCH");
+    const [existing] = await this.context.projections.db.rawQuery<{event: SystemEvent}>(
+      "SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2",
+      [identity.tenantId,digest([identity.tenantId,id])]);
+    if(existing){
+      const previous=cognitiveRecordSchema.parse(existing.event.payload.record);
+      if(existing.event.type!=="cognition.v2.record.proposed" || existing.event.owner!==identity.actorId ||
+        previous.id!==id || previous.memoryKind!==memoryKind || previous.visibility.ownerActorId!==identity.actorId ||
+        previous.tenantId!==identity.tenantId || digest(previous.evidence)!==digest(evidence))
+        throw Error("MEMORY_PROPOSAL_CONFLICT");
+      // A repeated source never renews an old policy grant or rewrites history.
+      return {id,receiptId:existing.event.id};
+    }
     const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id, tenantId: identity.tenantId, revision: 1,
       kind: "memory", memoryKind, title: `${memoryKind} memory`, body, epistemic, evidence,
       sourceEventId: evidence[0].id, sourceRevision: evidence[0].revision,
@@ -42,7 +54,7 @@ export class FiveMemories {
     // certificate. Hypotheses remain hypotheses; verified source status stays
     // in the quoted metadata and the authorized parent reference.
     return this.propose(identity, "semantic", digest([id, source.revision, "semantic"]),
-      JSON.stringify({ text: source.body, epistemic: source.epistemic }),
+      JSON.stringify({ text: source.body.slice(0,2000), truncated: source.body.length>2000, epistemic: source.epistemic }),
       [{ tenantId: identity.tenantId, kind: "card", id, revision: source.revision }], source.createdAt, undefined,
       source.epistemic === "verified_fact" ? "reported_fact" : source.epistemic);
   }
@@ -57,8 +69,9 @@ export class FiveMemories {
     }
     episodes.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     return this.propose(identity, "autobiographical", digest(["autobiographical-v2", identity.actorId, identity.policyRevision, episodes.map((r) => ({id:r.id,revision:r.revision}))]),
-      JSON.stringify(episodes.map((r) => ({ episodeId: r.id, at: r.createdAt, summary: r.body }))),
-      episodes.map((r) => ({ tenantId: identity.tenantId, kind: "memory", id: r.id, revision: r.revision })), episodes.at(-1)!.createdAt);
+      JSON.stringify(episodes.map((r) => ({ episodeId: r.id, at: r.createdAt, summary: r.body.slice(0,240), epistemic:r.epistemic }))),
+      episodes.map((r) => ({ tenantId: identity.tenantId, kind: "memory", id: r.id, revision: r.revision })), episodes.at(-1)!.createdAt, undefined,
+      episodes.every(r=>r.epistemic==="reported_fact"||r.epistemic==="verified_fact") ? "reported_fact" : "unknown");
   }
   async working(identity: CognitiveIdentity, body: string, ttlMs: number) {
     if (!Number.isFinite(ttlMs) || ttlMs < 1000 || ttlMs > 3600000) throw Error("WORKING_TTL_INVALID");

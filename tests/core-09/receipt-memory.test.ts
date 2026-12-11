@@ -26,7 +26,14 @@ test("C3 durable receipts produce private reported memories once and respect rev
   assert.equal((await runtime.memories.recall(b,"procedural")).hits.length,0);
   await runtime.receiptMemories.tick("A"); await runtime.projector.tick("A");
   assert.equal((await runtime.memories.recall(a,"procedural")).hits.length,1);
+  const terminal:SystemEvent={...event,id:"receipt-task",type:"task.completed",source:{kind:"task",id:"task"},payload:{title:"Tarea finalizada"}};
+  await runtime.sink.write(terminal);
+  for(let i=0;i<4;i++){await runtime.projector.tick("A");await runtime.receiptMemories.tick("A");}
+  await runtime.projector.tick("A");
+  const history=(await runtime.memories.recall(a,"autobiographical")).hits;
+  assert.equal(history.length,1);assert.equal(history[0].evidence.length,2);
   await runtime.context.projections.revoke("A",event.id);
+  assert.equal((await runtime.memories.recall(a,"autobiographical")).hits.length,0);
   assert.equal((await runtime.memories.recall(a,"procedural")).hits.length,0);
  }finally{await db.close();}
 });
