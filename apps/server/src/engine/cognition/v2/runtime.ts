@@ -18,6 +18,7 @@ import { ContextServingFacade, CardDeliveryLedger } from "./context.ts";
 import { CognitiveProjector } from "./projector.ts";
 import { PreparedRagContext, type PreparedRagPort } from "./rag.ts";
 import { FiveMemories } from "./memory.ts";
+import { ReceiptMemoryProjector } from "./receipt-memory.ts";
 import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
 import { GlobalAttentionWorkspace } from "./attention.ts";
 import { InferenceLane } from "./inference.ts";
@@ -50,6 +51,7 @@ export class CognitionV2Runtime {
   readonly prompts: PromptRegistry;
   readonly fast: InferenceLane;
   readonly memories: FiveMemories;
+  readonly receiptMemories: ReceiptMemoryProjector;
   readonly longitudinal?: LongitudinalMemory;
   readonly attention: GlobalAttentionWorkspace;
   preparedRag?: PreparedRagContext;
@@ -85,6 +87,10 @@ export class CognitionV2Runtime {
     this.prompts = new PromptRegistry(db, this.sink, this.context);
     this.humanTurns = new HumanTurnJournal(db, this.sink, this.context, this.longitudinal);
     this.memories = new FiveMemories(this.context, this.sink);
+    this.receiptMemories = new ReceiptMemoryProjector(db,this.memories,async (tenant,actor)=>{
+      try { return await this.identity(tenant,actor,actor,"chat"); }
+      catch(error){ if(error instanceof Error && error.message==="DENIED") return null; throw error; }
+    });
     this.legacyBackfill = new LegacyCardBackfill(db, this.context, this.sink, legacyEvidenceResolver(this.context));
     this.attention = new GlobalAttentionWorkspace(this.context);
     this.ledger = new CardDeliveryLedger(this.context);

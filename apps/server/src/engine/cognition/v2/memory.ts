@@ -26,11 +26,11 @@ export class FiveMemories {
     await this.context.assertAuthorized(identity);
     const [source] = await this.context.projections.db.rawQuery<{ event: SystemEvent }>(`SELECT event FROM cognition_v2_events
       WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3`, [identity.tenantId, eventId, identity.actorId]);
-    if (!source || (kind === "procedural" && source.event.type !== "sop.step_completed")) throw Error("SOURCE_NOT_A_RUNTIME_RECEIPT");
+    if (!source || source.event.id !== eventId || source.event.tenantId !== identity.tenantId || source.event.owner !== identity.actorId || (kind === "procedural" && source.event.type !== "sop.step_completed")) throw Error("SOURCE_NOT_A_RUNTIME_RECEIPT");
     // MEMORY_SOURCE_REVOCATION_V1 (core-09 PS-03, M15): reject already revoked source.
     if (await this.context.projections.revoked(identity.tenantId, eventId)) throw Error("MEMORY_SOURCE_REVOKED");
     const event = source.event;
-    const body = JSON.stringify({ eventType: event.type, at: event.emittedAt, source: event.source,
+    const body = JSON.stringify({ eventType: event.type, at: event.emittedAt, source: event.source, effectConfirmation: "not_established",
       ...(kind === "procedural" ? { sopId: event.payload.sopId, stepId: event.payload.stepId } : {}) });
     return this.propose(identity, kind, digest([eventId, kind]), body,
       [{ tenantId: identity.tenantId, kind: "event", id: eventId, revision: 1 }], event.emittedAt);

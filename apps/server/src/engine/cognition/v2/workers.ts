@@ -24,7 +24,7 @@ export async function cognitionWorkerReady(db: Pick<Store, "rawQuery">, tenants:
   // alone is not evidence that those durable effects succeeded.
   const blocked = await db.rawQuery(`SELECT tenant FROM cognition_v2_inbox
     WHERE tenant=ANY($1::text[]) AND consumer=ANY($2::text[]) AND status IN ('retry','dead_letter') LIMIT 1`,
-    [[...tenants], ["cognitive-v2.1", "kernel-receipts-v2.1"]]);
+    [[...tenants], ["cognitive-v2.1", "kernel-receipts-v2.1", "receipt-memory-v1"]]);
   if (blocked.length) return false;
   const rows = await db.rawQuery<{ tenant: string; consumer: string }>(
     `SELECT tenant,consumer FROM cognition_v2_cursors WHERE tenant=ANY($1::text[]) AND consumer LIKE $2 AND lease_until>$3`,
@@ -42,7 +42,10 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
       return runtime.slow.tick(tenant, signal);
     },
     delivery: (tenant) => runtime.deliveryRecovery.tick(tenant),
-    receipts: (tenant) => runtime.kernelReceipts.tick(tenant),
+    receipts: async (tenant) => {
+      await runtime.kernelReceipts.tick(tenant);
+      return runtime.receiptMemories.tick(tenant);
+    },
   };
   const instance = randomUUID();
   const loop = async (tenantId: string, lane: Lane) => {

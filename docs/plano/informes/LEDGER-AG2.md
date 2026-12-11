@@ -7,7 +7,7 @@
 | Macroturno | Aspecto | Rama | SHA integrado | CI | Estado |
 | --- | --- | --- | --- | --- | --- |
 | AG2-1 | A02 | plano/ag2-a02-encender-slow | — | pendiente | CANDIDATO parcial |
-| AG2-2 | A03 | — | — | — | PENDIENTE |
+| AG2-2 | A03 | plano/ag2-a03-recibos-memoria | — | pendiente | CANDIDATO parcial |
 | AG2-3 | B02 | — | — | — | PENDIENTE |
 | AG2-4 | A14 | — | — | — | PENDIENTE |
 | AG2-5 | A17 | — | — | — | PENDIENTE |
@@ -28,7 +28,7 @@
 | Observación durable, journal y cola | cognition/v2/{human-turns,slow-observation,slow,workers}.ts | A02 | candidato |
 | Ontología cromática y JEV | cognition/chromatic, cognition/v2/jev-* | A02 | clasificación existente reutilizada; prueba de card propuesta publicada |
 | 13 skills, deltas y selección | cognition/v2/longitudinal/{selector,proposal}.ts | A02/A03 | selector montado como orientación de card; delta longitudinal pendiente A03 |
-| Cinco memorias, memoria longitudinal y recibos | cognition/v2/{memory,runtime-outcome,longitudinal} | A03 | pendiente |
+| Cinco memorias, memoria longitudinal y recibos | cognition/v2/{memory,runtime-outcome,longitudinal} | A03 | recibos episódicos/procedimentales montados; otras familias pendientes |
 | Aprendizaje por experiencia, Jaccard, feedback, meta hints | learning/observer.ts, feedback/* | A03 | pendiente; coordinar AG1 A13 |
 | Atención, presupuesto, segmentación, RAG | cognition/v2/{attention,context,rag,longitudinal/pack}.ts | B02 | pendiente |
 | Grafo, relaciones profesionales, propagación | cognition/v2/graph.ts | A14 | pendiente; C9 AG4 |
