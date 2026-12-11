@@ -12,11 +12,14 @@ import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { CognitiveGraphQuery } from "./graph.ts";
 import { InferenceLane } from "./inference.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
+import { cognitiveSkillCatalog, cognitiveSkillCatalogDigest } from "./longitudinal/selector.ts";
+import { candidateDeltaFromCard } from "./longitudinal/proposal.ts";
 function boundSlowContextDigest(input: SlowInput, context: NonNullable<SlowInferenceInput["context"]>) {
   return digest({ input, context });
 }
 const jobInput = z.strictObject({ identity: cognitiveIdentitySchema, prompt: z.string().min(1).max(4000),
   origin: z.strictObject({ threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200), inputEventId: z.string().min(1).max(200) }).optional(),
+  skill: z.strictObject({id:z.string().min(1).max(40),version:z.literal("1.0.0"),catalogDigest:z.string().regex(/^[a-f0-9]{64}$/)}).optional(),
   evidence: z.array(cognitiveRefSchema).min(1).max(30) }).refine((j) => j.evidence.every((e) => e.tenantId === j.identity.tenantId), "cross-tenant evidence");
 export type SlowInput = z.infer<typeof jobInput>;
 export type SlowInferenceInput = SlowInput & { context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string };
@@ -55,6 +58,8 @@ export class SlowCognitionQueue {
   }
   async enqueue(raw: SlowInput, key: string): Promise<{ id: string; state: string }> {
     const input = jobInput.parse(raw); await this.context.assertAuthorized(input.identity);
+    if(input.skill && (!input.origin || input.skill.catalogDigest!==cognitiveSkillCatalogDigest ||
+      !cognitiveSkillCatalog.some(s=>s.id===input.skill?.id && s.version===input.skill?.version)))throw Error("SLOW_SKILL_BINDING_INVALID");
     if (input.origin && (!this.verifyOrigin || !await this.verifyOrigin(input.identity, input.origin))) throw Error("SLOW_ORIGIN_DENIED");
     for (const ref of input.evidence) {
       if (ref.kind !== "card" && ref.kind !== "memory" && ref.kind !== "event") throw Error("UNRESOLVABLE_EVIDENCE");
@@ -286,6 +291,25 @@ export class SlowCognitionQueue {
           ...(job.data.origin ? { correlationId: job.data.origin.inputEventId } : {}),
           source: { kind: "system", id: "slow-v2" }, payload: { record } };
         payloadSchemas[event.type].parse(event.payload); await this.sink.write(event);
+        // Persist an additive longitudinal proposal using the existing card/journal
+        // contract. No separate store, new inference or anchor mutation.
+        if(job.data.skill && job.data.origin && output.body.length<=4000){
+          const [cursor]=await this.db.rawQuery<{sequence:string}>(
+            "SELECT sequence::text AS sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'",[tenant]);
+          const skill=job.data.skill;
+          const scope={identity:job.data.identity,threadId:job.data.origin.threadId};
+          const cardRef={tenantId:tenant,kind:"card" as const,id:record.id,revision:record.revision};
+          const delta=candidateDeltaFromCard(scope,skill,output.body,[cardRef],String(cursor?.sequence??"0"));
+          const candidate=cognitiveRecordSchema.parse({
+            schemaVersion:"2.0",id:digest(["longitudinal-candidate-v1",job.id]),tenantId:tenant,revision:1,kind:"memory",memoryKind:"semantic",
+            title:"Propuesta longitudinal",body:JSON.stringify({scope:{threadId:scope.threadId},delta,review:"proposed",authority:"none"}),
+            epistemic:output.epistemic,evidence:[cardRef],sourceEventId:record.id,sourceRevision:record.revision,
+            visibility:record.visibility,signals:record.signals,lifecycle:"active",createdAt:record.createdAt
+          });
+          await this.sink.write({id:digest([candidate.id,"proposal"]),schemaVersion:"1.0",tenantId:tenant,owner:job.data.identity.actorId,
+            type:"cognition.v2.record.proposed",emittedAt:candidate.createdAt,source:{kind:"system",id:"longitudinal-proposal-v1"},
+            correlationId:job.data.origin.inputEventId,payload:{record:candidate}});
+        }
         await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state='completed',output=$3::jsonb,classification=$4::jsonb WHERE tenant=$1 AND id=$2`, [tenant, job.id, JSON.stringify(output), JSON.stringify(classification)]);
         await this.emit(job.data, job.id, "completed", "completed");
       });

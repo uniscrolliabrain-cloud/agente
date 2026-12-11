@@ -40,6 +40,7 @@ export class SlowObservationBridge {
     // Freeze selection in the durable job prompt; a retry cannot switch skills.
     const guidance = skill ? ` Procedimiento cognitivo informativo: ${skill.id}@${skill.version}. Criterio de parada: ${skill.stop}. Catálogo: ${cognitiveSkillCatalogDigest}. Devuelve el esquema de card existente, no un delta longitudinal ni una acción.` : "";
     return this.slow.enqueue({ identity, origin, evidence: [evidence],
+      ...(skill?{skill:{id:skill.id,version:skill.version,catalogDigest:cognitiveSkillCatalogDigest}}:{}),
       prompt: "Observa este turno humano. Extrae conocimiento útil, incertidumbre, contradicciones o necesidades de la empresa. No ejecutes acciones ni atribuyas factualidad a lo no verificado." + guidance }, key);
   }
 
