@@ -43,6 +43,9 @@ test("public signup verifies both addresses, creates an isolated owner and activ
   });
   t.after(() => agent.stop());
   await db.put("system", "tenant-membership", { id: "maitreya", tenantId: "maitreya", adminUserId: "existing-user" });
+  const legacyForm = await app.request("/api/auth/maitreya/signup");
+  assert.equal(legacyForm.status, 302);
+  assert.equal(legacyForm.headers.get("location"), "/?registro=1");
   const users = new UserService(db);
   const request = (path: string, value: unknown, token?: string) => app.request(path, {
     method: "POST",

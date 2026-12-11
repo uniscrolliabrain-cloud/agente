@@ -12,6 +12,7 @@ import { ResendClient } from "../../../packages/integrations/src/resend.ts";
 import { bootstrapAgency } from "../../../scripts/lib/agency-bootstrap.ts";
 import { profile } from "./maitreya-seed.ts";
 import { publishMaitreyaProfessionals } from "./maitreya-publication.ts";
+import { publicSignupEnabled } from "./auth-signup.ts";
 import type { EventBus } from "./engine/events/bus.ts";
 
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -29,7 +30,13 @@ export function maitreyaSignupRoutes(db:Store,config:Config,bus?:EventBus){
    if(config.authProvider!=="session" || !email || !recovery || !z.email().safeParse(email).success || !z.email().safeParse(recovery).success || db.recordsRls) throw new AppError("Alta no disponible",503);
    return {email,recovery};
  };
- app.get("/maitreya/signup",c=>{c.header("Cache-Control","no-store");return c.html(form)});
+ app.get("/maitreya/signup",async c=>{
+   c.header("Cache-Control","no-store");
+   if(publicSignupEnabled(config,db) && await db.get("system","tenant-membership","maitreya")) {
+     return c.redirect("/?registro=1");
+   }
+   return c.html(form);
+ });
  app.post("/maitreya/signup",async c=>{
    const {email,recovery}=configured();
    const verdict=limiter.take("request:"+ (c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local"));

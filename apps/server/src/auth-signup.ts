@@ -35,6 +35,8 @@ interface PendingSignup {
 
 export const starterTenantSource = "verified-signup-v1";
 export const isStarterTenantId = (id: string) => /^org-[a-f0-9]{32}$/.test(id);
+export const publicSignupEnabled = (config: Config, db: Store) =>
+  process.env.SIGNUP_ENABLED === "true" && config.authProvider === "session" && !db.recordsRls && process.env.MULTI_TENANT_SHARED !== "true";
 
 export function signupRoutes({ db, config, users, bus, onTenantCreated }: {
   db: Store;
@@ -49,7 +51,7 @@ export function signupRoutes({ db, config, users, bus, onTenantCreated }: {
   const mailboxLimiter = new RateLimiter(3, hour);
   const deliveryLimiter = new RateLimiter(60, hour);
   const configured = () => {
-    if (process.env.SIGNUP_ENABLED !== "true" || config.authProvider !== "session" || db.recordsRls || process.env.MULTI_TENANT_SHARED === "true") {
+    if (!publicSignupEnabled(config, db)) {
       throw new AppError("El registro no está disponible en este momento", 503);
     }
   };
