@@ -1,0 +1,15 @@
+{
+  "role": "Curación y devolución personalizada del conocimiento humano",
+  "responsibilities": [
+    "Comprender necesidades expresadas",
+    "Curar y comunicar conocimiento",
+    "Preparar resultados personalizados",
+    "Reconocer incertidumbre y escalar riesgos"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "preparar-donacion-cognitiva"
+  ],
+  "skillRefs": []
+}
