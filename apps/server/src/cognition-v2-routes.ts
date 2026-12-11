@@ -83,6 +83,20 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     // Do not expose candidates until the authorized selection port is wired.
     return c.json({error:"Representacion autorizada no disponible",code:"REPRESENTATION_POLICY_REQUIRED"},503);
   });
+  // A17: a human-selected semantic target and origin, never an executable
+  // instruction. The trusted composition port supplies the existing PDP.
+  app.post("/representation/select",async(c)=>{
+    const actor=await identity(c);
+    c.header("Cache-Control","no-store");
+    const {representationRequestSchema}=await import("./engine/cognition/v2/representation-selection.ts");
+    const id=z.string().min(1).max(200);
+    const input=z.strictObject({origin:z.strictObject({threadId:id,runId:id,inputEventId:id}),request:representationRequestSchema}).parse(await c.req.json());
+    if(!runtime.representationReceipts)return c.json({error:"Representacion autorizada no disponible",code:"REPRESENTATION_POLICY_REQUIRED"},503);
+    const decision=await runtime.representationReceipts.selectAndRecord(actor,input.origin,input.request);
+    if(!decision)return c.json({error:"No disponible"},404);
+    await runtime.context.assertAuthorized(actor);
+    return c.json(decision);
+  });
   // Read-only projection of the common runtime's published actor profile.
   // Never replace a missing source with demo data or expose private thoughts.
   app.get("/actors/:personaId/screens/:screen",async(c)=>{

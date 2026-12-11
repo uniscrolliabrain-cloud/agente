@@ -55,6 +55,9 @@ export class CognitionV2Runtime {
   readonly receiptMemories: ReceiptMemoryProjector;
   readonly longitudinal?: LongitudinalMemory;
   readonly attention: GlobalAttentionWorkspace;
+  /** A17: supplied only by trusted composition with target+surface PDP.
+   * Absence deliberately leaves the representation endpoint fail-closed. */
+  representationReceipts?: Pick<import("./representation-receipts.ts").RepresentationReceipts,"selectAndRecord">;
   preparedRag?: PreparedRagContext;
   personaRegistry?: Pick<PersonaRegistry, "get">;
   reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
