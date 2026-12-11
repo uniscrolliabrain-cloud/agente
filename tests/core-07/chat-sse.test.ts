@@ -27,3 +27,14 @@ test("terminal legacy V1 sin threadId conserva correlación de run", async () =>
   await readChatEventStream(stream(started + event("RUN_FINISHED", { runId: input.runId })), input, () => {});
   await assert.rejects(readChatEventStream(stream(started + event("RUN_FINISHED", { ...input, threadId: "other" })), input, () => {}), /otra conversación/);
 });
+
+test("AG5 A10: SSE rejects completion without a correlated start", async () => {
+  const seen: string[] = [];
+  await assert.rejects(readChatEventStream(stream(finished), input, e => seen.push(e.type)), /inicio/);
+  assert.deepEqual(seen, []);
+});
+test("AG5 A10: SSE rejects duplicate start before a terminal event", async () => {
+  const seen: string[] = [];
+  await assert.rejects(readChatEventStream(stream(started + started + finished), input, e => seen.push(e.type)), /inicio duplicado/);
+  assert.deepEqual(seen, ["RUN_STARTED"]);
+});
