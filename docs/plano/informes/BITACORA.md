@@ -42,3 +42,4 @@
 | 2026-12-10 | Coordinación | plano/reparto-5-agentes | Founder autoriza integración directa certificada AG1–AG5; bitácora viva única, AG1 worker/service, F6 ElevenLabs, handoff Codex. |
 | 2026-12-10 | MT-03 | plano/b01-resto | Worker R12 y control S23; rojo-verde local; no DB/RLS. Matriz B01 provisional, CI pendiente. |
 | 2026-12-11 | AG2·A02 | plano/ag2-a02-encender-slow | Inicio desde d5cb375c; reserva runtime.ts chat y cognición V2; sin app.ts por ahora. Founder aprueba recuperar mecanismos cognitivos existentes en cinco macroturnos. |
+| 2026-12-11 | AG2·A03 | plano/ag2-a03-recibos-memoria | Inicio acumulativo desde a819b89; founder solicita certificación integral al final; consumidor durable C3 en cognición V2, sin modificar schemas ni runtime empresarial. |
