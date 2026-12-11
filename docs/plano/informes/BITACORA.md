@@ -62,3 +62,4 @@
 | 2026-12-11 | AG3 MT05 | plano/ag3-mt05-vm-skills | A09 desde main; adaptador de skills en capabilities/; sin activar Computer. Necesito de AG1 C7 claim y de AG5 resolución de sandbox e identidad, sin tocar Code. |
 | 2026-12-11 | AG5·A15 | plano/ag5-a15-voz-recuperacion | Segunda pasada: reserva fast-adapter.ts y tests C13; cancelación durante drenaje de texto, sin modificar chat() ni proveedores. |
 | 2026-12-11 | AG3 MT06 | plano/ag3-mt06-conectores | C8 de conectores: reutilizo clientes existentes, sin secretos/sondas externas. Coordino con campaign/external-infrastructure-readiness; AG1 mantiene montaje y autoridad. |
+| 2026-12-11 | AG4 MT06 | plano/ag4-empresa | Reserva packages/domain/src/company-schedule.ts, personas/agenda.ts y tests/contratos/company-agenda.test.ts. Proyección pura de agenda a partir de C9 y parseCron existente; F2 pendiente, AG1 conserva dispatch, AG5 representación; sin scheduler nuevo. |
