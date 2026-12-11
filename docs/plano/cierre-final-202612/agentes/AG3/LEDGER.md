@@ -1,0 +1,12 @@
+# Ledger AG3
+
+| MT | Misión | SHA | Estado | Tests/evidencia | Pendientes |
+|---|---|---|---|---|---|
+| MT01 | Esquema empresarial y legado | — | PENDIENTE | NOT_RUN | — |
+| MT02 | C9 y definición de tres empresas | — | PENDIENTE | NOT_RUN | — |
+| MT03 | Compilador y materialización revisada | — | PENDIENTE | NOT_RUN | — |
+| MT04 | Organización FRACTAL/AGNTES | — | PENDIENTE | NOT_RUN | — |
+| MT05 | Objetivos e hitos B05 | — | PENDIENTE | NOT_RUN | — |
+| MT06 | Agenda, programación y evolución | — | PENDIENTE | NOT_RUN | — |
+| MT07 | Materialización y certificación empresarial | — | PENDIENTE | NOT_RUN | — |
+
