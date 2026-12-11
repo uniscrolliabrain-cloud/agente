@@ -50,6 +50,23 @@ export class TenantScopedStore {
     return withTenantRls(this.store, tenantId, fn);
   }
 
+  // Company-wide schema uses an explicit tenant partition, never the owner's membership.
+  // Authorization is the caller's responsibility; an active conflicting scope is rejected.
+  async getCompanySchema<T>(tenantId: string): Promise<T | null> {
+    const scope = currentTenantScope();
+    if (scope && scope.tenantId !== tenantId) throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
+    const key = tenantPrefix(tenantId) + tenantId;
+    return this.withTenant(tenantId, () => this.store.get<T>(key, "business-schemas", "default"));
+  }
+
+  async putCompanySchema<T extends { id: string; tenantId: string }>(tenantId: string, value: T): Promise<T> {
+    const scope = currentTenantScope();
+    if ((scope && scope.tenantId !== tenantId) || value.tenantId !== tenantId || value.id !== "default")
+      throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
+    const key = tenantPrefix(tenantId) + tenantId;
+    return this.withTenant(tenantId, () => this.store.put(key, "business-schemas", value));
+  }
+
   async get<T = Record<string, unknown>>(owner: string, kind: string, id: string): Promise<T | null> {
     if (this.store.recordsRls && isSystemMaintenanceRecord(owner, kind, id)) {
       const tenantId = kind === "worker-status" ? currentTenantScope()?.tenantId ?? "system" : "system";

@@ -92,7 +92,7 @@ export function ragRoutes(
       throw new AppError("Limite de busquedas alcanzado. Prueba en " + retrySec + "s.", 429);
     }
     const query = z.string().min(1).max(1000).parse(c.req.query("q"));
-    const limit = Math.min(Number(c.req.query("limit") ?? "5") || 5, 20);
+    const limit = z.coerce.number().int().min(1).max(20).default(5).parse(c.req.query("limit"));
     // RAG_SEARCH_REPORT_V1 (campana 12) - "sin coincidencias" y "busqueda
     // degradada" (sin vector) dejan de ser la misma lista vacia.
     const report = await rag.searchReport(owner, query, limit);
@@ -103,10 +103,15 @@ export function ragRoutes(
   app.post("/reingest/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    const file = await db.get<{ name: string }>(owner, "files", id);
+    const file = await db.get<{ name: string; mimeType?: string }>(owner, "files", id);
     if (!file) throw new AppError("File not found", 404);
+    // RAG_REINGEST_TEXT_ONLY_V1 (core-11 PS-05, A12): reuse supported text MIME contract; never index binary bytes.
+    if (!file.mimeType || !(file.mimeType.startsWith("text/") || file.mimeType === "application/json" || file.mimeType === "application/xml"))
+      throw new AppError("El archivo requiere extracción de texto antes de indexarse", 422);
     const bytes = await files.bytes(owner, id);
-    const text = new TextDecoder("utf-8").decode(bytes);
+    let text: string;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { throw new AppError("El archivo no contiene texto UTF-8 válido", 422); }
     if (!text.trim()) throw new AppError("El archivo no tiene texto indexable", 422);
     await rag.ingestText(owner, id, file.name, text);
     return c.json({ ok: true });

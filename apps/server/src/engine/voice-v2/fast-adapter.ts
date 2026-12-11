@@ -12,19 +12,31 @@ export class CognitionFastVoiceAdapter implements SharedFastVoicePort {
     // A voice session may reference only an authorized, currently valid snapshot.
     if (!await this.runtime.context.readSnapshot(identity, input.contextSnapshotId)) throw Error("VOICE_CONTEXT_REVOKED");
     return new Promise((resolve, reject) => {
-      let text = "", succeeded = false, ended = false;
+      let text = "", succeeded = false, ended = false, draining = false;
       let receiptId: string | undefined;
       let subscription: Subscription | undefined;
       let writes = Promise.resolve();
       const finish = (error?: Error) => {
-        if (ended) return; ended = true; signal.removeEventListener("abort", abort);
-        subscription?.unsubscribe();
-        if (error) reject(error);
-        else if (!receiptId) reject(Error("VOICE_FAST_INCOMPLETE"));
-        else {
+        if (ended) return;
+        if (!error && receiptId) {
+          if (draining) return;
+          draining = true;
+          subscription?.unsubscribe();
           const durableReceipt = receiptId;
-          void writes.then(() => resolve({ text, receiptId: durableReceipt }), reject);
+          // AG5_A15_DRAIN_FENCE_V1: cancellation stays live until queued delivery ends.
+          void writes.then(() => {
+            if (ended) return;
+            if (signal.aborted) { abort(); return; }
+            ended = true;
+            signal.removeEventListener("abort", abort);
+            resolve({ text, receiptId: durableReceipt });
+          }, () => finish(Error("VOICE_OUTPUT_REJECTED")));
+          return;
         }
+        ended = true;
+        signal.removeEventListener("abort", abort);
+        subscription?.unsubscribe();
+        reject(error ?? Error("VOICE_FAST_INCOMPLETE"));
       };
       const abort = () => finish(Error("VOICE_INTERRUPTED"));
       if (signal.aborted) { abort(); return; }
@@ -43,8 +55,12 @@ export class CognitionFastVoiceAdapter implements SharedFastVoicePort {
         })
           .subscribe({
             next: (event) => {
+              if (ended || draining) return;
               if (event.type === EventType.TEXT_MESSAGE_CONTENT && "delta" in event && typeof event.delta === "string") {
-                const delta = event.delta; text += delta; writes = writes.then(() => onText(delta));
+                const delta = event.delta; text += delta; writes = writes.then(() => {
+                  if (ended || signal.aborted) throw Error("VOICE_INTERRUPTED");
+                  return onText(delta);
+                });
                 void writes.catch(() => finish(Error("VOICE_OUTPUT_REJECTED")));
               } else if (event.type === EventType.RUN_ERROR) finish(Error("VOICE_FAST_FAILED"));
               else if (event.type === EventType.RUN_FINISHED) succeeded = true;
@@ -52,7 +68,7 @@ export class CognitionFastVoiceAdapter implements SharedFastVoicePort {
             error: () => finish(Error("VOICE_FAST_FAILED")),
             complete: () => finish(succeeded ? undefined : Error("VOICE_FAST_INCOMPLETE")),
           }));
-      if (ended) subscription.unsubscribe();
+      if (ended || draining) subscription.unsubscribe();
     });
   }
 }

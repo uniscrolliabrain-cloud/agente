@@ -113,20 +113,13 @@ test("el bootstrap crea el tenant, su perfil, sus SOPs y la membership del owner
   assert.ok(memories.some((m) => m.text.includes("No presentar AgntiaPro")));
   assert.deepEqual(await db.list(`default:${ownerId}`, "memories"), []);
 
-  // Schema de negocio del tenant, con la entidad de discovery calls.
+  // One canonical company schema; no duplicate legacy writes.
   const schema = await db.get<{ entities: Array<{ type: string }> }>(
-    `agntia:${ownerId}`,
-    "business-schemas",
-    "default",
+    "agntia:agntia", "business-schemas", "default",
   );
   assert.ok(schema?.entities.some((entity) => entity.type === "call"));
-  // BOOTSTRAP_SCHEMA_TENANT_KEY_V1 - WorkspaceGenerator lo lee bajo el tenant.
-  const workspaceSchema = await db.get<{ entities: Array<{ type: string }> }>(
-    "agntia",
-    "business-schemas",
-    "default",
-  );
-  assert.deepEqual(workspaceSchema?.entities, schema?.entities);
+  assert.equal(await db.get(`agntia:${ownerId}`, "business-schemas", "default"), null);
+  assert.equal(await db.get("agntia", "business-schemas", "default"), null);
 
   const sops = await db.list<{ id: string }>(`agntia:${ownerId}`, "sops");
   assert.deepEqual(

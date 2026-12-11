@@ -43,6 +43,7 @@ export class CognitiveGraphQuery {
     for (let step = 0; step < Math.min(3, Math.max(0, depth)) && frontier.length; step++) {
       const next: string[] = [];
       for (const nodeId of frontier) {
+        if(scanned>=250){truncated=true;break;}
         const rows = await this.context.projections.db.rawQuery<{ data: { id: string; from: { id: string; revision: number; kind: string }; to: { id: string; revision: number; kind: string }; relation: string } }>(
           `SELECT data FROM cognition_v2_edges WHERE tenant=$1 AND (data->'from'->>'id'=$2 OR data->'to'->>'id'=$2) ORDER BY id LIMIT 51`, [identity.tenantId, nodeId]);
         if (rows.length > 50) truncated = true;
@@ -54,6 +55,9 @@ export class CognitiveGraphQuery {
           if (data.tenantId !== identity.tenantId || data.from.tenantId !== identity.tenantId || data.to.tenantId !== identity.tenantId || (data.from.id !== nodeId && data.to.id !== nodeId)) throw Error("GRAPH_EDGE_SCOPE_INVALID");
           if (await this.context.projections.revoked(identity.tenantId, data.id)) continue;
           if (edgeIds.has(data.id)) continue;
+          // Only the derived_from writer has a canonical proof today.
+          // Preserve other historical relations but do not claim they are verified.
+          if(data.relation!=="derived_from"){truncated=true;continue;}
           const from = await this.context.resolve(identity, data.from.id, data.from.revision);
           const to = await this.context.resolve(identity, data.to.id, data.to.revision);
           if (!from || !to || from.kind !== data.from.kind || to.kind !== data.to.kind) continue;
@@ -86,6 +90,24 @@ export class CognitiveGraphQuery {
     }
     await this.context.assertAuthorized(identity);
     return { nodes, edges, truncated: truncated || nodes.length >= 50, authority:"none" as const };
+  }
+  /** Small informational pulse from an authorized selected record. Reuses the
+   * proven graph, never treats organization relations as execution authority. */
+  async evidencePulse(identity:CognitiveIdentity,id:string,revision:number,limit=3){
+    if(!Number.isSafeInteger(limit)||limit<1||limit>5)throw Error("GRAPH_PULSE_LIMIT");
+    const graph=await this.neighbors(identity,id,1);
+    if(!graph||graph.nodes[0]?.revision!==revision)return [];
+    const refs=[];
+    for(const node of graph.nodes.slice(1)){
+      if(node.kind!=="card"&&node.kind!=="memory")continue;
+      if(node.runtimeOutcome)continue;
+      const current=await this.context.resolve(identity,node.id,node.revision);
+      if(!current||digest(current)!==digest(node))throw Error("GRAPH_CHANGED_RETRY");
+      refs.push({tenantId:identity.tenantId,kind:node.kind,id:node.id,revision:node.revision});
+      if(refs.length>=limit)break;
+    }
+    await this.context.assertAuthorized(identity);
+    return refs;
   }
   /** Read-only semantic layer; never materializes cognitive facts or grants actions. */
   async representations(identity: CognitiveIdentity, target: unknown) {

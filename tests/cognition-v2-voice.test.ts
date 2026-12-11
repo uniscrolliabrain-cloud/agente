@@ -124,3 +124,39 @@ test("C13 Fast voice adapter reuses the shared runtime and cancels subscription 
     new AbortController().signal, async () => { throw Error("stale epoch"); }), /VOICE_OUTPUT_REJECTED/);
   assert.equal(called, 1); assert.equal(stopped, 1);
 });
+
+
+test("AG5 A15: cancellation during output drain suppresses queued voice chunks", async () => {
+  const { Observable } = await import("rxjs");
+  const { EventType } = await import("@ag-ui/core");
+  const { CognitionFastVoiceAdapter } = await import("../apps/server/src/engine/voice-v2/fast-adapter.ts");
+  const controller = new AbortController();
+  const delivered: string[] = [];
+  let release!: () => void;
+  let entered!: () => void;
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  const runtime = {
+    context: { readSnapshot: async () => ({ id: "snapshot" }) },
+    chat: (_owner: string, _input: unknown, options: { onReceipt: (receipt: {id:string;contextSnapshotId:string}) => void }) =>
+      new Observable<import("@ag-ui/core").BaseEvent>(subscriber => {
+        subscriber.next({type: EventType.TEXT_MESSAGE_CONTENT, delta: "first"});
+        subscriber.next({type: EventType.TEXT_MESSAGE_CONTENT, delta: "late"});
+        options.onReceipt({id:"receipt",contextSnapshotId:"snapshot"});
+        subscriber.next({type: EventType.RUN_FINISHED});
+        subscriber.complete();
+      }),
+  } as unknown as import("../apps/server/src/engine/cognition/v2/runtime.ts").CognitionV2Runtime;
+  const adapter = new CognitionFastVoiceAdapter(runtime);
+  const output = adapter.stream(identity, {threadId:"shared-thread",turnId:"turn",text:"hola",contextSnapshotId:"snapshot"}, controller.signal, async chunk => {
+    delivered.push(chunk);
+    if(chunk === "first"){entered(); await blocked;}
+  });
+  const rejected = assert.rejects(output,/VOICE_INTERRUPTED/);
+  await started;
+  controller.abort();
+  release();
+  await rejected;
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.deepEqual(delivered,["first"]);
+});

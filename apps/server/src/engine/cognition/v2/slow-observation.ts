@@ -1,7 +1,9 @@
 import { cognitiveIdentitySchema, type CognitiveIdentity, type CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { ContextServingFacade } from "./context.ts";
-import type { SlowCognitionQueue } from "./slow.ts";
+import type { SlowCognitionQueue, SlowInput } from "./slow.ts";
+import type { HumanTurnJournal } from "./human-turns.ts";
 import { digest } from "./storage.ts";
+import { selectJournalSkill, cognitiveSkillCatalogDigest } from "./longitudinal/selector.ts";
 
 /**
  * C06.P03: a narrow, auditable handoff from an authorized projected card/memory
@@ -18,10 +20,29 @@ type VerifyObservation = (
 
 export class SlowObservationBridge {
   constructor(
-    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "resolve">,
+    private readonly context: Pick<ContextServingFacade, "assertAuthorized" | "resolve"> & Partial<Pick<ContextServingFacade,"resolveInferenceEvidence">>,
     private readonly slow: Pick<SlowCognitionQueue, "enqueue">,
     private readonly verifyObservation: VerifyObservation = async () => false,
   ) {}
+
+  /** C2: authoritative receipt binds the observation, journal text is not a verified fact. */
+  async observeTurn(identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>,
+    journal: Pick<HumanTurnJournal,"readReceipt">,
+    verifyOrigin: NonNullable<SlowCognitionQueue["verifyOrigin"]>): Promise<{ id: string; state: string } | null> {
+    await this.context.assertAuthorized(identity);
+    const receipt = await journal.readReceipt(identity, origin.threadId, origin.runId, origin.inputEventId);
+    if (!receipt || !await verifyOrigin(identity, origin)) return null;
+    const evidence = { tenantId: identity.tenantId, kind: "event" as const, id: origin.inputEventId, revision: 1 };
+    const source = await this.context.resolveInferenceEvidence?.(identity, evidence);
+    if (!source?.body.trim()) return null;
+    const key = digest(["completed-turn-observation-v1", identity.tenantId, identity.actorId, origin, receipt.id]);
+    const skill = selectJournalSkill(source.body);
+    // Freeze selection in the durable job prompt; a retry cannot switch skills.
+    const guidance = skill ? ` Procedimiento cognitivo informativo: ${skill.id}@${skill.version}. Criterio de parada: ${skill.stop}. Catálogo: ${cognitiveSkillCatalogDigest}. Devuelve el esquema de card existente, no un delta longitudinal ni una acción.` : "";
+    return this.slow.enqueue({ identity, origin, evidence: [evidence],
+      ...(skill?{skill:{id:skill.id,version:skill.version,catalogDigest:cognitiveSkillCatalogDigest}}:{}),
+      prompt: "Observa este turno humano. Extrae conocimiento útil, incertidumbre, contradicciones o necesidades de la empresa. No ejecutes acciones ni atribuyas factualidad a lo no verificado." + guidance }, key);
+  }
 
   async observe(input: {
     identity: CognitiveIdentity;

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AppError } from "./errors.ts";
 import type { AgentService } from "./engine/service.ts";
 import { UserService } from "./users.ts";
+import { readCompanySchema, writeCompanySchema } from "./engine/business/company-schema-store.ts";
 
 export function adminRoutes(service: AgentService, users: UserService) {
   const app = new Hono<{ Variables: { owner: string } }>();
@@ -118,7 +119,7 @@ export function adminRoutes(service: AgentService, users: UserService) {
       entities: z.array(z.unknown()).max(200).default([]),
       relations: z.array(z.unknown()).max(200).default([]),
     }).parse(await c.req.json());
-    await service.db.put(tenantId, "business-schemas", {
+    await writeCompanySchema(service.db, tenantId, {
       id: "default",
       tenantId,
       entities: body.entities,
@@ -132,7 +133,7 @@ export function adminRoutes(service: AgentService, users: UserService) {
     const owner = c.get("owner");
     await requireAdmin(owner);
     const tenantId = c.req.param("tenantId");
-    const schema = await service.db.get(tenantId, "business-schemas", "default");
+    const schema = await readCompanySchema(service.db, tenantId);
     return c.json({ schema });
   });
 

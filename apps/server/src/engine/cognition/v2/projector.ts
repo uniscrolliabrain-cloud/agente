@@ -3,6 +3,7 @@ import type { SystemEvent } from "../../events/types.ts";
 import { CognitiveProjectionStore, DurableProjector } from "./storage.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
+import { terminalMetaHint } from "./meta-receipt.ts";
 export class CognitiveProjector {
   readonly runner: DurableProjector;
   constructor(readonly store: CognitiveProjectionStore) { this.runner = new DurableProjector(store.db); }
@@ -22,13 +23,14 @@ export class CognitiveProjector {
       // Slow outcomes keep receipt-bound record evidence. The graph writer
       // admits proposal events only and must not receive a Slow status.
       await this.store.apply(outcome, sequence, event.id);
-      if (event.payload.state === "cancelled") return;
+      const hint=terminalMetaHint(outcome.runtimeOutcome!.state,event.emittedAt);
+      if (!hint) return;
       const [job] = await this.store.db.rawQuery<{ data: { identity: { actorId: string; policyRevision: string } } }>(
         `SELECT data FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2 AND actor=$3`, [event.tenantId, event.payload.jobId, event.owner]);
       if (!job) throw Error("SLOW_RECEIPT_NOT_FOUND");
       const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id: `hint:${event.id}`, tenantId: event.tenantId,
         revision: 1, kind: "meta_hint", title: event.payload.state === "completed" ? "Análisis guardado" : "Análisis fallido",
-        body: JSON.stringify({ jobId: event.payload.jobId, state: event.payload.state, receiptId: event.payload.receiptId }),
+        body: JSON.stringify({ jobId: event.payload.jobId, state: event.payload.state, receiptId: event.payload.receiptId, rule:hint.rule, urgency:hint.urgency }),
         epistemic: "reported_fact", evidence: [{ tenantId: event.tenantId, kind: "event", id: event.id, revision: 1 }],
         sourceEventId: event.id, sourceRevision: 1,
         visibility: { tenantId: event.tenantId, ownerActorId: job.data.identity.actorId, scope: "private", allowedActorIds: [], policyRevision: job.data.identity.policyRevision },

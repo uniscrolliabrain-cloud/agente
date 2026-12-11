@@ -15,6 +15,8 @@
 //     login con Supabase). Sin owner no hay donde escribir.
 
 import type { Store } from "../../apps/server/src/db.ts";
+import { readCompanySchema } from "../../apps/server/src/engine/business/company-schema-store.ts";
+import { withTenantRls } from "../../apps/server/src/db-rls.ts";
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
 import { TenantService } from "../../apps/server/src/engine/tenant.ts";
 import type { Config } from "../../apps/server/src/config.ts";
@@ -212,6 +214,10 @@ export async function bootstrapAgency(
   profile: AgencyProfile,
   options: BootstrapOptions = {},
 ): Promise<BootstrapResult> {
+  return db.transaction(tx => bootstrapAgencyLocked(tx, config, owner, profile, options));
+}
+
+async function bootstrapAgencyLocked(db: Store, config: Config, owner: string, profile: AgencyProfile, options: BootstrapOptions): Promise<BootstrapResult> {
   if (!/^[a-z0-9-]{1,64}$/.test(profile.tenantId)) {
     throw new Error(`tenantId invalido: ${profile.tenantId}`);
   }
@@ -244,6 +250,14 @@ export async function bootstrapAgency(
   const scoped = new TenantScopedStore(db, async () => tenantId);
   const tenants = new TenantService(db, config);
 
+  // A20 PS3: never silently adopt or overwrite an existing legacy schema.
+  const currentSchema = await readCompanySchema(db, tenantId);
+  if (!currentSchema) {
+    const legacyOwner = await scoped.get(owner, "business-schemas", "default");
+    const legacyTenant = await withTenantRls(db, tenantId, () => db.get(tenantId, "business-schemas", "default"));
+    if (legacyOwner || legacyTenant) throw Error("COMPANY_SCHEMA_LEGACY_ADOPTION_REQUIRED");
+  }
+
   // 1) Registro de tenants (el que lista /api/admin/tenants).
   const registryId = tenantId;
   const registry = await db.get<{ createdAt?: string; adminUserId?: string; adminEmail?: string }>(
@@ -256,7 +270,9 @@ export async function bootstrapAgency(
   if (registry?.adminUserId && registry.adminUserId !== owner) {
     throw new Error(`TENANT_OWNER_CONFLICT: ${tenantId} ya pertenece a otro owner`);
   }
+  // BOOTSTRAP_REGISTRY_PRESERVE_V1 (core-12 PS-01, I30): do not discard operator-owned metadata.
   await db.put("system", "tenant-membership", {
+    ...registry,
     id: registryId,
     tenantId,
     displayName: profile.displayName,
@@ -318,25 +334,18 @@ export async function bootstrapAgency(
     });
   }
 
-  // 4) Schema de negocio (lo leen query_business, el workspace y los formularios).
-  // BOOTSTRAP_SCHEMA_TENANT_KEY_V1 - el scope del owner lo leen las SOPs y los
-  // formularios; WorkspaceGenerator y la API admin lo leen bajo el tenant a
-  // secas. Se escribe en los dos para que los workspaces no salgan vacios.
-  const schema = companySchema(profile);
-  await scoped.put(owner, "business-schemas", schema);
-  await db.put(tenantId, "business-schemas", schema);
-  actions.push({ kind: "business-schema", id: "default", action: "updated" });
+  // 4) A20 PS3: one company-wide schema; rebootstrap preserves reviewed data.
+  const insertedSchema = currentSchema ? null : await withTenantRls(db, tenantId, () =>
+    db.insertIfAbsent(tenantId + ":" + tenantId, "business-schemas", companySchema(profile)));
+  actions.push({ kind: "business-schema", id: "default", action: insertedSchema ? "created" : "skipped" });
 
   // 5) Pipeline real, solo si el perfil lo trae (vacio en fase 1).
   for (const row of profile.pipeline ?? []) {
     if (!row.id) throw new Error("pipeline: cada fila necesita id");
     const existing = await scoped.get(owner, "business-records", row.id);
-    await scoped.put(owner, "business-records", row as { id: string });
-    actions.push({
-      kind: "business-record",
-      id: row.id,
-      action: existing ? "updated" : "created",
-    });
+    // BOOTSTRAP_PIPELINE_SEED_ONLY_V1 (core-12 PS-02, I39): never overwrite live records.
+    const inserted = existing ? null : await scoped.insertIfAbsent(owner, "business-records", row);
+    actions.push({ kind: "business-record", id: row.id, action: inserted ? "created" : "skipped" });
   }
 
   // 6) SOPs. Se saltan si ya existen: una SOP editada desde el panel no debe
@@ -359,16 +368,27 @@ export async function bootstrapAgency(
   // plantilla queda ligada a ESTA empresa, con las SOPs que trae el bundle.
   // Legacy provisioning can bind the owner it just installed. Existing-owner
   // provisioning leaves new personas disabled until a separate activation.
+  // BOOTSTRAP_GOVERNED_PERSONA_GUARD_V1 (core-12 PS-03, I41): both seed paths respect publication ownership.
+  if (options.bundle || options.personas?.length) await db.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["actor-publication:" + tenantId]);
+  const governed = async (instanceId: string, existing: { persona?: { metadata?: { identityId?: string } } } | null) => {
+    if (existing?.persona?.metadata?.identityId) return true;
+    const rows = await db.rawQuery<{ id: string }>("SELECT id FROM records WHERE owner=$1 AND kind=$2 AND data->>'instanceId'=$3 LIMIT 1", [tenantId, "actor-publications", instanceId]);
+    return rows.length > 0;
+  };
   if (options.bundle) {
     const templatePersonas = await loadTemplatePersonas();
     const sopIds = [...new Set(options.bundle.automations.map((automation) => automation.sopId))];
     for (const persona of templatePersonas) {
       const instanceId = `${tenantId}:${persona.id}`;
-      const existing = await db.get<{ createdAt?: string; activation?: PersonaActivation }>(
+      const existing = await db.get<{ createdAt?: string; activation?: PersonaActivation; persona?: { metadata?: { identityId?: string } } }>(
         "system",
         "persona-instances",
         instanceId,
       );
+      if (await governed(instanceId, existing)) {
+        actions.push({ kind: "persona", id: instanceId, action: "skipped" });
+        continue;
+      }
       const owners = existing?.activation?.owners ?? (options.preservePrimaryMembership ? [] : [owner]);
       const enabled = (existing?.activation?.enabled ?? persona.metadata.enabled !== false) && owners.length > 0;
       await db.put("system", "persona-instances", {
@@ -393,11 +413,15 @@ export async function bootstrapAgency(
   for (const { persona: raw, sopIds } of options.personas ?? []) {
     const persona = agentPersonaSchema.parse(raw);
     const instanceId = `${tenantId}:${persona.id}`;
-    const existing = await db.get<{ createdAt?: string; activation?: PersonaActivation }>(
+    const existing = await db.get<{ createdAt?: string; activation?: PersonaActivation; persona?: { metadata?: { identityId?: string } } }>(
       "system",
       "persona-instances",
       instanceId,
     );
+    if (await governed(instanceId, existing)) {
+      actions.push({ kind: "persona", id: instanceId, action: "skipped" });
+      continue;
+    }
     const activation: PersonaActivation = existing?.activation ?? { enabled: true, sopIds, owners: [owner] };
     await db.put("system", "persona-instances", {
       id: instanceId,

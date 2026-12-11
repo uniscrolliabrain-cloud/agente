@@ -117,3 +117,29 @@ export function selectSkills(
     .sort((a, b) => priority(b) - priority(a) || score(b) - score(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .slice(0, 1);
 }
+
+/** Conservative lexical candidates from authorized journal text; not facts or permissions.
+ * No model-provided trigger, invented chromatic weight or additional inference call.
+ */
+export function selectJournalSkill(text: string): CognitiveSkill | undefined {
+  const rules: readonly [ParsedSkill["triggers"][number], RegExp][] = [
+    ["axiom", /primeros principios|first principles|premisas|axiomas/iu],
+    ["contradiction", /contradicci[oó]n|contradice|incompatible|contradict/iu],
+    ["complex_decision", /perspectivas|alternativas|decisi[oó]n compleja|trade.off/iu],
+    ["recurrence", /patr[oó]n|recurrente|se repite|recurrence/iu],
+    ["vague_concept", /concretar|ejemplo concreto|vago|concretize/iu],
+    ["goal_mismatch", /desviaci[oó]n|desalineado|goal mismatch/iu],
+    ["causal_claim", /causa|causal|por qu[eé] ocurre/iu],
+    ["decision_uncertainty", /qu[eé] pasar[ií]a si|contrafactual|what if/iu],
+    ["checkpoint", /s[ií]ntesis|recapitula|checkpoint|resume/iu],
+    ["topic_transition", /cambio de tema|nuevo tema|topic transition/iu],
+    ["goal_constraints", /estrategia|restricciones|strategy/iu],
+    ["review", /revisi[oó]n|metacognici[oó]n|review/iu],
+    ["correction", /corrige|correcci[oó]n|rectifica|correction/iu],
+    ["evaluation", /eval[uú]a|feedback|evaluation/iu],
+    ["six_frame_review", /seis marcos|six.frame/iu],
+  ];
+  const active = rules.filter(([, pattern]) => pattern.test(text)).map(([trigger]) => trigger);
+  return selectSkills(cognitiveSkillCatalog, { triggers: active, remaining: 1,
+    poles: { explore:null,apply:null,generate:null,verify:null,expand:null,protect:null } })[0];
+}

@@ -57,3 +57,12 @@ export function validateLongitudinalProposal(raw: unknown, serverBinding: Propos
   }
   return delta;
 }
+
+/** Bridge a completed cognitive card to a reviewable add-only delta. Revision 0
+ * explicitly means no anchor revision has been read or mutated. */
+export function candidateDeltaFromCard(scope:LongitudinalScope,skill:{id:string;version:string},body:string,
+ evidence:z.infer<typeof cognitiveRefSchema>[],watermark:string):LongitudinalDelta{
+ const binding={scope,expectedRevision:0,watermark,skillId:skill.id,skillVersion:skill.version,evidence,anchors:[]};
+ return validateLongitudinalProposal({expectedRevision:0,watermark,skillId:skill.id,skillVersion:skill.version,
+   proposals:[{op:"add",body,evidence}]},binding);
+}

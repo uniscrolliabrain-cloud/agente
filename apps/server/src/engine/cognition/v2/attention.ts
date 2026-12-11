@@ -3,7 +3,7 @@ import {
   attentionSignalsSchema,
   cognitiveIdentitySchema,
   epistemicSchema,
-  type CognitiveIdentity,
+   type CognitiveIdentity,
 } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { contextScorer, type ContextServingFacade, type ContextSnapshotV2 } from "./context.ts";
 import { digest } from "./storage.ts";
@@ -21,6 +21,7 @@ const storedViewSchema = z.strictObject({
         signals: attentionSignalsSchema,
         score: z.number().finite(),
         epistemic: epistemicSchema,
+        kind:z.literal("longitudinal").optional(),
       }),
     )
     .max(50),
@@ -33,8 +34,18 @@ export class GlobalAttentionWorkspace {
   constructor(readonly context: ContextServingFacade) {}
   private async derive(identity: CognitiveIdentity, snapshot: ContextSnapshotV2, query: string) {
     const selected = [];
-    const score = contextScorer(query);
+    const score = contextScorer(query,snapshot.feedbackWeights);
     for (const ref of snapshot.refs) {
+      if(ref.kind==="longitudinal"){
+        // Snapshot serving already verifies the exact authorized excerpt and
+        // source binding. Never resolve a synthetic excerpt ID as a card.
+        const segment=snapshot.segments.find(s=>s.refId===ref.id);
+        if(!segment||ref.revision!==1||!ref.id.startsWith("longitudinal:"))throw Error("ATTENTION_SOURCE_CHANGED");
+        const signals={relevance:.5,confidence:0,novelty:0,urgency:0,contradiction:0};
+        const excerpt={title:"",body:segment.text,signals};
+        selected.push({id:ref.id,revision:ref.revision,kind:"longitudinal" as const,signals,score:score(excerpt),epistemic:"reported_fact" as const});
+        continue;
+      }
       const r = await this.context.resolve(identity, ref.id, ref.revision);
       if (!r || r.sourceEventId !== ref.sourceEventId) throw Error("ATTENTION_SOURCE_CHANGED");
       // Confidence never changes epistemia; both are read from the authorized source.
@@ -67,6 +78,13 @@ export class GlobalAttentionWorkspace {
       [boundIdentity.tenantId, id, boundIdentity.actorId, JSON.stringify(stored)],
     );
     return { id, ...data };
+  }
+  /** A separate optional information view over an existing attention selection.
+   * No additional graph traversal in ordinary Fast selection/replay. */
+  async related(identity:CognitiveIdentity,id:string){
+    const view=await this.read(identity,id);
+    if(!view)return null;
+    return this.context.graphPulse(identity,view.contextSnapshotId);
   }
   async read(identity: CognitiveIdentity, id: string) {
     const boundIdentity = cognitiveIdentitySchema.parse(identity);

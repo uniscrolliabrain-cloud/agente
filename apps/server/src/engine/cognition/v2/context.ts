@@ -5,14 +5,28 @@ import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema,
 import { CognitiveProjectionStore, digest, canonicalJson } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
+import { FeedbackScoring } from "../../feedback/scoring.ts";
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
-export function contextScorer(query: string): (record: CognitiveRecord) => number {
+export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind">>) => number {
   const words = query.toLocaleLowerCase().split(/\W+/u).filter(Boolean);
   return (record) => {
     const content = `${record.title} ${record.body}`.toLocaleLowerCase();
     const { relevance, urgency, novelty } = record.signals;
-    return relevance * .5 + urgency * .3 + novelty * .2 +
-      words.filter((word) => content.includes(word)).length;
+    // Only the explicit operation reference of a receipt-derived memory can
+    // bind legacy task feedback. Never interpret arbitrary card text as a key.
+    let multiplier=1;
+    if(record.kind==="memory" && ["episodic","procedural"].includes(record.memoryKind??"")){
+      try {
+        const body=JSON.parse(record.body);
+        const key=body.source?.id;
+        if(typeof key==="string" && ["task","sop"].includes(body.source?.kind) && Object.hasOwn(feedback,key)){
+          const value=feedback[key];
+          if(Number.isFinite(value))multiplier=Math.max(.5,Math.min(1.5,value));
+        }
+      }catch{/* non-receipt memories use neutral weighting */}
+    }
+    return (relevance * .5 + urgency * .3 + novelty * .2 +
+      words.filter((word) => content.includes(word)).length)*multiplier;
   };
 }
 function renderRecord(record: CognitiveRecord): string {
@@ -54,8 +68,12 @@ export interface ContextSnapshotV2 {
   queryDigest?: string;
   maxRefs?: number;
   sourceGeneration?: string;
+  /** Frozen, owner-scoped ranking inputs; never rendered as instructions. */
+  feedbackWeights?: Record<string,number>;
 }
 export class ContextServingFacade {
+  /** Journal adapter supplied by the runtime; completed receipts only. */
+  completedHumanEvidence?: (identity: CognitiveIdentity, eventId: string) => Promise<string | null>;
   constructor(readonly projections: CognitiveProjectionStore, readonly policy: CognitivePolicy,
     private readonly clock = () => Date.now(),
     // UTF-8 bytes is an intentionally conservative byte-level upper bound for
@@ -166,7 +184,14 @@ export class ContextServingFacade {
       const record=await this.resolve(identity,ref.id,ref.revision);
       return record&&record.kind===ref.kind?{id:record.id,body:record.body,epistemic:record.epistemic}:null;
     }
-    if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:")||!this.longitudinal?.resolveSegment)return null;
+    if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:"))return null;
+    if(!this.longitudinal?.resolveSegment){
+      const text=await this.completedHumanEvidence?.(identity,ref.id);
+      if(!text?.trim()||Buffer.byteLength(text,"utf8")>16000)return null;
+      await this.assertAuthorized(identity);
+      if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+      return {id:ref.id,body:text,epistemic:"untrusted_journal_excerpt"};
+    }
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
     const chunks:string[]=[];
     for(let i=0;i<16;i++){
@@ -210,36 +235,42 @@ export class ContextServingFacade {
       if (r.kind === "thought_ref" || r.kind === "entity_ref") continue;
       try { await this.assertAuthorized(identity, r); eligible.push(r); } catch { /* private/expired/denied excluded without metadata */ }
     }
-    const score = contextScorer(options.query);
+    const weights = await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);
+    const score = contextScorer(options.query,weights);
     eligible.sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
     const refs: ContextSnapshotV2["refs"] = [], segments: ContextSnapshotV2["segments"] = [];
     let usedTokens = 0;
+    // Prepare narrative first (bounded local retrieval), but append after records
+    // to preserve prompt ordering. Reserve only the capacity actually used.
+    const narrative: {ref:ContextSnapshotV2["refs"][number];segment:ContextSnapshotV2["segments"][number]}[]=[];
+    let narrativeTokens=0;
+    if(this.longitudinal?.resolveSegment){
+      const budget=Math.floor(options.maxTokens/4);
+      if(budget>0){
+        const pack=await this.longitudinalContext(identity,{query:options.query.slice(0,500),budget,limit:40});
+        for(const item of pack.items){
+          if(narrative.length>=Math.max(1,Math.floor(options.maxRefs/4)))break;
+          const id="longitudinal:"+item.ref.id;
+          if(id.length>200||narrative.some(x=>x.ref.id===id)||eligible.some(x=>x.id===id))continue;
+          const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
+          if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
+          const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
+          const tokens=this.countTokens(text);
+          if(narrativeTokens+tokens>budget)continue;
+          narrative.push({ref:{id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"},segment:{refId:id,text,trust:"untrusted_data",tokens}});
+          narrativeTokens+=tokens;
+        }
+      }
+    }
     for (const r of eligible) {
-      if (refs.length >= options.maxRefs) break;
+      if (refs.length >= options.maxRefs-narrative.length) break;
       const text = renderRecord(r);
       const tokens = this.countTokens(text);
-      if (tokens + usedTokens > options.maxTokens) continue;
+      if (tokens + usedTokens + narrativeTokens > options.maxTokens) continue;
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
-    // Narrative excerpts are untrusted journal evidence, never cards or instructions.
-    // Use only remaining capacity, capped at a quarter of the total snapshot.
-    if(this.longitudinal?.resolveSegment && refs.length<options.maxRefs){
-      const budget=Math.min(Math.floor(options.maxTokens/4),options.maxTokens-usedTokens);
-      const pack=await this.longitudinalContext(identity,{query:options.query.slice(0,500),budget,limit:40});
-      for(const item of pack.items){
-        if(refs.length>=options.maxRefs)break;
-        const id="longitudinal:"+item.ref.id;
-        if(refs.some(ref=>ref.id===id))continue;
-        const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
-        if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
-        const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
-        const tokens=this.countTokens(text);
-        if(tokens+usedTokens>options.maxTokens)continue;
-        refs.push({id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"});
-        segments.push({refId:id,text,trust:"untrusted_data",tokens});usedTokens+=tokens;
-      }
-    }
+    for(const entry of narrative){refs.push(entry.ref);segments.push(entry.segment);usedTokens+=entry.segment.tokens;}
     // Every chosen revision is revalidated at the serving boundary.
     for (const ref of refs) {
       if(ref.kind==="longitudinal"){
@@ -252,10 +283,10 @@ export class ContextServingFacade {
     const [counter] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
     if (!await this.validWatermark(identity.tenantId, String(counter?.sequence ?? "0")) ||
         sourceGeneration !== await this.sourceGeneration(identity.tenantId)) throw Error("CONTEXT_CHANGED_RETRY");
-    const content = { sourceGeneration, maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
+    const content = { sourceGeneration, ...(Object.keys(weights).length ? {feedbackWeights:weights}:{}), maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
-      digest: digest(content), truncated: records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.length };
+      digest: digest(content), truncated: records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
     await this.projections.db.rawQuery(`INSERT INTO cognition_v2_snapshots(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb)`, [identity.tenantId, snapshot.id, identity.actorId, JSON.stringify(snapshot)]);
     return snapshot;
   }
@@ -264,13 +295,14 @@ export class ContextServingFacade {
     contextRequestV2Schema.parse({query,maxTokens,maxRefs});
     if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs});
     const generation = await this.sourceGeneration(identity.tenantId);
+    const feedbackWeights=await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);
     const candidates = await this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
       AND data->'identity'->>'policyRevision'=$3 AND (data->>'expiresAt')::timestamptz>$4 AND data->>'queryDigest'=$5
       ORDER BY data->>'createdAt' DESC LIMIT 5`, [identity.tenantId, identity.actorId, identity.policyRevision, new Date(this.clock()).toISOString(), digest(query)]);
     const [cursor] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
     for (const candidate of candidates) {
       const snapshot = await this.readSnapshot(identity, candidate.id);
-      if (snapshot && snapshot.maxTokens === maxTokens && snapshot.maxRefs === maxRefs && snapshot.sourceGeneration === generation && snapshot.watermark === String(cursor?.sequence ?? "0") && generation === await this.sourceGeneration(identity.tenantId)) return snapshot;
+      if (snapshot && digest(snapshot.feedbackWeights??{})===digest(feedbackWeights) && snapshot.maxTokens === maxTokens && snapshot.maxRefs === maxRefs && snapshot.sourceGeneration === generation && snapshot.watermark === String(cursor?.sequence ?? "0") && generation === await this.sourceGeneration(identity.tenantId)) return snapshot;
     }
     // Cold start remains bounded SQL only. Slow, embeddings and external RAG
     // never run on this path; prepared sources are refreshed separately.
@@ -310,12 +342,30 @@ export class ContextServingFacade {
     await this.assertAuthorized(identity);
     return s;
   }
+  /** Resolve a bounded informational pulse against the exact served snapshot.
+   * It is a read operation, not a new snapshot, queue or grant. */
+  async graphPulse(identity:CognitiveIdentity,snapshotId:string){
+    const snapshot=await this.readSnapshot(identity,snapshotId);
+    if(!snapshot)return null;
+    const {CognitiveGraphQuery}=await import("./graph.ts");
+    const graph=new CognitiveGraphQuery(this);
+    for(const ref of snapshot.refs){
+      if(ref.kind==="longitudinal")continue;
+      const record=await this.resolve(identity,ref.id,ref.revision);
+      if(!record||(record.kind!=="card"&&record.kind!=="memory"))continue;
+      const refs=await graph.evidencePulse(identity,record.id,record.revision);
+      if(!await this.readSnapshot(identity,snapshotId))return null;
+      return {snapshotId,root:{id:record.id,revision:record.revision},refs,authority:"none" as const};
+    }
+    return {snapshotId,root:null,refs:[],authority:"none" as const};
+  }
   async getDelta(identity: CognitiveIdentity, baseId: string, nextId: string) {
     const base = await this.readSnapshot(identity, baseId), next = await this.readSnapshot(identity, nextId);
     if (!base || !next) return null;
     return { baseId, nextId, policyRevision: identity.policyRevision, watermark: next.watermark,
       added: next.refs.filter((r) => !base.refs.some((b) => b.id === r.id)),
-      changed: next.refs.filter((r) => base.refs.some((b) => b.id === r.id && b.revision !== r.revision)),
+      changed: next.refs.filter((r) => base.refs.some((b) => b.id === r.id &&
+        (digest(b)!==digest(r) || digest(base.segments.find(s=>s.refId===b.id))!==digest(next.segments.find(s=>s.refId===r.id))))),
       removedIds: base.refs.filter((b) => !next.refs.some((r) => r.id === b.id)).map((r) => r.id) };
   }
 }

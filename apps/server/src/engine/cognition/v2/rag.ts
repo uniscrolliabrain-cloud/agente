@@ -33,11 +33,25 @@ export class PreparedRagContext {
     await professional?.assertAuthorized();
     await this.context.assertAuthorized(identity);
     if (pins?.length === 0) return {ids: [], degraded: false, status: "no_match" as const, prepared: 0, excludedStale: 0};
-    const result = await this.rag.searchReport(identity.owner, query, 5);
+    // Validate pinned versions before retrieval; authorized sources compete
+    // within the existing retriever rather than being filtered after top-K.
+    let eligiblePins: string[] | undefined;
+    let stalePins=0;
+    if(pins){
+      eligiblePins=[];
+      for(const pin of pins){
+        const source=await this.rag.source(identity.owner,pin.sourceId);
+        if(source&&matchesProfessionalRagPin(source,[pin]))eligiblePins.push(pin.sourceId);
+        else stalePins++;
+      }
+      await professional?.assertAuthorized();
+      if(!eligiblePins.length)return {ids:[],degraded:stalePins>0,status:"no_match" as const,prepared:0,excludedStale:stalePins};
+    }
+    const result = eligiblePins ? await this.rag.searchReport(identity.owner,query,5,{sourceIds:eligiblePins}) : await this.rag.searchReport(identity.owner, query, 5);
     const ids: string[] = [];
-    let excludedStale = 0;
+    let excludedStale = stalePins;
     for (const hit of result.hits.slice(0, 5)) {
-      if (pins && !pins.some(pin => pin.sourceId === hit.sourceId)) continue;
+      if (eligiblePins && !eligiblePins.includes(hit.sourceId)) continue;
       const source = await this.rag.source(identity.owner, hit.sourceId);
       if (!source || source.status !== "indexed" || !hit.verified || source.id !== hit.sourceId) continue;
       if (pins && !matchesProfessionalRagPin(source, pins)) { excludedStale++; continue; }
@@ -72,6 +86,6 @@ export class PreparedRagContext {
       ids.push(id);
     }
     await professional?.assertAuthorized();
-    return { ids, degraded: result.degraded || excludedStale > 0, status: pins ? (ids.length ? "ok" as const : "no_match" as const) : result.status, prepared: ids.length, excludedStale };
+    return { ids, degraded: result.degraded || excludedStale > 0, status: ids.length ? "ok" as const : "no_match" as const, prepared: ids.length, excludedStale };
   }
 }

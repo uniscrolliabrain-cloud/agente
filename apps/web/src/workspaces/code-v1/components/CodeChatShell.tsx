@@ -56,7 +56,7 @@ function CodeRunConsent({openHands,contributor,onCancel,onConfirm}:{
  </dialog>;
 }
 
-export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boolean}) {
+export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>void;live?:boolean;recoveryScope?:{tenantId:string;actorId:string}}) {
  const [rail,setRail]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
@@ -71,7 +71,7 @@ export function CodeChatShell({onClose,live=false}:{onClose:()=>void;live?:boole
  const scrollRef=useRef<HTMLElement>(null);
  const stickToBottom=useRef(true);
  const preview=useCodePreview();
- const remote=useCodeLive(live);
+ const remote=useCodeLive(live,recoveryScope);
  const {chats,active,setActive,draft,setDraft,selection,setSelection,current}=live?remote:preview;
  const connected=live&&remote.connected;
  const models=live?remote.models:previewModels;

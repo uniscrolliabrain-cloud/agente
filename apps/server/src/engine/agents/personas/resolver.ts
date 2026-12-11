@@ -49,7 +49,7 @@ export async function resolveSkin(
         personaId,
         entry.stats.archetype,
       );
-      registry.updateStats(tenantId, personaId, stats);
+      // CORE-13 F31: owner-specific statistics never enter the shared tenant cache.
     } catch {
       // Si falla el recalculo, usamos la ultima snapshot conocida.
     }

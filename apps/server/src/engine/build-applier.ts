@@ -1,5 +1,6 @@
 // BUILD_SERVICE_APPLY_V1
 import type { Store } from "../db.ts";
+import { writeCompanySchema } from "./business/company-schema-store.ts";
 import type { EventBus } from "./events/index.ts";
 
 export interface BuildArtifactRecord {
@@ -32,10 +33,12 @@ export class BuildApplier {
   async apply(tenantId: string, buildId: string, actor: string): Promise<ApplyResult> {
     const build = await this.db.get<BuildArtifactRecord>(tenantId, "build-specs", buildId);
     if (!build) throw new Error(`Build not found: ${buildId}`);
-    if (build.status !== "approved" && build.status !== "ready_for_review") {
+    if (build.tenantId !== tenantId || build.id !== buildId) throw new Error("BUILD_SCOPE_MISMATCH");
+    if (build.status !== "approved") {
       throw new Error(`Build ${buildId} not approved (status=${build.status})`);
     }
-    // BUILD_APPLIER_APPROVAL_CHECK_V1
+    // BUILD_APPLIER_APPROVAL_CHECK_V1: status is necessary, not proof of approval.
+    // Do not wire C9 publication here until the native digest-bound approval port is integrated.
 
     let target = "";
     switch (build.kind) {
@@ -66,8 +69,9 @@ export class BuildApplier {
       case "schema": {
         const schema = build.payload as { id?: string };
         target = schema.id ?? "default";
+        if (target !== "default" || (build.payload.tenantId !== undefined && build.payload.tenantId !== tenantId)) throw Error("BUILD_SCHEMA_SCOPE_MISMATCH");
         // BUILD_APPLIER_VALIDATES_SCHEMA_V1
-        await this.db.put(tenantId, "business-schemas", { ...build.payload, id: target });
+        await writeCompanySchema(this.db, tenantId, { ...build.payload, id: target, tenantId });
         break;
       }
       default:
