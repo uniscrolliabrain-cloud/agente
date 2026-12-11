@@ -71,7 +71,7 @@ export default function Signup() {
                 ? challenge.separateAccessCode
                   ? "Introduce los dos códigos que enviamos a tus correos. Caducan en 10 minutos."
                   : "Introduce el código que enviamos a tu correo. Caduca en 10 minutos."
-                : "Tu empresa empezará contigo y LAIA. Podrás activar a otros profesionales desde Mi Empresa."}
+                : "Tu empresa empezará contigo y LAIA. Podrás activar a otros profesionales en Diseño organizativo, dentro de Tu Empresa."}
               </p>
               <form className="lv3-form" key={challenge ? "verify" : "signup"} onSubmit={submit}>
                 {challenge ? (
