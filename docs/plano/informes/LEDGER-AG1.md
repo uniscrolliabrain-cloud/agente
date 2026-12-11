@@ -6,7 +6,7 @@
 
 | Macroturno | Aspecto | Rama | SHA integrado | CI | Estado |
 | --- | --- | --- | --- | --- | --- |
-| AG1-1 | B01 resto (MT-03) | `plano/b01-resto` | — | — | EN CURSO (`afb9340d`) |
+| AG1-1 | B01 resto (MT-03) | `plano/b01-resto` | — | — | CANDIDATO: dos arreglos, matriz desglosada; CI pendiente |
 | AG1-2 | A04 | — | — | — | PENDIENTE |
 | AG1-3 | A05 | — | — | — | PENDIENTE |
 | AG1-4 | A06 | — | — | — | PENDIENTE |

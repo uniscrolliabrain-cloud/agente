@@ -119,3 +119,8 @@ Corrección de estado anterior: A20 segundo incremento y A21 verdes según super
 | --- | --- | --- | --- |
 | MT-01 / B01 R16 | INTEGRADO | `cf8ea544`, [CI MT-01](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48634470409), [CI main](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/48640142828) | 6 regresiones locales en MT-02 |
 | MT-02 / B01 CORE02 | VALIDACIÓN EN RAMA | Base `cf8ea544`. PG17 local 2/7 → 7/7 más 5 regresiones. [PR #66](https://github.com/uniscrolliabrain-cloud/agente/pull/66), [informe](MT-02.md) | Verificar CI de la punta y el rol efectivo de Supabase |
+
+## MT-03
+| MT | Estado | Evidencia | Siguiente |
+|---|---|---|---|
+| MT-03 | VALIDACION_PENDIENTE | R12/S23 rojo-verde local; matriz B01 agrupada | CI y desglose restante, no cierre global |
