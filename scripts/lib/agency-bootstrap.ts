@@ -15,6 +15,8 @@
 //     login con Supabase). Sin owner no hay donde escribir.
 
 import type { Store } from "../../apps/server/src/db.ts";
+import { readCompanySchema } from "../../apps/server/src/engine/business/company-schema-store.ts";
+import { withTenantRls } from "../../apps/server/src/db-rls.ts";
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
 import { TenantService } from "../../apps/server/src/engine/tenant.ts";
 import type { Config } from "../../apps/server/src/config.ts";
@@ -248,6 +250,14 @@ async function bootstrapAgencyLocked(db: Store, config: Config, owner: string, p
   const scoped = new TenantScopedStore(db, async () => tenantId);
   const tenants = new TenantService(db, config);
 
+  // A20 PS3: never silently adopt or overwrite an existing legacy schema.
+  const currentSchema = await readCompanySchema(db, tenantId);
+  if (!currentSchema) {
+    const legacyOwner = await scoped.get(owner, "business-schemas", "default");
+    const legacyTenant = await withTenantRls(db, tenantId, () => db.get(tenantId, "business-schemas", "default"));
+    if (legacyOwner || legacyTenant) throw Error("COMPANY_SCHEMA_LEGACY_ADOPTION_REQUIRED");
+  }
+
   // 1) Registro de tenants (el que lista /api/admin/tenants).
   const registryId = tenantId;
   const registry = await db.get<{ createdAt?: string; adminUserId?: string; adminEmail?: string }>(
@@ -324,14 +334,10 @@ async function bootstrapAgencyLocked(db: Store, config: Config, owner: string, p
     });
   }
 
-  // 4) Schema de negocio (lo leen query_business, el workspace y los formularios).
-  // BOOTSTRAP_SCHEMA_TENANT_KEY_V1 - el scope del owner lo leen las SOPs y los
-  // formularios; WorkspaceGenerator y la API admin lo leen bajo el tenant a
-  // secas. Se escribe en los dos para que los workspaces no salgan vacios.
-  const schema = companySchema(profile);
-  await scoped.put(owner, "business-schemas", schema);
-  await db.put(tenantId, "business-schemas", schema);
-  actions.push({ kind: "business-schema", id: "default", action: "updated" });
+  // 4) A20 PS3: one company-wide schema; rebootstrap preserves reviewed data.
+  const insertedSchema = currentSchema ? null : await withTenantRls(db, tenantId, () =>
+    db.insertIfAbsent(tenantId + ":" + tenantId, "business-schemas", companySchema(profile)));
+  actions.push({ kind: "business-schema", id: "default", action: insertedSchema ? "created" : "skipped" });
 
   // 5) Pipeline real, solo si el perfil lo trae (vacio en fase 1).
   for (const row of profile.pipeline ?? []) {
