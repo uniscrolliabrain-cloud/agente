@@ -1,6 +1,7 @@
 // FORM_BUILDER_V1 - construye FormSpec desde Business Schema + Graph + memoria.
 
 import type { Store } from "../db.ts";
+import { readSchemaForActor } from "./business/company-schema-store.ts";
 import type { BusinessGraph } from "./business/graph.ts";
 import type { MemoryService } from "./memory.ts";
 import type { FormFieldSpec, FormSpec } from "../../../../packages/domain/src/form-spec.ts";
@@ -20,8 +21,7 @@ export class FormBuilder {
   ) {}
 
   async build(input: BuildFormInput): Promise<FormSpec> {
-    const schema = await this.db
-      .get<{
+    const schema = await readSchemaForActor<{
         entities: Array<{
           type: string;
           label: string;
@@ -33,8 +33,7 @@ export class FormBuilder {
             enumValues?: string[];
           }>;
         }>;
-      }>(input.owner, "business-schemas", "default")
-      .catch(() => null);
+      }>(this.db, input.owner);
 
     const entityDef = schema?.entities.find((e) => e.type === input.entityType);
     const fields: FormFieldSpec[] = [];
