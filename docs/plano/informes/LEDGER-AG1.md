@@ -6,14 +6,11 @@
 
 | Macroturno | Aspecto | Rama | SHA integrado | CI | Estado |
 | --- | --- | --- | --- | --- | --- |
-| AG1-1 | B01 resto (MT-03) | `plano/b01-resto` | — | — | EN CURSO (`afb9340d`) |
-| AG1-2 | A04 | — | — | — | PENDIENTE |
-| AG1-3 | A05 | — | — | — | PENDIENTE |
-| AG1-4 | A06 | — | — | — | PENDIENTE |
-| AG1-5 | A07 | — | — | — | PENDIENTE |
-| AG1-6 | A13 | — | — | — | PENDIENTE |
-| AG1-7 | B05 | — | — | — | PENDIENTE |
-| AG1-8 | B11 | — | — | — | PENDIENTE |
+| Cierre 1 | B01, A04–A06 | `plano/ag1-cierre-01` | — | conjunta pendiente | ENTREGA PARCIAL: B01 y A06 PS01; C4/C5 y C6 restante pendientes |
+| Cierre 2 | A07, A13 | — | — | — | PENDIENTE |
+| Cierre 3 | B05, B11 | — | — | — | PENDIENTE; convergencia depende de los cinco carriles |
+
+Detalle y pendientes: [AG1-CIERRE-01](AG1-CIERRE-01.md).
 
 ## 2. Decisiones del founder anotadas
 

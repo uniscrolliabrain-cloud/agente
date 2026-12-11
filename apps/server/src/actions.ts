@@ -351,11 +351,26 @@ export class ActionService {
       idempotencyKey === undefined
         ? randomUUID()
         : createHash("sha256").update(idempotencyKey).digest("hex");
-    if (idempotencyKey !== undefined) {
-      const existing = await this.db.get<ActionProposal>(owner, "actions", id);
-      if (existing) return existing;
-    }
     const parsed = proposalSchema.parse(raw);
+    // ACTION_PROPOSAL_REQUEST_BINDING_V1: the key identifies the original
+    // normalized request, not the mutable reviewed payload or provider result.
+    // Bind both the early replay and the losing insert race. Never mint a new
+    // action for a historical key whose original request cannot be proven.
+    const requestDigest = idempotencyKey === undefined ? undefined : createHash("sha256")
+      .update(canonicalJson({
+        version: 1, input: parsed, owner, taskId,
+        tenantId: currentTenantScope()?.tenantId ?? ctx?.tenantId,
+        actor: ctx ? { kind: ctx.actor.kind, id: ctx.actor.id, tenantId: ctx.actor.tenantId } : undefined,
+      })).digest("hex");
+    const verifyReplay = (existing: ActionProposal & { requestDigest?: string }): ActionProposal => {
+      if (!requestDigest || existing.requestDigest !== requestDigest)
+        throw new AppError("Action idempotency conflict or unbound historical request", 409);
+      return existing;
+    };
+    if (requestDigest !== undefined) {
+      const existing = await this.db.get<ActionProposal & { requestDigest?: string }>(owner, "actions", id);
+      if (existing) return verifyReplay(existing);
+    }
     const connection = await this.options.connection?.(owner);
     if (this.options.connection && !connection)
       throw new AppError("Connect Google before preparing an action", 409);
@@ -381,6 +396,7 @@ export class ActionService {
     const proposal = {
       id,
       taskId,
+      ...(requestDigest !== undefined ? { requestDigest } : {}),
       title,
       kind: input.kind,
       // APPROVAL_CAPABILITY_BINDING_V1 - la aprobacion declara que capability
@@ -428,9 +444,9 @@ export class ActionService {
         ? await this.db.put(owner, "actions", proposal)
         : await this.db.insertIfAbsent(owner, "actions", proposal);
     if (!saved) {
-      const existing = await this.db.get<ActionProposal>(owner, "actions", id);
+      const existing = await this.db.get<ActionProposal & { requestDigest?: string }>(owner, "actions", id);
       if (!existing) throw new AppError("Prepared action could not be loaded", 409);
-      return existing;
+      return verifyReplay(existing);
     }
     await this.record(owner, saved, "Ready for your review");
     await this.audit(owner, saved, "proposed", `Ready for review: ${saved.title}`);
