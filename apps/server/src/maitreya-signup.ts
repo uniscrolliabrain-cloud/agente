@@ -30,7 +30,7 @@ export function maitreyaSignupRoutes(db:Store,config:Config){
  app.get("/maitreya/signup",c=>{c.header("Cache-Control","no-store");return c.html(form)});
  app.post("/maitreya/signup",async c=>{
    const {email,recovery}=configured();
-   const verdict=limiter.take(LOCK);
+   const verdict=limiter.take("request:"+ (c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local"));
    if(!verdict.allowed)throw new AppError("Demasiados intentos",429);
    const body=bodySchema.parse(await c.req.json());
    if(body.email.trim().toLowerCase()!==email || body.password!==body.confirmation)throw new AppError("Solicitud no válida",422);
@@ -57,6 +57,8 @@ export function maitreyaSignupRoutes(db:Store,config:Config){
  });
  app.post("/maitreya/confirm",async c=>{
    const {email,recovery}=configured();
+   const verdict=limiter.take("confirm:"+ (c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local"));
+   if(!verdict.allowed)throw new AppError("Demasiados intentos",429);
    const token=z.string().regex(/^[A-Za-z0-9_-]{43}$/).parse((await c.req.parseBody()).token);
    await db.transaction(async tx=>{
      await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",[LOCK]);
