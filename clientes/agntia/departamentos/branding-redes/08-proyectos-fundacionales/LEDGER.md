@@ -1,0 +1,4 @@
+# Bitácora
+2026-12-11 | founder define P01–P03, experimento sin objetivo financiero, vacaciones 26/12–02/01 y vuelta 03/01. Estado: planificación documental; no efectos externos.
+Formato de entrada: fecha Canarias | proyecto | actor | tarea | estado | sourceRefs | artifactRefs | approvalRef | receiptRef | bloqueo | siguiente paso. Estados: draft, prepared, review, approved, executed, verified, blocked; no promover sin evidencia. 
+Pendientes: reconciliar canon y oferta, recuperar originales de merchandising, validar proveedor/plataformas, confirmar capacidad y calendario nativo, revisar con founder.
