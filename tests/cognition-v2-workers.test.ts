@@ -33,7 +33,7 @@ test("V2 worker retries failures per tenant, reports readiness and recovers dura
     const runtime = {
       db, tenants,
       projector: { tick: async (tenant: string) => { if (tenant === "worker-a" && failures++ === 0) throw Error("synthetic failure"); } },
-      slow: { tick: async () => false },
+      observeCompletedTurn: async () => false, slow: { tick: async () => false },
       deliveryRecovery: { tick: async () => 0 },
       kernelReceipts: receipts,
     } as unknown as CognitionV2Runtime;
@@ -72,7 +72,7 @@ test("separate Postgres worker publishes readiness and recovers events written w
   try {
     await installCognitionV2(apiDb);
     const sink = new DurableEventSink(apiDb, apiDb, tenants);
-    const runtime = { db: workerDb, tenants, projector: { tick: async () => 0 }, slow: { tick: async () => false },
+    const runtime = { db: workerDb, tenants, projector: { tick: async () => 0 }, observeCompletedTurn: async () => false, slow: { tick: async () => false },
       deliveryRecovery: { tick: async () => 0 }, kernelReceipts: new KernelReceiptProjector(workerDb, workerDb, tenants) } as unknown as CognitionV2Runtime;
     const event: SystemEvent = { id: "pg-recovery", tenantId: tenant, owner: "alice", type: "policy.denied", schemaVersion: "1.0", emittedAt: new Date().toISOString(), source: { kind: "system", id: "test" }, payload: { reason: "synthetic denial" } };
     await sink.write(event);

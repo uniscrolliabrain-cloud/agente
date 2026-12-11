@@ -30,12 +30,16 @@ test("A02: completed chat is durable Slow evidence, isolated and idempotent", as
       () => runtime.chat("alice", input)).subscribe({ next: e => types.push(e.type), error: reject, complete: resolve }));
     assert.equal(types.at(-1), EventType.RUN_FINISHED);
     assert.equal((await db.rawQuery("SELECT id FROM cognition_v2_slow_jobs")).length, 0, "Fast does not enqueue synchronously");
-    // Reflect keeps the baseline compilable, allowing the missing wiring to fail at runtime.
-    const drain = (runtime as unknown as { observeCompletedTurn(tenant: string, limit: number): Promise<boolean> }).observeCompletedTurn;
+    const drain = runtime.observeCompletedTurn;
     assert.equal(typeof drain, "function", "durable observation consumer is mounted");
     assert.equal(await drain.call(runtime, "B", 60), false);
     assert.equal(await drain.call(runtime, "A", 60), true);
     assert.equal(await drain.call(runtime, "A", 60), false);
+    const anotherInput = { ...input, runId: randomUUID(), messages: [{ id: randomUUID(), role: "user" as const, content: "Otro pedido" }] };
+    await new Promise<void>((resolve, reject) => runInTenantScope({ tenantId: "A", actorId: "alice" },
+      () => runtime.chat("alice", anotherInput)).subscribe({ error: reject, complete: resolve }));
+    assert.equal(await drain.call(runtime, "A", 1), false, "hourly admission budget is durable");
+    assert.equal(await drain.call(runtime, "A", 0), true, "disabled observations are consumed without a job");
     const jobs = await db.rawQuery<{ tenant: string; actor: string; data: { origin: { runId: string }; evidence: { tenantId: string; kind: string }[] } }>("SELECT tenant,actor,data FROM cognition_v2_slow_jobs");
     assert.equal(jobs.length, 1);
     assert.equal(jobs[0].tenant, "A");

@@ -177,7 +177,10 @@ export class CognitionV2Runtime {
       try { identity=await this.identity(tenant,row.actor,row.actor,"chat"); }
       catch(error){ if (!(error instanceof Error && error.message==="DENIED")) throw error; }
       if (limit>0 && identity && row.thread_id && row.run_id && row.input_event_id) {
-        const job=await this.slowObservation.observeTurn(identity,{threadId:row.thread_id,runId:row.run_id,inputEventId:row.input_event_id},this.humanTurns,this.verifyHumanOrigin);
+        // A permission change between admission and observation is terminal for this receipt,
+        // not a reason to block every subsequent observation in the tenant.
+        const job=await this.slowObservation.observeTurn(identity,{threadId:row.thread_id,runId:row.run_id,inputEventId:row.input_event_id},this.humanTurns,this.verifyHumanOrigin)
+          .catch(error=>{ if(error instanceof Error && ["DENIED","EVIDENCE_DENIED","SLOW_ORIGIN_DENIED","REVOKED","EVIDENCE_REVOKED"].includes(error.message)) return null; throw error; });
         if(job) await this.db.rawQuery(`INSERT INTO cognition_v2_lane_usage(tenant,lane,day,calls) VALUES($1,$2,$3,1)
           ON CONFLICT(tenant,lane,day) DO UPDATE SET calls=cognition_v2_lane_usage.calls+1`,[tenant,lane,hour]);
       }
