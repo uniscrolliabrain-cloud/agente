@@ -1,6 +1,7 @@
 // LEARNING_OBSERVER_CYCLE_V2 - llamado al final del ciclo por el orquestador.
 // LEARNING_OBSERVER_V1 - observa cada ejecucion y guarda hechos/patrones/fallos.
 
+import { createHash } from "node:crypto";
 import type { Store } from "../../db.ts";
 import type { TenantScopedStore } from "../../db-tenant.ts";
 import type {
@@ -26,6 +27,30 @@ export class LearningObserver {
   constructor(private readonly db: Store | TenantScopedStore) {}
 
   async observe(input: Observation): Promise<void> {
+    const tenantId = input.tenantId;
+    if ((input.goal.tenantId && input.goal.tenantId !== tenantId) ||
+        (input.plan.tenantId && input.plan.tenantId !== tenantId) ||
+        (input.plan.goalId && input.plan.goalId !== input.goal.id))
+      throw Error("LEARNING_OBSERVATION_SCOPE_MISMATCH");
+    // Serialize updates for this tenant using the existing durable sequence
+    // lock. Admission and all derived records commit or roll back together.
+    const observationId = createHash("sha256").update(JSON.stringify([
+      tenantId, input.goal.id, input.plan.id, input.plan.version ?? 1,
+      input.outcome.status, input.outcome.verified === true,
+      [...new Set(input.outcome.evidence.map(e => e.id))].sort(),
+    ])).digest("hex");
+    await this.db.transaction(async () => {
+      await this.db.nextSequence(tenantId, "learning-observation");
+      const admitted = await this.db.insertIfAbsent(tenantId, "learning-observations", {
+        id: observationId, tenantId, goalId: input.goal.id, planId: input.plan.id,
+        planVersion: input.plan.version ?? 1,
+      });
+      if (!admitted) return;
+      await this.record(input, observationId);
+    });
+  }
+
+  private async record(input: Observation, observationId: string): Promise<void> {
     const now = new Date().toISOString();
     const tenantId = input.tenantId;
 
@@ -33,7 +58,7 @@ export class LearningObserver {
     const confirmed = input.outcome.status === "achieved" && input.outcome.verified === true && input.outcome.evidence.length > 0;
     if (confirmed) {
       const fact: LearningFact = {
-        id: `fact-${input.goal.id}-${Date.now()}`,
+        id: `fact-${observationId}`,
         tenantId,
         text: `Goal "${input.goal.title}" logrado con plan ${input.plan.id}`,
         source: `goal:${input.goal.id}`,
@@ -56,6 +81,7 @@ export class LearningObserver {
     if (existing) {
       existing.successCount += confirmed ? 1 : 0;
       existing.failureCount += input.outcome.status === "failed" ? 1 : 0;
+      existing.updatedAt = now;
       await this.db.put(tenantId, "learning-patterns", existing);
     } else {
       const pattern: LearningPattern = {

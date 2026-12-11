@@ -53,6 +53,14 @@ test("bootstrapCapabilities publica riesgo y efectos del contrato", async () => 
 test("LearningObserver guarda un hecho con la forma LearningFact", async () => {
   const rows = new Map<string, unknown>();
   const db = {
+    transaction: async (fn: () => Promise<void>) => fn(),
+    nextSequence: async () => 1,
+    insertIfAbsent: async (_t: string, kind: string, value: { id: string }) => {
+      const key = `${kind}:${value.id}`;
+      if (rows.has(key)) return null;
+      rows.set(key, value);
+      return value;
+    },
     put: async (_t: string, kind: string, value: { id: string }) => {
       rows.set(`${kind}:${value.id}`, value);
       return value;
