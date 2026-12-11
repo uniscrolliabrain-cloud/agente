@@ -17,6 +17,7 @@ import { ActionService } from "./actions.ts";
 import { agentConfigured, makeRuntime } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import { createAuth } from "./auth.ts";
+import { isStarterTenantId, signupRoutes, starterTenantSource } from "./auth-signup.ts";
 // APP_TENANT_DB_V1 - envuelve el store con aislamiento por tenant.
 import { TenantScopedStore } from "./db-tenant.ts";
 // TENANT_SCOPE_V1 - tenant activo de la peticion (AsyncLocalStorage).
@@ -41,7 +42,7 @@ import { eventsRoutes } from "./events-routes.ts";
 import { AppError } from "./errors.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
-import { logContext } from "./log.ts";
+import { backgroundFailure, logContext } from "./log.ts";
 import { Files } from "./files.ts";
 import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
@@ -193,7 +194,17 @@ export async function createApp(
   // resuelve el tenant real del owner en vez de usar owner como tenant.
   const cognitionV2Tenants = new Set(configuredTenants);
   const cognitionV2RuntimeTenants = new Set([...configuredTenants, ...personaTenants]);
-  const cognitionV2 = cognitionV2RuntimeTenants.size
+  const starterCognition = config.authProvider === "session" && !db.recordsRls && process.env.MULTI_TENANT_SHARED !== "true";
+  type SignupRegistry = { id: string; tenantId: string; status?: string; signupSource?: string };
+  const verifiedStarter = (row: SignupRegistry | null, tenantId: string) =>
+    row?.id === tenantId && row.tenantId === tenantId && row.status === "complete" && row.signupSource === starterTenantSource;
+  if (starterCognition) {
+    const starterCompanies = await db.list<SignupRegistry>("system", "tenant-membership");
+    for (const row of starterCompanies) {
+      if (isStarterTenantId(row.id) && verifiedStarter(row, row.id)) cognitionV2RuntimeTenants.add(row.id);
+    }
+  }
+  const cognitionV2 = (cognitionV2RuntimeTenants.size || (starterCognition && process.env.SIGNUP_ENABLED === "true"))
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2RuntimeTenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
@@ -202,6 +213,11 @@ export async function createApp(
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
   });
   const reconcilePersonaActivation = createPersonaActivationReconciler(personaRegistry, db, bus);
+  const admitStarterTeam = async (tenantId: string) => {
+    if (!cognitionV2 || !starterCognition || cognitionV2RuntimeTenants.has(tenantId)) return;
+    await reconcilePersonaActivation(tenantId);
+    cognitionV2RuntimeTenants.add(tenantId);
+  };
   // POLICY_EARLY_V1
   const { PolicyEngine: PolicyEngineEarly } = await import("./engine/policy/engine.ts");
   const policy = new PolicyEngineEarly(bus);
@@ -741,6 +757,8 @@ app.get("/api/health", async (c) => {
   // `auth.owner` responden 401 y el flujo nunca arranca.
   const isPublicAuthPath = (path: string) =>
     path === "/api/auth/login" ||
+    path === "/api/auth/signup" ||
+    path === "/api/auth/verify" ||
     path === "/api/auth/maitreya/signup" ||
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
@@ -837,6 +855,10 @@ app.get("/api/health", async (c) => {
       );
     }
     const resolvedTenant = principalResolution.principal.tenantId;
+    if (cognitionV2 && starterCognition && isStarterTenantId(resolvedTenant) && !cognitionV2RuntimeTenants.has(resolvedTenant)) {
+      const registry = await db.get<SignupRegistry>("system", "tenant-membership", resolvedTenant);
+      if (verifiedStarter(registry, resolvedTenant)) await admitStarterTeam(resolvedTenant);
+    }
     const _tenantIdForCtx = resolvedTenant;
     // APP_CTX_ACTOR_V3 - el ctx lleva el Actor completo: authz (PolicyContext)
     // lee ctx.actor.id, no un actorId plano. Si verifyJwtMiddleware no puso
@@ -943,7 +965,7 @@ app.get("/api/health", async (c) => {
     return c.json({
       observer: observerStatus ? { mounted: true, ...observerStatus } : { mounted: false },
       cognition: {
-        mode: cognitionV2?.enabledForRequest() ? "full" : personaTenants.includes(principal.tenantId) ? "persona" : "legacy",
+        mode: cognitionV2?.enabledForRequest() ? "full" : cognitionV2RuntimeTenants.has(principal.tenantId) ? "persona" : "legacy",
         embeddedWorkerConfigured: Boolean(cognitionV2 && process.env.COGNITION_V2_EMBEDDED_WORKER === "true"),
       },
       capabilities: { scope: compositionMode, runnerProfile },
@@ -1090,8 +1112,9 @@ app.post("/api/billing/customer", async (c) => {
   }
   // APP_SIGNUP_ROUTES_V1 - endpoints publicos de signup y verify.
   {
-    const { signupRoutes } = await import("./auth-signup.ts");
-    app.route("/api/auth", signupRoutes({ db, config, users, tenantService }));
+    app.route("/api/auth", signupRoutes({ db, config, users, bus, onTenantCreated: tenantId =>
+      admitStarterTeam(tenantId).catch(error => backgroundFailure("signup team refresh", error)),
+    }));
     const { maitreyaSignupRoutes } = await import("./maitreya-signup.ts");
     app.route("/api/auth", maitreyaSignupRoutes(db, config, bus));
   }
@@ -1167,6 +1190,25 @@ app.post("/api/billing/customer", async (c) => {
       }
     }
   };
+  app.get("/api/actor-activation", async (c) => {
+    const ctx = c.get("ctx");
+    requireActivationPrincipal(ctx);
+    const { tenantId, owner } = ctx;
+    const membership = await tenantService.findMembership(owner, tenantId);
+    if (!membership || !["owner", "admin"].includes(membership.role) || (await tenantService.tenantState(tenantId)).suspended) {
+      throw new AppError("Actor activation forbidden", 403);
+    }
+    const registry = await db.get<SignupRegistry>("system", "tenant-membership", tenantId);
+    if (!verifiedStarter(registry, tenantId)) return c.json({ tenantId, ownerId: owner, actors: [] });
+    const publications = await db.list<{ id: string; tenantId: string; instanceId: string }>(tenantId, "actor-publications");
+    const actors = await Promise.all(publications.filter(row => row.tenantId === tenantId && row.instanceId.startsWith(tenantId + ":")).map(async row => {
+      const instance = await db.get<{ tenantId: string; persona: { displayName: string; role: string }; activation: { enabled: boolean } }>("system", "persona-instances", row.instanceId);
+      if (instance?.tenantId !== tenantId) return null;
+      return { publicationId: row.id, displayName: instance.persona.displayName, role: instance.persona.role, enabled: instance.activation.enabled };
+    }));
+    c.header("Cache-Control", "no-store");
+    return c.json({ tenantId, ownerId: owner, actors: actors.filter(actor => actor !== null) });
+  });
   app.post("/api/actor-activation/requests", async (c) => {
     requireActivationPrincipal(c.get("ctx"));
     const { reason, ...input } = activationRequest.parse(await c.req.json());

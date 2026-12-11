@@ -100,6 +100,7 @@ export interface BootstrapOptions {
    * cierra a `complete`. Sin esto, un alta a medias parece terminada.
    */
   status?: "incomplete" | "complete";
+  signupSource?: "verified-signup-v1";
 }
 
 export interface BootstrapResult {
@@ -284,6 +285,7 @@ async function bootstrapAgencyLocked(db: Store, config: Config, owner: string, p
     createdAt: registry?.createdAt ?? new Date().toISOString(),
     ...(bundleMeta ?? {}),
     ...(options.status ? { status: options.status } : {}),
+    ...(options.signupSource ? { signupSource: options.signupSource } : {}),
     createdBy: "bootstrap-agency",
   });
   actions.push({ kind: "tenant-registry", id: registryId, action: registry ? "updated" : "created" });

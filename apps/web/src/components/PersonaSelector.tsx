@@ -21,6 +21,13 @@ export default function PersonaSelector({ value, onChange }: Props) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
   const [personas, setPersonas] = useState<PersonaEntry[]>([]);
+  const [rosterRevision, setRosterRevision] = useState(0);
+
+  useEffect(() => {
+    const refresh = () => setRosterRevision(current => current + 1);
+    window.addEventListener("agntia:actor-activation-changed", refresh);
+    return () => window.removeEventListener("agntia:actor-activation-changed", refresh);
+  }, []);
 
   useEffect(() => {
     const session = captureSession();
@@ -37,7 +44,7 @@ export default function PersonaSelector({ value, onChange }: Props) {
       }
     })();
     return () => { cancelled = true; controller.abort(); };
-  }, [revision]);
+  }, [revision, rosterRevision]);
 
   if (loadedRevision !== revision || personas.length === 0) return null;
 

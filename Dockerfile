@@ -32,7 +32,7 @@ COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/prod-ca-2021.crt ./prod-ca-2021.crt
 # PERSONAS_TEMPLATE_IN_IMAGE_V1 (campana 09) - el alta compila las personas de
 # la plantilla; sin ella en la imagen no hay Laia/Marcos que instalar.
-COPY --from=build /app/clientes/_template ./clientes/_template
+COPY --from=build /app/clientes/_template ./dist/clientes/_template
 # The signup compiler validates the pinned Maitreya actor sources in dist.
 COPY --from=build /app/clientes/maitreya/personas ./dist/clientes/maitreya/personas
 COPY --from=build /app/apps/computer/workspace-template ./dist/apps/computer/workspace-template
@@ -41,6 +41,7 @@ ENV DATA_DIR=/data
 USER node
 # Verify the startup certificate and signup assets with the runtime permissions.
 RUN test -r /app/prod-ca-2021.crt \
+    && test -r /app/dist/clientes/_template/personas/equipo-inicial.json \
     && test -r /app/dist/clientes/maitreya/personas/laia/actor/identity.json
 EXPOSE 8787
 ENTRYPOINT ["/usr/bin/tini","--"]

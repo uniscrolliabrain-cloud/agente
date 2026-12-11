@@ -1,10 +1,9 @@
 import { readFile } from "node:fs/promises";
 import type { Store } from "./db.ts";
 import type { EventBus } from "./engine/events/bus.ts";
-import { createScopedActorActivationService } from "./engine/agents/personas/activation.ts";
-import { runInTenantScope } from "./tenant-scope.ts";
-import { canonical, compileActor, sha256 } from "../../../packages/domain/src/actors/compiler.ts";
-import { publishActorIdentity } from "../../../scripts/lib/viva-actor-publication.ts";
+import { sha256 } from "../../../packages/domain/src/actors/compiler.ts";
+import type { ActorManifest } from "../../../packages/domain/src/actors/manifest.ts";
+import { publishSignupActor } from "./signup-publication.ts";
 
 // MAITREYA_PMV_PUBLICATION_V1 - reviewed actor sources from the original signup base.
 // The compiler verifies their Git blob hashes even in a Fly image without Git.
@@ -40,59 +39,37 @@ const actors = [
 export async function publishMaitreyaProfessionals(db: Store, ownerId: string, bus?: EventBus) {
   const tenantId = "maitreya";
   const operationKey = "op_pmv_founder_maitreya";
-  await runInTenantScope({ tenantId, actorId: ownerId }, async () => {
-    const activationService = createScopedActorActivationService(db, undefined, bus);
-    for (const actor of actors) {
-      const personaId = `maitreya-${actor.folder}`;
-      const base = `clientes/maitreya/personas/${actor.folder}/actor/`;
-      const sources = await Promise.all(Object.entries(actor.blobs).map(async ([name, blob]) => {
-        const path = `${base}${name}.json`;
-        const bytes = await readFile(new URL(`../../../${path}`, import.meta.url));
-        return { name, path, commit: sourceCommit, blob, bytes };
-      }));
-      const manifest = {
-        schemaVersion: "1.0", identityId: personaId, revision: 1, family: "agntia", status: "reviewed",
-        displayName: actor.displayName, aliases: [],
-        provenance: sources.map(({ path, commit, blob }) => ({ path, commit, blob })),
-        components: Object.fromEntries(sources.map(({ name, bytes }) => [name, { path: `${name}.json`, sha256: sha256(bytes) }])),
-      };
-      const request = { tenantId, identityId: personaId, personaId, revision: 1, digest: sha256(canonical(manifest)), assignments: [] };
-      const read = async (path: string) => {
-        const source = sources.find(item => `${item.name}.json` === path);
-        if (!source) throw Error("MAITREYA_ACTOR_COMPONENT_MISSING");
-        return source.bytes;
-      };
-      const readSource = async (ref: { path: string; commit: string }) => {
-        const source = sources.find(item => item.path === ref.path && item.commit === ref.commit);
-        if (!source) throw Error("MAITREYA_ACTOR_SOURCE_MISSING");
-        return source;
-      };
-      const plan = await compileActor(manifest, request, read, readSource);
-      const publicationId = sha256(canonical([personaId, 1, request.digest, personaId]));
-      const approvalId = `pmv-founder-publication:${tenantId}:${personaId}`;
-      const digest = sha256(canonical({ purpose: "actor-publication", operationKey, plan }));
-      if (!await db.insertIfAbsent(tenantId, "actor-import-plans", { id: publicationId, tenantId, operationKey, plan })) {
-        throw Error("MAITREYA_ACTOR_PLAN_EXISTS");
-      }
-      // The fixed invitation, verified recovery code and attached reviewed
-      // roster are the operator-authorized PMV publication and owner decision.
-      await db.put("system", "pmv-founder-approvals", {
-        id: approvalId, tenantId, ownerId, digest, state: "approved",
-        decidedAt: new Date().toISOString(), via: "maitreya-recovery-confirmed-signup",
-      });
-      await publishActorIdentity(db, { manifest, request, read, readSource, approvalId, operationKey }, async scope => {
-        const approval = await db.get<{ tenantId: string; ownerId: string; digest: string; state: string }>(
-          "system", "pmv-founder-approvals", scope.approvalId,
-        );
-        if (!approval || approval.tenantId !== scope.tenantId || approval.ownerId !== ownerId
-          || approval.digest !== scope.digest || approval.state !== "approved") throw Error("PMV_PUBLICATION_NOT_APPROVED");
-      });
-      const activation = {
-        publicationId, approvalId: `actor-activation:pmv-${personaId}`, enabled: true, owners: [ownerId], sopIds: [],
-      };
-      const pending = await activationService.request(activation, "Activación de los cinco profesionales del alta Maitreya");
-      await activationService.decide({ owner: ownerId, approvalId: activation.approvalId, digest: pending.payload.digest, decision: "approve" });
-      await activationService.activate(activation);
-    }
-  });
+  for (const actor of actors) {
+    const personaId = `maitreya-${actor.folder}`;
+    const base = `clientes/maitreya/personas/${actor.folder}/actor/`;
+    const sources = await Promise.all(Object.entries(actor.blobs).map(async ([name, blob]) => {
+      const path = `${base}${name}.json`;
+      const bytes = await readFile(new URL(`../../../${path}`, import.meta.url));
+      return { name, path, commit: sourceCommit, blob, bytes };
+    }));
+    const component = (name: keyof typeof actor.blobs) => ({
+      path: `${name}.json`, sha256: sha256(sources.find(source => source.name === name)!.bytes),
+    });
+    const manifest: ActorManifest = {
+      schemaVersion: "1.0", identityId: personaId, revision: 1, family: "agntia", status: "reviewed",
+      displayName: actor.displayName, aliases: [],
+      provenance: sources.map(({ path, commit, blob }) => ({ path, commit, blob })),
+      components: { identity: component("identity"), professional: component("professional"), cognition: component("cognition") },
+    };
+    const read = async (path: string) => {
+      const source = sources.find(item => `${item.name}.json` === path);
+      if (!source) throw Error("MAITREYA_ACTOR_COMPONENT_MISSING");
+      return source.bytes;
+    };
+    const readSource = async (ref: { path: string; commit: string }) => {
+      const source = sources.find(item => item.path === ref.path && item.commit === ref.commit);
+      if (!source) throw Error("MAITREYA_ACTOR_SOURCE_MISSING");
+      return source;
+    };
+    await publishSignupActor(db, {
+      tenantId, ownerId, operationKey, manifest, read, readSource,
+      enabled: true, reason: "Activación de los cinco profesionales del alta Maitreya",
+      via: "maitreya-recovery-confirmed-signup",
+    }, bus);
+  }
 }

@@ -1200,3 +1200,18 @@
     transition: none;
   }
 }
+
+.login-v3 .lv3-signup-main {
+  max-width: 560px;
+  padding-top: clamp(24px, 5vw, 64px);
+  padding-bottom: 48px;
+}
+
+.login-v3.lv3-signup .lv3-form {
+  margin: 20px 0 16px;
+}
+
+.login-v3.lv3-signup .lv3-card > .lv3-underlined {
+  display: inline-flex;
+  margin: 8px 16px 0 0;
+}

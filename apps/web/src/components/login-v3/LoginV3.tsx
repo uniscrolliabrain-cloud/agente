@@ -502,7 +502,7 @@ export default function LoginV3({ onLogin, onEnterDemo, error }: LoginV3Props) {
               </div>
             </div>
 
-            <p><a className="lv3-underlined" href="/api/auth/maitreya/signup">Crear nueva cuenta</a></p>
+            <p><a className="lv3-underlined" href="/?registro=1">Crear nueva cuenta</a></p>
 
             {onEnterDemo && (
               <div className="lv3-demo">
@@ -525,7 +525,7 @@ export default function LoginV3({ onLogin, onEnterDemo, error }: LoginV3Props) {
           <section className="lv3-invite lv3-anim lv3-d3" aria-labelledby="login-v3-invite-title">
             <h2 id="login-v3-invite-title">¿No tienes acceso todavía?</h2>
             <p>
-              AgntiaPro funciona por invitación. Si tu equipo ya está dentro, pide que te inviten.
+              Si tu empresa ya está en AgntiaPro, pide a tu equipo que te invite.
             </p>
             <button
               type="button"

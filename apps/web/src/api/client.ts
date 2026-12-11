@@ -160,7 +160,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   if (diagnostic && (!session?.tenantId || isSyntheticWorkspace())) {
     throw new ApiError(403, "Diagnóstico real no disponible en demo");
   }
-  const scoped = waRead || code || diagnostic || (!isDemoSession() && /^\/api\/(?:threads|projects|rag|files|tasks|actions|company|analytics|whatsapp|portfolio|documents|chat-sop-catalog|agent-personas)(?:\/|\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/company(?:\/compilation-status)?(?:\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/analytics\/overview(?:\?|$)/.test(path)) || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\/|\?|$)|workspace(?:\?|$))/.test(path);
+  const scoped = waRead || code || diagnostic || (!isDemoSession() && /^\/api\/(?:threads|projects|rag|files|tasks|actions|company|analytics|whatsapp|portfolio|documents|chat-sop-catalog|agent-personas|actor-activation)(?:\/|\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/company(?:\/compilation-status)?(?:\?|$)/.test(path)) || (!isDemoSession() && /^\/api\/analytics\/overview(?:\?|$)/.test(path)) || /^\/api\/(?:workspaces(?:\/|\?|$)|views(?:\/|\?|$)|agent(?:\/|\?|$)|workspace(?:\?|$))/.test(path);
   const headers = new Headers(requestOptions.headers);
   options.signal?.throwIfAborted();
   const tenant = session?.tenantId;

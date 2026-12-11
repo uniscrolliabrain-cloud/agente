@@ -2,6 +2,7 @@ import {useEffect,useState} from "react";
 import {captureSession,apiFetch,ApiError} from "../../api/client";
 import {getCompanyOverview,type CompanyOverview} from "../../api/company";
 import {validateCompilation,type CompilationStatus} from "./company-read-model";
+import StarterTeam from "./StarterTeam";
 function errorLabel(e:unknown){return e instanceof ApiError?"Consulta no disponible (HTTP "+e.status+")":"Consulta no verificable";}
 export function useRealCompany(enabled:boolean){
  const [session]=useState(captureSession),[reload,setReload]=useState(0);
@@ -24,6 +25,7 @@ export function RealCompanySection({section,state}:{section:string;state:ReturnT
  return <>
  {loading&&<p role="status">Consultando empresa…</p>}{error&&<p role="alert">{error}</p>}
  {section==="estudio"||section==="identidad"||section==="organizacion"?<section className="co-insp-card"><h2>Identidad y organización registradas</h2>{company&&<><p>{company.tenant.name} · rol de sesión: {company.role}</p>{section==="organizacion"&&<><h3>Personas registradas</h3>{company.members.map(m=><p key={m.userId}>{m.name} · {m.role} · {m.active?"Cuenta activa":"Cuenta inactiva"}</p>)}<h3>Roles de agente en muestra acotada</h3>{company.agents.map((a,i)=><p key={i}>{a.name} · {a.active?"Marcado activo":"Marcado inactivo"}</p>)}<p>No acredita activación gobernada de personas ni capacidades.</p></>}</>}<p>Misión, cultura, organigrama fractal y patrimonio editorial requieren sus fuentes específicas.</p></section>:null}
+ {section === "organizacion" && company?.canManageMembers && <StarterTeam key={company.tenant.id} tenantId={company.tenant.id} />}
  {["estudio","versiones","tecnologia","procesos","gobernanza"].includes(section)&&<section className="co-insp-card"><h2>Publicación de dominio</h2>{pubLoading&&<p role="status">Consultando publicación…</p>}{pubError&&<p role="alert">{pubError}</p>}{p?.state==="published"&&<><p>Revisión {p.version} · {p.capabilityCount} capacidades declaradas en publicación.</p><p style={{overflowWrap:"anywhere"}}>Digest: {p.digest}</p></>}{p?.state==="unavailable"&&<p>No se encontró publicación gobernada.</p>}<p>Activación, disponibilidad de adapters y readiness: no verificadas. Publicar, instalar o activar requiere aprobación separada.</p></section>}
  <section className="co-insp-card"><h2>Diseño y evolución</h2><p>Fuente editorial versionada, borradores y diff integral aún no conectados en esta sección. No se muestran escenarios ficticios ni se ejecutan cambios.</p></section></>;
 }

@@ -40,6 +40,15 @@ interface UserRecord {
   id: string;
   data: User;
   passwordHash: string;
+  verifiedRecoveryEmail?: string;
+}
+
+interface NewUser {
+  email: string;
+  name: string;
+  role?: "admin" | "user";
+  setup?: Partial<z.infer<typeof userSetupSchema>>;
+  authProviderId?: string;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -106,49 +115,55 @@ export class UserService {
   // USER_AUTH_PROVIDER_ID_V1 - create acepta authProviderId opcional.
   // B2 aplicada: unicidad atomica con insertIfAbsent sobre indice
   // system/auth-provider-index/<authProviderId>. Si ya existe, 409.
-  async create(input: {
-    email: string;
-    name: string;
-    password: string;
-    role?: "admin" | "user";
-    setup?: Partial<z.infer<typeof userSetupSchema>>;
-    authProviderId?: string;
-  }): Promise<User> {
-    const email = input.email.toLowerCase().trim();
-    if (await this.getByEmail(email))
-      throw new AppError("Email ya registrado", 409, { email: "Ya existe un usuario con ese email" });
-
-    // B2 aplicada: unicidad atomica de authProviderId con insertIfAbsent.
-    // El indice se inserta antes del UserRecord. Si ya existia, 409.
-    if (input.authProviderId) {
-      const claimed = await this.db.insertIfAbsent("system", "auth-provider-index", {
-        id: input.authProviderId,
-        userId: null,
-        createdAt: new Date().toISOString(),
-      });
-      if (!claimed) {
-        throw new AppError("authProviderId ya vinculado a otro User", 409, {
-          authProviderId: "Ya existe un User con ese authProviderId",
-        });
-      }
-    }
-
-    const now = new Date().toISOString();
-    const user = userSchema.parse({
-      id: randomUUID(),
-      email,
-      name: input.name,
-      role: input.role ?? "user",
-      setup: input.setup ?? {},
-      active: true,
-      ...(input.authProviderId ? { authProviderId: input.authProviderId } : {}),
-      createdAt: now,
-      updatedAt: now,
-    });
-    const passwordHash = await hashPassword(input.password);
-    const record: UserRecord = { id: user.id, data: user, passwordHash };
-    await this.db.put("system", "users", record);
+  async create(input: NewUser & { password: string }): Promise<User> {
+    const user = await this.insertUser(input, () => hashPassword(input.password));
+    if (!user) throw new AppError("Email ya registrado", 409, { email: "Ya existe un usuario con ese email" });
     return user;
+  }
+
+  async createVerifiedSignup(input: { email: string; name: string; passwordHash: string; recoveryEmail: string }): Promise<User | null> {
+    return this.insertUser({ email: input.email, name: input.name }, async () => input.passwordHash, input.recoveryEmail);
+  }
+
+  private insertUser(input: NewUser, passwordHash: () => Promise<string>, verifiedRecoveryEmail?: string): Promise<User | null> {
+    const email = input.email.toLowerCase().trim();
+    return this.db.transaction(async () => {
+      // The public signup, OAuth and admin routes must share email uniqueness.
+      await this.db.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`user-email:${email}`]);
+      if (await this.getByEmail(email)) return null;
+
+      // B2 aplicada: unicidad atomica de authProviderId con insertIfAbsent.
+      // El indice se inserta antes del UserRecord. Si ya existia, 409.
+      if (input.authProviderId) {
+        const claimed = await this.db.insertIfAbsent("system", "auth-provider-index", {
+          id: input.authProviderId,
+          userId: null,
+          createdAt: new Date().toISOString(),
+        });
+        if (!claimed) {
+          throw new AppError("authProviderId ya vinculado a otro User", 409, {
+            authProviderId: "Ya existe un User con ese authProviderId",
+          });
+        }
+      }
+
+      const now = new Date().toISOString();
+      const user = userSchema.parse({
+        id: randomUUID(),
+        email,
+        name: input.name,
+        role: input.role ?? "user",
+        setup: input.setup ?? {},
+        active: true,
+        ...(input.authProviderId ? { authProviderId: input.authProviderId } : {}),
+        createdAt: now,
+        updatedAt: now,
+      });
+      const record: UserRecord = { id: user.id, data: user, passwordHash: await passwordHash(),
+        ...(verifiedRecoveryEmail ? { verifiedRecoveryEmail } : {}) };
+      await this.db.put("system", "users", record);
+      return user;
+    });
   }
 
   async update(
@@ -173,6 +188,7 @@ export class UserService {
       updatedAt: new Date().toISOString(),
     };
     const next: UserRecord = {
+      ...record,
       id,
       data: userSchema.parse(merged),
       passwordHash: patch.password ? await hashPassword(patch.password) : record.passwordHash,
