@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { capabilityContractSchema, type CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import { sopSchema } from "../../../../../packages/domain/src/sop.ts";
-import { procedureSchema, triggerSchema } from "../../../../../packages/domain/src/kernel-contracts.ts";
+import { procedureSchema, triggerSchema, type Trigger } from "../../../../../packages/domain/src/kernel-contracts.ts";
 import type { AgentRole } from "../../../../../packages/domain/src/agent.ts";
 import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
 import type { OperationTarget } from "../../../../../packages/domain/src/operation-proposal.ts";
@@ -110,8 +110,10 @@ export function createGatePorts({ service, tenants }: AuthorityAdapterDeps): Gat
     },
     async trigger(tenantId, triggerId, target) {
       const parsed = triggerSchema.safeParse(await db.get(KERNEL_OWNER, "triggers", triggerId));
-      if (!parsed.success || !parsed.data.active || parsed.data.tenantId !== tenantId || digest(parsed.data.target) !== digest(target)) return null;
-      return { principal: parsed.data.principal };
+      if (!parsed.success) return null;
+      const trigger: Trigger = parsed.data;
+      if (!trigger.active || trigger.tenantId !== tenantId || digest(trigger.target) !== digest(target)) return null;
+      return { principal: trigger.principal };
     },
     store: db,
     async enqueue({ key, tenantId, owner, roleId, target, proposal, held }) {
