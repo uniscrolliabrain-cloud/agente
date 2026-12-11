@@ -21,3 +21,7 @@ Leer canon de marca y ejemplos aprobados; identificar audiencia, medio, objetivo
 
 ## Criterio de aceptación
 Una misma idea puede dar lugar a piezas radicalmente distintas que sigan siendo reconocibles como la misma marca. El lector no tiene por qué reconocer a Carla en el texto externo. En una revisión, explicar qué decisiones de registro se han tomado y por qué, sin convertir esa explicación en copy final.
+
+## Ejecución técnica
+
+La voz de marca se aplica mediante composición contextual del system prompt, no mediante una personalidad fija universal. Véase [SYSTEM-PROMPT-EDITORIAL.md](SYSTEM-PROMPT-EDITORIAL.md). El cambio expresivo no modifica identidad ni autoridad.
