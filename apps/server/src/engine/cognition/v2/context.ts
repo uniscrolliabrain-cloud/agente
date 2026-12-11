@@ -5,14 +5,28 @@ import { cognitiveIdentitySchema, cognitiveRecordSchema, contextRequestV2Schema,
 import { CognitiveProjectionStore, digest, canonicalJson } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
+import { FeedbackScoring } from "../../feedback/scoring.ts";
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
-export function contextScorer(query: string): (record: CognitiveRecord) => number {
+export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: CognitiveRecord) => number {
   const words = query.toLocaleLowerCase().split(/\W+/u).filter(Boolean);
   return (record) => {
     const content = `${record.title} ${record.body}`.toLocaleLowerCase();
     const { relevance, urgency, novelty } = record.signals;
-    return relevance * .5 + urgency * .3 + novelty * .2 +
-      words.filter((word) => content.includes(word)).length;
+    // Only the explicit operation reference of a receipt-derived memory can
+    // bind legacy task feedback. Never interpret arbitrary card text as a key.
+    let multiplier=1;
+    if(record.kind==="memory" && ["episodic","procedural"].includes(record.memoryKind??"")){
+      try {
+        const body=JSON.parse(record.body);
+        const key=body.source?.id;
+        if(typeof key==="string" && ["task","sop"].includes(body.source?.kind) && Object.hasOwn(feedback,key)){
+          const value=feedback[key];
+          if(Number.isFinite(value))multiplier=Math.max(.5,Math.min(1.5,value));
+        }
+      }catch{/* non-receipt memories use neutral weighting */}
+    }
+    return (relevance * .5 + urgency * .3 + novelty * .2 +
+      words.filter((word) => content.includes(word)).length)*multiplier;
   };
 }
 function renderRecord(record: CognitiveRecord): string {
@@ -54,6 +68,8 @@ export interface ContextSnapshotV2 {
   queryDigest?: string;
   maxRefs?: number;
   sourceGeneration?: string;
+  /** Frozen, owner-scoped ranking inputs; never rendered as instructions. */
+  feedbackWeights?: Record<string,number>;
 }
 export class ContextServingFacade {
   /** Journal adapter supplied by the runtime; completed receipts only. */
@@ -219,7 +235,8 @@ export class ContextServingFacade {
       if (r.kind === "thought_ref" || r.kind === "entity_ref") continue;
       try { await this.assertAuthorized(identity, r); eligible.push(r); } catch { /* private/expired/denied excluded without metadata */ }
     }
-    const score = contextScorer(options.query);
+    const weights = await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);
+    const score = contextScorer(options.query,weights);
     eligible.sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
     const refs: ContextSnapshotV2["refs"] = [], segments: ContextSnapshotV2["segments"] = [];
     let usedTokens = 0;
@@ -261,7 +278,7 @@ export class ContextServingFacade {
     const [counter] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
     if (!await this.validWatermark(identity.tenantId, String(counter?.sequence ?? "0")) ||
         sourceGeneration !== await this.sourceGeneration(identity.tenantId)) throw Error("CONTEXT_CHANGED_RETRY");
-    const content = { sourceGeneration, maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
+    const content = { sourceGeneration, ...(Object.keys(weights).length ? {feedbackWeights:weights}:{}), maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
       digest: digest(content), truncated: records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.length };
@@ -273,13 +290,14 @@ export class ContextServingFacade {
     contextRequestV2Schema.parse({query,maxTokens,maxRefs});
     if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs});
     const generation = await this.sourceGeneration(identity.tenantId);
+    const feedbackWeights=await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);
     const candidates = await this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
       AND data->'identity'->>'policyRevision'=$3 AND (data->>'expiresAt')::timestamptz>$4 AND data->>'queryDigest'=$5
       ORDER BY data->>'createdAt' DESC LIMIT 5`, [identity.tenantId, identity.actorId, identity.policyRevision, new Date(this.clock()).toISOString(), digest(query)]);
     const [cursor] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
     for (const candidate of candidates) {
       const snapshot = await this.readSnapshot(identity, candidate.id);
-      if (snapshot && snapshot.maxTokens === maxTokens && snapshot.maxRefs === maxRefs && snapshot.sourceGeneration === generation && snapshot.watermark === String(cursor?.sequence ?? "0") && generation === await this.sourceGeneration(identity.tenantId)) return snapshot;
+      if (snapshot && digest(snapshot.feedbackWeights??{})===digest(feedbackWeights) && snapshot.maxTokens === maxTokens && snapshot.maxRefs === maxRefs && snapshot.sourceGeneration === generation && snapshot.watermark === String(cursor?.sequence ?? "0") && generation === await this.sourceGeneration(identity.tenantId)) return snapshot;
     }
     // Cold start remains bounded SQL only. Slow, embeddings and external RAG
     // never run on this path; prepared sources are refreshed separately.

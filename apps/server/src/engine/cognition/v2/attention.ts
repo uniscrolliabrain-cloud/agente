@@ -33,7 +33,7 @@ export class GlobalAttentionWorkspace {
   constructor(readonly context: ContextServingFacade) {}
   private async derive(identity: CognitiveIdentity, snapshot: ContextSnapshotV2, query: string) {
     const selected = [];
-    const score = contextScorer(query);
+    const score = contextScorer(query,snapshot.feedbackWeights);
     for (const ref of snapshot.refs) {
       const r = await this.context.resolve(identity, ref.id, ref.revision);
       if (!r || r.sourceEventId !== ref.sourceEventId) throw Error("ATTENTION_SOURCE_CHANGED");

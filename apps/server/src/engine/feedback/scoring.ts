@@ -16,20 +16,23 @@ export interface FeedbackRow {
 export class FeedbackScoring {
   constructor(private readonly db: Store) {}
 
-  async multipliersFor(tenantId: string): Promise<Record<string, number>> {
+  async multipliersFor(tenantId: string, owner?: string): Promise<Record<string, number>> {
     const rows = await this.db.list<FeedbackRow>(tenantId, "feedback", { limit: 5000 }).catch(() => []);
     const bySource = new Map<string, number[]>();
     for (const r of rows) {
-      const key = r.taskId ?? r.goalId ?? "unknown";
+      if(r.tenantId!==tenantId || (owner!==undefined && r.owner!==owner))continue;
+      if(!["useful","not_useful","neutral"].includes(r.rating))continue;
+      const key = r.taskId ?? r.goalId;
+      if(!key)continue;
       const value = r.rating === "useful" ? 1.5 : r.rating === "not_useful" ? 0.5 : 1;
       const list = bySource.get(key) ?? [];
       list.push(value);
       bySource.set(key, list);
     }
-    const out: Record<string, number> = {};
+    const out: Record<string, number> = Object.create(null);
     for (const [key, values] of bySource) {
       out[key] = values.reduce((a, b) => a + b, 0) / values.length;
     }
-    return out;
+    return Object.fromEntries(Object.entries(out));
   }
 }

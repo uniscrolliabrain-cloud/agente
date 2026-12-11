@@ -29,7 +29,7 @@
 | Ontología cromática y JEV | cognition/chromatic, cognition/v2/jev-* | A02 | clasificación existente reutilizada; prueba de card propuesta publicada |
 | 13 skills, deltas y selección | cognition/v2/longitudinal/{selector,proposal}.ts | A02/A03 | selector montado como orientación de card; delta longitudinal pendiente A03 |
 | Cinco memorias, memoria longitudinal y recibos | cognition/v2/{memory,runtime-outcome,longitudinal} | A03 | recibos episódicos/procedimentales montados; semántica y autobiografía selectivas en candidato; working existente |
-| Aprendizaje por experiencia, Jaccard, feedback, meta hints | learning/observer.ts, feedback/* | A03 | pendiente; coordinar AG1 A13 |
+| Aprendizaje por experiencia, Jaccard, feedback, meta hints | learning/observer.ts, feedback/* | A03 | feedback privado montado en ranking V2 y replay de atención; patrones pendientes; coordinar AG1 A13 |
 | Atención, presupuesto, segmentación, RAG | cognition/v2/{attention,context,rag,longitudinal/pack}.ts | B02 | pendiente |
 | Grafo, relaciones profesionales, propagación | cognition/v2/graph.ts | A14 | pendiente; C9 AG4 |
 | Selección de representación | cognition/v2/representation-selection.ts | A17 | pendiente; C4 AG1 y AG5 |
