@@ -1,0 +1,11 @@
+import type { ViewEnvelope } from "@agente/domain/view-envelope";
+
+// Presentation guard only: server authority remains mandatory for every effect.
+export function presentationSpec(view: ViewEnvelope, hasHandler: boolean): ViewEnvelope["spec"] | null {
+  if (!view.permissions.canView) return null;
+  const spec = view.spec;
+  const allowed = new Set(hasHandler && !view.freshness.stale ? view.permissions.canAct : []);
+  if (spec.kind === "queue") return { ...spec, items: spec.items.map(item => ({ ...item, actions: item.actions.filter(action => allowed.has(action.id)) })) };
+  if (spec.kind === "inbox") return { ...spec, items: spec.items.map(item => ({ ...item, actions: item.actions.filter(action => allowed.has(action.id)) })) };
+  return spec;
+}
