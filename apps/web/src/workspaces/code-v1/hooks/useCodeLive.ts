@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, apiFetch, getSession } from "../../../api/client";
+import { ApiError, apiFetch, captureSession } from "../../../api/client";
 import { createCodeTransport, type CodeSession, type CodeHealth, type CodeLoop, type CodeTools, type CodeControls, type CodeTurn, type CodeRun } from "../adapters/CodeTransport";
 import { previewModels, type CodeSelection, type CodeModel, type CodeRunState } from "../components/CodeComposer";
 import type { CodeMessageData } from "../components/CodeMessage";
@@ -35,10 +35,7 @@ function letBrowserPaint() {
 }
 type Recovery = { active?: string | null; drafts: Record<string,string>; pending?: PendingRun };
 const draftKey = (id: string | null) => id ?? ":new";
-function recoveryKey(){
- const tenant=getSession()?.tenantId;
- return tenant ? "agntia-code.recovery.v1:"+tenant : null;
-}
+
 function readRecovery(key: string): Recovery {
  try {
   const saved=JSON.parse(sessionStorage.getItem(key)??"null");
@@ -69,7 +66,7 @@ function isDefiniteRejection(error:unknown){
   ["code_isolation_pending","provider_key_missing","model_not_allowed","code_request_conflict","native_session_unavailable","chat_binding_mismatch","terminal_open"].includes(error.message)
  );
 }
-export function useCodeLive(enabled:boolean){
+export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string; actorId: string }){
  const [rows,setRows]=useState<CodeSession[]>([]);
  const [active,setActive]=useState<string|null>(null);
  const [draft,setDraftState]=useState("");
@@ -173,7 +170,7 @@ export function useCodeLive(enabled:boolean){
     updateIfChanged(setHealth,h);updateIfChanged(setLoop,l);updateIfChanged(setRows,rs);updateIfChanged(setTools,t);updateIfChanged(setControls,c);updateIfChanged(setModels,cat.models);setCheckout(cat.checkout);
     if(!initialized.current){
      initialized.current=true;
-     storageKey.current=recoveryKey();
+     storageKey.current=recoveryScope ? "agntia-code.recovery.v2:"+JSON.stringify([recoveryScope.tenantId,recoveryScope.actorId]) : null;
      if(storageKey.current)recovery.current=readRecovery(storageKey.current);
      const saved=recovery.current.active;
      const id=saved===null||rs.some(row=>row.id===saved)?saved:h.activeSession??rs[0]?.id??null;
@@ -297,12 +294,15 @@ export function useCodeLive(enabled:boolean){
    persist();
   }
   const gen=generation.current;
+  const dispatchSession=captureSession();
   busy.current=true;setSubmitting(true);setError("");
   const optimistic={...attempt,existing:new Set(messages.map(message=>message.id))};
   setVisibleRun(optimistic);
   try{
    await letBrowserPaint();
+   dispatchSession.assertCurrent();
    const result=await transport.run(input);
+   dispatchSession.assertCurrent();
    if(!result.accepted || (input.requestId && result.runId!==input.requestId))throw Error("CODE_UNCONFIRMED_RECEIPT");
    if(input.requestId)acknowledge(attempt);
    else if(gen===generation.current){
@@ -316,6 +316,7 @@ export function useCodeLive(enabled:boolean){
    void retryConnection.current?.();
    return true;
   }catch(e){
+   if(!dispatchSession.isCurrent())return false;
    if(input.requestId&&recovery.current.pending!==attempt)return;
    setVisibleRun(previous=>previous===optimistic?null:previous);
    if(recovery.current.pending===attempt && isDefiniteRejection(e) && (!pending || health?.runReceipts)){
