@@ -23,6 +23,7 @@ export async function readChatEventStream(
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let buf = "";
   let finished = false;
+  let started = false;
   const consume = (block: string) => {
     const payload = block.split(/\r?\n/).filter(line => line.startsWith("data:"))
       .map(line => line.slice(5).replace(/^ /, "")).join("\n");
@@ -32,6 +33,12 @@ export async function readChatEventStream(
     if (!event || typeof event.type !== "string" || finished) throw Error("Evento de chat inválido");
     if ((event.type === "RUN_STARTED" || event.type === "RUN_FINISHED") &&
       (event.runId !== input.runId || (event.threadId !== undefined && event.threadId !== input.threadId) || (event.type === "RUN_STARTED" && event.threadId !== input.threadId))) throw Error("Respuesta de otra conversación");
+    // AG5_A10_SSE_LIFECYCLE_V1: a terminal requires a unique correlated start.
+    if (event.type === "RUN_STARTED") {
+      if (started) throw Error("Evento de inicio duplicado");
+      started = true;
+    }
+    if (event.type === "RUN_FINISHED" && !started) throw Error("Respuesta sin evento de inicio");
     onEvent(event);
     if (event.type === "RUN_ERROR") throw Error(typeof event.message === "string" ? event.message : "Error del modelo");
     if (event.type === "RUN_FINISHED") finished = true;
