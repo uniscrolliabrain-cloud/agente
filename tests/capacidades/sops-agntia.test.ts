@@ -22,3 +22,22 @@ test("sop.ejecutar.agntia.revisar-pipeline", async (t) => {
     },
   });
 });
+
+for (const caso of [
+  { id: "follow-up-3-dias", title: "Follow-ups del dia", key: "recordatorios", type: "lead", status: "diagnostico" },
+  { id: "conciliacion-mensual", title: "Conciliacion del mes", key: "cuadre", type: "invoice", status: "pendiente" },
+] as const) {
+  test("sop.ejecutar.agntia." + caso.id, async (t) => {
+    const texto = "Resultado de prueba para " + caso.id;
+    const contexto = "propio-" + caso.id;
+    const contextoAjeno = "ajeno-" + caso.id;
+    await verificarSopEmpresarial(t, agencySops, {
+      id: caso.id, input: {}, texto, contexto, contextoAjeno,
+      artefacto: { title: caso.title, data: { [caso.key]: texto } },
+      async prepararDatos(h) {
+        await h.db.put(`${EMPRESAS.a}:${h.ownerId}`, "business-records", { id: contexto, type: caso.type, status: caso.status });
+        await h.db.put(`${EMPRESAS.b}:${h.ownerId}`, "business-records", { id: contextoAjeno, type: caso.type, status: caso.status });
+      },
+    });
+  });
+}
