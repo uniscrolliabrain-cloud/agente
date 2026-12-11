@@ -27,6 +27,7 @@ export class VoiceMediaLifecycle {
       await this.transport.open(session, signal);
       signal.throwIfAborted();
       const current = await this.coordinator.inspect(identity, sessionId);
+      signal.throwIfAborted();
       if (!current || current.epoch !== session.epoch || current.revision !== session.revision) {
         throw Error("VOICE_STALE_EPOCH");
       }
