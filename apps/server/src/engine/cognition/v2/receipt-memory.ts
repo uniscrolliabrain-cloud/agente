@@ -30,23 +30,33 @@ export class ReceiptMemoryProjector {
     private readonly identify: (tenant: string, actor: string) => Promise<CognitiveIdentity | null>) {
     this.runner = new DurableProjector(db, "receipt-memory-v1");
   }
-  private async consolidateOperation(identity:CognitiveIdentity,body:string){
+  private async consolidateOperation(identity:CognitiveIdentity,anchor:import("../../../../../../packages/domain/src/cognition-v2.ts").CognitiveRecord){
+    const body=anchor.body;
     let terminal:{eventType?:string;source?:{kind?:string;id?:string}};
     try{terminal=JSON.parse(body);}catch{return;}
     if(!["task.completed","task.failed"].includes(terminal.eventType??"")||!terminal.source?.id)return;
-    const rows=await this.runner.db.rawQuery<{id:string;body:string}>(`SELECT id,data->>'body' AS body FROM cognition_v2_objects
-      WHERE tenant=$1 AND kind='memory' AND data->>'memoryKind'='episodic'
-      AND data->'visibility'->>'ownerActorId'=$2 AND data->'visibility'->>'policyRevision'=$3
-      ORDER BY data->>'createdAt' DESC,id LIMIT 100`,[identity.tenantId,identity.actorId,identity.policyRevision]);
-    const ids:string[]=[];
+    const rows=await this.runner.db.rawQuery<{id:string;body:string;revision:number}>(`SELECT id,data->>'body' AS body,revision FROM (
+      SELECT DISTINCT ON(id) id,data,revision FROM cognition_v2_objects WHERE tenant=$1 AND kind='memory' ORDER BY id,revision DESC
+      ) latest WHERE data->>'memoryKind'='episodic' AND data->'visibility'->>'ownerActorId'=$2
+      AND data->'visibility'->>'policyRevision'=$3 AND data->>'createdAt'<=$4
+      ORDER BY data->>'createdAt' DESC,id LIMIT 100`,[identity.tenantId,identity.actorId,identity.policyRevision,anchor.createdAt]);
+    const ids:string[]=[anchor.id];
     for(const row of rows){
-      try{if(JSON.parse(row.body).source?.id!==terminal.source.id)continue;}catch{continue;}
-      if(await this.memories.context.resolve(identity,row.id))ids.push(row.id);
+      if(ids.includes(row.id))continue;
+      try{
+        const candidate=JSON.parse(row.body);
+        // Only a task report and its SOP step reports may share this retrospective.
+        // An unrelated action with the same string ID is not a task.
+        if(candidate.source?.id!==terminal.source.id ||
+          !["sop.step_completed","task.completed","task.failed"].includes(candidate.eventType))continue;
+      }catch{continue;}
+      if(await this.memories.context.resolve(identity,row.id,row.revision))ids.push(row.id);
       if(ids.length>=8)break;
     }
     if(ids.length>=2)await this.memories.autobiographical(identity,ids);
   }
   async tick(tenant: string, limit = 100): Promise<number> {
+    if(!Number.isSafeInteger(limit)||limit<1||limit>500)throw Error("MEMORY_BATCH_LIMIT");
     const lease = await this.runner.acquire(tenant);
     if (!lease) return 0;
     try {
@@ -54,11 +64,9 @@ export class ReceiptMemoryProjector {
         "SELECT sequence::text AS sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'",[tenant]);
       const [position]=await this.runner.db.rawQuery<{sequence:string}>(
         "SELECT sequence::text AS sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer=$2",[tenant,this.runner.consumer]);
-      // Only derived proposal events require the canonical projector. All other
-      // receipt events can proceed until the first not-yet-projected proposal.
-      const [next]=await this.runner.db.rawQuery<{sequence:string}>(
-        "SELECT sequence::text AS sequence FROM cognition_v2_events WHERE tenant=$1 AND sequence>$2 AND event->>'type'='cognition.v2.record.proposed' ORDER BY sequence LIMIT 1",[tenant,watermark?.sequence??"0"]);
-      const before=next?BigInt(next.sequence)-1n-BigInt(position?.sequence??"0"):BigInt(limit);
+      // Freeze the committed canonical watermark before processing. A callback
+      // may append new proposals; never consume those before their projection.
+      const before=BigInt(watermark?.sequence??"0")-BigInt(position?.sequence??"0");
       const count=Number(before<BigInt(limit)?before:BigInt(limit));
       if(count<=0)return 0;
       return await this.runner.batch(lease, async event => {
@@ -88,7 +96,7 @@ export class ReceiptMemoryProjector {
           if(eligibleCard) await this.memories.semanticFromCard(identity,record.id);
           // Bounded retrospective: summarize only episodes of the same operation,
           // on a terminal task report. Never synthesize across arbitrary work.
-          if(episode) await this.consolidateOperation(identity,record.body);
+          if(episode) await this.consolidateOperation(identity,record);
           return;
         }
         const kinds = receiptMemoryKinds(event);

@@ -16,6 +16,7 @@ test("C3 durable receipts produce private reported memories once and respect rev
   const runtime=new CognitionV2Runtime(db,db,new Set(["A","B"]),memberships);
   const event:SystemEvent={id:"receipt-step",tenantId:"A",owner:"alice",type:"sop.step_completed",schemaVersion:"1.0",emittedAt:new Date().toISOString(),source:{kind:"sop",id:"task"},payload:{sopId:"s",stepId:"step",index:0,title:"Paso"}};
   await runtime.sink.write(event);
+  await runtime.projector.tick("A");
   await runtime.receiptMemories.tick("A");
   await runtime.projector.tick("A");
   const a=await runtime.identity("A","alice","alice","chat"), b=await runtime.identity("B","alice","alice","chat");
@@ -30,6 +31,9 @@ test("C3 durable receipts produce private reported memories once and respect rev
   await runtime.sink.write(terminal);
   for(let i=0;i<4;i++){await runtime.projector.tick("A");await runtime.receiptMemories.tick("A");}
   await runtime.projector.tick("A");
+  assert.equal((await runtime.memories.recall(a,"episodic")).hits.length,2);
+  const receipts=await db.rawQuery<{status:string}>(`SELECT status FROM cognition_v2_inbox WHERE tenant='A' AND consumer='receipt-memory-v1' AND status<>'committed'`);
+  assert.deepEqual(receipts,[],"no blocked receipt projection");
   const history=(await runtime.memories.recall(a,"autobiographical")).hits;
   assert.equal(history.length,1);assert.equal(history[0].evidence.length,2);
   await runtime.context.projections.revoke("A",event.id);

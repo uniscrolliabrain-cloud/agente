@@ -33,3 +33,6 @@
 | Atención, presupuesto, segmentación, RAG | cognition/v2/{attention,context,rag,longitudinal/pack}.ts | B02 | pendiente |
 | Grafo, relaciones profesionales, propagación | cognition/v2/graph.ts | A14 | pendiente; C9 AG4 |
 | Selección de representación | cognition/v2/representation-selection.ts | A17 | pendiente; C4 AG1 y AG5 |
+
+## MR01 reanudación
+- CI 1130/1131/1133 roja por consolidación autobiográfica; candidato fija watermark del consumidor antes de leer, orden canónico y grouping acotado, pruebas conservan expectativa. CI nueva pendiente. No se afirma causa definitiva hasta verde.
