@@ -3,6 +3,7 @@ import type { ContextServingFacade } from "./context.ts";
 import type { SlowCognitionQueue, SlowInput } from "./slow.ts";
 import type { HumanTurnJournal } from "./human-turns.ts";
 import { digest } from "./storage.ts";
+import { selectJournalSkill, cognitiveSkillCatalogDigest } from "./longitudinal/selector.ts";
 
 /**
  * C06.P03: a narrow, auditable handoff from an authorized projected card/memory
@@ -35,8 +36,11 @@ export class SlowObservationBridge {
     const source = await this.context.resolveInferenceEvidence?.(identity, evidence);
     if (!source?.body.trim()) return null;
     const key = digest(["completed-turn-observation-v1", identity.tenantId, identity.actorId, origin, receipt.id]);
+    const skill = selectJournalSkill(source.body);
+    // Freeze selection in the durable job prompt; a retry cannot switch skills.
+    const guidance = skill ? ` Procedimiento cognitivo informativo: ${skill.id}@${skill.version}. Criterio de parada: ${skill.stop}. Catálogo: ${cognitiveSkillCatalogDigest}. Devuelve el esquema de card existente, no un delta longitudinal ni una acción.` : "";
     return this.slow.enqueue({ identity, origin, evidence: [evidence],
-      prompt: "Observa este turno humano. Extrae conocimiento útil, incertidumbre, contradicciones o necesidades de la empresa. No ejecutes acciones ni atribuyas factualidad a lo no verificado." }, key);
+      prompt: "Observa este turno humano. Extrae conocimiento útil, incertidumbre, contradicciones o necesidades de la empresa. No ejecutes acciones ni atribuyas factualidad a lo no verificado." + guidance }, key);
   }
 
   async observe(input: {
