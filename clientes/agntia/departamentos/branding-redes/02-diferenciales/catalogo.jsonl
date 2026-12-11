@@ -1,0 +1,300 @@
+{"id":"D001","family":"Kernel y autoridad","title":"Kernel de invariantes independiente de los modelos LLM","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D002","family":"Kernel y autoridad","title":"Separación entre inteligencia, autoridad y ejecución","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D003","family":"Kernel y autoridad","title":"Principio fundamental: Slow propone, Kernel valida, Runtime ejecuta, Fast comunica","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D004","family":"Kernel y autoridad","title":"Fachada unificada de autoridad mediante Kernel.authorize","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D005","family":"Kernel y autoridad","title":"Arquitectura de denegación por defecto","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D006","family":"Kernel y autoridad","title":"Seguridad fail-closed ante incertidumbre operativa","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D007","family":"Kernel y autoridad","title":"Identidad obligatoria y tipada para cada operación del kernel","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D008","family":"Kernel y autoridad","title":"Autoría causal de pensamientos y acciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D009","family":"Kernel y autoridad","title":"Aislamiento empresarial integrado en el núcleo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D010","family":"Kernel y autoridad","title":"Capacidad de reconstrucción histórica mediante replay","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D011","family":"Kernel y autoridad","title":"Snapshots del estado operativo y cognitivo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D012","family":"Kernel y autoridad","title":"Auditoría verificable mediante cadenas de hashes","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D013","family":"Kernel y autoridad","title":"Separación entre propuestas cognitivas y hechos consolidados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D014","family":"Kernel y autoridad","title":"Contratos de dominio independientes de la implementación del kernel","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D015","family":"Kernel y autoridad","title":"Gobernanza centralizada de capacidades distribuidas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D016","family":"Cognición","title":"Cognición distribuida entre diferentes actores artificiales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D017","family":"Cognición","title":"Separación funcional entre pensamiento rápido y lento","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D018","family":"Cognición","title":"Global Workspace como espacio cognitivo compartido","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D019","family":"Cognición","title":"Pensamientos convertidos en entidades computacionales tipadas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D020","family":"Cognición","title":"Grafo de pensamientos relacionados causalmente","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D021","family":"Cognición","title":"Vectores de atención cognitiva","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D022","family":"Cognición","title":"Selección de contexto basada en relevancia y alcance","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D023","family":"Cognición","title":"Registro explícito de los motivos para ignorar información","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D024","family":"Cognición","title":"Diferenciación entre observación, razonamiento, reflexión y acción","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D025","family":"Cognición","title":"Roles cognitivos especializados: crítico, verificador, presentador y ejecutor","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D026","family":"Cognición","title":"Cognición asíncrona mediante colas de pensamiento","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D027","family":"Cognición","title":"Memoria compartida sin necesidad de compartir todo el contexto","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D028","family":"Cognición","title":"Verificación de resultados independiente de su generación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D029","family":"Cognición","title":"Recibos cognitivos vinculados al kernel","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D030","family":"Cognición","title":"Proyección durable de acontecimientos cognitivos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D031","family":"Cognición","title":"Cognición independiente del proveedor de inteligencia artificial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D032","family":"Cognición","title":"Continuidad del pensamiento entre diferentes motores LLM","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D033","family":"Cognición","title":"Separación entre identidad del agente e inteligencia que lo interpreta","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D034","family":"Cognición","title":"Activación contextual de capacidades mediante la cognición","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D035","family":"Cognición","title":"Construcción de conocimiento empresarial a partir de la experiencia operativa","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D036","family":"Runtime","title":"Ejecución determinista de decisiones procedentes de inteligencia probabilística","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D037","family":"Runtime","title":"SOPs empresariales como unidades ejecutables","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D038","family":"Runtime","title":"Skills tipados y registrados formalmente","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D039","family":"Runtime","title":"Composición de capacidades mediante pipelines","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D040","family":"Runtime","title":"Pattern Factory para reutilizar patrones operativos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D041","family":"Runtime","title":"Transformación de procedimientos empresariales en software ejecutable","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D042","family":"Runtime","title":"Aprobaciones humanas integradas en los flujos de ejecución","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D043","family":"Runtime","title":"Ejecuciones durables independientes de la conversación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D044","family":"Runtime","title":"Idempotencia de operaciones agénticas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D045","family":"Runtime","title":"Reanudación de procesos interrumpidos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D046","family":"Runtime","title":"Políticas de reintentos según naturaleza de la operación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D047","family":"Runtime","title":"Aislamiento de fallos mediante circuit breakers","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D048","family":"Runtime","title":"Registro de resultados operativos como hechos verificables","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D049","family":"Runtime","title":"Separación entre finalizar una conversación y finalizar un trabajo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D050","family":"Runtime","title":"Orquestación de humanos, agentes, APIs, bots y software tradicional desde un mismo runtime","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D051","family":"Actores","title":"Modelo de organización basado en actores heterogéneos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D052","family":"Actores","title":"Arquitectura fractal de actores especializados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D053","family":"Actores","title":"Agentes con identidad profesional persistente","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D054","family":"Actores","title":"Personalidades desacopladas de los modelos de lenguaje","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D055","family":"Actores","title":"Identidad, voz, memoria, competencias y permisos diferenciados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D056","family":"Actores","title":"Agentes entendidos como colaboradores empresariales, no como chatbots","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D057","family":"Actores","title":"Supervisión transversal mediante LAIA","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D058","family":"Actores","title":"Jerarquías de delegación gobernadas por permisos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D059","family":"Actores","title":"Especialización mediante paquetes de conocimiento profesional","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D060","family":"Actores","title":"Posibilidad de evolucionar un agente sin modificar su identidad","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D061","family":"Actores","title":"Equipos híbridos de trabajadores humanos y artificiales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D062","family":"Actores","title":"Distribución de responsabilidades entre actores especializados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D063","family":"Actores","title":"Representación de una estructura empresarial dentro del sistema agéntico","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D064","family":"Actores","title":"Incorporación y sustitución modular de actores","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D065","family":"Ecosistema","title":"Repositorio padre como autoridad arquitectónica común","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D066","family":"Ecosistema","title":"Repositorios hijos como extensiones empresariales instalables","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D067","family":"Ecosistema","title":"Capacidades especializadas consumidas desde un runtime compartido","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D068","family":"Ecosistema","title":"SDKs y contratos versionados entre repositorios","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D069","family":"Ecosistema","title":"Desarrollo autónomo de verticales sin alterar continuamente el núcleo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D070","family":"Ecosistema","title":"Adaptadores de integración normalizados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D071","family":"Ecosistema","title":"Instalación modular de departamentos empresariales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D072","family":"Ecosistema","title":"Validación de compatibilidad entre repositorios hijos y padre","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D073","family":"Ecosistema","title":"Autocompilación del ecosistema como objetivo arquitectónico","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D074","family":"Ecosistema","title":"Separación entre infraestructura externa e implementación de negocio","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D075","family":"Ecosistema","title":"Reutilización de capacidades entre diferentes aplicaciones empresariales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D076","family":"Ecosistema","title":"Posibilidad de comercializar verticales individualmente sin reconstruir el producto","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D077","family":"Ecosistema","title":"Repositorio privado por cliente como modalidad de personalización","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D078","family":"Ecosistema","title":"Evolución independiente de productos conectados por contratos comunes","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D079","family":"UX","title":"Interfaz conversacional como entrada al sistema operativo empresarial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D080","family":"UX","title":"Chat transversal disponible en diferentes workspaces","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D081","family":"UX","title":"Contexto conversacional específico de cada departamento","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D082","family":"UX","title":"UX generativa adaptada a la tarea","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D083","family":"UX","title":"Generación contextual de formularios interactivos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D084","family":"UX","title":"Interfaces dinámicas asociadas a capacidades operativas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D085","family":"UX","title":"Hojas de cálculo interactivas asistidas por agentes","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D086","family":"UX","title":"Kanban diseñado para interacción humano-IA","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D087","family":"UX","title":"Actualización de estados empresariales mediante lenguaje natural","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D088","family":"UX","title":"Visualización de procesos cognitivos y operativos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D089","family":"UX","title":"Centro de control unificado para agentes y tareas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D090","family":"UX","title":"Interacción multimodal mediante texto, voz e imagen","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D091","family":"UX","title":"Agentes audiovisuales con identidad persistente","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D092","family":"UX","title":"Interfaz que cambia de complejidad según las necesidades del usuario","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D093","family":"UX","title":"Metaaplicaciones que organizan múltiples workspaces","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D094","family":"UX","title":"Continuidad operativa entre chat, documentos, proyectos y tareas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D095","family":"Code","title":"Agente de coding integrado dentro del sistema empresarial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D096","family":"Code","title":"Separación arquitectónica entre planificación y ejecución de código","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D097","family":"Code","title":"Intercambio de motor LLM dentro de una misma sesión de desarrollo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D098","family":"Code","title":"Auditoría automática del contexto al cambiar de modelo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D099","family":"Code","title":"Harness común para diferentes motores de coding","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D100","family":"Code","title":"Computer Use integrado con capacidades de programación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D101","family":"Code","title":"Capa Observer para supervisar el comportamiento del agente","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D102","family":"Code","title":"Gateway centralizado para herramientas de desarrollo e infraestructura","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D103","family":"Code","title":"Cadenas de prompts programables desde la interfaz","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D104","family":"Code","title":"Ejecución secuencial de instrucciones complejas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D105","family":"Code","title":"Plantillas de arquitectura seleccionables mediante lenguaje natural","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D106","family":"Code","title":"Skills de programación integrados con el runtime empresarial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D107","family":"Code","title":"Auditorías de código orquestadas entre especialistas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D108","family":"Code","title":"RAG especializado en arquitecturas y patrones de desarrollo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D109","family":"Code","title":"Continuidad entre creación, despliegue, mantenimiento y evolución de software","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D110","family":"Code","title":"Desarrollo multiagente gobernado por contratos arquitectónicos comunes","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D111","family":"Memoria empresarial","title":"Memoria empresarial compartida entre departamentos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D112","family":"Memoria empresarial","title":"Separación entre conocimiento personal, empresarial y global","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D113","family":"Memoria empresarial","title":"Conocimiento organizacional vinculado a acontecimientos reales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D114","family":"Memoria empresarial","title":"Aprendizaje operativo derivado de resultados de ejecución","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D115","family":"Memoria empresarial","title":"Representación del negocio mediante un grafo de relaciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D116","family":"Memoria empresarial","title":"Conexión entre conocimiento documental y capacidades ejecutables","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D117","family":"Memoria empresarial","title":"Transformación de conocimiento empresarial tácito en SOPs","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D118","family":"Memoria empresarial","title":"Uso del propio software para dirigir la empresa que lo desarrolla","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D119","family":"Memoria empresarial","title":"Gestión de varias empresas mediante una misma infraestructura cognitiva","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D120","family":"Memoria empresarial","title":"Retroalimentación entre actividad empresarial y evolución del software","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D121","family":"Memoria empresarial","title":"Supervisión transversal de procesos de distintos departamentos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D122","family":"Memoria empresarial","title":"Conversión de actividad empresarial en información comprensible para el propietario","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D123","family":"Gamificación","title":"Automatizaciones representadas como videojuegos bidimensionales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D124","family":"Gamificación","title":"Gemelo digital interactivo de los procesos empresariales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D125","family":"Gamificación","title":"Representación visual de agentes y flujos de información","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D126","family":"Gamificación","title":"Modo técnico y modo videojuego sobre una misma lógica operativa","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D127","family":"Gamificación","title":"Aprendizaje del pensamiento sistémico mediante automatizaciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D128","family":"Gamificación","title":"Creación de nodos y conexiones asistida por inteligencia artificial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D129","family":"Gamificación","title":"Webhooks representados como acontecimientos dentro de un entorno visual","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D130","family":"Gamificación","title":"Activación de SOPs desde elementos interactivos del gemelo digital","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D131","family":"Gamificación","title":"Visualización animada del movimiento de información empresarial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D132","family":"Gamificación","title":"Simulación de operaciones antes de ejecutarlas en el negocio real","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D133","family":"Gamificación","title":"Automatizaciones comprensibles para personas sin conocimientos técnicos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D134","family":"Gamificación","title":"Convergencia entre herramientas de productividad y mecánicas de videojuegos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D135","family":"Audiovisual","title":"Producción audiovisual integrada como capacidad empresarial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D136","family":"Audiovisual","title":"Generación de reels a partir de acontecimientos reales del negocio","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D137","family":"Audiovisual","title":"Informes empresariales narrados mediante personajes artificiales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D138","family":"Audiovisual","title":"Comunicación ejecutiva mediante clips audiovisuales personalizados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D139","family":"Audiovisual","title":"Bibliotecas de B-roll pregenerado y reutilizable","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D140","family":"Audiovisual","title":"Composición audiovisual asistida mediante plantillas abiertas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D141","family":"Audiovisual","title":"Generación de guiones conectada con el contexto empresarial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D142","family":"Audiovisual","title":"Personajes consistentes utilizados para explicar procesos operativos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D143","family":"Audiovisual","title":"Retroalimentación audiovisual como alternativa al dashboard tradicional","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D144","family":"Audiovisual","title":"Conversión de información estructurada en narrativas multimedia","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D145","family":"Educación","title":"Formación mediante empresas simuladas operadas por inteligencia artificial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D146","family":"Educación","title":"NPCs con responsabilidades y competencias profesionales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D147","family":"Educación","title":"Misiones educativas vinculadas a procesos empresariales reales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D148","family":"Educación","title":"Sandbox profesional con acceso externo restringido","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D149","family":"Educación","title":"Formación mediante ejercicios interactivos después de cada vídeo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D150","family":"Educación","title":"Entrevistas individuales con profesores artificiales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D151","family":"Educación","title":"Evaluación de competencias mediante ejecución práctica","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D152","family":"Educación","title":"Catálogo de empresas simuladas como itinerarios educativos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D153","family":"Educación","title":"Transición desde el aprendizaje hasta la participación empresarial real","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D154","family":"Educación","title":"Integración entre academia, agentes y herramientas profesionales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D155","family":"Educación","title":"Desarrollo de pensamiento sistémico mediante experiencias operativas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D156","family":"Educación","title":"Westpain como entorno socioeconómico digital experimental","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D157","family":"Gobernanza institucional","title":"Variante institucional derivada del sistema operativo empresarial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D158","family":"Gobernanza institucional","title":"Sandbox gubernamental con restricciones de extracción de información","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D159","family":"Gobernanza institucional","title":"Desarrollo funcional completo seguido de una fase explícita de restricción institucional","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D160","family":"Gobernanza institucional","title":"Activación progresiva de capacidades bajo aprobación de organismos competentes","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D161","family":"Gobernanza institucional","title":"Separación entre capacidad técnica y autorización institucional","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D162","family":"Gobernanza institucional","title":"Interfaces y agentes adaptados al contexto administrativo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D163","family":"Gobernanza institucional","title":"Evolución controlada conjuntamente con instituciones usuarias","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D164","family":"Gobernanza institucional","title":"Ciberseguridad como vertical extensible del runtime común","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D165","family":"Gobernanza institucional","title":"Certificación arquitectónica mediante campañas transversales de pruebas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D166","family":"Gobernanza institucional","title":"Gobernanza de la evolución del software mediante invariantes compartidas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D167","family":"Ingeniería reciente","title":"Reglas arquitectónicas convertidas en tests ejecutables","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D168","family":"Ingeniería reciente","title":"CI que impide añadir herramientas LLM fuera de la arquitectura autorizada","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D169","family":"Ingeniería reciente","title":"Detección automática de rutas que evaden el almacenamiento gobernado","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D170","family":"Ingeniería reciente","title":"Prohibición verificable de obtener la identidad empresarial desde peticiones no confiables","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D171","family":"Ingeniería reciente","title":"Protección automática contra políticas de autorización excesivamente permisivas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D172","family":"Ingeniería reciente","title":"Listas de excepciones arquitectónicas que únicamente pueden reducirse","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D173","family":"Ingeniería reciente","title":"Protección mediante tests de código latente todavía no conectado","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D174","family":"Ingeniería reciente","title":"Preservación de la latencia cognitiva Fast como invariante arquitectónica","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D175","family":"Ingeniería reciente","title":"Contrato tipado de propuestas operativas y decisiones de autoridad C4","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D176","family":"Ingeniería reciente","title":"Vinculación criptográfica y durable entre revisión, aprobación y ejecución","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D177","family":"Ingeniería reciente","title":"Identificación de firmantes mediante evidencia persistida","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D178","family":"Ingeniería reciente","title":"Verificación de identidad activa antes de aceptar aprobaciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D179","family":"Ingeniería reciente","title":"Protección frente a resultados tardíos de intentos de ejecución sustituidos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D180","family":"Ingeniería reciente","title":"Bloqueo de escrituras cuando la cobertura de auditoría es incompleta","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D181","family":"Ingeniería reciente","title":"Recuperación durable preservando la identidad física del tenant","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D182","family":"Ingeniería reciente","title":"Separación entre identidad de almacenamiento y autoridad operativa","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D183","family":"Ingeniería reciente","title":"Diagnóstico efectivo del Observer reservado al fundador","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D184","family":"Ingeniería reciente","title":"Conservación de la suspensión empresarial bajo políticas RLS","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D185","family":"Ingeniería reciente","title":"Certificación de capacidades con diferentes empresas simultáneas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D186","family":"Ingeniería reciente","title":"Verificación del aislamiento empresarial dentro de la propia petición al modelo LLM","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D187","family":"Ingeniería reciente","title":"Coordinación de agentes desarrolladores mediante propiedad exclusiva de servicios","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D188","family":"Ingeniería reciente","title":"Integración directa certificada con CI, sin dependencia obligatoria de pull requests","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D189","family":"Ingeniería reciente","title":"Protección automática contra regresiones de fluidez en Agntia Code","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D190","family":"Ingeniería reciente","title":"Migración cognitiva V1-V2 preservando las dependencias funcionales activas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D191","family":"Webstudio","title":"DesignIR como representación intermedia del diseño","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D192","family":"Webstudio","title":"Validación semántica del diseño antes de generar código","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D193","family":"Webstudio","title":"Canonicalización de representaciones creativas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D194","family":"Webstudio","title":"Compilador de composición visual","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D195","family":"Webstudio","title":"Compilación de movimiento y animación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D196","family":"Webstudio","title":"Emisión reproducible de proyectos web","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D197","family":"Webstudio","title":"Inteligencia creativa fundamentada en fuentes profesionales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D198","family":"Webstudio","title":"Blueprints creativos con trazabilidad","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D199","family":"Webstudio","title":"Grafos de dependencias entre patchsets de diseño","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D200","family":"Webstudio","title":"Evaluación visual comparativa basada en evidencia","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D201","family":"Webstudio","title":"Comparación de resultados con referencias profesionales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D202","family":"Webstudio","title":"Preservación funcional durante rediseños creativos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D203","family":"Webstudio","title":"Auditoría automatizada de webs públicas como origen de propuestas de rediseño","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D204","family":"Webstudio","title":"Radar de aprendizaje estético","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D205","family":"Webstudio","title":"Redesign Hunter para identificar oportunidades de renovación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D206","family":"Webstudio","title":"Concepto de web viva con ciclo editorial permanente","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D207","family":"Webstudio","title":"Mantenimiento web como proceso creativo continuo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D208","family":"Webstudio","title":"Intercambio de diseños preservando fidelidad visual","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D209","family":"Webstudio","title":"Integración de activos procedentes de repositorios hermanos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D210","family":"Webstudio","title":"Experiencias comerciales espaciales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D211","family":"Webstudio","title":"Experimentación comercial integrada en el diseño","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D212","family":"Webstudio","title":"Recibos de efectos externos asociados a revisiones creativas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D213","family":"Webstudio","title":"Certificación de previsualizaciones en entornos aislados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D214","family":"Webstudio","title":"Descubrimiento de proveedores creativos mediante contratos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D215","family":"Webstudio","title":"Despacho de APIs autorizado por el host","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D216","family":"Webstudio","title":"Plantillas creativas adaptables mediante taxonomías profesionales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D217","family":"IA Motion","title":"Mezclador perceptivo espacial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D218","family":"IA Motion","title":"Motor de muestreo de coreografías espaciales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D219","family":"IA Motion","title":"Integración de la composición perceptiva con un estudio audiovisual","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D220","family":"IA Motion","title":"Documento compartido de autoría audiovisual versionado","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D221","family":"IA Motion","title":"SDK de edición de documentos audiovisuales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D222","family":"IA Motion","title":"Edición atómica y granular de escenas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D223","family":"IA Motion","title":"Invariantes de identidad de objetos durante la edición","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D224","family":"IA Motion","title":"Validación de intervalos temporales en operaciones creativas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D225","family":"IA Motion","title":"Historial de edición protegido mediante invariantes","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D226","family":"IA Motion","title":"Editor de timeline conectado al modelo de autoría","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D227","family":"IA Motion","title":"Registro formal de capacidades espaciales, ópticas y conductuales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D228","family":"IA Motion","title":"Generación automatizada de artefactos de conocimiento versionados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D229","family":"IA Motion","title":"Validación de exportaciones contra sus fuentes originales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D230","family":"IA Motion","title":"CI condicionada a la correcta generación del conocimiento","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D231","family":"IA Motion","title":"Formalización del conocimiento audiovisual en manuales, skills, SOPs y pipelines","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D232","family":"IA Motion","title":"Registro verificable de capacidades audiovisuales sin confundir disponibilidad y certificación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D233","family":"Clientes","title":"Ledger específico de adquisición de clientes","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D234","family":"Clientes","title":"Captación mediante pipelines de auditoría gratuita personalizada","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D235","family":"Clientes","title":"Consentimiento comercial incorporado al dominio de adquisición","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D236","family":"Clientes","title":"Secuencias comerciales con recibos de ejecución","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D237","family":"Clientes","title":"Canales de contacto sujetos a puertas de autorización","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D238","family":"Clientes","title":"Adaptadores comerciales que solamente pueden proponer acciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D239","family":"Clientes","title":"Separación entre propuesta comercial y envío efectivo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D240","family":"Clientes","title":"Eventos tipados de adquisición mediante outbox","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D241","family":"Clientes","title":"Persistencia durable del proceso comercial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D242","family":"Clientes","title":"Capacidades de captación nominadas e instalables","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D243","family":"Clientes","title":"Aislamiento RLS aplicado a información de adquisición","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D244","family":"Clientes","title":"Trazabilidad de casos de clientes entre procesos independientes","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D245","family":"Clientes","title":"Continuidad del expediente comercial después de reinicios","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D246","family":"Clientes","title":"Verticales funcionales completas empaquetadas para el sistema padre","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D247","family":"Clientes","title":"Auditoría gratuita concebida como procedimiento estructurado de captación, no simplemente como texto generado por IA","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D248","family":"Gestoría","title":"Integración de ERP tradicional mediante capacidades agénticas gobernadas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D249","family":"Gestoría","title":"Prevención de reintentos ante escrituras de resultado incierto","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D250","family":"Gestoría","title":"Verificación de contratos de errores tanto en ejecución como en declaraciones SDK","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D251","family":"Gestoría","title":"Laboratorio autónomo para validar capacidades independientemente del padre","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D252","family":"Gestoría","title":"Certificación de operaciones contra una instancia real de Odoo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D253","family":"Gestoría","title":"Persistencia verificable de evidencias operativas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D254","family":"Gestoría","title":"Separación entre laboratorio funcional y laboratorio de integración","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D255","family":"Gestoría","title":"Instalación progresiva de capacidades administrativas mediante contratos compartidos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D256","family":"Coder","title":"Taxonomía de 45 categorías de plantillas de productos digitales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D257","family":"Coder","title":"Instalación de middleware técnico mediante paquetes de capacidades","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D258","family":"Coder","title":"Separación entre conocimiento técnico instalable y autoridad de ejecución","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D259","family":"Coder","title":"Ecosistema que conecta formación, desarrollo de software y talento profesional","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D260","family":"Coder","title":"Catálogo de arquitecturas reutilizables integrado en el sistema agéntico","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D261","family":"Coder","title":"Verificación de instalaciones sin simular su propagación al sistema padre","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D262","family":"Coder","title":"Agntia Coder como proveedor de capacidades independiente de la aplicación que las consume","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D263","family":"Humanización","title":"Empleados artificiales con jornada laboral reconocible","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D264","family":"Humanización","title":"Reloj empresarial compartido","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D265","family":"Humanización","title":"Agenda diaria individual de cada agente","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D266","family":"Humanización","title":"Rutas de trabajo y responsabilidades visibles","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D267","family":"Humanización","title":"Ritmo operativo comprensible para los humanos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D268","family":"Humanización","title":"Dirección de empleados artificiales mediante las habilidades sociales que el usuario ya posee","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D269","family":"Humanización","title":"Invocación de agentes por su nombre","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D270","family":"Humanización","title":"Identidad persistente independientemente del dispositivo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D271","family":"Humanización","title":"Continuidad conversacional multiplataforma","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D272","family":"Humanización","title":"Comunicación individual con diferentes empleados","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D273","family":"Humanización","title":"Transición natural entre conversaciones profesionales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D274","family":"Humanización","title":"Eliminación del prompt engineering como requisito de uso","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D275","family":"Humanización","title":"Eliminación de la curva de aprendizaje tecnológico como objetivo de producto","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D276","family":"Conversación","title":"Conversaciones compuestas por microconversaciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D277","family":"Conversación","title":"Fragmentación contextual de conversaciones largas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D278","family":"Conversación","title":"Motor secundario que ejerce de escribano cognitivo","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D279","family":"Conversación","title":"Preparación asíncrona de información para el Fast","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D280","family":"Conversación","title":"Separación entre producción de conocimiento y comunicación interpersonal","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D281","family":"Conversación","title":"Incorporación progresiva de resultados durante una conversación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D282","family":"Conversación","title":"Continuidad verbal mientras se ejecutan procesos complejos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D283","family":"Conversación","title":"Conversación que no queda bloqueada por la ejecución","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D284","family":"Conversación","title":"Reducción de la latencia percibida independientemente del tiempo de procesamiento","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D285","family":"Conversación","title":"Coordinación entre temporalidad conversacional y temporalidad operativa","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D286","family":"Conversación","title":"Capacidad de continuar dialogando mientras el Slow trabaja","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D287","family":"Conversación","title":"Comunicación incremental en lugar de respuestas monolíticas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D288","family":"Software presentado","title":"La IA como presentadora de aplicaciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D289","family":"Software presentado","title":"Selección contextual de interfaces empresariales","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D290","family":"Software presentado","title":"Navegación por intención en lugar de navegación por menús","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D291","family":"Software presentado","title":"Generación de pantallas adaptadas a la conversación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D292","family":"Software presentado","title":"Transición orgánica entre conversación y aplicación","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D293","family":"Software presentado","title":"Uso de herramientas externas por intermediación del empleado artificial","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D294","family":"Software presentado","title":"Experiencia continua entre voz, vídeo, texto y software","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D295","family":"Software presentado","title":"Abstracción de la complejidad de los proveedores tecnológicos","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D296","family":"Software presentado","title":"Dirección empresarial sin necesidad de conocer las herramientas utilizadas","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D297","family":"Software presentado","title":"Agentes como interfaz humana de acceso a un ecosistema de software","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D298","family":"Software presentado","title":"Megaapp organizada alrededor de relaciones profesionales, no de aplicaciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D299","family":"Software presentado","title":"Interfaz empresarial basada en delegación de intenciones","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
+{"id":"D300","family":"Software presentado","title":"Sustitución del aprendizaje del software por la comunicación interpersonal","technicalStatus":"no comprobado individualmente","source":"inventario original del chat"}
