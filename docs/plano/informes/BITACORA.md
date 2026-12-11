@@ -51,3 +51,4 @@
 | 2026-12-11 | AG4 MT02 | plano/ag4-empresa | A11 PS1: diseño C9, reserva docs/plano/DEFINICION-EMPRESA.md y borrador contractual documental. MT01 A20 PS3 sigue abierto; consumidores fuera de zona requieren coordinación. F8 pendiente; sin cambios runtime ni publicación productiva. |
 | 2026-12-11 | AG5·A15 | plano/ag5-a15-voz-recuperacion | Inicio candidato desde d5cb375c; recupero media-lifecycle y media-transport históricos y sus pruebas. Sin app.ts, proveedores ni activación F6; MT01/02 pendientes de ejecución. |
 | 2026-12-11 | AG3 MT02 | plano/ag3-mt02-cobertura | Inicio desde main; reserva tests/capacidades de SOPs empresariales, sin tocar runtime. MT01 candidato independiente. |
+| 2026-12-11 | AG4 F8 | plano/ag4-empresa | Founder aprueba C9 v1 (ampliable posteriormente). Reserva packages/domain/src/company-definition.ts y tests/contratos/company-definition.test.ts. PS2 autorizado; sin grants, publicación ni migración. |
