@@ -4,6 +4,7 @@
 // workspace-spec en vez de formas inline.
 
 import type { Store } from "../../db.ts";
+import { readCompanySchema } from "../business/company-schema-store.ts";
 import type {
   BusinessEntityDecl,
   BusinessRelationDecl,
@@ -20,7 +21,7 @@ export class WorkspaceGenerator {
   constructor(private readonly db: Store) {}
 
   async generateForTenant(tenantId: string): Promise<WorkspaceSpec | null> {
-    const schema = await this.db.get<BusinessSchema>(tenantId, "business-schemas", "default");
+    const schema = await readCompanySchema<BusinessSchema>(this.db, tenantId);
     if (!schema) return null;
 
     const sections: WorkspaceSection[] = [];
