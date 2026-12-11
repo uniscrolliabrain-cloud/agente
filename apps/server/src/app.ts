@@ -59,6 +59,9 @@ import { createPersonaActivationReconciler, loadInstalledPersonas, refreshInstal
 import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry, bridgeWorkspaceCapabilities, WorkspaceDispatcher } from "./engine/workspaces/index.ts";
 import { personasRoutes } from "./engine/agents/personas/routes.ts";
+import { authorityRoutes } from "./engine/authority/routes.ts";
+import { AuthorityGate } from "./engine/authority/gate.ts";
+import { createGatePorts } from "./engine/authority/adapters.ts";
 import {
   Kernel,
   EnvTenantConfigResolver,
@@ -1187,6 +1190,8 @@ app.post("/api/billing/customer", async (c) => {
     await reconcilePersonaActivation(c.get("ctx").tenantId);
     await next();
   });
+  // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
+  app.route("/api/operations", authorityRoutes(new AuthorityGate(createGatePorts({ service: agent, tenants: tenantService }))));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,

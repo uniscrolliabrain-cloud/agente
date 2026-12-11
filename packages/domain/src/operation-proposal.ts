@@ -28,10 +28,16 @@ export const operationProposerSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("slow"), actorId: id, jobId: id }),
   /** Un humano desde un espacio de la web (boton). */
   z.strictObject({ kind: z.literal("human"), actorId: id, surface: z.string().min(1).max(100) }),
+  /** OPERATION_PROPOSER_SYSTEM_V2 - un disparador registrado (cron, webhook,
+   * evento). Solo con schemaVersion 2. En nombre de quien actua lo fija la
+   * politica (F2); sin regla explicita la puerta deniega. */
+  z.strictObject({ kind: z.literal("system"), triggerId: id,
+    source: z.strictObject({ kind: z.enum(["cron", "webhook", "event"]), ref: id }) }),
 ]);
 
 export const operationProposalSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  /** 1: propuestas de Slow y de humanos. 2: anade proponente de sistema y rol ejecutor. */
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   id,
   tenantId: id,
   proposer: operationProposerSchema,
@@ -45,7 +51,11 @@ export const operationProposalSchema = z.strictObject({
   idempotencyKey: z.string().min(8).max(200),
   createdAt: z.string().datetime({ offset: true }),
   authority: z.literal("none"),
+  /** Rol (empleado digital) que ejecutara el trabajo; obligatorio para ejecutar. */
+  executorRoleId: id.optional(),
 }).superRefine((p, ctx) => {
+  if (p.schemaVersion === 1 && (p.proposer.kind === "system" || p.executorRoleId !== undefined))
+    ctx.addIssue({ code: "custom", path: ["schemaVersion"], message: "Proponente de sistema y rol ejecutor exigen schemaVersion 2" });
   if (p.proposer.kind === "slow" && p.evidence.length === 0)
     ctx.addIssue({ code: "custom", path: ["evidence"], message: "Una propuesta de Slow necesita evidencia autorizada" });
   if (p.evidence.some((ref) => ref.tenantId !== p.tenantId))

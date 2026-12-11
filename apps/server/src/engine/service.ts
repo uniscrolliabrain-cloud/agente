@@ -137,6 +137,7 @@ import type { EventBus } from "./events/index.ts";
 import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
 import {sopCapabilityFence} from "./execution/sop-fence.ts";
 import {digest as canonicalDigest} from "./cognition/v2/storage.ts";
+import { OperationExecutor } from "./authority/operations.ts";
 
 // EVENTBUS_TASK_EMIT_V1
 // EVENTBUS_MONITOR_EMIT_V1
@@ -174,6 +175,10 @@ export class AgentService {
 // MEMORY_PUBLIC_V1 memory pasa a ser publico para que el ContextEngine lo use.
   readonly memory: MemoryService;
   private readonly sopExecutor: SOPExecutor;
+  /** KERNEL_OPERATIONS_V1 - ejecuta las decisiones aceptadas por la puerta. */
+  readonly operations: OperationExecutor;
+  /** Ejecutores del runner; los paquetes C8 se instalan aqui (installCapabilityPackages). */
+  readonly toolExecutors: Map<string, import("./execution/tool-executors.ts").ToolExecutor>;
   // CODE_RUN_GOVERNED_V1 - puerto hacia el bridge del Computer; lo monta app.ts
   // solo si CODE_RUN_ENABLED=1. Sin el, code_run se rechaza antes de despachar.
   codeBridge?: import("./execution/code-run.ts").CodeBridgePort;
@@ -356,6 +361,7 @@ export class AgentService {
     // EXECUTOR_WIRE_V1 - el runner ejecuta capabilities del registry.
     // SERVICE_TOOL_EXECUTORS_V1 - executors reales.
     const toolExecutors = buildToolExecutors(this);
+    this.toolExecutors = toolExecutors;
     // SERVICE_CAPABILITY_RUNNER_WIRE_V1 - inyecta governance + getAgentRole en CapabilityRunner.
     // SERVICE_CAPABILITY_RUNNER_PROFILE_V1 - el perfil se elige de forma
     // explicita y reversible. `governed_v2` exige autoridad tambien para
@@ -387,6 +393,7 @@ export class AgentService {
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
     this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);
+    this.operations = new OperationExecutor({ runner: capabilityRunner, store: db });
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
       requireDurableScope:capabilityMode!=="legacy",
       settled: (owner, task) => this.publishOutcome(owner, task),
@@ -416,6 +423,8 @@ export class AgentService {
             if(!await this.cognitionV2.verifyHumanOrigin(identity,parsed.data))return false;
           }
           const role=await this.db.get<AgentRole>(task.tenantId,"agent-roles",roleId);
+          // KERNEL_OPERATIONS_V1 - la puerta ya autorizo el objetivo; aqui solo vive el rol.
+          if(task.kind==="operation")return Boolean(role&&role.id===roleId&&role.active!==false);
           return Boolean(role&&role.id===roleId&&role.active!==false&&task.kind==="sop"&&typeof task.input.sopId==="string"&&role.sops.includes(task.input.sopId));
         }
         const roleId =
@@ -2232,6 +2241,7 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
         );
       else return { status: "waiting_approval" };
     }
+    if (task.kind === "operation") return this.operations.execute(owner, task, context);
     if (task.kind === "sop") {
       // LEAD_INVESTIGATION_DISPATCH_V1 - el SOP tipado no pasa por el executor
       // generico: entrada, salida y verificacion por campo viven en el worker.
@@ -2603,6 +2613,33 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     return this.learning.learn(owner, task, facts);
   }
   // SERVICE_FINISH_TRANSITION_GUARD_V1
+  /**
+   * KERNEL_OPERATIONS_V1 - encola la tarea de una decision de la puerta. Solo la
+   * llama la puerta del kernel. Idempotente por `key` (id de la decision).
+   */
+  async enqueueOperation(owner: string, req: { key: string; tenantId: string; roleId: string; title: string;
+    prompt: string; state: Record<string, unknown>; held: boolean }): Promise<{ taskId: string }> {
+    const id = hash(`operation:${req.key}`);
+    const task: AgentTask = {
+      id, tenantId: req.tenantId, title: req.title.slice(0, 160), prompt: req.prompt.slice(0, 12000), kind: "operation",
+      assignedTo: req.roleId, assignedBy: owner, status: req.held ? "paused" : "queued",
+      plan: [{ id: "0", title: req.title.slice(0, 200), status: "pending" }], evidence: [], input: {},
+      state: { ...req.state, roleId: req.roleId }, createdAt: date(), updatedAt: date(), attempts: 0,
+      leaseId: null, leaseUntil: null, artifactIds: [],
+    };
+    await this.ensure(owner);
+    if (await this.db.insertIfAbsent(owner, "tasks", task))
+      await this.bus?.emit(owner, "task.created", { kind: "task", id }, { taskId: id, title: task.title.slice(0, 200), kind: task.kind, roleId: req.roleId });
+    return { taskId: id };
+  }
+  /** Suelta una tarea retenida una vez ligada su aprobacion. */
+  async releaseOperation(owner: string, taskId: string, approvalId?: string): Promise<void> {
+    const task = await this.db.get<AgentTask>(owner, "tasks", taskId);
+    if (!task || task.kind !== "operation") throw new AppError("Operation task not found", 404);
+    if (task.status !== "paused") return;
+    await this.db.compareAndSwap<AgentTask>(owner, "tasks", taskId, { status: "paused" },
+      { status: "queued", updatedAt: date(), state: { ...task.state, ...(approvalId ? { approvalId } : {}) } });
+  }
   async finish(owner: string, task: AgentTask, context: TaskContext, result: string) {
     await context.guard();
     if (task.artifactIds.length === 0 && task.evidence.length === 0)

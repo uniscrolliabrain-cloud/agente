@@ -140,3 +140,26 @@ Con K6 verde y certificado, la jardinería limpia `main`:
 
 F2 (principal de disparadores), F10 (autonomía de Slow), F11 (Composio y UE), F12 (primeras
 capacidades a activar). El kernel funciona sin ellas: lo que no está decidido se deniega.
+
+## 10. Estado de la implementación (rama `plano/kernel-minimo`)
+
+| Pieza | Fichero | Estado |
+| --- | --- | --- |
+| Contratos v2: procedimiento, regla, disparador; C4 con proponente `system` y `executorRoleId` | `packages/domain/src/kernel-contracts.ts`, `operation-proposal.ts` | hecho |
+| Política como datos (`allow`/`review`/`deny`, `deny` por defecto) y política por defecto F10 | `engine/authority/policy.ts`, `defaults.ts` | hecho |
+| Puerta `authorize`/`decide` (C5): idempotencia, objetivo fijado por digest, rol ejecutor, revisión con hash, revalidación al aprobar | `engine/authority/gate.ts` | hecho |
+| Adaptadores a lo existente y rutas `POST /api/operations`, `POST /api/operations/reviews/:id/decide` | `engine/authority/adapters.ts`, `routes.ts`, montaje en `app.ts` | hecho |
+| Tarea durable `operation` en el TaskWorker de siempre y ejecutor por el runner gobernado | `engine/authority/operations.ts`, `service.ts` | hecho |
+| Intérprete de procedimientos v2 (plantillas solo de datos, `when`, opcionales, incierto nunca omitido) | `engine/authority/procedure.ts` | hecho |
+| Procesos como datos: procedimiento v2 guardado en `procedures` y ejecutado sin código | adaptadores + intérprete | hecho (pasos con aprobación propia: aún denegados) |
+| Instalación de paquetes C8 en el mismo registro y runner | `engine/capabilities/package-tools.ts`, `service.toolExecutors` | hecho |
+| Lectura sin claim con valor (`readWithResult`) | `capability-runner.ts` | hecho |
+| Enganche de Slow (A04): borrador → C4 por la puerta | `engine/authority/slow-proposals.ts` | hecho; falta que AG2 lo llame |
+| Regla de arquitectura "kernel sin dominio" | `tests/arquitectura/reglas.test.ts` regla 8 | hecho |
+| Paquete base con las 17 herramientas y equivalencia de los 35 SOPs v1 | — | pendiente |
+| Google como paquete y `actions.ts` sin proveedor fijo | — | pendiente (la revisión genérica ya funciona para paquetes) |
+| Disparadores ejecutándose (cron/webhook → C4 `system`) | contrato y puerta listos | pendiente de F2 |
+
+Pruebas: `tests/kernel/gate.test.ts` (política, intérprete, puerta), `tests/kernel/slow.test.ts`
+y `tests/kernel/circuit.test.ts` (app real: humano → puerta → tarea → runner → recibo;
+revisión con hash; proceso v2 de dos pasos).
