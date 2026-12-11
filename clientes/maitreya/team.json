@@ -1,9 +1,41 @@
 {
   "personas": [
     {
-      "id": "maitreya",
+      "id": "laia",
       "sopIds": [
-        "preparar-donacion-cognitiva"
+        "resumen-negocio",
+        "revisar-pipeline",
+        "follow-up-3-dias",
+        "agendar-discovery-call"
+      ]
+    },
+    {
+      "id": "marcos",
+      "sopIds": [
+        "investigar-leads",
+        "auditar-web-lead",
+        "primer-contacto",
+        "preparar-propuesta-piloto",
+        "follow-up-3-dias"
+      ]
+    },
+    {
+      "id": "pedro",
+      "sopIds": [
+        "plan-implementacion-piloto"
+      ]
+    },
+    {
+      "id": "antonio",
+      "sopIds": [
+        "recordar-pago-vencido",
+        "conciliacion-mensual"
+      ]
+    },
+    {
+      "id": "juan",
+      "sopIds": [
+        "verificar-base-contacto"
       ]
     }
   ]
