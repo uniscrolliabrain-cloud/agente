@@ -52,3 +52,6 @@
 - MR05: recupera temas profesionales de la publicación AGNTES ya validada por runtime, añade señal descriptiva acotada a query del snapshot (sin grants, sin RAG remoto, sin store paralelo); mantiene snapshots preparados explícitos y revalidación de perfil. Ruta GET /attention/:id/related consume pulso MR04 con identidad de sesión/no-store. Prueba focal publicada. C9 de AG4, permisos role/company C10 y pins publicados siguen pendientes de convergencia; no se amplía default privado.
 
 - MR06: A17 ruta de selección con recibo existente (RepresentationReceipts), origin exacto y actor de sesión. Port de composición confiable opcional en runtime; por defecto 503, sin PDP inventado ni permisos implícitos. Prueba de frontera. C4 AG1 y montaje real PDP/AG5 quedan a convergencia. No se convierte intención LLM en autorización.
+
+## MR07 — entrega para convergencia
+Founder prioriza traslado de las cinco campañas a rama conjunta, no esperar CI aislada. Entrega candidata acumulativa desde 573c3e0, inventario 46 y pendientes en HANDOFF-AG2-CONVERGENCIA.md. No se afirma certificación ni completitud; no merge main. La tabla inicial es histórica, prevalecen los incrementos y el handoff.
