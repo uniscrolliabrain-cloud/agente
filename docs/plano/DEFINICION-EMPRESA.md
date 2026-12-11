@@ -1,5 +1,5 @@
 # C9 — Definición de empresa · A11 PS1
-Estado: BORRADOR para F8. Base inspeccionada main d5cb375cac2804f620bc09340081599b6a0c8298. No autoriza ejecución, publicación ni migración.
+Estado: diseño v1 APROBADO por el founder el 2026-12-11 (F8); implementación y certificación independientes. Base inspeccionada main d5cb375cac2804f620bc09340081599b6a0c8298. No autoriza ejecución, publicación ni migración.
 
 ## 1. Composición, no sustitución
 Una revisión empresarial reúne identidad y oferta, estructura humana/digital, modelo de negocio, taxonomías, relaciones, eventos, objetivos y procesos. C9 es un manifiesto editorial de referencias versionadas; no un segundo almacén ni PDP. Tenant de sesión en producto; el tenant declarado se compara con el autorizado, nunca lo determina. Una plantilla no es una empresa instalada. Una revisión no es una activación.
@@ -61,4 +61,4 @@ AG5: proyecciones de definición, estado real, preview y revisión; sin botones 
 Fixtures de dos empresas, mismo usuario/IDs locales distintos, referencia cruzada rechazada; duplicados, posición ausente, SOP no resuelto, revisión/digest alterados y ciclo rechazados; determinismo ante orden de colecciones semánticamente no ordenadas; sin autoridad ni secretos; compatibilidad con los cinco miembros declarados y SOPs reales de agntia. Validar tres empresas en MT05, no inventar campos faltantes. Ejecutar gates COMUN y registrar SHA; persistencia requiere PG17 RLS.
 
 ## 7. Decisiones y límites
-F8: aprobar composición y semántica del proceso antes de escribir schema Zod productivo o convertir clientes. F2: principal y cron/email; F3: no migrar legado. MT01 A20 PS3 sigue abierto, requiere reserva de consumidores y pruebas de scope. No se han ejecutado tests ni completado arqueología histórica de todos los símbolos. Los pines y campos anteriores son propuesta AG4, no contrato aprobado. MT03 puede avanzar independientemente sobre CORE-12.
+F8: aprobada el 2026-12-11; ampliación futura prevista. F2: principal y cron/email; F3: no migrar legado. MT01 A20 PS3 sigue abierto, requiere reserva de consumidores y pruebas de scope. No se han ejecutado tests ni completado arqueología histórica de todos los símbolos. Los pines y campos anteriores constituyen el diseño aprobado; la resolución de referencias nativas y las pruebas siguen pendientes. MT03 puede avanzar independientemente sobre CORE-12.
