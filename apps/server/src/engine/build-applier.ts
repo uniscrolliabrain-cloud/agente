@@ -1,5 +1,6 @@
 // BUILD_SERVICE_APPLY_V1
 import type { Store } from "../db.ts";
+import { writeCompanySchema } from "./business/company-schema-store.ts";
 import type { EventBus } from "./events/index.ts";
 
 export interface BuildArtifactRecord {
@@ -68,8 +69,9 @@ export class BuildApplier {
       case "schema": {
         const schema = build.payload as { id?: string };
         target = schema.id ?? "default";
+        if (target !== "default" || (build.payload.tenantId !== undefined && build.payload.tenantId !== tenantId)) throw Error("BUILD_SCHEMA_SCOPE_MISMATCH");
         // BUILD_APPLIER_VALIDATES_SCHEMA_V1
-        await this.db.put(tenantId, "business-schemas", { ...build.payload, id: target });
+        await writeCompanySchema(this.db, tenantId, { ...build.payload, id: target, tenantId });
         break;
       }
       default:
