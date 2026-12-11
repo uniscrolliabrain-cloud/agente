@@ -21,6 +21,7 @@ import { FiveMemories } from "./memory.ts";
 import { ReceiptMemoryProjector } from "./receipt-memory.ts";
 import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
 import { GlobalAttentionWorkspace } from "./attention.ts";
+import { professionalContextQuery } from "./professional-prompt.ts";
 import { InferenceLane } from "./inference.ts";
 import { SlowObservationBridge } from "./slow-observation.ts";
 import { SlowCognitionQueue, type SlowProvider, type SemanticClassifier } from "./slow.ts";
@@ -281,9 +282,11 @@ export class CognitionV2Runtime {
           accepted = true;
           timing.admitMs = Date.now() - turnStartedAt;
           subscriber.next({ type: EventType.RUN_STARTED, threadId: request.threadId, runId: request.runId });
+          const query=professionalContextQuery(typeof latest?.content === "string" ? latest.content : "",
+            professionalContext?.context?.topics??[]);
           const snapshot = prepared
             ? await this.context.readSnapshot(identity, prepared.contextSnapshotId)
-            : await this.context.prepared(identity, typeof latest?.content === "string" ? latest.content : "");
+            : await this.context.prepared(identity,query);
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
           timing.snapshotMs = Date.now() - turnStartedAt;
           // FAST_STREAM_PERSONA_RECHECK_V1 - la vigencia del perfil se comprueba

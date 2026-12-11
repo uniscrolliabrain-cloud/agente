@@ -7,6 +7,23 @@ import { digest } from "./storage.ts";
 type Profile = NonNullable<ReturnType<typeof conversationProfile>>;
 type AuthorizedProfile = { profile: Profile; publicationDigest: string; activationRevision: number };
 
+export function professionalContextQuery(query:string,topics:readonly string[],max=4000){
+  if(!Number.isSafeInteger(max)||max<1||max>4000)throw Error("AGNTES_QUERY_BUDGET");
+  const base=query.slice(0,max);
+  // A bounded descriptive topic supplement is a relevance signal, not a filter
+  // or a grant. Preserve the user's request; avoid duplicate topic terms.
+  const seen=new Set<string>();
+  const extra:string[]=[];
+  let used=base.length;
+  for(const raw of topics.slice(0,50)){
+    const topic=raw.trim().slice(0,200),key=topic.toLocaleLowerCase();
+    if(!topic||seen.has(key)||base.toLocaleLowerCase().includes(key))continue;
+    if(used+topic.length+1>max||extra.length>=5||used-base.length+topic.length+1>500)break;
+    seen.add(key);extra.push(topic);used+=topic.length+1;
+  }
+  return [base,...extra].filter(Boolean).join(" ");
+}
+
 /** Compose through the existing snapshot and prompt registry, never remote RAG.
  * readProfile must resolve the currently authorized durable publication. */
 export async function recordProfessionalPrompt(

@@ -67,6 +67,13 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     const input = contextRequestV2Schema.parse(await c.req.json());
     return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens));
   });
+  app.get("/attention/:id/related",async(c)=>{
+    const actor=await identity(c);
+    const id=z.string().min(1).max(200).parse(c.req.param("id"));
+    c.header("Cache-Control","no-store");
+    const result=await runtime.attention.related(actor,id);
+    return result?c.json(result):c.json({error:"No disponible"},404);
+  });
   app.post("/representation/discover", async (c) => {
     await identity(c);
     const { semanticIdentitySchema } = await import("../../../packages/domain/src/semantic-lexicon.ts");
