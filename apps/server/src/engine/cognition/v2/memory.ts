@@ -101,6 +101,31 @@ export class FiveMemories {
     return this.propose(identity,"semantic",digest(["reported-pattern-v1",identity.actorId,identity.policyRevision,refs]),body,refs,
       sources.map(r=>r.createdAt).sort().at(-1)!,undefined,"hypothesis");
   }
+  /** Reuse the historical failure signature, without counting the same
+   * failure in a second observer. Error text is untrusted report, not cause. */
+  async failureLesson(identity:CognitiveIdentity,anchor:CognitiveRecord) {
+    await this.context.assertAuthorized(identity);
+    const current=await this.context.resolve(identity,anchor.id,anchor.revision);
+    if(!current||current.memoryKind!=="episodic"||current.epistemic!=="reported_fact"||
+      current.evidence.length!==1||current.evidence[0].kind!=="event"||
+      current.evidence[0].id!==current.sourceEventId)return null;
+    const [row]=await this.context.projections.db.rawQuery<{event:SystemEvent}>(
+      "SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3",
+      [identity.tenantId,current.sourceEventId,identity.actorId]);
+    const event=row?.event;
+    if(!event||event.tenantId!==identity.tenantId||event.owner!==identity.actorId||
+      event.id!==current.sourceEventId||event.type!=="task.failed"||event.source.kind!=="task"||
+      await this.context.projections.revoked(identity.tenantId,event.id))return null;
+    const error=typeof event.payload.error==="string"?event.payload.error.trim().slice(0,200):"";
+    if(!error)return null;
+    const refs=[{tenantId:identity.tenantId,kind:"memory" as const,id:current.id,revision:current.revision}];
+    // Do not surface potentially sensitive provider error strings in prompts.
+    // The digest supports exact recurrence recognition, not similarity of causes.
+    return this.propose(identity,"semantic",digest(["failure-lesson-v2",current.id,current.revision]),
+      JSON.stringify({kind:"failure_lesson",errorSignature:digest(error),reportedFailure:true,rootCause:"unknown",
+        correction:"not_established",effectConfirmation:"not_established",authority:"none",review:"proposed"}),
+      refs,current.createdAt,undefined,"hypothesis");
+  }
   async working(identity: CognitiveIdentity, body: string, ttlMs: number) {
     if (!Number.isFinite(ttlMs) || ttlMs < 1000 || ttlMs > 3600000) throw Error("WORKING_TTL_INVALID");
     const createdAt = new Date(this.clock()).toISOString();

@@ -39,7 +39,9 @@ export function repeatedReportedProcedures(reports:readonly ProceduralReport[],a
   const operations=reportedProcedures(reports);
   const anchor=operations.find(o=>o.reports.some(r=>r.memory.id===anchorId));
   if(!anchor)return null;
-  const matches=operations.filter(o=>o.sopId===anchor.sopId&&o.signature===anchor.signature&&o.taskId!==anchor.taskId)
+  const matches=operations.filter(o=>o.sopId===anchor.sopId&&o.signature===anchor.signature&&o.taskId!==anchor.taskId&&
+    o.reports[0].event.tenantId===anchor.reports[0].event.tenantId&&
+    o.reports[0].event.owner===anchor.reports[0].event.owner)
     .sort((a,b)=>a.taskId.localeCompare(b.taskId));
   if(!matches.length)return null;
   const other=matches[0];

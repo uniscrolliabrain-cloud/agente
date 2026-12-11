@@ -300,15 +300,19 @@ export class SlowCognitionQueue {
           const scope={identity:job.data.identity,threadId:job.data.origin.threadId};
           const cardRef={tenantId:tenant,kind:"card" as const,id:record.id,revision:record.revision};
           const delta=candidateDeltaFromCard(scope,skill,output.body,[cardRef],String(cursor?.sequence??"0"));
+          const candidateBody=JSON.stringify({scope:{threadId:scope.threadId},delta,review:"proposed",authority:"none"});
+          // A serialized optional delta must not invalidate an otherwise valid card.
+          if(candidateBody.length<=16000){
           const candidate=cognitiveRecordSchema.parse({
             schemaVersion:"2.0",id:digest(["longitudinal-candidate-v1",job.id]),tenantId:tenant,revision:1,kind:"memory",memoryKind:"semantic",
-            title:"Propuesta longitudinal",body:JSON.stringify({scope:{threadId:scope.threadId},delta,review:"proposed",authority:"none"}),
+            title:"Propuesta longitudinal",body:candidateBody,
             epistemic:output.epistemic,evidence:[cardRef],sourceEventId:record.id,sourceRevision:record.revision,
             visibility:record.visibility,signals:record.signals,lifecycle:"active",createdAt:record.createdAt
           });
           await this.sink.write({id:digest([candidate.id,"proposal"]),schemaVersion:"1.0",tenantId:tenant,owner:job.data.identity.actorId,
             type:"cognition.v2.record.proposed",emittedAt:candidate.createdAt,source:{kind:"system",id:"longitudinal-proposal-v1"},
             correlationId:job.data.origin.inputEventId,payload:{record:candidate}});
+          }
         }
         await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state='completed',output=$3::jsonb,classification=$4::jsonb WHERE tenant=$1 AND id=$2`, [tenant, job.id, JSON.stringify(output), JSON.stringify(classification)]);
         await this.emit(job.data, job.id, "completed", "completed");

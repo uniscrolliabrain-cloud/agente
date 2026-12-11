@@ -97,7 +97,10 @@ export class ReceiptMemoryProjector {
           if(eligibleCard) await this.memories.semanticFromCard(identity,record.id);
           // Bounded retrospective: summarize only episodes of the same operation,
           // on a terminal task report. Never synthesize across arbitrary work.
-          if(episode) await this.consolidateOperation(identity,record);
+          if(episode) {
+            await this.consolidateOperation(identity,record);
+            await this.memories.failureLesson(identity,record);
+          }
           if(procedure) await this.memories.reportedPattern(identity,record);
           return;
         }
