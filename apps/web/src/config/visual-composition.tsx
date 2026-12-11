@@ -74,6 +74,6 @@ export const visualComposition = {
   communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
   companyArea: ({ onClose }: { onClose: () => void }) => <View><CompanyApp onClose={onClose} /></View>,
-  codeArea: ({ onClose, live = false }: { onClose: () => void; live?: boolean }) => <View><CodeApp onClose={onClose} live={live} /></View>,
+  codeArea: ({ onClose, live = false, recoveryScope }: { onClose: () => void; live?: boolean; recoveryScope?: {tenantId:string;actorId:string} }) => <View><CodeApp key={JSON.stringify(recoveryScope ?? null)} onClose={onClose} live={live} recoveryScope={recoveryScope} /></View>,
   observabilityArea: ({ onClose }: { onClose: () => void }) => <View><ObservabilityApp onClose={onClose} /></View>,
 };
