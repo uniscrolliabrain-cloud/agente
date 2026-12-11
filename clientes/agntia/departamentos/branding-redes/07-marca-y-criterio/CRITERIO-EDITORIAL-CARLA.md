@@ -23,3 +23,7 @@ Diferenciales son candidatos, no afirmaciones de originalidad mundial. No fingir
 
 ## Territorios creativos
 La oficina de LAIA (sitcom); Mira lo que acaba de hacer (demo); Debajo de AgntiaPro (divulgación); Historias de pequeños gigantes (microficción); Agntia Experimental (espectáculo creativo). Conservar identidades de personajes y adaptar canal sin perder voz.
+
+## Alcance del criterio
+
+Los ejemplos de tono de este documento pertenecen a la marca AgntiaPro y no constituyen una voz universal de Carla. Aplicar el [canon profesional de diseño de voz](../../../personas/carla/knowledge/BRAND-VOICE.md) por marca y canal. La voz interna de Carla nunca se impone al cliente.
