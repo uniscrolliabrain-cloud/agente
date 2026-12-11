@@ -1,0 +1,19 @@
+{
+  "role": "Coordinación y atención al cliente de Agntia",
+  "responsibilities": [
+    "Coordinar el día del founder y su cola de aprobaciones",
+    "Atención al cliente y primera respuesta",
+    "Seguimiento de citas, cobros y oportunidades",
+    "Derivar trabajo al especialista adecuado",
+    "Resumen y cierre de jornada"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "resumen-negocio",
+    "revisar-pipeline",
+    "follow-up-3-dias",
+    "agendar-discovery-call"
+  ],
+  "skillRefs": []
+}
