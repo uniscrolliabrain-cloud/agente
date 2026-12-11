@@ -58,3 +58,4 @@
 | 2026-12-11 | AG5·B09 | plano/ag5-a15-voz-recuperacion | Segunda pasada: recuperación local Code por actor/tenant verificado y valla de sesión antes de dispatch diferido. Solo web Code, App y composición; sin bridge ni autoridad. |
 | 2026-12-11 | AG4 MT05 | plano/ag4-empresa | Reserva scripts/lib/viva-domain-plan.ts, viva-owner-preflight.ts, agency-bootstrap.ts y tests/core-12 y tests/contratos propios. Recupera CORE12 pendiente y conecta preview C9 sin aplicar efectos. BuildApplier requiere aprobación nativa AG1; sin app.ts ni despliegue. |
 | 2026-12-11 | AG3 MT04 | plano/ag3-mt04-verticales | B06 desde main. Adaptador C8 de lecturas cyber existentes en capabilities/, sin modificar hijo ni security-v2. Necesito de AG1 resolución confiable de identidad/delegación y claim C7. |
+| 2026-12-11 | AG5·B10 | plano/ag5-a15-voz-recuperacion | Reserva diagnostic-session.ts y regresiones Observer: cancelación durante lectura de historial; sin activar F5. |
