@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "outputDir": "assets/generated/agntia/carla/launch/pilot",
+  "images": [
+    {
+      "id": "s01-software",
+      "size": "1024x1024",
+      "alt": "Miniatura de un empresario rodeado de manuales y pantallas.",
+      "prompt": "Editorial stop-motion inspired handcrafted clay miniature, small business owner overwhelmed by manuals and several abstract software windows, sophisticated warm studio lighting, expressive but restrained, clean composition with generous safe space for later official typography, no text, no logos, no imitation of recognizable studio characters."
+    },
+    {
+      "id": "s15-cruasan",
+      "size": "1024x1536",
+      "alt": "Cruasán de plastilina como protagonista de una escena publicitaria cinematográfica.",
+      "prompt": "Premium handcrafted clay miniature advertising scene, a heroic golden croissant in a playful dramatic action composition inside a small bakery, warm practical lights, rich material detail, modern editorial art direction, subject centered for future vertical crop, no text, no logos, original characters only."
+    },
+    {
+      "id": "s25-lavadoras",
+      "size": "1024x1024",
+      "alt": "Dos repartidores llegan a la misma puerta con dos lavadoras.",
+      "prompt": "Humorous handcrafted clay stop-motion editorial still, two delivery workers carrying identical washing machines at the same front door, confused small-business customer, restrained expressions, clear visual storytelling, premium studio lighting, uncluttered composition, no text, no logos."
+    }
+  ]
+}
