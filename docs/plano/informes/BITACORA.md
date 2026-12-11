@@ -60,3 +60,4 @@
 | 2026-12-11 | AG3 MT04 | plano/ag3-mt04-verticales | B06 desde main. Adaptador C8 de lecturas cyber existentes en capabilities/, sin modificar hijo ni security-v2. Necesito de AG1 resolución confiable de identidad/delegación y claim C7. |
 | 2026-12-11 | AG5·B10 | plano/ag5-a15-voz-recuperacion | Reserva diagnostic-session.ts y regresiones Observer: cancelación durante lectura de historial; sin activar F5. |
 | 2026-12-11 | AG3 MT05 | plano/ag3-mt05-vm-skills | A09 desde main; adaptador de skills en capabilities/; sin activar Computer. Necesito de AG1 C7 claim y de AG5 resolución de sandbox e identidad, sin tocar Code. |
+| 2026-12-11 | AG5·A15 | plano/ag5-a15-voz-recuperacion | Segunda pasada: reserva fast-adapter.ts y tests C13; cancelación durante drenaje de texto, sin modificar chat() ni proveedores. |
