@@ -96,3 +96,20 @@ test("AG5 media lifecycle cleans up a partially opened transport that rejects", 
   await assert.rejects(new VoiceMediaLifecycle(f.coordinator, port).open(identity, session.sessionId, new AbortController().signal), /transport failed/);
   assert.equal(f.port.inspect(session.sessionId)?.closed, true);
 });
+
+
+test("AG5 convergence: abort during final authority read closes opened media", async () => {
+  const f = fixture();
+  const controller = new AbortController();
+  let inspections = 0;
+  const coordinator = {
+    ...f.coordinator,
+    async inspect(who: CognitiveIdentity, id: string) {
+      const current = await f.coordinator.inspect(who, id);
+      if (++inspections === 2) controller.abort(Error("cancelled during revalidation"));
+      return current;
+    },
+  };
+  await assert.rejects(new VoiceMediaLifecycle(coordinator, f.port).open(identity, session.sessionId, controller.signal), /cancelled during revalidation/);
+  assert.equal(f.port.inspect(session.sessionId)?.closed, true);
+});
