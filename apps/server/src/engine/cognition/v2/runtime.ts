@@ -21,6 +21,7 @@ import { FiveMemories } from "./memory.ts";
 import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
 import { GlobalAttentionWorkspace } from "./attention.ts";
 import { InferenceLane } from "./inference.ts";
+import { SlowObservationBridge } from "./slow-observation.ts";
 import { SlowCognitionQueue, type SlowProvider, type SemanticClassifier } from "./slow.ts";
 import { CopilotInferenceProvider, type StreamingProvider } from "./provider.ts";
 import { DeliveryRecoveryWorker } from "./delivery-recovery.ts";
@@ -44,6 +45,7 @@ export class CognitionV2Runtime {
   readonly projector: CognitiveProjector;
   readonly kernelReceipts: KernelReceiptProjector;
   readonly slow: SlowCognitionQueue;
+  readonly slowObservation: SlowObservationBridge;
   readonly verifyHumanOrigin:NonNullable<SlowCognitionQueue["verifyOrigin"]>;
   readonly prompts: PromptRegistry;
   readonly fast: InferenceLane;
@@ -117,6 +119,19 @@ export class CognitionV2Runtime {
       } catch { return false; }
     };
     this.slow.verifyOrigin=this.verifyHumanOrigin;
+    this.slowObservation = new SlowObservationBridge(this.context, this.slow);
+    this.context.completedHumanEvidence = async (identity, eventId) => {
+      const [row] = await db.rawQuery<{thread_id:string;run_id:string}>(
+        `SELECT event->'payload'->>'threadId' AS thread_id,event->'payload'->>'runId' AS run_id
+         FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'actorId'=$3`,
+        [identity.tenantId,eventId,identity.actorId]);
+      if (!row?.thread_id || !row.run_id) return null;
+      const origin={threadId:row.thread_id,runId:row.run_id,inputEventId:eventId};
+      if (!await this.verifyHumanOrigin(identity,origin) ||
+          !await this.humanTurns.readReceipt(identity,row.thread_id,row.run_id,eventId)) return null;
+      const human=await this.humanTurns.resolve(identity,row.thread_id,eventId);
+      return human?.payload.identity.policyRevision===identity.policyRevision ? human.payload.text : null;
+    };
     // CODE_WORK_FAST_V1 - trabajos de codigo delegados, leidos de registros durables.
     this.codeWork = new CodeWorkReader(db, this.context, records===db?undefined:(tenant,owner)=>{if(!tenant||tenant.includes(":"))throw Error("TENANT_STORAGE_SCOPE_MISMATCH");return tenant+":"+owner;});
     this.turnEvidence = new TurnEvidenceReader(this.context, this.humanTurns, this.prompts, this.slow, new BusinessReceiptReader(db, this.context,records===db?undefined:(tenant,owner)=>{if(!tenant||tenant.includes(":"))throw Error("TENANT_STORAGE_SCOPE_MISMATCH");return tenant+":"+owner;}), async (identity, origin) => {
@@ -138,6 +153,37 @@ export class CognitionV2Runtime {
     const runtime = new CognitionV2Runtime(db, records, tenants, memberships, provider, classifier, longitudinalEnabled);
     if (rag) runtime.preparedRag = new PreparedRagContext(runtime.context, runtime.sink, rag);
     return runtime;
+  }
+  /** Drain one committed receipt, in the existing Slow worker, never in Fast.
+   * The pending bit and the existing lane usage ledger survive process restarts.
+   * A transaction serializes admission for this tenant and atomically clears the bit.
+   */
+  async observeCompletedTurn(tenant: string, limit = Number(process.env.SLOW_CALLS_PER_HOUR ?? "60")): Promise<boolean> {
+    if (!this.tenants.has(tenant)) return false;
+    if (!Number.isSafeInteger(limit) || limit < 0) throw Error("SLOW_OBSERVATION_BUDGET_INVALID");
+    return this.db.transaction(async () => {
+      const lane="slow-observation";
+      await this.db.rawQuery("INSERT INTO cognition_v2_lane_locks(tenant,lane) VALUES($1,$2) ON CONFLICT DO NOTHING",[tenant,lane]);
+      await this.db.rawQuery("SELECT tenant FROM cognition_v2_lane_locks WHERE tenant=$1 AND lane=$2 FOR UPDATE",[tenant,lane]);
+      const [row]=await this.db.rawQuery<{id:string;actor:string;input_event_id:string;thread_id:string;run_id:string}>(
+        `SELECT r.id,r.actor,r.input_event_id,e.event->'payload'->>'threadId' AS thread_id,e.event->'payload'->>'runId' AS run_id
+         FROM cognition_v2_chat_runs r LEFT JOIN cognition_v2_events e ON e.tenant=r.tenant AND e.event_id=r.input_event_id
+         WHERE r.tenant=$1 AND r.state='completed' AND r.observation_pending ORDER BY r.id LIMIT 1`,[tenant]);
+      if (!row) return false;
+      const hour=new Date().toISOString().slice(0,13);
+      const [usage]=await this.db.rawQuery<{calls:number}>("SELECT calls FROM cognition_v2_lane_usage WHERE tenant=$1 AND lane=$2 AND day=$3",[tenant,lane,hour]);
+      if (limit>0 && Number(usage?.calls??0)>=limit) return false;
+      let identity:CognitiveIdentity|null=null;
+      try { identity=await this.identity(tenant,row.actor,row.actor,"chat"); }
+      catch(error){ if (!(error instanceof Error && error.message==="DENIED")) throw error; }
+      if (limit>0 && identity && row.thread_id && row.run_id && row.input_event_id) {
+        const job=await this.slowObservation.observeTurn(identity,{threadId:row.thread_id,runId:row.run_id,inputEventId:row.input_event_id},this.humanTurns,this.verifyHumanOrigin);
+        if(job) await this.db.rawQuery(`INSERT INTO cognition_v2_lane_usage(tenant,lane,day,calls) VALUES($1,$2,$3,1)
+          ON CONFLICT(tenant,lane,day) DO UPDATE SET calls=cognition_v2_lane_usage.calls+1`,[tenant,lane,hour]);
+      }
+      await this.db.rawQuery("UPDATE cognition_v2_chat_runs SET observation_pending=false WHERE tenant=$1 AND id=$2",[tenant,row.id]);
+      return true;
+    });
   }
   async identity(tenantId: string, actorId: string, owner: string, purpose: CognitiveIdentity["purpose"]): Promise<CognitiveIdentity> {
     if (!this.tenants.has(tenantId) || actorId !== owner) throw Error("DENIED");
@@ -343,7 +389,7 @@ export class CognitionV2Runtime {
           // This does not claim browser reception or media playback.
           await this.db.transaction(async () => {
             await assertPersonaCurrent();
-            const completed = await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET state='completed',response=$3,receipt_id=$4,response_digest=$5
+            const completed = await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET state='completed',response=$3,receipt_id=$4,response_digest=$5,observation_pending=true
               WHERE tenant=$1 AND id=$2 AND actor=$6 AND state='accepted' AND snapshot_id=$7 AND prompt_id=$8 AND input_event_id IS NOT NULL RETURNING id`,
               [identity.tenantId,key,response,receiptId,digest(response),identity.actorId,snapshot.id,prompt.id]);
             if(!completed.length) throw Error("CHAT_RECEIPT_BINDING_CHANGED");

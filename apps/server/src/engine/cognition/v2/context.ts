@@ -56,6 +56,8 @@ export interface ContextSnapshotV2 {
   sourceGeneration?: string;
 }
 export class ContextServingFacade {
+  /** Journal adapter supplied by the runtime; completed receipts only. */
+  completedHumanEvidence?: (identity: CognitiveIdentity, eventId: string) => Promise<string | null>;
   constructor(readonly projections: CognitiveProjectionStore, readonly policy: CognitivePolicy,
     private readonly clock = () => Date.now(),
     // UTF-8 bytes is an intentionally conservative byte-level upper bound for
@@ -166,7 +168,14 @@ export class ContextServingFacade {
       const record=await this.resolve(identity,ref.id,ref.revision);
       return record&&record.kind===ref.kind?{id:record.id,body:record.body,epistemic:record.epistemic}:null;
     }
-    if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:")||!this.longitudinal?.resolveSegment)return null;
+    if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:"))return null;
+    if(!this.longitudinal?.resolveSegment){
+      const text=await this.completedHumanEvidence?.(identity,ref.id);
+      if(!text?.trim()||Buffer.byteLength(text,"utf8")>16000)return null;
+      await this.assertAuthorized(identity);
+      if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+      return {id:ref.id,body:text,epistemic:"untrusted_journal_excerpt"};
+    }
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
     const chunks:string[]=[];
     for(let i=0;i<16;i++){

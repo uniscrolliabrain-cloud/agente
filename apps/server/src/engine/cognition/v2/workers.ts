@@ -37,7 +37,10 @@ export async function cognitionWorkerReady(db: Pick<Store, "rawQuery">, tenants:
 export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: AbortSignal): Promise<void> {
   const work: Record<Lane, (tenant: string) => Promise<unknown>> = {
     projection: (tenant) => runtime.projector.tick(tenant),
-    slow: (tenant) => runtime.slow.tick(tenant, signal),
+    slow: async (tenant) => {
+      await runtime.observeCompletedTurn(tenant);
+      return runtime.slow.tick(tenant, signal);
+    },
     delivery: (tenant) => runtime.deliveryRecovery.tick(tenant),
     receipts: (tenant) => runtime.kernelReceipts.tick(tenant),
   };

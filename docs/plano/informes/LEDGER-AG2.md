@@ -6,7 +6,7 @@
 
 | Macroturno | Aspecto | Rama | SHA integrado | CI | Estado |
 | --- | --- | --- | --- | --- | --- |
-| AG2-1 | A02 | — | — | — | PENDIENTE |
+| AG2-1 | A02 | plano/ag2-a02-encender-slow | — | pendiente | CANDIDATO parcial |
 | AG2-2 | A03 | — | — | — | PENDIENTE |
 | AG2-3 | B02 | — | — | — | PENDIENTE |
 | AG2-4 | A14 | — | — | — | PENDIENTE |
@@ -20,3 +20,16 @@
 ## 3. Notas para los otros carriles
 
 (dependencias entregadas, enganches pedidos o concedidos)
+
+## 4. Matriz de aprovechamiento cognitivo (founder 2026-12-11)
+
+| Mecanismo existente | Origen | Macroturno | Estado |
+| --- | --- | --- | --- |
+| Observación durable, journal y cola | cognition/v2/{human-turns,slow-observation,slow,workers}.ts | A02 | candidato |
+| Ontología cromática y JEV | cognition/chromatic, cognition/v2/jev-* | A02 | reutilizar; verificar composición |
+| 13 skills, deltas y selección | cognition/v2/longitudinal/{selector,proposal}.ts | A02/A03 | pendiente de cableado compatible |
+| Cinco memorias, memoria longitudinal y recibos | cognition/v2/{memory,runtime-outcome,longitudinal} | A03 | pendiente |
+| Aprendizaje por experiencia, Jaccard, feedback, meta hints | learning/observer.ts, feedback/* | A03 | pendiente; coordinar AG1 A13 |
+| Atención, presupuesto, segmentación, RAG | cognition/v2/{attention,context,rag,longitudinal/pack}.ts | B02 | pendiente |
+| Grafo, relaciones profesionales, propagación | cognition/v2/graph.ts | A14 | pendiente; C9 AG4 |
+| Selección de representación | cognition/v2/representation-selection.ts | A17 | pendiente; C4 AG1 y AG5 |

@@ -25,6 +25,8 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `CREATE TABLE IF NOT EXISTS cognition_v2_attention (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,data jsonb NOT NULL,PRIMARY KEY(tenant,id))`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_chat_runs (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,state text NOT NULL,response text,receipt_id text,input_event_id text,PRIMARY KEY(tenant,id))`,
     `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS input_event_id text`,
+    `ALTER TABLE cognition_v2_chat_runs ADD COLUMN IF NOT EXISTS observation_pending boolean NOT NULL DEFAULT false`,
+    `CREATE INDEX IF NOT EXISTS cognition_v2_pending_observation ON cognition_v2_chat_runs(tenant,id) WHERE observation_pending AND state='completed'`,
     `CREATE UNIQUE INDEX IF NOT EXISTS cognition_v2_chat_input_event ON cognition_v2_chat_runs(tenant,input_event_id) WHERE input_event_id IS NOT NULL`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_lane_locks (tenant text NOT NULL,lane text NOT NULL,PRIMARY KEY(tenant,lane))`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_lane_slots (tenant text NOT NULL,lane text NOT NULL,token text NOT NULL,expires_at timestamptz NOT NULL,PRIMARY KEY(tenant,lane,token))`,
