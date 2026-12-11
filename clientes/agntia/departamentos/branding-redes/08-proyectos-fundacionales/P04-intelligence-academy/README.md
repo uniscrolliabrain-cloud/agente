@@ -5,7 +5,7 @@ Mandato founder 11/12/2026: enseñar pensamiento sistémico, metacognición, arq
 | MT | Rango | Estado |
 |---|---|---|
 | MT01 | D001–D030 | [150 relaciones](MT01-D001-D030.md) |
-| MT02 | D031–D060 | pendiente |
+| MT02 | D031–D060 | [150 relaciones](MT02-D031-D060.md) |
 | MT03 | D061–D090 | pendiente |
 | MT04 | D091–D120 | pendiente |
 | MT05 | D121–D150 | pendiente |
