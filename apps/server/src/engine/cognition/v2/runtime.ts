@@ -320,6 +320,9 @@ export class CognitionV2Runtime {
           }, 500);
           const deliveries: { id: string; fence: number }[] = [];
           for (const ref of snapshot.refs) {
+            // Excerpts are already revalidated by snapshot serving and have
+            // no card-delivery ACK. Avoid redundant SQL in the Fast path.
+            if(ref.kind==="longitudinal")continue;
             const record = await this.context.resolve(identity, ref.id, ref.revision);
             if (record?.kind !== "card" && record?.kind !== "meta_hint") continue;
             const lease = await this.ledger.reserve(identity, snapshot.id, ref.id, 30000, key);

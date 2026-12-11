@@ -240,32 +240,37 @@ export class ContextServingFacade {
     eligible.sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
     const refs: ContextSnapshotV2["refs"] = [], segments: ContextSnapshotV2["segments"] = [];
     let usedTokens = 0;
+    // Prepare narrative first (bounded local retrieval), but append after records
+    // to preserve prompt ordering. Reserve only the capacity actually used.
+    const narrative: {ref:ContextSnapshotV2["refs"][number];segment:ContextSnapshotV2["segments"][number]}[]=[];
+    let narrativeTokens=0;
+    if(this.longitudinal?.resolveSegment){
+      const budget=Math.floor(options.maxTokens/4);
+      if(budget>0){
+        const pack=await this.longitudinalContext(identity,{query:options.query.slice(0,500),budget,limit:40});
+        for(const item of pack.items){
+          if(narrative.length>=Math.max(1,Math.floor(options.maxRefs/4)))break;
+          const id="longitudinal:"+item.ref.id;
+          if(id.length>200||narrative.some(x=>x.ref.id===id)||eligible.some(x=>x.id===id))continue;
+          const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
+          if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
+          const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
+          const tokens=this.countTokens(text);
+          if(narrativeTokens+tokens>budget)continue;
+          narrative.push({ref:{id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"},segment:{refId:id,text,trust:"untrusted_data",tokens}});
+          narrativeTokens+=tokens;
+        }
+      }
+    }
     for (const r of eligible) {
-      if (refs.length >= options.maxRefs) break;
+      if (refs.length >= options.maxRefs-narrative.length) break;
       const text = renderRecord(r);
       const tokens = this.countTokens(text);
-      if (tokens + usedTokens > options.maxTokens) continue;
+      if (tokens + usedTokens + narrativeTokens > options.maxTokens) continue;
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
-    // Narrative excerpts are untrusted journal evidence, never cards or instructions.
-    // Use only remaining capacity, capped at a quarter of the total snapshot.
-    if(this.longitudinal?.resolveSegment && refs.length<options.maxRefs){
-      const budget=Math.min(Math.floor(options.maxTokens/4),options.maxTokens-usedTokens);
-      const pack=await this.longitudinalContext(identity,{query:options.query.slice(0,500),budget,limit:40});
-      for(const item of pack.items){
-        if(refs.length>=options.maxRefs)break;
-        const id="longitudinal:"+item.ref.id;
-        if(refs.some(ref=>ref.id===id))continue;
-        const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
-        if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
-        const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
-        const tokens=this.countTokens(text);
-        if(tokens+usedTokens>options.maxTokens)continue;
-        refs.push({id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"});
-        segments.push({refId:id,text,trust:"untrusted_data",tokens});usedTokens+=tokens;
-      }
-    }
+    for(const entry of narrative){refs.push(entry.ref);segments.push(entry.segment);usedTokens+=entry.segment.tokens;}
     // Every chosen revision is revalidated at the serving boundary.
     for (const ref of refs) {
       if(ref.kind==="longitudinal"){
@@ -281,7 +286,7 @@ export class ContextServingFacade {
     const content = { sourceGeneration, ...(Object.keys(weights).length ? {feedbackWeights:weights}:{}), maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
-      digest: digest(content), truncated: records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.length };
+      digest: digest(content), truncated: records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
     await this.projections.db.rawQuery(`INSERT INTO cognition_v2_snapshots(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb)`, [identity.tenantId, snapshot.id, identity.actorId, JSON.stringify(snapshot)]);
     return snapshot;
   }
@@ -342,7 +347,8 @@ export class ContextServingFacade {
     if (!base || !next) return null;
     return { baseId, nextId, policyRevision: identity.policyRevision, watermark: next.watermark,
       added: next.refs.filter((r) => !base.refs.some((b) => b.id === r.id)),
-      changed: next.refs.filter((r) => base.refs.some((b) => b.id === r.id && b.revision !== r.revision)),
+      changed: next.refs.filter((r) => base.refs.some((b) => b.id === r.id &&
+        (digest(b)!==digest(r) || digest(base.segments.find(s=>s.refId===b.id))!==digest(next.segments.find(s=>s.refId===r.id))))),
       removedIds: base.refs.filter((b) => !next.refs.some((r) => r.id === b.id)).map((r) => r.id) };
   }
 }
