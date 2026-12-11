@@ -7,7 +7,7 @@ import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { FeedbackScoring } from "../../feedback/scoring.ts";
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
-export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: CognitiveRecord) => number {
+export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind">>) => number {
   const words = query.toLocaleLowerCase().split(/\W+/u).filter(Boolean);
   return (record) => {
     const content = `${record.title} ${record.body}`.toLocaleLowerCase();
