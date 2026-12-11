@@ -23,6 +23,7 @@ import type {
   ConflictVersion,
 } from "../../../../../packages/domain/src/conflict.ts";
 import type { Store } from "../../db.ts";
+import { readSchemaForActor } from "./company-schema-store.ts";
 import { AppError } from "../../errors.ts";
 import type { EventBus } from "../events/index.ts";
 import type { StateMachineRegistry } from "../state-machines.ts";
@@ -239,11 +240,7 @@ export class BusinessGraph {
   // BUSINESS_SCHEMA_WIRE_V2 - valida el payload contra el schema del tenant.
   // Si no hay schema registrado o no hay definicion para ese type, deja pasar.
   private async loadSchema(owner: string): Promise<BusinessSchemaV2 | null> {
-    try {
-      return await this.db.get<BusinessSchemaV2>(owner, "business-schemas", "default");
-    } catch {
-      return null;
-    }
+    return readSchemaForActor<BusinessSchemaV2>(this.db, owner);
   }
 
   private async validateAgainstSchema(
