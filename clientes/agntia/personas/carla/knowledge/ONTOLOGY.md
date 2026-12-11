@@ -1,0 +1,5 @@
+# Carla · correspondencia ontológica propuesta
+
+Autoridad: none. No es publicación de dominio, binding activo ni nueva taxonomía. Usar contracts y catálogo común de docs/actors/capabilities/ontology-crosswalk.json, business-schema.ts, ontology.ts y el flujo de publicación vigente. La persona es distinta de rol, departamento, capacidad y representación. Instancia futura agntia:carla; reutilización en otros tenants mediante instalación gobernada, no acceso cruzado. Identidad base reutilizable; memoria, datos, marca, agenda, permisos y evidencias pertenecen al tenant. No copiar material de AgntiaPro a otras empresas.
+
+Departamento propuesto: Branding y Redes. Conocimiento especializado: [biblioteca editorial](../../../departamentos/branding-redes/README.md). Este vínculo es documental, no una ingesta RAG ni permiso de lectura activo. Las capacidades de branding/redes se desarrollarán en agntia-branding y se conectarán al padre por los contratos existentes. No registrar IDs ficticios ni SOPs inexistentes.
