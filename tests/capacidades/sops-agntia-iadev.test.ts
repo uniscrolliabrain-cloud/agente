@@ -23,3 +23,25 @@ test("sop.ejecutar.agntia-iadev.plan-dia-challenge", async (t) => {
     },
   });
 });
+
+const casosAcademia = [
+  { id: "resumen-academia", title: "Resumen semanal Agntia IA Dev", key: "informe", type: "alumno" },
+  { id: "resumen-comunidad-semanal", title: "Publicacion semanal de la comunidad", key: "post", type: "progreso" },
+  { id: "cuadre-mensual-academia", title: "Cuadre mensual Agntia IA Dev", key: "cuadre", type: "cuota" },
+] as const;
+
+for (const caso of casosAcademia) {
+  test("sop.ejecutar.agntia-iadev." + caso.id, async (t) => {
+    const texto = "Resultado de prueba para " + caso.id;
+    const contexto = "propio-" + caso.id;
+    const contextoAjeno = "ajeno-" + caso.id;
+    await verificarSopEmpresarial(t, sops, {
+      id: caso.id, input: {}, texto, contexto, contextoAjeno,
+      artefacto: { title: caso.title, data: { [caso.key]: texto } },
+      async prepararDatos(h) {
+        await h.db.put(`${EMPRESAS.a}:${h.ownerId}`, "business-records", { id: contexto, type: caso.type, status: "pendiente" });
+        await h.db.put(`${EMPRESAS.b}:${h.ownerId}`, "business-records", { id: contextoAjeno, type: caso.type, status: "pendiente" });
+      },
+    });
+  });
+}
