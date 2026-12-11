@@ -342,6 +342,23 @@ export class ContextServingFacade {
     await this.assertAuthorized(identity);
     return s;
   }
+  /** Resolve a bounded informational pulse against the exact served snapshot.
+   * It is a read operation, not a new snapshot, queue or grant. */
+  async graphPulse(identity:CognitiveIdentity,snapshotId:string){
+    const snapshot=await this.readSnapshot(identity,snapshotId);
+    if(!snapshot)return null;
+    const {CognitiveGraphQuery}=await import("./graph.ts");
+    const graph=new CognitiveGraphQuery(this);
+    for(const ref of snapshot.refs){
+      if(ref.kind==="longitudinal")continue;
+      const record=await this.resolve(identity,ref.id,ref.revision);
+      if(!record||(record.kind!=="card"&&record.kind!=="memory"))continue;
+      const refs=await graph.evidencePulse(identity,record.id,record.revision);
+      if(!await this.readSnapshot(identity,snapshotId))return null;
+      return {snapshotId,root:{id:record.id,revision:record.revision},refs,authority:"none" as const};
+    }
+    return {snapshotId,root:null,refs:[],authority:"none" as const};
+  }
   async getDelta(identity: CognitiveIdentity, baseId: string, nextId: string) {
     const base = await this.readSnapshot(identity, baseId), next = await this.readSnapshot(identity, nextId);
     if (!base || !next) return null;

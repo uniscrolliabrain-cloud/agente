@@ -41,10 +41,14 @@ test("graph uses exact proposal provenance and hides revoked dependencies",async
   const graph=new CognitiveGraphQuery(new ContextServingFacade(store,{authorize:async()=>true}));
   const first=await graph.neighbors(identity,"parent");
   assert.equal(first?.edges.length,1);assert.equal(first?.authority,"none");
+  assert.deepEqual(await graph.evidencePulse(identity,"parent",1),[ref("child")]);
+  assert.deepEqual(await graph.evidencePulse(identity,"parent",2),[]);
+  assert.deepEqual(await graph.evidencePulse({...identity,actorId:"bob",owner:"bob"},"parent",1),[]);
   await db.rawQuery("UPDATE cognition_v2_edges SET edge_digest=$2 WHERE tenant=$1",["A","0".repeat(64)]);
   await assert.rejects(graph.neighbors(identity,"parent"),/GRAPH_EDGE_PROVENANCE_INVALID/);
   await store.revoke("A","proposal");
   assert.equal(await graph.neighbors(identity,"child"),null);
   assert.ok(await graph.neighbors(identity,"parent"));
+  assert.deepEqual(await graph.evidencePulse(identity,"parent",1),[]);
  }finally{await db.close();}
 });

@@ -79,6 +79,13 @@ export class GlobalAttentionWorkspace {
     );
     return { id, ...data };
   }
+  /** A separate optional information view over an existing attention selection.
+   * No additional graph traversal in ordinary Fast selection/replay. */
+  async related(identity:CognitiveIdentity,id:string){
+    const view=await this.read(identity,id);
+    if(!view)return null;
+    return this.context.graphPulse(identity,view.contextSnapshotId);
+  }
   async read(identity: CognitiveIdentity, id: string) {
     const boundIdentity = cognitiveIdentitySchema.parse(identity);
     await this.context.assertAuthorized(boundIdentity);
