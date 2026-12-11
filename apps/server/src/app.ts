@@ -741,6 +741,8 @@ app.get("/api/health", async (c) => {
   // `auth.owner` responden 401 y el flujo nunca arranca.
   const isPublicAuthPath = (path: string) =>
     path === "/api/auth/login" ||
+    path === "/api/auth/maitreya/signup" ||
+    path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
   // TENANT_SWITCH_PRINCIPAL_V1 - elegir empresa exige identidad, no una empresa
@@ -1090,6 +1092,8 @@ app.post("/api/billing/customer", async (c) => {
   {
     const { signupRoutes } = await import("./auth-signup.ts");
     app.route("/api/auth", signupRoutes({ db, config, users, tenantService }));
+    const { maitreyaSignupRoutes } = await import("./maitreya-signup.ts");
+    app.route("/api/auth", maitreyaSignupRoutes(db, config));
   }
     // TENANT_RATE_LIMITER_WIRE_V1 - limite en memoria para RAG y threads.
   const tenantLimiter = new RateLimiter(100, 60 * 60 * 1000);
