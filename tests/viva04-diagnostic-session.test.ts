@@ -29,3 +29,25 @@ test("mismatched run is rejected before inference",async()=>{
   const session=new DiagnosticSession(ports({read:async()=>({...evidence,runKey:"other"}),inferAuthorized:async()=>assert.fail("inference must not run")}));
   await assert.rejects(session.ask(identity,query,new AbortController().signal),/OBSERVER_EVIDENCE_MISMATCH/);
 });
+
+test("AG5 B10: cancellation during history read prevents inference", async()=>{
+  const abort = new AbortController();
+  let inferred = false;
+  const session = new DiagnosticSession(ports({
+    history: async()=>{abort.abort(Error("request cancelled"));return [];},
+    inferAuthorized: async()=>{inferred=true;return "Unexpected";},
+  }));
+  await assert.rejects(session.ask(identity,query,abort.signal),/request cancelled/);
+  assert.equal(inferred,false);
+});
+
+test("AG5 B10: revocation during history read prevents inference", async()=>{
+  let revoked = false, inferred = false;
+  const session = new DiagnosticSession(ports({
+    authorize: async()=>{if(revoked)throw Error("DENIED");},
+    history: async()=>{revoked=true;return [];},
+    inferAuthorized: async()=>{inferred=true;return "Unexpected";},
+  }));
+  await assert.rejects(session.ask(identity,query,new AbortController().signal),/DENIED/);
+  assert.equal(inferred,false);
+});
