@@ -72,3 +72,27 @@ export function compileEnterpriseDomain(
     native, organization, domains, taxonomies, sources, authority: "none", installable: false } as const;
   return { ...plan, digest: canonicalDigest(plan) };
 }
+
+ 
+// C9 editorial preview; reuse native reference resolver and VIVA canonical digest.
+// Catalog and prior must come from trusted server-side resolution, never HTTP input.
+// This preview is not a publication payload and has no execution authority.
+import { resolveCompanyDefinition } from "../../packages/domain/src/company-definition.ts";
+type CompanyPreviewBase = { tenantId: string; revision: number; definitionDigest: string };
+export function previewCompanyDefinition(
+  raw: unknown, tenantId: string, catalog: readonly unknown[], prior?: CompanyPreviewBase,
+) {
+  const definition = resolveCompanyDefinition(raw, tenantId, catalog);
+  const definitionDigest = canonicalDigest(definition);
+  if (prior && (prior.tenantId !== tenantId || !Number.isSafeInteger(prior.revision) ||
+    prior.revision < 1 || !/^[a-f0-9]{64}$/.test(prior.definitionDigest)))
+    throw Error("C9_PREVIEW_BASE_INVALID");
+  if (prior && definition.revision < prior.revision) throw Error("C9_PREVIEW_STALE_REVISION");
+  if (prior && definition.revision === prior.revision && definitionDigest !== prior.definitionDigest)
+    throw Error("C9_PREVIEW_REVISION_CONFLICT");
+  const change = !prior ? "create" : definitionDigest === prior.definitionDigest ? "unchanged" : "update";
+  const plan = {kind:"company-definition-preview", tenantId, revision:definition.revision,
+    definition, definitionDigest, base:prior ? {revision:prior.revision,digest:prior.definitionDigest} : null,
+    change, authority:"none", installable:false} as const;
+  return {...plan,digest:canonicalDigest(plan)};
+}
