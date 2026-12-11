@@ -1,0 +1,15 @@
+{
+  "tenantId": "agntia",
+  "channel": "facebook",
+  "seed": "S25",
+  "pasId": "P043",
+  "revision": 1,
+  "accountRef": null,
+  "voiceProfileRef": "perfiles/facebook.md",
+  "editorialState": "needs_media",
+  "mediaJob": "tools/image-pipeline/jobs/carla-launch-pilot.json",
+  "expectedAssetId": "s25-lavadoras",
+  "mediaRefs": [],
+  "approvalRef": null,
+  "publicationEvidence": null
+}

@@ -1,0 +1,15 @@
+{
+  "tenantId": "agntia",
+  "channel": "instagram",
+  "seed": "S01",
+  "pasId": "P001",
+  "revision": 1,
+  "accountRef": null,
+  "voiceProfileRef": "perfiles/instagram.md",
+  "editorialState": "needs_media",
+  "mediaJob": "tools/image-pipeline/jobs/carla-launch-pilot.json",
+  "expectedAssetId": "s01-software",
+  "mediaRefs": [],
+  "approvalRef": null,
+  "publicationEvidence": null
+}
