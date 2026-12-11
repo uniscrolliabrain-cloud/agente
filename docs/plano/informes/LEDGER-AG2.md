@@ -36,3 +36,5 @@
 
 ## MR01 reanudación
 - CI 1130/1131/1133 roja por consolidación autobiográfica; candidato fija watermark del consumidor antes de leer, orden canónico y grouping acotado, pruebas conservan expectativa. CI nueva pendiente. No se afirma causa definitiva hasta verde.
+
+- CI #1134 verde: regresión autobiográfica resuelta. MR01 siguiente patch: productor real SOP emite source.kind task con taskId, se recupera compatibilidad C3; firmas/Jaccard históricos en candidatos semánticos privados, sin contabilizar éxitos ni activar SOP. Prueba end-to-end publicada; CI pendiente. Recibo confirmado AG1 sigue siendo dependencia para aprendizaje verificado.

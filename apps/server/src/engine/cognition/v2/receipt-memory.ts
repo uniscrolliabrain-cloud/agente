@@ -12,7 +12,7 @@ export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedura
   const id = (v: unknown) => typeof v === "string" && v.trim().length > 0 && v.length <= 200;
   switch (event.type) {
     case "sop.step_completed":
-      return event.source.kind === "sop" && id(p.sopId) && id(p.stepId) &&
+      return (event.source.kind === "sop" || (event.source.kind === "task" && p.taskId === event.source.id)) && id(event.source.id) && id(p.sopId) && id(p.stepId) &&
         payloadSchemas[event.type].safeParse(p).success ? ["episodic","procedural"] : [];
     case "action.executed":
       return event.source.kind === "action" && id(event.source.id) &&
@@ -80,7 +80,8 @@ export class ReceiptMemoryProjector {
             ["observation","procedure","knowledge_gap","hypothesis"].includes(record.ontology.family??"") &&
             record.body.length<=2000;
           const episode=record.memoryKind==="episodic";
-          if(!eligibleCard&&!episode)return;
+          const procedure=record.memoryKind==="procedural";
+          if(!eligibleCard&&!episode&&!procedure)return;
           if(await this.memories.context.projections.revoked(tenant,event.id) ||
             await this.memories.context.projections.revoked(tenant,record.id))return;
           const identity=await this.identify(tenant,event.owner);
@@ -97,6 +98,7 @@ export class ReceiptMemoryProjector {
           // Bounded retrospective: summarize only episodes of the same operation,
           // on a terminal task report. Never synthesize across arbitrary work.
           if(episode) await this.consolidateOperation(identity,record);
+          if(procedure) await this.memories.reportedPattern(identity,record);
           return;
         }
         const kinds = receiptMemoryKinds(event);
