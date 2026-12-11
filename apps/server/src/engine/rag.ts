@@ -4,13 +4,13 @@
 
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../db.ts";
-import type { TenantScopedStore } from "../db-tenant.ts";
+import { TenantScopedStore } from "../db-tenant.ts";
 import { AppError } from "../errors.ts";
 import { backgroundFailure } from "../log.ts";
 import { embed } from "./embeddings.ts";
 
-const CHUNK_SIZE = Number(process.env.RAG_CHUNK_SIZE ?? "900") || 900;
-const CHUNK_OVERLAP = Number(process.env.RAG_CHUNK_OVERLAP ?? "120") || 120; // FIX_12_6_CHUNK_CONFIG_V1
+const CHUNK_SIZE = Number(process.env.RAG_CHUNK_SIZE ?? "900");
+const CHUNK_OVERLAP = Number(process.env.RAG_CHUNK_OVERLAP ?? "120"); // FIX_12_6_CHUNK_CONFIG_V1
 /** Dimension de text-embedding-004. Fija el cast a vector() de la ruta pgvector. */
 // VECTOR_DIM_CONFIG ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â dim de text-embedding-004. Configurable via env para migrar de modelo
 // sin tocar codigo.
@@ -72,7 +72,10 @@ export interface RagSourceInput {
   revision?: string;
 }
 
-export function chunkText(text: string): string[] {
+// RAG_CHUNK_PROGRESS_V1 (core-11 PS-01, A02): invalid config cannot stall the splitter.
+export function chunkText(text: string, chunkSize = CHUNK_SIZE, overlap = CHUNK_OVERLAP): string[] {
+  if (!Number.isSafeInteger(chunkSize) || chunkSize <= 0 || !Number.isSafeInteger(overlap) || overlap < 0 || overlap >= chunkSize)
+    throw Error("RAG_CHUNK_CONFIG_INVALID");
   const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
   if (!normalized) return [];
   const chunks: string[] = [];
@@ -84,16 +87,16 @@ export function chunkText(text: string): string[] {
   };
   for (const para of paragraphs) {
     const candidate = buffer ? buffer + "\n\n" + para : para;
-    if (candidate.length <= CHUNK_SIZE) { buffer = candidate; continue; }
+    if (candidate.length <= chunkSize) { buffer = candidate; continue; }
     if (buffer) flush();
-    if (para.length <= CHUNK_SIZE) { buffer = para; continue; }
+    if (para.length <= chunkSize) { buffer = para; continue; }
     // Parrafo muy largo: cortamos por tamano con solapamiento.
     let start = 0;
     while (start < para.length) {
-      const end = Math.min(start + CHUNK_SIZE, para.length);
+      const end = Math.min(start + chunkSize, para.length);
       chunks.push(para.slice(start, end).trim());
       if (end >= para.length) break;
-      start = end - CHUNK_OVERLAP;
+      start = end - overlap;
     }
   }
   flush();
@@ -268,9 +271,12 @@ export class RagService {
     owner: string,
     queryVec: number[],
     limit: number,
+    sourceId?: string,
   ): Promise<RagHit[] | null> {
     // Cast a vector(768) fallaria con otra dimension: mejor caer al bucle que a un error.
     if (queryVec.length !== VECTOR_DIMENSIONS) return null;
+    // RAG_VECTOR_SCOPE_V1 (core-11 PS-02, A24/A25): same key as CRUD, before LIMIT.
+    const storageOwner = this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner;
     try {
       const rows = await this.db.select<{ data: RagChunk; distance: number }>(
         `SELECT data, (data->'embedding')::vector <=> $2::vector AS distance
@@ -281,9 +287,10 @@ export class RagService {
             -- VECTOR_DIM_CHECK ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â el cast a vector(768) revienta si un chunk tiene otra
             -- dimension (p.ej. 512 de otro modelo). Filtramos por cardinalidad antes.
             AND jsonb_array_length(data->'embedding') = $4 -- FIX_12_11_VECTOR_DIM_V1
+            AND ($5::text IS NULL OR data->>'sourceId' = $5::text)
           ORDER BY (data->'embedding')::vector <=> $2::vector
           LIMIT $3`,
-        [owner, JSON.stringify(queryVec), limit, VECTOR_DIMENSIONS], // FIX_12_11_VECTOR_DIM_V1
+        [storageOwner, JSON.stringify(queryVec), limit, VECTOR_DIMENSIONS, sourceId ?? null], // FIX_12_11_VECTOR_DIM_V1
       );
       // pgvector devuelve distancia coseno (0 = identico, 2 = opuesto).
       return rows.map((row) => ({ ...row.data, score: 1 - row.distance }));
@@ -321,6 +328,7 @@ export class RagService {
   ): Promise<RagSourceRecord> {
     // Un documento admitido pero corto no llega al minimo de chunkText y antes
     // se descartaba en silencio (0 chunks, ningun error): se guarda entero.
+    if (!Number.isSafeInteger(maxChunks) || maxChunks < 1) throw Error("RAG_MAX_CHUNKS_INVALID");
     const normalized = text.trim();
     const chunked = chunkText(text);
     const all =
@@ -344,11 +352,11 @@ export class RagService {
         createdAt: now,
       };
       await this.db.put(owner, "rag-chunks", chunk);
-      if (this.db.pgvectorReady && vec && vec.length === VECTOR_DIMENSIONS) { // FIX_12_11_VECTOR_DIM_V1
+      if (this.db.pgvectorReady && vec && vec.length === VECTOR_DIMENSIONS && vec.every(Number.isFinite)) { // FIX_12_11_VECTOR_DIM_V1
         try {
           await this.db.rawQuery(
             "UPDATE records SET embedding = $1::vector WHERE owner = $2 AND kind = 'rag-chunks' AND id = $3",
-            [`[${vec.join(",")}]`, owner, chunk.id],
+            [`[${vec.join(",")}]`, this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner, chunk.id],
           );
         } catch { /* si el update falla, el chunk queda sin embedding nativo */ }
       }
@@ -464,8 +472,11 @@ export class RagService {
     owner: string,
     query: string,
     limit: number,
-    options: { sourceId?: string },
+    options: { sourceId?: string; sourceIds?: readonly string[] },
   ): Promise<{ hits: RagHit[]; degraded: boolean }> {
+    if (!Number.isSafeInteger(limit) || limit < 1) throw Error("RAG_SEARCH_LIMIT_INVALID");
+    if(options.sourceIds && (options.sourceIds.length>100 || options.sourceIds.some(id=>!id||id.length>200)))throw Error("RAG_SOURCE_FILTER_INVALID");
+    if(options.sourceIds?.length===0)return {hits:[],degraded:false};
     const apiKey = await this.apiKeyFor(owner);
     const queryVec = await embed(query, apiKey);
     const degraded = !queryVec;
@@ -481,8 +492,10 @@ export class RagService {
       .filter((w) => w.length > 2);
     if (!queryVec && !queryWords.length) return { hits: [], degraded };
     // Postgres con pgvector resuelve la busqueda en SQL; si no, el recorrido de abajo.
-    if (queryVec && (await this.canUseVector())) {
-      const rows = await this.searchVector(owner, queryVec, limit);
+    // Multi-source restrictions use the existing bounded-page hybrid path
+    // until the vector query supports a source-set predicate.
+    if (queryVec && !options.sourceIds && (await this.canUseVector())) {
+      const rows = await this.searchVector(owner, queryVec, limit, options.sourceId);
       if (rows) {
         const hits: RagHit[] = [];
         for (const row of rows) {
@@ -510,6 +523,7 @@ export class RagService {
       for (const { data: chunk, updatedAt } of page) {
         // R12 ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â si se filtra por sourceId, se descartan los chunks que no son de esa fuente.
         if (options.sourceId && chunk.sourceId !== options.sourceId) continue;
+        if (options.sourceIds && !options.sourceIds.includes(chunk.sourceId)) continue;
         const cite = this.citeable(chunk, registry);
         if (!cite) continue;
         const cosineScore =
@@ -557,8 +571,8 @@ export class RagService {
    * "busqueda degradada" (no se pudo calcular el vector y solo hubo palabras
    * clave). Antes ambos casos llegaban como la misma lista vacia.
    */
-  async searchReport(owner: string, query: string, limit = 5) {
-    const { hits, degraded } = await this.rank(owner, query, limit, {});
+  async searchReport(owner: string, query: string, limit = 5, options: {sourceIds?:readonly string[]} = {}) {
+    const { hits, degraded } = await this.rank(owner, query, limit, options);
     return { hits, degraded, status: hits.length > 0 ? ("ok" as const) : ("no_match" as const) };
   }
   async stats(owner: string) {
