@@ -26,3 +26,19 @@ Fecha 2026-12-11. Candidato plano/ag4-empresa. Estado PARCIAL, NO CERTIFICADO. N
 
 ## Handoff por carril
 AG1 C7/approval/CAS/dispatch, assignments y RLS; AG2 C9 a C10 con perfil autorizado, sin acceso a pensamientos privados; AG3 referencias C1/C8 efectivas, no grants por registro; AG5 empresa/organización/agenda desde rutas autorizadas sin demo. AG4 conserva composición, compilación y esquema. F8 aprobada por founder; F2/F3 y demás decisiones reservadas no se presuponen.
+
+## Adenda de cierre — decisión del founder 2026-12-11
+La certificación de las cinco campañas se realizará conjuntamente en una rama de convergencia con main. No exigir gates verdes independientes para entregar el candidato AG4; sí para integrar/desplegar. No se autoriza merge directo ni migración F3.
+
+A20 PS3: cableado de clave canónica física `tenantId:tenantId`, kind business-schemas, id default. Esta clave conserva la convención del store scoped y satisface estructuralmente la función de partición RLS para tenants ordinarios; no equivale a certificar RLS real.
+- 8f8af3ff: métodos company schema explícitos en TenantScopedStore; revisar hunk con AG1.
+- a5b267ed: adaptador company-schema-store, tenant explícito, rechazo de scope incompatible y fila de otro tenant.
+- 0ff6c5db / 30a6e26e / 33f4b2ac: consumidores graph, forms y workspace.
+- c7bd77a3 / 02dbc7dc: consumidores/escritores admin y BuildApplier, sin dar permisos nuevos.
+- 0311f5ab: bootstrap inserta solo si ausente; conserva esquema existente y rechaza adopción de legacy visible antes de sus escrituras.
+- cef51051: fixture bootstrap actualizado para exigir una sola clave.
+- afa1be2d: prueba dos empresas/dos actores y consumidores; NOT_RUN.
+
+Precauciones obligatorias de convergencia: no asumir que filas legacy owner o tenant plano se trasladaron; las claves planas no tienen procedencia RLS y pueden resultar invisibles, y la comprobación bootstrap no enumera todos los owners históricos. Antes de activar en empresas existentes, inventariar filas con conexión de mantenimiento autorizada, detectar colisiones/diferencias V1/V2, acordar F3 y adoptar con evidencia. No eliminar datos. La ausencia del schema canónico conserva la semántica legacy de schema opcional en grafo; no activar en un tenant con esquema legacy pendiente. El camino de fixtures crudos no-RLS sin scope mantiene lectura histórica, no es ruta productiva. Probar también demo/default, rutas admin cross-tenant (rechazo de conflicto), consumidores de grafo sin scope, actor IDs y tenant reservado. El puerto storage no sustituye PDP. Normalización completa V1/V2 y validación de payload por kind siguen pendientes.
+ 
+A4-01 pasa de diagnóstico a implementación candidata no probada. A4-02–10 mantienen sus estados; C9 y agenda siguen sin fuentes autorizadas montadas, y no se ha materializado ni certificado ninguna de las tres empresas. Cierre del carril de desarrollo, no afirmación de completitud funcional.
