@@ -1,11 +1,13 @@
 // WORKSPACE_SHELL_V2 - selecciona workspace, lista sus vistas declaradas y
 // ejecuta la vista elegida contra el adapter del servidor.
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import type { WorkspaceListEntry } from "../api/workspaces";
 import { useViewResolver } from "../hooks/useViewResolver";
 import { useWorkspaceView } from "../hooks/useWorkspaceView";
 import ViewRenderer from "../view/ViewRenderer";
+import {getSessionRevision,subscribeToSessionChanges} from "../api/client";
+import {presentationSpec} from "../lib/view-presentation";
 
 interface Props {
   workspaces: WorkspaceListEntry[];
@@ -13,7 +15,12 @@ interface Props {
   onSelectWorkspace: (id: string) => void;
 }
 
-export default function WorkspaceShell({ workspaces, workspaceId, onSelectWorkspace }: Props) {
+export default function WorkspaceShell(props: Props) {
+  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  // Reset local selection and pending intent requests across workspace/session changes.
+  return <ScopedWorkspaceShell key={JSON.stringify([revision,props.workspaceId])} {...props}/>;
+}
+function ScopedWorkspaceShell({ workspaces, workspaceId, onSelectWorkspace }: Props) {
   const [selectedViewId, setSelectedViewId] = useState<string | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { detail, view, loading, error } = useWorkspaceView(workspaceId, selectedViewId);
@@ -106,7 +113,7 @@ export default function WorkspaceShell({ workspaces, workspaceId, onSelectWorksp
       {searched && <section aria-label="Resultado de la intención" className="workspace-shell-body">
         {intentView.loading ? <p role="status">Buscando vista…</p>
           : intentView.error ? <p role="alert">{intentView.error}</p>
-          : intentView.spec ? <ViewRenderer spec={intentView.spec} />
+          : intentView.view ? <><small>{intentView.view.freshness.stale ? "Datos sin frescura verificada" : "Datos con fecha de origen"}</small><ViewRenderer key={intentView.view.id+":"+intentView.view.generatedAt} spec={presentationSpec(intentView.view,false)} /></>
           : <p role="status">No hay una vista para esta solicitud.</p>}
       </section>}
       {detail && detail.viewDefinitions.length > 0 && (
@@ -142,7 +149,7 @@ export default function WorkspaceShell({ workspaces, workspaceId, onSelectWorksp
         ) : error ? (
           <div className="workspace-shell-error" role="alert">{error}</div>
         ) : view ? (
-          <ViewRenderer spec={view.spec} />
+          <><small>{view.freshness.stale ? "Datos sin frescura verificada" : "Datos con fecha de origen"}</small><ViewRenderer key={view.id+":"+view.generatedAt} spec={presentationSpec(view,false)} /></>
         ) : (
           <div className="workspace-shell-empty">Este workspace no declara vistas todavía.</div>
         )}
