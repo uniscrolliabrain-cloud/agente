@@ -14,7 +14,6 @@ type Gesture={id:number;x:number;y:number;left:number;top:number;moved:boolean};
 type Run<T>={recognition:SpeechRecognitionLike;target:T;final:string;preview:string;stopping:boolean;timer?:number};
 
 export default function FloatingDictation<T>({surface,target,resolveDrop,onTarget,onInsert}:FloatingDictationProps<T>){
-  const button=useRef<HTMLButtonElement>(null);
   const gesture=useRef<Gesture|null>(null);
   const suppress=useRef(false);
   const run=useRef<Run<T>|null>(null);
@@ -92,10 +91,10 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     try{recognition.start();setStatus("listening")}catch{finish(current,true)}
   }
   function down(event:ReactPointerEvent<HTMLButtonElement>){
+    suppress.current=false;
     if(!event.isPrimary||event.button!==0||run.current)return;
     const host=surface.current;if(!host)return;
     const rect=event.currentTarget.getBoundingClientRect(),base=host.getBoundingClientRect();
-    suppress.current=false;
     gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left-base.left,top:rect.top-base.top,moved:false};
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -117,7 +116,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     }
   }
   return <>
-    <button ref={button} type="button" className="fd-logo" style={position??undefined}
+    <button type="button" className="fd-logo" style={position??undefined}
       data-positioned={Boolean(position)} data-listening={status==="listening"} data-dragging={dragging}
       aria-label={status==="idle"?"Dictar en el bloque seleccionado":"Detener dictado"} aria-pressed={status!=="idle"}
       title="Arrastra el logo a un bloque. Pulsa para dictar." 
