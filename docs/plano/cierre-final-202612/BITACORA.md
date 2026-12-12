@@ -87,3 +87,4 @@
 | 2026-12-12 UTC | AG4/P02-MT04 | Reserva | voice-v2/media-lifecycle, coordinator, tests propios | 985b4c89 | Founder solicita MT04; MT02/03 no se certifican; D10 pendiente |
 | 2026-12-12 UTC | AG1/P02-MT05 | Reserva | authority/operations.ts, worker.ts (si necesario), tests propios | c162af81 | D08 parcial; F2/F10 no activados |
 | 2026-12-12 UTC | AG1/P02-MT06 | Reserva | execution/pattern-publication.ts y tests propios | 80d4ed22 | D04 no disponible; no montaje productivo |
+| 2026-12-12 UTC | AG4/P02-MT05 | Reserva | observer/admission, egress-policy, diagnostic-session, dossier y tests propios | P02 | D16 parcial; sin kernel ni F5 |
