@@ -16,3 +16,5 @@
 - Segunda pasada 03: recuperación de conflictos, descarga de borrador, contexto de chat y corrección de TS2322 UI Lab. [Informe](INFORME-VUELTA2-03.md). CI pendiente. Siguiente: puntero inteligente.
 
 - Segunda pasada 04: refinamiento del canvas y dictado, destinos obsoletos y recuperación de parciales. [Informe](INFORME-VUELTA2-04.md). CI y pruebas físicas pendientes.
+
+- Segunda pasada 05: revisión integral y tres pruebas adicionales. [Informe de cierre](INFORME-VUELTA2-05.md). Implementación cerrada; CI actualizado y validación física pendientes.
