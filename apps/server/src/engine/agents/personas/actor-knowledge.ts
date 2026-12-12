@@ -110,6 +110,10 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
   // missing content as permission or resolving any declared reference.
   const requested=plan.cognition?.requestedContextBudget;
   const context=requested===0?null:actorProfessionalContext(projected,binding,Math.min(requested??8000,8000));
+  const currentEntry=registry.get(scope.tenantId,personaId);
+  if(!currentEntry || !currentEntry.activation.enabled || !currentEntry.activation.owners.includes(scope.actorId) ||
+    canonical(currentEntry.persona)!==canonical(instance.persona) || canonical(currentEntry.activation)!==canonical(instance.activation))
+    throw Error("ACTOR_CONTEXT_PUBLICATION_DRIFT");
   return {context, publicationId:pub.id, publicationDigest:pub.approvalDigest,
     activationRevision:head.revision, activationReceiptId:receipt.id, authority:"none" as const};
 }

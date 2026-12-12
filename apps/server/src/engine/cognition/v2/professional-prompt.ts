@@ -53,6 +53,12 @@ export async function recordProfessionalPrompt(
   if (!current || current.digest !== snapshot.digest) throw Error("AGNTES_PROMPT_SNAPSHOT_CHANGED");
   if (digest(await readProfile()) !== profileDigest) throw Error("AGNTES_PROMPT_PROFILE_CHANGED");
   await context.assertAuthorized(identity);
-  return registry.record(identity,{lane:input.lane,runKey:input.runKey,threadId:input.threadId,
+  const receipt=await registry.record(identity,{lane:input.lane,runKey:input.runKey,threadId:input.threadId,
     runId:input.runId,messages:input.messages,snapshot,text});
+  // Recording a prompt is not a grant to serve it after profile revocation.
+  if(digest(await readProfile())!==profileDigest)throw Error("AGNTES_PROMPT_PROFILE_CHANGED");
+  const served=await context.readSnapshot(identity,snapshot.id);
+  if(!served || served.digest!==snapshot.digest)throw Error("AGNTES_PROMPT_SNAPSHOT_CHANGED");
+  await context.assertAuthorized(identity);
+  return receipt;
 }

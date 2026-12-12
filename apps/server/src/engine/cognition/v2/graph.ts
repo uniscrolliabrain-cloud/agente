@@ -106,6 +106,9 @@ export class CognitiveGraphQuery {
       refs.push({tenantId:identity.tenantId,kind:node.kind,id:node.id,revision:node.revision});
       if(refs.length>=limit)break;
     }
+    // Recheck the root and exact selected edges after all candidate reads.
+    const currentGraph=await this.neighbors(identity,id,1);
+    if(!currentGraph || digest(currentGraph)!==digest(graph))throw Error("GRAPH_CHANGED_RETRY");
     await this.context.assertAuthorized(identity);
     return refs;
   }
@@ -177,16 +180,22 @@ export class CognitiveGraphQuery {
         if (thought?.data.tenantId === identity.tenantId && thought.data.owner === identity.owner) refs.push({ ...ref, available: true });
       } else if (ref.kind === "event") {
         const found = await this.context.projections.db.rawQuery(`SELECT event_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3`, [identity.tenantId, ref.id, identity.actorId]);
-        if (found.length) refs.push({ ...ref, available: true });
+        if (ref.revision===1 && found.length===1) refs.push({ ...ref, available: true });
       } else if (ref.kind === "receipt" && record.runtimeOutcome && await new RuntimeOutcomeProjector(this.context.projections.db).validates(record)) {
         refs.push({ ...ref, available: true });
       }
     }
     await this.context.assertAuthorized(identity);
-    if (!await this.context.resolve(identity, record.id, record.revision)) throw Error("GRAPH_CHANGED_RETRY");
+    const currentRecord=await this.context.resolve(identity, record.id, record.revision);
+    if (!currentRecord || digest(currentRecord)!==digest(record)) throw Error("GRAPH_CHANGED_RETRY");
     for (const ref of refs) {
       if (await this.context.projections.revoked(identity.tenantId, ref.id)) throw Error("GRAPH_CHANGED_RETRY");
       if ((ref.kind === "memory" || ref.kind === "card") && !await this.context.resolve(identity, ref.id, ref.revision)) throw Error("GRAPH_CHANGED_RETRY");
+      if(ref.kind==="event"){
+        const found=await this.context.projections.db.rawQuery(`SELECT event_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3`,[identity.tenantId,ref.id,identity.actorId]);
+        if(found.length!==1)throw Error("GRAPH_CHANGED_RETRY");
+      }
+      if(ref.kind==="receipt"&&!await new RuntimeOutcomeProjector(this.context.projections.db).validates(record))throw Error("GRAPH_CHANGED_RETRY");
     }
     await this.context.assertAuthorized(identity);
     return { refs, complete: refs.length === record.evidence.length };
