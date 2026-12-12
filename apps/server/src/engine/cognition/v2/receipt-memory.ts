@@ -31,10 +31,23 @@ export class ReceiptMemoryProjector {
     this.runner = new DurableProjector(db, "receipt-memory-v1");
   }
   private async consolidateOperation(identity:CognitiveIdentity,anchor:import("../../../../../../packages/domain/src/cognition-v2.ts").CognitiveRecord){
+    const currentAnchor=await this.memories.context.resolve(identity,anchor.id,anchor.revision);
+    if(!currentAnchor||digest(currentAnchor)!==digest(anchor)||anchor.evidence.length!==1||anchor.evidence[0].kind!=="event"||
+       anchor.evidence[0].id!==anchor.sourceEventId)return;
+    const sourceEvent=async(id:string)=>{
+      const [row]=await this.runner.db.rawQuery<{event:SystemEvent}>(
+        "SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3",
+        [identity.tenantId,id,identity.actorId]);
+      const event=row?.event;
+      return event&&event.id===id&&event.tenantId===identity.tenantId&&event.owner===identity.actorId&&
+        receiptMemoryKinds(event).includes("episodic")&&!await this.memories.context.projections.revoked(identity.tenantId,id)?event:null;
+    };
+    const terminalEvent=await sourceEvent(anchor.sourceEventId);
+    if(!terminalEvent||terminalEvent.source.kind!=="task"||!["task.completed","task.failed"].includes(terminalEvent.type))return;
     const body=anchor.body;
     let terminal:{eventType?:string;source?:{kind?:string;id?:string}};
     try{terminal=JSON.parse(body);}catch{return;}
-    if(!["task.completed","task.failed"].includes(terminal.eventType??"")||!terminal.source?.id)return;
+    if(terminal.eventType!==terminalEvent.type||terminal.source?.kind!=="task"||terminal.source.id!==terminalEvent.source.id)return;
     const rows=await this.runner.db.rawQuery<{id:string;body:string;revision:number}>(`SELECT id,data->>'body' AS body,revision FROM (
       SELECT DISTINCT ON(id) id,data,revision FROM cognition_v2_objects WHERE tenant=$1 AND kind='memory' ORDER BY id,revision DESC
       ) latest WHERE data->>'memoryKind'='episodic' AND data->'visibility'->>'ownerActorId'=$2
@@ -52,7 +65,17 @@ export class ReceiptMemoryProjector {
         // Task terminals must bind a task source; step reports may use the legacy SOP source.
         if(candidate.eventType==="sop.step_completed" ? !["task","sop"].includes(candidate.source?.kind) : candidate.source?.kind!=="task")continue;
       }catch{continue;}
-      if(await this.memories.context.resolve(identity,row.id,row.revision))ids.push(row.id);
+      const candidate=await this.memories.context.resolve(identity,row.id,row.revision);
+      if(!candidate||candidate.memoryKind!=="episodic"||candidate.evidence.length!==1||
+        candidate.evidence[0].kind!=="event"||candidate.evidence[0].id!==candidate.sourceEventId)continue;
+      const event=await sourceEvent(candidate.sourceEventId);
+      if(!event||event.emittedAt>terminalEvent.emittedAt)continue;
+      // A retrospective may use the existing legacy SOP source ID only when
+      // it matches the terminal task, not when an explicit task ID disagrees.
+      const linked=event.type==="sop.step_completed"
+        ? (event.source.id===terminalEvent.source.id && (event.payload.taskId===undefined||event.payload.taskId===terminalEvent.source.id))
+        : (event.source.kind==="task"&&event.source.id===terminalEvent.source.id&&event.id===terminalEvent.id);
+      if(linked)ids.push(candidate.id);
       if(ids.length>=8)break;
     }
     if(ids.length>=2)await this.memories.autobiographical(identity,ids);
@@ -87,7 +110,7 @@ export class ReceiptMemoryProjector {
           if(await this.memories.context.projections.revoked(tenant,event.id) ||
             await this.memories.context.projections.revoked(tenant,record.id))return;
           const identity=await this.identify(tenant,event.owner);
-          if(!identity || identity.tenantId!==tenant || identity.actorId!==event.owner || identity.policyRevision!==record.visibility.policyRevision)return;
+          if(!identity || identity.tenantId!==tenant || identity.actorId!==event.owner || identity.policyRevision!==record.visibility.policyRevision||record.tenantId!==tenant||record.visibility.ownerActorId!==event.owner)return;
           // If projection is behind, do not advance beyond this event.
           const [cursor]=await this.runner.db.rawQuery<{sequence:string}>(
             "SELECT sequence::text AS sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'",[tenant]);

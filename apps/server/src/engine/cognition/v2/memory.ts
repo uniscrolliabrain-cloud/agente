@@ -173,6 +173,12 @@ export class FiveMemories {
   }
   async recall(identity: CognitiveIdentity, kind: NonNullable<CognitiveRecord["memoryKind"]>) {
     await this.context.assertAuthorized(identity);
+    const db=this.context.projections.db;
+    const generation=async()=>{
+      const [row]=await db.rawQuery<{version:string}>(`SELECT (SELECT count(*) FROM cognition_v2_objects WHERE tenant=$1)::text || ':' || (SELECT count(*) FROM cognition_v2_revocations WHERE tenant=$1)::text AS version`,[identity.tenantId]);
+      return row?.version;
+    };
+    const before=await generation();
     const rows = await this.context.projections.latest(identity.tenantId, 2000, identity.actorId, {memoryKind:kind,policyRevision:identity.policyRevision,now:new Date(this.clock()).toISOString()});
     const hits = [];
     for (const row of rows) {
@@ -187,6 +193,9 @@ export class FiveMemories {
       if(current && digest(current)===digest(hit))verified.push(current);
     }
     await this.context.assertAuthorized(identity);
+    if(before!==await generation())return {hits:[],degraded:true,reason:"MEMORY_CHANGED_RETRY"};
+    await this.context.assertAuthorized(identity);
+    if(verified.some(hit=>hit.expiresAt&&Date.parse(hit.expiresAt)<=this.clock()))return {hits:[],degraded:true,reason:"MEMORY_CHANGED_RETRY"};
     return { hits:verified, degraded: rows.length >= 2000, reason: rows.length >= 2000 ? "MEMORY_QUERY_LIMIT" : null };
   }
 }
