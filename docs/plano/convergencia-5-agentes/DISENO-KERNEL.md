@@ -163,3 +163,20 @@ capacidades a activar). El kernel funciona sin ellas: lo que no está decidido s
 Pruebas: `tests/kernel/gate.test.ts` (política, intérprete, puerta), `tests/kernel/slow.test.ts`
 y `tests/kernel/circuit.test.ts` (app real: humano → puerta → tarea → runner → recibo;
 revisión con hash; proceso v2 de dos pasos).
+
+## 11. Dirección axiomática (founder, rama `nucleo-del-kernel`)
+
+El kernel sigue la primitiva del founder sin fijar axiomas que aún no están aprobados:
+
+| Principio | Cómo lo aplica el kernel hoy |
+| --- | --- |
+| **1 · Totalidad** | Cada operación es un todo con identidad propia: una propuesta, una clave, una decisión, un recibo. |
+| **2 / 3 · Polaridad** | Toda decisión se resuelve en uno de dos polos: permitir o denegar. `review` no es un tercer polo, es conocimiento indeterminado que resuelve un humano. |
+| **Recursividad** | Un proceso es un todo de pasos y cada paso es a su vez un todo: se autoriza, ejecuta y recibe por separado. |
+| **Relatividad** | El mismo objetivo vale distinto según quién propone, con qué rol, riesgo y efectos: lo dicen las reglas, no el código. |
+| **Transformación y feedback** | Cada efecto deja recibo; el recibo vuelve a la memoria (A03) y alimenta el siguiente ciclo. |
+
+Las nueve preguntas candidatas (identidad, existencia, evidencia, intención, autoridad,
+coherencia, viabilidad, transformación, feedback) y los 18 axiomas siguen abiertos. Cuando el
+founder los formule, entrarán como **datos** (reglas y contratos) sobre esta base, sin cambiar
+su código.

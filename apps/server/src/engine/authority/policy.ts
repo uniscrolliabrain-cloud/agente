@@ -1,4 +1,7 @@
 // AUTHORITY_POLICY_V1 - la politica del kernel como datos (DISENO-KERNEL §3).
+// Primitiva 1-2-3 (docs/nucleo-del-kernel): cada propuesta es un todo (1) que
+// se resuelve en uno de sus dos polos, permitir (2) o denegar (3). `review` no
+// es un tercer polo: es conocimiento indeterminado que decide un humano.
 // Funcion pura: recibe reglas y una solicitud ya resuelta; no lee ni escribe.
 // deny gana a review, review gana a allow; sin regla que case, deny.
 import { authorityRuleSchema, type AuthorityEffect, type AuthorityRule } from "../../../../../packages/domain/src/kernel-contracts.ts";
