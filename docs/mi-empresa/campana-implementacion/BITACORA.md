@@ -14,3 +14,5 @@
 - Segunda pasada 02: navegación móvil y canvas pulidos; CI previo 5/5, nueva revisión pendiente de pruebas visuales. [Informe](INFORME-VUELTA2-02.md). Siguiente: recuperación de edición y contexto de chat.
 
 - Segunda pasada 03: recuperación de conflictos, descarga de borrador, contexto de chat y corrección de TS2322 UI Lab. [Informe](INFORME-VUELTA2-03.md). CI pendiente. Siguiente: puntero inteligente.
+
+- Segunda pasada 04: refinamiento del canvas y dictado, destinos obsoletos y recuperación de parciales. [Informe](INFORME-VUELTA2-04.md). CI y pruebas físicas pendientes.
