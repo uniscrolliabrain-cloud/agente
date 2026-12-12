@@ -68,6 +68,12 @@ export async function persistReviewedProfessionalProfile(
       ? await tx.compareAndSwap<HumanProfessionalProfile>(tenantId, kind, userId, { revision: expectedRevision }, profile)
       : await tx.insertIfAbsent(tenantId, kind, profile);
     if (!saved) throw Error("AGNTES_PROFILE_REVISION_CONFLICT");
+    // Revalidate after the write; a failed check rolls back the CAS/insert.
+    await assertApproved(humanProfessionalProfileSchema.parse(profile), expectedRevision);
+    await assertReviewer();
+    if (!(await new UserService(tx).getById(userId))?.active ||
+        !await tenants.findMembership(userId, tenantId) ||
+        (await tenants.tenantState(tenantId)).suspended) throw Error("AGNTES_PROFILE_MEMBERSHIP_REQUIRED");
     return humanProfessionalProfileSchema.parse(saved);
   });
 }
