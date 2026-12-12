@@ -7,6 +7,7 @@ import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 import type { SystemEvent } from "../../events/types.ts";
 import { repeatedReportedProcedures, type ProceduralReport } from "./experience.ts";
+import { receiptMemoryKinds } from "./receipt-memory.ts";
 export class FiveMemories {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, private readonly clock = () => Date.now()) {}
   private async propose(identity: CognitiveIdentity, memoryKind: NonNullable<CognitiveRecord["memoryKind"]>,
@@ -20,7 +21,8 @@ export class FiveMemories {
       const previous=cognitiveRecordSchema.parse(existing.event.payload.record);
       if(existing.event.type!=="cognition.v2.record.proposed" || existing.event.owner!==identity.actorId ||
         previous.id!==id || previous.memoryKind!==memoryKind || previous.visibility.ownerActorId!==identity.actorId ||
-        previous.tenantId!==identity.tenantId || digest(previous.evidence)!==digest(evidence))
+        previous.tenantId!==identity.tenantId || digest(previous.evidence)!==digest(evidence) ||
+        previous.body!==body || previous.epistemic!==epistemic || previous.createdAt!==createdAt || previous.expiresAt!==expiresAt)
         throw Error("MEMORY_PROPOSAL_CONFLICT");
       // A repeated source never renews an old policy grant or rewrites history.
       await this.sink.write(existing.event);
@@ -40,12 +42,15 @@ export class FiveMemories {
     await this.context.assertAuthorized(identity);
     const [source] = await this.context.projections.db.rawQuery<{ event: SystemEvent }>(`SELECT event FROM cognition_v2_events
       WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3`, [identity.tenantId, eventId, identity.actorId]);
-    if (!source || source.event.id !== eventId || source.event.tenantId !== identity.tenantId || source.event.owner !== identity.actorId || (kind === "procedural" && source.event.type !== "sop.step_completed")) throw Error("SOURCE_NOT_A_RUNTIME_RECEIPT");
+    if (!source || source.event.id !== eventId || source.event.tenantId !== identity.tenantId || source.event.owner !== identity.actorId || !receiptMemoryKinds(source.event).includes(kind)) throw Error("SOURCE_NOT_A_RUNTIME_RECEIPT");
     // MEMORY_SOURCE_REVOCATION_V1 (core-09 PS-03, M15): reject already revoked source.
     if (await this.context.projections.revoked(identity.tenantId, eventId)) throw Error("MEMORY_SOURCE_REVOKED");
     const event = source.event;
+    // Admission and runtime status are reports, never a proof of an effect.
     const body = JSON.stringify({ eventType: event.type, at: event.emittedAt, source: event.source, effectConfirmation: "not_established",
       ...(kind === "procedural" ? { sopId: event.payload.sopId, stepId: event.payload.stepId } : {}) });
+    await this.context.assertAuthorized(identity);
+    if (await this.context.projections.revoked(identity.tenantId,eventId)) throw Error("MEMORY_SOURCE_REVOKED");
     return this.propose(identity, kind, digest([eventId, kind]), body,
       [{ tenantId: identity.tenantId, kind: "event", id: eventId, revision: 1 }], event.emittedAt);
   }
