@@ -3,8 +3,8 @@
 | MT | Misión | SHA | Estado | Tests/evidencia | Pendientes |
 |---|---|---|---|---|---|
 | MT01 | Code continuidad e identidad | b983136a7d523ef59abb25232b7cd2138d6b4c48 | PROBADO_FOCAL | [89 pass, typechecks y build](MT01.md) | QA navegador, JWT real, F3 solo dry-run |
-| MT02 | Code interacción y ejecución | 260fe375f8c14c09e3e8d488bdae98767e7ce3dc | PARCIAL_BLOQUEADO | NOT_RUN; code-ui-receipt | Plan/Code, cadenas, pausa/reanudación, adjuntos, cambio motor |
-| MT03 | Computer y gateway | — | PENDIENTE | NOT_RUN | — |
+| MT02 | Code interacción y ejecución | 333a0519bbb6d33b064de079e4226f6ee362fb26 | PARCIAL_BLOQUEADO | 10 PASS previos backend; UI posterior NOT_RUN | Automatización consecutiva, QA, adjuntos, reconciliación rechazo definitivo |
+| MT03 | Computer y gateway | — | EN_CURSO | NOT_RUN | AG1-VM-01/02; identidad, cancelación, integridad |
 | MT04 | Chat universal y persistencia | — | PENDIENTE | NOT_RUN | — |
 | MT05 | Voz y avatar | — | PENDIENTE | NOT_RUN | — |
 | MT06 | Observer y observabilidad | — | PENDIENTE | NOT_RUN | — |
@@ -20,3 +20,6 @@ Base 7d3f91f670500761d371931f03cf6972ce8b9937, kernel c80ec7f2, HEAD código 260
 ### Reapertura MT01 · 2026-12-12 UTC
 
 Por petición del founder, desde e332a10a sin perder MT02. Antes PARCIAL_BLOQUEADO en 308f536b. Ahora PROBADO_FOCAL en b983136a, con 3bc07c4f y 9a71bc19. [Informe acumulado y comandos](MT01.md). Sesión estricta, revalidación servidor, historial y cambio explícito de motor con borrador revisable. Suite terminal omitida sin tmux. Siguiente MT02, rehacer en profundidad desde 260fe375 conservando estos cambios.
+
+### Cierre parcial MT02 y reanudación MT03
+Código 333a0519; detalle en MT02.md. Plan textual y cadena manual persistida integrados; no certificar UI posterior. Reservas Computer conservadas; siguiente MT03.
