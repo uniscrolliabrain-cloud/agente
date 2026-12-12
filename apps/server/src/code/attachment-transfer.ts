@@ -10,13 +10,14 @@ const sessionPattern = /^[a-zA-Z0-9_-]{1,80}$/;
 export async function transferCodeAttachment(input: {
   files: Pick<Files, "get" | "bytes">;
   owner: string; tenantId: string; sessionId: string; runId: string;
-  artifactId: string; base: string; token: string; signal?: AbortSignal;
+  authorize: () => Promise<boolean>; artifactId: string; base: string; token: string; signal?: AbortSignal;
 }) {
   if (!sessionPattern.test(input.sessionId) || !uuid.test(input.runId) || !uuid.test(input.artifactId)) throw Error("CODE_ATTACHMENT_INVALID_SCOPE");
   if (input.token.length < 32) throw Error("CODE_ATTACHMENT_CONFIG_REQUIRED");
   input.signal?.throwIfAborted();
   const artifact = await resolveCodeAttachment(input.files, input.owner, input.tenantId, input.artifactId);
   const metadata = attachmentMetadata({name:artifact.name,mimeType:artifact.mimeType,size:artifact.size});
+  if (!await input.authorize()) throw Error("CODE_TRANSFER_REVOKED");
   const response = await fetch(input.base + "/attachment-stage/" + input.sessionId + "/" + input.runId + "/" + artifact.id, {
     method: "POST",
     headers: { authorization: "Bearer " + input.token, "content-type": "application/octet-stream", "x-attachment-sha256": artifact.sha256 },

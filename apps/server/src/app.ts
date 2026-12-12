@@ -525,7 +525,7 @@ export async function createApp(
   // usaban las rutas (owner, actorId).
   type AppCtx = PolicyContext & { owner: string; actorId: string };
   const app = new Hono<{
-    Variables: { owner: string; actor?: Actor; ctx: AppCtx };
+    Variables: { owner: string; actor?: Actor; jwtPayload?: { exp?: number }; ctx: AppCtx };
   }>();
   const origins = new Set([...config.allowedOrigins, new URL(config.publicUrl).origin]);
   /**
@@ -968,6 +968,20 @@ app.get("/api/health", async (c) => {
     // Fixed private Fly address, not a user-selected upstream.
     const base = CODE_BRIDGE_BASE;
     if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
+    // AG4_CODE_RECHECK_V1: reads, attachment preparation and bridge I/O can
+    // outlive the session or membership checked at request admission.
+    const authorize = async () => {
+      if (c.req.raw.signal.aborted || !(await isFounder(principal)) ||
+          (await tenantService.tenantState(principal.tenantId)).suspended) return false;
+      if (c.get("actor")) {
+        const exp = c.get("jwtPayload")?.exp;
+        return typeof exp === "number" && exp * 1000 > Date.now();
+      }
+      const header = c.req.header("authorization");
+      const tenant = await auth.sessionTenant(header);
+      if (tenant && tenant !== principal.tenantId) return false;
+      return (await auth.owner(header).catch(() => undefined)) === principal.owner;
+    };
     const path = c.req.path.slice("/api/code".length);
     const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
     const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
@@ -997,10 +1011,11 @@ app.get("/api/health", async (c) => {
           const refs=z.array(z.strictObject({id:z.string().uuid()})).min(1).max(5).refine(items=>new Set(items.map(item=>item.id)).size===items.length).safeParse(parsed.attachments);
           if(!refs.success||!codeRunId||typeof parsed.sessionId!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(parsed.sessionId)||parsed.loop||parsed.sprint)return c.json({error:"invalid_code_attachments"},400);
           if(refs.data.length>1&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
-          const receipts=await transferCodeAttachments({files,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token});
+          const receipts=await transferCodeAttachments({files,authorize,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token});
           body=JSON.stringify({...parsed,attachments:receipts.map(({id,sha256,name,mimeType,size})=>({id,sha256,metadata:{name,mimeType,size}}))});
         }
       }
+      if (method === "POST" && !await authorize()) return c.json({error:"code_forbidden"},403);
       const response = await fetch(base + path + query, {
         method, headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         ...(body !== undefined ? {body} : {}), redirect: "error", signal: AbortSignal.timeout(15000)
@@ -1009,6 +1024,10 @@ app.get("/api/health", async (c) => {
         const runId=safeCodeRunId(response.headers.get("X-Code-Run-Id"))??codeRunId;
         if(runId)console.info(JSON.stringify({event:"code_proxy_run",runId,status:response.status}));
       }
+      if (method === "GET" && !await authorize()) {
+        await response.body?.cancel();
+        return c.json({error:"code_forbidden"},403);
+      }
       if (response.status === 401) return c.json({error:"code_upstream_auth_failed"},502);
       if(path==="/health"&&method==="GET"&&response.ok){
         const health=await response.json();
@@ -1016,7 +1035,8 @@ app.get("/api/health", async (c) => {
         return c.json({...health,attachmentsEnabled,multipleAttachmentsEnabled:attachmentsEnabled&&health.multipleAttachmentsEnabled===true&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1"},200,{"cache-control":"no-store"});
       }
       return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message === "CODE_TRANSFER_REVOKED") return c.json({error:"code_forbidden"},403);
       if(codeRunId)console.warn(JSON.stringify({event:"code_proxy_run_unconfirmed",runId:codeRunId}));
       return c.json({error:"code_unavailable"},503);
     }

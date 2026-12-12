@@ -74,6 +74,33 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
   assert.equal(response.status, 200);
   response.headers.forEach((value) => assert.ok(!value.includes("bridge-test-token")));
   assert.deepEqual(await response.json(), { ok: true, attachmentsEnabled: false, multipleAttachmentsEnabled: false });
-  await tenants.removeMembership(owner.id, CANONICAL_TENANT_ID);
+  // Revoke between the initial founder check and dispatch, while reading the body.
+  const original = Request.prototype.text;
+  let revoked = false;
+  const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ok:true}));
+  assert.equal((await request("/api/code/controls", ownerSession.token, {method:"POST",body:"{}"})).status,200);
+  assert.equal(upstream.mock.callCount(),1);
+  upstream.mock.resetCalls();
+  t.mock.method(Request.prototype, "text", async function(this:Request) {
+    const body = await original.call(this);
+    if (!revoked && this.url.endsWith("/api/code/controls")) {
+      await tenants.removeMembership(owner.id, CANONICAL_TENANT_ID);
+      revoked = true;
+    }
+    return body;
+  });
+  const denied = await request("/api/code/controls", ownerSession.token, {method:"POST",body:"{}"});
+  assert.equal(revoked,true);
+  assert.equal(denied.status,403);
+  assert.equal(upstream.mock.callCount(),0);
+  await bindCanonicalOwner(db, tenants, owner);
+  upstream.mock.mockImplementation(async()=>{
+    await tenants.removeMembership(owner.id,CANONICAL_TENANT_ID);
+    return Response.json({privateHistory:true});
+  });
+  const late = await request("/api/code/chats",ownerSession.token);
+  assert.equal(upstream.mock.callCount(),1);
+  assert.equal(late.status,403);
+  assert.deepEqual(await late.json(),{error:"code_forbidden"});
   assert.equal((await request(path, ownerSession.token)).status, 403);
 });
