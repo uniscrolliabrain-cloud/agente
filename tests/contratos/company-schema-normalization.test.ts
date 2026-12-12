@@ -13,7 +13,9 @@ test("normalizes V1 states and endpoints without inventing timestamps",()=>{
 });
 test("dry run distinguishes identical copies, conflicts and unproven provenance",()=>{
  const a={owner:"alpha:alice",data:legacy};
- const b={owner:"alpha:bob",data:{...legacy,entities:[]}};
+ const b={owner:"alpha:bob",data:{...legacy,relations:[]}};
+ const dangling={owner:"alpha:bob",data:{...legacy,entities:[]}};
+ assert.equal(planCompanySchemaReconciliation("alpha",[a,dangling],["alice","bob"]).status,"unresolved");
  assert.equal(planCompanySchemaReconciliation("alpha",[a],["alice","bob"]).status,"review_required");
  assert.equal(planCompanySchemaReconciliation("alpha",[a,b],["alice","bob"]).status,"conflict");
  assert.equal(planCompanySchemaReconciliation("alpha",[{owner:"unknown",data:legacy}],["alice"]).status,"unresolved");

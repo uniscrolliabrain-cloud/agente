@@ -1,7 +1,5 @@
 // WORKSPACE_GENERATOR_V1 - deriva WorkspaceSpec del BusinessSchema.
-// WORKSPACE_SCHEMA_V1_WIRE_V1 - consume el metamodelo v1 (BusinessSchema,
-// BusinessEntityDecl, BusinessRelationDecl) y los tipos de vista del
-// workspace-spec en vez de formas inline.
+// AG3_SCHEMA_WIRE_V1 (MT01 PS01) — normalize V1 and V2 before generating views.
 
 import type { Store } from "../../db.ts";
 import { readNormalizedCompanySchema } from "../business/company-schema-store.ts";
@@ -16,7 +14,7 @@ export class WorkspaceGenerator {
   constructor(private readonly db: Store) {}
 
   async generateForTenant(tenantId: string): Promise<WorkspaceSpec | null> {
-    const schema = await readCompanySchema<BusinessSchema>(this.db, tenantId);
+    const schema = await readNormalizedCompanySchema(this.db, tenantId);
     if (!schema) return null;
 
     const sections: WorkspaceSection[] = [];

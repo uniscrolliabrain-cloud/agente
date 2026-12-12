@@ -21,19 +21,8 @@ export class FormBuilder {
   ) {}
 
   async build(input: BuildFormInput): Promise<FormSpec> {
-    const schema = await readSchemaForActor<{
-        entities: Array<{
-          type: string;
-          label: string;
-          fields: Array<{
-            name: string;
-            label: string;
-            type: string;
-            required?: boolean;
-            enumValues?: string[];
-          }>;
-        }>;
-      }>(this.db, input.owner);
+    // AG3_SCHEMA_WIRE_V1 (MT01 PS01) — use the same validated projection as the graph.
+    const schema = await readNormalizedSchemaForActor(this.db, input.owner);
 
     const entityDef = schema?.entities.find((e) => e.type === input.entityType);
     const fields: FormFieldSpec[] = [];
