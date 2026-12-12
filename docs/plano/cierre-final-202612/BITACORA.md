@@ -34,3 +34,4 @@
 | 2026-12-12 UTC | AG4/MT01 | Precisión de alcance | se liberan únicamente reservas de la reapertura MT01 | 21eb8572 | Se mantiene la reserva paralela de AG4/MT03 computer.ts y tests propios. MT02 limitado a Code, coordinar antes de solapar |
 | 2026-12-12 UTC | AG1/MT02 | Segunda ejecución parcial | HTTP, PGlite y TaskWorker. A ejecuta y recibe evidencia. B y tareas revocadas bloqueadas. Typecheck y 115/115 | 7ea744d8, código 597deedc | K-C8-05 Claude, ventana contrato visible sin ejecutor reproducida. Pendientes señal de cancelación, bytes y composición F12. Anomalía evento de error del worker para MT05. Siguiente MT03 |
 | 2026-12-12 UTC | AG4/MT02 | Reapertura founder | code-v1, code/bridge.ts y pruebas propias | 21eb8572 | EN_CURSO sin computer.ts ni kernel |
+| 2026-12-12 UTC | AG4/MT02 | Reserva puntual | app.ts solo allowlist y revalidación /api/code/plan, tests/code-proxy | 21eb8572 | EN_CURSO |
