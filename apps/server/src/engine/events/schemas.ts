@@ -54,6 +54,7 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
   "sop.step_completed": z.object({ ...base, index: z.number().int().nonnegative(), title: z.string().max(200) }),
   "sop.step_skipped": z.object({ ...base, index: z.number().int().nonnegative(), title: z.string().max(200), reason: z.string().max(500).optional() }),
   "sop.failed": z.object({ ...base, error: z.string().max(2000).optional() }),
+  "kernel.operation.decided": z.object({ ...base, event: z.enum(["kernel.operation.accepted","kernel.operation.denied","kernel.operation.review_opened","kernel.operation.approved"]), decisionId: z.string().max(200), reason: z.string().max(200).optional(), reviewId: z.string().max(200).optional(), taskId: z.string().max(200).optional() }),
   "code.run.progress": z.object({ ...base, runId: z.string().max(200), state: z.enum(["running","succeeded","failed","cancelled"]), events: z.number().int().nonnegative(), last: z.string().max(300) }),
   // SOP_V2_EVENTS - variantes con punto del enum (sop.step.completed, sop.completed).
   "sop.step.completed": z.object({ ...base, index: z.number().int().nonnegative(), title: z.string().max(200) }),

@@ -13,3 +13,6 @@ AgntiaPro es una empresa que se programa hablando. Slow propone, Kernel autoriza
 
 ## Decisiones
 F8 C9 v1 aprobada. F2/F10 autonomía/principal de sistema se consume de Claude/founder; sin decisión, fail closed. F3/F4/F5/F6/F7/F9/F11/F12 no se presuponen; propietario y bloqueo en bitácora. No aprobar activación de producción por esta campaña. El scope de ejecución de esta campaña sustituye la antigua integración directa de los cinco agentes, no sus invariantes.
+
+## Revisión 2 — 2026-12-12
+Leer [UPDATE-KERNEL.md](UPDATE-KERNEL.md), vinculante. C4/C5, procedure v2, task operation, package-tools y puente Slow presentes. No reconstruir. Conservar 35 MT, ledgers y reservas. K-REV01 listado pendiente, Claude dueño. Distinguir admisión de efecto confirmado; riesgos K-REC02/03/K-SEC04/K-C8-05 requieren pruebas. No activar producción.

@@ -26,3 +26,6 @@ Secciones del documento original, no lista de defectos confirmados. Cada agente 
 | 20 Orden | Coordinador | 35 MT y convergencia |
 
 Cualquier pendiente nuevo: asignar ID estable, prioridad, dueño, dependencia, prueba y estado. No incrementar alcance silenciosamente.
+
+## Revisión 2 — 2026-12-12
+Leer [UPDATE-KERNEL.md](UPDATE-KERNEL.md), vinculante. C4/C5, procedure v2, task operation, package-tools y puente Slow presentes. No reconstruir. Conservar 35 MT, ledgers y reservas. K-REV01 listado pendiente, Claude dueño. Distinguir admisión de efecto confirmado; riesgos K-REC02/03/K-SEC04/K-C8-05 requieren pruebas. No activar producción.

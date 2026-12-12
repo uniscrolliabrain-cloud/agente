@@ -1,0 +1,2 @@
+# Actividad y evolución
+Materia prima: conocimiento humano. Trabajo: curación, investigación, contraste y procesamiento. Resultado: donación cognitiva personalizada o conocimiento reutilizable de acceso abierto. Separar petición, borrador, revisión, entrega e impacto observado. No inventar expedientes ni beneficiarios. Empezar con actividad real del fundador, registrar, reflexionar, post-simular, implementar y certificar antes de delegar. Presupuesto y financiación pendientes de definición.

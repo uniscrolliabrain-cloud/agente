@@ -15,4 +15,13 @@ Propiedad: engine/cognition/v2/*, engine/context, engine/rag.ts, engine/memory.t
 - [MT06](MT06.md): Grafo y conocimiento profesional C10
 - [MT07](MT07.md): Productor C4, representación y certificación
 
-Empieza MT01 de inmediato; en cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
+Lee ../../UPDATE-KERNEL.md, ledger y commits. Continúa MT en curso o siguiente pendiente; no reinicies entregas. En cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
+
+## Actualización vinculante del kernel (12 diciembre)
+- MT01: Conservar MT01 y reserva activa; leer slow-proposals.ts, preparar seam durable desde worker, nunca desde Fast.
+- MT02: Recibos terminales de claim/task con tenant, step y digest; kernel.operation.decided y C5 accepted no son efecto. Sin prueba, reported_fact.
+- MT03: 13 skills y Meta; propuestas de patrones son datos, no permisos. No invocar runner; coordinar AG1.
+- MT04: Snapshots y refs revalidados, Fast sin dispatch ni gate; medir C11 con misma base.
+- MT05: C4 schema verifica tenant, no existencia/frescura de evidencia; resolver por lectores autorizados. RAG interno sin conexiones.
+- MT06: C10 lectura sigue PDP propio; authority rules de operaciones no otorgan acceso cognitivo. Perfiles C9 publicados AG3, representación separada de efectos.
+- MT07: Añadir proposals de operationDraftSchema a salida Slow, máximo 3, llamar proposeFromSlow(gate,{tenantId,actorId,jobId,executorRoleId},drafts) desde worker durable con identidad/rol servidor y evidencia revalidada; persistir decisiones, probar replay y revocación.

@@ -105,6 +105,7 @@ const minimalPayload: Record<string, Record<string, unknown>> = {
   "cognition.card.injected": { cardIds: ["card-1"], threadId: "thread-1" },
   // CODE_RUN_GOVERNED_V1 - progreso de un run de codigo gobernado.
   "code.run.progress": { runId: "r1", state: "running", events: 1, last: "Test en rojo" },
+  "kernel.operation.decided": { event: "kernel.operation.accepted", decisionId: "d1", taskId: "t1" },
   // C16_PROMPT_RUNTIME_V2 - el payload solo lleva puntero y digest del prompt.
   "cognition.v2.prompt.rendered": {
     promptId: "prompt-1",

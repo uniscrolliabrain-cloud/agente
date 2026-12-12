@@ -41,7 +41,8 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
 
   // CORE-13 F25: only the authenticated active tenant is authoritative.
   app.use("*", async (c, next) => {
-    if (!c.get("owner") || !c.get("ctx")?.tenantId) return c.json({ error: "PERSONA_SCOPE_REQUIRED" }, 403);
+    if (!c.get("owner")) return c.json({ error: "UNAUTHENTICATED" }, 401);
+    if (!c.get("ctx")?.tenantId) return c.json({ error: "PERSONA_SCOPE_REQUIRED" }, 403);
     await next();
   });
 

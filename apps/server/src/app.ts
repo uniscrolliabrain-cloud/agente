@@ -59,6 +59,9 @@ import { createPersonaActivationReconciler, loadInstalledPersonas, refreshInstal
 import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry, bridgeWorkspaceCapabilities, WorkspaceDispatcher } from "./engine/workspaces/index.ts";
 import { personasRoutes } from "./engine/agents/personas/routes.ts";
+import { authorityRoutes } from "./engine/authority/routes.ts";
+import { AuthorityGate } from "./engine/authority/gate.ts";
+import { createGatePorts } from "./engine/authority/adapters.ts";
 import {
   Kernel,
   EnvTenantConfigResolver,
@@ -741,6 +744,8 @@ app.get("/api/health", async (c) => {
   // `auth.owner` responden 401 y el flujo nunca arranca.
   const isPublicAuthPath = (path: string) =>
     path === "/api/auth/login" ||
+    path === "/api/auth/maitreya/signup" ||
+    path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
   // TENANT_SWITCH_PRINCIPAL_V1 - elegir empresa exige identidad, no una empresa
@@ -1090,6 +1095,8 @@ app.post("/api/billing/customer", async (c) => {
   {
     const { signupRoutes } = await import("./auth-signup.ts");
     app.route("/api/auth", signupRoutes({ db, config, users, tenantService }));
+    const { maitreyaSignupRoutes } = await import("./maitreya-signup.ts");
+    app.route("/api/auth", maitreyaSignupRoutes(db, config, bus));
   }
     // TENANT_RATE_LIMITER_WIRE_V1 - limite en memoria para RAG y threads.
   const tenantLimiter = new RateLimiter(100, 60 * 60 * 1000);
@@ -1187,6 +1194,8 @@ app.post("/api/billing/customer", async (c) => {
     await reconcilePersonaActivation(c.get("ctx").tenantId);
     await next();
   });
+  // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
+  app.route("/api/operations", authorityRoutes(new AuthorityGate(createGatePorts({ service: agent, tenants: tenantService }))));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,
