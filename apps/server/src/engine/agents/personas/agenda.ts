@@ -9,7 +9,7 @@ import { sopSchema } from "../../../../../../packages/domain/src/sop.ts";
 import { parseCron } from "../../sop-triggers.ts";
 
 const agendaInputSchema=z.strictObject({
- tenantId:z.string().min(1),positionId:z.string().min(1),
+ tenantId:z.string().min(1).max(100),positionId:z.string().min(1).max(200),
  date:z.iso.date(),schedule:companyScheduleSchema,suspended:z.boolean(),
  sops:z.array(z.strictObject({id:sopSchema.shape.id,version:sopSchema.shape.version,
  name:sopSchema.shape.name,active:z.boolean(),trigger:sopSchema.shape.trigger})).max(100),
@@ -66,7 +66,7 @@ export function pageDailyAgenda(raw:unknown,expectedTenantId:string,options:unkn
  const projection=projectDailyAgenda(input,expectedTenantId);
  // Bind the cursor to all input pins, including inactive SOPs or changed windows
  // that happen to leave this day\x27s visible occurrences unchanged.
- const snapshot=digest({input,projection});
+ const snapshot=digest({input:{...input,sops:[...input.sops].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)},projection});
  let offset=0;
  if(request.cursor){
   let cursor:z.infer<typeof cursorSchema>;
@@ -80,13 +80,19 @@ export function pageDailyAgenda(raw:unknown,expectedTenantId:string,options:unkn
  const last=entries.at(-1);
  const nextCursor=last&&offset+entries.length<projection.entries.length
   ?JSON.stringify({snapshot,lastId:last.id}):null;
- return {...projection,entries,nextCursor,snapshot,total:projection.entries.length};
+ const conflicts=conflictsFromProjection(projection).conflicts;
+ const visibleIds=new Set(entries.map(e=>e.id));
+ return {...projection,entries,nextCursor,snapshot,total:projection.entries.length,
+  conflicts:conflicts.filter(c=>c.occurrenceIds.some(id=>visibleIds.has(id)))};
 }
 
 /** A collision is advisory, never a resource lease. Simultaneous occurrences
  * for one position may compete even if their SOPs differ. */
 export function projectAgendaConflicts(raw:unknown,expectedTenantId:string){
  const projection=projectDailyAgenda(raw,expectedTenantId);
+ return conflictsFromProjection(projection);
+}
+function conflictsFromProjection(projection:ReturnType<typeof projectDailyAgenda>){
  const groups=new Map<string,string[]>();
  for(const entry of projection.entries){
   const ids=groups.get(entry.at)??[];
