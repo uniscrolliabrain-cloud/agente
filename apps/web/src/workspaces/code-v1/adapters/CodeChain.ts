@@ -28,3 +28,16 @@ export function recoverChain(raw:unknown):CodeChain|null{
  // Restore only data. Never restore consent or automatically dispatch.
  return {prompts:[...x.prompts],sessionId:x.sessionId,checkout:x.checkout,model:x.model,engine:x.engine!,index:x.index!,runId:x.runId,predecessor:x.predecessor,status:x.status!};
 }
+
+// In-memory authorization only; reload, scope switch or pause requires fresh consent.
+export type ChainGrant={binding:string;expiresAt:number};
+export function chainBinding(chain:CodeChain,scope:string,provider:string):string{
+ return JSON.stringify([scope,provider,chain.sessionId,chain.checkout,chain.engine,chain.model,chain.predecessor,chain.prompts]);
+}
+export function grantChain(chain:CodeChain,scope:string,provider:string,now:number):ChainGrant{
+ if(!scope||!["paused","ready"].includes(chain.status))throw Error("CHAIN_GRANT_INVALID");
+ return {binding:chainBinding(chain,scope,provider),expiresAt:now+60*60*1000};
+}
+export function allowsChain(grant:ChainGrant|null,chain:CodeChain,scope:string,provider:string,now:number):boolean{
+ return !!grant&&!!scope&&now<grant.expiresAt&&grant.binding===chainBinding(chain,scope,provider)&&["paused","ready"].includes(chain.status);
+}
