@@ -185,10 +185,13 @@ export class SlowCognitionQueue {
     });
   }
   async tick(tenant: string, shutdown?: AbortSignal): Promise<boolean> {
+    if (shutdown?.aborted) return false;
     const job = await this.db.transaction(async () => {
+      if (shutdown?.aborted) return undefined;
       // Exhausted abandoned jobs must reach an auditable terminal state.
       const exhausted = await this.db.rawQuery<{ id: string; data: SlowInput }>(`UPDATE cognition_v2_slow_jobs SET state='failed',failure_code='LEASE_ATTEMPTS_EXHAUSTED' WHERE tenant=$1 AND attempts>=5 AND lease_until<=$2 AND state='running' RETURNING id,data`, [tenant, new Date(this.clock()).toISOString()]);
       for (const failed of exhausted) await this.emit(failed.data, failed.id, "failed", "failed");
+      if (shutdown?.aborted) return undefined;
       const [claimed] = await this.db.rawQuery<{ id: string; data: SlowInput; fence: string; attempts: number; output: unknown; output_context_digest:string|null; output_digest:string|null }>(
         `UPDATE cognition_v2_slow_jobs SET state='running',fence=fence+1,attempts=attempts+1,lease_until=$3
         WHERE tenant=$1 AND id=(SELECT id FROM cognition_v2_slow_jobs WHERE tenant=$1 AND attempts<5
