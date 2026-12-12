@@ -17,10 +17,12 @@ async function readOptional(path:string){
 }
 
 export async function findChatReceipt(root:string,sessionId:string,turnId:string){
+ if(!/^[a-zA-Z0-9_-]{1,80}$/.test(sessionId)||!z.uuid().safeParse(turnId).success)throw Error("INVALID_CODE_RECEIPT_ID");
  const dir=join(root,"chat",sessionId);
  const row=await readOptional(join(dir,turnId+".json"));
  if(row===undefined)return undefined;
  const turn=await readTurn(dir,turnId, row);
+ if(turn.sessionId!==sessionId)throw Error("CODE_TURN_SCOPE_MISMATCH");
  return {turn,digest:await readOptional(join(dir,turnId+".receipt"))};
 }
 
@@ -85,7 +87,8 @@ async function readChatTurns(root:string,sessionId:string,includeAttachments:boo
   if(row.id!==f.slice(0,-5))throw Error("CODE_TURN_ID_MISMATCH");
   return row;
  }));
- return rows.filter(r=>r.sessionId===sessionId).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
+ if(rows.some(r=>r.sessionId!==sessionId))throw Error("CODE_TURN_SCOPE_MISMATCH");
+ return rows.sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));
 }
 export async function chatTurns(root:string,sessionId:string){return readChatTurns(root,sessionId,true);}
 export async function chatSessions(root:string){
