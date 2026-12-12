@@ -34,6 +34,8 @@ type Options = {
   /** Clave de almacenamiento propia de esta lista. */
   storageKey: string;
   enabled?: boolean;
+  /** false: consumer owns canonical order; never store business block IDs locally. */
+  persist?: boolean;
   holdMs?: number;
   tolerance?: number;
   /** CHATS_ORDER_V1 - triple clic sube la fila arriba. */
@@ -69,6 +71,7 @@ export function useOrderedList({
   ids,
   storageKey,
   enabled = true,
+  persist = true,
   holdMs = 260,
   tolerance = 6,
   tripleClickToTop = false,
@@ -107,16 +110,16 @@ export function useOrderedList({
   useEffect(() => {
     if (!enabled) return;
     const canonical = signature.split("|").filter(Boolean);
-    const stored = readIds(storageKey);
+    const stored = persist ? readIds(storageKey) : [];
     setOrder([...stored.filter((id) => canonical.includes(id)), ...canonical.filter((id) => !stored.includes(id))]);
-  }, [enabled, signature, storageKey]);
+  }, [enabled, signature, storageKey, persist]);
 
   const orderedIds = useMemo(() => {
     const canonical = signature.split("|").filter(Boolean);
-    if (!enabled || !order.length) return canonical;
+    if (!enabled || !persist || !order.length) return canonical;
     const rank = new Map(order.map((id, index) => [id, index]));
     return [...canonical].sort((a, b) => (rank.get(a) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b) ?? Number.MAX_SAFE_INTEGER));
-  }, [enabled, order, signature]);
+  }, [enabled, order, signature, persist]);
 
   const rank = useMemo(() => new Map(orderedIds.map((id, index) => [id, index])), [orderedIds]);
 
@@ -130,10 +133,10 @@ export function useOrderedList({
   const save = useCallback(
     (next: string[]) => {
       setOrder(next);
-      writeIds(storageKey, next);
+      if (persist) writeIds(storageKey, next);
       change.current?.(next);
     },
-    [storageKey],
+    [storageKey, persist],
   );
 
   const clearHold = useCallback(() => {
