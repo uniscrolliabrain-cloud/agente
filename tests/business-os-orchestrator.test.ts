@@ -2,9 +2,11 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { BusinessOSOrchestrator } from "../apps/server/src/engine/orchestrator/orchestrator.ts";
 
-test("orchestrator devuelve achieved si verifier verifica", async () => {
+test("empty plan never achieves a goal even with a positive verifier", async () => {
+  let dispatched=0;
   const orch = new BusinessOSOrchestrator({
     context: { assemble: async () => ({}) },
     capabilities: { list: async () => [] },
@@ -21,7 +23,7 @@ test("orchestrator devuelve achieved si verifier verifica", async () => {
         updatedAt: new Date().toISOString(),
       }),
     },
-    executor: { execute: async () => ({ status: "succeeded", steps: [] }) },
+    executor: { execute: async () => { dispatched++; return { status: "succeeded", steps: [] }; } },
     verifier: {
       verify: async () => ({
         verified: true,
@@ -37,8 +39,8 @@ test("orchestrator devuelve achieved si verifier verifica", async () => {
     replanner: { replan: async () => null },
   });
 
-  const result = await orch.runGoal(
-    { tenantId: "t1", owner: "o1", actorId: "o1", role: "user", requestId: "r1" },
+  const result = await runInTenantScope({tenantId:"t1",actorId:"o1"},()=>orch.runGoal(
+    { tenantId: "t1", owner: "o1", actorId: "o1", role: "user", roleId:"sales", requestId: "r1" },
     {
       id: "g1",
       tenantId: "t1",
@@ -46,7 +48,7 @@ test("orchestrator devuelve achieved si verifier verifica", async () => {
       title: "Test",
       description: "",
       desiredState: {},
-      successCriteria: [],
+      successCriteria: [{id:"one",kind:"boolean",key:"done",operator:"==",value:true}],
       constraints: [],
       priority: "medium",
       status: "active",
@@ -54,8 +56,10 @@ test("orchestrator devuelve achieved si verifier verifica", async () => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     },
-  );
-  assert.equal(result.status, "achieved");
+  ));
+  assert.equal(result.status, "blocked");
+  assert.equal(result.summary,"GOAL_PLAN_INVALID");
+  assert.equal(dispatched,0);
 });
 
 test("orchestrator devuelve blocked si no hay deps", async () => {
