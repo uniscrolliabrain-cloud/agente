@@ -38,7 +38,20 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
   const work: Record<Lane, (tenant: string) => Promise<unknown>> = {
     projection: (tenant) => runtime.projector.tick(tenant),
     slow: async (tenant) => {
-      await runtime.observeCompletedTurn(tenant);
+      // Admission and execution use separate transactions. A broken journal
+      // must not starve already admitted jobs. Keep the lane unhealthy on error.
+      try {
+        await runtime.observeCompletedTurn(tenant);
+      } catch (observationError) {
+        if (!signal.aborted) {
+          try { await runtime.slow.tick(tenant, signal); }
+          catch (executionError) {
+            throw new AggregateError([observationError, executionError], "Slow observation and execution failed");
+          }
+        }
+        throw observationError;
+      }
+      if (signal.aborted) return false;
       return runtime.slow.tick(tenant, signal);
     },
     delivery: (tenant) => runtime.deliveryRecovery.tick(tenant),
