@@ -5,7 +5,7 @@
 import type { CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import type { CapabilityExecutor, CapabilityPackage } from "../../../../../packages/domain/src/capability-package.ts";
 import type { ToolExecutor } from "../execution/tool-executors.ts";
-import { loadCapabilityPackages, type CapabilityPackagePin } from "./package-loader.ts";
+import { prepareCapabilityPackages, type CapabilityPackagePin } from "./package-loader.ts";
 import type { CapabilityRegistry } from "./registry.ts";
 
 export function packageExecutorTool(executor: CapabilityExecutor, contract: Pick<CapabilityContract, "id" | "requiresApproval">): ToolExecutor {
@@ -32,14 +32,16 @@ export async function installCapabilityPackages(target: { registry: CapabilityRe
   pins: readonly CapabilityPackagePin[], packages: readonly CapabilityPackage[]): Promise<string[]> {
   for (const pkg of packages)
     for (const id of Object.keys(pkg.executors)) if (target.executors.has(id)) throw Error("PACKAGE_EXECUTOR_COLLISION");
-  const executors = await loadCapabilityPackages(target.registry, pins, packages);
-  const installed: string[] = [];
-  for (const [id, executor] of executors) {
-    const contract = await target.registry.get(id);
-    if (!contract) throw Error("PACKAGE_CONTRACT_MISSING");
-    if (target.executors.has(id)) throw Error("PACKAGE_EXECUTOR_COLLISION");
-    target.executors.set(id, packageExecutorTool(executor, contract));
-    installed.push(id);
+  const staged = await prepareCapabilityPackages(target.registry, pins, packages);
+  const adapters = new Map<string, ToolExecutor>();
+  for (const contract of staged.contracts) {
+    const executor = staged.executors.get(contract.id);
+    if (!executor) throw Error("PACKAGE_CONTRACT_MISSING");
+    if (target.executors.has(contract.id)) throw Error("PACKAGE_EXECUTOR_COLLISION");
+    adapters.set(contract.id, packageExecutorTool(executor, contract));
   }
-  return installed.sort();
+  // All validation precedes publication. No async gap between contract and adapter.
+  target.registry.registerBatch(staged.contracts);
+  for (const [id, adapter] of adapters) target.executors.set(id, adapter);
+  return [...adapters.keys()].sort();
 }
