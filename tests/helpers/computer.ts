@@ -75,13 +75,16 @@ export function fixture(
   } = {},
 ) {
   const identity = computerIdentity(config, options.owner ?? "owner");
+  const inspection = options.inspect ?? sandbox(true, options.owner);
   const calls: { args: string[]; timeoutMs: number; input?: string }[] = [];
   const runner: DockerRunner = async (args, opts) => {
     calls.push({ args, timeoutMs: opts.timeoutMs, input: opts.input });
     if (args[0] === "container" && args[1] === "ls")
       return ok(options.missing ? "" : "container-id\n");
     if (args[0] === "container" && args[1] === "inspect")
-      return ok(JSON.stringify([options.inspect ?? sandbox(true, options.owner)]));
+      return ok(JSON.stringify([inspection]));
+    if (args[0] === "container" && args[1] === "stop") inspection.State.Running = false;
+    if (args[0] === "container" && args[1] === "start") inspection.State.Running = true;
     if (args[0] === "volume" && args[1] === "ls") return ok(identity.volume);
     if (args[0] === "volume" && args[1] === "inspect")
       return ok(

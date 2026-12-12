@@ -38,3 +38,29 @@ test("AG5 A10: SSE rejects duplicate start before a terminal event", async () =>
   await assert.rejects(readChatEventStream(stream(started + started + finished), input, e => seen.push(e.type)), /inicio duplicado/);
   assert.deepEqual(seen, ["RUN_STARTED"]);
 });
+
+test("P03 rejects foreign run/thread in nonterminal events and content before start", async () => {
+  for (const bad of [event("TEXT_MESSAGE_CONTENT", { delta: "foreign", runId: "other" }), event("TEXT_MESSAGE_CONTENT", { delta: "foreign", threadId: "other" }), event("RUN_ERROR", { message: "foreign", runId: "other" })]) {
+    const seen: string[] = [];
+    await assert.rejects(readChatEventStream(stream(started + bad + finished), input, e => seen.push(e.type)), /otra conversación/);
+    assert.deepEqual(seen, ["RUN_STARTED"]);
+  }
+  await assert.rejects(readChatEventStream(stream(delta + started + finished), input, () => assert.fail("unbound content delivered")), /inicio/);
+});
+test("P03 abort cancels stalled stream and never delivers later content", async () => {
+  const controller = new AbortController();
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(c) { c.enqueue(new TextEncoder().encode(started)); },
+    cancel() { cancelled = true; },
+  });
+  const seen: string[] = [];
+  await assert.rejects(readChatEventStream(body, input, e => { seen.push(e.type); controller.abort(new Error("revoked")); }, () => {}, controller.signal), /revoked/);
+  assert.deepEqual(seen, ["RUN_STARTED"]);
+  assert.equal(cancelled, true);
+});
+test("P03 pre-abort rejects without delivering events", async () => {
+  const controller = new AbortController();
+  controller.abort(new Error("revoked"));
+  await assert.rejects(readChatEventStream(stream(started + finished), input, () => assert.fail("delivery after abort"), () => {}, controller.signal), /revoked/);
+});
