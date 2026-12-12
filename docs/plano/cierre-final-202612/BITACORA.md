@@ -36,3 +36,4 @@
 | 2026-12-12 UTC | AG4/MT02 | Reapertura founder | code-v1, code/bridge.ts y pruebas propias | 21eb8572 | EN_CURSO sin computer.ts ni kernel |
 | 2026-12-12 UTC | AG4/MT02 | Reserva puntual | app.ts solo allowlist y revalidación /api/code/plan, tests/code-proxy | 21eb8572 | EN_CURSO |
 | 2026-12-12 15:18 UTC | AG5/MT01 | Reserva | ContextualPanel, lib/view-presentation, command-center-editorial/CommandCenterEditorial y tests propios | 0795c224 | EN_CURSO |
+| 2026-12-12 UTC | AG1/MT03 | Segunda ejecución parcial | 8 CLI Python, corrección de contrato y recibo, 126/126 y typecheck | f9f3d386, código af1f2899 | AG4 mantiene reserva Computer, pendientes montaje inmutable y parametrización. Claude K-C8-05. Siguiente MT04 |
