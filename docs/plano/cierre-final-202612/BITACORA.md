@@ -35,3 +35,4 @@
 | 2026-12-12 UTC | AG1/MT02 | Segunda ejecución parcial | HTTP, PGlite y TaskWorker. A ejecuta y recibe evidencia. B y tareas revocadas bloqueadas. Typecheck y 115/115 | 7ea744d8, código 597deedc | K-C8-05 Claude, ventana contrato visible sin ejecutor reproducida. Pendientes señal de cancelación, bytes y composición F12. Anomalía evento de error del worker para MT05. Siguiente MT03 |
 | 2026-12-12 UTC | AG4/MT02 | Reapertura founder | code-v1, code/bridge.ts y pruebas propias | 21eb8572 | EN_CURSO sin computer.ts ni kernel |
 | 2026-12-12 UTC | AG4/MT02 | Reserva puntual | app.ts solo allowlist y revalidación /api/code/plan, tests/code-proxy | 21eb8572 | EN_CURSO |
+| 2026-12-12 15:18 UTC | AG5/MT01 | Reserva | ContextualPanel, lib/view-presentation, command-center-editorial/CommandCenterEditorial y tests propios | 0795c224 | EN_CURSO |
