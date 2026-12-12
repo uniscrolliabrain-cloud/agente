@@ -32,7 +32,10 @@ export async function streamChat(
     if (!isCurrent()) sessionAbort.abort();
   });
   try {
-    await streamForSession(input, onEvent, AbortSignal.any([signal, sessionAbort.signal]), session, assertCurrent);
+    const combined = AbortSignal.any([signal, sessionAbort.signal]);
+    const check = () => { combined.throwIfAborted(); assertCurrent(); };
+    check();
+    await streamForSession(input, onEvent, combined, session, check);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) assertCurrent();
     throw error;
@@ -50,7 +53,7 @@ async function streamForSession(
 ): Promise<void> {
   // DEMO_TENANT_V1 - respuesta guionizada, mismos eventos que el runtime.
   if (isSyntheticWorkspace()) {
-    await streamDemoChat(input, (event) => { assertCurrent(); onEvent(event); }, signal);
+    await streamDemoChat(input, (event) => { assertCurrent(); onEvent(event); assertCurrent(); }, signal);
     assertCurrent();
     return;
   }
@@ -95,8 +98,12 @@ async function streamForSession(
     throw new Error(text || `Error ${res.status}`);
   }
   if(res.headers.get("X-Tenant-Id")!==session.tenantId){await res.body?.cancel();throw new ApiError(409,"Respuesta de empresa no verificada");}
-  signal.throwIfAborted();
+  if (!res.headers.get("Content-Type")?.toLowerCase().startsWith("text/event-stream")) {
+    await res.body?.cancel().catch(() => {});
+    throw new ApiError(502, "Formato de respuesta de chat inválido");
+  }
+  if (signal.aborted) { await res.body?.cancel().catch(() => {}); signal.throwIfAborted(); }
   if (!res.body) throw new Error("Respuesta sin cuerpo");
 
-  await readChatEventStream(res.body, input, onEvent, assertCurrent);
+  await readChatEventStream(res.body, input, onEvent, assertCurrent, signal);
 }
