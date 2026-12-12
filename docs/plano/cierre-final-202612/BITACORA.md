@@ -14,3 +14,5 @@
 | 2026-12-12 UTC | AG4/MT01 | Complemento reserva | code/native-session.ts y test; scanner EOF/UTF8 | f4318497 | EN_CURSO; preservar MT01 previo |
 | 2026-12-12 UTC | AG4/MT01 | Complemento entregado; libera reserva | native-session scanner y regresiones EOF/registro sobredimensionado | c09fb0fd; código 308f536b | PARCIAL_BLOQUEADO; NOT_RUN; sin cambios motor ni autoridad |
 | 2026-12-12 UTC | Coordinador | UPDATE-KERNEL v2 | c80ec7f2, 5 prompts, 35 MT; K-REV01, K-REC02/03, K-SEC04, K-C8-05 | UPDATE-KERNEL.md | preservar entregas y reservas; Claude dueño |
+| 2026-12-12 UTC | AG1/MT01 | Entrega parcial | tests/capacidades/ag1-c1-consumer.test.ts; C1 bundle y operation state | b972a26047c3e088af242df6b58f5c3484cf57e2 | PARCIAL_BLOQUEADO; NOT_RUN; sin reservas calientes; siguiente MT02 |
+| 2026-12-12 UTC | AG1 → Claude | K-SEC04 / K-REC03 | gate replay antes de contexto; operations lectura sin guardEffect explícito | 2a563f5a0b5319f8c1444f9496e8e0e5c405bd | P0 hipótesis estática; reproducir frontera MT05, dueño Claude; no modificar unilateralmente |
