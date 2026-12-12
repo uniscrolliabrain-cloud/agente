@@ -1,4 +1,5 @@
 import type { Store } from "../../db.ts";
+import { withTenantRls } from "../../db-rls.ts";
 import { humanProfessionalProfileSchema, type HumanProfessionalProfile } from "../../../../../packages/domain/src/actor.ts";
 import { TenantService } from "../tenant.ts";
 import { UserService } from "../../users.ts";
@@ -18,13 +19,17 @@ export async function readOwnProfessionalProfile(
   const user = await new UserService(db).getById(userId);
   if (!user?.active || !await tenants.findMembership(userId, tenantId) ||
       (await tenants.tenantState(tenantId)).suspended) return null;
-  const row = await db.get(tenantId, "human-professional-profiles", userId);
+  const owner = db.recordsRls ? `${tenantId}:${tenantId}` : tenantId;
+  const row = await withTenantRls(db, tenantId, () => db.get(owner, "human-professional-profiles", userId));
   if (!row) return null;
   const parsed = humanProfessionalProfileSchema.parse(row);
   if (parsed.id !== userId || parsed.tenantId !== tenantId || parsed.userId !== userId) throw Error("AGNTES_PROFESSIONAL_PROFILE_SCOPE");
   if (!await tenants.findMembership(userId, tenantId) ||
       (await tenants.tenantState(tenantId)).suspended ||
       !(await new UserService(db).getById(userId))?.active) return null;
+  // A concurrent edit can invalidate a profile between membership checks.
+  const latest = await withTenantRls(db, tenantId, () => db.get(owner, "human-professional-profiles", userId));
+  if (!latest || JSON.stringify(humanProfessionalProfileSchema.parse(latest)) !== JSON.stringify(parsed)) return null;
   return parsed;
 }
 
@@ -58,15 +63,16 @@ export async function persistReviewedProfessionalProfile(
         !await tenants.findMembership(userId, tenantId) ||
         (await tenants.tenantState(tenantId)).suspended) throw Error("AGNTES_PROFILE_MEMBERSHIP_REQUIRED");
     const kind = "human-professional-profiles";
-    const current = await tx.get(tenantId, kind, userId);
+    const owner = tx.recordsRls ? `${tenantId}:${tenantId}` : tenantId;
+    const current = await tx.get(owner, kind, userId);
     if (current) {
       const previous = humanProfessionalProfileSchema.parse(current);
       if (previous.id !== userId || previous.userId !== userId || previous.tenantId !== tenantId ||
           previous.revision !== expectedRevision) throw Error("AGNTES_PROFILE_REVISION_CONFLICT");
     } else if (expectedRevision !== 0) throw Error("AGNTES_PROFILE_REVISION_CONFLICT");
     const saved = current
-      ? await tx.compareAndSwap<HumanProfessionalProfile>(tenantId, kind, userId, { revision: expectedRevision }, profile)
-      : await tx.insertIfAbsent(tenantId, kind, profile);
+      ? await tx.compareAndSwap<HumanProfessionalProfile>(owner, kind, userId, { revision: expectedRevision }, profile)
+      : await tx.insertIfAbsent(owner, kind, profile);
     if (!saved) throw Error("AGNTES_PROFILE_REVISION_CONFLICT");
     // Revalidate after the write; a failed check rolls back the CAS/insert.
     await assertApproved(humanProfessionalProfileSchema.parse(profile), expectedRevision);
