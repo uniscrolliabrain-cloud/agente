@@ -52,6 +52,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const inflight=useRef(new Set<string>());
   const [retry,setRetry]=useState(0);
   const [conflicts,setConflicts]=useState<Record<string,boolean>>({});
+  const [recovering,setRecovering]=useState<Record<string,boolean>>({});
   const surface=useRef<HTMLElement>(null);
   const [dictationTarget,setDictationTarget]=useState<DictationTarget|null>(null);
   const [rail,setRail]=useState(false);
@@ -110,7 +111,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   };
   const recover=async()=>{
     if(!session.isCurrent()||inflight.current.has(id)||!window.confirm("¿Cargar la versión guardada y descartar este borrador? Puedes descargarlo antes."))return;
-    inflight.current.add(id);setBusy(p=>({...p,[id]:true}));
+    inflight.current.add(id);setBusy(p=>({...p,[id]:true}));setRecovering(p=>({...p,[id]:true}));
     try{
       const record=await loadNotebookPage(id);
       if(!session.isCurrent())return;
@@ -119,7 +120,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(page)}}));
       setErrors(p=>({...p,[id]:""}));setConflicts(p=>({...p,[id]:false}));setDictationTarget(null);
     }catch(e){if(session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo recuperar"}));}
-    finally{inflight.current.delete(id);if(session.isCurrent())setBusy(p=>({...p,[id]:false}));}
+    finally{inflight.current.delete(id);if(session.isCurrent()){setBusy(p=>({...p,[id]:false}));setRecovering(p=>({...p,[id]:false}));}}
   };
   useEffect(()=>{
     if(demo)return;
@@ -136,13 +137,13 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   },[unsaved]);
   const updateHistory=(fn:(h:PageHistory)=>PageHistory)=>{
     const id=exercise.id;
-    if(!session.isCurrent()||!ready)return;
+    if(!session.isCurrent()||!ready||recovering[id])return;
     setPages(previous=>({...previous,[id]:fn(previous[id]??createHistory(starter()))}));
   };
   const editPage=(page:NotebookPage)=>updateHistory(h=>commitPage(h,page));
   const target=dictationTarget?.pageId===exercise.id?dictationTarget:null;
   const insertVoice=(destination:DictationTarget,text:string)=>{
-    if(!session.isCurrent()||!ready||destination.pageId!==exercise.id)return false;
+    if(!session.isCurrent()||!ready||recovering[id]||destination.pageId!==exercise.id)return false;
     const next=insertDictation(exercise.id,history.present,destination,text);
     if(!next)return false;
     updateHistory(h=>{const valid=insertDictation(exercise.id,h.present,destination,text);return valid?commitPage(h,valid):h;});
@@ -189,8 +190,8 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <span>{category.label} / {String(exercise.number).padStart(2,"0")} · {exercise.title}</span>
         <button type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</div>}</article></div>
-      <FloatingDictation surface={surface} target={ready?target:null} onTarget={setDictationTarget} resolveDrop={(x,y)=>ready&&surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
+      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready&&!recovering[id]?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{recovering[id]?"Recuperando documento…":errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</div>}</article></div>
+      <FloatingDictation surface={surface} target={ready&&!recovering[id]?target:null} onTarget={setDictationTarget} resolveDrop={(x,y)=>ready&&!recovering[id]&&surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>
         <p>Conversación de ejemplo. No es un hilo real ni contiene datos de tu empresa.</p>
