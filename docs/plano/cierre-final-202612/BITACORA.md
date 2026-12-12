@@ -55,3 +55,4 @@
 | 2026-12-12 UTC | AG3/MT03 | Reserva | build-applier.ts y tests propios; revisión durable C9 | ef56f28b | EN_CURSO; Claude conserva autoridad y storage kernel; no publicar roles/SOP por atajo |
 | 2026-12-12 UTC | AG5/MT01 | Amplía reserva | WorkspaceShell.tsx, api/company.ts, pruebas web propias; aislamiento navegación y lectura | 5ba76da2 | EN_CURSO; sin App.tsx ni kernel |
 | 2026-12-12 UTC | AG5 | Corrección identidad founder | AG4 reserva complementaria de a7592617 | a7592617 | AG5 no interviene en Code; AG4 conserva propiedad de su reserva |
+| 2026-12-12 UTC | AG5/MT01 | Entrega parcial y libera reservas | ContextualPanel, view-presentation, workspaces API, WorkspaceShell, company API y pruebas web | 4a038d33; código/pruebas a2a4c93f | NOT_RUN; QA/capacidades efectivas pendientes; siguiente MT02; K-REV01 Claude |
