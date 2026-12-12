@@ -49,6 +49,9 @@ test("circuito: un humano propone, la puerta acepta, el worker ejecuta con el ru
     "el cuerpo no puede fijar la empresa");
   const decision = await h.json<{ status: string; taskId: string; receiptId: string }>("a", "/api/operations", { method: "POST", body: propuesta(digest) });
   assert.equal(decision.status, "accepted");
+  const receiptPath="/api/operations/tasks/"+decision.taskId+"/receipts/run";
+  assert.equal((await h.json<{status:string}>("a",receiptPath)).status,"unconfirmed");
+  assert.equal((await h.pedir("b",receiptPath)).status,404);
   const repetida = await h.json<{ taskId: string }>("a", "/api/operations", { method: "POST", body: propuesta(digest) });
   assert.equal(repetida.taskId, decision.taskId, "misma clave, misma tarea");
 
@@ -62,6 +65,9 @@ test("circuito: un humano propone, la puerta acepta, el worker ejecuta con el ru
   assert.equal(task?.kind, "operation");
   assert.equal(task?.status, "succeeded", task?.error ?? "");
   assert.equal(task?.evidence.length, 1, "un recibo por paso");
+  const receipt=await h.json<{status:string;outcome:string;taskId:string;contractDigest:string;evidence:{receiptDigest:string}}>("a",receiptPath);
+  assert.equal(receipt.status,"confirmed");assert.equal(receipt.outcome,"confirmed");assert.equal(receipt.taskId,decision.taskId);
+  assert.equal(receipt.contractDigest,digest);assert.match(receipt.evidence.receiptDigest,/^[a-f0-9]{64}$/);
   const artefactos = await h.db.list<{ title: string }>(owner, "agent-artifacts");
   assert.deepEqual(artefactos.map((a) => a.title), ["Resumen"]);
 });
@@ -112,6 +118,9 @@ test("circuito con revision: un paquete instalado con aprobacion queda pendiente
 
   const pending = await h.json<{ status: string; reviewId: string; revision: string }>("a", "/api/operations", { method: "POST", body });
   assert.equal(pending.status, "pending_approval");
+  const reviews=await h.json<{items:{id:string;revision:string;tenantId:string}[]}>("a","/api/operations/reviews?limit=1");
+  assert.deepEqual(reviews.items.map(x=>[x.id,x.revision,x.tenantId]),[[pending.reviewId,pending.revision,EMPRESAS.a]]);
+  assert.deepEqual((await h.json<{items:unknown[]}>("b","/api/operations/reviews?limit=1")).items,[]);
   const owner = `${EMPRESAS.a}:${h.ownerId}`;
   assert.deepEqual(await h.db.list(owner, "tasks"), [], "nada se ejecuta antes de aprobar");
   const decide = (empresa: "a" | "b", revision: string) =>
@@ -173,4 +182,18 @@ test("proceso como datos: un procedimiento v2 guardado encadena dos capacidades 
   assert.equal(task?.status, "succeeded", task?.error ?? "");
   assert.deepEqual(saved, [{ texto: "Hola ANA" }]);
   assert.equal(task?.evidence.length, 2);
+});
+
+test("P03 D06 HTTP catalog excludes missing executors and revoked roles across tenants",async(t)=>{
+ modoGobernado(t);const h=await arrancar();t.after(()=>h.cerrar());await preparar(h,["save_artifact"]);
+ const path="/api/operations/capabilities?roleId="+ROLE;
+ const visible=await h.json<{tenantId:string;authority:string;capabilities:{id:string;contractDigest:string}[]}>("a",path);
+ assert.equal(visible.tenantId,EMPRESAS.a);assert.equal(visible.authority,"none");
+ assert.deepEqual(visible.capabilities.map(x=>x.id),["save_artifact"]);assert.equal(visible.capabilities[0]?.contractDigest,await digestDe(h,"save_artifact"));
+ assert.deepEqual((await h.json<{capabilities:unknown[]}>("b",path)).capabilities,[]);
+ h.server.agent.toolExecutors.delete("save_artifact");
+ assert.deepEqual((await h.json<{capabilities:unknown[]}>("a",path)).capabilities,[]);
+ const d=await h.json<{status:string;reason:string}>("a","/api/operations",{method:"POST",body:propuesta(await digestDe(h,"save_artifact"))});
+ assert.equal(d.status,"denied");assert.equal(d.reason,"TARGET_NOT_INSTALLED");
+ assert.deepEqual(await h.db.list(`${EMPRESAS.a}:${h.ownerId}`,"tasks"),[]);
 });

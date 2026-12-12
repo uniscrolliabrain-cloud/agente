@@ -58,7 +58,8 @@ test("interprete: pasos en orden, when, opcional que falla, incierto nunca se om
   assert.deepEqual(checkpoints, [1, 2, 3]);
   assert.deepEqual(results.b, { skipped: true, reason: "when" });
   assert.equal((results.c as { skipped: boolean }).skipped, true);
-  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 } },
+  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 } }, runStep: async () => { throw Error("must not dispatch"); }, checkpoint: async () => {} }), /PROCEDURE_CHECKPOINT_BINDING_INVALID/);
+  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 }, b: { skipped: true, reason: "when" } },
     runStep: async () => { throw Object.assign(Error("unknown"), { code: "outcome_unknown" }); }, checkpoint: async () => {} }), /unknown/);
 });
 
@@ -70,7 +71,9 @@ function memoryPorts(over: Partial<GatePorts> = {}) {
   const released: string[] = [];
   const target: ResolvedTarget = { kind: "capability", id: "cap", digest: "d".repeat(64), tags: [], risk: "low",
     effects: ["write"], requiresApproval: false, operation: "cap" };
+  let tail=Promise.resolve();
   const ports: GatePorts = {
+    transaction:async fn=>{const before=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r});await before;const saved=structuredClone(rows);try{return await fn()}catch(e){rows.clear();for(const [k,v] of saved)rows.set(k,v);throw e}finally{unlock()}},
     resolveTarget: async (_t, _o, x) => (x.kind === "capability" && x.capabilityId === "cap" && x.contractDigest === target.digest ? { ...target } : null),
     validateInput: async (_t, _x, input) => !("bad" in input),
     member: async (tenantId, actorId) => (tenantId === T && ["u1", "u2"].includes(actorId) ? { roles: ["owner"], canApprove: actorId === "u2" || actorId === "u1" } : null),
@@ -173,4 +176,30 @@ test("puerta: rechazar cierra la revision y la decision", async () => {
 test("C4: proponente de sistema y rol ejecutor exigen schemaVersion 2", () => {
   assert.throws(() => proposal({ schemaVersion: 1 }));
   assert.doesNotThrow(() => proposal({ schemaVersion: 1, executorRoleId: undefined }));
+});
+
+test("P03 D06 catalog binds tenant and role, is descriptive only, and rejects revoked membership",async()=>{
+ const m=memoryPorts();m.ports.catalog=async()=>({version:1,targets:[m.target]});
+ const gate=new AuthorityGate(m.ports);const visible=await gate.effectiveCatalog(ctx,"rol");
+ assert.equal(visible.authority,"none");assert.deepEqual(visible.capabilities.map(x=>x.id),["cap"]);
+ assert.deepEqual((await gate.effectiveCatalog(ctx,"other")).capabilities,[]);
+ await assert.rejects(gate.effectiveCatalog({...ctx,tenantId:"otra"},"rol"),/CATALOG_SCOPE_DENIED/);
+ m.ports.member=async()=>null;await assert.rejects(gate.effectiveCatalog(ctx,"rol"),/CATALOG_SCOPE_DENIED/);
+ assert.equal(m.enqueued.length,0);
+});
+test("P03 D06 catalog rejects publication drift",async()=>{
+ const m=memoryPorts();let version=0;m.ports.catalog=async()=>({version:++version,targets:[m.target]});
+ await assert.rejects(new AuthorityGate(m.ports).effectiveCatalog(ctx,"rol"),/CATALOG_CHANGED/);
+});
+
+test("P03 D02 lists only valid bound pending review metadata, not arbitrary inputs",async()=>{
+ const m=memoryPorts();m.ports.resolveTarget=async()=>({...m.target,requiresApproval:true});
+ m.ports.store.listPaged=async <T>()=>[...m.rows.entries()].filter(([key])=>key.includes("|operation-reviews|")).map(([,data])=>({data:data as T,updatedAt:"2026-12-11T12:00:00Z"}));
+ const gate=new AuthorityGate(m.ports);const pending=await gate.authorize(proposal({input:{secret:"private-value"}}),ctx);
+ assert.equal(pending.status,"pending_approval");
+ const page=await gate.pendingReviews(ctx,50);assert.equal(page.items.length,1);assert.equal(page.items[0]?.status,"awaiting_review");
+ assert.equal(JSON.stringify(page).includes("private-value"),false);
+ await assert.rejects(gate.pendingReviews({...ctx,tenantId:"otra"},50),/REVIEW_APPROVER_DENIED/);
+ if(pending.status!=="pending_approval")throw Error("fixture");
+ await gate.decide(pending.reviewId,pending.revision,"reject",ctx);assert.deepEqual((await gate.pendingReviews(ctx,50)).items,[]);
 });

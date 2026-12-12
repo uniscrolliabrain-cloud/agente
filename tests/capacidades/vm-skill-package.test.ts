@@ -19,7 +19,7 @@ function sandbox(stdout: (command: string) => string, over: Partial<VerifiedSkil
     computer: { execute: async (_owner, raw) => {
       const command = (raw as { command: string }).command;
       commands.push(command);
-      return { id: "rcpt-1", status: "succeeded", stdout: stdout(command), stderr: "", truncated: false } as never;
+      return { id: "rcpt-1", status: "succeeded", exitCode: 0, stdout: stdout(command), stderr: "", truncated: false } as never;
     } },
     ...over,
   };
