@@ -8,11 +8,11 @@ test("attention retains authorized longitudinal references and fails closed on r
  const snapshot:ContextSnapshotV2={schemaVersion:"2.0",id:"snap",identity,refs:[{id:"longitudinal:one",revision:1,sourceEventId:"human:one",kind:"longitudinal"}],
  segments:[{refId:"longitudinal:one",text:"experiencia",trust:"untrusted_data",tokens:11}],watermark:"1",usedTokens:11,maxTokens:100,
  createdAt:"2026-12-11T12:00:00Z",expiresAt:"2026-12-11T12:01:00Z",digest:"digest",truncated:false,queryDigest:digest("experiencia")};
- let stored:unknown;let revoked=false;
+ let stored:unknown;let revoked=false;let revokeOnInsert=false;
  const context={getSnapshot:async()=>snapshot,readSnapshot:async()=>revoked?null:snapshot,
  assertAuthorized:async()=>{},resolve:async()=>{throw Error("not a card");},
  projections:{db:{rawQuery:async(sql:string,args:unknown[])=>{
- if(sql.startsWith("INSERT")){stored=JSON.parse(String(args[3]));return [];}
+ if(sql.startsWith("INSERT")){stored=JSON.parse(String(args[3]));if(revokeOnInsert)revoked=true;return [];}
  return [{data:stored}];
  }}}} as unknown as ContextServingFacade;
  const workspace=new GlobalAttentionWorkspace(context);
@@ -22,4 +22,6 @@ test("attention retains authorized longitudinal references and fails closed on r
  assert.equal(view.selected[0].signals.confidence,0);
  assert.ok(await workspace.read(identity,view.id));
  revoked=true;assert.equal(await workspace.read(identity,view.id),null);
+ revoked=false;revokeOnInsert=true;
+ await assert.rejects(workspace.select(identity,"experiencia",100),/ATTENTION_SOURCE_CHANGED/);
 });

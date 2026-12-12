@@ -11,7 +11,7 @@ import { testConfig } from "../helpers/config.ts";
 import { persistentKernel } from "../fixtures/cognition-v2/kernel.ts";
 import { selectJournalSkill } from "../../apps/server/src/engine/cognition/v2/longitudinal/selector.ts";
 
-test("A02: completed chat is durable Slow evidence, isolated and idempotent", async () => {
+test("A02: completed chat is durable Slow evidence, isolated and idempotent", async (t) => {
   const db = await createStore();
   try {
     await installCognitionV2(db);
@@ -29,8 +29,16 @@ test("A02: completed chat is durable Slow evidence, isolated and idempotent", as
     const input: RunAgentInput = { threadId: "thread", runId: randomUUID(), state: {}, context: [], tools: [],
       forwardedProps: {}, messages: [{ id: randomUUID(), role: "user", content: "Necesito una estrategia para organizar los pedidos" }] };
     const types: string[] = [];
+    let firstTokenMs: number | undefined;
+    const start = performance.now();
     await new Promise<void>((resolve, reject) => runInTenantScope({ tenantId: "A", actorId: "alice" },
-      () => runtime.chat("alice", input)).subscribe({ next: e => types.push(e.type), error: reject, complete: resolve }));
+      () => runtime.chat("alice", input)).subscribe({ next: e => {
+        types.push(e.type);
+        if (e.type === EventType.TEXT_MESSAGE_CONTENT) firstTokenMs ??= performance.now() - start;
+      }, error: reject, complete: resolve }));
+    const totalMs = performance.now() - start;
+    assert.ok(firstTokenMs !== undefined && firstTokenMs <= totalMs);
+    t.diagnostic(JSON.stringify({ fixture: "A02-local", firstTokenMs, totalMs }));
     assert.equal(types.at(-1), EventType.RUN_FINISHED);
     assert.equal((await db.rawQuery("SELECT id FROM cognition_v2_slow_jobs")).length, 0, "Fast does not enqueue synchronously");
     const drain = runtime.observeCompletedTurn;
@@ -51,6 +59,11 @@ test("A02: completed chat is durable Slow evidence, isolated and idempotent", as
     assert.equal(jobs[0].data.evidence[0].kind, "event");
     assert.equal(jobs[0].data.evidence[0].tenantId, "A");
     assert.match(jobs[0].data.prompt, /strategy@1.0.0/);
+    assert.equal(await runtime.slow.tick("A", AbortSignal.abort()), false);
+    const [pending] = await db.rawQuery<{ state: string; attempts: number }>(
+      "SELECT state,attempts FROM cognition_v2_slow_jobs WHERE tenant='A'");
+    assert.equal(pending.state, "queued");
+    assert.equal(Number(pending.attempts), 0);
     const kernel = persistentKernel(db);
     runtime.slow.capture = (identity, input) => kernel.captureAsyncResult({ tenantId:identity.tenantId, owner:identity.owner, actorId:identity.actorId, role:"system", requestId:input.operationId }, input);
     assert.equal(await runtime.slow.tick("A"), true);

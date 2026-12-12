@@ -63,7 +63,7 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
   if(!entry||!entry.activation.enabled||!entry.activation.owners.includes(scope.actorId)) throw Error("ACTOR_CONTEXT_DENIED");
   const meta=entry.persona.metadata;
   const governed=Object.hasOwn(meta,"identityId")||Object.hasOwn(meta,"revision")||Object.hasOwn(meta,"digest");
-  const [row]=await db.select<{context:unknown;instance:unknown;publication:unknown;staged:unknown;head:unknown;receipt:unknown}>(
+  const read=()=>db.select<{context:unknown;instance:unknown;publication:unknown;staged:unknown;head:unknown;receipt:unknown}>(
     `SELECT c.data AS context,i.data AS instance,p.data AS publication,s.data AS staged,h.data AS head,r.data AS receipt
        FROM records c
        LEFT JOIN records i ON i.owner='system' AND i.kind='persona-instances' AND i.id=$1||':'||$2
@@ -72,7 +72,11 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
        LEFT JOIN records h ON h.owner=c.owner AND h.kind='actor-activation-heads' AND h.id=p.id
        LEFT JOIN records r ON r.owner=c.owner AND r.kind='actor-activation-receipts' AND r.id=h.data->>'receiptId'
        WHERE c.owner=$1 AND c.kind='actor-professional-contexts' AND c.id=$2`,[scope.tenantId,personaId]);
+  const rows=await read();
+  if(rows.length>1)throw Error("ACTOR_CONTEXT_SOURCE_AMBIGUOUS");
+  const row=rows[0];
   if(!governed&&!row) return null;
+  const originalDigest=digest(row);
   if(!governed||!row) throw Error("ACTOR_CONTEXT_SOURCE_REQUIRED");
   const binding=bindingSchema.parse(row.context);
   const pub=publicationSchema.parse(row.publication);
@@ -110,6 +114,12 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
   // missing content as permission or resolving any declared reference.
   const requested=plan.cognition?.requestedContextBudget;
   const context=requested===0?null:actorProfessionalContext(projected,binding,Math.min(requested??8000,8000));
+  const fresh=await read();
+  if(fresh.length!==1||digest(fresh[0])!==originalDigest)throw Error("ACTOR_CONTEXT_PUBLICATION_DRIFT");
+  const currentEntry=registry.get(scope.tenantId,personaId);
+  if(!currentEntry || !currentEntry.activation.enabled || !currentEntry.activation.owners.includes(scope.actorId) ||
+    canonical(currentEntry.persona)!==canonical(instance.persona) || canonical(currentEntry.activation)!==canonical(instance.activation))
+    throw Error("ACTOR_CONTEXT_PUBLICATION_DRIFT");
   return {context, publicationId:pub.id, publicationDigest:pub.approvalDigest,
     activationRevision:head.revision, activationReceiptId:receipt.id, authority:"none" as const};
 }

@@ -137,6 +137,8 @@ export class LongitudinalMemory {
     const segments: ProvenanceSegment[] = segmentText(source.text);
     const now = new Date().toISOString();
     return this.db.transaction(async () => {
+    if (this.verifySource && await this.verifySource(identity,source.sourceEventId) !== source.text)
+      throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     let created = 0;
     for (let index = 0; index < segments.length; index++) {
       const segment = segments[index];
@@ -153,14 +155,16 @@ export class LongitudinalMemory {
         continue;
       }
       // Ya existia: solo es idempotencia si el contenido coincide.
-      const [existing] = await this.db.rawQuery<{ digest: string; source_digest: string }>(
-        `SELECT digest, source_digest FROM cognition_v2_longitudinal_segments
+      const [existing] = await this.db.rawQuery<{ digest: string; source_digest: string; text:string; start_offset:number; end_offset:number }>(
+        `SELECT digest, source_digest,text,start_offset,end_offset FROM cognition_v2_longitudinal_segments
          WHERE tenant=$1 AND source_event_id=$2 AND segment_index=$3 AND actor=$4 AND owner=$5`,
         [identity.tenantId, source.sourceEventId, index, identity.actorId, identity.owner],
       );
-      if (!existing || existing.digest !== segment.digest || existing.source_digest !== sourceDigest)
+      if (!existing || existing.digest !== segment.digest || existing.source_digest !== sourceDigest || existing.text!==segment.text || existing.start_offset!==segment.start || existing.end_offset!==segment.end)
         throw Error("LONGITUDINAL_SEGMENT_CONFLICT");
     }
+    if (this.verifySource && await this.verifySource(identity,source.sourceEventId) !== source.text)
+      throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     return { segments: segments.length, created, sourceDigest };
     });
   }
@@ -273,21 +277,33 @@ export class LongitudinalMemory {
     const match=/^(.+)#(0|[1-9][0-9]{0,4})$/.exec(refId);
     if (!match) return null;
     const sourceEventId=match[1]!, index=Number(match[2]);
-    const [row]=await this.db.rawQuery<{text:string;digest:string;source_digest:string;start_offset:number;end_offset:number}>(
+    const read=()=>this.db.rawQuery<{text:string;digest:string;source_digest:string;start_offset:number;end_offset:number}>(
       `SELECT text,digest,source_digest,start_offset,end_offset FROM cognition_v2_longitudinal_segments
         WHERE tenant=$1 AND actor=$2 AND owner=$3 AND source_event_id=$4 AND segment_index=$5`,
       [identity.tenantId,identity.actorId,identity.owner,sourceEventId,index]);
+    const [row]=await read();
     if(!row)return null;
     const source=await this.verifySource(identity,sourceEventId);
     if(source===null||sha256(source)!==row.source_digest)return null;
     const segment=segmentText(source)[index];
     if(!segment||segment.digest!==row.digest||segment.text!==row.text||segment.start!==row.start_offset||segment.end!==row.end_offset)return null;
+    const [current]=await read();
+    if(!current||current.digest!==row.digest||current.source_digest!==row.source_digest||current.text!==row.text||current.start_offset!==row.start_offset||current.end_offset!==row.end_offset)return null;
+    if(await this.verifySource(identity,sourceEventId)!==source)return null;
     return {sourceEventId,text:row.text};
   }
 
   /** Pack listo para la atencion: mismo validador que usa el nucleo. */
   async context(identity: LongitudinalIdentity, query: LongitudinalQuery = {}): Promise<LongitudinalContext> {
     const items = await this.segments(identity, query);
-    return packLongitudinalContext(items, query.budget ?? 8_000, query.quotas ?? DEFAULT_QUOTAS);
+    const selected=packLongitudinalContext(items, query.budget ?? 8_000, query.quotas ?? DEFAULT_QUOTAS);
+    if(!this.verifySource)return selected;
+    const valid:ContextPackItem[]=[];
+    for(const item of selected.items){
+      const current=await this.resolveSegment(identity,item.ref.id);
+      if(current?.text===item.text)valid.push(item);
+    }
+    if(valid.length===selected.items.length)return selected;
+    return {...packLongitudinalContext(valid,query.budget??8_000,query.quotas??DEFAULT_QUOTAS),degraded:true};
   }
 }

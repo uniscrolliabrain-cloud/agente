@@ -91,3 +91,19 @@ test("private longitudinal memory isolates actors within the same company", asyn
     assert.equal((await memory.segments(peer)).length,0);
   } finally { await db.close(); }
 });
+
+test("longitudinal source revoked during ingest rolls back all segments", async()=>{
+ const db=await createStore();
+ try{
+  await installLongitudinal(db);
+  let checks=0;
+  const memory=new LongitudinalMemory(db,async()=>++checks<3?TEXT:null);
+  await assert.rejects(memory.ingest(A,{sourceEventId:"revoked",text:TEXT}),/LONGITUDINAL_SOURCE_UNAVAILABLE/);
+  const rows=await db.rawQuery("SELECT segment_index FROM cognition_v2_longitudinal_segments WHERE tenant=$1 AND source_event_id=$2",[A.tenantId,"revoked"]);
+  assert.equal(rows.length,0);
+  const live=new LongitudinalMemory(db,async()=>TEXT);
+  const first=await live.ingest(A,{sourceEventId:"live",text:TEXT});
+  assert.ok(first.created>0);
+  assert.equal((await live.ingest(A,{sourceEventId:"live",text:TEXT})).created,0);
+ }finally{await db.close();}
+});

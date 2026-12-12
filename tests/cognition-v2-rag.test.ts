@@ -89,3 +89,18 @@ test("C04 RAG keeps same owner, source and connection IDs isolated across tenant
     await db.close();
   }
 });
+
+
+test("RAG remove wins against an in-flight embedding operation",async()=>{
+ const db=await createStore();const priorFetch=globalThis.fetch;const priorKey=process.env.GEMINI_API_KEY;
+ try{
+  process.env.GEMINI_API_KEY="fixture";let entered!:()=>void,release!:()=>void;
+  const started=new Promise<void>(r=>entered=r),blocked=new Promise<void>(r=>release=r);
+  globalThis.fetch=(async()=>{entered();await blocked;return Response.json({embedding:{values:[1,0]}});}) as typeof fetch;
+  const rag=new RagService(db);
+  const pending=rag.ingestSource("alice",{sourceId:"race",sourceName:"Race",kind:"upload"},"Document content for a deliberately delayed embedding fixture.");
+  const rejection=assert.rejects(pending,/RAG_SOURCE_CHANGED_RETRY/);
+  await started;await rag.removeSource("alice","race");release();await rejection;
+  assert.equal(await rag.source("alice","race"),null);assert.equal((await rag.stats("alice")).chunks,0);
+ }finally{globalThis.fetch=priorFetch;if(priorKey===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=priorKey;await db.close();}
+});

@@ -89,3 +89,21 @@ test("Slow refuses replay of unbound or changed output without another inference
     assert.equal(await queue.tick("A"),false);
   }finally{await db.close();}
 });
+
+
+test("Slow C4 drafts are evidence-bound and fail closed without authority port",async()=>{
+ const db=await createStore();
+ try{
+  await installCognitionV2(db);const store=new CognitiveProjectionStore(db);await store.apply(record(),"1");
+  const context=new ContextServingFacade(store,{authorize:async()=>true});
+  const sink=new DurableEventSink(db,db,new Set(["A"]));
+  const evidence=[{tenantId:"A",kind:"card" as const,id:"card-1",revision:1}];
+  const draft={target:{kind:"sop",sopId:"fixture",version:1},input:{},rationale:"Considerar",evidence};
+  const queue=new SlowCognitionQueue(db,sink,context,{infer:async()=>({title:"Plan",body:"Propuesta",epistemic:"hypothesis",evidence,proposals:[draft]})});
+  let captured=0;queue.capture=async()=>{captured++;return {id:"unexpected"};};
+  const job=await queue.enqueue({identity,prompt:"Analizar",evidence},"c4-unavailable");
+  await queue.tick("A");
+  const [row]=await db.rawQuery<{state:string;failure_code:string;output:unknown}>("SELECT state,failure_code,output FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2",["A",job.id]);
+  assert.equal(row.state,"failed");assert.equal(row.failure_code,"SLOW_AUTHORITY_PORT_UNAVAILABLE");assert.ok(row.output);assert.equal(captured,0);
+ }finally{await db.close();}
+});

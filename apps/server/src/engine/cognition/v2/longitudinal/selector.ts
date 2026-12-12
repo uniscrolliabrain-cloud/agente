@@ -118,6 +118,29 @@ export function selectSkills(
     .slice(0, 1);
 }
 
+const skillGuidance:Readonly<Record<string,string>>=Object.freeze({
+  "first_principles": "Distingue premisas explícitas, supuestos y desconocidos. Identifica qué conclusión depende de cada premisa; no introduzcas axiomas nuevos.",
+  "perspectives": "Contrasta hasta tres perspectivas pertinentes, sus intereses y restricciones. Identifica coincidencias y desacuerdos sin atribuir intenciones.",
+  "abstraction": "Compara ejemplos autorizados, separa propiedades comunes y excepciones. Si solo existe un ejemplo, deja la generalización como hipótesis.",
+  "concretization": "Traduce el concepto a un ejemplo observable con condición inicial, acción hipotética y criterio de comprobación.",
+  "contradiction": "Expón las afirmaciones incompatibles, condiciones y evidencia disponible. No elijas una como verdadera sin comprobación.",
+  "drift": "Compara objetivo declarado y estado observado. Explica discrepancia material o ausencia de evidencia; no cambies el objetivo.",
+  "causal": "Separa asociación de causalidad, identifica mecanismo hipotético, alternativas y evidencia faltante.",
+  "counterfactual": "Cambia una premisa a la vez, conserva las demás y describe alternativas condicionadas sin afirmar predicción.",
+  "synthesis": "Integra solo elementos respaldados por la fuente; preserva incertidumbres y discrepancias pendientes.",
+  "strategy": "Formula opciones conceptuales según objetivos, restricciones, riesgos y criterios de decisión. No despaches acciones.",
+  "meta_review": "Evalúa cobertura de evidencia, incertidumbre y limitaciones de la respuesta, sin almacenar razonamiento interno.",
+  "feedback": "Identifica la corrección explícita, qué afirmación revisa y la evidencia faltante. No modifiques política ni anclas automáticamente.",
+  "six_frame": "Examina evidencia, incertidumbre, alternativas, riesgos, oportunidad y siguiente comprobación en seis apartados breves."
+});
+/** Server-owned procedural instruction, not a model-selected action. */
+export function journalSkillGuidance(skill:CognitiveSkill):string{
+ const canonical=cognitiveSkillCatalog.find(s=>s.id===skill.id&&s.version===skill.version);
+ if(!canonical||JSON.stringify(canonical)!==JSON.stringify(skill))throw Error("COGNITIVE_SKILL_BINDING_INVALID");
+ const procedure=skillGuidance[canonical.id];
+ if(!procedure)throw Error("COGNITIVE_SKILL_GUIDANCE_MISSING");
+ return procedure;
+}
 /** Conservative lexical candidates from authorized journal text; not facts or permissions.
  * No model-provided trigger, invented chromatic weight or additional inference call.
  */
