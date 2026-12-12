@@ -14,6 +14,17 @@ import { InferenceLane } from "./inference.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { cognitiveSkillCatalog, cognitiveSkillCatalogDigest } from "./longitudinal/selector.ts";
 import { candidateDeltaFromCard } from "./longitudinal/proposal.ts";
+import { operationDraftSchema } from "../../authority/slow-proposals.ts";
+
+// C4 drafts are informational until AG1 mounts the trusted role/admission port.
+const workerOutputSchema=slowOutputSchema.extend({proposals:z.array(operationDraftSchema).max(3).optional()});
+export function parseBoundSlowOutput(raw:unknown,input:Pick<SlowInput,"identity"|"evidence">){
+  const output=workerOutputSchema.parse(raw);
+  for(const ref of [...output.evidence,...(output.proposals??[]).flatMap(d=>d.evidence)]){
+    if(ref.tenantId!==input.identity.tenantId || !input.evidence.some(e=>digest(e)===digest(ref)))throw Error("FABRICATED_EVIDENCE");
+  }
+  return output;
+}
 function boundSlowContextDigest(input: SlowInput, context: NonNullable<SlowInferenceInput["context"]>) {
   return digest({ input, context });
 }
@@ -239,7 +250,7 @@ export class SlowCognitionQueue {
         signal.throwIfAborted();
         return this.provider.infer({ ...job.data, context: preparedContext, contextDigest }, signal);
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
-      const output = slowOutputSchema.parse(raw);
+      const output = parseBoundSlowOutput(raw,job.data);
       if (Buffer.byteLength(JSON.stringify(raw), "utf8") > 32000) throw Error("SLOW_OUTPUT_BUDGET");
       // SLOW_EVIDENCE_BEFORE_RECEIPT_V1 (core-06 PS-01, L24): reject fabricated references before durable replay.
       if (output.evidence.some((r) => !job.data.evidence.some((e) => digest(e) === digest(r)))) throw Error("FABRICATED_EVIDENCE");
@@ -252,6 +263,8 @@ export class SlowCognitionQueue {
       const saved = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET output=$4::jsonb,output_context_digest=$6,output_digest=$7 WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' AND lease_until>$5 RETURNING id`,
         [tenant, job.id, job.fence, JSON.stringify(output), new Date(this.clock()).toISOString(),contextDigest,outputDigest]);
       if (!saved.length) throw Error("STALE_SLOW_FENCE");
+      // Preserve exact bound drafts for diagnosis, but never admit without D01/D06.
+      if(output.proposals?.length)throw Error("SLOW_AUTHORITY_PORT_UNAVAILABLE");
       // Classification is optional and bounded; it never promotes factuality.
       let classification = await new RulesClassifier().classify(output.body);
       try {
@@ -322,8 +335,8 @@ export class SlowCognitionQueue {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      const terminal = error instanceof z.ZodError || error instanceof SyntaxError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED", "SLOW_OUTPUT_BINDING_CHANGED"].includes(message);
-      const code = error instanceof z.ZodError || error instanceof SyntaxError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_ORIGIN_DENIED"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
+      const terminal = error instanceof z.ZodError || error instanceof SyntaxError || ["FABRICATED_EVIDENCE", "SLOW_OUTPUT_BUDGET", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "EVIDENCE_REVOKED", "DENIED", "SLOW_ORIGIN_DENIED", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_AUTHORITY_PORT_UNAVAILABLE"].includes(message);
+      const code = error instanceof z.ZodError || error instanceof SyntaxError ? "SLOW_INVALID_OUTPUT" : ["DENIED", "EVIDENCE_REVOKED", "FABRICATED_EVIDENCE", "INFERENCE_TIMEOUT", "INFERENCE_CANCELLED", "LANE_SATURATED", "LANE_BUDGET_EXHAUSTED", "STALE_SLOW_FENCE", "SLOW_CONTEXT_BUDGET", "KERNEL_CAPTURE_UNCONFIGURED", "SLOW_OUTPUT_BINDING_CHANGED", "SLOW_ORIGIN_DENIED", "SLOW_AUTHORITY_PORT_UNAVAILABLE"].includes(message) ? message : "SLOW_EXECUTION_FAILED";
       // SLOW_WAIT_WITHOUT_ATTEMPT_V1 (core-06 PS-03, L23): admission pressure is not a failed inference.
       const waiting = !terminal && (message === "LANE_SATURATED" || message === "LANE_BUDGET_EXHAUSTED");
       const next = new Date(this.clock() + 1000 * 2 ** job.attempts);
