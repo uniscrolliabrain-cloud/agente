@@ -12,6 +12,7 @@ import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 // COMPUTER_RETRY_V1 Ã¢â‚¬â€ retry solo en errores transitorios de Docker client.
 // NUNCA reintentamos un comando que pudo haber ejecutado.
 import { retryWithBackoff } from "./engine/retry.ts";
@@ -245,13 +246,26 @@ export class ComputerService {
     private readonly limiter?: RateLimiter,
   ) {}
 
+  private async resolveTenant(owner: string): Promise<string> {
+    const scope = currentTenantScope();
+    if (scope) {
+      if (scope.actorId !== owner || !scope.tenantId || scope.tenantId.includes(":"))
+        throw new AppError("Computer scope does not match the authenticated actor", 403);
+      return scope.tenantId;
+    }
+    if (!this.tenantService) return "default"; // Explicit single-tenant legacy composition only.
+    let tenantId: string;
+    try { tenantId = await this.tenantService.tenantIdFor(owner); }
+    catch { throw new AppError("Computer tenant resolution unavailable", 503); }
+    if (!tenantId || tenantId.includes(":")) throw new AppError("Computer tenant resolution invalid", 403);
+    return tenantId;
+  }
+
   // TAKE_FOR_TENANT_COMPUTER_V1 - helper comun con BrowserService. Lanza un
   // Error con status 429 si se agota la cuota del tenant para esta accion.
   private async checkTenantRate(owner: string, action: string): Promise<void> {
+    const tenantId = await this.resolveTenant(owner);
     if (!this.limiter) return;
-    const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
     const verdict = this.limiter.takeForTenant(tenantId, owner, action);
     if (!verdict.allowed) {
       const retrySec = Math.max(1, Math.ceil(verdict.retryAfterMs / 1000));
@@ -266,11 +280,9 @@ export class ComputerService {
 
   // COMPUTER_IDENTITY_TENANT_V1 â€” helper Ãºnico que resuelve tenantId y
   // devuelve la identidad. Todos los call sites usan esto. Si tenantService
-  // falla, cae a "default" (no rompe la operaciÃ³n por un fallo de resoluciÃ³n).
+  // falla, se deniega; nunca se usa el sandbox de otro tenant.
   private async identity(owner: string) {
-    const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
+    const tenantId = await this.resolveTenant(owner);
     return computerIdentity(this.config, owner, tenantId);
   }
   private enabled() {
@@ -485,6 +497,7 @@ export class ComputerService {
     return commands.sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 100);
   }
   async snapshot(owner: string): Promise<ComputerSnapshot> {
+    await this.resolveTenant(owner);
     const base = {
       enabled: Boolean(this.config.computerEnabled),
       provider: "docker" as const,
