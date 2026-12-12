@@ -171,6 +171,10 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     if(mobile)closeRail();
   };
   const sample=examples.find(e=>e.id===exampleId);
+  const contextualChat:DockChat={...chat,send:(text,attachment)=>{
+    if(!session.isCurrent()||chat.streaming||chat.sendDisabled)return;
+    chat.send("Estoy en Mi Empresa, sección "+category.label+", ejercicio "+exercise.title+" ("+exercise.id+").\n\n"+text,attachment);
+  }};
   return <div className="cn-root" data-chat-open={chatOpen} role="dialog" aria-modal="true" aria-label="Mi Empresa">
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}
     <aside ref={railRef} hidden={mobile&&!rail} className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
@@ -197,7 +201,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <p>Conversación de ejemplo. No es un hilo real ni contiene datos de tu empresa.</p>
       </section>}
     </main>
-    {!mobile&&chatOpen&&<aside className="cn-chat"><SidebarChat chat={chat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/></aside>}
-    {mobile&&chatOpen&&!rail&&<MobileChatSheet chat={chat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/>}
+    {!mobile&&chatOpen&&<aside className="cn-chat"><SidebarChat chat={contextualChat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/></aside>}
+    {mobile&&chatOpen&&!rail&&<MobileChatSheet chat={contextualChat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/>}
   </div>;
 }
