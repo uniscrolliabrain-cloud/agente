@@ -55,10 +55,10 @@ test("G07: eviction during principal revalidation invalidates organization proje
 
 test("organization position projection never treats a human declaration as verified",async()=>{
  const scope={tenantId:"company-a",actorId:"u1"};
- const composition=compositionFor(scope.tenantId);
- composition.positions[0].occupants=[{kind:"human",userId:"u2"}];
- composition.profileRevisions=[["u2",1]];
- composition.digest=sha256(canonical([{tenantId:composition.tenantId,revision:composition.revision,positions:composition.positions},composition.catalogDigest,composition.profileRevisions]));
+ const base=compositionFor(scope.tenantId);
+ const positions=base.positions.map(p=>({...p,occupants:[{kind:"human" as const,userId:"u2"}]}));
+ const profileRevisions: Array<[string, number]>=[["u2",1]];
+ const composition={...base,positions,profileRevisions,digest:sha256(canonical([{tenantId:base.tenantId,revision:base.revision,positions},base.catalogDigest,profileRevisions]))};
  const result=await runInTenantScope(scope,()=>readOrganizationInstances({select:async()=>{throw Error("unexpected database read");}},new PersonaRegistry(),scope,composition,new Map(),async()=>{}));
  assert.deepEqual(result.positions[0].occupants,[{kind:"human",userId:"u2",status:"declared-not-verified"}]);
  assert.equal(result.authority,"none");
