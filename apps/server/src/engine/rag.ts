@@ -272,9 +272,10 @@ export class RagService {
     queryVec: number[],
     limit: number,
     sourceId?: string,
+    sourceIds?: readonly string[],
   ): Promise<RagHit[] | null> {
     // Cast a vector(768) fallaria con otra dimension: mejor caer al bucle que a un error.
-    if (queryVec.length !== VECTOR_DIMENSIONS) return null;
+    if (queryVec.length !== VECTOR_DIMENSIONS || !queryVec.every(Number.isFinite)) return null;
     // RAG_VECTOR_SCOPE_V1 (core-11 PS-02, A24/A25): same key as CRUD, before LIMIT.
     const storageOwner = this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner;
     try {
@@ -288,9 +289,15 @@ export class RagService {
             -- dimension (p.ej. 512 de otro modelo). Filtramos por cardinalidad antes.
             AND jsonb_array_length(data->'embedding') = $4 -- FIX_12_11_VECTOR_DIM_V1
             AND ($5::text IS NULL OR data->>'sourceId' = $5::text)
-          ORDER BY (data->'embedding')::vector <=> $2::vector
+            AND ($6::text[] IS NULL OR data->>'sourceId' = ANY($6::text[]))
+            AND EXISTS (SELECT 1 FROM records src
+              WHERE src.owner=$1 AND src.kind='rag-sources'
+                AND src.id=records.data->>'sourceId'
+                AND src.data->>'status'='indexed'
+                AND src.data->>'indexedAt'=records.data->>'createdAt')
+          ORDER BY (data->'embedding')::vector <=> $2::vector, id
           LIMIT $3`,
-        [storageOwner, JSON.stringify(queryVec), limit, VECTOR_DIMENSIONS, sourceId ?? null], // FIX_12_11_VECTOR_DIM_V1
+        [storageOwner, JSON.stringify(queryVec), limit, VECTOR_DIMENSIONS, sourceId ?? null, sourceIds ?? null], // FIX_12_11_VECTOR_DIM_V1
       );
       // pgvector devuelve distancia coseno (0 = identico, 2 = opuesto).
       return rows.map((row) => ({ ...row.data, score: 1 - row.distance }));
@@ -337,8 +344,11 @@ export class RagService {
     const chunks = all.slice(0, maxChunks);
     const apiKey = await this.apiKeyFor(owner);
     const vectors = await embedTexts(chunks, undefined, apiKey);
+    return this.db.transaction(async () => {
     let embedded = 0;
-    const now = new Date().toISOString();
+    const previous = await this.db.get<RagSourceRecord>(owner, "rag-sources", source.sourceId);
+    // Distinct generation timestamp even when reindexing in the same millisecond.
+    const now = new Date(Math.max(Date.now(), previous?.indexedAt ? Date.parse(previous.indexedAt)+1 : 0)).toISOString();
     for (let i = 0; i < chunks.length; i += 1) {
       const vec = vectors[i];
       if (vec) embedded += 1;
@@ -353,18 +363,15 @@ export class RagService {
       };
       await this.db.put(owner, "rag-chunks", chunk);
       if (this.db.pgvectorReady && vec && vec.length === VECTOR_DIMENSIONS && vec.every(Number.isFinite)) { // FIX_12_11_VECTOR_DIM_V1
-        try {
-          await this.db.rawQuery(
+        await this.db.rawQuery(
             "UPDATE records SET embedding = $1::vector WHERE owner = $2 AND kind = 'rag-chunks' AND id = $3",
             [`[${vec.join(",")}]`, this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner, chunk.id],
           );
-        } catch { /* si el update falla, el chunk queda sin embedding nativo */ }
       }
     }
     // RAG_REINDEX_REPLACES_V1 - la revision nueva sustituye a la anterior: los
     // chunks sobrantes de una version mas larga no se quedan citandose.
     await this.pruneChunks(owner, source.sourceId, chunks.length);
-    const previous = await this.db.get<RagSourceRecord>(owner, "rag-sources", source.sourceId);
     const record: RagSourceRecord = {
       id: source.sourceId,
       sourceId: source.sourceId,
@@ -382,6 +389,7 @@ export class RagService {
     };
     await this.db.put(owner, "rag-sources", record);
     return record;
+    });
   }
 
   /** Quita los chunks de la revision anterior que la nueva ya no tiene. */
@@ -440,6 +448,7 @@ export class RagService {
   }
 
   async removeSource(owner: string, sourceId: string) {
+    return this.db.transaction(async () => {
     // R4d ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â tope 20000; una sola fuente no deberia superar esto. Antes cargaba
     // todos los chunks de todas las fuentes en memoria para borrar unos pocos.
     const all = await this.db.list<RagChunk>(owner, "rag-chunks", { limit: 20000 });
@@ -451,6 +460,7 @@ export class RagService {
     // RAG_SOURCE_REMOVE_V1 - borrar la fuente borra tambien su registro: una
     // cita verificada nunca apunta a algo que el usuario ya retiro.
     await this.db.remove(owner, "rag-sources", sourceId);
+    });
   }
 
   /**
@@ -462,8 +472,8 @@ export class RagService {
   private citeable(chunk: RagChunk, registry: Map<string, RagSourceRecord>) {
     const record = registry.get(chunk.sourceId);
     if (!record)
-      return chunk.sourceId.startsWith("drive:") ? null : { verified: true as const };
-    return record.status === "indexed"
+      return chunk.sourceId.startsWith("drive:") ? null : { verified: false as const };
+    return record.status === "indexed" && record.indexedAt === chunk.createdAt
       ? { verified: true as const, ...(record.revision ? { revision: record.revision } : {}) }
       : null;
   }
@@ -494,13 +504,16 @@ export class RagService {
     // Postgres con pgvector resuelve la busqueda en SQL; si no, el recorrido de abajo.
     // Multi-source restrictions use the existing bounded-page hybrid path
     // until the vector query supports a source-set predicate.
-    if (queryVec && !options.sourceIds && (await this.canUseVector())) {
-      const rows = await this.searchVector(owner, queryVec, limit, options.sourceId);
+    if (queryVec && (await this.canUseVector())) {
+      const rows = await this.searchVector(owner, queryVec, limit, options.sourceId, options.sourceIds);
       if (rows) {
         const hits: RagHit[] = [];
         for (const row of rows) {
-          const cite = this.citeable(row, registry);
-          if (cite) hits.push({ ...row, ...cite });
+          const current = await this.source(owner,row.sourceId);
+          const original = registry.get(row.sourceId);
+          if (!current || !original || current.indexedAt !== original.indexedAt || current.contentDigest !== original.contentDigest) continue;
+          const cite = this.citeable(row,new Map([[current.id,current]]));
+          if (cite && row.score > 0) hits.push({ ...row, ...cite });
           if (hits.length === limit) break;
         }
         return { hits, degraded };
@@ -553,7 +566,16 @@ export class RagService {
       const hybrid = 0.7 * c.cosineScore + 0.3 * bm25Norm;
       keepTop(top, { ...c.hit, score: hybrid }, limit);
     }
-    return { hits: top, degraded };
+    const hits: RagHit[] = [];
+    for (const hit of top) {
+      const current = await this.source(owner,hit.sourceId);
+      const original = registry.get(hit.sourceId);
+      if (original && (!current || current.indexedAt !== original.indexedAt || current.contentDigest !== original.contentDigest)) continue;
+      if (!original && current) continue;
+      const cite = this.citeable(hit,current ? new Map([[current.id,current]]) : new Map());
+      if (cite) hits.push({...hit,...cite});
+    }
+    return { hits, degraded };
   }
 
   /** Compatibilidad: los llamadores que solo quieren los hits. */

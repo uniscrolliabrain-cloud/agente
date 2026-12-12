@@ -25,6 +25,8 @@ test("vector SQL uses the same scoped owner and applies source before LIMIT", as
     assert.equal(params[0], "A:alice");
     assert.equal(params[4], "doc");
     assert.match(sql, /sourceId[^\n]*\$5/);
+    assert.match(sql, /ANY\(\$6::text\[\]\)/);
+    assert.match(sql, /EXISTS[\s\S]*indexedAt[\s\S]*LIMIT/);
     checked = true;
     return [];
   }} as unknown as Store;
@@ -38,4 +40,13 @@ test("vector SQL uses the same scoped owner and applies source before LIMIT", as
       .searchVector("alice", vec, 5, "doc"));
   assert.equal(checked, true);
   assert.deepEqual(result, []);
+});
+
+
+test("unregistered legacy chunks are never verified citations",async()=>{
+ const rag=new RagService({} as Store);
+ const cite=(rag as unknown as {citeable(chunk:unknown, registry:Map<string,unknown>):unknown}).citeable;
+ assert.deepEqual(cite({sourceId:"legacy"},new Map()),{verified:false});
+ assert.equal(cite({sourceId:"drive:revoked"},new Map()),null);
+ assert.equal(cite({sourceId:"doc",createdAt:"old"},new Map([["doc",{status:"indexed",indexedAt:"new"}]])),null);
 });

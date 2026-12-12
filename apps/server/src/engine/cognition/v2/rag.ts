@@ -17,10 +17,12 @@ export function matchesProfessionalRagPin(source: RagSourceRecord, pins: readonl
 export class PreparedRagContext {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, readonly rag: PreparedRagPort) {}
   async valid(identity: CognitiveIdentity, referenceId: string): Promise<boolean> {
+    await this.context.assertAuthorized(identity);
     const [ref] = await this.context.projections.db.rawQuery<{ source_id: string; source_version: string }>(
       `SELECT source_id,source_version FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, referenceId, identity.actorId]);
     if (!ref) return false;
     const source = await this.rag.source(identity.owner, ref.source_id);
+    await this.context.assertAuthorized(identity);
     return Boolean(source && source.status === "indexed" && sourceVersion(source) === ref.source_version);
   }
   async prepare(identity: CognitiveIdentity, query: string, professional?: {
@@ -79,6 +81,8 @@ export class PreparedRagContext {
           [identity.tenantId, identity.actorId, referenceId]);
         for (const row of legacy) await this.context.projections.revoke(identity.tenantId, row.id);
         await professional?.assertAuthorized();
+        await this.context.assertAuthorized(identity);
+        if (!await this.valid(identity, referenceId)) throw Error("RAG_REVISION_CHANGED");
         await this.sink.write({ id: digest([id, "prepared"]), tenantId: identity.tenantId, owner: identity.actorId,
           schemaVersion: "1.0", type: "cognition.v2.record.proposed", emittedAt: record.createdAt,
           source: { kind: "system", id: "prepared-rag-v2" }, payload: { record } });
@@ -86,6 +90,7 @@ export class PreparedRagContext {
       ids.push(id);
     }
     await professional?.assertAuthorized();
+    await this.context.assertAuthorized(identity);
     return { ids, degraded: result.degraded || excludedStale > 0, status: ids.length ? "ok" as const : "no_match" as const, prepared: ids.length, excludedStale };
   }
 }
