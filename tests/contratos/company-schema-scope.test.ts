@@ -27,10 +27,38 @@ test("company schema is shared by actors but isolated by tenant and physical sco
      const workspace=await new WorkspaceGenerator(scoped as never).generateForTenant(tenantId);
      assert.equal(workspace?.tenantId,tenantId);
      await assert.rejects(()=>readCompanySchema(scoped,tenantId==="alpha"?"beta":"alpha"));
-     await assert.rejects(()=>new BusinessGraph(db).createEntity(actorId,{type:"lead",name:"bad",actor:actorId,source:"test",properties:{}}));
+     await assert.rejects(()=>new BusinessGraph(db).createEntity(actorId,{type:"lead",name:"bad",actor:actorId,source:"test",properties:{}}),new RegExp("requires field "+expected));
     });
    }
   }
   await assert.rejects(()=>readSchemaForActor(scoped,"alice"),/COMPANY_SCHEMA_ACTIVE_SCOPE_REQUIRED/);
  }finally{await db.close();}
+});
+
+test("demo/default canonical schema does not adopt flat or other tenant data",async()=>{
+ const db=await createStore();
+ try{
+  await db.put("default","business-schemas",schema("default","legacyField"));
+  await writeCompanySchema(db,"default",schema("default","demoField"));
+  await runInTenantScope({tenantId:"default",actorId:"alice"},async()=>{
+   const form=await new FormBuilder(db,undefined,undefined).build({owner:"alice",entityType:"lead"});
+   assert.equal(form.fields[0]?.key,"demoField");
+   await assert.rejects(()=>readCompanySchema(db,"alpha"),/COMPANY_SCHEMA_SCOPE_MISMATCH/);
+  });
+  assert.deepEqual(await db.get("default","business-schemas","default"),schema("default","legacyField"));
+  await assert.rejects(()=>writeCompanySchema(db,"system",schema("system","forbidden")),/COMPANY_SCHEMA_SCOPE_MISMATCH/);
+ }finally{await db.close();}
+});
+
+test("invalid admin-shaped replacement leaves the canonical schema intact", async () => {
+  const db = await createStore();
+  try {
+    const original = schema("alpha", "phone");
+    await writeCompanySchema(db, "alpha", original);
+    await assert.rejects(writeCompanySchema(db, "alpha", {
+      ...original, updatedAt: new Date().toISOString(),
+      relations: [{ type: "link", label: "Link", from: "lead", to: "missing" }],
+    }), /COMPANY_SCHEMA_UNKNOWN_ENDPOINT/);
+    assert.deepEqual(await readCompanySchema(db, "alpha"), original);
+  } finally { await db.close(); }
 });
