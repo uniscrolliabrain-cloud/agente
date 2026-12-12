@@ -67,7 +67,7 @@ test("VM cancellation before dispatch and during resolver never invokes Computer
   assert.equal(calls.length, 0);
 });
 test("VM uncertain receipt, malformed output and truncated response cannot confirm effect", async () => {
-  for (const patch of [{ status: "interrupted" as const }, { status: "timed_out" as const }, { truncated: true }, { stdout: "{}" }, { stdout: "not JSON" }]) {
+  for (const patch of [{ status: "interrupted" as const }, { status: "timed_out" as const }, { exitCode: 1 }, { exitCode: undefined }, { truncated: true }, { stdout: "{}" }, { stdout: "not JSON" }]) {
     const { pkg } = fixture({}, receipt(patch));
     await assert.rejects(() => pkg.executors["vm.whatsapp-reply-prepare"]!(input, ctx()), error => {
       assert.equal(classifyAdapterFailure(error).outcome, "unknown");
@@ -75,4 +75,11 @@ test("VM uncertain receipt, malformed output and truncated response cannot confi
       return true;
     });
   }
+});
+
+test("VM cancellation during execution cannot be reported as confirmed even with successful command receipt", async () => {
+  const ac = new AbortController();
+  const { sandbox } = fixture();
+  const pkg = createVmSkillPackage(async () => ({ ...sandbox, computer: { async execute() { ac.abort(); return receipt(); } } }));
+  await assert.rejects(() => pkg.executors["vm.whatsapp-reply-prepare"]!(input, ctx(ac.signal)), /VM_SKILL_OUTCOME_UNKNOWN/);
 });
