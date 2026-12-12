@@ -9,3 +9,10 @@ test("review-only and cross-tenant artifacts cannot write",async()=>{
   assert.equal(writes,0);
  }
 });
+
+test("approved status alone never authorizes publication",async()=>{
+ let writes=0;
+ const db={get:async()=>({id:"build",tenantId:"alpha",owner:"human",kind:"schema",status:"approved",payload:{id:"default",tenantId:"alpha",entities:[]}}),put:async()=>{writes++;}};
+ await assert.rejects(()=>new BuildApplier(db as never).apply("alpha","build","human"),/BUILD_REVIEW_REQUIRED/);
+ assert.equal(writes,0);
+});
