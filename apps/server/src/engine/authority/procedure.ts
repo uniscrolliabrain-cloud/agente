@@ -54,6 +54,9 @@ const uncertain = (error: unknown) => (error as { code?: unknown } | null)?.code
 export async function runProcedure(procedure: Procedure, input: Record<string, unknown>, run: ProcedureRun) {
   if (!Number.isSafeInteger(run.start) || run.start < 0 || run.start > procedure.steps.length)
     throw Error("PROCEDURE_CHECKPOINT_INVALID");
+  const prefix = new Set(procedure.steps.slice(0,run.start).map(step=>step.id));
+  if(Object.keys(run.results).length!==prefix.size || Object.keys(run.results).some(id=>!prefix.has(id)))
+    throw Error("PROCEDURE_CHECKPOINT_BINDING_INVALID");
   const results = { ...run.results };
   for (let index = run.start; index < procedure.steps.length; index++) {
     const step = procedure.steps[index]!;
@@ -70,7 +73,7 @@ export async function runProcedure(procedure: Procedure, input: Record<string, u
         results[step.id] = { skipped: true, reason: "optional step failed" };
       }
     }
-    await run.checkpoint(index + 1, results);
+    await run.checkpoint(index + 1, structuredClone(results));
   }
   return results;
 }
