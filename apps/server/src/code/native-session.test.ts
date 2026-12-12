@@ -80,7 +80,7 @@ describe("native engine continuity", () => {
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 
-  it("starts fresh instead of trusting a corrupt binding", async () => {
+  it("preserves a corrupt binding for recovery", async () => {
     const root = await mkdtemp(join(tmpdir(), "code-native-"));
     try {
       const directory = join(root, "sessions", "s1");
@@ -88,10 +88,8 @@ describe("native engine continuity", () => {
       await writeFile(join(directory, "native.json"), "{not json");
       const identity = { sessionId: "s1", engine: "opencode" as const, checkout: "/r/a" };
       assert.equal(await readNativeBinding(root, identity), undefined);
-      await writeNativeBinding(root, { ...identity, nativeId: opencodeId });
-      const stored = JSON.parse(await readFile(join(directory, "native.json"), "utf8"));
-      assert.equal(stored.nativeId, opencodeId);
-      assert.equal(stored.engine, "opencode");
+      await assert.rejects(writeNativeBinding(root, { ...identity, nativeId: opencodeId }), /UNAVAILABLE/);
+      assert.equal(await readFile(join(directory, "native.json"), "utf8"), "{not json");
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 });

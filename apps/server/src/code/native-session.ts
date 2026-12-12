@@ -102,16 +102,20 @@ const pathOf = (root: string, sessionId: string) => {
   return join(root, "sessions", sessionId, "native.json");
 };
 
-// A missing, unreadable or foreign binding is not an error: it means "start a new
-// conversation", and the next completed run rewrites the file for this identity.
-export async function readNativeBinding(root: string, identity: NativeIdentity): Promise<NativeBinding | undefined> {
+// AG4_NATIVE_STRICT_V1: inspection stays tolerant, execution may only start
+// fresh when the binding is absent. Never overwrite damaged continuity evidence.
+export async function readNativeBinding(root: string, identity: NativeIdentity, strict = false): Promise<NativeBinding | undefined> {
   try {
     const value = binding.parse(JSON.parse(await readFile(pathOf(root, identity.sessionId), "utf8")));
-    if (value.sessionId !== identity.sessionId || value.engine !== identity.engine || value.checkout !== identity.checkout || !accepted[value.engine].test(value.nativeId)) return undefined;
+    if (value.sessionId !== identity.sessionId || value.engine !== identity.engine || value.checkout !== identity.checkout || !accepted[value.engine].test(value.nativeId)) {
+      if (strict) throw Error("CODE_NATIVE_SESSION_CHANGED");
+      return undefined;
+    }
     return value;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT") return undefined;
+    if (strict) throw Error("CODE_NATIVE_SESSION_UNAVAILABLE");
     return undefined;
   }
 }
@@ -128,7 +132,7 @@ export async function writeNativeBinding(root: string, value: Omit<NativeBinding
   const row = binding.parse({ ...value, updatedAt: value.updatedAt ?? new Date().toISOString() });
   if (!accepted[row.engine].test(row.nativeId)) throw Error("CODE_NATIVE_SESSION_ID_INVALID");
   // Called under the existing machine-wide writer lease; never rebind a valid native conversation.
-  const prior = await readSessionNative(root, row.sessionId);
+  const prior = await readNativeBinding(root, row, true);
   if (prior && (prior.engine !== row.engine || prior.checkout !== row.checkout || prior.nativeId !== row.nativeId)) throw Error("CODE_NATIVE_SESSION_CHANGED");
   const directory = join(root, "sessions", row.sessionId);
   await mkdir(directory, { recursive: true, mode: 0o700 });
