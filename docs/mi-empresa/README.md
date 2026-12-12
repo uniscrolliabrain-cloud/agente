@@ -1,0 +1,4 @@
+# Mi Empresa — puesta a punto y diseño empresarial
+Fecha: 2026-12-12. Patrimonio de conversación del founder. No es una campaña de implementación ni autorización de cambios en main.
+Leer 01-ARQUITECTURA.md, 02-PUESTA-A-PUNTO.md, 03-PRESENCIA-DIGITAL.md, 04-OPERACION-Y-NEGOCIO.md y 05-VOZ-FOUNDER.md.
+La prioridad es el contenido concreto y su aplicación empresarial, no crear reglas de diseño adicionales. Los nombres de menús son propuestas bien recibidas, no una auditoría del código actual. Conservar la arquitectura profunda existente sin trasladar su jerga al usuario. Las plataformas y sus condiciones deben verificarse antes de ejecutar altas. No limitar el servicio por APIs o costes: preparar intervención humana cuando corresponda.
