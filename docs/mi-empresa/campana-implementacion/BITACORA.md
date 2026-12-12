@@ -8,3 +8,5 @@
 - MT03: puntero implementado y conectado al canvas; verificación estática, build y pruebas reales de voz pendientes. [Informe](INFORME-MT03.md). Siguiente MT04.
 
 - MT04: 64 guías conectadas al canvas común, 192 preguntas/pautas; verificación estática. Persistencia y pruebas pendientes. [Informe](INFORME-MT04.md). Siguiente MT05.
+
+- MT05: implementado; CI inicial verde, 4/4 tests. Segunda pasada 01: prueba HTTP y verificación de acuse añadidas. [Informe](INFORME-MT05-Y-VUELTA2-01.md). Siguiente: UX y navegación.
