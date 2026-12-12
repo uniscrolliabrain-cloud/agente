@@ -39,6 +39,13 @@ export function createCodeTransport(request:CodeRequest){
  };
 }
 export type CodeTransport=ReturnType<typeof createCodeTransport>;
+// AG4_CODE_RECEIPT_SCOPE_V1: admission is not execution; never clear another session's draft.
+export function assertCodeRunReceipt(input: Pick<CodeRun,"sessionId"|"requestId">, result: {accepted:boolean;sessionId:string;runId?:string}): void {
+ if(result.accepted!==true||result.sessionId!==input.sessionId||(input.requestId!==undefined&&result.runId!==input.requestId))throw Error("CODE_UNCONFIRMED_RECEIPT");
+}
+export function matchesPendingCodeTurn(input: Pick<CodeRun,"sessionId"|"requestId">, turn: Pick<CodeTurn,"sessionId"|"id">): boolean {
+ return !!input.requestId&&turn.sessionId===input.sessionId&&turn.id===input.requestId;
+}
 // The history endpoint stores user turns, not complete assistant transcripts.
 // Assistant messages require the journal/output decoder; do not fabricate them.
 export function userTurnsToMessages(turns:readonly CodeTurn[]):CodeMessageData[]{
