@@ -4,8 +4,8 @@ Corte inicial 6a3c2efd895038871bc69884e0f3f6a78f01d971; [ledger P01](../LEDGER.m
 
 | MT | Misión | Estado | SHA | Pruebas | Residuales IDs |
 |---|---|---|---|---|---|
-| MT01 | Terminar atención y snapshots | PENDIENTE | — | NOT_RUN | C2-ATT,C11 |
-| MT02 | Cinco memorias y recibos terminales | PENDIENTE | — | NOT_RUN | MEM-01,MEM-02,R-TERM |
+| MT01 | Terminar atención y snapshots | PARCIAL_BLOQUEADO | — | NOT_RUN | C2-ATT,C11 |
+| MT02 | Cinco memorias y recibos terminales | IMPLEMENTADO_NO_PROBADO | 5c46b1b4b6f8ba4c1a63cc9b130bae1fc9fa1a93 | NOT_RUN | MEM-01,MEM-02,R-TERM |
 | MT03 | Meta, trece habilidades y aprendizaje | PENDIENTE | — | NOT_RUN | META-01,SKILL-01,OBS-LEARN |
 | MT04 | RAG interno y pgvector | PENDIENTE | — | NOT_RUN | RAG-01 |
 | MT05 | Grafo y conocimiento profesional C10 | PENDIENTE | — | NOT_RUN | C10-01 |
