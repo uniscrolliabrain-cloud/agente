@@ -96,3 +96,5 @@
 | 2026-12-12 UTC | AG4/P03-MT01 | Reserva | computer.ts, apps/computer, tests Computer | b7cae449 | D05 REQUEST AG1 consumidor/pins VM; no kernel ni app.ts |
 | 2026-12-12 UTC | AG1/P03-MT02 | Reserva | authority/gate.ts, routes.ts, adapters.ts, tests kernel, CI propia P03 | 734507ad | D02/D03 implementación; D04 pendiente; no main |
 | 2026-12-12 UTC | AG1/P03-MT03 | Reserva | capabilities/package-tools.ts, execution/tool-executors.ts, capability-runner.ts, authority/operations.ts, capability-package.ts, tests C8 | 734507ad | Founder prioriza capacidades; D02–D04 siguen abiertos; VM no activar |
+| 2026-12-12 UTC | AG5/P03-MT01 | Libera reserva | documentos/knowledge modelos y UI | acc5a872 | parcial; founder difiere pruebas y revalidación conocimiento; UI-DOC abierto |
+| 2026-12-12 UTC | AG5/P03-MT02 | Reserva | api/representation.ts, hooks/useViewResolver, useWorkspaceView, WorkspaceShell, ContextualPanel, view-presentation y tests web | acc5a872 | D12 REQUEST a AG2; sin App.tsx ni autoridad |
