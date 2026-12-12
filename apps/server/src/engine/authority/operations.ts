@@ -71,7 +71,10 @@ export class OperationExecutor {
             { tenantId: task.tenantId!, owner, actorId, roleId, role: "agent", requestId: task.id, taskId: task.id },
             { id: step.id, title: step.title ?? step.capabilityId, capabilityId: step.capabilityId, dependsOn: [], status: "pending",
               inputs: data as Record<string, unknown> },
-            { expectedContractDigest: digest });
+            { expectedContractDigest: digest, signal:ctx.signal, beforeDispatch:async()=>{
+              await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+              await assertDecision();
+            } });
           return { value: read.value, contractDigest: read.contractDigest };
         }
         const receipt = await this.deps.runner.runWithResult(
@@ -79,7 +82,7 @@ export class OperationExecutor {
             ...(approvalId ? { approvalId } : {}) },
           { id: step.id, title: step.title ?? step.capabilityId, capabilityId: step.capabilityId, dependsOn: [], status: "pending",
             inputs: (op.requiresApproval ? { kind: op.operation, data } : data) as Record<string, unknown> },
-          { expectedContractDigest: digest, beforeDispatch: async () => {
+          { expectedContractDigest: digest, signal:ctx.signal, beforeDispatch: async () => {
             await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
             await assertDecision();
           } });
