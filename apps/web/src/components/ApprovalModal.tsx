@@ -1,7 +1,9 @@
 // BUG05_APPROVAL_MODAL_V2 - usa ApprovalInbox para el flujo principal.
 // WIRE_APPROVAL_INBOX_V1 - ApprovalModal delega a ApprovalInbox cuando aplica.
 // C3_APPROVAL_MODAL_V2 - reemplazado por ApprovalInbox para el flujo principal.
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {isSyntheticWorkspace,getSessionRevision,subscribeToSessionChanges} from "../api/client";
+import {reviewAvailability} from "../api/operations";
 import { X } from "lucide-react";
 import { decideAction, reconcileAction, getWorkspace } from "../api/actions";
 import type { ActionProposal } from "../types/api";
@@ -12,7 +14,12 @@ interface Props {
   onChanged: () => void;
 }
 
-export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
+export default function ApprovalModal(props: Props) {
+  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  if(!isSyntheticWorkspace())return <div className="modal-overlay" onClick={props.onClose}><div className="modal small" role="dialog" aria-modal="true" aria-label="Revisión gobernada" onClick={e=>e.stopPropagation()}><div className="modal-head"><div className="modal-title">Revisión gobernada</div><button className="ghost-icon-button" onClick={props.onClose} aria-label="Cerrar"><X size={17}/></button></div><div className="modal-body" role="status">{reviewAvailability().reason}. No se utilizará el circuito de ejemplo ni una revisión legacy como sustituto.</div></div></div>;
+  return <DemoApprovalModal key={revision} {...props}/>;
+}
+function DemoApprovalModal({ taskId, onClose, onChanged }: Props) {
   const [action, setAction] = useState<ActionProposal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +41,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
   }, [taskId]);
 
   const decide = async (decision: "approve" | "deny") => {
-    if (!action) return;
+    if (!action || !isSyntheticWorkspace() || busy || action.status!=="awaiting_review" || (action.expiresAt&&Date.parse(action.expiresAt)<=Date.now())) return;
     setBusy(true);
     try {
       await decideAction(action.id, action.hash, decision);
