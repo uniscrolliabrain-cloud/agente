@@ -76,3 +76,4 @@
 | 2026-12-12 UTC | AG2/MT03 | Entrega parcial y libera reservas | MetaHintsStore, 13 skills, tests propios | 07fd4123; código d0a63c5e | NOT_RUN; AG2-META-01, SKILL-01; siguiente MT04 |
 | 2026-12-12 UTC | AG2 → Claude | AG2-META-01 | kernel-routes ACK/byTurn binding owner | MT03.md | revisar en carril autoridad; no editar ruta reservada |
 | 2026-12-12 UTC | AG2/MT04 | Inicio/reserva | cognition/v2/context.ts, attention.ts y tests propios | 07fd4123 | EN_CURSO; sin kernel ni montaje compartido |
+| 2026-12-12 UTC | Coordinador | P02 replanificación vigente | RECAP-COMMITS, BACKLOG-VIGENTE, DEPENDENCIAS, 35 P02 MT | corte previo 99a3ec22 | AG1 asume kernel; 5 agentes activos; preservar P01, continuar por pasadas, sin merge main |

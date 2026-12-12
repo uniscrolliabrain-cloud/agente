@@ -1,27 +1,16 @@
-# AG5 — Representación, workspaces y circuitos de producto
+# AG5 · PROMPT vigente P02
 
-Rama exclusiva: plano/ag5-cierre-final-superficies. Lee ../../README.md, ../../00-CONTEXTO.md, ../../01-PROMPT-COMUN.md, ../../02-PROPIEDAD.md, ../../03-CONVERGENCIA.md, ../../04-INFORMES.md y ../../05-TRAZABILIDAD.md.
+Misión: Representación UI, workspaces, equipo, operaciones, documentos y QA. Rama exclusiva plano/ag5-cierre-final-superficies. Corte f0940268a86c594c4a5b71206e51c1dbf012b612. AG1 es responsable del kernel, no Claude/Codex. Leer [HANDOFF](HANDOFF.md), [contexto](../../00-CONTEXTO.md), [propiedad](../../02-PROPIEDAD.md), [dependencias](../../DEPENDENCIAS.md), [backlog](../../BACKLOG-VIGENTE.md), [método](../../04-INFORMES.md), bitácora remota. No reconstruir mecanismos ya existentes. Ejecutar P02-MT01 ahora; cada «sigue» avanza al siguiente MT salvo activo sin completar, registrar residual y continuar independiente. Los MT P01 e informes no se borran. Trabajo posterior P03 sobre pendientes, no repetición mecánica.
 
-Misión: A17 consumidor, A18/B07, vistas empresariales, UX, dogfooding funcional y QA; no recrear backend de autoridad.
-Fuentes: lo_que_falta.md §§10,16,17; AG5-MT04-AUDITORIA-CABLEADO-DIFERIDO, AG5-MT05-ESCRITURAS-DIFERIDAS, ESTADO-AG5, B11.
-Propiedad: apps/web/src excepto Code/chat/voz de AG4; workspaces, componentes Equipo/Hoy/Programación/Evolución, connected-spaces, visual-composition, engine/workspaces, engine/views y pruebas UI. Backend cognitivo de representación AG2; App.tsx y app.ts compartidos reservados.
+MT01–05 parciales NOT_RUN; MT06 activo. a2a4c93f procedencia/sesión; 343b57d5 representación; 5d7edeb3 equipo lectura; 7e237f5d tareas; fd6e2f23 cliente C4/C5 con mapa vacío y modal unavailable; f0940268 tests documentos/conocimiento tres scopes. No activar botones sin autoridad, roles y listado real; QA y typecheck pendientes.
 
-## Secuencia obligatoria
-- [MT01](MT01.md): Inventario de superficies y lectura real
-- [MT02](MT02.md): Representación por intención
-- [MT03](MT03.md): Equipo y organización
-- [MT04](MT04.md): Hoy, Programación, Evolución y tareas
-- [MT05](MT05.md): Escrituras gobernadas y revisión
-- [MT06](MT06.md): Documentos, conocimiento y dogfooding
-- [MT07](MT07.md): QA canónica y preparación B11
+## Secuencia P02
+- [P02-MT01](P02/MT01.md): Terminar documentos/conocimiento y dogfooding lectura
+- [P02-MT02](P02/MT02.md): Representación por intención y frescura
+- [P02-MT03](P02/MT03.md): Equipo y organización efectiva
+- [P02-MT04](P02/MT04.md): Hoy, Programación, Evolución, objetivos/tareas
+- [P02-MT05](P02/MT05.md): Escrituras gobernadas y bandeja de revisión
+- [P02-MT06](P02/MT06.md): Circuitos completos y Mi Empresa integración
+- [P02-MT07](P02/MT07.md): QA canónica y B11
 
-Lee ../../UPDATE-KERNEL.md, ledger y commits. Continúa MT en curso o siguiente pendiente; no reinicies entregas. En cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
-
-## Actualización vinculante del kernel (12 diciembre)
-- MT01: Conectar lectura real sin esperar C4/C5. Listado de revisiones no publicado: unavailable, no vacío ficticio. Conservar login Maitreya.
-- MT02: Consumir representación AG2 y evidencia autorizada; selección visual no es autorización ni resultado.
-- MT03: Consumir C9 AG3 y resolver executorRoleId desde fuente autorizada, sin permiso por etiqueta; conservar Maitreya.
-- MT04: Representar task operation y SOP; accepted/receiptId identifica admisión, no éxito. Terminal, pendiente, omitido, incierto y pausa según fuentes reales.
-- MT05: POST /api/operations {schemaVersion:2,id,target,input,rationale,evidence,idempotencyKey,executorRoleId,surface}; servidor fija tenant/proponente/authority/createdAt. POST /api/operations/reviews/:reviewId/decide {revision,decision}. Mostrar contenido exacto, hash, caducidad; no recomputar. GET pendientes falta; solicitar Claude K-REV01, unavailable/fixture explícito, no API Google legacy ni leer actions global; revalidar contexto y tratar 404/409/403.
-- MT06: Consumir recibos y C9/C10, dogfooding tres empresas fixture sin envíos ni 100 SOPs; regresión Maitreya.
-- MT07: QA de propuesta→pending_approval→decide→task terminal→resultado; si lista falta, bloquear solo bandeja; no inventar endpoint.
+No main, deploy, conexión real, 100 BA ni repos hijos. Máximo 150 palabras en chat, código/test/SHA/link/residual. Reserva compartidos, no force.
