@@ -57,3 +57,5 @@
 | 2026-12-12 UTC | AG5 | Corrección identidad founder | AG4 reserva complementaria de a7592617 | a7592617 | AG5 no interviene en Code; AG4 conserva propiedad de su reserva |
 | 2026-12-12 UTC | AG5/MT01 | Entrega parcial y libera reservas | ContextualPanel, view-presentation, workspaces API, WorkspaceShell, company API y pruebas web | 4a038d33; código/pruebas a2a4c93f | NOT_RUN; QA/capacidades efectivas pendientes; siguiente MT02; K-REV01 Claude |
 | 2026-12-12 UTC | AG5/MT02 | Reserva | api/representation.ts, useViewResolver.ts y pruebas propias | 4a038d33 | Consumidor A17; AG2 debe acreditar composición PDP y binding nativo; no App.tsx/chat/kernel |
+| 2026-12-12 UTC | AG5/MT02 | Libera reserva | api/representation.ts, useViewResolver, tests | 20f1041c | Parcial NOT_RUN, AG2 montaje pendiente |
+| 2026-12-12 UTC | AG5/MT03 | Reserva | team-v1, components/team/data.ts, connected-spaces y pruebas propias | 20f1041c | Lectura real únicamente; sin App.tsx ni kernel ni publicación C9 |
