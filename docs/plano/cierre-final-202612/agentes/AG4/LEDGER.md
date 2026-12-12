@@ -2,7 +2,7 @@
 
 | MT | Misión | SHA | Estado | Tests/evidencia | Pendientes |
 |---|---|---|---|---|---|
-| MT01 | Code continuidad e identidad | 308f536bdd946f6b8310c0e9da1d711eacb17d3d | PARCIAL_BLOQUEADO | NOT_RUN; native-session/chat-history-scope | Cambio motor, F3, revocación servidor y QA |
+| MT01 | Code continuidad e identidad | b983136a7d523ef59abb25232b7cd2138d6b4c48 | PROBADO_FOCAL | [89 pass, typechecks y build](MT01.md) | QA navegador, JWT real, F3 solo dry-run |
 | MT02 | Code interacción y ejecución | 260fe375f8c14c09e3e8d488bdae98767e7ce3dc | PARCIAL_BLOQUEADO | NOT_RUN; code-ui-receipt | Plan/Code, cadenas, pausa/reanudación, adjuntos, cambio motor |
 | MT03 | Computer y gateway | — | PENDIENTE | NOT_RUN | — |
 | MT04 | Chat universal y persistencia | — | PENDIENTE | NOT_RUN | — |
@@ -16,3 +16,7 @@ Base f4318497; código 308f536bdd946f6b8310c0e9da1d711eacb17d3d; test d12d4e09. 
 
 ### Ejecución MT02 — 2026-12-12 UTC
 Base 7d3f91f670500761d371931f03cf6972ce8b9937, kernel c80ec7f2, HEAD código 260fe375f8c14c09e3e8d488bdae98767e7ce3dc. Leídos UPDATE-KERNEL, PROMPT, siete MT y bitácora. Conservado MT01. Patchsets 21af9eb9 (tres pruebas), 0f94172f (helpers correlación exacta), 260fe375 (consumidor useCodeLive: recibo, recuperación y cancelación con sesión/generación). Reutiliza transporte existente, no concede autoridad ni confunde accepted con efecto. No altera diseño. Pruebas NOT_RUN (API GitHub sin checkout ejecutable); pnpm exec tsx --test tests/core-07/code-ui-receipt.test.ts; pnpm test:code-pmv; pnpm --filter @agente/web typecheck. No rojo/verde acreditado. Pendientes P1 AG4: Plan sin ejecución efectiva requiere frontera de solo lectura y validación de motor; cadenas programables deben esperar recibo terminal exacto y no reenviar outcome_unknown, pausa/reanudación y adjuntos requieren pruebas consumidor; cambio motor MT01 pendiente. Operación empresarial C4/C5 existente, no conectar code_run directo; extracción base y revisión pendientes de Claude. No main, proveedores, deploy ni kernel. Estado PARCIAL_BLOQUEADO; siguiente MT03.
+
+### Reapertura MT01 · 2026-12-12 UTC
+
+Por petición del founder, desde e332a10a sin perder MT02. Antes PARCIAL_BLOQUEADO en 308f536b. Ahora PROBADO_FOCAL en b983136a, con 3bc07c4f y 9a71bc19. [Informe acumulado y comandos](MT01.md). Sesión estricta, revalidación servidor, historial y cambio explícito de motor con borrador revisable. Suite terminal omitida sin tmux. Siguiente MT02, rehacer en profundidad desde 260fe375 conservando estos cambios.
