@@ -4,6 +4,7 @@
 // the machine (including another checkout or another founder session).
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 export type NativeEngine = "pi" | "opencode" | "openhands";
@@ -80,14 +81,17 @@ export function withResume(engine: NativeEngine, args: readonly string[], id: st
   return [...flags, ...args];
 }
 
-const pathOf = (root: string, sessionId: string) => join(root, "sessions", sessionId, "native.json");
+const pathOf = (root: string, sessionId: string) => {
+  if (!/^[a-zA-Z0-9_-]{1,80}$/.test(sessionId)) throw Error("INVALID_SESSION");
+  return join(root, "sessions", sessionId, "native.json");
+};
 
 // A missing, unreadable or foreign binding is not an error: it means "start a new
 // conversation", and the next completed run rewrites the file for this identity.
 export async function readNativeBinding(root: string, identity: NativeIdentity): Promise<NativeBinding | undefined> {
   try {
     const value = binding.parse(JSON.parse(await readFile(pathOf(root, identity.sessionId), "utf8")));
-    if (value.sessionId !== identity.sessionId || value.engine !== identity.engine || value.checkout !== identity.checkout) return undefined;
+    if (value.sessionId !== identity.sessionId || value.engine !== identity.engine || value.checkout !== identity.checkout || !accepted[value.engine].test(value.nativeId)) return undefined;
     return value;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
@@ -97,15 +101,22 @@ export async function readNativeBinding(root: string, identity: NativeIdentity):
 }
 
 export async function readSessionNative(root: string, sessionId: string): Promise<NativeBinding | undefined> {
-  try { return binding.parse(JSON.parse(await readFile(pathOf(root, sessionId), "utf8"))); }
+  try {
+    const row = binding.parse(JSON.parse(await readFile(pathOf(root, sessionId), "utf8")));
+    return row.sessionId === sessionId && accepted[row.engine].test(row.nativeId) ? row : undefined;
+  }
   catch { return undefined; }
 }
 
 export async function writeNativeBinding(root: string, value: Omit<NativeBinding, "updatedAt"> & { updatedAt?: string }) {
   const row = binding.parse({ ...value, updatedAt: value.updatedAt ?? new Date().toISOString() });
+  if (!accepted[row.engine].test(row.nativeId)) throw Error("CODE_NATIVE_SESSION_ID_INVALID");
+  // Called under the existing machine-wide writer lease; never rebind a valid native conversation.
+  const prior = await readSessionNative(root, row.sessionId);
+  if (prior && (prior.engine !== row.engine || prior.checkout !== row.checkout || prior.nativeId !== row.nativeId)) throw Error("CODE_NATIVE_SESSION_CHANGED");
   const directory = join(root, "sessions", row.sessionId);
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  const tmp = join(directory, `.native-${process.pid}-${Date.now()}.tmp`);
+  const tmp = join(directory, `.native-${randomUUID()}.tmp`);
   await writeFile(tmp, JSON.stringify(row), { mode: 0o600, flush: true });
   await rename(tmp, pathOf(root, row.sessionId));
   return row;
