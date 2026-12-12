@@ -174,3 +174,17 @@ test("proceso como datos: un procedimiento v2 guardado encadena dos capacidades 
   assert.deepEqual(saved, [{ texto: "Hola ANA" }]);
   assert.equal(task?.evidence.length, 2);
 });
+
+test("P03 D06 HTTP catalog excludes missing executors and revoked roles across tenants",async(t)=>{
+ modoGobernado(t);const h=await arrancar();t.after(()=>h.cerrar());await preparar(h,["save_artifact"]);
+ const path="/api/operations/capabilities?roleId="+ROLE;
+ const visible=await h.json<{tenantId:string;authority:string;capabilities:{id:string;contractDigest:string}[]}>("a",path);
+ assert.equal(visible.tenantId,EMPRESAS.a);assert.equal(visible.authority,"none");
+ assert.deepEqual(visible.capabilities.map(x=>x.id),["save_artifact"]);assert.equal(visible.capabilities[0]?.contractDigest,await digestDe(h,"save_artifact"));
+ assert.deepEqual((await h.json<{capabilities:unknown[]}>("b",path)).capabilities,[]);
+ h.server.agent.toolExecutors.delete("save_artifact");
+ assert.deepEqual((await h.json<{capabilities:unknown[]}>("a",path)).capabilities,[]);
+ const d=await h.json<{status:string;reason:string}>("a","/api/operations",{method:"POST",body:propuesta(await digestDe(h,"save_artifact"))});
+ assert.equal(d.status,"denied");assert.equal(d.reason,"TARGET_NOT_INSTALLED");
+ assert.deepEqual(await h.db.list(`${EMPRESAS.a}:${h.ownerId}`,"tasks"),[]);
+});

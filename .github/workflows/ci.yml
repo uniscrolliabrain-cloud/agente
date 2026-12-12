@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "plano/ag[1-5]-*-*", "plano/b01-resto", "plano/reparto-5-agentes", "plano/convergencia-5-agentes", "plano/kernel-*"]
+    branches: [main, "plano/ag[1-5]-*-*", "plano/p03-ag1-kernel-runtime", "plano/b01-resto", "plano/reparto-5-agentes", "plano/convergencia-5-agentes", "plano/kernel-*"]
     paths-ignore: ["docs/plano/informes/BITACORA.md"]
   pull_request:
   workflow_dispatch:
@@ -34,6 +34,11 @@ jobs:
       - name: typecheck server (filter)
         if: hashFiles('apps/server/package.json') != ''
         run: pnpm exec tsc --noEmit
+      - name: P03 focal kernel and C8 regressions
+        if: github.ref == 'refs/heads/plano/p03-ag1-kernel-runtime'
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=120000 --test-force-exit tests/kernel/gate.test.ts tests/kernel/circuit.test.ts tests/capacidades/ag1-recovery-boundaries.test.ts tests/capacidades/package-loader.test.ts
+        env:
+          ALLOW_NETWORK: "0"
       - run: pnpm test
         env:
           ALLOW_NETWORK: "0"
