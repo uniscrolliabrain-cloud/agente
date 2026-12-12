@@ -137,6 +137,8 @@ export class LongitudinalMemory {
     const segments: ProvenanceSegment[] = segmentText(source.text);
     const now = new Date().toISOString();
     return this.db.transaction(async () => {
+    if (this.verifySource && await this.verifySource(identity,source.sourceEventId) !== source.text)
+      throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     let created = 0;
     for (let index = 0; index < segments.length; index++) {
       const segment = segments[index];
@@ -161,6 +163,8 @@ export class LongitudinalMemory {
       if (!existing || existing.digest !== segment.digest || existing.source_digest !== sourceDigest)
         throw Error("LONGITUDINAL_SEGMENT_CONFLICT");
     }
+    if (this.verifySource && await this.verifySource(identity,source.sourceEventId) !== source.text)
+      throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     return { segments: segments.length, created, sourceDigest };
     });
   }
