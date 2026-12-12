@@ -385,6 +385,20 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
    return false;
   }finally{busy.current=false;setSubmitting(false);}
  }
+ async function planDraft():Promise<string|undefined>{
+  const model=models.find(m=>m.id===actual.model);
+  if(!connected||busy.current||!draft.trim()||!model?.configured||model.provider!=="openrouter"||!model.engines.includes(actual.engine))return;
+  const session=captureSession(),gen=generation.current;
+  busy.current=true;setSubmitting(true);setError("");
+  try{
+   session.assertCurrent();
+   const result=await transport.plan({model:actual.model,engine:actual.engine,prompt:draft.trim()});
+   if(!session.isCurrent()||gen!==generation.current)return;
+   if(typeof result.text!=="string"||!result.text.trim()||result.text.length>32000)throw Error("INVALID_PLAN");
+   return result.text;
+  }catch(e){if(session.isCurrent()&&gen===generation.current)setError(runError(e));}
+  finally{busy.current=false;setSubmitting(false);}
+ }
  async function stop(){
   if(!active||!running||busy.current||!connected||stopping)return;
   const session=captureSession(),gen=generation.current,runId=health?.activeRunId??undefined;
@@ -401,5 +415,5 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
- return {startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
+ return {planDraft,startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
 }
