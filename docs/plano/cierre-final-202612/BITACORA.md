@@ -40,3 +40,4 @@
 | 2026-12-12 15:19 UTC | AG5/MT01 | Ampliación reserva | apps/web/src/api/workspaces.ts requireSessionView | 0795c224 | Corregir procedencia demo |
 | 2026-12-12 UTC | AG4/MT02 | Libera app.ts y proxy | Plan texto, predecesor y pruebas | 40a031e9 | 10 PASS, sigue code-v1 |
 | 2026-12-12 UTC | AG2/MT01 | Libera reserva MT01 | workers.ts, slow.ts y tests C2 | ca713470 | PROBADO_FOCAL 3/3 worker, código 6e289492. A02 y PG17 pendientes. AG1/Claude confirmar recibo terminal para MT02. |
+| 2026-12-12 UTC | Coordinador | Handoff vigente de cinco carriles | HANDOFF.md | AG1 3fd90fe2; AG2 02877966; AG3 68182873; AG4 7482cfb4; AG5 2b2fbbb9 | Continuar MT04/02/03/02/01; no reiniciar; reservas conservadas |
