@@ -1,5 +1,6 @@
 import { orderValidatedPlanSteps, validatePlanCapabilities } from "../planner/planner.ts";
 import { goalSchema } from "../../../../../packages/domain/src/goal.ts";
+import { currentTenantScope } from "../../tenant-scope.ts";
 import { planSchema } from "../../../../../packages/domain/src/plan.ts";
 // ORCHESTRATOR_REAL_DEPS_V2 - planner y replanner reales con fallback.
 // ORCHESTRATOR_GUARDRAILS_V1 - cada paso pasa por GuardrailService.
@@ -69,10 +70,20 @@ export class BusinessOSOrchestrator {
     }
 
     const parsedGoal=goalSchema.safeParse(goal);
-    if(!parsedGoal.success || goal.tenantId!==ctx.tenantId || goal.owner!==ctx.owner ||
-       goal.status!=="active" || !goal.successCriteria?.length || !ctx.actorId || !ctx.roleId)
+    const scope=currentTenantScope();
+    if(!parsedGoal.success || !scope || scope.tenantId!==ctx.tenantId || scope.actorId!==ctx.actorId ||
+       goal.tenantId!==ctx.tenantId || goal.owner!==ctx.owner || !ctx.actorId)
       return {status:"blocked",summary:"GOAL_SCOPE_OR_STATE_INVALID"};
     goal=parsedGoal.data;
+    if(!ctx.roleId || (goal.roleId!==undefined && goal.roleId!==ctx.roleId))
+      return {status:"blocked",summary:"GOAL_EXECUTOR_ROLE_REQUIRED"};
+    if(goal.status!=="active" || !goal.successCriteria.length || goal.achievedAt)
+      return {status:"blocked",summary:"GOAL_NOT_EXECUTABLE"};
+    if(new Set(goal.successCriteria.map(c=>c.id)).size!==goal.successCriteria.length ||
+       new Set(goal.constraints.map(c=>c.id)).size!==goal.constraints.length)
+      return {status:"blocked",summary:"GOAL_AMBIGUOUS_CRITERIA"};
+    if(goal.deadline && Date.parse(goal.deadline)<=Date.now())
+      return {status:"blocked",summary:"GOAL_DEADLINE_EXPIRED"};
     const validate=(raw:unknown, capabilities:Array<{id:string}>)=>{
       const plan=planSchema.parse(raw);
       if(plan.tenantId!==goal.tenantId||plan.owner!==goal.owner||plan.goalId!==goal.id||plan.status!=="draft")
@@ -99,10 +110,9 @@ export class BusinessOSOrchestrator {
       return { status: "blocked", summary: `Contexto no disponible: ${detail}` };
     }
 
-    const capabilities = await this.deps.capabilities.list();
-
     let plan:import("../../../../../packages/domain/src/plan.ts").Plan;
     try {
+      const capabilities = await this.deps.capabilities.list();
       plan=validate(await this.deps.planner.plan({goal,context,capabilities}),capabilities);
     } catch {
       return {status:"blocked",summary:"GOAL_PLAN_INVALID"};
