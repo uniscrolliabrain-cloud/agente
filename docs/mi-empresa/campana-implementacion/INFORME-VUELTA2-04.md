@@ -1,0 +1,3 @@
+# Segunda pasada 04 — Canvas y puntero
+
+Mejoras publicadas: de486dc0 conserva transcripción parcial sin perder palabras y usa centro del logo como destino, contempla fallo de constructor y ResizeObserver ausente y restaura posición al cancelar arrastre. 56b3ae91 actualiza selección por clic/teclado y altura de bloque al cambiar ancho. 48cbf0b7 evita abrir teclado al soltar logo y rechaza campos inactivos. 876c20c9 invalida destino si el contenido original cambió o desapareció. No se ha modificado el núcleo ni main. Pendiente comprobar CI del último commit, pruebas reales de micrófono, precisión de coordenadas y gestos táctiles. Siguiente: revisión de cierre, pruebas y multimedia pendiente.
