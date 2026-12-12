@@ -276,7 +276,11 @@ export class ContextServingFacade {
       if(ref.kind==="longitudinal"){
         const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
         if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))throw Error("CONTEXT_CHANGED_RETRY");
-      }else if (!await this.resolve(identity, ref.id, ref.revision)) throw Error("CONTEXT_CHANGED_RETRY");
+      }else {
+        const current=await this.resolve(identity,ref.id,ref.revision);
+        if(!current||current.sourceEventId!==ref.sourceEventId||
+          segments.find(s=>s.refId===ref.id)?.text!==renderRecord(current))throw Error("CONTEXT_CHANGED_RETRY");
+      }
     }
     // Revalidation catches a membership/policy change during preparation.
     await this.assertAuthorized(identity);
@@ -284,8 +288,9 @@ export class ContextServingFacade {
     if (!await this.validWatermark(identity.tenantId, String(counter?.sequence ?? "0")) ||
         sourceGeneration !== await this.sourceGeneration(identity.tenantId)) throw Error("CONTEXT_CHANGED_RETRY");
     const content = { sourceGeneration, ...(Object.keys(weights).length ? {feedbackWeights:weights}:{}), maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
+    const now=this.clock();
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
-      createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
+      createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 60000).toISOString(),
       digest: digest(content), truncated: records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
     await this.projections.db.rawQuery(`INSERT INTO cognition_v2_snapshots(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb)`, [identity.tenantId, snapshot.id, identity.actorId, JSON.stringify(snapshot)]);
     return snapshot;
@@ -314,7 +319,10 @@ export class ContextServingFacade {
     const s = row?.data;
     if (!s || s.id !== id || s.schemaVersion !== "2.0" || !cognitiveIdentitySchema.safeParse(s.identity).success ||
         digest(s.identity) !== digest(identity) || !Number.isFinite(Date.parse(s.expiresAt)) || Date.parse(s.expiresAt) <= this.clock() ||
-        !Array.isArray(s.refs) || !Array.isArray(s.segments) || s.refs.length !== s.segments.length ||
+        !Number.isFinite(Date.parse(s.createdAt)) || Date.parse(s.createdAt)>this.clock() ||
+        Date.parse(s.expiresAt)-Date.parse(s.createdAt)!==60000 ||
+        !Array.isArray(s.refs) || !Array.isArray(s.segments) || s.refs.length !== s.segments.length || s.refs.length>50 ||
+        (s.maxRefs!==undefined&&(!Number.isSafeInteger(s.maxRefs)||s.maxRefs<1||s.maxRefs>50)) ||
         !Number.isSafeInteger(s.maxTokens) || s.maxTokens < 64 || s.maxTokens > 16000) return null;
     const { id: snapshotId, schemaVersion, createdAt, expiresAt, digest: expectedDigest, truncated, ...content } = s;
     if (digest(content) !== expectedDigest || !await this.validWatermark(identity.tenantId, s.watermark)) return null;
@@ -340,6 +348,7 @@ export class ContextServingFacade {
     }
     if (tokens !== s.usedTokens || tokens > s.maxTokens || (s.maxRefs !== undefined && s.refs.length > s.maxRefs)) return null;
     await this.assertAuthorized(identity);
+    if(Date.parse(s.expiresAt)<=this.clock())return null;
     return s;
   }
   /** Resolve a bounded informational pulse against the exact served snapshot.
