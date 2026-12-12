@@ -86,6 +86,8 @@ export const runDocker: DockerRunner = (args, options) =>
       "DOCKER_CERT_PATH",
     ])
       if (process.env[key]) env[key] = process.env[key];
+    // Do not launch an effect after cancellation has already been observed.
+    if (options.signal?.aborted) { result.interrupted = true; resolve(result); return; }
     const child = spawn("docker", args, { shell: false, stdio: ["pipe", "pipe", "pipe"], env });
     const finish = () => {
       if (settled) return;
@@ -420,7 +422,9 @@ export class ComputerService {
       executorDone: operation !== "command",
       operation,
     };
-    if (previous && previous.expiresAt > Date.now())
+    // COMPUTER_LEASE_QUARANTINE_V1 (P02 VM-01): expiry is not fencing.
+    // Only the existing executor/confirmed Stop may release a lease to zero.
+    if (previous && previous.expiresAt !== 0)
       throw new AppError("Computer is busy. Wait for the current operation to finish.", 409);
     const claimed = previous
       ? await this.db.compareAndSwap<Lease>(
@@ -608,7 +612,9 @@ export class ComputerService {
     await this.checkTenantRate(owner, "computer.stop");
     this.enabled();
     let lease = await this.db.get<Lease>(owner, "computer-state", "lease");
-    if (!lease || lease.expiresAt <= Date.now()) lease = await this.acquire(owner);
+    if (!lease || lease.expiresAt === 0) lease = await this.acquire(owner);
+    else if (lease.expiresAt <= Date.now() && lease.stopInFlight)
+      throw new AppError("Computer lease quarantined; previous Stop outcome unknown", 409);
     else if ((lease.operation !== "command" && !lease.stopping) || lease.stopInFlight)
       throw new AppError("Computer is busy with another operation. Try Stop again shortly.", 409);
     const attempt = randomUUID();
@@ -680,9 +686,11 @@ export class ComputerService {
   }
   private async running(owner: string) {
     this.enabled();
-    if (!(await this.inspect(owner))?.State.Running)
+    const inspected = await this.inspect(owner);
+    if (!inspected?.State.Running)
       throw new AppError("Start the computer before using its terminal or files", 409);
-    return (await this.identity(owner)).container;
+    // Bind exec to the inspected immutable Docker ID, not a replaceable name.
+    return inspected.Id;
   }
   async execute(
     owner: string,
@@ -723,7 +731,8 @@ export class ComputerService {
         const saved = await this.db.insertIfAbsent(owner, "computer-commands", command);
         if (!saved) {
           const existing = await this.db.get<ComputerCommand>(owner, "computer-commands", id);
-          if (existing) return existing;
+          if (existing && existing.command === args.command && existing.cwd === cwd) return existing;
+          if (existing) throw new AppError("This operation ID already belongs to a different command", 409);
           throw new AppError("Computer receipt could not be saved", 500);
         }
         const active = await this.db.get<Lease>(owner, "computer-state", "lease");
@@ -816,7 +825,7 @@ export class ComputerService {
         }
         const final: ComputerCommand = {
           ...command,
-          status: result.interrupted
+          status: result.interrupted || (result.exitCode === null && !timedOut)
             ? "interrupted"
             : timedOut
               ? "timed_out"
