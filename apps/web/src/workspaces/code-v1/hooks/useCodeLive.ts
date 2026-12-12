@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch, captureSession } from "../../../api/client";
-import { createCodeTransport, type CodeSession, type CodeHealth, type CodeLoop, type CodeTools, type CodeControls, type CodeTurn, type CodeRun } from "../adapters/CodeTransport";
+import { createCodeTransport, assertCodeRunReceipt, matchesPendingCodeTurn, type CodeSession, type CodeHealth, type CodeLoop, type CodeTools, type CodeControls, type CodeTurn, type CodeRun } from "../adapters/CodeTransport";
 import { previewModels, type CodeSelection, type CodeModel, type CodeRunState } from "../components/CodeComposer";
 import type { CodeMessageData } from "../components/CodeMessage";
 import type { PermissionMode } from "../components/CodePermissions";
@@ -184,9 +184,9 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
      }
     }
     const pending=recovery.current.pending;
-    if(pending?.input.requestId && (h.activeRunId===pending.input.requestId ||
+    if(pending?.input.requestId && ((h.activeSession===pending.input.sessionId && h.activeRunId===pending.input.requestId) ||
         (rs.some(row=>row.id===pending.input.sessionId) &&
-         (await transport.turns(pending.input.sessionId)).some(turn=>turn.id===pending.input.requestId)))){
+         (await transport.turns(pending.input.sessionId)).some(turn=>matchesPendingCodeTurn(pending.input,turn))))){
      if(!stillCurrent())return;
      acknowledge(pending);
     }
@@ -306,7 +306,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
    dispatchSession.assertCurrent();
    const result=await transport.run(input);
    dispatchSession.assertCurrent();
-   if(!result.accepted || (input.requestId && result.runId!==input.requestId))throw Error("CODE_UNCONFIRMED_RECEIPT");
+   assertCodeRunReceipt(input,result);
    if(input.requestId)acknowledge(attempt);
    else if(gen===generation.current){
     if(recovery.current.drafts[draftKey(active)]?.trim()===input.prompt)setDraft("");
@@ -331,9 +331,15 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   }finally{busy.current=false;setSubmitting(false);}
  }
  async function stop(){
-  if(!active||busy.current||!connected||stopping)return;busy.current=true;
-  try{if(continuing){await transport.stopLoop(active);setLoop(l=>l?{...l,stop:true}:l);}else await transport.cancel(active,health?.activeRunId??undefined);}
-  catch(e){setError(e instanceof Error?e.message:"No se pudo detener");}finally{busy.current=false;}
+  if(!active||!running||busy.current||!connected||stopping)return;
+  const session=captureSession(),gen=generation.current,runId=health?.activeRunId??undefined;
+  busy.current=true;
+  try{
+   session.assertCurrent();
+   if(continuing){await transport.stopLoop(active);if(session.isCurrent()&&gen===generation.current)setLoop(l=>l?.sessionId===active?{...l,stop:true}:l);}
+   else await transport.cancel(active,runId);
+  }catch(e){if(session.isCurrent()&&gen===generation.current)setError(e instanceof Error?e.message:"No se pudo detener");}
+  finally{busy.current=false;}
  }
  async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
  async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
