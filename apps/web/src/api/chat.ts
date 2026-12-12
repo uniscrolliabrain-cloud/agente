@@ -87,18 +87,24 @@ async function streamForSession(
     redirect:"error",
   });
 
-  assertCurrent();
+  try { assertCurrent(); } catch (error) {
+    await res.body?.cancel().catch(() => {});
+    throw error;
+  }
   if (res.status === 401) {
+    await res.body?.cancel().catch(() => {});
+    assertCurrent();
     handleUnauthorized();
     throw new ApiError(401, "Sesión expirada");
   }
+  if(res.headers.get("X-Tenant-Id")!==session.tenantId){await res.body?.cancel().catch(() => {});assertCurrent();throw new ApiError(409,"Respuesta de empresa no verificada");}
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
+    // Never display an unbounded or cross-tenant error body as chat content.
+    await res.body?.cancel().catch(() => {});
     assertCurrent();
-    throw new Error(text || `Error ${res.status}`);
+    throw new ApiError(res.status, `Error de chat ${res.status}`);
   }
-  if(res.headers.get("X-Tenant-Id")!==session.tenantId){await res.body?.cancel();throw new ApiError(409,"Respuesta de empresa no verificada");}
-  if (!res.headers.get("Content-Type")?.toLowerCase().startsWith("text/event-stream")) {
+  if (!res.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase().match(/^text\/event-stream$/)) {
     await res.body?.cancel().catch(() => {});
     throw new ApiError(502, "Formato de respuesta de chat inválido");
   }
