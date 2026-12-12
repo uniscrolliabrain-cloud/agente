@@ -24,8 +24,9 @@ function caretAt(field:HTMLTextAreaElement,x:number,y:number):number{
 export function resolveNotebookDrop(surface:HTMLElement,pageId:string,x:number,y:number):DictationTarget|null{
   const row=document.elementsFromPoint(x,y).map(el=>el.closest<HTMLElement>("[data-notebook-block]")).find(el=>el&&surface.contains(el)&&el.closest<HTMLElement>("[data-notebook-page]")?.dataset.notebookPage===pageId);
   const field=row?.querySelector("textarea"),blockId=row?.dataset.notebookBlock;
-  if(!field||!blockId)return null;
+  if(!field||!blockId||field.disabled||field.readOnly||field.closest("[inert]"))return null;
   const offset=caretAt(field,x,y);
-  field.focus({preventScroll:true});field.setSelectionRange(offset,offset);
+  // On touch, do not open the software keyboard merely by moving the logo.
+  field.setSelectionRange(offset,offset);
   return {pageId,blockId,start:offset,end:offset,original:field.value};
 }
