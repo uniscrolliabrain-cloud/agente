@@ -53,6 +53,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     setPages(previous=>({...previous,[id]:fn(previous[id]??createHistory())}));
   };
   const editPage=(page:NotebookPage)=>updateHistory(h=>commitPage(h,page));
+  const leave=(action:()=>void)=>{if(!Object.values(pages).some(h=>h.past.length||h.future.length)||window.confirm("El contenido de esta sesión todavía no tiene guardado permanente. ¿Salir y perder los borradores?"))action();};
   const scope=demo?"sample":JSON.stringify([session.session?.tenantId??"",actorId??""]);
   const namespace="agntia_notebook_v1_"+scope;
   useRailSwipe({open:rail,onOpen:()=>setRail(true),onClose:()=>setRail(false),enabled:mobile});
@@ -83,7 +84,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <MetaChats key={category.id} namespace={namespace+"_exercises_"+category.id} label={category.label} readOnlyItems items={category.exercises.map(e=>({id:e.id,title:String(e.number).padStart(2,"0")+". "+e.title}))} active={exercise.id} onSelect={selectExercise} onRename={()=>{}}/>
         <MetaChats namespace={namespace+"_examples"} label="Chats · ejemplos" readOnlyItems items={examples} active={exampleId} onSelect={id=>{setExampleId(id);setRail(false)}} onRename={()=>{}}/>
       </div>
-      <button className="cn-back" type="button" onClick={onClose}><ArrowLeft size={16}/> Volver a la app</button>
+      <button className="cn-back" type="button" onClick={()=>leave(onClose)}><ArrowLeft size={16}/> Volver a la app</button>
     </aside>
     <main className="cn-main">
       <header className="cn-top">
@@ -97,7 +98,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <p>Conversación de ejemplo. No es un hilo real ni contiene datos de tu empresa.</p>
       </section>}
     </main>
-    {!mobile&&chatOpen&&<aside className="cn-chat"><SidebarChat chat={chat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={onOpenFullChat} onOpenSettings={onOpenSettings}/></aside>}
-    {mobile&&chatOpen&&!rail&&<MobileChatSheet chat={chat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={onOpenFullChat} onOpenSettings={onOpenSettings}/>}
+    {!mobile&&chatOpen&&<aside className="cn-chat"><SidebarChat chat={chat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/></aside>}
+    {mobile&&chatOpen&&!rail&&<MobileChatSheet chat={chat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/>}
   </div>;
 }
