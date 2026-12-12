@@ -984,7 +984,7 @@ app.get("/api/health", async (c) => {
     };
     const path = c.req.path.slice("/api/code".length);
     const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
+    const post = /^(?:\/(?:runs|plan|controls|tools\/policy|tools\/decision)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
     const method = c.req.method;
     if (!(method === "GET" ? get.test(path) : method === "POST" && post.test(path))) {
       return c.json({ error: "code_route_denied" }, 404);
@@ -1024,7 +1024,7 @@ app.get("/api/health", async (c) => {
         const runId=safeCodeRunId(response.headers.get("X-Code-Run-Id"))??codeRunId;
         if(runId)console.info(JSON.stringify({event:"code_proxy_run",runId,status:response.status}));
       }
-      if (method === "GET" && !await authorize()) {
+      if ((method === "GET" || path === "/plan") && !await authorize()) {
         await response.body?.cancel();
         return c.json({error:"code_forbidden"},403);
       }

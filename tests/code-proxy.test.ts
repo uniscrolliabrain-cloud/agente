@@ -80,6 +80,9 @@ test("CODE requires the active canonical owner and isolates the bridge credentia
   const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ok:true}));
   assert.equal((await request("/api/code/controls", ownerSession.token, {method:"POST",body:"{}"})).status,200);
   assert.equal(upstream.mock.callCount(),1);
+  assert.equal((await request("/api/code/plan",outsiderSession.token,{method:"POST",body:"{}"})).status,403);
+  assert.equal((await request("/api/code/plan",ownerSession.token,{method:"POST",body:"{}"})).status,200);
+  assert.equal(upstream.mock.callCount(),2);
   upstream.mock.resetCalls();
   t.mock.method(Request.prototype, "text", async function(this:Request) {
     const body = await original.call(this);
