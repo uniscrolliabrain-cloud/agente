@@ -10,10 +10,34 @@ import { repeatedReportedProcedures, type ProceduralReport } from "./experience.
 import { receiptMemoryKinds } from "./receipt-memory.ts";
 export class FiveMemories {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, private readonly clock = () => Date.now()) {}
+  /** Revalidate every source immediately before writing or returning a proposal.
+   * Working memory is the sole self-originating descriptive event. */
+  private async assertSources(identity:CognitiveIdentity,id:string,evidence:CognitiveRecord["evidence"],working:boolean){
+    await this.context.assertAuthorized(identity);
+    const db=this.context.projections.db;
+    if(await this.context.projections.revoked(identity.tenantId,id) ||
+       await this.context.projections.revoked(identity.tenantId,digest([identity.tenantId,id])))throw Error("MEMORY_SOURCE_REVOKED");
+    if(!evidence.length)throw Error("MEMORY_SOURCE_REQUIRED");
+    for(const ref of evidence){
+      if(ref.tenantId!==identity.tenantId)throw Error("EVIDENCE_TENANT_MISMATCH");
+      if(await this.context.projections.revoked(identity.tenantId,ref.id))throw Error("MEMORY_SOURCE_REVOKED");
+      if(ref.kind==="card"||ref.kind==="memory"){
+        const record=await this.context.resolve(identity,ref.id,ref.revision);
+        if(!record||record.kind!==ref.kind)throw Error("MEMORY_SOURCE_REVOKED");
+      }else if(ref.kind==="event"){
+        if(working&&ref.id===digest([identity.tenantId,id])&&ref.revision===1)continue;
+        const [row]=await db.rawQuery<{event:SystemEvent}>("SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3",[identity.tenantId,ref.id,identity.actorId]);
+        if(ref.revision!==1||!row||row.event.id!==ref.id||row.event.tenantId!==identity.tenantId||row.event.owner!==identity.actorId||!receiptMemoryKinds(row.event).length)throw Error("MEMORY_SOURCE_REVOKED");
+      }else throw Error("MEMORY_SOURCE_REQUIRED");
+    }
+    await this.context.assertAuthorized(identity);
+  }
   private async propose(identity: CognitiveIdentity, memoryKind: NonNullable<CognitiveRecord["memoryKind"]>,
     id: string, body: string, evidence: CognitiveRecord["evidence"], createdAt: string, expiresAt?: string, epistemic: CognitiveRecord["epistemic"] = "reported_fact") {
-    await this.context.assertAuthorized(identity);
-    if (evidence.some((ref) => ref.tenantId !== identity.tenantId)) throw Error("EVIDENCE_TENANT_MISMATCH");
+    await this.assertSources(identity,id,evidence,memoryKind==="working");
+    return this.context.projections.db.transaction(async()=>{
+    await this.assertSources(identity,id,evidence,memoryKind==="working");
+    if(expiresAt && Date.parse(expiresAt)<=this.clock())throw Error("MEMORY_EXPIRED");
     const [existing] = await this.context.projections.db.rawQuery<{event: SystemEvent}>(
       "SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2",
       [identity.tenantId,digest([identity.tenantId,id])]);
@@ -26,13 +50,9 @@ export class FiveMemories {
         previous.visibility.policyRevision!==identity.policyRevision)
         throw Error("MEMORY_PROPOSAL_CONFLICT");
       // A repeated source never renews an old policy grant or rewrites history.
-      await this.context.assertAuthorized(identity);
-      if (await this.context.projections.revoked(identity.tenantId,id)) throw Error("MEMORY_SOURCE_REVOKED");
-      for (const ref of evidence) {
-        if (await this.context.projections.revoked(identity.tenantId,ref.id)) throw Error("MEMORY_SOURCE_REVOKED");
-        if ((ref.kind==="card" || ref.kind==="memory") && !await this.context.resolve(identity,ref.id,ref.revision)) throw Error("MEMORY_SOURCE_REVOKED");
-      }
+      await this.assertSources(identity,id,evidence,memoryKind==="working");
       await this.sink.write(existing.event);
+      await this.assertSources(identity,id,evidence,memoryKind==="working");
       return {id,receiptId:existing.event.id};
     }
     const record = cognitiveRecordSchema.parse({ schemaVersion: "2.0", id, tenantId: identity.tenantId, revision: 1,
@@ -43,7 +63,11 @@ export class FiveMemories {
     const event: SystemEvent = { id: digest([identity.tenantId, id]), schemaVersion: "1.0", tenantId: identity.tenantId,
       owner: identity.actorId, type: "cognition.v2.record.proposed", emittedAt: createdAt,
       source: { kind: "system", id: "five-memories-v2" }, payload: { record } };
-    await this.sink.write(event); return { id, receiptId: event.id };
+    await this.sink.write(event);
+    await this.assertSources(identity,id,evidence,memoryKind==="working");
+    if(expiresAt && Date.parse(expiresAt)<=this.clock())throw Error("MEMORY_EXPIRED");
+    return { id, receiptId: event.id };
+    });
   }
   async fromEvent(identity: CognitiveIdentity, eventId: string, kind: "episodic" | "procedural") {
     await this.context.assertAuthorized(identity);
@@ -156,7 +180,13 @@ export class FiveMemories {
       const current = await this.context.resolve(identity, row.id, row.revision);
       if (current?.kind === "memory" && current.memoryKind === kind) hits.push(current);
     }
+    // Recheck the whole selected set after the asynchronous traversal.
+    const verified=[];
+    for(const hit of hits){
+      const current=await this.context.resolve(identity,hit.id,hit.revision);
+      if(current && digest(current)===digest(hit))verified.push(current);
+    }
     await this.context.assertAuthorized(identity);
-    return { hits, degraded: rows.length >= 2000, reason: rows.length >= 2000 ? "MEMORY_QUERY_LIMIT" : null };
+    return { hits:verified, degraded: rows.length >= 2000, reason: rows.length >= 2000 ? "MEMORY_QUERY_LIMIT" : null };
   }
 }

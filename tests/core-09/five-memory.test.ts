@@ -65,3 +65,20 @@ test("P02 memory replay cannot renew a previous policy grant; working TTL is int
   await assert.rejects(memory.working(identity,"temporary",1000.5),/WORKING_TTL_INVALID/);
  }finally{await db.close();}
 });
+
+
+test("memory refuses missing source and rolls back proposal when authorization is withdrawn during write",async()=>{
+ const db=await createStore();
+ try{
+  await installCognitionV2(db);const store=new CognitiveProjectionStore(db),sink=new DurableEventSink(db,db,new Set(["A"]));
+  let allowed=true;const memory=new FiveMemories(new ContextServingFacade(store,{authorize:async()=>allowed}),sink);
+  const identity={tenantId:"A",actorId:"alice",owner:"alice",policyRevision:"1",purpose:"chat" as const};
+  await sink.write({id:"terminal-race",tenantId:"A",owner:"alice",type:"task.completed",schemaVersion:"1.0",emittedAt:new Date().toISOString(),source:{kind:"task",id:"t"},payload:{title:"Done"}});
+  const original=sink.write.bind(sink);
+  sink.write=async event=>{const result=await original(event);if(event.type==="cognition.v2.record.proposed")allowed=false;return result;};
+  await assert.rejects(memory.fromEvent(identity,"terminal-race","episodic"),/DENIED/);
+  allowed=true;
+  const rows=await db.rawQuery("SELECT event_id FROM cognition_v2_events WHERE tenant='A' AND event->>'type'='cognition.v2.record.proposed'");
+  assert.equal(rows.length,0);
+ }finally{await db.close();}
+});
