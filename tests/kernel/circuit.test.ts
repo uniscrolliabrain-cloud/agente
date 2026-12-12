@@ -112,6 +112,9 @@ test("circuito con revision: un paquete instalado con aprobacion queda pendiente
 
   const pending = await h.json<{ status: string; reviewId: string; revision: string }>("a", "/api/operations", { method: "POST", body });
   assert.equal(pending.status, "pending_approval");
+  const reviews=await h.json<{items:{id:string;revision:string;tenantId:string}[]}>("a","/api/operations/reviews?limit=1");
+  assert.deepEqual(reviews.items.map(x=>[x.id,x.revision,x.tenantId]),[[pending.reviewId,pending.revision,EMPRESAS.a]]);
+  assert.deepEqual((await h.json<{items:unknown[]}>("b","/api/operations/reviews?limit=1")).items,[]);
   const owner = `${EMPRESAS.a}:${h.ownerId}`;
   assert.deepEqual(await h.db.list(owner, "tasks"), [], "nada se ejecuta antes de aprobar");
   const decide = (empresa: "a" | "b", revision: string) =>

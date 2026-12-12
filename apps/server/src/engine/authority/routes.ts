@@ -33,6 +33,11 @@ export function authorityRoutes(gate: AuthorityGate) {
       proposer: { kind: "human", actorId: ctx.actor.id, surface }, createdAt: new Date().toISOString() });
     return c.json(await gate.authorize(proposal, { tenantId: ctx.tenantId, actor: ctx.actor }));
   });
+  app.get("/reviews",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const q=z.strictObject({limit:z.coerce.number().int().min(1).max(100).default(50),cursorUpdatedAt:z.string().datetime({offset:true}).optional(),cursorId:z.string().regex(/^[a-f0-9]{64}$/).optional()}).refine(v=>Boolean(v.cursorUpdatedAt)===Boolean(v.cursorId),"Incomplete cursor").parse(c.req.query());
+    return c.json(await gate.pendingReviews(c.get("ctx")!,q.limit,q.cursorUpdatedAt&&q.cursorId?{updatedAt:q.cursorUpdatedAt,id:q.cursorId}:undefined));
+  });
   app.post("/reviews/:reviewId/decide", async (c) => {
     const ctx = c.get("ctx")!;
     const body = decideSchema.parse(await c.req.json());

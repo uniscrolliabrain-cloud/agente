@@ -189,3 +189,15 @@ test("P03 D06 catalog rejects publication drift",async()=>{
  const m=memoryPorts();let version=0;m.ports.catalog=async()=>({version:++version,targets:[m.target]});
  await assert.rejects(new AuthorityGate(m.ports).effectiveCatalog(ctx,"rol"),/CATALOG_CHANGED/);
 });
+
+test("P03 D02 lists only valid bound pending review metadata, not arbitrary inputs",async()=>{
+ const m=memoryPorts();m.ports.resolveTarget=async()=>({...m.target,requiresApproval:true});
+ m.ports.store.listPaged=async <T>()=>[...m.rows.entries()].filter(([key])=>key.includes("|operation-reviews|")).map(([,data])=>({data:data as T,updatedAt:"2026-12-11T12:00:00Z"}));
+ const gate=new AuthorityGate(m.ports);const pending=await gate.authorize(proposal({input:{secret:"private-value"}}),ctx);
+ assert.equal(pending.status,"pending_approval");
+ const page=await gate.pendingReviews(ctx,50);assert.equal(page.items.length,1);assert.equal(page.items[0]?.status,"awaiting_review");
+ assert.equal(JSON.stringify(page).includes("private-value"),false);
+ await assert.rejects(gate.pendingReviews({...ctx,tenantId:"otra"},50),/REVIEW_APPROVER_DENIED/);
+ if(pending.status!=="pending_approval")throw Error("fixture");
+ await gate.decide(pending.reviewId,pending.revision,"reject",ctx);assert.deepEqual((await gate.pendingReviews(ctx,50)).items,[]);
+});

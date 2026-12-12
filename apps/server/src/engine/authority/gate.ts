@@ -50,6 +50,7 @@ export interface GatePorts {
   /** Disparador activo que coincide con la propuesta; devuelve su principal. */
   trigger(tenantId: string, triggerId: string, target: OperationTarget): Promise<{ principal?: string } | null>;
   store: {
+    listPaged?<T>(owner:string,kind:string,options:{limit:number;cursorUpdatedAt?:string;cursorId?:string}):Promise<{data:T;updatedAt:string}[]>;
     get<T>(owner: string, kind: string, id: string): Promise<T | null>;
     insertIfAbsent<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T | null>;
     compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
@@ -114,6 +115,48 @@ export class AuthorityGate implements AuthorityPort {
     return {tenantId:ctx.tenantId,roleId,bundleVersion:snapshot.version,
       ...(snapshot.publicationDigest?{publicationDigest:snapshot.publicationDigest}:{}),
       capabilities:items.sort((a,b)=>a.id.localeCompare(b.id)),authority:"none" as const};
+  }
+
+  /** D02: cursor follows the durable review index, not the filtered DTO array. */
+  async pendingReviews(ctx:PolicyContext,limit:number,cursor?:{updatedAt:string;id:string}) {
+    const p=this.ports;
+    const requireApprover=async()=>{
+      if(ctx.actor.kind!=="human"||ctx.actor.active!==true||ctx.actor.tenantId!==ctx.tenantId||
+        !(await p.member(ctx.tenantId,ctx.actor.id))?.canApprove)throw new AppError("REVIEW_APPROVER_DENIED",403);
+    };
+    await requireApprover();
+    if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw new AppError("REVIEW_LIMIT_INVALID",422);
+    if(!p.store.listPaged)throw new AppError("REVIEWS_UNAVAILABLE",503);
+    const rows=await p.store.listPaged<{id:string;decisionId:string;owner:string}>(KERNEL_OWNER,"operation-reviews",
+      {limit:limit+1,...(cursor?{cursorUpdatedAt:cursor.updatedAt,cursorId:cursor.id}:{})});
+    const items:{id:string;proposalId:string;tenantId:string;revision:string;expiresAt:string;status:"awaiting_review";content:Record<string,unknown>}[]=[];
+    for(const {data:pointer} of rows.slice(0,limit)){
+      const decision=await p.store.get<DecisionRecord>(KERNEL_OWNER,"operation-decisions",pointer.decisionId);
+      if(!decision||decision.tenantId!==ctx.tenantId||decision.status!=="pending_approval"||
+        decision.reviewId!==pointer.id||decision.owner!==pointer.owner||!decision.roleId)continue;
+      const review=await p.store.get<ReviewRecord>(pointer.owner,"actions",pointer.id);
+      if(!review||review.id!==pointer.id||review.tenantId!==ctx.tenantId||review.status!=="awaiting_review"||
+        review.principal!==pointer.owner||review.operationDecisionId!==decision.id||
+        review.hash!==decision.revision||review.revision!==decision.revision||
+        !Number.isFinite(Date.parse(review.expiresAt))||Date.parse(review.expiresAt)<=p.now().getTime())continue;
+      const original=await p.store.get<{proposal:OperationProposal}>(KERNEL_OWNER,"operation-proposals",decision.id);
+      const parsed=operationProposalSchema.safeParse(original?.proposal);
+      if(!parsed.success)continue;
+      const {createdAt:_created,...request}=parsed.data;
+      if(digest(request)!==decision.requestDigest||digest(review.data)!==digest(parsed.data.input)||
+        digest({decisionId:decision.id,target:decision.target,input:parsed.data.input,roleId:decision.roleId})!==review.revision)continue;
+      const target=await p.resolveTarget(ctx.tenantId,decision.owner,parsed.data.target);
+      if(!target||digest(target)!==digest(decision.target)||!await p.member(ctx.tenantId,decision.owner)||
+        !await p.executorRole(ctx.tenantId,decision.roleId,target))continue;
+      // Do not export arbitrary inputs, which may contain secrets. Exact revision is
+      // visible with a bounded metadata summary; full payload review needs a typed redaction policy.
+      items.push({id:review.id,proposalId:decision.proposalId,tenantId:ctx.tenantId,revision:review.revision,
+        expiresAt:review.expiresAt,status:"awaiting_review",content:{capabilityId:review.capabilityId,
+          operation:review.kind,roleId:decision.roleId,inputDigest:digest(parsed.data.input),payloadAvailable:false}});
+    }
+    await requireApprover();
+    const last=rows[Math.min(limit,rows.length)-1];
+    return {items,nextCursor:rows.length>limit&&last?{updatedAt:last.updatedAt,id:last.data.id}:null};
   }
 
   async authorize(raw: OperationProposal, ctx: PolicyContext): Promise<AuthorityDecision> {
