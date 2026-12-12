@@ -89,3 +89,5 @@
 | 2026-12-12 UTC | AG1/P02-MT06 | Reserva | execution/pattern-publication.ts y tests propios | 80d4ed22 | D04 no disponible; no montaje productivo |
 | 2026-12-12 UTC | AG4/P02-MT05 | Reserva | observer/admission, egress-policy, diagnostic-session, dossier y tests propios | P02 | D16 parcial; sin kernel ni F5 |
 | 2026-12-12 UTC | AG4/P02-MT06/07 | Reserva final | useCodeLive y tests propios; certificación | f62a279f | Sin app.ts, kernel ni producción |
+
+| 2026-12-12 UTC | Coordinación P03 | Activación cinco agentes, P02 histórico | P03/ACTIVACION.md, P03/AUDITORIA-BASE.md; ramas plano/p03-ag1-kernel-runtime, plano/p03-ag2-cognicion, plano/p03-ag3-empresa, plano/p03-ag4-canales-code, plano/p03-ag5-superficies | Contextos, prompts, ledgers y handoffs nuevos; 35 MT, AG5 exclusivo UI, AG1 kernel/CI FAIL prioritario; sin merge main ni certificación; reservas P02 no autorizan escrituras P03 |
