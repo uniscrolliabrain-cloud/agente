@@ -86,10 +86,12 @@ export class AuthorityGate implements AuthorityPort {
     const decisionId = digest([proposal.tenantId, proposal.idempotencyKey]);
     const { createdAt: _c, ...request } = proposal;
     const requestDigest = digest(request);
-    const existing = await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId);
-    if (existing) return this.replay(existing, requestDigest);
-    // La propuesta original se guarda para revalidarla al aprobar.
-    await p.store.insertIfAbsent(KERNEL_OWNER, "operation-proposals", { id: decisionId, proposal });
+    const rejected = (reason: string): AuthorityDecision => ({ status: "denied", proposalId: proposal.id, reason });
+    if (proposal.tenantId !== ctx.tenantId || ctx.actor.tenantId !== ctx.tenantId) return rejected("TENANT_MISMATCH");
+    if (ctx.actor.active !== true) return rejected("PRINCIPAL_NOT_MEMBER");
+    if (proposal.proposer.kind === "human" &&
+        (ctx.actor.kind !== "human" || ctx.actor.id !== proposal.proposer.actorId)) return rejected("PROPOSER_MISMATCH");
+    if (proposal.proposer.kind === "slow" && ctx.actor.id !== proposal.proposer.actorId) return rejected("PROPOSER_MISMATCH");
 
     const deny = async (reason: string, ruleIds: string[] = [], target?: ResolvedTarget) => {
       const record: DecisionRecord = { id: decisionId, tenantId: proposal.tenantId, owner: "", requestDigest,
@@ -111,12 +113,21 @@ export class AuthorityGate implements AuthorityPort {
       principal = proposal.proposer.actorId;
     } else {
       const trigger = await p.trigger(proposal.tenantId, proposal.proposer.triggerId, proposal.target);
-      if (!trigger) return deny("TRIGGER_UNAVAILABLE");
+      if (!trigger) return rejected("TRIGGER_UNAVAILABLE");
       principal = trigger.principal;
-      if (!principal) return deny("TRIGGER_PRINCIPAL_REQUIRED");
+      if (!principal) return rejected("TRIGGER_PRINCIPAL_REQUIRED");
     }
     const member = await p.member(proposal.tenantId, principal);
-    if (!member) return deny("PRINCIPAL_NOT_MEMBER");
+    if (!member) return rejected("PRINCIPAL_NOT_MEMBER");
+    const existing = await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId);
+    if (existing && existing.owner !== principal && existing.status !== "denied") return rejected("PROPOSER_MISMATCH");
+    const original = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-proposals", { id: decisionId, proposal });
+    if (!original) {
+      const prior = await p.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", decisionId);
+      if (!prior) throw new AppError("PROPOSAL_MISSING", 409);
+      const { createdAt: _prior, ...priorRequest } = prior.proposal;
+      if (digest(priorRequest) !== requestDigest) throw new AppError("OPERATION_IDEMPOTENCY_CONFLICT", 409);
+    }
 
     const target = await p.resolveTarget(proposal.tenantId, principal, proposal.target);
     if (!target) return deny("TARGET_NOT_INSTALLED");
@@ -130,7 +141,13 @@ export class AuthorityGate implements AuthorityPort {
       triggerId: proposal.proposer.kind === "system" ? proposal.proposer.triggerId : undefined,
       target: { kind: target.kind, id: target.id, tags: target.tags, risk: target.risk, effects: target.effects },
     });
-    if (verdict.effect === "deny") return deny("POLICY_DENIED", verdict.ruleIds, target);
+    if (verdict.effect === "deny") return rejected("POLICY_DENIED");
+    if (existing) {
+      if (existing.requestDigest !== requestDigest) throw new AppError("OPERATION_IDEMPOTENCY_CONFLICT", 409);
+      if (existing.status === "accepted" && existing.taskId && !existing.reviewId)
+        await p.release(existing.owner, existing.taskId, "");
+      return this.view(existing);
+    }
     // Un contrato que exige aprobacion la exige siempre: ninguna regla la quita.
     const review = verdict.effect === "review" || target.requiresApproval;
 
@@ -154,10 +171,11 @@ export class AuthorityGate implements AuthorityPort {
       return { status: "pending_approval", proposalId: proposal.id, reviewId, revision };
     }
     const task = await p.enqueue({ key: decisionId, tenantId: proposal.tenantId, owner: principal,
-      roleId: proposal.executorRoleId, target, proposal, held: false });
+      roleId: proposal.executorRoleId, target, proposal, held: true });
     const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
       { ...base, status: "accepted", taskId: task.taskId } satisfies DecisionRecord);
     if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
+    await p.release(principal, task.taskId, "");
     await p.audit(proposal.tenantId, "kernel.operation.accepted", { decisionId, taskId: task.taskId });
     return { status: "accepted", proposalId: proposal.id, receiptId: decisionId, taskId: task.taskId };
   }
@@ -170,15 +188,18 @@ export class AuthorityGate implements AuthorityPort {
     // Una revision de otra empresa no existe para quien pregunta.
     if (!pointer || !record || !review || record.tenantId !== ctx.tenantId || review.tenantId !== ctx.tenantId)
       throw new AppError("Review not found", 404);
-    if (record.status !== "pending_approval") return this.view(record);
     if (review.revision !== revision || record.revision !== revision) throw new AppError("REVIEW_REVISION_MISMATCH", 409);
     if (ctx.actor.kind !== "human") throw new AppError("REVIEW_REQUIRES_HUMAN", 403);
     const approver = await p.member(ctx.tenantId, ctx.actor.id);
     if (!approver?.canApprove) throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    if (ctx.actor.tenantId !== ctx.tenantId || ctx.actor.active !== true) throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    if (record.status === "denied") return this.view(record);
+    if (record.status === "accepted" && decision !== "approve") throw new AppError("REVIEW_ALREADY_DECIDED",409);
     const at = p.now().toISOString();
     const close = async (status: "denied", reason: string) => {
-      await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review" },
+      const closed = await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review" },
         { status: "rejected", approvedBy: ctx.actor.id, decidedAt: at });
+      if (!closed && review.status !== "rejected") throw new AppError("REVIEW_ALREADY_DECIDED", 409);
       const done = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
         { status: "pending_approval" }, { status, reason });
       await p.audit(ctx.tenantId, "kernel.operation.denied", { decisionId: record.id, reason });
@@ -194,6 +215,14 @@ export class AuthorityGate implements AuthorityPort {
     if (!target || target.digest !== record.target.digest) return close("denied", "TARGET_CHANGED");
     const member = await p.member(record.tenantId, record.owner);
     if (!member) return close("denied", "PRINCIPAL_NOT_MEMBER");
+    if (!record.roleId || !await p.executorRole(record.tenantId, record.roleId, target)) return close("denied", "EXECUTOR_ROLE_DENIED");
+    if (!await p.validateInput(record.tenantId,target,proposal.input)) return close("denied","INPUT_INVALID");
+    if (proposal.proposer.kind === "system") {
+      const trigger = await p.trigger(record.tenantId,proposal.proposer.triggerId,proposal.target);
+      if (trigger?.principal !== record.owner) return close("denied","TRIGGER_UNAVAILABLE");
+    }
+    if (digest({ decisionId:record.id,target,input:proposal.input,roleId:record.roleId }) !== revision)
+      return close("denied","TARGET_CHANGED");
     const stored = await p.rules(record.tenantId);
     const verdict = evaluateAuthority(stored.length ? stored : defaultAuthorityRules(record.tenantId), {
       tenantId: record.tenantId, proposer: proposal.proposer.kind, actorId: record.owner, roles: member.roles,
@@ -202,6 +231,15 @@ export class AuthorityGate implements AuthorityPort {
     });
     if (verdict.effect === "deny") return close("denied", "POLICY_DENIED");
 
+    if (review.status === "executing" || review.status === "succeeded") {
+      if (!review.taskId || (record.taskId && record.taskId !== review.taskId)) throw new AppError("REVIEW_BINDING_MISMATCH",409);
+      const recovered = record.status === "accepted" ? record : await p.store.compareAndSwap<DecisionRecord>(
+        KERNEL_OWNER,"operation-decisions",record.id,{status:"pending_approval"},{status:"accepted",taskId:review.taskId});
+      if (!recovered) throw new AppError("REVIEW_RECOVERY_CONFLICT",409);
+      if (review.status === "executing") await p.release(record.owner,review.taskId,reviewId);
+      return this.view(recovered);
+    }
+    if (record.status !== "pending_approval" || review.status !== "awaiting_review") throw new AppError("REVIEW_ALREADY_DECIDED",409);
     // La tarea nace retenida; la revision se liga a ella antes de soltarla.
     const task = await p.enqueue({ key: record.id, tenantId: record.tenantId, owner: record.owner,
       roleId: record.roleId!, target, proposal, held: true });
@@ -211,8 +249,9 @@ export class AuthorityGate implements AuthorityPort {
       const again = await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id);
       return this.view(again!);
     }
-    await p.store.compareAndSwap(KERNEL_OWNER, "operation-decisions", record.id, { status: "pending_approval" },
+    const admitted = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id, { status: "pending_approval" },
       { status: "accepted", taskId: task.taskId });
+    if (!admitted) throw new AppError("REVIEW_RECOVERY_CONFLICT",409);
     await p.release(record.owner, task.taskId, reviewId);
     await p.audit(ctx.tenantId, "kernel.operation.approved", { decisionId: record.id, reviewId, taskId: task.taskId });
     return { status: "accepted", proposalId: record.proposalId, receiptId: record.id, taskId: task.taskId };
