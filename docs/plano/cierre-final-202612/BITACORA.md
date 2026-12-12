@@ -8,3 +8,4 @@
 
 
 | 2026-12-12 UTC | AG2/MT01 | Inicio/reserva | cognition/v2/runtime.ts, slow.ts, slow-observation.ts, workers.ts y tests propios; C2 | 371a99a3 | EN_CURSO; sin kernel/app.ts; recibo empresarial canónico solicitado a Claude/AG1, no inventar |
+| 2026-12-12 UTC | AG3/MT01 | Inicio/reserva | company-schema-store.ts, agency-bootstrap.ts y tests propios; reconciliación dry-run F3 | c80ec7f23141e13dc2391158fa5b9933b86e966b | EN_CURSO; no db-tenant/kernel ni migración |
