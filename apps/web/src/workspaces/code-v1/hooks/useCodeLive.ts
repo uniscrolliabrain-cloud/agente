@@ -336,7 +336,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  async function submit(auto:boolean,consent:Consent,attachment?:{id:string}|readonly {id:string}[]){
   const refs=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
   if(refs.length>5||(refs.length>1&&health?.multipleAttachmentsEnabled!==true)){setError("La selección múltiple aún no está habilitada.");return false;}
-  if(busy.current||!canSend||(!draft.trim()&&!refs.length))return false;
+  if(busy.current||grantRef.current||!canSend||(!draft.trim()&&!refs.length))return false;
   if(refs.length&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
   const prompt=draft.trim()||(refs.length?"Revisa los archivos adjuntos.":"");
   const pending=recovery.current.pending;
@@ -396,7 +396,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
    if(!dispatchSession.isCurrent())return false;
    if(input.requestId&&recovery.current.pending!==attempt)return;
    setVisibleRun(previous=>previous===optimistic?null:previous);
-   if(recovery.current.pending===attempt && isDefiniteRejection(e) && (!pending || health?.runReceipts)){
+   if(recovery.current.pending===attempt && isDefiniteRejection(e) && !pending){
     delete recovery.current.pending;
     persist();
    }
@@ -411,16 +411,16 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  }
  async function nextChain(consent:Consent,authorization?:NonNullable<typeof grantRef.current>){
   const chain=chainRef.current;
-  if(!chain||!active||chain.sessionId!==active||selected.current!==active||!row||row.checkout!==chain.checkout||row.model!==chain.model||row.engine!==chain.engine||!canSend||!health?.runReceipts||busy.current||recovery.current.pending||draft.trim()||!["paused","ready"].includes(chain.status))return false;
+  if((grantRef.current&&!authorization)||!chain||!active||chain.sessionId!==active||selected.current!==active||!row||row.checkout!==chain.checkout||row.model!==chain.model||row.engine!==chain.engine||!canSend||!health?.runReceipts||busy.current||recovery.current.pending||draft.trim()||!["paused","ready"].includes(chain.status))return false;
   if(chain.engine==="openhands"&&!consent.trustedHeadless||row.provider==="muse"&&!consent.contributorConsent)return false;
   const session=captureSession(),gen=generation.current;
   const index=chain.runId?chain.index+1:chain.index;
   if(index>=chain.prompts.length)return false;
   busy.current=true;setSubmitting(true);setError("");
   try{
-   const [turns,events,h]=await Promise.all([transport.turns(active),transport.events(active),transport.health()]);
+   const [turns,events,h,currentTools,currentControls]=await Promise.all([transport.turns(active),transport.events(active),transport.health(),transport.tools(),transport.controls()]);
    session.assertCurrent();
-   if(gen!==generation.current||chainRef.current!==chain||h.activeSession||h.lease?.present||!h.runReceipts)return false;
+   if(gen!==generation.current||chainRef.current!==chain||h.activeSession||h.lease?.present||!h.runReceipts||!currentControls.engineRuns||currentTools.requests.some(request=>request.sessionId===active&&request.status==="pending")||recovery.current.drafts[draftKey(active)]?.trim())return false;
    validateReplay(row,turns);
    const predecessor=chain.runId??chain.predecessor;
    if(!predecessor||chainEvidence(active,predecessor,turns,events,false)!=="ready"){updateChain({...chain,status:"blocked"});return false;}
@@ -458,7 +458,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  const chainUnconfirmed=!!recovery.current.pending?.input.afterRunId;
  async function planDraft():Promise<string|undefined>{
   const model=models.find(m=>m.id===actual.model);
-  if(!connected||busy.current||!draft.trim()||!model?.configured||model.provider!=="openrouter"||!model.engines.includes(actual.engine))return;
+  if(!connected||busy.current||grantRef.current||!draft.trim()||!model?.configured||model.provider!=="openrouter"||!model.engines.includes(actual.engine))return;
   const session=captureSession(),gen=generation.current;
   busy.current=true;setSubmitting(true);setError("");
   try{
@@ -493,12 +493,13 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   session.assertCurrent();
   if(gen===generation.current)setTools(next);
  }
- async function changePolicy(operation:string,mode:PermissionMode){await refreshToolsAfter(()=>transport.policy(operation,mode));}
+ async function changePolicy(operation:string,mode:PermissionMode){pauseChain();await refreshToolsAfter(()=>transport.policy(operation,mode));}
  async function decide(id:string,approve:boolean){
   if(!active||!approvals.some(request=>request.id===id))throw Error("CODE_APPROVAL_SCOPE_MISMATCH");
   await refreshToolsAfter(()=>transport.decide(id,approve));
  }
  async function changeControls(value:CodeControls){
+  pauseChain();
   const session=captureSession(),gen=generation.current;
   session.assertCurrent();
   const next=await transport.setControls(value);
