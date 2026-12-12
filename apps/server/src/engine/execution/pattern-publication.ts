@@ -56,6 +56,8 @@ export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown
   draftDigest:string,approvalId:string,ports:Ports & {bus:EventBus}) {
   if (!/^[a-f0-9]{64}$/.test(draftDigest) || !approvalId || !scope.tenantId || !scope.actorId || !scope.owner)
     throw Error("PATTERN_ACTIVATION_INVALID");
+  // PATTERN_EVENT_ATOMICITY_V1: never stage an event on a different store.
+  if (!ports.bus.usesTransactionStore(db)) throw Error("PATTERN_ACTIVATION_STORE_MISMATCH");
   return db.transaction(async tx=>{
     await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
       ["pattern-publication:"+scope.tenantId+":"+scope.owner]);
