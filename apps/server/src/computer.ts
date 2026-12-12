@@ -408,7 +408,7 @@ export class ComputerService {
     )
       throw new AppError("Computer workspace ownership or isolation does not match", 409);
   }
-  private async acquire(owner: string, operation: Lease["operation"] = "operation", recoverForStop = false) {
+  private async acquire(owner: string, operation: Lease["operation"] = "operation") {
     this.enabled();
     const previous = await this.db.get<Lease>(owner, "computer-state", "lease");
     const lease = {
@@ -539,7 +539,7 @@ export class ComputerService {
       const identity = await this.identity(owner);
       const existing = await this.inspect(owner);
       if (existing) {
-        if (!existing.State.Running) await this.checked(["container", "start", identity.container]);
+        if (!existing.State.Running) await this.checked(["container", "start", existing.Id]);
         return;
       }
       const labels = Object.entries(identity.labels).flatMap(([key, value]) => [
@@ -602,8 +602,9 @@ export class ComputerService {
         this.image(),
         "infinity",
       ]);
-      await this.inspect(owner);
-      await this.checked(["container", "start", identity.container]);
+      const created = await this.inspect(owner);
+      if (!created) throw new AppError("Computer creation could not be verified", 503);
+      await this.checked(["container", "start", created.Id]);
     });
     return this.snapshot(owner);
   }
@@ -627,6 +628,8 @@ export class ComputerService {
       {
         token: lease.token,
         stopping: lease.stopping,
+        expiresAt: lease.expiresAt,
+        stopInFlight: lease.stopInFlight,
         ...(lease.stopAttempt !== undefined ? { stopAttempt: lease.stopAttempt } : { stopAttempt: null }),
       },
       {
@@ -655,8 +658,12 @@ export class ComputerService {
             },
           );
       const inspected = await this.inspect(owner);
-      if (inspected?.State.Running)
+      if (inspected?.State.Running) {
         await this.checked(["container", "stop", "--time", "2", inspected.Id]);
+        const after = await this.inspect(owner);
+        if (after && (after.Id !== inspected.Id || after.State.Running))
+          throw new AppError("Computer Stop could not be verified", 503);
+      }
       await this.db.compareAndSwap(
         owner,
         "computer-state",
@@ -780,7 +787,7 @@ export class ComputerService {
         const timedOut = result.timedOut || result.exitCode === 124;
         // A lost Docker client cannot cancel exec reliably. Stop the whole sandbox
         // to ensure no unknown command continues after the lease is released.
-        if (result.timedOut || result.interrupted) {
+        if (result.timedOut || result.interrupted || result.exitCode === null) {
           const attempt = randomUUID();
           const cleanup = await this.db.compareAndSwap<Lease>(
             owner,
