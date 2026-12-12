@@ -62,6 +62,7 @@ export function createVmSkillPackage(resolve:(ctx:CapabilityExecutionContext)=>P
   const executors:Record<string,CapabilityExecutor> = {};
   const capabilities = defs.map(def => {
     const id = "vm."+def.id;
+    const outputEnvelope = z.strictObject({ result: def.output, receiptId: z.string().min(1), reviewRequired: z.literal(true) });
     executors[id] = async (input,ctx) => {
       const parsed = def.input.parse(input);
       ctx.signal.throwIfAborted();
@@ -76,17 +77,27 @@ export function createVmSkillPackage(resolve:(ctx:CapabilityExecutionContext)=>P
       if (command.length > 16000) throw Error("VM_SKILL_INPUT_BUDGET");
       ctx.signal.throwIfAborted();
       const receipt = await sandbox.computer.execute(sandbox.owner,{command,cwd:"/workspace"},{idempotencyKey:key,signal:ctx.signal});
+      const uncertain = (message: string) =>
+        Object.assign(Error(message), { outcome: "unknown", receiptId: receipt.id });
       if (receipt.status !== "succeeded" || receipt.exitCode !== 0 || receipt.truncated || ctx.signal.aborted)
-        throw Object.assign(Error("VM_SKILL_OUTCOME_UNKNOWN"),{outcome:"unknown",receiptId:receipt.id});
-      const output = def.output.parse(JSON.parse(receipt.stdout));
-      if (def.writes && (output as {path?:string}).path !== path) throw Error("VM_SKILL_OUTPUT_PATH_MISMATCH");
-      return {output:{result:output,receiptId:receipt.id,reviewRequired:true},externalRef:receipt.id};
+        throw uncertain("VM_SKILL_OUTCOME_UNKNOWN");
+      let raw: unknown;
+      try {
+        raw = JSON.parse(receipt.stdout);
+      } catch {
+        throw uncertain("VM_SKILL_OUTPUT_INVALID");
+      }
+      const parsedOutput = outputEnvelope.safeParse({ result: raw, receiptId: receipt.id, reviewRequired: true });
+      if (!parsedOutput.success) throw uncertain("VM_SKILL_OUTPUT_INVALID");
+      if (def.writes && (parsedOutput.data.result as { path?: string }).path !== path)
+        throw uncertain("VM_SKILL_OUTPUT_PATH_MISMATCH");
+      return { output: parsedOutput.data, externalRef: receipt.id };
     };
-    return capabilityContractSchema.parse({id,version:"1.0.0",name:id,kind:"skill",risk:def.writes?"medium":"low",
+    return capabilityContractSchema.parse({id,version:"1.1.0",name:id,kind:"skill",risk:def.writes?"medium":"low",
       description:"Offline historical VM skill; output requires review, never publishes or sends.",
-      inputs:{schema:z.toJSONSchema(def.input)},outputs:{schema:z.toJSONSchema(def.output)},
+      inputs:{schema:z.toJSONSchema(def.input)},outputs:{schema:z.toJSONSchema(outputEnvelope)},
       sideEffects:def.writes?[{kind:"write",target:"sandbox",reversible:true}]:[],
       idempotency:"at-most-once",retryable:false,requiresApproval:def.writes,tags:["vm","draft"]});
   });
-  return {manifest:{packageName:"@agntia/vm-skills",version:"1.0.0",contractVersion:1,origin:"vm",capabilities},executors};
+  return {manifest:{packageName:"@agntia/vm-skills",version:"1.1.0",contractVersion:1,origin:"vm",capabilities},executors};
 }

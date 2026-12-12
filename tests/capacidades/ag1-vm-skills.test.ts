@@ -84,3 +84,21 @@ test("VM cancellation during execution cannot be reported as confirmed even with
   const pkg = createVmSkillPackage(async () => ({ ...sandbox, computer: { async execute() { ac.abort(); return receipt(); } } }));
   await assert.rejects(() => pkg.executors["vm.whatsapp-reply-prepare"]!(input, ctx(ac.signal)), /VM_SKILL_OUTCOME_UNKNOWN/);
 });
+
+test("VM publishes an output schema for the returned draft envelope", async () => {
+  const { pkg } = fixture();
+  const contract = pkg.manifest.capabilities.find(c => c.id === "vm.whatsapp-reply-prepare")!;
+  const result = await pkg.executors[contract.id]!(input, ctx());
+  const schema = contract.outputs.schema as { required: string[]; properties: Record<string, unknown> };
+  assert.deepEqual([...schema.required].sort(), Object.keys(result.output as object).sort());
+  assert.deepEqual(schema.properties.reviewRequired, { type: "boolean", const: true });
+});
+
+test("VM retains the command receipt when JSON or draft validation fails after dispatch", async () => {
+  for (const stdout of ["{}", "not JSON"]) {
+    const { pkg } = fixture({}, receipt({ stdout }));
+    await assert.rejects(() => pkg.executors["vm.whatsapp-reply-prepare"]!(input,ctx()), {
+      message: "VM_SKILL_OUTPUT_INVALID", outcome: "unknown", receiptId: "receipt-a",
+    });
+  }
+});
