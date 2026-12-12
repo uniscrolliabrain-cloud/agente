@@ -193,7 +193,17 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      onChange={event=>setSelection({...selection,engine:event.target.value as CodeEngine})}>
      {(model?.engines??[]).map(engine=><option key={engine} value={engine}>{engine==="openhands"?"OpenHands":engine==="opencode"?"OpenCode":"Pi"}</option>)}
     </select></label>
-    {active&&<p className="agcode-muted">Abre una conversación nueva para cambiar el modelo o el motor.</p>}
+    {active&&live&&<>
+     <button type="button" className="agcode-row" disabled={remote.handoffBlocked} onClick={()=>{
+      if(!remote.startHandoff())return;
+      composerGeneration.current++;
+      setConsent(null);setComposerEpoch(n=>n+1);stickToBottom.current=true;
+     }}>Continuar con otro motor o modelo</button>
+     <p className="agcode-muted">{remote.hasNewDraft
+      ?"Ya tienes un borrador en Nueva conversación. Guárdalo o vacíalo antes de continuar."
+      :"Se abrirá un borrador con el historial reciente. El chat original se conserva. Los adjuntos y permisos quedan fuera."}</p>
+    </>}
+    {!active&&live&&draft&&<p className="agcode-muted">Revisa el texto antes de enviarlo. El proveedor seleccionado recibirá el contenido del borrador.</p>}
    </section>}/>}
  </div>;
 }

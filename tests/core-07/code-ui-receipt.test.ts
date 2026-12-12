@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assertCodeRunReceipt, matchesPendingCodeTurn } from "../../apps/web/src/workspaces/code-v1/adapters/CodeTransport.ts";
+import { assertCodeRunReceipt, matchesPendingCodeTurn } from "../../apps/web/src/workspaces/code-v1/adapters/CodeContinuity.ts";
 const input={sessionId:"session-A",requestId:"run-123"};
 test("Code receipt must match both session and request",()=>{
  assert.doesNotThrow(()=>assertCodeRunReceipt(input,{accepted:true,sessionId:"session-A",runId:"run-123",replayed:true}));
