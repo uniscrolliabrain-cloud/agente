@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 test("Code handoff, scoped recovery and revocation across render cycles", async (t) => {
-    let slot = 0, hooks = [], effects = [], store = new Map(), posts = [], actor = "A", revoked = false, swap = false, checkout = "repo", paint = [];
+    let slot = 0, hooks = [], effects = [], store = new Map(), posts = [], actor = "A", revoked = false, swap = false, checkout = "repo", paint = [], switchOnPolicy = false, toolReads = 0;
     const runtime = {
         useState(value) {
             const i = slot++;
@@ -36,7 +36,9 @@ test("Code handoff, scoped recovery and revocation across render cycles", async 
         async apiFetch(path, options) {
             if (revoked)
                 throw new ApiError();
+            if (path === "/api/code/tools") toolReads++;
             if (options.body) {
+                if (switchOnPolicy && path === "/api/code/tools/policy") actor = "C";
                 posts.push(options.body);
                 return { accepted: true, sessionId: options.body.sessionId, runId: options.body.requestId };
             }
@@ -125,6 +127,13 @@ test("Code handoff, scoped recovery and revocation across render cycles", async 
     ui = await mount();
     assert.equal(ui.draft, '');
     assert.equal(ui.active, 'chat');
+    const beforeReads = toolReads;
+    switchOnPolicy = true;
+    await assert.rejects(ui.changePolicy("terminal", "deny"));
+    assert.equal(toolReads, beforeReads);
+    switchOnPolicy = false;
+    actor = 'B';
+    await assert.rejects(ui.decide("foreign-approval",true),/CODE_APPROVAL_SCOPE_MISMATCH/);
     revoked = true;
     ui.reconnect();
     await tick();
