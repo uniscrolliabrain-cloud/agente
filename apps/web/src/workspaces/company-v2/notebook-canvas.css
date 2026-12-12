@@ -1,0 +1,18 @@
+.nb-canvas{position:relative;margin:24px 0 60px;min-width:0}
+.nb-history{display:flex;justify-content:flex-end;gap:4px;margin-bottom:12px}
+.nb-canvas button{border:0;background:transparent;border-radius:5px;padding:5px;color:inherit}
+.nb-canvas button:hover:not(:disabled),.nb-canvas button[aria-pressed=true]{background:var(--v2-purple-soft,#ede8fb)}
+.nb-canvas button:disabled{opacity:.35;cursor:default}
+.nb-row{display:flex;align-items:flex-start;position:relative;border-radius:5px;min-height:36px;margin:3px 0}
+.nb-controls{display:flex;flex:none;align-items:center;width:76px;opacity:0;color:var(--v2-text-3,#686868)}
+.nb-row:hover .nb-controls,.nb-row:focus-within .nb-controls,.nb-row[data-active=true] .nb-controls{opacity:1}
+.nb-grip{cursor:grab!important;touch-action:pan-y}.nb-grip:active{cursor:grabbing!important}
+.nb-text{display:block;flex:1;min-width:0;width:100%;border:0;background:transparent;outline:none;padding:6px 5px;color:inherit;font:inherit;line-height:1.55;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.nb-text:focus{background:color-mix(in srgb,var(--v2-purple-soft,#ede8fb) 20%,transparent)}
+.nb-heading{font-size:1.45em;font-weight:650;line-height:1.4}.nb-quote{border-left:3px solid var(--v2-border,#ddd);font-style:italic;padding-left:12px}.nb-list{padding-left:16px;border-left:2px solid var(--v2-border,#ddd)}.nb-link{color:var(--v2-purple,#6550dd);text-decoration:underline}
+.nb-row[data-order-drop=before]:before,.nb-row[data-order-drop=after]:after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--v2-purple,#6550dd);z-index:2}.nb-row[data-order-drop=before]:before{top:0}.nb-row[data-order-drop=after]:after{bottom:0}
+.nb-menu{position:absolute;top:100%;left:0;z-index:12;display:grid;min-width:155px;padding:6px;border:1px solid var(--v2-border,#ddd);background:var(--v2-bg-card,#fff);border-radius:8px;box-shadow:0 6px 24px #0002}
+.nb-menu button{display:flex;align-items:center;gap:8px;text-align:left}.nb-menu hr{border:0;border-top:1px solid var(--v2-border,#ddd);width:100%}
+.nb-add{margin-top:16px;color:var(--v2-text-3,#686868)}.nb-add>button{display:flex;align-items:center;gap:6px}.nb-add-kinds{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+@media(hover:none){.nb-controls{opacity:1}.nb-controls button{min-height:36px}}
+@media(max-width:600px){.nb-controls{width:65px}.nb-controls button{padding:3px}.nb-text{font-size:16px}.nb-heading{font-size:22px}}
