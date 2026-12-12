@@ -17,12 +17,12 @@ export interface NotebookCanvasProps {
 }
 function TextBlock({block,onChange,onSelect,onKeyDown,register}:{block:NotebookPage["blocks"][number];onChange:(text:string)=>void;onSelect:(el:HTMLTextAreaElement)=>void;onKeyDown:(event:KeyboardEvent<HTMLTextAreaElement>)=>void;register:(el:HTMLTextAreaElement|null)=>void}){
   const ref=useRef<HTMLTextAreaElement|null>(null);
-  useLayoutEffect(()=>{const el=ref.current;if(el){el.style.height="0px";el.style.height=Math.max(32,el.scrollHeight)+"px";}},[block.text,block.kind]);
+  useLayoutEffect(()=>{const el=ref.current;if(!el)return;const fit=()=>{el.style.height="0px";el.style.height=Math.max(32,el.scrollHeight)+"px";};fit();let width=el.clientWidth;if(typeof ResizeObserver==="undefined"){window.addEventListener("resize",fit);return ()=>window.removeEventListener("resize",fit);}const observer=new ResizeObserver(()=>{if(el.clientWidth!==width){width=el.clientWidth;fit();}});observer.observe(el);return ()=>observer.disconnect();},[block.text,block.kind]);
   return <textarea ref={el=>{ref.current=el;register(el)}} rows={1} className={"nb-text nb-"+block.kind}
     aria-label={blockKinds.find(k=>k.id===block.kind)?.label??"Texto"}
     placeholder={block.kind==="heading"?"Título":block.kind==="link"?"Pega un enlace":block.kind==="list"?"Escribe una lista…":"Escribe aquí…"}
     value={block.text} onChange={e=>{onChange(e.target.value);onSelect(e.currentTarget)}} onFocus={e=>onSelect(e.currentTarget)}
-    onSelect={e=>onSelect(e.currentTarget)} onKeyDown={onKeyDown}/>;
+    onSelect={e=>onSelect(e.currentTarget)} onClick={e=>onSelect(e.currentTarget)} onKeyUp={e=>onSelect(e.currentTarget)} onKeyDown={onKeyDown}/>;
 }
 export default function NotebookCanvas({pageId,page,onChange,onUndo,onRedo,canUndo,canRedo,onTargetChange}:NotebookCanvasProps){
   const [active,setActive]=useState<string|null>(null);
