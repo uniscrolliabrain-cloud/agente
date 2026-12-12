@@ -264,7 +264,7 @@ export function useOrderedList({
   const onRowPointerDown = (id: string, label: string) => (event: ReactPointerEvent<HTMLElement>) => {
     if (!enabled) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    const el = event.currentTarget;
+    const el = rows.current.get(id) ?? event.currentTarget;
     clearHold();
     press.current = { id, label, x: event.clientX, y: event.clientY, el };
     hold.current = window.setTimeout(() => {
