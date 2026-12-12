@@ -482,9 +482,29 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   }catch(e){if(session.isCurrent()&&gen===generation.current)setError(e instanceof Error?e.message:"No se pudo detener");}
   finally{busy.current=false;}
  }
- async function changePolicy(operation:string,mode:PermissionMode){await transport.policy(operation,mode);setTools(await transport.tools());}
- async function decide(id:string,approve:boolean){await transport.decide(id,approve);setTools(await transport.tools());}
- async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
+ // Keep mutations and follow-up reads bound to the same authenticated session.
+ async function refreshToolsAfter(action:()=>Promise<unknown>){
+  const session=captureSession(),gen=generation.current;
+  session.assertCurrent();
+  await action();
+  session.assertCurrent();
+  if(gen!==generation.current)return;
+  const next=await transport.tools();
+  session.assertCurrent();
+  if(gen===generation.current)setTools(next);
+ }
+ async function changePolicy(operation:string,mode:PermissionMode){await refreshToolsAfter(()=>transport.policy(operation,mode));}
+ async function decide(id:string,approve:boolean){
+  if(!active||!approvals.some(request=>request.id===id))throw Error("CODE_APPROVAL_SCOPE_MISMATCH");
+  await refreshToolsAfter(()=>transport.decide(id,approve));
+ }
+ async function changeControls(value:CodeControls){
+  const session=captureSession(),gen=generation.current;
+  session.assertCurrent();
+  const next=await transport.setControls(value);
+  session.assertCurrent();
+  if(gen===generation.current)setControls(next);
+ }
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
  return {chain,chainAuto,pauseChain,resumeChain,chainUnconfirmed,prepareChain,nextChain,clearChain,planDraft,startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
