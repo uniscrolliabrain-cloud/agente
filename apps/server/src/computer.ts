@@ -339,7 +339,8 @@ export class ComputerService {
       c.Config.WorkingDir === "/workspace" &&
       Object.entries(identity.labels).every(([key, value]) => c.Config.Labels?.[key] === value) &&
       c.Config.Env.every((value) =>
-        ["PATH", "HOME", "LANG", "NODE_VERSION", "YARN_VERSION"].includes(value.split("=")[0]),
+        ["PATH", "HOME", "LANG", "NODE_VERSION", "YARN_VERSION"].includes(value.split("=")[0]) ||
+        ["PIP_NO_INDEX=1", "PIP_FIND_LINKS=/opt/wheels", "PIP_DISABLE_PIP_VERSION_CHECK=1", "PIP_NO_CACHE_DIR=1"].includes(value),
       ) &&
       JSON.stringify(c.Config.Entrypoint) === '["/usr/bin/sleep"]' &&
       JSON.stringify(c.Config.Cmd) === '["infinity"]' &&
@@ -872,9 +873,10 @@ export class ComputerService {
     const path = workspacePath(rawPath);
     if (text !== undefined && Buffer.byteLength(text) > fileLimit)
       throw new AppError("Text files must be 256 KB or smaller", 413);
-    return this.exclusive(owner, async () => {
+    return this.exclusive(owner, async (lease) => {
       const container = await this.running(owner);
-      const result = await this.docker(
+      let result: DockerResult;
+      try { result = await this.docker(
         [
           "exec",
           "-i",
@@ -894,6 +896,28 @@ export class ComputerService {
           maxOutputBytes: operation === "read_pdf" ? 15 * 1024 * 1024 : 2 * 1024 * 1024,
         },
       );
+      } catch {
+        result = { stdout: "", stderr: "", exitCode: null, timedOut: false, interrupted: true, truncated: false };
+      }
+      if (result.timedOut || result.interrupted || result.exitCode === null) {
+        // A lost client may still be writing. Quarantine before any lease release.
+        const attempt = randomUUID();
+        const claimed = await this.db.compareAndSwap<Lease>(owner, "computer-state", "lease",
+          { token: lease.token, stopping: false },
+          { stopping: true, stopInFlight: true, stopAttempt: attempt, stopConfirmed: false });
+        if (claimed) {
+          try {
+            await this.checked(["container", "stop", "--time", "2", container]);
+            const after = await this.inspect(owner);
+            if (after && (after.Id !== container || after.State.Running)) throw Error("COMPUTER_STOP_UNVERIFIED");
+            await this.db.compareAndSwap(owner, "computer-state", "lease",
+              { token: lease.token, stopAttempt: attempt }, { stopInFlight: false, stopConfirmed: true });
+          } catch {
+            await this.db.compareAndSwap(owner, "computer-state", "lease",
+              { token: lease.token, stopAttempt: attempt }, { stopInFlight: false, stopConfirmed: false });
+          }
+        }
+      }
       if (result.exitCode !== 0 || result.timedOut || result.interrupted || result.truncated)
         throw new AppError(
           "Computer file operation failed. Check the path, permissions and file size; symlinks cannot be opened.",
