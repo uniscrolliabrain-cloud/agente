@@ -47,7 +47,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const [categoryId,setCategoryId]=useState(companyCategories[0].id);
   const [selection,setSelection]=useState<Record<string,string>>({});
   const [rail,setRail]=useState(false);
-  const [chatOpen,setChatOpen]=useState(true);
+  const [chatOpen,setChatOpen]=useState(()=>!mobile);
   const [exampleId,setExampleId]=useState<string|null>(null);
   const category=companyCategories.find(c=>c.id===categoryId)??companyCategories[0];
   const exercise=category.exercises.find(e=>e.id===selection[category.id])??category.exercises[0];
@@ -70,7 +70,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     setRail(false);
   };
   const sample=examples.find(e=>e.id===exampleId);
-  return <div className="cn-root" role="dialog" aria-modal="true" aria-label="Mi Empresa">
+  return <div className="cn-root" data-chat-open={chatOpen} role="dialog" aria-modal="true" aria-label="Mi Empresa">
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={()=>setRail(false)}/>}
     <aside className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
       <header className="cn-brand"><BrandMark size={28}/><strong>Mi Empresa</strong><button className="cn-mobile" type="button" onClick={()=>setRail(false)} aria-label="Cerrar menú"><X size={18}/></button></header>
