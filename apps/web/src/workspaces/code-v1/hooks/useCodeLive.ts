@@ -1,4 +1,4 @@
-import { chainEvidence, parseChain } from "../adapters/CodeChain";
+import { chainEvidence, parseChain, recoverChain, type CodeChain } from "../adapters/CodeChain";
 import { codeScopeKey, prepareHandoff, scopedDrafts, validateReplay } from "../adapters/CodeContinuity";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch, captureSession } from "../../../api/client";
@@ -35,7 +35,7 @@ function letBrowserPaint() {
   }));
  });
 }
-type Recovery = { handoffCheckout?:string; selection?:CodeSelection; active?: string | null; drafts: Record<string,string>; pending?: PendingRun };
+type Recovery = { chain?:CodeChain; handoffCheckout?:string; selection?:CodeSelection; active?: string | null; drafts: Record<string,string>; pending?: PendingRun };
 const draftKey = (id: string | null) => id ?? ":new";
 
 function readRecovery(key: string): Recovery {
@@ -49,7 +49,7 @@ function readRecovery(key: string): Recovery {
     typeof input.prompt==="string"&&typeof input.model==="string"&&["pi","opencode","openhands"].includes(input.engine)&&
     (saved.pending.from===null||saved.pending.from===input.sessionId)&&
     (!input.attachments||Array.isArray(input.attachments)&&input.attachments.every((a:unknown)=>typeof (a as {id?:unknown})?.id==="string"));
-   return {active,selection,handoffCheckout:typeof saved.handoffCheckout==="string"?saved.handoffCheckout:undefined,drafts:scopedDrafts(saved.drafts),pending:validPending?saved.pending:undefined};
+   return {active,selection,chain:recoverChain(saved.chain)??undefined,handoffCheckout:typeof saved.handoffCheckout==="string"?saved.handoffCheckout:undefined,drafts:scopedDrafts(saved.drafts),pending:validPending?saved.pending:undefined};
   }
  }catch{/* Keep the in-memory draft if browser storage is unavailable. */}
  return {drafts:scopedDrafts(null)};
@@ -105,11 +105,12 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  const [reconnecting,setReconnecting]=useState(false);
  const [connectionError,setConnectionError]=useState("");
  const [replayReady,setReplayReady]=useState(false);
+ const lastTurnId=useRef<string|null>(null);
  const [historyError,setHistoryError]=useState("");
  const [submitting,setSubmitting]=useState(false);
- const [chain,setChain]=useState<{prompts:string[];sessionId:string;checkout:string;model:string;engine:CodeSelection["engine"];index:number;runId:string|null;status:"paused"|"waiting"|"ready"|"blocked"|"done"}|null>(null);
+ const [chain,setChain]=useState<CodeChain|null>(null);
  const chainRef=useRef(chain);
- const updateChain=(value:typeof chain)=>{chainRef.current=value;setChain(value);};
+ const updateChain=(value:CodeChain|null)=>{chainRef.current=value;recovery.current.chain=value??undefined;persist();setChain(value);};
  const [visibleRun,setVisibleRun]=useState<VisibleRun|null>(null);
  const selected=useRef<string|null>(null), initialized=useRef(false), busy=useRef(false);
  const replays=useRef(new Map<string,Replay>());
@@ -135,7 +136,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   setActive(id);
   setDraftState(recovery.current.drafts[draftKey(id)]??"");
   setMessages([]);
-  setReplayReady(false);
+  setReplayReady(false);lastTurnId.current=null;
   setError("");
   setHistoryError("");
   persist();
@@ -196,6 +197,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
      initialized.current=true;
      storageKey.current=codeScopeKey(recoveryScope);
      if(storageKey.current)recovery.current=readRecovery(storageKey.current);
+     updateChain(recovery.current.chain??null);
      const saved=recovery.current.active;
      const id=saved===null||rs.some(row=>row.id===saved)?saved:h.activeSession??rs[0]?.id??null;
      choose(id??null);
@@ -230,6 +232,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
     }
     const outcomes=new Map(events.map(event=>[event.eventId,event.kind]));
     const lastTurn=turns.at(-1);
+    lastTurnId.current=lastTurn?.id??null;
     const lastFailed=lastTurn && (
      outcomes.get(lastTurn.id+":exit")==="failed" || outcomes.get(lastTurn.id+":bridge_exit")==="failed"
     );
@@ -266,7 +269,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
         (e instanceof Error && e.message==="CODE_HISTORY_MISMATCH")){
       generation.current++;
       replays.current.clear();
-      setRows([]);setMessages([]);setTools(null);setVisibleRun(null);setDraftState("");
+      setRows([]);setMessages([]);setTools(null);setVisibleRun(null);setDraftState("");chainRef.current=null;setChain(null);
       initialized.current=false;
      }
      if (e instanceof ApiError && e.status === 401) {
@@ -331,6 +334,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   if(refs.length&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
   const prompt=draft.trim()||(refs.length?"Revisa los archivos adjuntos.":"");
   const pending=recovery.current.pending;
+  if(pending?.input.afterRunId){setError("Hay un paso de cadena sin confirmar. Reconcilia su recibo antes de enviar otra instrucción.");return false;}
   if(pending && (pending.from!==active || pending.input.prompt!==prompt || pending.input.engine!==actual.engine || pending.input.model!==actual.model || pending.input.loop!==auto || JSON.stringify(pending.input.attachments??[])!==JSON.stringify(refs.map(ref=>({id:ref.id}))))){
    setError("Hay un envío sin confirmar. Vuelve a su conversación y reintenta la misma instrucción.");
    return;
@@ -395,8 +399,8 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   }finally{busy.current=false;setSubmitting(false);}
  }
  function prepareChain(text:string){
-  if(!active||!row||!canSend||!health?.runReceipts||busy.current||recovery.current.pending||draft.trim()||historyError||!replayReady||chainRef.current&& !["done","blocked"].includes(chainRef.current.status))return false;
-  try{const prompts=parseChain(text);updateChain({prompts,sessionId:active,checkout:row.checkout,model:row.model,engine:row.engine,index:0,runId:null,status:"paused"});return true;}
+  if(!active||!row||!lastTurnId.current||!canSend||!health?.runReceipts||busy.current||recovery.current.pending||draft.trim()||historyError||!replayReady||chainRef.current&& !["done","blocked"].includes(chainRef.current.status))return false;
+  try{const prompts=parseChain(text);updateChain({prompts,sessionId:active,checkout:row.checkout,model:row.model,engine:row.engine,index:0,runId:null,predecessor:lastTurnId.current,status:"paused"});return true;}
   catch{setError("Introduce entre 2 y 8 instrucciones separadas por una línea ---");return false;}
  }
  async function nextChain(consent:Consent){
@@ -412,11 +416,11 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
    session.assertCurrent();
    if(gen!==generation.current||chainRef.current!==chain||h.activeSession||h.lease?.present||!h.runReceipts)return false;
    validateReplay(row,turns);
-   const predecessor=chain.runId??turns.at(-1)?.id;
+   const predecessor=chain.runId??chain.predecessor;
    if(!predecessor||chainEvidence(active,predecessor,turns,events,false)!=="ready"){updateChain({...chain,status:"blocked"});return false;}
    const input:CodeRun={requestId:crypto.randomUUID(),afterRunId:predecessor,sessionId:active,checkout:row.checkout,engine:row.engine,provider:row.provider,model:row.model,prompt:chain.prompts[index]!,loop:false,...consent};
    const attempt={input,from:active};
-   recovery.current.pending=attempt;persist();
+   recovery.current.pending=attempt;
    updateChain({...chain,index,runId:input.requestId!,status:"waiting"});
    session.assertCurrent();
    const result=await transport.run(input);
