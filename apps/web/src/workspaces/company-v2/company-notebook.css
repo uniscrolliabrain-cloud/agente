@@ -31,3 +31,11 @@
 @media(prefers-reduced-motion:reduce){.cn-rail{transition:none}}
 
 @media(max-width:900px){.cn-root[data-chat-open=true] .fd-logo:not([data-positioned=true]){bottom:calc(32vh + 22px)}.cn-root[data-chat-open=true] .fd-status{bottom:calc(32vh + 76px)}}
+
+/* Keep both drawers reachable on short screens and landscape. */
+.cn-rail[hidden]{display:none}
+.cn-rail{overflow-y:auto;overscroll-behavior:contain}
+.cn-lists{min-height:180px;overscroll-behavior:contain}
+.cn-root button:focus-visible{outline:2px solid var(--v2-purple,#6550dd);outline-offset:2px}
+.cn-top>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:650px){.cn-rail{padding:8px}.cn-brand{padding:4px 8px 8px}.cn-categories{grid-template-columns:repeat(2,minmax(0,1fr))}.cn-categories button{padding:6px}.cn-back{margin-top:8px}.cn-lists{flex:1 0 180px}}
