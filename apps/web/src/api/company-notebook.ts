@@ -13,7 +13,7 @@ async function request(id:string,save?:{expectedVersion:number;blocks:NotebookBl
   const result=await apiFetch<SavedPage>("/api/company/notebook/"+id,save?{method:"PUT",body:save}:{});
   session.assertCurrent();
   const verified=validate(result,id,tenant);
-  if(save&&(verified.version!==save.expectedVersion+1||JSON.stringify(verified.blocks)!==JSON.stringify(save.blocks)))throw Error("El servidor no confirmó el contenido guardado");
+  if(save&&(verified.version!==save.expectedVersion+1||!verified.blocks||verified.blocks.length!==save.blocks.length||verified.blocks.some((b,i)=>b.id!==save.blocks[i].id||b.kind!==save.blocks[i].kind||b.text!==save.blocks[i].text)))throw Error("El servidor no confirmó el contenido guardado");
   return verified;
 }
 export const loadNotebookPage=(id:string)=>request(id);
