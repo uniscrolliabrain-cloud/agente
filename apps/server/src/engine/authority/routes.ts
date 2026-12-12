@@ -20,6 +20,11 @@ export function authorityRoutes(gate: AuthorityGate) {
     if (!c.get("ctx")?.tenantId || !c.get("ctx")?.actor) return c.json({ error: "TENANT_SCOPE_REQUIRED" }, 403);
     await next();
   });
+  app.get("/capabilities",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const {roleId}=z.strictObject({roleId:z.string().min(1).max(200)}).parse(c.req.query());
+    return c.json(await gate.effectiveCatalog(c.get("ctx")!,roleId));
+  });
   app.post("/", async (c) => {
     const ctx = c.get("ctx")!;
     const body = humanProposalSchema.parse(await c.req.json());
@@ -27,6 +32,16 @@ export function authorityRoutes(gate: AuthorityGate) {
     const proposal = operationProposalSchema.parse({ ...rest, tenantId: ctx.tenantId, authority: "none",
       proposer: { kind: "human", actorId: ctx.actor.id, surface }, createdAt: new Date().toISOString() });
     return c.json(await gate.authorize(proposal, { tenantId: ctx.tenantId, actor: ctx.actor }));
+  });
+  app.get("/tasks/:taskId/receipts/:stepId",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const params=z.object({taskId:z.string().min(1).max(200),stepId:z.string().min(1).max(200)}).parse(c.req.param());
+    return c.json(await gate.terminalReceipt(c.get("ctx")!,params.taskId,params.stepId));
+  });
+  app.get("/reviews",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const q=z.strictObject({limit:z.coerce.number().int().min(1).max(100).default(50),cursorUpdatedAt:z.string().datetime({offset:true}).optional(),cursorId:z.string().regex(/^[a-f0-9]{64}$/).optional()}).refine(v=>Boolean(v.cursorUpdatedAt)===Boolean(v.cursorId),"Incomplete cursor").parse(c.req.query());
+    return c.json(await gate.pendingReviews(c.get("ctx")!,q.limit,q.cursorUpdatedAt&&q.cursorId?{updatedAt:q.cursorUpdatedAt,id:q.cursorId}:undefined));
   });
   app.post("/reviews/:reviewId/decide", async (c) => {
     const ctx = c.get("ctx")!;

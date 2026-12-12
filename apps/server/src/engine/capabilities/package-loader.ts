@@ -19,11 +19,11 @@ export type CapabilityPackagePin = z.infer<typeof pinSchema>;
  * separately verify the immutable build artifact before importing its code.
  * The returned executor map is for runner composition only, not a dispatch API.
  */
-export async function loadCapabilityPackages(
+export async function prepareCapabilityPackages(
   registry: CapabilityRegistry,
   rawPins: readonly CapabilityPackagePin[],
   packages: readonly CapabilityPackage[],
-): Promise<ReadonlyMap<string, CapabilityExecutor>> {
+){
   const pins = z.array(pinSchema).parse(rawPins);
   const byName = new Map(pins.map(pin => [pin.packageName, pin]));
   if (byName.size !== pins.length) throw Error("PACKAGE_PIN_DUPLICATE");
@@ -51,7 +51,12 @@ export async function loadCapabilityPackages(
     }
   }
   if (seen.size !== pins.length) throw Error("PACKAGE_PIN_MISSING");
-  // No await after validation: commit the prevalidated batch synchronously.
-  for (const contract of contracts) registry.register(contract);
-  return executors;
+  return { contracts, executors };
+}
+
+/** Legacy composition API: publish contracts in one synchronous batch. */
+export async function loadCapabilityPackages(registry: CapabilityRegistry, pins: readonly CapabilityPackagePin[], packages: readonly CapabilityPackage[]): Promise<ReadonlyMap<string, CapabilityExecutor>> {
+  const staged = await prepareCapabilityPackages(registry, pins, packages);
+  registry.registerBatch(staged.contracts);
+  return staged.executors;
 }
