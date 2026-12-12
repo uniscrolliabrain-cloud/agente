@@ -80,3 +80,5 @@
 | 2026-12-12 UTC | AG1/P02-MT01 | Reserva | authority/gate.ts, adapters.ts, operations.ts, kernel-routes.ts, service.ts, tests autoridad | 5dc276ba | D01 en curso; no main |
 | 2026-12-12 UTC | AG4/P02-MT01 | Reserva | computer.ts, apps/computer, tests/computer.test.ts | 96823482 | D05; sin app.ts ni vm-skill-package.ts (AG1) |
 | 2026-12-12 UTC | AG4/P02-MT01 | Reserva | computer.ts, apps/computer y tests propios | 96823482 | D05; no vm-skill-package ni kernel; preservar P01 |
+| 2026-12-12 UTC | AG4/P02-MT01 | Entrega parcial D05 | computer.ts, verified_skill.py, Dockerfile, tests | 7f0322de | NOT_RUN; AG1 adaptar paquete VM, no activar; libera reserva |
+| 2026-12-12 UTC | AG4/P02-MT02 | Reserva | CodeChain, useCodeLive, CodeChatShell y tests propios | cc39fcbf | CODE-02; sin app.ts ni kernel |
