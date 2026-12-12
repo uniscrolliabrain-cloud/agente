@@ -95,3 +95,4 @@
 | 2026-12-12 UTC | AG1/P03-MT01 | Reserva | authority/gate.ts, operations.ts, procedure.ts, adapters.ts, service.ts, tests kernel/capacidades, workflow focal | 1ae89c18 | D01 en curso; sin main |
 | 2026-12-12 UTC | AG4/P03-MT01 | Reserva | computer.ts, apps/computer, tests Computer | b7cae449 | D05 REQUEST AG1 consumidor/pins VM; no kernel ni app.ts |
 | 2026-12-12 UTC | AG1/P03-MT02 | Reserva | authority/gate.ts, routes.ts, adapters.ts, tests kernel, CI propia P03 | 734507ad | D02/D03 implementación; D04 pendiente; no main |
+| 2026-12-12 UTC | AG1/P03-MT03 | Reserva | capabilities/package-tools.ts, execution/tool-executors.ts, capability-runner.ts, authority/operations.ts, capability-package.ts, tests C8 | 734507ad | Founder prioriza capacidades; D02–D04 siguen abiertos; VM no activar |
