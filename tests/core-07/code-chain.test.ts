@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseChain, chainEvidence, recoverChain } from "../../apps/web/src/workspaces/code-v1/adapters/CodeChain.ts";
+import { parseChain, chainEvidence, recoverChain, grantChain, allowsChain, type CodeChain } from "../../apps/web/src/workspaces/code-v1/adapters/CodeChain.ts";
 const run="00000000-0000-4000-8000-000000000001";
 const predecessor="00000000-0000-4000-8000-000000000002";
 const turns=[{sessionId:"alpha",id:run}];
@@ -27,4 +27,20 @@ test("recover scoped chain data but never restore consent or invalid cursor",()=
  assert.equal(recoverChain({...value,predecessor:"invalid"}),null);
  assert.equal(recoverChain({...value,status:"ready"}),null);
  assert.equal(recoverChain({...value,runId:run,status:"waiting"})?.runId,run);
+});
+
+test("automatic chain grant binds exact content, provider and authenticated scope",()=>{
+ const chain:CodeChain={prompts:["one","two"],sessionId:"alpha",checkout:"agente",model:"m",engine:"pi",index:0,runId:null,predecessor,status:"paused"};
+ const grant=grantChain(chain,"tenant-a/actor-a","openrouter",100);
+ assert.equal(allowsChain(grant,chain,"tenant-a/actor-a","openrouter",101),true);
+ assert.equal(allowsChain(grant,{...chain,index:1,runId:run,status:"ready"},"tenant-a/actor-a","openrouter",101),true);
+ for(const changed of [{...chain,prompts:["one","edited"]},{...chain,sessionId:"beta"},{...chain,checkout:"other"},{...chain,model:"other"},{...chain,predecessor:run}]){
+  assert.equal(allowsChain(grant,changed,"tenant-a/actor-a","openrouter",101),false);
+ }
+ assert.equal(allowsChain(grant,chain,"tenant-b/actor-a","openrouter",101),false);
+ assert.equal(allowsChain(grant,chain,"tenant-a/actor-b","openrouter",101),false);
+ assert.equal(allowsChain(grant,chain,"tenant-a/actor-a","muse",101),false);
+ assert.equal(allowsChain(grant,chain,"tenant-a/actor-a","openrouter",3600100),false);
+ assert.equal(allowsChain(null,chain,"tenant-a/actor-a","openrouter",101),false);
+ assert.equal(allowsChain(grant,{...chain,status:"blocked"},"tenant-a/actor-a","openrouter",101),false);
 });
