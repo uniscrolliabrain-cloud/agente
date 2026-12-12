@@ -6,7 +6,7 @@
 | MT02 | Paquetes instalables y publicación efectiva | 597deedcac2d3bfd565ae4765781827d4a721b1c | PARCIAL_BLOQUEADO | [MT02](MT02.md) · 115/115 y typecheck | AG1-C8-01, AG1-C8-02, K-C8-05 Claude |
 | MT03 | Skills y Computer gobernado | af1f2899bba361d7f20314d3f0c622e965991661 | PARCIAL_BLOQUEADO | [MT03](MT03.md) · 126/126 y typecheck | AG1-VM-01/02 AG4, K-C8-05 Claude |
 | MT04 | SOPs existentes y equivalencia | fab7f1e13ad757f5bdd00ff8c75584c296c654df | PARCIAL_BLOQUEADO | NOT_RUN; [MT04](MT04.md) | AG1-C1-02, AG1-SOP-03 Claude/AG1 |
-| MT05 | Recibos, recuperación y persistencia operativa | — | PENDIENTE | NOT_RUN | — |
+| MT05 | Recibos, recuperación y persistencia operativa | 1457c79377ea02eefecf8bb6ab9dd4a9162f3b11 | PARCIAL_BLOQUEADO | NOT_RUN; 4 TODO; [MT05](MT05.md) | K-REC02/03, K-SEC04, R12/S23, PG17 |
 | MT06 | Pattern Factory y aprendizaje operativo | — | PENDIENTE | NOT_RUN | — |
 | MT07 | Certificación de capacidades y runtime consumidor | — | PENDIENTE | NOT_RUN | — |
 
@@ -24,3 +24,5 @@
 2026-12-12 UTC · Segunda ejecución MT03. Ocho CLI verificadas con Python y dos defectos de salida corregidos. Siguiente MT04.
 
 2026-12-12 UTC: MT04 parcial, siguiente MT05; fixtures de intérprete no equivalen a efectos de los 35.
+
+2026-12-12 UTC: MT05 parcial, siguiente MT06; TODO no certifica.
