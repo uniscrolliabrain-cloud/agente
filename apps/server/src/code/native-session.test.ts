@@ -95,3 +95,23 @@ describe("native engine continuity", () => {
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 });
+
+it("rejects foreign native binding even when copied into another session directory", async () => {
+ const root=await mkdtemp(join(tmpdir(),"code-native-scope-"));
+ try {
+  await writeNativeBinding(root,{sessionId:"alpha",engine:"pi",checkout:"/r/a",nativeId:piId});
+  await mkdir(join(root,"sessions","beta"),{recursive:true});
+  await writeFile(join(root,"sessions","beta","native.json"),await readFile(join(root,"sessions","alpha","native.json")));
+  assert.equal(await readSessionNative(root,"beta"),undefined);
+  assert.equal(await readSessionNative(root,"../alpha"),undefined);
+ } finally {await rm(root,{recursive:true,force:true});}
+});
+it("never replaces a previously bound native conversation with a different id",async()=>{
+ const root=await mkdtemp(join(tmpdir(),"code-native-immutable-"));
+ try {
+  const identity={sessionId:"s1",engine:"pi" as const,checkout:"/r/a"};
+  await writeNativeBinding(root,{...identity,nativeId:piId});
+  await assert.rejects(()=>writeNativeBinding(root,{...identity,nativeId:"d7b072dd-b783-4378-ba4b-fdfadbeb7ae3"}),/CODE_NATIVE_SESSION_CHANGED/);
+  assert.equal((await readNativeBinding(root,identity))?.nativeId,piId);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
