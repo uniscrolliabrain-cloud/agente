@@ -29,3 +29,13 @@ test("same plan ID in different tenants does not share learning admission",async
  await observer.observe(input("p","A"));await observer.observe(input("p","B"));
  for(const t of ["A","B"])assert.equal((await db.get(t,"learning-patterns","pattern-read_workspace")).successCount,1);
 });
+
+
+test("learning failure retains unknown cause and does not expose provider error",async()=>{
+ const {observer,rows}=fixture();const x=input();
+ x.outcome={...x.outcome,status:"failed",verified:false,summary:"provider error private detail"};
+ await observer.observe(x);await observer.observe(x);
+ const lessons=[...rows.entries()].filter(([k])=>k.includes("failure-lessons")).map(([,v])=>v);
+ assert.equal(lessons.length,1);assert.equal(lessons[0].cause,"unknown");assert.equal(lessons[0].occurrences,1);
+ assert.ok(!JSON.stringify(lessons).includes("private detail"));
+});
