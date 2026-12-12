@@ -1,3 +1,4 @@
+import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Phone, Plus, Square, Video, X } from "lucide-react";
 import { uploadFile } from "../api/files";
@@ -21,22 +22,6 @@ interface Props {
   onDelegateCode?: (text: string) => Promise<void>;
 }
 
-interface SpeechRecognitionLike {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  start: () => void;
-  stop: () => void;
-  onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; [key: number]: { transcript: string } }> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-}
-
-interface SpeechWindow extends Window {
-  SpeechRecognition?: new () => SpeechRecognitionLike;
-  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-}
-
 type AttachState =
   | { kind: "uploading"; file: File }
   | { kind: "ready"; file: File; attachment: ChatAttachment }
@@ -51,8 +36,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
   const [value, setValue] = useState("");
   const [dictationError, setDictationError] = useState(false);
   const availabilityId = useId();
-  const speechWindow = window as SpeechWindow;
-  const SpeechRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+  const SpeechRecognition = speechRecognitionConstructor();
   const [listening, setListening] = useState(false);
   const [attach, setAttach] = useState<AttachState | null>(null);
 
@@ -136,9 +120,8 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
     recognition.interimResults = true;
 
     recognition.onresult = (event) => {
-      const words = Array.from(event.results, result => result[0].transcript.trim()).filter(Boolean);
-      if (!words.length || recognitionRef.current !== recognition) return;
-      const insert = words.join(" ");
+      const insert = collectSpeech(event);
+      if (!insert || recognitionRef.current !== recognition) return;
       const before = prefix && !/\s$/.test(prefix) ? `${prefix} ` : prefix;
       const after = suffix && !/^\s/.test(suffix) ? ` ${suffix}` : suffix;
       setValue(`${before}${insert}${after}`);
