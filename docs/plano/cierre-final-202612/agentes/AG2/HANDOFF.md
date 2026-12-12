@@ -1,7 +1,10 @@
-# AG2 · HANDOFF vigente P02
+# AG2 · HANDOFF ACTIVO P03
 
-Rama plano/ag2-cierre-final-cognicion; base observada 6a3c2efd895038871bc69884e0f3f6a78f01d971 (ref puede avanzar). MT01 focal 3/3 worker simulado; MT02/03 parciales NOT_RUN; MT04 iniciado. 9c9eee95 protege recibo/replay; 069319f9 prueba rollback por revocación; d864bd41/7fcb3b42 ACK durable; d0a63c5e 13 skills; 6a3c2efd fuente exacta y vida acotada de snapshot. A02, PG17, latencia, integración Meta, RAG y C10 no certificados.
+**Identidad única:** AG2. **Rama:** `plano/p03-ag2-cognicion`. No continuar P02 ni intercambiar agente.
 
-**Ejecuta P02-MT01**: Terminar atención y snapshots. Conservar 6a3c2efd y cerrar MT04 activo: fuente, TTL, revocación, replay, selección narrativa, presupuesto contexto, límites; C11 cold/warm con perfil y longitudinal. No Fast dispatch.
+1. Leer [P03/PROMPT.md](P03/PROMPT.md).
+2. Leer [P03/CONTEXTO.md](P03/CONTEXTO.md) con los siete macroturnos y reglas de aceptación.
+3. Leer [P03/LEDGER.md](P03/LEDGER.md), iniciar MT01 y ejecutar código inmediatamente.
+4. Consultar auditoría, backlog, propiedad y dependencias en la rama común `plano/cierre-final-convergencia`.
 
-Lee [PROMPT](PROMPT.md), [plan](P02/PLAN.md), [ledger](P02/LEDGER.md), contexto y dependencias comunes. P01 queda evidencia histórica, no mandato. Conserva todos los commits e informes; si hay avance posterior al corte, reconciliar y adaptar antes de editar. No reiniciar. Cada «sigue» continúa. Hallazgos en BACKLOG-VIGENTE.md canónico remoto y bitácora; no asignar a Claude/Codex. AG1 toma kernel.
+Las instrucciones previas quedan históricas y preservadas en [rama P02](https://github.com/uniscrolliabrain-cloud/agente/tree/plano/ag2-cierre-final-cognicion); no reabrir ni reescribir esa rama. Sin merge main ni producción. El prompt P03 prevalece sobre el contexto antiguo de este chat.
