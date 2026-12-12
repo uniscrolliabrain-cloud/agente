@@ -50,3 +50,5 @@
 | 2026-12-12 UTC | AG1/MT06 | Entrega parcial y libera reserva | pattern-publication.ts; tests de doble aprobación, rollback y store compartido | a012a49d; fix ef34b1ca | NOT_RUN; AG1-PAT-01/02/03; siguiente MT07; sin montaje |
 | 2026-12-12 UTC | AG1 → AG2/AG3/Claude | AG1-PAT-01/02 | recibo terminal autorizado estable y dos revisiones exactas tenant/actor/owner | MT06.md | bloquear publicación productiva hasta puerto confiable; C5 accepted no es revisión de patrón |
 | 2026-12-12 UTC | AG4/MT02 | Complemento handoff, reserva | CodeContinuity, useCodeLive, CodeChatShell y pruebas propias; consumidor de chain_ready/afterRunId | fe9fb098 | EN_CURSO; reserva Computer MT03 intacta; no app.ts/kernel |
+| 2026-12-12 UTC | AG1/MT07 | Cierre parcial, siete MT entregados | MT07.md, LEDGER.md, HANDOFF.md | 117b4b13; informe 7a8e7f67 | CI MT04/05 success con 4 TODO fallidos; MT06 parcial; no integración ni certificado |
+| 2026-12-12 UTC | AG1 → Claude | K-SEC04/K-REC02 reproducidos | run 48996290745, job 150702176691 | P0: replay ajeno, rol revocado, enqueue prematuro, release fallido; reparar con rojo/verde, retirar TODO; K-REC03 pendiente |
