@@ -55,7 +55,10 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const [dictationTarget,setDictationTarget]=useState<DictationTarget|null>(null);
   const [rail,setRail]=useState(false);
   const menuButton=useRef<HTMLButtonElement>(null);
+  const railRef=useRef<HTMLElement>(null);
+  const scrollRef=useRef<HTMLDivElement>(null);
   const closeRail=()=>{setRail(false);requestAnimationFrame(()=>menuButton.current?.focus({preventScroll:true}));};
+  useEffect(()=>{if(mobile&&rail)railRef.current?.querySelector<HTMLButtonElement>("button")?.focus({preventScroll:true});},[mobile,rail]);
   const [chatOpen,setChatOpen]=useState(()=>!mobile);
   const [exampleId,setExampleId]=useState<string|null>(null);
   const category=companyCategories.find(c=>c.id===categoryId)??companyCategories[0];
@@ -64,6 +67,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const starter=():NotebookPage=>({blocks:[{id:"guide-intro",kind:"text",text:guide.intro},...guide.questions.map((text,index)=>({id:"guide-question-"+index,kind:"text" as const,text})),{id:"initial-text",kind:"text",text:""}]});
   const history=pages[exercise.id]??createHistory(starter());
   const id=exercise.id;
+  useEffect(()=>{scrollRef.current?.scrollTo({top:0});},[id]);
   const ready=demo||Boolean(saved[id]);
   const dirty=ready&&!demo&&JSON.stringify(history.present)!==saved[id]?.signature;
   useEffect(()=>{
@@ -137,29 +141,29 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const selectExercise=(id:string)=>{
     if(!category.exercises.some(e=>e.id===id))return;
     setSelection(previous=>({...previous,[category.id]:id}));
-    setRail(false);
+    if(mobile)closeRail();
   };
   const sample=examples.find(e=>e.id===exampleId);
   return <div className="cn-root" data-chat-open={chatOpen} role="dialog" aria-modal="true" aria-label="Mi Empresa">
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}
-    <aside hidden={mobile&&!rail} className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
+    <aside ref={railRef} hidden={mobile&&!rail} className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
       <header className="cn-brand"><BrandMark size={28}/><strong>Mi Empresa</strong><button className="cn-mobile" type="button" onClick={closeRail} aria-label="Cerrar menú"><X size={18}/></button></header>
       <nav className="cn-categories" aria-label="Categorías">
         {companyCategories.map(c=><button type="button" key={c.id} aria-current={c.id===category.id?"page":undefined} onClick={()=>{setCategoryId(c.id);setExampleId(null)}}>{c.label}</button>)}
       </nav>
       <div className="cn-lists">
         <MetaChats key={category.id} namespace={namespace+"_exercises_"+category.id} label={category.label} readOnlyItems items={category.exercises.map(e=>({id:e.id,title:String(e.number).padStart(2,"0")+". "+e.title}))} active={exercise.id} onSelect={selectExercise} onRename={()=>{}}/>
-        <MetaChats namespace={namespace+"_examples"} label="Chats · ejemplos" readOnlyItems items={examples} active={exampleId} onSelect={id=>{setExampleId(id);setRail(false)}} onRename={()=>{}}/>
+        <MetaChats namespace={namespace+"_examples"} label="Chats · ejemplos" readOnlyItems items={examples} active={exampleId} onSelect={id=>{setExampleId(id);if(mobile)closeRail()}} onRename={()=>{}}/>
       </div>
       <button className="cn-back" type="button" onClick={()=>leave(onClose)}><ArrowLeft size={16}/> Volver a la app</button>
     </aside>
-    <main className="cn-main" ref={surface} aria-hidden={mobile&&rail?true:undefined}>
+    <main className="cn-main" ref={surface} aria-hidden={mobile&&rail?true:undefined} inert={mobile&&rail?true:undefined}>
       <header className="cn-top">
         <button ref={menuButton} type="button" className="cn-mobile" onClick={()=>setRail(true)} aria-expanded={rail} aria-label="Abrir menú"><Menu size={19}/></button>
-        <span>{category.label} / {String(exercise.number).padStart(2,"0")}</span>
+        <span>{category.label} / {String(exercise.number).padStart(2,"0")} · {exercise.title}</span>
         <button type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll"><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<button type="button" onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</article></div>
+      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<button type="button" onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</article></div>
       <FloatingDictation surface={surface} target={ready?target:null} onTarget={setDictationTarget} resolveDrop={(x,y)=>ready&&surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>
