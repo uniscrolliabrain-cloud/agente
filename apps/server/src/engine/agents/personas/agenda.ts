@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { digest } from "../../authority/gate.ts";
 import { companyScheduleSchema, type CompanySchedule } from "../../../../../../packages/domain/src/company-schedule.ts";
 import { sopSchema } from "../../../../../../packages/domain/src/sop.ts";
 import { parseCron } from "../../sop-triggers.ts";
@@ -46,4 +47,31 @@ export function projectDailyAgenda(raw:unknown,expectedTenantId:string){
  }
  entries.sort((a,b)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id));
  return {...base,state:"projected" as const,entries};
+}
+
+const pageSchema=z.strictObject({limit:z.number().int().min(1).max(200).default(50),cursor:z.string().max(4096).optional()});
+const cursorSchema=z.strictObject({snapshot:z.string().min(1),lastId:z.string().min(1)});
+/** D13: bounded read pages over a fresh, authorized projection.
+ * A cursor is a position, not authorization. Re-project on every page and
+ * reject drift instead of silently skipping or duplicating occurrences.
+ * Never use projected IDs as runtime claims or proof of execution.
+ */
+export function pageDailyAgenda(raw:unknown,expectedTenantId:string,options:unknown={}){
+ const request=pageSchema.parse(options);
+ const projection=projectDailyAgenda(raw,expectedTenantId);
+ const snapshot=digest(projection);
+ let offset=0;
+ if(request.cursor){
+  let cursor:z.infer<typeof cursorSchema>;
+  try{cursor=cursorSchema.parse(JSON.parse(request.cursor));}catch{throw Error("AGENDA_CURSOR_INVALID");}
+  if(cursor.snapshot!==snapshot)throw Error("AGENDA_CURSOR_STALE");
+  const index=projection.entries.findIndex(entry=>entry.id===cursor.lastId);
+  if(index<0)throw Error("AGENDA_CURSOR_INVALID");
+  offset=index+1;
+ }
+ const entries=projection.entries.slice(offset,offset+request.limit);
+ const last=entries.at(-1);
+ const nextCursor=last&&offset+entries.length<projection.entries.length
+  ?JSON.stringify({snapshot,lastId:last.id}):null;
+ return {...projection,entries,nextCursor,snapshot,total:projection.entries.length};
 }
