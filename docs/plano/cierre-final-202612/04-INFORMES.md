@@ -1,16 +1,11 @@
-# Política de informes
+# Método de pasadas e informes
 
-35 documentos MT01–07 por carril contienen la misión inicial; cada agente añade al final de ese mismo documento una sección INFORME (no sustituir la prompt). Actualizar su LEDGER.md. Un informe útil, máximo recomendado 600 palabras (evidencia y matrices pueden extenderse); chat <=150 palabras con enlace. Código y tests tienen prioridad. Estados: PENDIENTE, EN_CURSO, IMPLEMENTADO_NO_PROBADO, PROBADO_FOCAL, CERTIFICADO_SHA, PARCIAL_BLOQUEADO, NO_APLICA_CON_EVIDENCIA. No llamar «hecho» a una exportación sin consumidor.
+1. Al iniciar turno: fetch rama propia, main, convergencia; leer handoff, ledger P02 y bitácora remota. Recuperar cambios inéditos; no reset. Verificar productor y símbolo real; seleccionar MT abierto y hasta 1–3 residuales relacionados.
+2. Trabajar por patchsets sustanciales, con prueba antes del arreglo si hay defecto. No dedicar todo el MT a auditar: producir código y cableado donde sea posible. Si el puerto falta, escribir prueba de frontera y preparar consumidor fail-closed; registrar pendiente con dueño, no inventar endpoint o mock como éxito.
+3. Ejecutar pruebas focales y typecheck, registrar comandos, entorno, counts PASS/FAIL/SKIP/TODO y SHA. Si no se puede ejecutar, NOT_RUN con razón. TODO fallido no es PASS. Certificado solo con SHA exacto y gates aplicables.
+4. Publicar commits no-force en rama propia; informe P02-MTnn, ledger P02 y bitácora canónica. En chat máximo 150 palabras con link, código, evidencia y próxima acción. No avanzar ledger como terminado por tener código escrito.
+5. Cada hallazgo nuevo se registra inmediatamente con ID estable (P02-AGn-001...), origen lo_que_falta §/contrato, severidad P0/P1/P2, ruta/símbolo, evidencia/fixture, dueño activo, dependencias D*, acción, criterio y estado. El backlog común se actualiza en convergencia con append CAS; no duplicar IDs. Si hay carrera, releer y reaplicar. Si no hay acceso de escritura, registrar en informe propio y señalar al coordinador. No se pierde un pendiente al acabar una pasada.
+6. Si un P0 de autoridad/aislamiento tiene arreglo local, atiéndelo antes de efectos; si pertenece a otro agente, entrega reproducción y bloquea solo circuito afectado. P1 se incorpora al MT pertinente o pasada siguiente; P2 no amplía scope sin valor.
+7. Al terminar MT07, reconciliar ledger, pendientes y evidencias con todos los agentes. Si no hay condiciones de cierre, preparar P03 de residuales, luego P04... mismo ownership, nuevos IDs de pasada, sin repetir lo certificado salvo regresión. Una pasada no es una promesa de completitud.
 
-Plantilla obligatoria:
-- Base y HEAD exactos; fecha UTC; commits por patchset y rutas/símbolos.
-- Objetivo y alcance del MT; evidencia de reutilización (SHA/ruta histórica); qué cambió y por qué.
-- Tests: comando exacto, SHA, entorno, rojo antes, verde después; recuentos pass/fail/skip/todo. Evidencia CI run URL o log sanitizado; NOT_RUN con motivo y comando. No sumar ejecuciones duplicadas.
-- Aceptación: cada criterio cumplido/no cumplido con enlace y evidencia; productor→consumidor, aislamiento y autoridad.
-- Pendientes: ID, prioridad P0/P1/P2/P3, fichero, propietario, dependencia, criterio de cierre. Distinguir defecto confirmado, gap, histórico y prueba pendiente.
-- Reservas liberadas, peticiones cruzadas, sin secretos, sin deploy, sin merge main. Estado final y siguiente MT.
-
-Ledger: una fila por MT, SHA, estado, tests, enlaces, pendientes; append de cambios de estado con fecha para no perder historial. Si no se puede terminar, publicar lo válido, dejar bloqueos explícitos y pasar al siguiente MT. Nunca afirmar certificación de main por tests en otra rama.
-
-## Revisión 2 — 2026-12-12
-Leer [UPDATE-KERNEL.md](UPDATE-KERNEL.md), vinculante. C4/C5, procedure v2, task operation, package-tools y puente Slow presentes. No reconstruir. Conservar 35 MT, ledgers y reservas. K-REV01 listado pendiente, Claude dueño. Distinguir admisión de efecto confirmado; riesgos K-REC02/03/K-SEC04/K-C8-05 requieren pruebas. No activar producción.
+Estados: PENDIENTE, EN_CURSO, IMPLEMENTADO_NO_PROBADO, PROBADO_FOCAL, PARCIAL_BLOQUEADO, CERTIFICADO_SHA, NO_APLICA_CON_EVIDENCIA, DIFERIDO_FOUNDER. Un hallazgo solo se cierra con SHA, test y criterio satisfecho. No sumar counts repetidos. Mantener informes históricos y ledger P01, usar P02/LEDGER.md vigente.

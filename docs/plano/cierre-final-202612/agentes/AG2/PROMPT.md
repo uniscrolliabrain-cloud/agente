@@ -1,27 +1,16 @@
-# AG2 — Cognición, conocimiento y aprendizaje
+# AG2 · PROMPT vigente P02
 
-Rama exclusiva: plano/ag2-cierre-final-cognicion. Lee ../../README.md, ../../00-CONTEXTO.md, ../../01-PROMPT-COMUN.md, ../../02-PROPIEDAD.md, ../../03-CONVERGENCIA.md, ../../04-INFORMES.md y ../../05-TRAZABILIDAD.md.
+Misión: Cognición, memoria, atención, RAG, conocimiento y representación backend. Rama exclusiva plano/ag2-cierre-final-cognicion. Corte 6a3c2efd895038871bc69884e0f3f6a78f01d971. AG1 es responsable del kernel, no Claude/Codex. Leer [HANDOFF](HANDOFF.md), [contexto](../../00-CONTEXTO.md), [propiedad](../../02-PROPIEDAD.md), [dependencias](../../DEPENDENCIAS.md), [backlog](../../BACKLOG-VIGENTE.md), [método](../../04-INFORMES.md), bitácora remota. No reconstruir mecanismos ya existentes. Ejecutar P02-MT01 ahora; cada «sigue» avanza al siguiente MT salvo activo sin completar, registrar residual y continuar independiente. Los MT P01 e informes no se borran. Trabajo posterior P03 sobre pendientes, no repetición mecánica.
 
-Misión: C2/C3/C10/C11, Fast/Slow, 46 mecanismos y 13 skills, memoria, RAG, grafo, productor C4; interpretación, no ejecución ni contabilidad operativa.
-Fuentes: lo_que_falta.md §3,4,10,17; HANDOFF-AG2-CONVERGENCIA, PLAN-EJECUCION-AG2-7-MACROTURNOS, B02/A02/A03/A14/A17.
-Propiedad: engine/cognition/v2/*, engine/context, engine/rag.ts, engine/memory.ts, engine/feedback/*, cognition-v2-routes.ts y rag-routes.ts. runtime.ts y contratos cognitivos solo AG2; port representación: AG2 backend, AG5 UI. PDP/authz y C4 pertenecen a Claude.
+MT01 focal 3/3 worker simulado; MT02/03 parciales NOT_RUN; MT04 iniciado. 9c9eee95 protege recibo/replay; 069319f9 prueba rollback por revocación; d864bd41/7fcb3b42 ACK durable; d0a63c5e 13 skills; 6a3c2efd fuente exacta y vida acotada de snapshot. A02, PG17, latencia, integración Meta, RAG y C10 no certificados.
 
-## Secuencia obligatoria
-- [MT01](MT01.md): Observación durable y Fast/Slow
-- [MT02](MT02.md): Cinco memorias, recibos y longitudinal
-- [MT03](MT03.md): Aprendizaje, Meta y trece habilidades
-- [MT04](MT04.md): Atención y snapshots
-- [MT05](MT05.md): RAG e ingesta interna
-- [MT06](MT06.md): Grafo y conocimiento profesional C10
-- [MT07](MT07.md): Productor C4, representación y certificación
+## Secuencia P02
+- [P02-MT01](P02/MT01.md): Terminar atención y snapshots
+- [P02-MT02](P02/MT02.md): Cinco memorias y recibos terminales
+- [P02-MT03](P02/MT03.md): Meta, trece habilidades y aprendizaje
+- [P02-MT04](P02/MT04.md): RAG interno y pgvector
+- [P02-MT05](P02/MT05.md): Grafo y conocimiento profesional C10
+- [P02-MT06](P02/MT06.md): C4 productor Slow y representación backend
+- [P02-MT07](P02/MT07.md): Certificación cognitiva
 
-Lee ../../UPDATE-KERNEL.md, ledger y commits. Continúa MT en curso o siguiente pendiente; no reinicies entregas. En cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
-
-## Actualización vinculante del kernel (12 diciembre)
-- MT01: Conservar MT01 y reserva activa; leer slow-proposals.ts, preparar seam durable desde worker, nunca desde Fast.
-- MT02: Recibos terminales de claim/task con tenant, step y digest; kernel.operation.decided y C5 accepted no son efecto. Sin prueba, reported_fact.
-- MT03: 13 skills y Meta; propuestas de patrones son datos, no permisos. No invocar runner; coordinar AG1.
-- MT04: Snapshots y refs revalidados, Fast sin dispatch ni gate; medir C11 con misma base.
-- MT05: C4 schema verifica tenant, no existencia/frescura de evidencia; resolver por lectores autorizados. RAG interno sin conexiones.
-- MT06: C10 lectura sigue PDP propio; authority rules de operaciones no otorgan acceso cognitivo. Perfiles C9 publicados AG3, representación separada de efectos.
-- MT07: Añadir proposals de operationDraftSchema a salida Slow, máximo 3, llamar proposeFromSlow(gate,{tenantId,actorId,jobId,executorRoleId},drafts) desde worker durable con identidad/rol servidor y evidencia revalidada; persistir decisiones, probar replay y revocación.
+No main, deploy, conexión real, 100 BA ni repos hijos. Máximo 150 palabras en chat, código/test/SHA/link/residual. Reserva compartidos, no force.

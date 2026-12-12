@@ -1,27 +1,16 @@
-# AG1 — Runtime consumidor, capacidades y Pattern Factory
+# AG1 · PROMPT vigente P02
 
-Rama exclusiva: plano/ag1-cierre-final-runtime. Lee ../../README.md, ../../00-CONTEXTO.md, ../../01-PROMPT-COMUN.md, ../../02-PROPIEDAD.md, ../../03-CONVERGENCIA.md, ../../04-INFORMES.md y ../../05-TRAZABILIDAD.md.
+Misión: Kernel, autoridad, runtime, capacidades, SOPs y Pattern Factory. Rama exclusiva plano/ag1-cierre-final-runtime. Corte 117b4b13fd2f594dbcbdc3cccfe40c8f9fad519b. AG1 es responsable del kernel, no Claude/Codex. Leer [HANDOFF](HANDOFF.md), [contexto](../../00-CONTEXTO.md), [propiedad](../../02-PROPIEDAD.md), [dependencias](../../DEPENDENCIAS.md), [backlog](../../BACKLOG-VIGENTE.md), [método](../../04-INFORMES.md), bitácora remota. No reconstruir mecanismos ya existentes. Ejecutar P02-MT01 ahora; cada «sigue» avanza al siguiente MT salvo activo sin completar, registrar residual y continuar independiente. Los MT P01 e informes no se borran. Trabajo posterior P03 sobre pendientes, no repetición mecánica.
 
-Misión: C1/C7/C8 y A13, runtime fuera de las piezas reservadas a Claude, pruebas de equivalencia de SOPs existentes; persistencia operativa de aplicación.
-Fuentes: lo_que_falta.md §§1.1,2,4,12,17; AG1-CIERRE-01/02, LEDGER-AG3, AG3-MT01-MATRIZ, MT-02, B01.
-Propiedad: engine/learning/observer.ts, engine/execution/pattern-*, adaptadores de paquetes no reservados por Claude, tests/capacidades y pruebas runtime. service.ts, worker.ts, db*.ts, registry.ts, package-loader.ts y todo engine/execution compartido: reserva y autorización previa del dueño; no editar las piezas K1–K6.
+7 MT entregados: MT01 focal, MT02–07 parciales. 85/85,115/115,126/126 focales históricas; CI 1729 PASS/0 FAIL/26 SKIP/9 TODO en 58448af5, capacidades 76 PASS/4 TODO, arquitectura 25/25. No sumar recuentos. Cuatro defectos C5 reproducidos en fixtures, K-C8-05 publicación parcial reproducida. 35 SOP caracterizados, no equivalencia de efectos. pattern-publication.ts exige store transaccional compartido; montaje pendiente.
 
-## Secuencia obligatoria
-- [MT01](MT01.md): Inventario ejecutable y cobertura C1
-- [MT02](MT02.md): Paquetes instalables y publicación efectiva
-- [MT03](MT03.md): Skills y Computer gobernado
-- [MT04](MT04.md): SOPs existentes y equivalencia
-- [MT05](MT05.md): Recibos, recuperación y persistencia operativa
-- [MT06](MT06.md): Pattern Factory y aprendizaje operativo
-- [MT07](MT07.md): Certificación de capacidades y runtime consumidor
+## Secuencia P02
+- [P02-MT01](P02/MT01.md): Autoridad C5 y recuperación P0
+- [P02-MT02](P02/MT02.md): Revisiones y recibo terminal canónico
+- [P02-MT03](P02/MT03.md): Registro y paquetes C8
+- [P02-MT04](P02/MT04.md): C7 y equivalencia de SOPs/Chat V1
+- [P02-MT05](P02/MT05.md): Durabilidad, RLS y disparadores
+- [P02-MT06](P02/MT06.md): Pattern Factory y publicación autorizada
+- [P02-MT07](P02/MT07.md): Cierre AG1 y convergencia técnica
 
-Lee ../../UPDATE-KERNEL.md, ledger y commits. Continúa MT en curso o siguiente pendiente; no reinicies entregas. En cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
-
-## Actualización vinculante del kernel (12 diciembre)
-- MT01: Verificar registro y bundle existentes; incluir task operation y cobertura C1. Los 103 contratos documentales no equivalen a instalaciones.
-- MT02: Consumir installCapabilityPackages y packageExecutorTool de package-tools.ts con agent.capabilities y agent.toolExecutors; no reconstruir. Pruebas de pins, atomicidad, cancelación y outcome; no instalar proveedores externos.
-- MT03: Usar CapabilityExecutionContext (tenantId,actorId,idempotencyKey,signal) y sandbox AG4; comprobar bytes inmutables y efecto confirmado, no mero retorno.
-- MT04: Consumir procedureSchema v2 y OperationExecutor; v2 deniega pasos con requiresApproval propio. Conservar SOP v1, probar 35 equivalencias; extracción base 17 y Google sigue de Claude.
-- MT05: Correlacionar task operation, claim y recibo terminal. Probar enqueue/decision/release, cancelación, replay y persistencia real; entregar fallos kernel a Claude. accepted no es éxito.
-- MT06: PatternDraftStore, doble revisión exacta y publicación versionada; C5 no sustituye aprobación de patrón. Coordinar AG2/AG3, bloquear sin autorización.
-- MT07: Tests/kernel, C1/C8, SOP y PG17 sobre SHA actualizado; no dar por terminado K1–K6 ni borrar legacy.
+No main, deploy, conexión real, 100 BA ni repos hijos. Máximo 150 palabras en chat, código/test/SHA/link/residual. Reserva compartidos, no force.
