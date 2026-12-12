@@ -36,7 +36,7 @@ export function AttentionCard({
       <h3>{task.title}<ChangeMark observation={`task:${task.id}`} /></h3>
       <p className="cce-card-context">
         {humanKind(task.kind)} · {who}
-        {failed ? " · revisa el error antes de relanzar" : task.status === "waiting_approval" ? " · pendiente de autorización" : isWaiting(task.status) ? " · pendiente de información" : ""}
+        {failed ? " · revisa el error antes de relanzar"  : task.status === "outcome_unknown" ? " · requiere reconciliación, no reintentar a ciegas" : task.status === "waiting_approval" ? " · pendiente de autorización" : isWaiting(task.status) ? " · pendiente de información" : ""}
       </p>
       <div className="cce-card-actions">
         {canReview && (
@@ -45,7 +45,7 @@ export function AttentionCard({
             className="cce-btn cce-btn--primary cce-btn--small"
             onClick={() => onReviewTask?.(task.id)}
           >
-            Revisar y aprobar
+            Abrir revisión
           </button>
         )}
         {onOpenTask && (
@@ -94,7 +94,7 @@ export function EditorialAttention({
           {totalAttention > 0 ? (
             <><AlertTriangle size={16} aria-hidden="true" /> Hay asuntos pendientes fuera del listado reciente.</>
           ) : (
-            <><CheckCircle2 size={16} aria-hidden="true" /> Nada esperando tu decisión ahora mismo.</>
+            <><CheckCircle2 size={16} aria-hidden="true" /> Sin asuntos de atención en la muestra consultada.</>
           )}
         </div>
       ) : (
