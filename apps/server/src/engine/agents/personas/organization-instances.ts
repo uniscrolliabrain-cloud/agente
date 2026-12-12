@@ -30,7 +30,10 @@ export async function readOrganizationInstances(
   const pins = new Map([...expected].map(([id,pin]) => [id, {...pin}]));
   await assertPrincipal();
   const ids = [...new Set(snapshot.positions.flatMap(p => p.occupants.flatMap(o => o.kind === "agent" ? [o.identityId] : [])))].sort();
-  const instances = [];
+  const instances: Array<
+    | { identityId: string; status: "unresolved" | "not-registered" | "cache-disabled" }
+    | { identityId: string; personaId: string; status: "publication-evidence"; publicationId: string; activationRevision: number; activationReceiptId: string }
+  > = [];
   const observed = new Map<string, NonNullable<ReturnType<PersonaRegistry["describeIdentityInstance"]>>>();
   for (const identityId of ids) {
     const pin = pins.get(identityId);
