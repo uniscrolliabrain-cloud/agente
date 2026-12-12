@@ -1,4 +1,7 @@
 import { z } from "zod";
+import type { Store } from "../../../db.ts";
+import type { TenantService } from "../../tenant.ts";
+import { readOwnProfessionalProfile } from "../../actors/professional-profile.ts";
 import { currentTenantScope } from "../../../tenant-scope.ts";
 import { digest } from "../../authority/gate.ts";
 import { companyScheduleSchema, type CompanySchedule } from "../../../../../../packages/domain/src/company-schedule.ts";
@@ -98,7 +101,7 @@ export function projectAgendaConflicts(raw:unknown,expectedTenantId:string){
 }
 
 const agendaReadRequest=z.strictObject({positionId:z.string().min(1).max(200),date:z.iso.date(),
- limit:z.number().int().min(1).max(200).default(50),cursor:z.string().max(4096).optional()});
+ limit:z.number().int().min(1).max(200).default(50),cursor:z.string().max(16384).optional()});
 const readBindingSchema=z.strictObject({
  tenantId:z.string().min(1),actorId:z.string().min(1),positionId:z.string().min(1),
  principalRevision:z.string().min(1).max(200),assignmentDigest:z.string().regex(/^[a-f0-9]{64}$/),
@@ -137,4 +140,25 @@ export async function readProfessionalAgenda(deps:AgendaReadDeps,raw:unknown){
  if(!active||active.tenantId!==scope.tenantId||active.actorId!==scope.actorId)throw Error("AGENDA_SCOPE_CHANGED");
  return {...page,nextCursor:page.nextCursor?JSON.stringify({bindingDigest,inner:page.nextCursor}):null,
   assignmentDigest:binding.assignmentDigest,execution:"unverified" as const};
+}
+
+/** Human self-agenda adapter: the native self-profile reader checks membership,
+ * active user, tenant state, physical RLS owner and profile revision.
+ * Position references are descriptive; a separate native assignment/catalog
+ * reader must independently authorize the precise position and SOP pins. */
+export function createHumanAgendaReader(db:Store,tenants:TenantService,assignments:AgendaReadDeps){
+ const deps:AgendaReadDeps={async resolveAuthorized(scope,positionId,date){
+   const profile=await readOwnProfessionalProfile(db,tenants,{tenantId:scope.tenantId,userId:scope.actorId});
+   if(!profile||!profile.positionRefs.includes(positionId)||!profile.scheduleRef)
+     throw Error("AGENDA_PROFILE_UNAVAILABLE");
+   const authorized=readBindingSchema.parse(await assignments.resolveAuthorized(scope,positionId,date));
+   if(authorized.tenantId!==scope.tenantId||authorized.actorId!==scope.actorId||
+      authorized.positionId!==positionId||authorized.input.positionId!==positionId||
+      authorized.input.schedule.id!==profile.scheduleRef||authorized.input.date!==date)
+     throw Error("AGENDA_PROFILE_BINDING");
+   const latest=await readOwnProfessionalProfile(db,tenants,{tenantId:scope.tenantId,userId:scope.actorId});
+   if(!latest||digest(latest)!==digest(profile))throw Error("AGENDA_PROFILE_CHANGED");
+   return {...authorized,principalRevision:digest([authorized.principalRevision,profile.revision,digest(profile)])};
+ }};
+ return (request:unknown)=>readProfessionalAgenda(deps,request);
 }
