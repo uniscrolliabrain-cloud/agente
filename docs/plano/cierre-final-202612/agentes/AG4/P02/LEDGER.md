@@ -8,8 +8,8 @@ Corte inicial cefdbb773fd953c82139dea88f22742ac01c4f46; [ledger P01](../LEDGER.m
 | MT02 | Code: Plan/Code y automatización de cadenas | PENDIENTE | — | NOT_RUN | CODE-02 |
 | MT03 | Chat universal y equivalencia V1/V2 | PENDIENTE | — | NOT_RUN | CHAT-20 |
 | MT04 | Voz y avatar con identidad profesional | PARCIAL_BLOQUEADO | 6343a22a | NOT_RUN | VOICE-01 |
-| MT05 | Observer y observabilidad | PENDIENTE | — | NOT_RUN | OBS-01 |
-| MT06 | Integración canales y Computer | PENDIENTE | — | NOT_RUN | CHANNEL-INT |
+| MT05 | Observer y observabilidad | PARCIAL_BLOQUEADO | 91e89bf4 | NOT_RUN | OBS-01 |
+| MT06 | Integración canales y Computer | PARCIAL_BLOQUEADO | 3132aba9 | NOT_RUN | CHANNEL-INT |
 | MT07 | Certificación canales | PENDIENTE | — | NOT_RUN | B11-CHANNEL |
 
 ### Entrega P02-MT01
@@ -17,3 +17,9 @@ Base 9682348272ededd02834007dac7713a5c51b9c2e; código 95d5496e4fdbcc015927c2cc5
 
 ### Entrega P02-MT04
 Base 985b4c8957970d1a9251110d4e3d849936d93f10; código bac497f47a144781643450bd8f00a1d37f3fa93b y 6343a22a3c10181e174df479850b845c8e7abe97; tests 714f023a y 8b84521d. Media lifecycle verifica binding tenant/actor/session/policy y estabilidad de agente/rol/thread/consent/snapshot/expiry al abrir; cierre tras fallo de interrupt. Coordinador impide confirmar recibo con cancelación tardía y vuelve a comprobar antes de emitir. Cuatro regresiones escritas, NOT_RUN; CI 49012199517 observada queued para primer patch, no certifica el segundo. Reproducir pnpm exec tsx --import ./tests/setup.ts --test tests/voice-v2-media-lifecycle.test.ts tests/cognition-v2-voice.test.ts; pnpm typecheck. VOICE-01 abierto: D10 perfil publicado AG3, composición Fast AG2, teardown durable tras revocación y carrera entre transporte/epoch, latencia y reconexión. F6 no activada. MT02/03 no se cierran por salto solicitado. Sin main, kernel o proveedores. Siguiente MT05.
+
+### Entrega P02-MT05
+Código 91e89bf4; regresiones 33ce6f5d. Revalidación de evidencia exacta antes de egress, abort antes/después de lecturas. NOT_RUN; pnpm exec tsx --test tests/viva04-diagnostic-session.test.ts. OBS-01/D16 pendientes: cursor, D03, composición autorizada y prueba de cuotas. No F5.
+
+### Entrega P02-MT06
+Código 7d9c15cd y 3132aba9; regresión hook fd19e0e8. Revalidación sesión/generación en permisos, aprobación y controles; bloqueo aprobación ajena; SSE límite 1 MiB por evento y revalidación posterior al callback. NOT_RUN; Node24 --experimental-strip-types tests/core-07/code-live-hook.test.mjs y pnpm typecheck. Pendientes D01/D03/D05/D07/D10/D11, JWT/Chromium/tmux, integración real y QA. No app.ts ni kernel ni main.
