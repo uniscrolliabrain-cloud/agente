@@ -1,15 +1,7 @@
-# AG3 · HANDOFF VIGENTE
+# AG3 · HANDOFF vigente P02
 
-Corte: 2026-12-12 15:20 UTC (últimos commits observados); base de trabajo ef56f28b787ec7a35da4d1c620b4fcb4d3b39180. Rama plano/ag3-cierre-final-empresa. Siguiente trabajo: **MT03**.
+Rama plano/ag3-cierre-final-empresa; base observada eb4dd8d90cdd7e28d86c8faf41f4e669bd15c2fb (ref puede avanzar). MT01 parcial con 78 PASS, tipos y PG17 según informe; MT02–04 parciales NOT_RUN; MT05 en curso. 2a2495bb 15 profesionales/36 asignaciones reales con catálogo sintético; 2c4499a1 creación schema transaccional con puerto revisión no montado; f7bfae51 revalida perfil. ddd36133/2789598a DAG y admisión; eb4dd8d9 goal-proposals.ts C4 v2 fijado. Agenda y materialización pendientes.
 
-## Ya entregado
-MT01 ad9c76da: normalización, proyecciones y PG17, 78 pass y tipos según informe. MT02 2a2495bb: preview de 15 profesionales/36 asignaciones reales con catálogo sintético; NOT_RUN. Ambos parciales.
+**Ejecuta P02-MT01**: Terminar B05 objetivos y admisión. Conservar eb4dd8d9. C4 v2 pin, admisión nativa D01; no direct effect. Plan vacío/all skipped y verificación sin recibo no logran objetivo; hitos/versiones, pausa, cancelación, replan no repetir efectos unknown/confirmados. Consumir D03.
 
-## Ejecutar ahora
-Completa BuildApplier, validación por kind, plan exacto, CAS, revisión durable, publicación y recibos C9. Reutiliza preview y bindings; ejecutar pruebas MT02 pendientes si necesarias para MT03. Después MT04 organización, MT05 objetivos, MT06 agenda, MT07 certificación.
-
-## Dependencias y residuales
-Catálogo autorizado y pins reales, equivalencia C7, F3 y admin HTTP pendientes. No migrar ni conceder permisos. Claude controla storage de procedimientos y autoridad; no publicar por atajo. F2 sin principal deniega.
-
-## Instrucción
-Lee [HANDOFF común](../../HANDOFF.md), [ledger](LEDGER.md), [MT03](MT03.md) y bitácora canónica remota en plano/cierre-final-convergencia. Las instrucciones históricas de arranque no mandan sobre este handoff. Comprueba si HEAD avanzó, conserva cambios, no reset ni force. No repetir entregas por defecto. Implementa, prueba, commit, actualiza informe/ledger y bitácora. Mantén los siete MT y alcance original.
+Lee [PROMPT](PROMPT.md), [plan](P02/PLAN.md), [ledger](P02/LEDGER.md), contexto y dependencias comunes. P01 queda evidencia histórica, no mandato. Conserva todos los commits e informes; si hay avance posterior al corte, reconciliar y adaptar antes de editar. No reiniciar. Cada «sigue» continúa. Hallazgos en BACKLOG-VIGENTE.md canónico remoto y bitácora; no asignar a Claude/Codex. AG1 toma kernel.
