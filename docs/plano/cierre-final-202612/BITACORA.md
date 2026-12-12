@@ -64,3 +64,4 @@
 | 2026-12-12 UTC | AG3/MT04 | Reserva | organization-instances.ts, professional-profile.ts, tests propios | 2c4499a1 | EN_CURSO; sin assignments/service ni kernel |
 | 2026-12-12 UTC | AG5/MT04 | Reserva | tasks-automations-v1/live-task-model, LiveTaskBoard; command-center-editorial y labels; pruebas propias | 418e57c9 | Lecturas y presentación; sin scheduler, kernel ni app.ts |
 | 2026-12-12 UTC | AG2/MT02 | Relevo founder e inicio | cognition/v2/memory.ts, receipt-memory.ts, tests core-09 | 02877966 | EN_CURSO; conservar MT01; no kernel, no claim writer ni shared DB |
+| 2026-12-12 UTC | AG5/MT04 | Entrega parcial y libera reservas | live-task-model, LiveTaskBoard, centro editorial y labels, tests | 3aba3f61; código/pruebas 7e237f5d | NOT_RUN; agenda/objetivos/recibos pendientes AG3/AG1; revisión K-REV01; siguiente MT05 |
