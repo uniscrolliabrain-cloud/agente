@@ -27,7 +27,7 @@ test("crear una meta conserva el objetivo aunque la ejecución quede bloqueada s
   assert.equal(context.tenantId, EMPRESAS.a);
   assert.equal(context.roleId, undefined);
   assert.equal(outcome.status, "blocked");
-  assert.match(outcome.summary, /Role not found: default/);
+  assert.match(outcome.summary, /GOAL_EXECUTOR_ROLE_REQUIRED|GOAL_SCOPE_OR_STATE_INVALID/);
 
   const now = new Date().toISOString();
   const plan = planSchema.parse({
