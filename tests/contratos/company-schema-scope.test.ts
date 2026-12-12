@@ -34,3 +34,18 @@ test("company schema is shared by actors but isolated by tenant and physical sco
   await assert.rejects(()=>readSchemaForActor(scoped,"alice"),/COMPANY_SCHEMA_ACTIVE_SCOPE_REQUIRED/);
  }finally{await db.close();}
 });
+
+test("demo/default canonical schema does not adopt flat or other tenant data",async()=>{
+ const db=await createStore();
+ try{
+  await db.put("default","business-schemas",schema("default","legacyField"));
+  await writeCompanySchema(db,"default",schema("default","demoField"));
+  await runInTenantScope({tenantId:"default",actorId:"alice"},async()=>{
+   const form=await new FormBuilder(db,undefined,undefined).build({owner:"alice",entityType:"lead"});
+   assert.equal(form.fields[0]?.key,"demoField");
+   await assert.rejects(()=>readCompanySchema(db,"alpha"),/COMPANY_SCHEMA_SCOPE_MISMATCH/);
+  });
+  assert.deepEqual(await db.get("default","business-schemas","default"),schema("default","legacyField"));
+  await assert.rejects(()=>writeCompanySchema(db,"system",schema("system","forbidden")),/COMPANY_SCHEMA_SCOPE_MISMATCH/);
+ }finally{await db.close();}
+});
