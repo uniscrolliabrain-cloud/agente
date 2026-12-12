@@ -70,3 +70,4 @@
 | 2026-12-12 UTC | AG2/MT02 | Entrega parcial y libera reservas | memory.ts, longitudinal/memory.ts, pruebas core-09 y trans05 | 2192a9d5; código 069319f9 | NOT_RUN; AG2-MEM-01/02; siguiente MT03; sin kernel ni DB global |
 | 2026-12-12 UTC | AG2 → Claude/AG1 | AG2-MEM-01 P0 | puerto lectura claim/task terminal con tenant/owner/step/digest y scope físico | MT02.md | no promover reported_fact hasta prueba de efecto; no nueva autoridad |
 | 2026-12-12 UTC | AG5/MT05 | Reserva | web api/client.ts (solo operations), api/operations.ts, revisión gobernada y tests propios | 3aba3f61 | K-REV01 pendiente; no kernel, no activación de comandos, no legacy Google |
+| 2026-12-12 UTC | AG2/MT03 | Reserva | engine/feedback/meta-hints-store.ts, tests propios; selector cognitivo | 2192a9d5 | EN_CURSO; sin kernel ni rutas compartidas |
