@@ -45,9 +45,10 @@ export class MetaHintsStore {
   }
 
   async consume(tenantId: string, id: string): Promise<void> {
-    const existing = await this.db.get<PersistedMetaHint>(tenantId, "meta-hints", id);
-    if (!existing || existing.tenantId !== tenantId || existing.consumedAt) return;
-    await this.db.compareAndSwap(tenantId, "meta-hints", id, { consumedAt: existing.consumedAt ?? null }, { consumedAt: new Date().toISOString() });
+    // JSONB containment does not match an absent field against null.
+    // Atomic conditional update covers both legacy absent and null ACK fields.
+    await this.db.rawQuery("UPDATE records SET data=data || jsonb_build_object('consumedAt',$4::text),updated_at=now() WHERE owner=$1 AND kind='meta-hints' AND id=$2 AND data->>'tenantId'=$3 AND data->>'consumedAt' IS NULL",
+      [tenantId,id,tenantId,new Date().toISOString()]);
   }
 
   // KERNEL_META_HINTS_CLEANUP_METHOD_V1
