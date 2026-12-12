@@ -62,3 +62,4 @@
 | 2026-12-12 UTC | AG5/MT03 | Entrega parcial y libera reservas | team-v1, team/data, connected-spaces, ag5-team tests | 418e57c9; código y pruebas 5d7edeb3 | NOT_RUN; piloto lectura, C9 AG3 y paginación pendientes; siguiente MT04 |
 | 2026-12-12 UTC | AG3/MT03 | Entrega parcial y libera reserva | BuildApplier; preview, tx schema y recibo | 2c4499a1 | NOT_RUN; Claude/AG1 revisión nativa transaccional requerida; demás kinds denegados |
 | 2026-12-12 UTC | AG3/MT04 | Reserva | organization-instances.ts, professional-profile.ts, tests propios | 2c4499a1 | EN_CURSO; sin assignments/service ni kernel |
+| 2026-12-12 UTC | AG5/MT04 | Reserva | tasks-automations-v1/live-task-model, LiveTaskBoard; command-center-editorial y labels; pruebas propias | 418e57c9 | Lecturas y presentación; sin scheduler, kernel ni app.ts |
