@@ -28,3 +28,4 @@
 | 2026-12-12 UTC | AG3/MT02 | Inicio/reserva | scripts/lib/company-c9-preview.ts, tests propios; C9 catálogo y procedimientos | 1d242eed | EN_CURSO; MT01 reservas liberadas; no publicar permisos |
 | 2026-12-12 UTC | AG3/MT02 | Entrega parcial y libera reserva | C9 preview, team fixtures, bindings exactos | 2a2495bb | NOT_RUN; AG3/Claude catálogo autorizado y equivalencia C7 pendientes; MT03 siguiente |
 | 2026-12-12 UTC | AG1/MT01 | Relevo founder, segunda ejecución PROBADO_FOCAL | matriz C1, Chat V1, operation, VM fixtures. Typecheck y 85/85. Sin reservas activas | e8ae2aff, código 0218cbe5 | AG1 solicita a Claude rutas SOP gobernadas para llm_generate (34), prepare_email (12), prepare_event (1), read_web (2). MT04 exige equivalencia sin bypass. Siguiente MT02 segunda ejecución |
+| 2026-12-12 UTC | AG4/MT01 | Libera app.ts y proxy | revalidación tras espera y adjuntos | 9a71bc19 | PROBADO_FOCAL, sigue code-v1 |
