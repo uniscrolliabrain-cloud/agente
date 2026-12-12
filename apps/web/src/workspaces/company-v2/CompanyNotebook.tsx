@@ -10,6 +10,8 @@ import MetaChats from "../smart-ux/MetaChats";
 import { companyCategories } from "./company-exercises";
 import { exerciseGuides } from "./company-exercise-guides";
 import NotebookCanvas from "./NotebookCanvas";
+import { loadNotebookPage,saveNotebookPage } from "../../api/company-notebook";
+import { ApiError } from "../../api/client";
 import FloatingDictation from "../../components/FloatingDictation";
 import { resolveNotebookDrop } from "./notebook-dictation-target";
 import { createHistory,commitPage,undoPage,redoPage,insertDictation,type PageHistory,type NotebookPage,type DictationTarget } from "./notebook-model";
@@ -42,8 +44,13 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const mobile=useMediaQuery("(max-width: 900px)");
   const [categoryId,setCategoryId]=useState(companyCategories[0].id);
   const [selection,setSelection]=useState<Record<string,string>>({});
-  // Session-only drafts until the authorized editorial persistence port in MT05.
+  // Demo remains session-only; live pages require a verified remote revision.
   const [pages,setPages]=useState<Record<string,PageHistory>>({});
+  const [saved,setSaved]=useState<Record<string,{version:number;signature:string}>>({});
+  const [errors,setErrors]=useState<Record<string,string>>({});
+  const [busy,setBusy]=useState<Record<string,boolean>>({});
+  const inflight=useRef(new Set<string>());
+  const [retry,setRetry]=useState(0);
   const surface=useRef<HTMLElement>(null);
   const [dictationTarget,setDictationTarget]=useState<DictationTarget|null>(null);
   const [rail,setRail]=useState(false);
@@ -54,15 +61,56 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const guide=exerciseGuides[exercise.id];
   const starter=():NotebookPage=>({blocks:[{id:"guide-intro",kind:"text",text:guide.intro},...guide.questions.map((text,index)=>({id:"guide-question-"+index,kind:"text" as const,text})),{id:"initial-text",kind:"text",text:""}]});
   const history=pages[exercise.id]??createHistory(starter());
+  const id=exercise.id;
+  const ready=demo||Boolean(saved[id]);
+  const dirty=ready&&!demo&&JSON.stringify(history.present)!==saved[id]?.signature;
+  useEffect(()=>{
+    if(demo||saved[id])return;
+    let active=true;
+    setErrors(p=>({...p,[id]:""}));
+    loadNotebookPage(id).then(record=>{
+      if(!active||!session.isCurrent())return;
+      const page=record.blocks?{blocks:record.blocks}:starter();
+      setPages(p=>({...p,[id]:createHistory(page)}));
+      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(page)}}));
+    }).catch(e=>{if(active&&session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo cargar"}));});
+    return ()=>{active=false;};
+  },[id,demo,retry,session,saved]);
+  const save=async(pageId:string)=>{
+    const base=saved[pageId],page=pages[pageId]?.present;
+    if(demo||!base||!page||inflight.current.has(pageId)||!session.isCurrent())return;
+    const signature=JSON.stringify(page);
+    if(signature===base.signature)return;
+    inflight.current.add(pageId);setBusy(p=>({...p,[pageId]:true}));setErrors(p=>({...p,[pageId]:""}));
+    try{
+      const result=await saveNotebookPage(pageId,base.version,page);
+      if(!session.isCurrent())return;
+      setSaved(p=>({...p,[pageId]:{version:result.version,signature}}));
+    }catch(e){if(session.isCurrent())setErrors(p=>({...p,[pageId]:e instanceof ApiError&&e.status===409?"Conflicto de versión. Tu borrador sigue aquí; copia el texto antes de recargar o revisa la otra sesión.":e instanceof Error?e.message:"No se pudo guardar"}));}
+    finally{inflight.current.delete(pageId);if(session.isCurrent())setBusy(p=>({...p,[pageId]:false}));}
+  };
+  useEffect(()=>{
+    if(demo)return;
+    const pending=Object.keys(pages).filter(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature&&!busy[k]&&!errors[k]);
+    if(!pending.length)return;
+    const timer=window.setTimeout(()=>{pending.forEach(k=>void save(k));},700);
+    return ()=>window.clearTimeout(timer);
+  },[pages,saved,busy,errors,demo]);
+  const unsaved=demo?Object.values(pages).some(h=>h.past.length||h.future.length):Object.keys(pages).some(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature)||Object.values(busy).some(Boolean);
+  useEffect(()=>{
+    if(!unsaved)return;
+    const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
+    window.addEventListener("beforeunload",warn);return ()=>window.removeEventListener("beforeunload",warn);
+  },[unsaved]);
   const updateHistory=(fn:(h:PageHistory)=>PageHistory)=>{
     const id=exercise.id;
-    if(!session.isCurrent())return;
+    if(!session.isCurrent()||!ready)return;
     setPages(previous=>({...previous,[id]:fn(previous[id]??createHistory(starter()))}));
   };
   const editPage=(page:NotebookPage)=>updateHistory(h=>commitPage(h,page));
   const target=dictationTarget?.pageId===exercise.id?dictationTarget:null;
   const insertVoice=(destination:DictationTarget,text:string)=>{
-    if(!session.isCurrent()||destination.pageId!==exercise.id)return false;
+    if(!session.isCurrent()||!ready||destination.pageId!==exercise.id)return false;
     const next=insertDictation(exercise.id,history.present,destination,text);
     if(!next)return false;
     updateHistory(h=>{const valid=insertDictation(exercise.id,h.present,destination,text);return valid?commitPage(h,valid):h;});
@@ -70,7 +118,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     if(changed)setDictationTarget({...destination,start:destination.start+text.length,end:destination.start+text.length,original:changed.text});
     return true;
   };
-  const leave=(action:()=>void)=>{if(!Object.values(pages).some(h=>h.past.length||h.future.length)||window.confirm("El contenido de esta sesión todavía no tiene guardado permanente. ¿Salir y perder los borradores?"))action();};
+  const leave=(action:()=>void)=>{if(!unsaved||window.confirm("Hay cambios sin guardar. ¿Salir y perder los borradores pendientes?"))action();};
   const scope=demo?"sample":JSON.stringify([session.session?.tenantId??"",actorId??""]);
   const namespace="agntia_notebook_v1_"+scope;
   useRailSwipe({open:rail,onOpen:()=>setRail(true),onClose:()=>setRail(false),enabled:mobile});
@@ -109,8 +157,8 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <span>{category.label} / {String(exercise.number).padStart(2,"0")}</span>
         <button type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll"><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1><NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/><small role="status">Borrador de esta sesión · guardado permanente pendiente</small></article></div>
-      <FloatingDictation surface={surface} target={target} onTarget={setDictationTarget} resolveDrop={(x,y)=>surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
+      <div className="cn-scroll"><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":"Guardado")}</small>}{!demo&&errors[id]&&<button type="button" onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</article></div>
+      {ready&&<FloatingDictation surface={surface} target={target} onTarget={setDictationTarget} resolveDrop={(x,y)=>surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>}
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>
         <p>Conversación de ejemplo. No es un hilo real ni contiene datos de tu empresa.</p>
