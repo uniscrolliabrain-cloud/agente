@@ -19,3 +19,4 @@
 | 2026-12-12 UTC | AG1/MT02 | Entrega parcial | tests/capacidades/ag1-c8-consumer.test.ts; pins, colisiones, runner lectura, revocación, outcome | a8b6e2fe38be1765db7ad9f6a6672729c579fb39 | NOT_RUN; sin reservas calientes; siguiente MT03; CI MT01 48967132564 success |
 | 2026-12-12 UTC | AG1 → Claude | K-C8-05 | package-tools.ts señal no propagada y publicación concurrente; package-loader.ts digest de manifiesto no de bytes | 791f2f8b447ef5fe13df73f01e31aaee37ec7e6d | P1 pendiente reproducción; no modificar kernel; instalación real bloqueada |
 | 2026-12-12 UTC | AG4/MT02 | Inicio/reserva | code/bridge.ts, control.ts, tests propios; CodeTransport/useCodeLive/CodeChatShell | 7d3f91f6 | EN_CURSO; preservar founder-only; no kernel/app.ts ni proveedores |
+| 2026-12-12 UTC | AG4/MT02 | Reserva | CodeTransport/useCodeLive y tests propios; correlación recibo, retry y cancelación | 7d3f91f6 | EN_CURSO; sin kernel ni ampliación de permisos |
