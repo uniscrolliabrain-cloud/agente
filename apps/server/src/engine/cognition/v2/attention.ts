@@ -77,7 +77,9 @@ export class GlobalAttentionWorkspace {
       `INSERT INTO cognition_v2_attention(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT(tenant,id) DO UPDATE SET data=$4::jsonb`,
       [boundIdentity.tenantId, id, boundIdentity.actorId, JSON.stringify(stored)],
     );
-    return { id, ...data };
+    const served=await this.read(boundIdentity,id);
+    if(!served || digest(served)!==digest(data))throw Error("ATTENTION_SOURCE_CHANGED");
+    return { id, ...served };
   }
   /** A separate optional information view over an existing attention selection.
    * No additional graph traversal in ordinary Fast selection/replay. */
@@ -105,7 +107,11 @@ export class GlobalAttentionWorkspace {
       snapshot.expiresAt !== data.expiresAt
     )
       return null;
-    const selected = await this.derive(boundIdentity, snapshot, query);
+    let selected:Awaited<ReturnType<GlobalAttentionWorkspace["derive"]>>;
+    try{selected=await this.derive(boundIdentity,snapshot,query);}catch(error){
+      if(error instanceof Error && error.message==="ATTENTION_SOURCE_CHANGED")return null;
+      throw error;
+    }
     if (
       digest(selected) !== digest(data.selected) ||
       id !==
