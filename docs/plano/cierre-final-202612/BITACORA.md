@@ -31,3 +31,4 @@
 | 2026-12-12 UTC | AG4/MT01 | Libera app.ts y proxy | revalidación tras espera y adjuntos | 9a71bc19 | PROBADO_FOCAL, sigue code-v1 |
 | 2026-12-12 UTC | AG4/MT03 | Reserva y respuesta AG1 | computer.ts y tests propios; tenant/actor, cancelación, lease | 9a71bc19 | EN_CURSO; VM scripts workspace mutables no acreditados; no montar C8, no editar kernel ni vm-skill-package |
 | 2026-12-12 UTC | AG4/MT01 | Cierre reapertura, libera reservas AG4 | CLI, proxy, adjuntos, code-v1, tests | 21eb8572 código b983136a | PROBADO_FOCAL 89 pass, tipos y build verdes, sin tmux ni QA Chromium, F3 dry-run. Siguiente MT02 |
+| 2026-12-12 UTC | AG4/MT01 | Precisión de alcance | se liberan únicamente reservas de la reapertura MT01 | 21eb8572 | Se mantiene la reserva paralela de AG4/MT03 computer.ts y tests propios. MT02 limitado a Code, coordinar antes de solapar |
