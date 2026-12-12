@@ -2,7 +2,7 @@ import { validatePlanCapabilities } from "../planner/planner.ts";
 import { goalSchema } from "../../../../../packages/domain/src/goal.ts";
 import { currentTenantScope } from "../../tenant-scope.ts";
 import { digest } from "../authority/gate.ts";
-import { goalPreflight, validateGoalPlan } from "./goal-proposals.ts";
+import { projectGoalPlanning, goalPreflight, validateGoalPlan } from "./goal-proposals.ts";
 // ORCHESTRATOR_REAL_DEPS_V2 - planner y replanner reales con fallback.
 // ORCHESTRATOR_GUARDRAILS_V1 - cada paso pasa por GuardrailService.
 // BUSINESS_OS_ORCHESTRATOR_V1 - ciclo completo Goal -> Verify -> Replan.
@@ -16,11 +16,7 @@ export interface GoalResult {
   status: "achieved" | "partial" | "blocked" | "failed";
   summary: string;
   /** D13 read projection, not an admission or effect receipt. */
-  planning?: {
-    goalId:string;goalRevision:number;goalDigest:string;planId:string;planRevision:number;planDigest:string;
-    steps: Array<{id:string;title:string;capabilityId?:string;dependsOn:string[];status:"ready-for-admission"|"waiting-dependencies"}>;
-    authority:"none";execution:"not-admitted";
-  };
+  planning?: ReturnType<typeof projectGoalPlanning>;
 }
 
 export interface OrchestratorDeps {
@@ -118,11 +114,6 @@ export class BusinessOSOrchestrator {
     // C4 v2 admission is not mounted here. The legacy executor has no
     // durable task/review/terminal-receipt binding for goal revisions.
     // Never dispatch it as a substitute for the authority gate.
-    return {status:"blocked",summary:"GOAL_NATIVE_ADMISSION_REQUIRED",planning:{
-      goalId:goal.id,goalRevision:goal.version,goalDigest,planId:plan.id,planRevision:plan.version,planDigest:digest(plan),
-      steps:plan.steps.map(s=>({id:s.id,title:s.title,...(s.capabilityId?{capabilityId:s.capabilityId}:{}),
-        dependsOn:[...s.dependsOn],status:s.dependsOn.length?"waiting-dependencies":"ready-for-admission"})),
-      authority:"none",execution:"not-admitted"
-    }};
+    return {status:"blocked",summary:"GOAL_NATIVE_ADMISSION_REQUIRED",planning:projectGoalPlanning(goal,plan)};
   }
 }
