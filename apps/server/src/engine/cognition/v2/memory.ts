@@ -22,9 +22,16 @@ export class FiveMemories {
       if(existing.event.type!=="cognition.v2.record.proposed" || existing.event.owner!==identity.actorId ||
         previous.id!==id || previous.memoryKind!==memoryKind || previous.visibility.ownerActorId!==identity.actorId ||
         previous.tenantId!==identity.tenantId || digest(previous.evidence)!==digest(evidence) ||
-        previous.body!==body || previous.epistemic!==epistemic || previous.createdAt!==createdAt || previous.expiresAt!==expiresAt)
+        previous.body!==body || previous.epistemic!==epistemic || previous.createdAt!==createdAt || previous.expiresAt!==expiresAt ||
+        previous.visibility.policyRevision!==identity.policyRevision)
         throw Error("MEMORY_PROPOSAL_CONFLICT");
       // A repeated source never renews an old policy grant or rewrites history.
+      await this.context.assertAuthorized(identity);
+      if (await this.context.projections.revoked(identity.tenantId,id)) throw Error("MEMORY_SOURCE_REVOKED");
+      for (const ref of evidence) {
+        if (await this.context.projections.revoked(identity.tenantId,ref.id)) throw Error("MEMORY_SOURCE_REVOKED");
+        if ((ref.kind==="card" || ref.kind==="memory") && !await this.context.resolve(identity,ref.id,ref.revision)) throw Error("MEMORY_SOURCE_REVOKED");
+      }
       await this.sink.write(existing.event);
       return {id,receiptId:existing.event.id};
     }
@@ -132,12 +139,13 @@ export class FiveMemories {
       refs,current.createdAt,undefined,"hypothesis");
   }
   async working(identity: CognitiveIdentity, body: string, ttlMs: number) {
-    if (!Number.isFinite(ttlMs) || ttlMs < 1000 || ttlMs > 3600000) throw Error("WORKING_TTL_INVALID");
-    const createdAt = new Date(this.clock()).toISOString();
+    if (!Number.isSafeInteger(ttlMs) || ttlMs < 1000 || ttlMs > 3600000) throw Error("WORKING_TTL_INVALID");
+    const now = this.clock();
+    const createdAt = new Date(now).toISOString();
     const id = randomUUID();
     const sourceId = digest([identity.tenantId, id]);
     return this.propose(identity, "working", id, body,
-      [{ tenantId: identity.tenantId, kind: "event", id: sourceId, revision: 1 }], createdAt, new Date(this.clock() + ttlMs).toISOString());
+      [{ tenantId: identity.tenantId, kind: "event", id: sourceId, revision: 1 }], createdAt, new Date(now + ttlMs).toISOString());
   }
   async recall(identity: CognitiveIdentity, kind: NonNullable<CognitiveRecord["memoryKind"]>) {
     await this.context.assertAuthorized(identity);
@@ -145,8 +153,10 @@ export class FiveMemories {
     const hits = [];
     for (const row of rows) {
       if (row.kind !== "memory" || row.memoryKind !== kind) continue;
-      if (await this.context.resolve(identity, row.id, row.revision)) hits.push(row);
+      const current = await this.context.resolve(identity, row.id, row.revision);
+      if (current?.kind === "memory" && current.memoryKind === kind) hits.push(current);
     }
+    await this.context.assertAuthorized(identity);
     return { hits, degraded: rows.length >= 2000, reason: rows.length >= 2000 ? "MEMORY_QUERY_LIMIT" : null };
   }
 }

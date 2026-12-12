@@ -49,3 +49,19 @@ test("direct memory consumer rejects unrelated events and cross-actor source, ke
   assert.equal((await memory.recall(identity,"episodic")).hits.length,0);
  }finally{await db.close();}
 });
+
+
+test("P02 memory replay cannot renew a previous policy grant; working TTL is integral",async()=>{
+ const db=await createStore();
+ try{
+  await installCognitionV2(db);
+  const store=new CognitiveProjectionStore(db),sink=new DurableEventSink(db,db,new Set(["A"]));
+  const memory=new FiveMemories(new ContextServingFacade(store,{authorize:async()=>true}),sink);
+  const identity={tenantId:"A",actorId:"alice",owner:"alice",policyRevision:"1",purpose:"chat" as const};
+  await sink.write({id:"terminal-policy",tenantId:"A",owner:"alice",type:"task.completed",schemaVersion:"1.0",emittedAt:new Date().toISOString(),source:{kind:"task",id:"t"},payload:{title:"Done"}});
+  const first=await memory.fromEvent(identity,"terminal-policy","episodic");
+  assert.deepEqual(await memory.fromEvent(identity,"terminal-policy","episodic"),first);
+  await assert.rejects(memory.fromEvent({...identity,policyRevision:"2"},"terminal-policy","episodic"),/MEMORY_PROPOSAL_CONFLICT/);
+  await assert.rejects(memory.working(identity,"temporary",1000.5),/WORKING_TTL_INVALID/);
+ }finally{await db.close();}
+});

@@ -49,6 +49,8 @@ export class ReceiptMemoryProjector {
         // An unrelated action with the same string ID is not a task.
         if(candidate.source?.id!==terminal.source.id ||
           !["sop.step_completed","task.completed","task.failed"].includes(candidate.eventType))continue;
+        // Task terminals must bind a task source; step reports may use the legacy SOP source.
+        if(candidate.eventType==="sop.step_completed" ? !["task","sop"].includes(candidate.source?.kind) : candidate.source?.kind!=="task")continue;
       }catch{continue;}
       if(await this.memories.context.resolve(identity,row.id,row.revision))ids.push(row.id);
       if(ids.length>=8)break;
@@ -85,7 +87,7 @@ export class ReceiptMemoryProjector {
           if(await this.memories.context.projections.revoked(tenant,event.id) ||
             await this.memories.context.projections.revoked(tenant,record.id))return;
           const identity=await this.identify(tenant,event.owner);
-          if(!identity || identity.policyRevision!==record.visibility.policyRevision)return;
+          if(!identity || identity.tenantId!==tenant || identity.actorId!==event.owner || identity.policyRevision!==record.visibility.policyRevision)return;
           // If projection is behind, do not advance beyond this event.
           const [cursor]=await this.runner.db.rawQuery<{sequence:string}>(
             "SELECT sequence::text AS sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'",[tenant]);
