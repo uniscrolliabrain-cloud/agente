@@ -1,3 +1,4 @@
+import { chainEvidence, parseChain } from "../adapters/CodeChain";
 import { codeScopeKey, prepareHandoff, scopedDrafts, validateReplay } from "../adapters/CodeContinuity";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch, captureSession } from "../../../api/client";
@@ -106,6 +107,9 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  const [replayReady,setReplayReady]=useState(false);
  const [historyError,setHistoryError]=useState("");
  const [submitting,setSubmitting]=useState(false);
+ const [chain,setChain]=useState<{prompts:string[];sessionId:string;checkout:string;model:string;engine:CodeSelection["engine"];index:number;runId:string|null;status:"paused"|"waiting"|"ready"|"blocked"|"done"}|null>(null);
+ const chainRef=useRef(chain);
+ const updateChain=(value:typeof chain)=>{chainRef.current=value;setChain(value);};
  const [visibleRun,setVisibleRun]=useState<VisibleRun|null>(null);
  const selected=useRef<string|null>(null), initialized=useRef(false), busy=useRef(false);
  const replays=useRef(new Map<string,Replay>());
@@ -219,6 +223,11 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
      return;
     }
     validateReplay(source,turns);
+    const currentChain=chainRef.current;
+    if(currentChain?.sessionId===id&&currentChain.runId&&currentChain.status==="waiting"){
+     const evidence=chainEvidence(id,currentChain.runId,turns,events,!!h.activeSession||!!h.lease?.present);
+     if(evidence!=="waiting"){const status=evidence==="ready"?(currentChain.index===currentChain.prompts.length-1?"done":"ready"):"blocked";updateChain({...currentChain,status});}
+    }
     const outcomes=new Map(events.map(event=>[event.eventId,event.kind]));
     const lastTurn=turns.at(-1);
     const lastFailed=lastTurn && (
@@ -385,6 +394,40 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
    return false;
   }finally{busy.current=false;setSubmitting(false);}
  }
+ function prepareChain(text:string){
+  if(!active||!row||!canSend||!health?.runReceipts||busy.current||recovery.current.pending||draft.trim()||historyError||!replayReady||chainRef.current&& !["done","blocked"].includes(chainRef.current.status))return false;
+  try{const prompts=parseChain(text);updateChain({prompts,sessionId:active,checkout:row.checkout,model:row.model,engine:row.engine,index:0,runId:null,status:"paused"});return true;}
+  catch{setError("Introduce entre 2 y 8 instrucciones separadas por una línea ---");return false;}
+ }
+ async function nextChain(consent:Consent){
+  const chain=chainRef.current;
+  if(!chain||!active||chain.sessionId!==active||selected.current!==active||!row||row.checkout!==chain.checkout||row.model!==chain.model||row.engine!==chain.engine||!canSend||!health?.runReceipts||busy.current||recovery.current.pending||draft.trim()||!["paused","ready"].includes(chain.status))return false;
+  if(chain.engine==="openhands"&&!consent.trustedHeadless||row.provider==="muse"&&!consent.contributorConsent)return false;
+  const session=captureSession(),gen=generation.current;
+  const index=chain.runId?chain.index+1:chain.index;
+  if(index>=chain.prompts.length)return false;
+  busy.current=true;setSubmitting(true);setError("");
+  try{
+   const [turns,events,h]=await Promise.all([transport.turns(active),transport.events(active),transport.health()]);
+   session.assertCurrent();
+   if(gen!==generation.current||chainRef.current!==chain||h.activeSession||h.lease?.present||!h.runReceipts)return false;
+   validateReplay(row,turns);
+   const predecessor=chain.runId??turns.at(-1)?.id;
+   if(!predecessor||chainEvidence(active,predecessor,turns,events,false)!=="ready"){updateChain({...chain,status:"blocked"});return false;}
+   const input:CodeRun={requestId:crypto.randomUUID(),afterRunId:predecessor,sessionId:active,checkout:row.checkout,engine:row.engine,provider:row.provider,model:row.model,prompt:chain.prompts[index]!,loop:false,...consent};
+   const attempt={input,from:active};
+   recovery.current.pending=attempt;persist();
+   updateChain({...chain,index,runId:input.requestId!,status:"waiting"});
+   session.assertCurrent();
+   const result=await transport.run(input);
+   session.assertCurrent();assertCodeRunReceipt(input,result);
+   acknowledge(attempt);
+   if(!result.replayed)setHealth(previous=>previous?{...previous,activeSession:active,activeRunId:result.runId}:previous);
+   void retryConnection.current?.();return true;
+  }catch(e){if(session.isCurrent()&&gen===generation.current){setError(runError(e));const current=chainRef.current;if(current)updateChain({...current,status:"blocked"});}return false;}
+  finally{busy.current=false;setSubmitting(false);}
+ }
+ function clearChain(){if(!busy.current&&chainRef.current?.status!=="waiting")updateChain(null);}
  async function planDraft():Promise<string|undefined>{
   const model=models.find(m=>m.id===actual.model);
   if(!connected||busy.current||!draft.trim()||!model?.configured||model.provider!=="openrouter"||!model.engines.includes(actual.engine))return;
@@ -415,5 +458,5 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
- return {planDraft,startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
+ return {chain,prepareChain,nextChain,clearChain,planDraft,startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
 }
