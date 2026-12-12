@@ -1,6 +1,7 @@
 // WS_API_V2 - catalogo, detalle y ejecucion de vistas de workspace.
 import { parseViewEnvelope,type ViewEnvelope } from "@agente/domain/view-envelope";
 import { apiFetch,captureSession,type AuthSession } from "./client.ts";
+import { DEMO_TENANT_ID,isDemoToken } from "../demo/tenant.ts";
 
 export interface WorkspaceListEntry {
   id: string;
@@ -71,8 +72,9 @@ export function requireSessionView(raw:unknown,session:AuthSession|null,expected
     (expected.workspaceId&&envelope.workspaceId!==expected.workspaceId)||
     (expected.entityId&&envelope.source.entityId!==expected.entityId))
     throw Error("Vista inválida o no autorizada");
-  const demo=session.token==="demo:interfaz";
-  if(demo?envelope.source.provider!=="interfaz":envelope.source.provider!=="workspace")
+  // AG5_DEMO_PROVENANCE_V1: canonical and historical tokens use the same synthetic tenant.
+  const demo=isDemoToken(session.token);
+  if(demo ? session.mode!=="sample" || session.tenantId!==DEMO_TENANT_ID || envelope.source.provider!==DEMO_TENANT_ID || envelope.provenance.some(p=>p.source!=="demo") || envelope.permissions.canAct.length>0 : envelope.source.provider!=="workspace" || envelope.provenance.some(p=>p.source==="demo"))
     throw Error("Procedencia de vista incompatible con la sesión");
   if(expected.viewId){
     const expectedId=demo?`view-${expected.workspaceId}-${expected.viewId}`:`${expected.workspaceId}:${expected.viewId}`;
