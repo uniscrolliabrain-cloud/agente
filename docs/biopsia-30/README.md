@@ -1,21 +1,17 @@
-# BIOPSIA-30 — punto de entrada único
+# BIOPSIA-30 — coordinación central
 
-**Repositorio:** `uniscrolliabrain-cloud/agente` · **Rama de coordinación e informes:** `biopsia-30` · **Código congelado:** `b8e366d4e5c3d3045fd20a52e8827bd1f02b19b2`.
+**Objeto exclusivo:** código fuente de todo el repositorio uniscrolliabrain-cloud/agente, en main, todas las ramas accesibles y su historia, incluidos commits antiguos, código eliminado, no integrado, abandonado y variantes recuperables. Ninguna rama o SHA único limita la investigación. No hay exclusión de campañas ni de interfaces generativas. Quedan fuera documentación, tests, scripts, workflows y configuraciones, así como certificación, despliegue, reparación y ejecución de pruebas. La documentación puede consultarse puntualmente como referencia de intención, nunca biopsiarse. No ejecutar código ni efectos reales.
 
-Campaña de diagnóstico anatómico de AgntiaPro: seis agentes, cinco macroturnos por agente, treinta dominios arquitectónicos. No es una campaña de implementación ni certificación global. No se asigna a nadie una búsqueda genérica de bugs o legacy: todos aplican los veinte criterios a cada dominio.
+Seis agentes, cinco macroturnos cada uno, treinta dominios acordados. Todos aplican los veinte criterios transversales a cada aspecto. No se asigna jardinería genérica a un agente separado. El diagnóstico precede a cualquier recuperación, eliminación o reparación.
 
 ## Activación
-El founder solo necesita decir «Eres AGn. Ve a la rama biopsia-30 del repositorio agente». El agente debe leer este README, CONTEXTO.md, CRITERIOS.md, PROTOCOLO.md, PLANTILLA-INFORME.md, INDICE.md y su AGn/PROMPT.md. Luego se crea su propia rama de trabajo y comienza su MT01 inmediatamente. Cada «sigue» avanza exactamente un macroturno después de publicar el anterior. No pedir al founder rutas ni contexto que ya están aquí.
+«Eres AGn. Ve a la rama biopsia-30 del repositorio agente». Leer CONTEXTO.md, CRITERIOS.md, PROTOCOLO.md, PLANTILLA-INFORME.md, INDICE.md y AGn/PROMPT.md. Crear rama propia de trabajo y ejecutar MT01; cada «sigue» avanza un MT. Informes únicamente en la rama central, INFORMES/01.md–30.md.
 
-[Contexto](CONTEXTO.md) · [Criterios](CRITERIOS.md) · [Protocolo](PROTOCOLO.md) · [Plantilla](PLANTILLA-INFORME.md) · [Índice de 30 misiones](INDICE.md)
+- [AG1](AG1/PROMPT.md): Núcleo, autoridad y ejecución
+- [AG2](AG2/PROMPT.md): Arquitectura cognitiva
+- [AG3](AG3/PROMPT.md): Conocimiento, reflexión y representación
+- [AG4](AG4/PROMPT.md): Empresa, organización y planificación
+- [AG5](AG5/PROMPT.md): SOPs, capacidades y herramientas
+- [AG6](AG6/PROMPT.md): Aplicaciones, persistencia y observabilidad
 
-| Agente | Dominio | Prompt |
-|---|---|---|
-| AG1 | Núcleo, autoridad y ejecución | [Abrir](AG1/PROMPT.md) |
-| AG2 | Arquitectura cognitiva | [Abrir](AG2/PROMPT.md) |
-| AG3 | Conocimiento, reflexión y representación | [Abrir](AG3/PROMPT.md) |
-| AG4 | Empresa, organización y planificación | [Abrir](AG4/PROMPT.md) |
-| AG5 | SOPs, capacidades y herramientas | [Abrir](AG5/PROMPT.md) |
-| AG6 | Superficies, persistencia y observabilidad | [Abrir](AG6/PROMPT.md) |
-
-Los informes finales viven únicamente en INFORMES/01.md–30.md en esta rama central. Los archivos iniciales son plantillas PENDIENTE, no informes ejecutados. Las ramas de trabajo se crean por cada agente, no por el coordinador. No integrar ramas de trabajo en main ni en convergencia.
+La rama central es un vehículo documental, no una referencia exclusiva de código. Las treinta plantillas iniciales están PENDIENTE.
