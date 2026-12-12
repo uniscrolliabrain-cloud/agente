@@ -1,6 +1,6 @@
 // C4/C5 consumer. No authority, tenant, actor or clock supplied by browser.
 import {apiFetch,captureSession,ApiError,isSyntheticWorkspace} from "./client";
-import {authorityDecisionSchema,operationProposalSchema,type OperationProposal,type AuthorityDecision} from "@agente/domain/operation-proposal";
+import {authorityDecisionSchema,operationProposalSchema,type AuthorityDecision} from "@agente/domain/operation-proposal";
 import {z} from "zod";
 const shape=operationProposalSchema.shape;
 const draftSchema=z.strictObject({schemaVersion:z.literal(2),id:shape.id,target:shape.target,input:shape.input,rationale:shape.rationale,evidence:shape.evidence,idempotencyKey:shape.idempotencyKey,executorRoleId:z.string().min(1).max(200),surface:z.string().min(1).max(100)});
