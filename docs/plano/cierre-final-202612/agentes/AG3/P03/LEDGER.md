@@ -4,7 +4,7 @@ Base preservada: `33e0ea1892c2dae1cf92a728b371cb44facea0a4`. Rama `plano/p03-ag3
 
 | MT | Misión | IDs | Estado | SHA código | Pruebas exactas | Puntos I/C/A/T/Q |
 |---|---|---|---|---|---|---|
-| MT01 | Objetivos y admisión | B05-01,R-TERM | PENDIENTE | — | NOT_RUN | — |
+| MT01 | Objetivos y admisión | B05-01,R-TERM | PARCIAL_BLOQUEADO | a0c26b4c | CI_PENDING / NOT_RUN | 10/10/10/0/0 |
 | MT02 | Agenda y programación | B05-AGENDA,F2-TRIG,D13 | PENDIENTE | — | NOT_RUN | — |
 | MT03 | Catálogo C9 | C9-CAT | PENDIENTE | — | NOT_RUN | — |
 | MT04 | BuildApplier | C9-PUB,C9-SCHEMA | PENDIENTE | — | NOT_RUN | — |
