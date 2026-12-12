@@ -3,7 +3,7 @@
 | MT | Misión | SHA | Estado | Tests/evidencia | Pendientes |
 |---|---|---|---|---|---|
 | MT01 | Inventario de superficies y lectura real | a2a4c93f180ac4d818458353c290363169e9c1c2 | PARCIAL_BLOQUEADO | NOT_RUN; viva12-session-boundary | QA, catálogo de capacidades efectivo, K-REV01 |
-| MT02 | Representación por intención | — | PENDIENTE | NOT_RUN | — |
+| MT02 | Representación por intención | 343b57d535e325d88aa0d64b691e8b18948b54c1 | PARCIAL_BLOQUEADO | NOT_RUN; ag5-representation | AG2 composición PDP, origen humano durable y binding nativo |
 | MT03 | Equipo y organización | — | PENDIENTE | NOT_RUN | — |
 | MT04 | Hoy, Programación, Evolución y tareas | — | PENDIENTE | NOT_RUN | — |
 | MT05 | Escrituras gobernadas y revisión | — | PENDIENTE | NOT_RUN | — |
