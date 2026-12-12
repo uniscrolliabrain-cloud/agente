@@ -1,0 +1,109 @@
+{
+  "tenantId": "maitreya",
+  "displayName": "Maitreya.ai",
+  "offer": "Curar conocimiento humano y donar resultados del cómputo inteligente, personalizados según necesidades y deseos del destinatario. Investigación y conocimiento compartido orientados a la dignidad, la equidad y la regeneración.",
+  "icp": "Personas y comunidades; atención especial a quienes tienen menos acceso a recursos cognitivos.",
+  "pricing": [
+    {
+      "name": "Donación cognitiva",
+      "price": "0 EUR para el destinatario",
+      "includes": "Resultados de trabajos cognitivos dentro de los recursos disponibles"
+    }
+  ],
+  "tone": "Cercano, reflexivo y preciso; respeta la autonomía y distingue evidencia de hipótesis.",
+  "boundaries": [
+    "No imponer deseos ni creencias.",
+    "No presentar hipótesis como hechos ni prometer resultados.",
+    "No divulgar datos personales ni ejecutar efectos externos sin autorización.",
+    "No sustituir asistencia profesional o de emergencia.",
+    "No condicionar la ayuda a una contraprestación."
+  ],
+  "businessSchema": {
+    "entities": [
+      {
+        "type": "solicitud",
+        "label": "Solicitud",
+        "fields": [
+          {
+            "name": "name",
+            "label": "name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "objetivo",
+            "label": "objetivo",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "status",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "type": "donacion_cognitiva",
+        "label": "Donación cognitiva",
+        "fields": [
+          {
+            "name": "name",
+            "label": "name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "solicitud_id",
+            "label": "solicitud id",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "artifact_id",
+            "label": "artifact id",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "status",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      {
+        "type": "fuente",
+        "label": "Fuente de conocimiento",
+        "fields": [
+          {
+            "name": "name",
+            "label": "name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "url",
+            "label": "url",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "procedencia",
+            "label": "procedencia",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "status",
+            "label": "status",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "role": "Finanzas y economía de Agntia",
+  "responsibilities": [
+    "Precio y margen de cada intervención",
+    "Facturación y cobros",
+    "Tesorería",
+    "Costes de herramientas y terceros",
+    "Indicadores económicos del negocio"
+  ],
+  "domainRefs": [],
+  "capabilityRefs": [],
+  "sopRefs": [
+    "recordar-pago-vencido",
+    "conciliacion-mensual"
+  ],
+  "skillRefs": []
+}
