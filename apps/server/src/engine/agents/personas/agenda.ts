@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { currentTenantScope } from "../../../tenant-scope.ts";
 import { digest } from "../../authority/gate.ts";
 import { companyScheduleSchema, type CompanySchedule } from "../../../../../../packages/domain/src/company-schedule.ts";
 import { sopSchema } from "../../../../../../packages/domain/src/sop.ts";
@@ -94,4 +95,46 @@ export function projectAgendaConflicts(raw:unknown,expectedTenantId:string){
   conflicts:[...groups.entries()].filter(([,ids])=>ids.length>1)
     .map(([at,occurrenceIds])=>({at,occurrenceIds,kind:"position-overlap" as const})),
   authority:"none" as const,leaseGranted:false as const};
+}
+
+const agendaReadRequest=z.strictObject({positionId:z.string().min(1).max(200),date:z.iso.date(),
+ limit:z.number().int().min(1).max(200).default(50),cursor:z.string().max(4096).optional()});
+const readBindingSchema=z.strictObject({
+ tenantId:z.string().min(1),actorId:z.string().min(1),positionId:z.string().min(1),
+ principalRevision:z.string().min(1).max(200),assignmentDigest:z.string().regex(/^[a-f0-9]{64}$/),
+ input:agendaInputSchema
+});
+export interface AgendaReadDeps {
+ /** Resolve from native membership, current professional assignments, schedule
+  * and authorized SOP pins. Must reject revoked or unverified principals. */
+ resolveAuthorized(scope:{tenantId:string;actorId:string},positionId:string,date:string):Promise<unknown>;
+}
+/** Scoped, bounded read only. The client never supplies schedules or SOP pins.
+ * A second native read rejects concurrent edits and revocation. No scheduler. */
+export async function readProfessionalAgenda(deps:AgendaReadDeps,raw:unknown){
+ const request=agendaReadRequest.parse(raw);
+ const scope=currentTenantScope();
+ if(!scope)throw Error("AGENDA_SCOPE_REQUIRED");
+ const binding=readBindingSchema.parse(await deps.resolveAuthorized(scope,request.positionId,request.date));
+ if(binding.tenantId!==scope.tenantId||binding.actorId!==scope.actorId||
+    binding.positionId!==request.positionId||binding.input.date!==request.date||
+    binding.input.positionId!==request.positionId)throw Error("AGENDA_READ_BINDING");
+ const bindingDigest=digest(binding);
+ // Wrap the existing cursor with the authenticated assignment and principal
+ // revision so it cannot be reused after a role or publication changes.
+ const cursorShape=z.strictObject({bindingDigest:z.string().regex(/^[a-f0-9]{64}$/),inner:z.string().max(4096)});
+ let inner:string|undefined;
+ if(request.cursor){
+  let parsed:z.infer<typeof cursorShape>;
+  try{parsed=cursorShape.parse(JSON.parse(request.cursor));}catch{throw Error("AGENDA_CURSOR_INVALID");}
+  if(parsed.bindingDigest!==bindingDigest)throw Error("AGENDA_CURSOR_STALE");
+  inner=parsed.inner;
+ }
+ const page=pageDailyAgenda(binding.input,scope.tenantId,{limit:request.limit,...(inner?{cursor:inner}:{})});
+ const latest=readBindingSchema.parse(await deps.resolveAuthorized(scope,request.positionId,request.date));
+ if(digest(latest)!==bindingDigest)throw Error("AGENDA_READ_STALE");
+ const active=currentTenantScope();
+ if(!active||active.tenantId!==scope.tenantId||active.actorId!==scope.actorId)throw Error("AGENDA_SCOPE_CHANGED");
+ return {...page,nextCursor:page.nextCursor?JSON.stringify({bindingDigest,inner:page.nextCursor}):null,
+  assignmentDigest:binding.assignmentDigest,execution:"unverified" as const};
 }
