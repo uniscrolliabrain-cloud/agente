@@ -1,0 +1,17 @@
+import {apiFetch,captureSession,isDemoSession} from "./client";
+import type {NotebookBlock,NotebookPage} from "../workspaces/company-v2/notebook-model";
+type SavedPage={tenantId:string;id:string;version:number;blocks:NotebookBlock[]|null};
+function validate(value:SavedPage,id:string,tenant:string):SavedPage{
+  if(!value||value.tenantId!==tenant||value.id!==id||!Number.isSafeInteger(value.version)||value.version<0||(value.version===0?value.blocks!==null:!Array.isArray(value.blocks)))throw Error("Respuesta de documento no válida");
+  if(value.blocks&&(!value.blocks.length||value.blocks.length>256||new Set(value.blocks.map(b=>b.id)).size!==value.blocks.length||value.blocks.some(b=>typeof b.id!=="string"||typeof b.text!=="string"||!["text","heading","list","quote","link"].includes(b.kind))))throw Error("Bloques no válidos");
+  return value;
+}
+async function request(id:string,save?:{expectedVersion:number;blocks:NotebookBlock[]}){
+  const session=captureSession(),tenant=session.session?.tenantId;
+  if(!tenant||isDemoSession()||session.session?.mode!=="live")throw Error("Guardado real no disponible");
+  if(!/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(id))throw Error("Documento no válido");
+  const result=await apiFetch<SavedPage>("/api/company/notebook/"+id,save?{method:"PUT",body:save}:{});
+  session.assertCurrent();return validate(result,id,tenant);
+}
+export const loadNotebookPage=(id:string)=>request(id);
+export const saveNotebookPage=(id:string,version:number,page:NotebookPage)=>request(id,{expectedVersion:version,blocks:page.blocks});
