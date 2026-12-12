@@ -35,7 +35,12 @@ export interface ResolvedTarget {
   reads?: string[];
 }
 export interface GateTask { taskId: string }
+export interface CatalogSnapshot {
+  version:number; publicationDigest?:string;
+  targets:ResolvedTarget[];
+}
 export interface GatePorts {
+  catalog?(tenantId:string):Promise<CatalogSnapshot>;
   resolveTarget(tenantId: string, owner: string, target: OperationTarget): Promise<ResolvedTarget | null>;
   validateInput(tenantId: string, target: ResolvedTarget, input: Record<string, unknown>): Promise<boolean>;
   /** Miembro activo de la empresa y sus roles; null si no lo es. */
@@ -79,6 +84,37 @@ function canonical(value: unknown): string {
 
 export class AuthorityGate implements AuthorityPort {
   constructor(private readonly ports: GatePorts) {}
+
+  /** D06: discovery is a fresh, role-filtered projection, never execution authority. */
+  async effectiveCatalog(ctx:PolicyContext, roleId:string) {
+    const p=this.ports;
+    if(ctx.actor.kind!=="human" || !ctx.actor.active || ctx.actor.tenantId!==ctx.tenantId)
+      throw new AppError("CATALOG_SCOPE_DENIED",403);
+    if(!p.catalog)throw new AppError("CATALOG_UNAVAILABLE",503);
+    const member=await p.member(ctx.tenantId,ctx.actor.id);
+    if(!member)throw new AppError("CATALOG_SCOPE_DENIED",403);
+    const snapshot=await p.catalog(ctx.tenantId);
+    const rules=await p.rules(ctx.tenantId);
+    const items=[];
+    for(const target of snapshot.targets){
+      if(!await p.executorRole(ctx.tenantId,roleId,target))continue;
+      const verdict=evaluateAuthority(rules.length?rules:defaultAuthorityRules(ctx.tenantId),{
+        tenantId:ctx.tenantId,proposer:"human",actorId:ctx.actor.id,roles:member.roles,
+        target:{kind:target.kind,id:target.id,tags:target.tags,risk:target.risk,effects:target.effects}
+      });
+      if(verdict.effect==="deny")continue;
+      items.push({id:target.id,contractDigest:target.digest,risk:target.risk,effects:target.effects,
+        reviewRequired:target.requiresApproval||verdict.effect==="review"});
+    }
+    const current=await p.catalog(ctx.tenantId);
+    if(digest(snapshot)!==digest(current)||digest(member)!==digest(await p.member(ctx.tenantId,ctx.actor.id))||
+       digest(rules)!==digest(await p.rules(ctx.tenantId)))throw new AppError("CATALOG_CHANGED",409);
+    for(const target of snapshot.targets.filter(t=>items.some(i=>i.id===t.id)))
+      if(!await p.executorRole(ctx.tenantId,roleId,target))throw new AppError("CATALOG_CHANGED",409);
+    return {tenantId:ctx.tenantId,roleId,bundleVersion:snapshot.version,
+      ...(snapshot.publicationDigest?{publicationDigest:snapshot.publicationDigest}:{}),
+      capabilities:items.sort((a,b)=>a.id.localeCompare(b.id)),authority:"none" as const};
+  }
 
   async authorize(raw: OperationProposal, ctx: PolicyContext): Promise<AuthorityDecision> {
     const p = this.ports;

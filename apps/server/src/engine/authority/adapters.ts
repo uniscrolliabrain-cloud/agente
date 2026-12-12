@@ -49,11 +49,16 @@ export function createGatePorts({ service, tenants }: AuthorityAdapterDeps): Gat
   const db = service.db;
   const bundle = async (tenantId: string) => (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities;
   return {
+    async catalog(tenantId) {
+      const snapshot=await service.tenantCapabilities.resolveBundle(tenantId,true);
+      return {version:snapshot.version,publicationDigest:snapshot.publicationDigest,
+        targets:snapshot.capabilities.filter(c=>service.toolExecutors.has(c.id)).map(c=>({kind:"capability" as const,id:c.id,...describe(c)}))};
+    },
     async resolveTarget(tenantId, owner, target: OperationTarget) {
       const contracts = await bundle(tenantId);
       if (target.kind === "capability") {
         const contract = contracts.find((c) => c.id === target.capabilityId);
-        if (!contract) return null;
+        if (!contract || !service.toolExecutors.has(contract.id)) return null;
         const described = describe(contract);
         return described.digest === target.contractDigest
           ? { kind: "capability", id: contract.id, ...described, reads: isRead(contract) ? [contract.id] : [] } : null;
@@ -65,7 +70,7 @@ export function createGatePorts({ service, tenants }: AuthorityAdapterDeps): Gat
         const p = procedure.data;
         if (p.version !== target.version) return null;
         const used = p.steps.map((step) => contracts.find((c) => c.id === step.capabilityId));
-        if (used.some((c) => !c)) return null;
+        if (used.some((c) => !c || !service.toolExecutors.has(c.id))) return null;
         const list = used as CapabilityContract[];
         // Una revision liga un solo contenido: un proceso con pasos que exigen
         // aprobacion propia aun no se admite (fail-closed).

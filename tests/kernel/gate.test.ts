@@ -175,3 +175,17 @@ test("C4: proponente de sistema y rol ejecutor exigen schemaVersion 2", () => {
   assert.throws(() => proposal({ schemaVersion: 1 }));
   assert.doesNotThrow(() => proposal({ schemaVersion: 1, executorRoleId: undefined }));
 });
+
+test("P03 D06 catalog binds tenant and role, is descriptive only, and rejects revoked membership",async()=>{
+ const m=memoryPorts();m.ports.catalog=async()=>({version:1,targets:[m.target]});
+ const gate=new AuthorityGate(m.ports);const visible=await gate.effectiveCatalog(ctx,"rol");
+ assert.equal(visible.authority,"none");assert.deepEqual(visible.capabilities.map(x=>x.id),["cap"]);
+ assert.deepEqual((await gate.effectiveCatalog(ctx,"other")).capabilities,[]);
+ await assert.rejects(gate.effectiveCatalog({...ctx,tenantId:"otra"},"rol"),/CATALOG_SCOPE_DENIED/);
+ m.ports.member=async()=>null;await assert.rejects(gate.effectiveCatalog(ctx,"rol"),/CATALOG_SCOPE_DENIED/);
+ assert.equal(m.enqueued.length,0);
+});
+test("P03 D06 catalog rejects publication drift",async()=>{
+ const m=memoryPorts();let version=0;m.ports.catalog=async()=>({version:++version,targets:[m.target]});
+ await assert.rejects(new AuthorityGate(m.ports).effectiveCatalog(ctx,"rol"),/CATALOG_CHANGED/);
+});

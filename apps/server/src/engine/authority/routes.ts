@@ -20,6 +20,11 @@ export function authorityRoutes(gate: AuthorityGate) {
     if (!c.get("ctx")?.tenantId || !c.get("ctx")?.actor) return c.json({ error: "TENANT_SCOPE_REQUIRED" }, 403);
     await next();
   });
+  app.get("/capabilities",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const {roleId}=z.strictObject({roleId:z.string().min(1).max(200)}).parse(c.req.query());
+    return c.json(await gate.effectiveCatalog(c.get("ctx")!,roleId));
+  });
   app.post("/", async (c) => {
     const ctx = c.get("ctx")!;
     const body = humanProposalSchema.parse(await c.req.json());
