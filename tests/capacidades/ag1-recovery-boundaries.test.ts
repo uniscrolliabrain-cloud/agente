@@ -35,9 +35,9 @@ function fixture(review=false) {
     async executorRole(){return role;},async rules(){return [];},async trigger(){return null;},
     async enqueue(req){if(!req.held&&!await store.get(KERNEL_OWNER,"operation-decisions",req.key))enqueueBeforeDecision=true;
       if(!tasks.has(req.key))tasks.set(req.key,{held:req.held});return {taskId:req.key};},
-    async release(_owner,id){if(failRelease)throw Error("fixture release failure");tasks.get(id)!.held=false;releases++;},
+    async release(_owner,id){if(failRelease)throw Error("fixture release failure");const task=tasks.get(id)!;if(task.held){task.held=false;releases++;}},
     async audit(){},now:()=>new Date("2026-12-12T00:00:00Z")};
-  return {gate:new AuthorityGate(ports),tasks,store,revokeRole:()=>{role=false;},failRelease:()=>{failRelease=true;},
+  return {gate:new AuthorityGate(ports),tasks,store,revokeRole:()=>{role=false;},failRelease:()=>{failRelease=true;},restoreRelease:()=>{failRelease=false;},restart:()=>new AuthorityGate(ports),
     observed:()=>({enqueueBeforeDecision,releases})};
 }
 test("MT05 C5 same authorized proposal replays one admission, not terminal effect",async()=>{
@@ -46,11 +46,14 @@ test("MT05 C5 same authorized proposal replays one admission, not terminal effec
   assert.equal(f.tasks.size,1);
   await assert.rejects(()=>f.gate.authorize({...proposal,input:{changed:true}},context()),/OPERATION_IDEMPOTENCY_CONFLICT/);
 });
-test("K-SEC04 characterization: replay before tenant/actor validation exposes admission metadata",{todo:"reserved kernel defect; run explicitly for reproduction"},async t=>{
+test("K-SEC04 characterization: replay before tenant/actor validation exposes admission metadata",{todo:"reserved kernel defect; run explicitly for reproduction"},async()=>{
   const f=fixture();const a=await f.gate.authorize(proposal,context());
   assert.equal(a.status,"accepted");
   const foreign=await f.gate.authorize(proposal,context("b","bob"));
-  if(foreign.status==="accepted")t.diagnostic("K-SEC04: foreign context returned accepted decision; fix belongs to Claude");
+  assert.equal("taskId" in foreign,false);
+  assert.equal("receiptId" in foreign,false);
+  const sameTenant=await f.gate.authorize(proposal,context("a","bob"));
+  assert.equal(sameTenant.status,"denied");
   assert.notEqual(foreign.status,"accepted","foreign context must never replay admission");
 });
 test("K-REC02 characterization: non-held enqueue must not precede durable accepted decision",{todo:"reserved kernel ordering"},async()=>{
@@ -62,12 +65,35 @@ test("K-REC02 release crash: accepted replay must not strand held task",{todo:"r
   assert.equal(a.status,"pending_approval");if(a.status!=="pending_approval")return;
   f.failRelease();
   await assert.rejects(()=>f.gate.decide(a.reviewId,a.revision,"approve",context()),/fixture release failure/);
-  const replay=await f.gate.decide(a.reviewId,a.revision,"approve",context());
-  assert.ok(replay.status!=="accepted"||[...f.tasks.values()].every(t=>!t.held),"accepted replay stranded held task");
+  assert.equal(f.tasks.size,1);
+  assert.ok([...f.tasks.values()].every(t=>t.held));
+  await assert.rejects(()=>f.restart().decide(a.reviewId,a.revision,"approve",context()),/fixture release failure/);
+  f.restoreRelease();
+  const replay=await f.restart().decide(a.reviewId,a.revision,"approve",context());
+  assert.equal(replay.status,"accepted");
+  assert.ok([...f.tasks.values()].every(t=>!t.held));
+  assert.equal(f.tasks.size,1);assert.equal(f.observed().releases,1);
 });
 test("K-SEC04 approval must revalidate revoked executor role",{todo:"reserved role revalidation"},async()=>{
   const f=fixture(true);const a=await f.gate.authorize(proposal,context());
   assert.equal(a.status,"pending_approval");if(a.status!=="pending_approval")return;
   f.revokeRole();const result=await f.gate.decide(a.reviewId,a.revision,"approve",context());
   assert.notEqual(result.status,"accepted");assert.equal(f.observed().releases,0);
+});
+
+test("P03 C5 direct admission crash survives gate restart and releases once",async()=>{
+  const f=fixture();f.failRelease();await assert.rejects(()=>f.gate.authorize(proposal,context()),/fixture release failure/);
+  assert.equal(f.tasks.size,1);assert.ok([...f.tasks.values()].every(t=>t.held));
+  f.restoreRelease();const recovered=await f.restart().authorize(proposal,context());assert.equal(recovered.status,"accepted");
+  assert.equal(f.observed().releases,1);assert.equal(f.tasks.size,1);
+});
+test("P03 C5 revoked role cannot replay accepted metadata",async()=>{
+  const f=fixture();assert.equal((await f.gate.authorize(proposal,context())).status,"accepted");f.revokeRole();
+  const denied=await f.restart().authorize(proposal,context());assert.equal(denied.status,"denied");assert.equal("taskId" in denied,false);
+});
+test("P03 approve and reject compete without releasing a rejected decision",async()=>{
+  const f=fixture(true);const a=await f.gate.authorize(proposal,context());assert.equal(a.status,"pending_approval");if(a.status!=="pending_approval")return;
+  await Promise.allSettled([f.gate.decide(a.reviewId,a.revision,"approve",context()),f.restart().decide(a.reviewId,a.revision,"reject",context())]);
+  const final=await f.restart().authorize(proposal,context());assert.ok(final.status==="accepted"||final.status==="denied");
+  assert.equal(f.observed().releases,final.status==="accepted"?1:0);
 });

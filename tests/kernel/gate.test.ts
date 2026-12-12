@@ -58,7 +58,8 @@ test("interprete: pasos en orden, when, opcional que falla, incierto nunca se om
   assert.deepEqual(checkpoints, [1, 2, 3]);
   assert.deepEqual(results.b, { skipped: true, reason: "when" });
   assert.equal((results.c as { skipped: boolean }).skipped, true);
-  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 } },
+  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 } }, runStep: async () => { throw Error("must not dispatch"); }, checkpoint: async () => {} }), /PROCEDURE_CHECKPOINT_BINDING_INVALID/);
+  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 }, b: { skipped: true, reason: "when" } },
     runStep: async () => { throw Object.assign(Error("unknown"), { code: "outcome_unknown" }); }, checkpoint: async () => {} }), /unknown/);
 });
 
