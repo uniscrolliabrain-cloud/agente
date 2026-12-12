@@ -54,6 +54,8 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const surface=useRef<HTMLElement>(null);
   const [dictationTarget,setDictationTarget]=useState<DictationTarget|null>(null);
   const [rail,setRail]=useState(false);
+  const menuButton=useRef<HTMLButtonElement>(null);
+  const closeRail=()=>{setRail(false);requestAnimationFrame(()=>menuButton.current?.focus({preventScroll:true}));};
   const [chatOpen,setChatOpen]=useState(()=>!mobile);
   const [exampleId,setExampleId]=useState<string|null>(null);
   const category=companyCategories.find(c=>c.id===categoryId)??companyCategories[0];
@@ -121,12 +123,12 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const leave=(action:()=>void)=>{if(!unsaved||window.confirm("Hay cambios sin guardar. ¿Salir y perder los borradores pendientes?"))action();};
   const scope=demo?"sample":JSON.stringify([session.session?.tenantId??"",actorId??""]);
   const namespace="agntia_notebook_v1_"+scope;
-  useRailSwipe({open:rail,onOpen:()=>setRail(true),onClose:()=>setRail(false),enabled:mobile});
+  useRailSwipe({open:rail,onOpen:()=>setRail(true),onClose:closeRail,enabled:mobile});
   useEffect(()=>{
     function escape(event:KeyboardEvent){
       if(event.key!=="Escape"||event.defaultPrevented)return;
       if(exampleId){event.preventDefault();setExampleId(null);}
-      else if(rail){event.preventDefault();setRail(false);}
+      else if(rail){event.preventDefault();closeRail();}
     }
     window.addEventListener("keydown",escape);
     return ()=>window.removeEventListener("keydown",escape);
@@ -139,9 +141,9 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   };
   const sample=examples.find(e=>e.id===exampleId);
   return <div className="cn-root" data-chat-open={chatOpen} role="dialog" aria-modal="true" aria-label="Mi Empresa">
-    {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={()=>setRail(false)}/>}
-    <aside className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
-      <header className="cn-brand"><BrandMark size={28}/><strong>Mi Empresa</strong><button className="cn-mobile" type="button" onClick={()=>setRail(false)} aria-label="Cerrar menú"><X size={18}/></button></header>
+    {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}
+    <aside hidden={mobile&&!rail} className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
+      <header className="cn-brand"><BrandMark size={28}/><strong>Mi Empresa</strong><button className="cn-mobile" type="button" onClick={closeRail} aria-label="Cerrar menú"><X size={18}/></button></header>
       <nav className="cn-categories" aria-label="Categorías">
         {companyCategories.map(c=><button type="button" key={c.id} aria-current={c.id===category.id?"page":undefined} onClick={()=>{setCategoryId(c.id);setExampleId(null)}}>{c.label}</button>)}
       </nav>
@@ -151,9 +153,9 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       </div>
       <button className="cn-back" type="button" onClick={()=>leave(onClose)}><ArrowLeft size={16}/> Volver a la app</button>
     </aside>
-    <main className="cn-main" ref={surface}>
+    <main className="cn-main" ref={surface} aria-hidden={mobile&&rail?true:undefined}>
       <header className="cn-top">
-        <button type="button" className="cn-mobile" onClick={()=>setRail(true)} aria-label="Abrir menú"><Menu size={19}/></button>
+        <button ref={menuButton} type="button" className="cn-mobile" onClick={()=>setRail(true)} aria-expanded={rail} aria-label="Abrir menú"><Menu size={19}/></button>
         <span>{category.label} / {String(exercise.number).padStart(2,"0")}</span>
         <button type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
