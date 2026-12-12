@@ -423,6 +423,7 @@ export class CapabilityRunner implements StepRunner {
            current.tenantId!==ctx.tenantId||current.owner!==ctx.owner||current.stepId!==step.id||current.capabilityId!==capability.id||current.keyVersion!==2||
            digest(current.operation??null)!==digest(ctx.taskId?{kind:"task",id:ctx.taskId}:ctx.turnId?{kind:"turn",id:ctx.turnId}:{kind:"request",id:ctx.requestId}))
           throw Error("CLAIM_FENCE_LOST "+claimId);
+        options?.signal?.throwIfAborted();
       } catch(error) {
         const settled=await this.transition(ctx.tenantId,claimId,
           {status:"claimed",fence:activeFence,attemptId,dispatchPhase:"dispatching",bindingDigest:operationBindingDigest},
@@ -566,7 +567,10 @@ export class CapabilityRunner implements StepRunner {
     // Ruta sin claim (lectura pura: sin efectos declarados ni aprobacion).
     if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
     await assertCapabilityCurrent();
-    const readResult = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
+    await read?.beforeDispatch?.();
+    read?.signal?.throwIfAborted();
+    const readResult = await exec.run(ctx, capability.id, step.inputs, idempotencyKey,read?.signal);
+    read?.signal?.throwIfAborted();
     if (read) {
       if (classifyAdapterResult(readResult) !== "confirmed") throw Error("CAPABILITY_READ_UNCONFIRMED");
       read.box.value = structuredClone((readResult as { value?: unknown }).value);
