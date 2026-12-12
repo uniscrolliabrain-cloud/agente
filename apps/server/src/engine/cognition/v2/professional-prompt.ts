@@ -60,5 +60,7 @@ export async function recordProfessionalPrompt(
   const served=await context.readSnapshot(identity,snapshot.id);
   if(!served || served.digest!==snapshot.digest)throw Error("AGNTES_PROMPT_SNAPSHOT_CHANGED");
   await context.assertAuthorized(identity);
+  if(digest(await readProfile())!==profileDigest)throw Error("AGNTES_PROMPT_PROFILE_CHANGED");
+  await context.assertAuthorized(identity);
   return receipt;
 }
