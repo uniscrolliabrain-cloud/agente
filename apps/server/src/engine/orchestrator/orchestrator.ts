@@ -1,7 +1,7 @@
-import { orderValidatedPlanSteps, validatePlanCapabilities } from "../planner/planner.ts";
+import { validatePlanCapabilities } from "../planner/planner.ts";
 import { goalSchema } from "../../../../../packages/domain/src/goal.ts";
 import { currentTenantScope } from "../../tenant-scope.ts";
-import { planSchema } from "../../../../../packages/domain/src/plan.ts";
+import { goalPreflight, validateGoalPlan } from "./goal-proposals.ts";
 // ORCHESTRATOR_REAL_DEPS_V2 - planner y replanner reales con fallback.
 // ORCHESTRATOR_GUARDRAILS_V1 - cada paso pasa por GuardrailService.
 // BUSINESS_OS_ORCHESTRATOR_V1 - ciclo completo Goal -> Verify -> Replan.
@@ -77,21 +77,8 @@ export class BusinessOSOrchestrator {
     goal=parsedGoal.data;
     if(!ctx.roleId || (goal.roleId!==undefined && goal.roleId!==ctx.roleId))
       return {status:"blocked",summary:"GOAL_EXECUTOR_ROLE_REQUIRED"};
-    if(goal.status!=="active" || !goal.successCriteria.length || goal.achievedAt)
-      return {status:"blocked",summary:"GOAL_NOT_EXECUTABLE"};
-    if(new Set(goal.successCriteria.map(c=>c.id)).size!==goal.successCriteria.length ||
-       new Set(goal.constraints.map(c=>c.id)).size!==goal.constraints.length)
-      return {status:"blocked",summary:"GOAL_AMBIGUOUS_CRITERIA"};
-    if(goal.deadline && Date.parse(goal.deadline)<=Date.now())
-      return {status:"blocked",summary:"GOAL_DEADLINE_EXPIRED"};
-    const validate=(raw:unknown, capabilities:Array<{id:string}>)=>{
-      const plan=planSchema.parse(raw);
-      if(plan.tenantId!==goal.tenantId||plan.owner!==goal.owner||plan.goalId!==goal.id||plan.status!=="draft")
-        throw Error("GOAL_PLAN_SCOPE");
-      const ordered=orderValidatedPlanSteps(plan.steps);
-      if(ordered.some(step=>step.status!=="pending"))throw Error("GOAL_PLAN_STEP_STATE");
-      return validatePlanCapabilities({...plan,steps:ordered},new Set(capabilities.map(c=>c.id)));
-    };
+    const blocked=goalPreflight(goal);
+    if(blocked)return {status:"blocked",summary:blocked};
     // ORCHESTRATOR_ACTOR_PROPAGATE_V1 - propaga actorId y sessionId si estan.
     // ORCHESTRATOR_CONTEXT_BLOCKED_V1 - un rol inexistente o un contexto que
     // no se puede montar devolvia una excepcion y la tarea moria sin outcome.
@@ -113,7 +100,9 @@ export class BusinessOSOrchestrator {
     let plan:import("../../../../../packages/domain/src/plan.ts").Plan;
     try {
       const capabilities = await this.deps.capabilities.list();
-      plan=validate(await this.deps.planner.plan({goal,context,capabilities}),capabilities);
+      plan=validatePlanCapabilities(validateGoalPlan(goal,await this.deps.planner.plan({goal,context,capabilities})),new Set(capabilities.map(c=>c.id)));
+      const afterPlanning=goalPreflight(goal);
+      if(afterPlanning)return {status:"blocked",summary:afterPlanning};
     } catch {
       return {status:"blocked",summary:"GOAL_PLAN_INVALID"};
     }
