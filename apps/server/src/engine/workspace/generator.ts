@@ -4,12 +4,7 @@
 // workspace-spec en vez de formas inline.
 
 import type { Store } from "../../db.ts";
-import { readCompanySchema } from "../business/company-schema-store.ts";
-import type {
-  BusinessEntityDecl,
-  BusinessRelationDecl,
-  BusinessSchema,
-} from "../../../../../packages/domain/src/business.ts";
+import { readNormalizedCompanySchema } from "../business/company-schema-store.ts";
 import type {
   ViewKind,
   ViewSpec,
@@ -26,7 +21,7 @@ export class WorkspaceGenerator {
 
     const sections: WorkspaceSection[] = [];
     let order = 0;
-    for (const entity of schema.entities as BusinessEntityDecl[]) {
+    for (const entity of schema.entities) {
       const boardKind: ViewKind = "board";
       const tableKind: ViewKind = "table";
       sections.push({
@@ -48,7 +43,7 @@ export class WorkspaceGenerator {
 
     // WORKSPACE_RELATIONS_VIEW_V1 - si el schema declara relaciones, el
     // workspace ofrece una vista de grafo; antes se ignoraban.
-    const relations: BusinessRelationDecl[] = schema.relations ?? [];
+    const relations = schema.relations ?? [];
     if (relations.length > 0) {
       const graphKind: ViewKind = "graph";
       sections.push({
