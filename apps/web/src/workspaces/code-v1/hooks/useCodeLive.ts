@@ -163,9 +163,11 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   }
   async function poll(){
    if(disposed||polling)return;polling=true;
+   const pollSession=captureSession();
+   const stillCurrent=()=>!disposed&&pollSession.isCurrent();
    try{
     const [h,l,rs,t,c,cat]=await Promise.all([transport.health(),transport.loop(),transport.chats(),transport.tools(),transport.controls(),transport.catalog()]);
-    if(disposed)return;
+    if(!stillCurrent())return;
     activePoll=!!h.activeSession;
     updateIfChanged(setHealth,h);updateIfChanged(setLoop,l);updateIfChanged(setRows,rs);updateIfChanged(setTools,t);updateIfChanged(setControls,c);updateIfChanged(setModels,cat.models);setCheckout(cat.checkout);
     if(!initialized.current){
@@ -185,9 +187,10 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
     if(pending?.input.requestId && (h.activeRunId===pending.input.requestId ||
         (rs.some(row=>row.id===pending.input.sessionId) &&
          (await transport.turns(pending.input.sessionId)).some(turn=>turn.id===pending.input.requestId)))){
-     if(disposed)return;
+     if(!stillCurrent())return;
      acknowledge(pending);
     }
+    if(!stillCurrent())return;
     const id=selected.current,gen=generation.current;
     if(!id){setConnected(true);setConnectionError("");return;}
     const [turns,events]=await Promise.all([transport.turns(id),transport.events(id)]);
@@ -204,7 +207,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
 
     const next:CodeMessageData[]=[];
     for(const turn of turns){
-     if(disposed||gen!==generation.current)return;
+     if(!stillCurrent()||gen!==generation.current)return;
      next.push({id:turn.id,role:"user",text:turn.text,...(turn.attachments?{attachments:turn.attachments}:{})});
      const v=await replay(turn,gen);
      if(!v.complete&&v.caughtUp&&(outcomes.has(turn.id+":exit")||outcomes.has(turn.id+":bridge_exit")||outcomes.has(turn.id+":bridge_cancelled"))){
@@ -215,13 +218,13 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
      }
      if(v.text)next.push({id:turn.id+"-reply",role:"assistant",text:v.text,live:h.activeSession===id&&turn===lastTurn});
     }
-    if(!disposed&&gen===generation.current){
+    if(stillCurrent()&&gen===generation.current){
      setVisibleRun(previous=>previous&&previous.input.sessionId===id&&turns.some(turn=>
       previous.input.requestId?turn.id===previous.input.requestId:!previous.existing.has(turn.id)&&turn.text===previous.input.prompt
      )?null:previous);
      updateIfChanged(setMessages,next);setHistoryError(historyError);setConnected(true);setConnectionError("");}
    } catch (e) {
-    if (!disposed) {
+    if (stillCurrent()) {
      setConnected(false);
      if (e instanceof ApiError && e.status === 401) {
       setConnectionError("Tu sesión ha caducado. Vuelve a iniciar sesión.");
