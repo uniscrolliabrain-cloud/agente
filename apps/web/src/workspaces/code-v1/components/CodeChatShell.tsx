@@ -64,6 +64,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  const [composerEpoch,setComposerEpoch]=useState(0);
  const composerGeneration=useRef(0);
  const auto=false;
+ const [planResult,setPlanResult]=useState<string|null>(null);
  const [chrome,setChrome]=useState(true);
  const chromeTimer=useRef<number>();
  const menuRef=useRef<HTMLButtonElement>(null);
@@ -117,6 +118,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  },[messageCount,reply?.text,thinking]);
 
  function openChat(id:string|null){
+  setPlanResult(null);
   composerGeneration.current+=1;
   stickToBottom.current=true;
   setConsent(null);
@@ -182,6 +184,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(false,attachment)} onStop={()=>void remote.stop()}/>
    </footer>
   </section>
+  {planResult!==null&&<div className="agcode-permissions" role="dialog" aria-label="Plan de texto"><header className="agcode-perm-head"><h2>Plan · sin ejecución</h2><button onClick={()=>setPlanResult(null)} aria-label="Cerrar plan"><X size={20}/></button></header><div className="agcode-perm-body" style={{whiteSpace:"pre-wrap"}}>{planResult}</div><footer className="agcode-perm-footer"><button onClick={()=>{setDraft(planResult);setPlanResult(null);}}>Usar como borrador revisable</button></footer></div>}
   {consent&&<CodeRunConsent openHands={remote.needsOpenHands} contributor={remote.needsContributor}
    onCancel={()=>setConsent(null)} onConfirm={()=>{const pending=consent;setConsent(null);if(pending.session===active&&pending.draft===draft&&pending.engine===selection.engine&&pending.model===selection.model&&pending.auto===auto)send(true,pending.attachments);}}/>}
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
@@ -203,6 +206,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
       ?"Ya tienes un borrador en Nueva conversación. Guárdalo o vacíalo antes de continuar."
       :"Se abrirá un borrador con el historial reciente. El chat original se conserva. Los adjuntos y permisos quedan fuera."}</p>
     </>}
+    {live&&<button type="button" disabled={!connected||remote.executionBusy||!draft.trim()||model?.provider!=="openrouter"} onClick={()=>{setSettings(false);const epoch=composerGeneration.current;void remote.planDraft().then(text=>{if(text&&epoch===composerGeneration.current)setPlanResult(text);});}}>Planificar texto (sin herramientas)</button>}
     {!active&&live&&draft&&<p className="agcode-muted">Revisa el texto antes de enviarlo. El proveedor seleccionado recibirá el contenido del borrador.</p>}
    </section>}/>}
  </div>;
