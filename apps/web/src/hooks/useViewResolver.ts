@@ -3,10 +3,11 @@ import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from "react"
 import type {ViewEnvelope} from "@agente/domain/view-envelope";
 import {apiFetch,captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
 import {requireSessionView} from "../api/workspaces";
+import {selectRepresentation,type RepresentationOrigin,type RepresentationRequest} from "../api/representation";
 export interface ResolveViewOptions {
   workspaceId?:string;viewId?:string;entityId?:string;messageId?:string;threadId?:string;
 }
-type State={revision:number;view:ViewEnvelope|null;loading:boolean;error:string|null};
+type State={revision:number;view:ViewEnvelope|null;loading:boolean;error:string|null;selection?:Awaited<ReturnType<typeof selectRepresentation>>};
 export function useViewResolver(){
   const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
   const [state,setState]=useState<State|null>(null);
@@ -41,6 +42,20 @@ export function useViewResolver(){
       if(active())abortRef.current=null;
     }
   },[]);
+  const select=useCallback(async(origin:RepresentationOrigin,request:RepresentationRequest)=>{
+    const requestId=++sequence.current,session=captureSession();
+    abortRef.current?.abort();
+    const controller=new AbortController();abortRef.current=controller;
+    const active=()=>requestId===sequence.current&&!controller.signal.aborted&&session.isCurrent();
+    const base={revision:session.revision,view:null,loading:false,error:null};
+    setState({...base,loading:true});
+    try{
+      const selection=await selectRepresentation(origin,request,controller.signal);
+      if(!active())return null;
+      setState({...base,selection});return selection;
+    }catch(error){if(active())setState({...base,error:error instanceof Error?error.message:"Selección no disponible"});return null;}
+    finally{if(active())abortRef.current=null;}
+  },[]);
   const current=state?.revision===revision?state:null;
-  return {view:current?.view??null,spec:current?.view?.spec??null,loading:current?.loading??false,error:current?.error??null,resolve,clear};
+  return {view:current?.view??null,spec:current?.view?.spec??null,loading:current?.loading??false,error:current?.error??null,selection:current?.selection??null,resolve,select,clear};
 }
