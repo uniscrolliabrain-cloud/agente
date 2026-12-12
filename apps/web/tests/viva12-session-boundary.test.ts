@@ -226,3 +226,28 @@ test("AG5 MT01: current and legacy demo tokens resolve canonical synthetic envel
  }
  assert.equal(calls,0);
 });
+
+test("AG5 MT01: company overview rejects wrong payload tenant despite correct response header",async t=>{
+ mockBrowser(t);
+ const {getCompanyOverview}=await import("../src/api/company.ts");
+ setSession({token:"live",mode:"live",tenantId:"A"});
+ let tenant="B";
+ t.mock.method(globalThis,"fetch",async()=>new Response(JSON.stringify({tenant:{id:tenant,name:"Company"}}),{headers:{"Content-Type":"application/json","X-Tenant-Id":"A"}}));
+ await assert.rejects(getCompanyOverview(),/no coincide/);
+ tenant="A";assert.equal((await getCompanyOverview()).tenant.id,"A");
+});
+test("AG5 MT01: presentation action requires exact item, freshness and callback",async()=>{
+ const {presentationSpec,canPresentAction}=await import("../src/lib/view-presentation.ts");
+ const {parseViewEnvelope}=await import("@agente/domain/view-envelope");
+ const now="2026-12-12T10:00:00Z";
+ const view=parseViewEnvelope({id:"ws:queue",tenantId:"A",workspaceId:"ws",spec:{kind:"queue",title:"Queue",items:[
+ {id:"one",title:"One",status:"pending",actions:[{id:"approve",label:"Approve"},{id:"deny",label:"Deny"}]},
+ {id:"two",title:"Two",status:"pending",actions:[]}]},provenance:[{source:"workspace"}],freshness:{generatedAt:now,sourceAsOf:now,stale:false},permissions:{canView:true,canAct:["approve"]},source:{provider:"workspace",workspaceId:"ws"},generatedAt:now});
+ assert.ok(view);
+ assert.equal(canPresentAction(view,"one","approve",true),true);
+ assert.equal(canPresentAction(view,"two","approve",true),false);
+ assert.equal(canPresentAction(view,"one","deny",true),false);
+ assert.equal(canPresentAction(view,"one","approve",false),false);
+ assert.equal(canPresentAction({...view,freshness:{...view.freshness,stale:true}},"one","approve",true),false);
+ assert.equal(presentationSpec({...view,permissions:{canView:false,canAct:[]}},true),null);
+});
