@@ -315,3 +315,32 @@ test("a pre-aborted Docker request never launches the CLI", async () => {
   assert.equal(result.exitCode, null);
   assert.equal(result.stdout, "");
 });
+
+test("expired unknown command is stopped before another execution can dispatch", async () => {
+  const owner="p02-expired-unknown";
+  await db.put(owner,"computer-state",{id:"lease",token:"dead",expiresAt:Date.now()-1,stopping:true,stopInFlight:true,stopAttempt:"old",stopConfirmed:false,executorDone:false,operation:"command"});
+  const inspection=sandbox(true,owner);
+  const f=fixture({owner,inspect:inspection});
+  let fail=true;
+  const service=new ComputerService(db,config,async(args,opts)=>{
+    if(args[0]==="container"&&args[1]==="stop"){
+      if(fail)return {...ok(),exitCode:1};
+      inspection.State.Running=false;
+    }
+    if(args[0]==="container"&&args[1]==="start")inspection.State.Running=true;
+    return f.runner(args,opts);
+  });
+  await assert.rejects(service.start(owner),/Docker|busy|quarantine/i);
+  assert.ok(!f.calls.some(c=>c.args[0]==="container"&&c.args[1]==="start"));
+  fail=false;
+  await service.stop(owner);
+  assert.equal((await service.start(owner)).status,"running");
+});
+test("late abort cannot return successful computer receipt",async()=>{
+  const owner="p02-late-abort", controller=new AbortController();
+  const f=fixture({owner,command:async()=>{controller.abort();return ok("late");}});
+  const service=new ComputerService(db,config,f.runner);
+  const receipt=await service.execute(owner,{command:"pwd"},{signal:controller.signal});
+  assert.equal(receipt.status,"interrupted");
+  assert.ok(f.calls.some(c=>c.args[0]==="container"&&c.args[1]==="stop"));
+});
