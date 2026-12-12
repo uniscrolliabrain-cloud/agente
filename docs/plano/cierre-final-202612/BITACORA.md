@@ -6,3 +6,5 @@
 |---|---|---|---|---|---|
 | 2026-12-11 | Coordinador | Arranque 5×7 | docs/plano/cierre-final-202612 | 5faa5def2d0dccd7d27ea5558933ef30a1598586 | BASE; Claude K1–K6 y campañas excluidas reservados |
 
+
+| 2026-12-12 UTC | AG2/MT01 | Inicio/reserva | cognition/v2/runtime.ts, slow.ts, slow-observation.ts, workers.ts y tests propios; C2 | 371a99a3 | EN_CURSO; sin kernel/app.ts; recibo empresarial canónico solicitado a Claude/AG1, no inventar |
