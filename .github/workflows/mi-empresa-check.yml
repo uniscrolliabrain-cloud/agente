@@ -1,0 +1,28 @@
+name: Mi Empresa verification
+on:
+  push:
+    branches: [mi-empresa]
+    paths:
+      - 'apps/web/src/**'
+      - 'apps/server/src/company-routes.ts'
+      - 'tests/contratos/company-notebook.test.ts'
+      - '.github/workflows/mi-empresa-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: pnpm --filter @agente/web typecheck
+      - run: pnpm --filter @agente/web build
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm exec tsx --import ./tests/setup.ts --test tests/contratos/company-notebook.test.ts
+        env:
+          ALLOW_NETWORK: "0"
