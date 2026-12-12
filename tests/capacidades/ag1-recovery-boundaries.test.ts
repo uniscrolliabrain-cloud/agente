@@ -29,7 +29,8 @@ function fixture(review=false) {
       const next={...v,...structuredClone(patch)};rows.set(k,next);return structuredClone(next) as T;
     }
   };
-  const ports:GatePorts={store,async resolveTarget(){return {kind:"capability",id:"fixture",digest:"a".repeat(64),
+  let tail=Promise.resolve();
+  const ports:GatePorts={store,transaction:async fn=>{const before=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r});await before;const saved=structuredClone(rows);try{return await fn()}catch(e){rows.clear();for(const [k,v] of saved)rows.set(k,v);throw e}finally{unlock()}},async resolveTarget(){return {kind:"capability",id:"fixture",digest:"a".repeat(64),
     tags:[],risk:"low",effects:["write"],requiresApproval:review,operation:"fixture"};},
     async validateInput(){return true;},async member(tenant,id){return tenant==="a"&&id==="alice"?{roles:["owner"],canApprove:true}:null;},
     async executorRole(){return role;},async rules(){return [];},async trigger(){return null;},
@@ -96,4 +97,13 @@ test("P03 approve and reject compete without releasing a rejected decision",asyn
   await Promise.allSettled([f.gate.decide(a.reviewId,a.revision,"approve",context()),f.restart().decide(a.reviewId,a.revision,"reject",context())]);
   const final=await f.restart().authorize(proposal,context());assert.ok(final.status==="accepted"||final.status==="denied");
   assert.equal(f.observed().releases,final.status==="accepted"?1:0);
+});
+
+test("P03 D04 rollback of review consumption when admission CAS fails",async()=>{
+ const f=fixture(true);const pending=await f.gate.authorize(proposal,context());if(pending.status!=="pending_approval")throw Error("fixture");
+ const cas=f.store.compareAndSwap.bind(f.store);
+ f.store.compareAndSwap=async<T>(owner:string,kind:string,id:string,expected:Record<string,unknown>,patch:Record<string,unknown>)=>kind==="operation-decisions"?null:cas<T>(owner,kind,id,expected,patch);
+ await assert.rejects(f.gate.decide(pending.reviewId,pending.revision,"approve",context()),/REVIEW_RECOVERY_CONFLICT/);
+ const review=await f.store.get<{status:string}>("alice","actions",pending.reviewId);assert.equal(review?.status,"awaiting_review");assert.equal(f.observed().releases,0);
+ f.store.compareAndSwap=cas;const accepted=await f.restart().decide(pending.reviewId,pending.revision,"approve",context());assert.equal(accepted.status,"accepted");assert.equal(f.observed().releases,1);
 });

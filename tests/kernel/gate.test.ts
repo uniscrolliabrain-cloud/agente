@@ -71,7 +71,9 @@ function memoryPorts(over: Partial<GatePorts> = {}) {
   const released: string[] = [];
   const target: ResolvedTarget = { kind: "capability", id: "cap", digest: "d".repeat(64), tags: [], risk: "low",
     effects: ["write"], requiresApproval: false, operation: "cap" };
+  let tail=Promise.resolve();
   const ports: GatePorts = {
+    transaction:async fn=>{const before=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r});await before;const saved=structuredClone(rows);try{return await fn()}catch(e){rows.clear();for(const [k,v] of saved)rows.set(k,v);throw e}finally{unlock()}},
     resolveTarget: async (_t, _o, x) => (x.kind === "capability" && x.capabilityId === "cap" && x.contractDigest === target.digest ? { ...target } : null),
     validateInput: async (_t, _x, input) => !("bad" in input),
     member: async (tenantId, actorId) => (tenantId === T && ["u1", "u2"].includes(actorId) ? { roles: ["owner"], canApprove: actorId === "u2" || actorId === "u1" } : null),

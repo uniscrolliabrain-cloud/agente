@@ -49,6 +49,7 @@ export function createGatePorts({ service, tenants }: AuthorityAdapterDeps): Gat
   const db = service.db;
   const bundle = async (tenantId: string) => (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities;
   return {
+    transaction:fn=>db.transaction(async()=>fn()),
     async catalog(tenantId) {
       const snapshot=await service.tenantCapabilities.resolveBundle(tenantId,true);
       return {version:snapshot.version,publicationDigest:snapshot.publicationDigest,

@@ -45,6 +45,8 @@ export interface CatalogSnapshot {
 }
 export interface GatePorts {
   catalog?(tenantId:string):Promise<CatalogSnapshot>;
+  /** Existing store transaction; no external dispatch inside this callback. */
+  transaction?<T>(fn:()=>Promise<T>):Promise<T>;
   resolveTarget(tenantId: string, owner: string, target: OperationTarget): Promise<ResolvedTarget | null>;
   validateInput(tenantId: string, target: ResolvedTarget, input: Record<string, unknown>): Promise<boolean>;
   /** Miembro activo de la empresa y sus roles; null si no lo es. */
@@ -326,14 +328,22 @@ export class AuthorityGate implements AuthorityPort {
     if (record.status === "denied") return this.view(record);
     if (record.status === "accepted" && decision !== "approve") throw new AppError("REVIEW_ALREADY_DECIDED",409);
     const at = p.now().toISOString();
+    const atomic = <T>(fn:()=>Promise<T>):Promise<T> => {
+      if(!p.transaction)throw new AppError("REVIEW_TRANSACTION_REQUIRED",503);
+      return p.transaction(fn);
+    };
     const close = async (status: "denied", reason: string) => {
-      const closed = await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review" },
+      const result=await atomic(async()=>{
+      const closed = await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review",hash:revision,revision,operationDecisionId:record.id,principal:record.owner,tenantId:ctx.tenantId },
         { status: "rejected", approvedBy: ctx.actor.id, decidedAt: at });
       if (!closed && review.status !== "rejected") throw new AppError("REVIEW_ALREADY_DECIDED", 409);
       const done = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
-        { status: "pending_approval" }, { status, reason });
+        { status: "pending_approval",revision,reviewId,tenantId:ctx.tenantId,owner:record.owner }, { status, reason });
+      if(!done)throw new AppError("REVIEW_RECOVERY_CONFLICT",409);
+      return this.view(done);
+      });
       await p.audit(ctx.tenantId, "kernel.operation.denied", { decisionId: record.id, reason });
-      return this.view(done ?? (await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id))!);
+      return result;
     };
     if (decision === "reject") return close("denied", "REVIEW_REJECTED");
     if (Date.parse(review.expiresAt) <= p.now().getTime()) return close("denied", "REVIEW_EXPIRED");
@@ -375,14 +385,16 @@ export class AuthorityGate implements AuthorityPort {
     // La tarea nace retenida; la revision se liga a ella antes de soltarla.
     const task = await p.enqueue({ key: record.id, tenantId: record.tenantId, owner: record.owner,
       roleId: record.roleId!, target, proposal, held: true });
-    const bound = await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review" },
+    await atomic(async()=>{
+    const bound = await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review",hash:revision,revision,operationDecisionId:record.id,principal:record.owner,tenantId:ctx.tenantId },
       { status: "executing", approvedBy: ctx.actor.id, decidedAt: at, taskId: task.taskId });
     if (!bound) {
       throw new AppError("REVIEW_RECOVERY_CONFLICT",409);
     }
-    const admitted = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id, { status: "pending_approval" },
+    const admitted = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id, { status: "pending_approval",revision,reviewId,tenantId:ctx.tenantId,owner:record.owner },
       { status: "accepted", taskId: task.taskId });
     if (!admitted) throw new AppError("REVIEW_RECOVERY_CONFLICT",409);
+    });
     await p.release(record.owner, task.taskId, reviewId);
     await p.audit(ctx.tenantId, "kernel.operation.approved", { decisionId: record.id, reviewId, taskId: task.taskId });
     return { status: "accepted", proposalId: record.proposalId, receiptId: record.id, taskId: task.taskId };
