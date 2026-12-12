@@ -2,7 +2,7 @@
 
 | MT | Misión | SHA | Estado | Tests/evidencia | Pendientes |
 |---|---|---|---|---|---|
-| MT01 | Esquema empresarial y legado | — | PENDIENTE | NOT_RUN | — |
+| MT01 | Esquema empresarial y legado | 848c21bc | PARCIAL_BLOQUEADO | NOT_RUN; MT01.md | PG17, F3, admin y regresiones |
 | MT02 | C9 y definición de tres empresas | — | PENDIENTE | NOT_RUN | — |
 | MT03 | Compilador y materialización revisada | — | PENDIENTE | NOT_RUN | — |
 | MT04 | Organización FRACTAL/AGNTES | — | PENDIENTE | NOT_RUN | — |
