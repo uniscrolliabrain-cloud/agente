@@ -12,3 +12,4 @@
 | 2026-12-12 UTC | AG4/MT01 | Inicio/reserva | code/native-session.ts, chat-history.ts, tests propios, CodeApp.tsx/useCodeLive.ts; continuidad | 371a99a3 | EN_CURSO; sin app.ts, kernel ni proveedores |
 | 2026-12-12 UTC | AG4/MT01 | Entrega parcial y libera reservas | native-session, chat-history, CodeApp/useCodeLive; pruebas | f4318497; código 8305ca83 | CI en curso observada, no PASS; cambio motor, F3 y revalidación app.ts pendientes; solicitar Claude/AG1 frontera de autoridad, sin tocarla |
 | 2026-12-12 UTC | AG4/MT01 | Complemento reserva | code/native-session.ts y test; scanner EOF/UTF8 | f4318497 | EN_CURSO; preservar MT01 previo |
+| 2026-12-12 UTC | AG4/MT01 | Complemento entregado; libera reserva | native-session scanner y regresiones EOF/registro sobredimensionado | c09fb0fd; código 308f536b | PARCIAL_BLOQUEADO; NOT_RUN; sin cambios motor ni autoridad |
