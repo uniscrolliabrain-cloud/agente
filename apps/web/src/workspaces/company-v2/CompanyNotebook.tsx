@@ -7,7 +7,9 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useRailSwipe } from "../../ux/useRailSwipe";
 import { captureSession, getSessionRevision, isDemoSession, subscribeToSessionChanges } from "../../api/client";
 import MetaChats from "../smart-ux/MetaChats";
-import { companyCategories, type CompanyExercise } from "./company-exercises";
+import { companyCategories } from "./company-exercises";
+import NotebookCanvas from "./NotebookCanvas";
+import { createHistory,commitPage,undoPage,redoPage,type PageHistory,type NotebookPage } from "./notebook-model";
 import "./company-notebook.css";
 
 export interface CompanyNotebookProps {
@@ -27,15 +29,6 @@ const examples = [
   "Herramientas de trabajo","Revisar indicadores","Puesta a punto digital",
 ].map((title,index)=>({id:"demo-"+(index+1),title,preview:"Ejemplo de conversación"}));
 
-// The next macroturn replaces this single shared surface, not 64 workspaces.
-function ExercisePage({exercise}:{exercise:CompanyExercise}) {
-  return <article className="cn-page">
-    <small>Ejercicio {String(exercise.number).padStart(2,"0")}</small>
-    <h1>{exercise.title}</h1>
-    <p>El editor de este ejercicio se incorpora en el siguiente macroturno.</p>
-  </article>;
-}
-
 export default function CompanyNotebook(props:CompanyNotebookProps) {
   const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
   return <ScopedNotebook key={revision} {...props}/>;
@@ -46,11 +39,20 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const mobile=useMediaQuery("(max-width: 900px)");
   const [categoryId,setCategoryId]=useState(companyCategories[0].id);
   const [selection,setSelection]=useState<Record<string,string>>({});
+  // Session-only drafts until the authorized editorial persistence port in MT05.
+  const [pages,setPages]=useState<Record<string,PageHistory>>({});
   const [rail,setRail]=useState(false);
   const [chatOpen,setChatOpen]=useState(()=>!mobile);
   const [exampleId,setExampleId]=useState<string|null>(null);
   const category=companyCategories.find(c=>c.id===categoryId)??companyCategories[0];
   const exercise=category.exercises.find(e=>e.id===selection[category.id])??category.exercises[0];
+  const history=pages[exercise.id]??createHistory();
+  const updateHistory=(fn:(h:PageHistory)=>PageHistory)=>{
+    const id=exercise.id;
+    if(!session.isCurrent())return;
+    setPages(previous=>({...previous,[id]:fn(previous[id]??createHistory())}));
+  };
+  const editPage=(page:NotebookPage)=>updateHistory(h=>commitPage(h,page));
   const scope=demo?"sample":JSON.stringify([session.session?.tenantId??"",actorId??""]);
   const namespace="agntia_notebook_v1_"+scope;
   useRailSwipe({open:rail,onOpen:()=>setRail(true),onClose:()=>setRail(false),enabled:mobile});
@@ -89,7 +91,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <span>{category.label} / {String(exercise.number).padStart(2,"0")}</span>
         <button type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll"><ExercisePage key={exercise.id} exercise={exercise}/></div>
+      <div className="cn-scroll"><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1><p>Escribe directamente o añade los bloques que necesites.</p><NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0}/><small role="status">Borrador de esta sesión · guardado permanente pendiente</small></article></div>
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>
         <p>Conversación de ejemplo. No es un hilo real ni contiene datos de tu empresa.</p>
