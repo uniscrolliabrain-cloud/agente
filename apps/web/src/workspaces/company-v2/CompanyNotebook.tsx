@@ -51,6 +51,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const [busy,setBusy]=useState<Record<string,boolean>>({});
   const inflight=useRef(new Set<string>());
   const [retry,setRetry]=useState(0);
+  const [conflicts,setConflicts]=useState<Record<string,boolean>>({});
   const surface=useRef<HTMLElement>(null);
   const [dictationTarget,setDictationTarget]=useState<DictationTarget|null>(null);
   const [rail,setRail]=useState(false);
@@ -59,6 +60,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const scrollRef=useRef<HTMLDivElement>(null);
   const closeRail=()=>{setRail(false);requestAnimationFrame(()=>menuButton.current?.focus({preventScroll:true}));};
   useEffect(()=>{if(mobile&&rail)railRef.current?.querySelector<HTMLButtonElement>("button")?.focus({preventScroll:true});},[mobile,rail]);
+  useEffect(()=>{const node=surface.current;if(node)node.toggleAttribute("inert",mobile&&rail);},[mobile,rail]);
   const [chatOpen,setChatOpen]=useState(()=>!mobile);
   const [exampleId,setExampleId]=useState<string|null>(null);
   const category=companyCategories.find(c=>c.id===categoryId)??companyCategories[0];
@@ -92,8 +94,32 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       const result=await saveNotebookPage(pageId,base.version,page);
       if(!session.isCurrent())return;
       setSaved(p=>({...p,[pageId]:{version:result.version,signature}}));
-    }catch(e){if(session.isCurrent())setErrors(p=>({...p,[pageId]:e instanceof ApiError&&e.status===409?"Conflicto de versión. Tu borrador sigue aquí; copia el texto antes de recargar o revisa la otra sesión.":e instanceof Error?e.message:"No se pudo guardar"}));}
+    }catch(e){if(session.isCurrent()){
+      const conflict=e instanceof ApiError&&e.status===409;
+      setConflicts(p=>({...p,[pageId]:conflict}));
+      setErrors(p=>({...p,[pageId]:conflict?"Otra sesión guardó una versión diferente. Tu borrador sigue aquí.":e instanceof Error?e.message:"No se pudo guardar"}));
+    }}
     finally{inflight.current.delete(pageId);if(session.isCurrent())setBusy(p=>({...p,[pageId]:false}));}
+  };
+  const copyDraft=()=>{
+    if(!session.isCurrent()||!ready)return;
+    const text=history.present.blocks.map(b=>b.text).join("\n\n");
+    const link=document.createElement("a");
+    const url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+    link.href=url;link.download="mi-empresa-"+id+".txt";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  const recover=async()=>{
+    if(!session.isCurrent()||inflight.current.has(id)||!window.confirm("¿Cargar la versión guardada y descartar este borrador? Puedes descargarlo antes."))return;
+    inflight.current.add(id);setBusy(p=>({...p,[id]:true}));
+    try{
+      const record=await loadNotebookPage(id);
+      if(!session.isCurrent())return;
+      const page=record.blocks?{blocks:record.blocks}:starter();
+      setPages(p=>({...p,[id]:createHistory(page)}));
+      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(page)}}));
+      setErrors(p=>({...p,[id]:""}));setConflicts(p=>({...p,[id]:false}));setDictationTarget(null);
+    }catch(e){if(session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo recuperar"}));}
+    finally{inflight.current.delete(id);if(session.isCurrent())setBusy(p=>({...p,[id]:false}));}
   };
   useEffect(()=>{
     if(demo)return;
@@ -157,13 +183,13 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       </div>
       <button className="cn-back" type="button" onClick={()=>leave(onClose)}><ArrowLeft size={16}/> Volver a la app</button>
     </aside>
-    <main className="cn-main" ref={surface} aria-hidden={mobile&&rail?true:undefined} inert={mobile&&rail?true:undefined}>
+    <main className="cn-main" ref={surface} aria-hidden={mobile&&rail?true:undefined}>
       <header className="cn-top">
         <button ref={menuButton} type="button" className="cn-mobile" onClick={()=>setRail(true)} aria-expanded={rail} aria-label="Abrir menú"><Menu size={19}/></button>
         <span>{category.label} / {String(exercise.number).padStart(2,"0")} · {exercise.title}</span>
         <button type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<button type="button" onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</article></div>
+      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</div>}</article></div>
       <FloatingDictation surface={surface} target={ready?target:null} onTarget={setDictationTarget} resolveDrop={(x,y)=>ready&&surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>
