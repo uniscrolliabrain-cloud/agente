@@ -408,7 +408,7 @@ export class ComputerService {
     )
       throw new AppError("Computer workspace ownership or isolation does not match", 409);
   }
-  private async acquire(owner: string, operation: Lease["operation"] = "operation") {
+  private async acquire(owner: string, operation: Lease["operation"] = "operation", recoverForStop = false) {
     this.enabled();
     const previous = await this.db.get<Lease>(owner, "computer-state", "lease");
     const lease = {
@@ -654,14 +654,9 @@ export class ComputerService {
               stderr: "Stopped by the user. Inspect the workspace before repeating this command.",
             },
           );
-      if ((await this.inspect(owner))?.State.Running)
-        await this.checked([
-          "container",
-          "stop",
-          "--time",
-          "2",
-          (await this.identity(owner)).container,
-        ]);
+      const inspected = await this.inspect(owner);
+      if (inspected?.State.Running)
+        await this.checked(["container", "stop", "--time", "2", inspected.Id]);
       await this.db.compareAndSwap(
         owner,
         "computer-state",
@@ -780,6 +775,8 @@ export class ComputerService {
             truncated: false,
           };
         }
+        // A late cancellation must never be reported as a confirmed effect.
+        if (options.signal?.aborted) result = { ...result, interrupted: true };
         const timedOut = result.timedOut || result.exitCode === 124;
         // A lost Docker client cannot cancel exec reliably. Stop the whole sandbox
         // to ensure no unknown command continues after the lease is released.
