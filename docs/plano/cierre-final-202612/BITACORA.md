@@ -59,3 +59,4 @@
 | 2026-12-12 UTC | AG5/MT02 | Reserva | api/representation.ts, useViewResolver.ts y pruebas propias | 4a038d33 | Consumidor A17; AG2 debe acreditar composición PDP y binding nativo; no App.tsx/chat/kernel |
 | 2026-12-12 UTC | AG5/MT02 | Libera reserva | api/representation.ts, useViewResolver, tests | 20f1041c | Parcial NOT_RUN, AG2 montaje pendiente |
 | 2026-12-12 UTC | AG5/MT03 | Reserva | team-v1, components/team/data.ts, connected-spaces y pruebas propias | 20f1041c | Lectura real únicamente; sin App.tsx ni kernel ni publicación C9 |
+| 2026-12-12 UTC | AG5/MT03 | Entrega parcial y libera reservas | team-v1, team/data, connected-spaces, ag5-team tests | 418e57c9; código y pruebas 5d7edeb3 | NOT_RUN; piloto lectura, C9 AG3 y paginación pendientes; siguiente MT04 |
