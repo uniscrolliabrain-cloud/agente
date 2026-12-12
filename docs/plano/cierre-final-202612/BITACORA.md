@@ -25,3 +25,4 @@
 | 2026-12-12 UTC | AG1/MT03 | Entrega parcial y libera reserva | vm-skill-package.ts; tests VM; KPI existente | 8102f4e5; fix 1b6552e2 | NOT_RUN; AG1-VM-01/02 AG4, K-C8-05 Claude; no instalación; siguiente MT04 |
 | 2026-12-12 UTC | AG4/MT01 | Reapertura founder | code-v1, code/bridge, native-session y pruebas propias | e332a10a | EN_CURSO sin montaje compartido |
 | 2026-12-12 UTC | AG4/MT01 | Reserva puntual | apps/server/src/app.ts solo proxy /api/code/* y tests/code-proxy.test.ts | 3bc07c4f | EN_CURSO reutiliza isFounder, sin modificar kernel ni auth |
+| 2026-12-12 UTC | AG3/MT02 | Inicio/reserva | scripts/lib/company-c9-preview.ts, tests propios; C9 catálogo y procedimientos | 1d242eed | EN_CURSO; MT01 reservas liberadas; no publicar permisos |
