@@ -206,23 +206,14 @@ export class VoiceTurnCoordinator {
       signal.throwIfAborted();
       if (emittedText.length + text.length > 16000) throw Error("VOICE_OUTPUT_TOO_LARGE");
       await onText(text, turn.epoch);
+      signal.throwIfAborted();
+      if (!await this.acceptsOutput(identity, sessionId, turn.epoch)) throw Error("VOICE_STALE_EPOCH");
+      signal.throwIfAborted();
       emittedText += text;
     });
       signal.throwIfAborted();
       if (!result.receiptId || result.receiptId.length > 200 || result.text !== emittedText) throw Error("VOICE_OUTPUT_RECEIPT_MISMATCH");
-    } catch (error) {
-      await this.db.transaction(async () => {
-        await this.db.rawQuery(`UPDATE cognition_v2_voice_turns SET data=data || '{"state":"failed"}'::jsonb
-          WHERE tenant=$1 AND id=$2 AND data->>'state'='rendering' AND (data->>'renderFence')::integer=$3`, [identity.tenantId, turnId, turn.renderFence]);
-        const current = await this.locked(identity, sessionId);
-        if (current.epoch === turn.epoch && current.state === "processing") {
-          const failed: VoiceSessionV2 = { ...current, state: "failed", closedReason: "error", epoch: current.epoch + 1, revision: current.revision + 1 };
-          await this.save(failed); await this.receipt(failed, "fast_output_failed");
-        }
-      });
-      throw error;
-    }
-    return this.db.transaction(async () => {
+      return await this.db.transaction(async () => {
       await this.authorize(identity);
       const current = await this.locked(identity, sessionId); await this.assertLive(identity, current);
       if (!await this.context.readSnapshot(identity, current.contextSnapshotId)) throw Error("VOICE_CONTEXT_REVOKED");
@@ -233,8 +224,24 @@ export class VoiceTurnCoordinator {
         AND data->>'state'='rendering' AND (data->>'renderFence')::integer=$4 RETURNING id`, [identity.tenantId, turnId, JSON.stringify(completed), turn.renderFence]);
       if (!committed.length) throw Error("VOICE_STALE_FENCE");
       await this.save({ ...current, state: "authorized", revision: current.revision + 1, lastActivityAt: new Date(this.clock()).toISOString() });
-      await this.receipt(current, "fast_output_completed"); return completed;
+      await this.receipt(current, "fast_output_completed");
+      signal.throwIfAborted();
+      return completed;
     });
+    } catch (error) {
+      await this.db.transaction(async () => {
+        await this.db.rawQuery(`UPDATE cognition_v2_voice_turns SET data=data || '{"state":"failed"}'::jsonb
+          WHERE tenant=$1 AND id=$2 AND data->>'state'='rendering' AND (data->>'renderFence')::integer=$3`, [identity.tenantId, turnId, turn.renderFence]);
+        // Cleanup is scoped to the already-owned durable turn, even if authority was revoked.
+        const [row] = await this.db.rawQuery<{ data: VoiceSessionV2 }>(`SELECT data FROM cognition_v2_voice_sessions WHERE tenant=$1 AND id=$2 AND actor=$3 FOR UPDATE`, [identity.tenantId, sessionId, identity.actorId]);
+        const current = row && voiceSessionSchema.parse(row.data);
+        if (current && current.epoch === turn.epoch && current.state === "processing") {
+          const failed: VoiceSessionV2 = { ...current, state: "failed", closedReason: "error", epoch: current.epoch + 1, revision: current.revision + 1 };
+          await this.save(failed); await this.receipt(failed, "fast_output_failed");
+        }
+      });
+      throw error;
+    }
   }
   /** Durable expiry is recoverable after process restart; no timer grants safety. */
   async reap(identity: CognitiveIdentity): Promise<number> {
