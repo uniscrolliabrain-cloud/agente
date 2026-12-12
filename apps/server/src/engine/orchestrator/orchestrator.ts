@@ -2,7 +2,7 @@ import { validatePlanCapabilities } from "../planner/planner.ts";
 import { goalSchema } from "../../../../../packages/domain/src/goal.ts";
 import { currentTenantScope } from "../../tenant-scope.ts";
 import { digest } from "../authority/gate.ts";
-import { projectGoalPlanning, goalPreflight, validateGoalPlan } from "./goal-proposals.ts";
+import { compileGoalProposals, projectGoalPlanning, goalPreflight, validateGoalPlan } from "./goal-proposals.ts";
 // ORCHESTRATOR_REAL_DEPS_V2 - planner y replanner reales con fallback.
 // ORCHESTRATOR_GUARDRAILS_V1 - cada paso pasa por GuardrailService.
 // BUSINESS_OS_ORCHESTRATOR_V1 - ciclo completo Goal -> Verify -> Replan.
@@ -17,9 +17,12 @@ export interface GoalResult {
   summary: string;
   /** D13 read projection, not an admission or effect receipt. */
   planning?: ReturnType<typeof projectGoalPlanning>;
+  prepared?: { ready: string[]; waiting: string[]; authority: "none" };
 }
 
 export interface OrchestratorDeps {
+  /** Optional server-owned resolver; never a client payload or an admission port. */
+  goalBindings?: { resolve(ctx:ExecutionContext, goal:Goal, plan:import("../../../../../packages/domain/src/plan.ts").Plan):Promise<{scope:unknown;bindings:unknown}> };
   guardrails?: { checkTaskCreation: (tenantId: string, current: number) => Promise<void> };
   // ORCHESTRATOR_LEARNING_WIRE_V1 - observador opcional.
   observer?: {
@@ -114,6 +117,20 @@ export class BusinessOSOrchestrator {
     // C4 v2 admission is not mounted here. The legacy executor has no
     // durable task/review/terminal-receipt binding for goal revisions.
     // Never dispatch it as a substitute for the authority gate.
-    return {status:"blocked",summary:"GOAL_NATIVE_ADMISSION_REQUIRED",planning:projectGoalPlanning(goal,plan)};
+    const planning=projectGoalPlanning(goal,plan);
+    if(!this.deps.goalBindings)return {status:"blocked",summary:"GOAL_NATIVE_ADMISSION_REQUIRED",planning};
+    try {
+      const planDigest=digest(plan);
+      const resolved=await this.deps.goalBindings.resolve(ctx,goal,plan);
+      if(digest(goal)!==goalDigest||digest(plan)!==planDigest||goalPreflight(goal))
+        return {status:"blocked",summary:"GOAL_CHANGED_DURING_BINDING"};
+      const compiled=compileGoalProposals(goal,plan,resolved.scope,resolved.bindings);
+      const all=[...compiled.ready,...compiled.waiting];
+      if(all.some(s=>s.proposal.proposer.kind!=="slow"||s.proposal.proposer.actorId!==ctx.actorId||
+         s.proposal.executorRoleId!==ctx.roleId))
+        return {status:"blocked",summary:"GOAL_BINDING_PRINCIPAL_MISMATCH"};
+      return {status:"blocked",summary:"GOAL_NATIVE_ADMISSION_REQUIRED",planning,
+        prepared:{ready:compiled.ready.map(s=>s.proposal.id),waiting:compiled.waiting.map(s=>s.proposal.id),authority:"none"}};
+    } catch {return {status:"blocked",summary:"GOAL_BINDINGS_UNAVAILABLE",planning};}
   }
 }
