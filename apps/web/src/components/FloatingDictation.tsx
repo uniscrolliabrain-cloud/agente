@@ -37,6 +37,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
   useEffect(()=>{
     const node=surface.current;if(!node)return;
     const clamp=()=>setPosition(p=>p?{left:Math.max(4,Math.min(p.left,node.clientWidth-48)),top:Math.max(4,Math.min(p.top,node.clientHeight-48))}:p);
+    if(typeof ResizeObserver==="undefined"){window.addEventListener("resize",clamp);return ()=>window.removeEventListener("resize",clamp);}
     const observer=new ResizeObserver(clamp);observer.observe(node);
     return ()=>observer.disconnect();
   },[surface]);
@@ -45,7 +46,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     if(run.current!==current)return;
     detach(current,failed);setStatus("idle");setPreview("");
     if(failed){
-      const text=current.final||current.preview;
+      const text=current.preview||current.final;
       if(text)setRecovery(text);
       setError("El dictado se interrumpió. Revisa el micrófono o la conexión.");
       return;
@@ -54,6 +55,9 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
       if(current.preview){setRecovery(current.preview);setError("Revisa la transcripción antes de insertarla.");}
       else setError("No se recibió texto.");
       return;
+    }
+    if(current.preview.trim()!==current.final.trim()){
+      setRecovery(current.preview);setError("Hay palabras aún sin confirmar. Revisa el texto antes de insertarlo.");return;
     }
     if(!latest.current.onInsert(current.target,current.final)){
       setRecovery(current.final);setError("El destino cambió. Selecciona dónde insertar el texto.");
@@ -77,7 +81,8 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     const Recognition=speechRecognitionConstructor();
     if(!Recognition){setError("El dictado no está disponible en este navegador.");return;}
     setError("");setPreview("");
-    const recognition=new Recognition();
+    let recognition:SpeechRecognitionLike;
+    try{recognition=new Recognition()}catch{setError("No se pudo iniciar el reconocimiento de voz.");return;}
     recognition.lang="es-ES";recognition.continuous=true;recognition.interimResults=true;
     const current:Run<T>={recognition,target:destination,final:"",preview:"",stopping:false};
     run.current=current;
@@ -108,9 +113,12 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
   function up(event:ReactPointerEvent<HTMLButtonElement>,cancelled=false){
     const g=gesture.current;if(!g||g.id!==event.pointerId)return;
     gesture.current=null;setDragging(false);
-    if(cancelled){suppress.current=true;return;}
+    if(cancelled){suppress.current=true;setPosition({left:g.left,top:g.top});return;}
     if(g.moved){
-      const destination=resolveDrop(event.clientX,event.clientY);
+      const host=surface.current;
+      const rect=event.currentTarget.getBoundingClientRect();
+      const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+      const destination=host?resolveDrop(x,y):null;
       onTarget(destination);
       setError(destination?"":"Coloca el logo sobre un bloque de texto.");
     }
