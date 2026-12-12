@@ -10,3 +10,5 @@
 - MT04: 64 guías conectadas al canvas común, 192 preguntas/pautas; verificación estática. Persistencia y pruebas pendientes. [Informe](INFORME-MT04.md). Siguiente MT05.
 
 - MT05: implementado; CI inicial verde, 4/4 tests. Segunda pasada 01: prueba HTTP y verificación de acuse añadidas. [Informe](INFORME-MT05-Y-VUELTA2-01.md). Siguiente: UX y navegación.
+
+- Segunda pasada 02: navegación móvil y canvas pulidos; CI previo 5/5, nueva revisión pendiente de pruebas visuales. [Informe](INFORME-VUELTA2-02.md). Siguiente: recuperación de edición y contexto de chat.
