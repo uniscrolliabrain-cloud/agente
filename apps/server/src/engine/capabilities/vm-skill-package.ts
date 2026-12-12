@@ -76,7 +76,7 @@ export function createVmSkillPackage(resolve:(ctx:CapabilityExecutionContext)=>P
       if (command.length > 16000) throw Error("VM_SKILL_INPUT_BUDGET");
       ctx.signal.throwIfAborted();
       const receipt = await sandbox.computer.execute(sandbox.owner,{command,cwd:"/workspace"},{idempotencyKey:key,signal:ctx.signal});
-      if (receipt.status !== "succeeded" || receipt.truncated)
+      if (receipt.status !== "succeeded" || receipt.exitCode !== 0 || receipt.truncated || ctx.signal.aborted)
         throw Object.assign(Error("VM_SKILL_OUTCOME_UNKNOWN"),{outcome:"unknown",receiptId:receipt.id});
       const output = def.output.parse(JSON.parse(receipt.stdout));
       if (def.writes && (output as {path?:string}).path !== path) throw Error("VM_SKILL_OUTPUT_PATH_MISMATCH");
