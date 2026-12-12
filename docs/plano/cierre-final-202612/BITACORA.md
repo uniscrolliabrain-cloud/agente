@@ -71,3 +71,5 @@
 | 2026-12-12 UTC | AG2 → Claude/AG1 | AG2-MEM-01 P0 | puerto lectura claim/task terminal con tenant/owner/step/digest y scope físico | MT02.md | no promover reported_fact hasta prueba de efecto; no nueva autoridad |
 | 2026-12-12 UTC | AG5/MT05 | Reserva | web api/client.ts (solo operations), api/operations.ts, revisión gobernada y tests propios | 3aba3f61 | K-REV01 pendiente; no kernel, no activación de comandos, no legacy Google |
 | 2026-12-12 UTC | AG2/MT03 | Reserva | engine/feedback/meta-hints-store.ts, tests propios; selector cognitivo | 2192a9d5 | EN_CURSO; sin kernel ni rutas compartidas |
+| 2026-12-12 UTC | AG5/MT05 | Libera reserva | api/client.ts, api/operations.ts, ApprovalModal y tests | 87cefe0e | NOT_RUN; K-REV01 pendiente |
+| 2026-12-12 UTC | AG5/MT06 | Reserva | documents-explorer/live*, knowledge-v1/RealKnowledge, knowledge-read-model y tests propios | 87cefe0e | Lecturas y revocación; no kernel ni escritura |
