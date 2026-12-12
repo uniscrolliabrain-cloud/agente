@@ -7,10 +7,13 @@ Corte inicial cefdbb773fd953c82139dea88f22742ac01c4f46; [ledger P01](../LEDGER.m
 | MT01 | Computer seguro y VM | PARCIAL_BLOQUEADO | 95d5496e | NOT_RUN | VM-01,VM-02 |
 | MT02 | Code: Plan/Code y automatización de cadenas | PENDIENTE | — | NOT_RUN | CODE-02 |
 | MT03 | Chat universal y equivalencia V1/V2 | PENDIENTE | — | NOT_RUN | CHAT-20 |
-| MT04 | Voz y avatar con identidad profesional | PENDIENTE | — | NOT_RUN | VOICE-01 |
+| MT04 | Voz y avatar con identidad profesional | PARCIAL_BLOQUEADO | 6343a22a | NOT_RUN | VOICE-01 |
 | MT05 | Observer y observabilidad | PENDIENTE | — | NOT_RUN | OBS-01 |
 | MT06 | Integración canales y Computer | PENDIENTE | — | NOT_RUN | CHANNEL-INT |
 | MT07 | Certificación canales | PENDIENTE | — | NOT_RUN | B11-CHANNEL |
 
 ### Entrega P02-MT01
 Base 9682348272ededd02834007dac7713a5c51b9c2e; código 95d5496e4fdbcc015927c2cc552b7555f7a99515; pruebas 65cc55bf. Conserva P01. ComputerService.acquire deniega lease expirado no liberado salvo recuperación explícita Stop; stop usa ID inspeccionado; señal tardía se clasifica interrupted y solicita limpieza. Dos regresiones añadidas. NOT_RUN: no checkout ejecutable; ejecutar pnpm exec tsx --import ./tests/setup.ts --test tests/computer.test.ts y pnpm typecheck. No acreditar rojo/verde. VM-01 sigue abierto: Stop tras lease expirado no demuestra que cliente antiguo no pueda reanudar; sandbox inmutable y verificación real bytes pendientes, no montar D05. VM-02 abierto: IVA, horarios, KPI y Evolution pendientes; AG1 debe actualizar pins al cambiar scripts. No main ni kernel. Siguiente MT02.
+
+### Entrega P02-MT04
+Base 985b4c8957970d1a9251110d4e3d849936d93f10; código bac497f47a144781643450bd8f00a1d37f3fa93b y 6343a22a3c10181e174df479850b845c8e7abe97; tests 714f023a y 8b84521d. Media lifecycle verifica binding tenant/actor/session/policy y estabilidad de agente/rol/thread/consent/snapshot/expiry al abrir; cierre tras fallo de interrupt. Coordinador impide confirmar recibo con cancelación tardía y vuelve a comprobar antes de emitir. Cuatro regresiones escritas, NOT_RUN; CI 49012199517 observada queued para primer patch, no certifica el segundo. Reproducir pnpm exec tsx --import ./tests/setup.ts --test tests/voice-v2-media-lifecycle.test.ts tests/cognition-v2-voice.test.ts; pnpm typecheck. VOICE-01 abierto: D10 perfil publicado AG3, composición Fast AG2, teardown durable tras revocación y carrera entre transporte/epoch, latencia y reconexión. F6 no activada. MT02/03 no se cierran por salto solicitado. Sin main, kernel o proveedores. Siguiente MT05.
