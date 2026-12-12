@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { businessSchemaV2Schema } from "../../../../../packages/domain/src/business-schema.ts";
+import { AppError } from "../../errors.ts";
+import { businessSchemaV2Schema, fieldTypeSchema } from "../../../../../packages/domain/src/business-schema.ts";
 
 const record = z.record(z.string(),z.unknown());
 const sourceSchema = z.object({id:z.literal("default"),tenantId:z.string().min(1),version:z.string().optional(),createdAt:z.iso.datetime({offset:true}).optional(),updatedAt:z.iso.datetime({offset:true}).optional(),entities:z.array(record).max(200),relations:z.array(record).max(200).default([])}).passthrough();
@@ -10,6 +11,14 @@ export function normalizeCompanySchema(raw:unknown,tenantId:string){
  const source=sourceSchema.parse(raw);
  if(source.tenantId!==tenantId)throw Error("COMPANY_SCHEMA_ROW_SCOPE");
  const entities=source.entities.map(e=>{
+   // AG3_SCHEMA_TYPES_V1 (MT01 PS02) — preserve the graph's 422 before Zod parses V2.
+   if (Array.isArray(e.fields)) {
+     for (const field of e.fields) {
+       if (typeof field?.type === "string" && !fieldTypeSchema.safeParse(field.type).success) {
+         throw new AppError(`Entity ${e.type} field ${field.name} has unknown type ${field.type}`, 422);
+       }
+     }
+   }
    const states=z.array(z.union([z.string(),record])).parse(e.states??[]);
    if(states.some(s=>typeof s==="string")&&states.some(s=>typeof s!=="string"))throw Error("COMPANY_SCHEMA_MIXED_STATES");
    if(e.initialState!==undefined&&(typeof e.initialState!=="string"||!states.some(s=>typeof s==="string"?s===e.initialState:s.name===e.initialState)))throw Error("COMPANY_SCHEMA_INITIAL_STATE");

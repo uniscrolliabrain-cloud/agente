@@ -1,3 +1,4 @@
+import { AppError } from "../../errors.ts";
 import { normalizeCompanySchema } from "./company-schema-normalization.ts";
 import type { Store } from "../../db.ts";
 import { TenantScopedStore } from "../../db-tenant.ts";
@@ -23,6 +24,15 @@ export async function readCompanySchema<T>(db: SchemaStore, tenantId: string): P
 export async function writeCompanySchema<T extends { id: string; tenantId: string }>(db: SchemaStore, tenantId: string, value: T): Promise<T> {
   const physical = key(tenantId);
   if (value.tenantId !== tenantId || value.id !== "default") throw Error("COMPANY_SCHEMA_ROW_SCOPE");
+  // AG3_SCHEMA_WRITE_V1 (MT01 PS02) — validate before replacing the row, preserving the original format.
+  try {
+    normalizeCompanySchema(value, tenantId);
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    const code = error instanceof Error && /^COMPANY_SCHEMA_[A-Z_]+$/.test(error.message)
+      ? error.message : "COMPANY_SCHEMA_INVALID";
+    throw new AppError(code, 422);
+  }
   return db instanceof TenantScopedStore
     ? db.putCompanySchema(tenantId, value)
     : withTenantRls(db, tenantId, () => db.put(physical, "business-schemas", value));

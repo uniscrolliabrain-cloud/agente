@@ -10,6 +10,7 @@ import { runInTenantScope } from "../../apps/server/src/tenant-scope.ts";
 import { AgentService } from "../../apps/server/src/engine/service.ts";
 import { TaskWorker } from "../../apps/server/src/engine/worker.ts";
 import { TenantService } from "../../apps/server/src/engine/tenant.ts";
+import { readSchemaForActor, writeCompanySchema } from "../../apps/server/src/engine/business/company-schema-store.ts";
 import { testConfig } from "../helpers/config.ts";
 
 const url = process.env.B01_RLS_FIXTURE_URL;
@@ -60,6 +61,31 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
     assert.equal(identity.bypass, false);
     assert.equal(identity.superuser, false);
     return fn();
+  });
+  await t.test("AG3 MT01: two actors per company share only their canonical schema", async () => {
+    for (const tenantId of [a, b]) {
+      await restricted(async () => {
+        await writeCompanySchema(db, tenantId, {
+          id: "default", tenantId, entities: [{ type: "lead", label: tenantId }],
+        });
+      });
+    }
+    for (const tenantId of [a, b]) {
+      await restricted(async () => {
+        for (const actorId of ["alice", "bob"]) {
+          await runInTenantScope({ tenantId, actorId }, async () => {
+            const row = await readSchemaForActor<{ tenantId: string }>(tdb, actorId);
+            assert.equal(row?.tenantId, tenantId);
+            await withTenantRls(db, tenantId, async () => {
+              const rows = await db.rawQuery<{ owner: string }>(
+                "SELECT owner FROM records WHERE kind='business-schemas' AND id='default'",
+              );
+              assert.deepEqual(rows.map(r => r.owner), [tenantId + ":" + tenantId]);
+            });
+          });
+        }
+      });
+    }
   });
   await t.test("no tenant context cannot read fixture rows", async () => {
     await restricted(async () => {
