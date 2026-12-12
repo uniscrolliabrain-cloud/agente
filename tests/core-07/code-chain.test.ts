@@ -44,3 +44,10 @@ test("automatic chain grant binds exact content, provider and authenticated scop
  assert.equal(allowsChain(null,chain,"tenant-a/actor-a","openrouter",101),false);
  assert.equal(allowsChain(grant,{...chain,status:"blocked"},"tenant-a/actor-a","openrouter",101),false);
 });
+
+test("P03 chain blocks duplicate terminal or turn evidence",()=>{
+ assert.equal(chainEvidence("alpha",run,turns,[...ready,ready[0]!],false),"blocked");
+ assert.equal(chainEvidence("alpha",run,turns,[...ready,ready[1]!],false),"blocked");
+ assert.equal(chainEvidence("alpha",run,[...turns,...turns],ready,false),"blocked");
+ assert.equal(chainEvidence("alpha",run,turns,[...ready,{eventId:run+":bridge_exit",kind:"failed"}],false),"blocked");
+});
