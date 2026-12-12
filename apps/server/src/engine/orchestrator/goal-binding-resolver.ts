@@ -4,13 +4,14 @@ import type { Goal } from "../../../../../packages/domain/src/goal.ts";
 import type { Plan } from "../../../../../packages/domain/src/plan.ts";
 import { cognitiveRefSchema } from "../../../../../packages/domain/src/cognitive-reference.ts";
 import { z } from "zod";
-import { digest } from "../cognition/v2/storage.ts";
+import { digest as contractDigest } from "../cognition/v2/storage.ts";
+import { digest } from "../authority/gate.ts";
 import type { GatePorts } from "../authority/gate.ts";
 import { currentTenantScope } from "../../tenant-scope.ts";
 import { goalPreflight, validateGoalPlan } from "./goal-proposals.ts";
 
 const jobSchema=z.strictObject({jobId:z.string().min(1).max(200),tenantId:z.string(),actorId:z.string(),owner:z.string(),
- goalDigest:z.string(),planDigest:z.string(),evidence:z.array(cognitiveRefSchema).min(1).max(30)});
+ goalDigest:z.string().regex(/^[a-f0-9]{64}$/),planDigest:z.string().regex(/^[a-f0-9]{64}$/),evidence:z.array(cognitiveRefSchema).min(1).max(30)});
 export interface GoalBindingDeps {
  resolveBundle(tenantId:string,strict:true):Promise<{version:number;capabilities:readonly unknown[]}>;
  gate:Pick<GatePorts,"member"|"resolveTarget"|"executorRole"|"validateInput">;
@@ -35,11 +36,11 @@ export function createGoalBindingResolver(deps:GoalBindingDeps){
   const contracts=bundle.capabilities.map(c=>capabilityContractSchema.parse(c));
   const map=new Map(contracts.map(c=>[c.id,c]));
   if(map.size!==contracts.length)throw Error("GOAL_CATALOG_DUPLICATE");
-  const bindings=[];
+  const bindings: Array<{stepId:string;tenantId:string;executorRoleId:string;target:{kind:"capability";capabilityId:string;contractDigest:string}}> = [];
   for(const step of plan.steps){
    const c=step.capabilityId&&map.get(step.capabilityId);
    if(!c)throw Error("GOAL_TARGET_UNRESOLVED");
-   const target={kind:"capability" as const,capabilityId:c.id,contractDigest:digest(c)};
+   const target={kind:"capability" as const,capabilityId:c.id,contractDigest:contractDigest(c)};
    const resolved=await deps.gate.resolveTarget(ctx.tenantId,ctx.owner,target);
    if(!resolved||resolved.kind!=="capability"||resolved.id!==c.id||resolved.digest!==target.contractDigest||
       !await deps.gate.executorRole(ctx.tenantId,role,resolved)||
@@ -51,8 +52,18 @@ export function createGoalBindingResolver(deps:GoalBindingDeps){
     throw Error("GOAL_CATALOG_DRIFT");
   if(!await deps.gate.member(ctx.tenantId,actor)||digest(goal)!==gd||digest(plan)!==pd||goalPreflight(goal))
     throw Error("GOAL_BINDING_STALE");
+  for(const binding of bindings){
+   const target=await deps.gate.resolveTarget(ctx.tenantId,ctx.owner,binding.target);
+   const step=plan.steps.find(s=>s.id===binding.stepId)!;
+   if(!target||target.digest!==binding.target.contractDigest||
+      !await deps.gate.executorRole(ctx.tenantId,role,target)||
+      !await deps.gate.validateInput(ctx.tenantId,target,step.inputs))throw Error("GOAL_ROLE_OR_TARGET_DRIFT");
+  }
   const latest=jobSchema.parse(await deps.readJob(ctx,goal,plan));
   if(digest(latest)!==digest(job))throw Error("GOAL_JOB_DRIFT");
+  if(ctx.actorId!==actor||ctx.roleId!==role||ctx.tenantId!==scope.tenantId||
+     ctx.owner!==job.owner||digest(goal)!==gd||digest(plan)!==pd||goalPreflight(goal))
+    throw Error("GOAL_BINDING_STALE");
   return {scope:{tenantId:ctx.tenantId,actorId:actor,owner:ctx.owner,jobId:job.jobId,evidence:job.evidence},bindings};
  }};
 }
