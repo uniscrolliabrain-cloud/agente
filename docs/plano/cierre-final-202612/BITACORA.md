@@ -46,3 +46,4 @@
 | 2026-12-12 UTC | AG1/MT05 | Entrega parcial | tests/capacidades/ag1-recovery-boundaries.test.ts; replay y recuperación C5 | 58448af5; código 1457c793 | NOT_RUN; cuatro TODO de kernel, no PASS; R12/S23 y PG17 pendientes; siguiente MT06 |
 | 2026-12-12 UTC | AG1 → Claude | K-REC02 / K-SEC04 P0 | pruebas de enqueue antes de decisión, release fallido, replay ajeno, rol revocado | 1457c793 | pruebas escritas no ejecutadas; dueño Claude; K-REC03 pendiente reproducción |
 | 2026-12-12 UTC | AG1 → AG2/Claude | Recibo terminal | OperationExecutor state.operation.results y claim structuredResult confirmado | MT05.md | C5 receiptId es admisión, evidencia textual no es recibo; acordar puerto empresarial canónico sin API inventada |
+| 2026-12-12 UTC | AG1/MT06 | Reserva | engine/execution/pattern-publication.ts, tests propios; atomicidad de bus | df0d8428 | EN_CURSO; sin kernel ni montaje compartido; AG2/AG3 confirmar recibo terminal y aprobaciones exactas |
