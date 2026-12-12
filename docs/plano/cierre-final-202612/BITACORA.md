@@ -75,3 +75,4 @@
 | 2026-12-12 UTC | AG5/MT06 | Reserva | documents-explorer/live*, knowledge-v1/RealKnowledge, knowledge-read-model y tests propios | 87cefe0e | Lecturas y revocación; no kernel ni escritura |
 | 2026-12-12 UTC | AG2/MT03 | Entrega parcial y libera reservas | MetaHintsStore, 13 skills, tests propios | 07fd4123; código d0a63c5e | NOT_RUN; AG2-META-01, SKILL-01; siguiente MT04 |
 | 2026-12-12 UTC | AG2 → Claude | AG2-META-01 | kernel-routes ACK/byTurn binding owner | MT03.md | revisar en carril autoridad; no editar ruta reservada |
+| 2026-12-12 UTC | AG2/MT04 | Inicio/reserva | cognition/v2/context.ts, attention.ts y tests propios | 07fd4123 | EN_CURSO; sin kernel ni montaje compartido |
