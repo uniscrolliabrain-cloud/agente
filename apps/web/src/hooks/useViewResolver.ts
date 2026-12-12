@@ -56,6 +56,19 @@ export function useViewResolver(){
     }catch(error){if(active())setState({...base,error:error instanceof Error?error.message:"Selección no disponible"});return null;}
     finally{if(active())abortRef.current=null;}
   },[]);
+  // A served intent or selection is evidence at a point in time, not a durable grant.
+  // Never replay selection POST automatically (it may create a receipt).
+  useEffect(()=>{
+    if(!state||(!state.view&&!state.selection&&!state.loading))return;
+    const invalidate=()=>{
+      sequence.current++;abortRef.current?.abort();abortRef.current=null;
+      setState({revision,view:null,loading:false,error:"Vista caducada. Vuelve a solicitarla para verificar el acceso."});
+    };
+    const timer=window.setTimeout(invalidate,15000);
+    const visible=()=>{if(document.visibilityState==="visible")invalidate();};
+    window.addEventListener("focus",invalidate);document.addEventListener("visibilitychange",visible);
+    return()=>{window.clearTimeout(timer);window.removeEventListener("focus",invalidate);document.removeEventListener("visibilitychange",visible);};
+  },[state,revision]);
   const current=state?.revision===revision?state:null;
   return {view:current?.view??null,spec:current?.view?.spec??null,loading:current?.loading??false,error:current?.error??null,selection:current?.selection??null,resolve,select,clear};
 }
