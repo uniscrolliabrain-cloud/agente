@@ -8,6 +8,7 @@ import { useRailSwipe } from "../../ux/useRailSwipe";
 import { captureSession, getSessionRevision, isDemoSession, subscribeToSessionChanges } from "../../api/client";
 import MetaChats from "../smart-ux/MetaChats";
 import { companyCategories } from "./company-exercises";
+import { exerciseGuides } from "./company-exercise-guides";
 import NotebookCanvas from "./NotebookCanvas";
 import FloatingDictation from "../../components/FloatingDictation";
 import { resolveNotebookDrop } from "./notebook-dictation-target";
@@ -50,11 +51,13 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const [exampleId,setExampleId]=useState<string|null>(null);
   const category=companyCategories.find(c=>c.id===categoryId)??companyCategories[0];
   const exercise=category.exercises.find(e=>e.id===selection[category.id])??category.exercises[0];
-  const history=pages[exercise.id]??createHistory();
+  const guide=exerciseGuides[exercise.id];
+  const starter=():NotebookPage=>({blocks:[{id:"guide-intro",kind:"text",text:guide.intro},...guide.questions.map((text,index)=>({id:"guide-question-"+index,kind:"text" as const,text})),{id:"initial-text",kind:"text",text:""}]});
+  const history=pages[exercise.id]??createHistory(starter());
   const updateHistory=(fn:(h:PageHistory)=>PageHistory)=>{
     const id=exercise.id;
     if(!session.isCurrent())return;
-    setPages(previous=>({...previous,[id]:fn(previous[id]??createHistory())}));
+    setPages(previous=>({...previous,[id]:fn(previous[id]??createHistory(starter()))}));
   };
   const editPage=(page:NotebookPage)=>updateHistory(h=>commitPage(h,page));
   const target=dictationTarget?.pageId===exercise.id?dictationTarget:null;
@@ -106,7 +109,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <span>{category.label} / {String(exercise.number).padStart(2,"0")}</span>
         <button type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll"><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1><p>Escribe directamente o añade los bloques que necesites.</p><NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/><small role="status">Borrador de esta sesión · guardado permanente pendiente</small></article></div>
+      <div className="cn-scroll"><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1><NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/><small role="status">Borrador de esta sesión · guardado permanente pendiente</small></article></div>
       <FloatingDictation surface={surface} target={target} onTarget={setDictationTarget} resolveDrop={(x,y)=>surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>
