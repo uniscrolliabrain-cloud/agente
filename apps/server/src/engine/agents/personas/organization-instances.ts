@@ -51,5 +51,24 @@ export async function readOrganizationInstances(
     if (!latest || latest.personaId !== prior.personaId || latest.cachedEnabled !== prior.cachedEnabled)
       throw Error("AGNTES_ORG_INSTANCE_CHANGED");
   }
-  return { tenantId: scope.tenantId, compositionDigest: snapshot.digest, instances, authority: "none" as const };
+  // Recheck durable publication after principal validation, not just cached
+  // activation: reassignment/revocation can leave a stale registry entry.
+  for (const item of instances) {
+    if (item.status !== "publication-evidence") continue;
+    const evidence = await readPublishedActorProfessionalContext(db, registry, scope, item.personaId);
+    if (!evidence || evidence.publicationId !== item.publicationId ||
+        evidence.activationRevision !== item.activationRevision ||
+        evidence.activationReceiptId !== item.activationReceiptId)
+      throw Error("AGNTES_ORG_PUBLICATION_CHANGED");
+  }
+  // Position membership is descriptive, not an executor role or a grant.
+  const positions = snapshot.positions.map(position => ({
+    id: position.id, title: position.title, parent: position.parent,
+    occupants: position.occupants.map(occupant => occupant.kind === "human"
+      ? { kind: "human" as const, userId: occupant.userId, status: "declared-not-verified" as const }
+      : { kind: "agent" as const, identityId: occupant.identityId,
+          instance: instances.find(item => item.identityId === occupant.identityId) ?? null }),
+  }));
+  return { tenantId: scope.tenantId, compositionDigest: snapshot.digest, revision: snapshot.revision,
+    positions, instances, authority: "none" as const };
 }
