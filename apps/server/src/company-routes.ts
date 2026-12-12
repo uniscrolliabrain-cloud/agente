@@ -144,8 +144,8 @@ export function companyRoutes(
     const ctx=c.get("ctx"),owner=c.get("owner"),id=notebookId.parse(c.req.param("id"));
     await notebookAccess(ctx,owner);
     const input=notebookInput.parse(await c.req.json());
+    const actorId=await notebookAccess(ctx,owner);
     const saved=await withTenantRls(global,ctx.tenantId,async()=>{
-      const actorId=await notebookAccess(ctx,owner);
       const record:NotebookRecord={id,tenantId:ctx.tenantId,version:input.expectedVersion+1,blocks:input.blocks,updatedAt:new Date().toISOString(),updatedBy:actorId};
       return input.expectedVersion===0
         ?global.insertIfAbsent(notebookKey(ctx.tenantId),notebookKind,record)
