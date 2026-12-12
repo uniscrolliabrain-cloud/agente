@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
+import type { CompanyNotebookProps } from "../workspaces/company-v2/CompanyNotebook";
 import type { AppView } from "../components/SidebarV2";
 
 const CommandCenterV5 = lazy(() => import("../workspaces/command-center-editorial/CommandCenterEditorial"));
@@ -8,7 +9,7 @@ const ComunicacionesWorkspace = lazy(() => import("../workspaces/comunicaciones/
 const AppsLauncher = lazy(() => import("../workspaces/apps-launcher/AppsLauncher"));
 const FormationV4 = lazy(() => import("../workspaces/formation-v4/FormationV4Workspace"));
 // TU_EMPRESA_V1 - meta-app del clon: se abre desde Ajustes y tapa el shell.
-const CompanyApp = lazy(() => import("../workspaces/company-v2/CompanyApp"));
+const CompanyApp = lazy(() => import("../workspaces/company-v2/CompanyNotebook"));
 // AGNTIA_CODE_V1 - plataforma de IA coding del clon, con su propio shell.
 const CodeApp = lazy(() => import("../workspaces/code-v1/CodeApp"));
 // OBSERVABILITY_METAAPP_V1 - tercer clon abierto desde Ajustes: 18 workspaces
@@ -73,7 +74,7 @@ export const visualComposition = {
   demoViews,
   communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
-  companyArea: ({ onClose }: { onClose: () => void }) => <View><CompanyApp onClose={onClose} /></View>,
+  companyArea: (props: CompanyNotebookProps) => <View><CompanyApp {...props} /></View>,
   codeArea: ({ onClose, live = false, recoveryScope }: { onClose: () => void; live?: boolean; recoveryScope?: {tenantId:string;actorId:string} }) => <View><CodeApp key={JSON.stringify(recoveryScope ?? null)} onClose={onClose} live={live} recoveryScope={recoveryScope} /></View>,
   observabilityArea: ({ onClose }: { onClose: () => void }) => <View><ObservabilityApp onClose={onClose} /></View>,
 };
