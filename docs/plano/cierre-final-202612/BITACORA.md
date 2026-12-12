@@ -84,3 +84,4 @@
 | 2026-12-12 UTC | AG4/P02-MT02 | Reserva | CodeChain, useCodeLive, CodeChatShell y tests propios | cc39fcbf | CODE-02; sin app.ts ni kernel |
 | 2026-12-12 UTC | AG1/P02-MT01/02 | Cierre parcial de turnos | D01 sin certificar, D02–04 pendientes; liberar service.ts y kernel-routes.ts | a0fe5b55 | arrastrar P03 |
 | 2026-12-12 UTC | AG1/P02-MT03 | Reserva | capabilities/package-loader.ts, package-tools.ts, registry.ts y tests propios | a0fe5b55 | D06 parcial; D05 requerido para VM |
+| 2026-12-12 UTC | AG4/P02-MT04 | Reserva | voice-v2/media-lifecycle, coordinator, tests propios | 985b4c89 | Founder solicita MT04; MT02/03 no se certifican; D10 pendiente |
