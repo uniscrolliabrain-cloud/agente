@@ -12,3 +12,5 @@
 - MT05: implementado; CI inicial verde, 4/4 tests. Segunda pasada 01: prueba HTTP y verificación de acuse añadidas. [Informe](INFORME-MT05-Y-VUELTA2-01.md). Siguiente: UX y navegación.
 
 - Segunda pasada 02: navegación móvil y canvas pulidos; CI previo 5/5, nueva revisión pendiente de pruebas visuales. [Informe](INFORME-VUELTA2-02.md). Siguiente: recuperación de edición y contexto de chat.
+
+- Segunda pasada 03: recuperación de conflictos, descarga de borrador, contexto de chat y corrección de TS2322 UI Lab. [Informe](INFORME-VUELTA2-03.md). CI pendiente. Siguiente: puntero inteligente.
