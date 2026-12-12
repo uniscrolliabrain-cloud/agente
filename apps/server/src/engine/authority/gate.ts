@@ -95,7 +95,7 @@ export class AuthorityGate implements AuthorityPort {
     if(!member)throw new AppError("CATALOG_SCOPE_DENIED",403);
     const snapshot=await p.catalog(ctx.tenantId);
     const rules=await p.rules(ctx.tenantId);
-    const items=[];
+    const items: {id:string;contractDigest:string;risk:Risk;effects:string[];reviewRequired:boolean}[]=[];
     for(const target of snapshot.targets){
       if(!await p.executorRole(ctx.tenantId,roleId,target))continue;
       const verdict=evaluateAuthority(rules.length?rules:defaultAuthorityRules(ctx.tenantId),{
