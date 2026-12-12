@@ -47,7 +47,7 @@ test("MT05 C5 same authorized proposal replays one admission, not terminal effec
   assert.equal(f.tasks.size,1);
   await assert.rejects(()=>f.gate.authorize({...proposal,input:{changed:true}},context()),/OPERATION_IDEMPOTENCY_CONFLICT/);
 });
-test("K-SEC04 characterization: replay before tenant/actor validation exposes admission metadata",{todo:"reserved kernel defect; run explicitly for reproduction"},async()=>{
+test("K-SEC04 characterization: replay before tenant/actor validation exposes admission metadata",async()=>{
   const f=fixture();const a=await f.gate.authorize(proposal,context());
   assert.equal(a.status,"accepted");
   const foreign=await f.gate.authorize(proposal,context("b","bob"));
@@ -57,11 +57,11 @@ test("K-SEC04 characterization: replay before tenant/actor validation exposes ad
   assert.equal(sameTenant.status,"denied");
   assert.notEqual(foreign.status,"accepted","foreign context must never replay admission");
 });
-test("K-REC02 characterization: non-held enqueue must not precede durable accepted decision",{todo:"reserved kernel ordering"},async()=>{
+test("K-REC02 characterization: non-held enqueue must not precede durable accepted decision",async()=>{
   const f=fixture();await f.gate.authorize(proposal,context());
   assert.equal(f.observed().enqueueBeforeDecision,false,"worker can observe task before its decision exists");
 });
-test("K-REC02 release crash: accepted replay must not strand held task",{todo:"reserved recovery"},async()=>{
+test("K-REC02 release crash: accepted replay must not strand held task",async()=>{
   const f=fixture(true);const a=await f.gate.authorize(proposal,context());
   assert.equal(a.status,"pending_approval");if(a.status!=="pending_approval")return;
   f.failRelease();
@@ -75,7 +75,7 @@ test("K-REC02 release crash: accepted replay must not strand held task",{todo:"r
   assert.ok([...f.tasks.values()].every(t=>!t.held));
   assert.equal(f.tasks.size,1);assert.equal(f.observed().releases,1);
 });
-test("K-SEC04 approval must revalidate revoked executor role",{todo:"reserved role revalidation"},async()=>{
+test("K-SEC04 approval must revalidate revoked executor role",async()=>{
   const f=fixture(true);const a=await f.gate.authorize(proposal,context());
   assert.equal(a.status,"pending_approval");if(a.status!=="pending_approval")return;
   f.revokeRole();const result=await f.gate.decide(a.reviewId,a.revision,"approve",context());
