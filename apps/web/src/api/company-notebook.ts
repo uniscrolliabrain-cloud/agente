@@ -11,7 +11,10 @@ async function request(id:string,save?:{expectedVersion:number;blocks:NotebookBl
   if(!tenant||isDemoSession()||session.session?.mode!=="live")throw Error("Guardado real no disponible");
   if(!/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(id))throw Error("Documento no válido");
   const result=await apiFetch<SavedPage>("/api/company/notebook/"+id,save?{method:"PUT",body:save}:{});
-  session.assertCurrent();return validate(result,id,tenant);
+  session.assertCurrent();
+  const verified=validate(result,id,tenant);
+  if(save&&(verified.version!==save.expectedVersion+1||JSON.stringify(verified.blocks)!==JSON.stringify(save.blocks)))throw Error("El servidor no confirmó el contenido guardado");
+  return verified;
 }
 export const loadNotebookPage=(id:string)=>request(id);
 export const saveNotebookPage=(id:string,version:number,page:NotebookPage)=>request(id,{expectedVersion:version,blocks:page.blocks});
