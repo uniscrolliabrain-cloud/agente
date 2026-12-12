@@ -300,6 +300,18 @@ test("an expired lease from a dead executor recovers as interrupted without repl
   );
   assert.equal(replay.status, "interrupted");
   assert.ok(!f.calls.some((call) => call.args[0] === "exec"));
-  assert.equal((await service.start("owner")).status, "running");
+  // An expired lease is not proof that the old executor cannot resume.
+  await assert.rejects(service.start("owner"), /busy|quarantin/i);
+  await assert.rejects(service.execute("owner", { command: "pwd" }), /busy|quarantin/i);
 });
 
+
+test("a pre-aborted Docker request never launches the CLI", async () => {
+  const { runDocker } = await import("../apps/server/src/computer.ts");
+  const controller = new AbortController();
+  controller.abort();
+  const result = await runDocker(["version"], { timeoutMs: 1000, signal: controller.signal });
+  assert.equal(result.interrupted, true);
+  assert.equal(result.exitCode, null);
+  assert.equal(result.stdout, "");
+});
