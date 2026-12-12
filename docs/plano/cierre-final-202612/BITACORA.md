@@ -41,3 +41,5 @@
 | 2026-12-12 UTC | AG4/MT02 | Libera app.ts y proxy | Plan texto, predecesor y pruebas | 40a031e9 | 10 PASS, sigue code-v1 |
 | 2026-12-12 UTC | AG2/MT01 | Libera reserva MT01 | workers.ts, slow.ts y tests C2 | ca713470 | PROBADO_FOCAL 3/3 worker, código 6e289492. A02 y PG17 pendientes. AG1/Claude confirmar recibo terminal para MT02. |
 | 2026-12-12 UTC | Coordinador | Handoff vigente de cinco carriles | HANDOFF.md | AG1 3fd90fe2; AG2 02877966; AG3 68182873; AG4 7482cfb4; AG5 2b2fbbb9 | Continuar MT04/02/03/02/01; no reiniciar; reservas conservadas |
+| 2026-12-12 UTC | AG1/MT04 | Entrega parcial | tests/capacidades/ag1-sop-equivalence.test.ts; 35 definiciones, checkpoint y replay por intérprete | 14f00fb9; código fab7f1e1 | NOT_RUN; sin reservas calientes; 24 residuales de efectos siguen abiertos; siguiente MT05 |
+| 2026-12-12 UTC | AG1 → Claude | AG1-C1-02 / AG1-SOP-03 | extracción base, contrato de salida V1/V2, espera de revisión y contexto LLM/browser | fab7f1e1 | P0 rutas gobernadas; P1 equivalencia HTTP/worker tras entrega; no publicar conversión fixture |
