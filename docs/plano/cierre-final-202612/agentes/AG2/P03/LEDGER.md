@@ -1,0 +1,16 @@
+# AG2 · Ledger P03 vigente
+
+Base preservada: `9da24f6052b214cef921c7858dd384886cc97d8e`. Rama `plano/p03-ag2-cognicion`. [Contexto y criterios](CONTEXTO.md) · [Prompt](PROMPT.md) · [P02 histórico](../P02/LEDGER.md).
+
+| MT | Misión | IDs | Estado | SHA código | Pruebas exactas | Puntos I/C/A/T/Q |
+|---|---|---|---|---|---|---|
+| MT01 | Atención y snapshots | C2-ATT,C11 | PENDIENTE | — | NOT_RUN | — |
+| MT02 | Cinco memorias y recibos | MEM-01,MEM-02,R-TERM | PENDIENTE | — | NOT_RUN | — |
+| MT03 | Meta, 13 skills, A02 | META-01,SKILL-01,OBS-LEARN | PENDIENTE | — | NOT_RUN | — |
+| MT04 | RAG PG17/pgvector | RAG-01 | PENDIENTE | — | NOT_RUN | — |
+| MT05 | C10 profesional | C10-01,D11 | PENDIENTE | — | NOT_RUN | — |
+| MT06 | Slow C4 y representación | C4-SLOW,A17-REP,D12 | PENDIENTE | — | NOT_RUN | — |
+| MT07 | B11 cognitiva | B11-COG | PENDIENTE | — | NOT_RUN | — |
+
+## Registro por turno
+En cada MT crear MTnn.md con objetivos/criterios de CONTEXTO.md, rutas y consumidores, reproducción, patchsets y SHA, comandos/entorno, PASS/FAIL/SKIP/TODO/NOT_RUN o CI_PENDING, resultados verificables, D* REQUEST/DELIVERED/CONSUMED/FAILED, residuales con dueño y siguiente acción. Puntuación I=implementación, C=cableado, A=aislamiento/errores, T=pruebas ejecutadas, Q=integración/QA; 0/10/20 cada criterio con evidencia. No cerrar por informe ni commit; P0 abierto bloquea certificado. Actualizar ledger y bitácora con CAS. Próximo: MT01. No avanzar P02.
