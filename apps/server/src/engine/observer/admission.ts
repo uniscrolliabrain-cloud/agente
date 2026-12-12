@@ -25,17 +25,21 @@ export function createObserverAdmission(db: Store, policy: ObserverEgressPolicy,
       let finalize: FinalizeAdmission | undefined;
       let dispatched = false;
       let received = false;
+      let abandoned = false;
       const terminalState = () => received ? "response_withheld" : dispatched ? "outcome_unknown" : "not_dispatched";
       try {
         return await lane.run(bound.tenantId, async admittedSignal => {
           admittedSignal.throwIfAborted();
           finalize = await policy.admit(bound);
           try {
+            if (abandoned) throw Error("OBSERVER_ADMISSION_ABANDONED");
             await policy.assertCurrent(bound);
             admittedSignal.throwIfAborted();
+            if (abandoned) throw Error("OBSERVER_ADMISSION_ABANDONED");
             dispatched = true;
             const answer = await operation(admittedSignal);
             received = true;
+            if (abandoned) throw Error("OBSERVER_ADMISSION_ABANDONED");
             await policy.assertCurrent(bound);
             admittedSignal.throwIfAborted();
             await finalize("provider_completed");
@@ -50,6 +54,7 @@ export function createObserverAdmission(db: Store, policy: ObserverEgressPolicy,
       } catch (error) {
         // The lane may time out while the transport is still pending. Persist a
         // conservative terminal state before returning the error to the caller.
+        abandoned = true;
         await finalize?.(terminalState());
         throw error;
       }

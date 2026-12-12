@@ -12,6 +12,7 @@ import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 // COMPUTER_RETRY_V1 Ã¢â‚¬â€ retry solo en errores transitorios de Docker client.
 // NUNCA reintentamos un comando que pudo haber ejecutado.
 import { retryWithBackoff } from "./engine/retry.ts";
@@ -85,6 +86,8 @@ export const runDocker: DockerRunner = (args, options) =>
       "DOCKER_CERT_PATH",
     ])
       if (process.env[key]) env[key] = process.env[key];
+    // Do not launch an effect after cancellation has already been observed.
+    if (options.signal?.aborted) { result.interrupted = true; resolve(result); return; }
     const child = spawn("docker", args, { shell: false, stdio: ["pipe", "pipe", "pipe"], env });
     const finish = () => {
       if (settled) return;
@@ -245,13 +248,26 @@ export class ComputerService {
     private readonly limiter?: RateLimiter,
   ) {}
 
+  private async resolveTenant(owner: string): Promise<string> {
+    const scope = currentTenantScope();
+    if (scope) {
+      if (scope.actorId !== owner || !scope.tenantId || scope.tenantId.includes(":"))
+        throw new AppError("Computer scope does not match the authenticated actor", 403);
+      return scope.tenantId;
+    }
+    if (!this.tenantService) return "default"; // Explicit single-tenant legacy composition only.
+    let tenantId: string;
+    try { tenantId = await this.tenantService.tenantIdFor(owner); }
+    catch { throw new AppError("Computer tenant resolution unavailable", 503); }
+    if (!tenantId || tenantId.includes(":")) throw new AppError("Computer tenant resolution invalid", 403);
+    return tenantId;
+  }
+
   // TAKE_FOR_TENANT_COMPUTER_V1 - helper comun con BrowserService. Lanza un
   // Error con status 429 si se agota la cuota del tenant para esta accion.
   private async checkTenantRate(owner: string, action: string): Promise<void> {
+    const tenantId = await this.resolveTenant(owner);
     if (!this.limiter) return;
-    const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
     const verdict = this.limiter.takeForTenant(tenantId, owner, action);
     if (!verdict.allowed) {
       const retrySec = Math.max(1, Math.ceil(verdict.retryAfterMs / 1000));
@@ -266,11 +282,9 @@ export class ComputerService {
 
   // COMPUTER_IDENTITY_TENANT_V1 â€” helper Ãºnico que resuelve tenantId y
   // devuelve la identidad. Todos los call sites usan esto. Si tenantService
-  // falla, cae a "default" (no rompe la operaciÃ³n por un fallo de resoluciÃ³n).
+  // falla, se deniega; nunca se usa el sandbox de otro tenant.
   private async identity(owner: string) {
-    const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
+    const tenantId = await this.resolveTenant(owner);
     return computerIdentity(this.config, owner, tenantId);
   }
   private enabled() {
@@ -325,7 +339,8 @@ export class ComputerService {
       c.Config.WorkingDir === "/workspace" &&
       Object.entries(identity.labels).every(([key, value]) => c.Config.Labels?.[key] === value) &&
       c.Config.Env.every((value) =>
-        ["PATH", "HOME", "LANG", "NODE_VERSION", "YARN_VERSION"].includes(value.split("=")[0]),
+        ["PATH", "HOME", "LANG", "NODE_VERSION", "YARN_VERSION"].includes(value.split("=")[0]) ||
+        ["PIP_NO_INDEX=1", "PIP_FIND_LINKS=/opt/wheels", "PIP_DISABLE_PIP_VERSION_CHECK=1", "PIP_NO_CACHE_DIR=1"].includes(value),
       ) &&
       JSON.stringify(c.Config.Entrypoint) === '["/usr/bin/sleep"]' &&
       JSON.stringify(c.Config.Cmd) === '["infinity"]' &&
@@ -408,7 +423,9 @@ export class ComputerService {
       executorDone: operation !== "command",
       operation,
     };
-    if (previous && previous.expiresAt > Date.now())
+    // COMPUTER_LEASE_QUARANTINE_V1 (P02 VM-01): expiry is not fencing.
+    // Only the existing executor/confirmed Stop may release a lease to zero.
+    if (previous && previous.expiresAt !== 0)
       throw new AppError("Computer is busy. Wait for the current operation to finish.", 409);
     const claimed = previous
       ? await this.db.compareAndSwap<Lease>(
@@ -485,6 +502,7 @@ export class ComputerService {
     return commands.sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 100);
   }
   async snapshot(owner: string): Promise<ComputerSnapshot> {
+    await this.resolveTenant(owner);
     const base = {
       enabled: Boolean(this.config.computerEnabled),
       provider: "docker" as const,
@@ -522,7 +540,7 @@ export class ComputerService {
       const identity = await this.identity(owner);
       const existing = await this.inspect(owner);
       if (existing) {
-        if (!existing.State.Running) await this.checked(["container", "start", identity.container]);
+        if (!existing.State.Running) await this.checked(["container", "start", existing.Id]);
         return;
       }
       const labels = Object.entries(identity.labels).flatMap(([key, value]) => [
@@ -585,8 +603,9 @@ export class ComputerService {
         this.image(),
         "infinity",
       ]);
-      await this.inspect(owner);
-      await this.checked(["container", "start", identity.container]);
+      const created = await this.inspect(owner);
+      if (!created) throw new AppError("Computer creation could not be verified", 503);
+      await this.checked(["container", "start", created.Id]);
     });
     return this.snapshot(owner);
   }
@@ -595,7 +614,9 @@ export class ComputerService {
     await this.checkTenantRate(owner, "computer.stop");
     this.enabled();
     let lease = await this.db.get<Lease>(owner, "computer-state", "lease");
-    if (!lease || lease.expiresAt <= Date.now()) lease = await this.acquire(owner);
+    if (!lease || lease.expiresAt === 0) lease = await this.acquire(owner);
+    else if (lease.expiresAt <= Date.now() && lease.stopInFlight)
+      throw new AppError("Computer lease quarantined; previous Stop outcome unknown", 409);
     else if ((lease.operation !== "command" && !lease.stopping) || lease.stopInFlight)
       throw new AppError("Computer is busy with another operation. Try Stop again shortly.", 409);
     const attempt = randomUUID();
@@ -608,6 +629,8 @@ export class ComputerService {
       {
         token: lease.token,
         stopping: lease.stopping,
+        expiresAt: lease.expiresAt,
+        stopInFlight: lease.stopInFlight,
         ...(lease.stopAttempt !== undefined ? { stopAttempt: lease.stopAttempt } : { stopAttempt: null }),
       },
       {
@@ -635,14 +658,13 @@ export class ComputerService {
               stderr: "Stopped by the user. Inspect the workspace before repeating this command.",
             },
           );
-      if ((await this.inspect(owner))?.State.Running)
-        await this.checked([
-          "container",
-          "stop",
-          "--time",
-          "2",
-          (await this.identity(owner)).container,
-        ]);
+      const inspected = await this.inspect(owner);
+      if (inspected?.State.Running) {
+        await this.checked(["container", "stop", "--time", "2", inspected.Id]);
+        const after = await this.inspect(owner);
+        if (after && (after.Id !== inspected.Id || after.State.Running))
+          throw new AppError("Computer Stop could not be verified", 503);
+      }
       await this.db.compareAndSwap(
         owner,
         "computer-state",
@@ -667,9 +689,11 @@ export class ComputerService {
   }
   private async running(owner: string) {
     this.enabled();
-    if (!(await this.inspect(owner))?.State.Running)
+    const inspected = await this.inspect(owner);
+    if (!inspected?.State.Running)
       throw new AppError("Start the computer before using its terminal or files", 409);
-    return (await this.identity(owner)).container;
+    // Bind exec to the inspected immutable Docker ID, not a replaceable name.
+    return inspected.Id;
   }
   async execute(
     owner: string,
@@ -710,7 +734,8 @@ export class ComputerService {
         const saved = await this.db.insertIfAbsent(owner, "computer-commands", command);
         if (!saved) {
           const existing = await this.db.get<ComputerCommand>(owner, "computer-commands", id);
-          if (existing) return existing;
+          if (existing && existing.command === args.command && existing.cwd === cwd) return existing;
+          if (existing) throw new AppError("This operation ID already belongs to a different command", 409);
           throw new AppError("Computer receipt could not be saved", 500);
         }
         const active = await this.db.get<Lease>(owner, "computer-state", "lease");
@@ -758,10 +783,12 @@ export class ComputerService {
             truncated: false,
           };
         }
+        // A late cancellation must never be reported as a confirmed effect.
+        if (options.signal?.aborted) result = { ...result, interrupted: true };
         const timedOut = result.timedOut || result.exitCode === 124;
         // A lost Docker client cannot cancel exec reliably. Stop the whole sandbox
         // to ensure no unknown command continues after the lease is released.
-        if (result.timedOut || result.interrupted) {
+        if (result.timedOut || result.interrupted || result.exitCode === null) {
           const attempt = randomUUID();
           const cleanup = await this.db.compareAndSwap<Lease>(
             owner,
@@ -803,7 +830,7 @@ export class ComputerService {
         }
         const final: ComputerCommand = {
           ...command,
-          status: result.interrupted
+          status: result.interrupted || (result.exitCode === null && !timedOut)
             ? "interrupted"
             : timedOut
               ? "timed_out"
@@ -846,9 +873,10 @@ export class ComputerService {
     const path = workspacePath(rawPath);
     if (text !== undefined && Buffer.byteLength(text) > fileLimit)
       throw new AppError("Text files must be 256 KB or smaller", 413);
-    return this.exclusive(owner, async () => {
+    return this.exclusive(owner, async (lease) => {
       const container = await this.running(owner);
-      const result = await this.docker(
+      let result: DockerResult;
+      try { result = await this.docker(
         [
           "exec",
           "-i",
@@ -868,6 +896,28 @@ export class ComputerService {
           maxOutputBytes: operation === "read_pdf" ? 15 * 1024 * 1024 : 2 * 1024 * 1024,
         },
       );
+      } catch {
+        result = { stdout: "", stderr: "", exitCode: null, timedOut: false, interrupted: true, truncated: false };
+      }
+      if (result.timedOut || result.interrupted || result.exitCode === null) {
+        // A lost client may still be writing. Quarantine before any lease release.
+        const attempt = randomUUID();
+        const claimed = await this.db.compareAndSwap<Lease>(owner, "computer-state", "lease",
+          { token: lease.token, stopping: false },
+          { stopping: true, stopInFlight: true, stopAttempt: attempt, stopConfirmed: false });
+        if (claimed) {
+          try {
+            await this.checked(["container", "stop", "--time", "2", container]);
+            const after = await this.inspect(owner);
+            if (after && (after.Id !== container || after.State.Running)) throw Error("COMPUTER_STOP_UNVERIFIED");
+            await this.db.compareAndSwap(owner, "computer-state", "lease",
+              { token: lease.token, stopAttempt: attempt }, { stopInFlight: false, stopConfirmed: true });
+          } catch {
+            await this.db.compareAndSwap(owner, "computer-state", "lease",
+              { token: lease.token, stopAttempt: attempt }, { stopInFlight: false, stopConfirmed: false });
+          }
+        }
+      }
       if (result.exitCode !== 0 || result.timedOut || result.interrupted || result.truncated)
         throw new AppError(
           "Computer file operation failed. Check the path, permissions and file size; symlinks cannot be opened.",
