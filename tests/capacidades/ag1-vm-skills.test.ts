@@ -37,7 +37,8 @@ test("VM package declares eight distinct skills; draft writes require approval",
   }
 });
 test("VM rejects foreign sandbox and altered or missing script before dispatch", async () => {
-  for (const patch of [{ tenantId: "b" }, { actorId: "other" }, { owner: "" }, { verifiedBlobs: {} }, { verifiedBlobs: { [file]: "0".repeat(40) } }]) {
+  const patches: Partial<VerifiedSkillSandbox>[] = [{ tenantId: "b" }, { actorId: "other" }, { owner: "" }, { verifiedBlobs: {} }, { verifiedBlobs: { [file]: "0".repeat(40) } }];
+  for (const patch of patches) {
     const { pkg, calls } = fixture(patch);
     await assert.rejects(() => pkg.executors["vm.whatsapp-reply-prepare"]!(input, ctx()), /VM_SKILL_(SCOPE_MISMATCH|INTEGRITY_REQUIRED)/);
     assert.equal(calls.length, 0);
