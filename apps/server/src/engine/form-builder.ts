@@ -1,7 +1,7 @@
 // FORM_BUILDER_V1 - construye FormSpec desde Business Schema + Graph + memoria.
 
 import type { Store } from "../db.ts";
-import { readSchemaForActor } from "./business/company-schema-store.ts";
+import { readNormalizedSchemaForActor } from "./business/company-schema-store.ts";
 import type { BusinessGraph } from "./business/graph.ts";
 import type { MemoryService } from "./memory.ts";
 import type { FormFieldSpec, FormSpec } from "../../../../packages/domain/src/form-spec.ts";
