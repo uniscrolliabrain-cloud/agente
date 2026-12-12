@@ -30,9 +30,21 @@ const accepted: Record<NativeEngine, RegExp> = {
 // Engine output is a JSONL stream on stdout; a chunk may split a line in half.
 export class NativeSessionScanner {
   private buffer = "";
+  private discarding = false;
   private openhandsSummary?: string;
   private openhandsId?: string;
-  finish(success: boolean) { if (success && this.engine === "openhands" && this.openhandsId) this.seen(this.openhandsId); }
+  finish(success: boolean) {
+    // AG4_NATIVE_SCANNER_EOF_V1: the CLI may exit without a final newline.
+    const final = this.buffer.trim();
+    this.buffer = "";
+    if (!this.discarding && final) this.inspect(final);
+    this.discarding = false;
+    if (success && this.engine === "openhands" && this.openhandsId) {
+      const id = this.openhandsId;
+      this.openhandsId = undefined;
+      this.seen(id);
+    }
+  }
   constructor(private readonly engine: NativeEngine, private readonly seen: (id: string) => void) {}
 
   push(chunk: Buffer | string) {
@@ -42,10 +54,14 @@ export class NativeSessionScanner {
     while ((end = this.buffer.indexOf("\n")) !== -1) {
       const line = this.buffer.slice(0, end).trim();
       this.buffer = this.buffer.slice(end + 1);
-      if (line) this.inspect(line);
+      if (!this.discarding && line && end <= 1_000_000) this.inspect(line);
+      this.discarding = false;
     }
-    // A single unterminated line larger than this is not a session event.
-    if (this.buffer.length > 1_000_000) this.buffer = "";
+    // Drop the ENTIRE oversized record, not only its current prefix.
+    if (this.buffer.length > 1_000_000) {
+      this.discarding = true;
+      this.buffer = "";
+    }
   }
 
   private inspect(line: string) {
