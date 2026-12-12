@@ -82,3 +82,5 @@
 | 2026-12-12 UTC | AG4/P02-MT01 | Reserva | computer.ts, apps/computer y tests propios | 96823482 | D05; no vm-skill-package ni kernel; preservar P01 |
 | 2026-12-12 UTC | AG4/P02-MT01 | Entrega parcial D05 | computer.ts, verified_skill.py, Dockerfile, tests | 7f0322de | NOT_RUN; AG1 adaptar paquete VM, no activar; libera reserva |
 | 2026-12-12 UTC | AG4/P02-MT02 | Reserva | CodeChain, useCodeLive, CodeChatShell y tests propios | cc39fcbf | CODE-02; sin app.ts ni kernel |
+| 2026-12-12 UTC | AG1/P02-MT01/02 | Cierre parcial de turnos | D01 sin certificar, D02–04 pendientes; liberar service.ts y kernel-routes.ts | a0fe5b55 | arrastrar P03 |
+| 2026-12-12 UTC | AG1/P02-MT03 | Reserva | capabilities/package-loader.ts, package-tools.ts, registry.ts y tests propios | a0fe5b55 | D06 parcial; D05 requerido para VM |
