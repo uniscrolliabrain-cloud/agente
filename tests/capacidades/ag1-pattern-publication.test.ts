@@ -44,9 +44,12 @@ test("MT06 two independent exact approvals, tenant isolation, rollback and activ
   version=2;
   await assert.rejects(activate("activate"),/PATTERN_ACTIVATION_STALE/);
   version=1;
-  const failingBus={emit:async()=>{throw Error("fixture event failure");}} as unknown as EventBus;
+  const failingBus={usesTransactionStore:()=>true,emit:async()=>{throw Error("fixture event failure");}} as unknown as EventBus;
   await assert.rejects(runInTenantScope({tenantId:"a",actorId:"alice"},()=>activateApprovedPattern(db,scope,input,prepared.id,"activate",{...ports,bus:failingBus})),/fixture event failure/);
   assert.equal((await db.get<{active:boolean}>(scope.owner,"sops",input.id))?.active,false);
+  const otherDb=await createStore();
+  try { await assert.rejects(activateApprovedPattern(db,scope,input,prepared.id,"activate",{...ports,bus:new EventBus(otherDb)}),/PATTERN_ACTIVATION_STORE_MISMATCH/); }
+  finally {await otherDb.close();}
   const active=await activate("activate");
   assert.equal(active.sop.active,true);
   assert.equal(active.authority,"none");
