@@ -58,8 +58,11 @@ const cursorSchema=z.strictObject({snapshot:z.string().min(1),lastId:z.string().
  */
 export function pageDailyAgenda(raw:unknown,expectedTenantId:string,options:unknown={}){
  const request=pageSchema.parse(options);
- const projection=projectDailyAgenda(raw,expectedTenantId);
- const snapshot=digest(projection);
+ const input=agendaInputSchema.parse(raw);
+ const projection=projectDailyAgenda(input,expectedTenantId);
+ // Bind the cursor to all input pins, including inactive SOPs or changed windows
+ // that happen to leave this day\x27s visible occurrences unchanged.
+ const snapshot=digest({input,projection});
  let offset=0;
  if(request.cursor){
   let cursor:z.infer<typeof cursorSchema>;
@@ -74,4 +77,21 @@ export function pageDailyAgenda(raw:unknown,expectedTenantId:string,options:unkn
  const nextCursor=last&&offset+entries.length<projection.entries.length
   ?JSON.stringify({snapshot,lastId:last.id}):null;
  return {...projection,entries,nextCursor,snapshot,total:projection.entries.length};
+}
+
+/** A collision is advisory, never a resource lease. Simultaneous occurrences
+ * for one position may compete even if their SOPs differ. */
+export function projectAgendaConflicts(raw:unknown,expectedTenantId:string){
+ const projection=projectDailyAgenda(raw,expectedTenantId);
+ const groups=new Map<string,string[]>();
+ for(const entry of projection.entries){
+  const ids=groups.get(entry.at)??[];
+  ids.push(entry.id);
+  groups.set(entry.at,ids);
+ }
+ return {tenantId:projection.tenantId,positionId:projection.positionId,date:projection.date,
+  scheduleRevision:projection.scheduleRevision,
+  conflicts:[...groups.entries()].filter(([,ids])=>ids.length>1)
+    .map(([at,occurrenceIds])=>({at,occurrenceIds,kind:"position-overlap" as const})),
+  authority:"none" as const,leaseGranted:false as const};
 }
