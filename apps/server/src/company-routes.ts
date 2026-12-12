@@ -24,6 +24,8 @@ import { tenantAccess, type TenantRoleId } from "./engine/authz/tenant-permissio
 import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import { AppError } from "./errors.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
+import { withTenantRls } from "./db-rls.ts";
 import type { UserService } from "./users.ts";
 
 interface CompanyActor {
@@ -104,6 +106,54 @@ export function companyRoutes(
 
   const scanTenant = async <T>(kind: string, tenantId: string, limit: number): Promise<Array<{ owner: string; value: T }>> =>
     global.scanByOwnerPrefix<T>(kind, `${tenantId}:`, limit);
+
+  // Editorial notebook only. Owner-only until a fine-grained document policy exists.
+  // Never publish, execute, or interpret the text as runtime authority.
+  const notebookId = z.string().regex(/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/);
+  const notebookBlock = z.strictObject({
+    id: z.string().min(1).max(100).regex(/^[A-Za-z0-9_-]+$/),
+    kind: z.enum(["text","heading","list","quote","link"]),
+    text: z.string().max(20000),
+  });
+  const notebookInput = z.strictObject({
+    expectedVersion: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER-1),
+    blocks: z.array(notebookBlock).min(1).max(256),
+  }).refine(v=>new Set(v.blocks.map(b=>b.id)).size===v.blocks.length && v.blocks.reduce((n,b)=>n+b.text.length,0)<=200000,{message:"Documento demasiado grande o bloques duplicados"});
+  type NotebookRecord={id:string;tenantId:string;version:number;blocks:z.infer<typeof notebookBlock>[];updatedAt:string;updatedBy:string};
+  const notebookAccess=async(ctx:CompanyCtx,owner:string)=>{
+    const scope=currentTenantScope();
+    if(!ctx||ctx.actor.kind!=="human"||!scope||scope.tenantId!==ctx.tenantId||scope.actorId!==ctx.actor.id||owner!==(ctx.actor.userId??ctx.actor.id))throw new AppError("Acceso denegado",403);
+    const access=await requireMembership(ctx);
+    const user=await users.getById(access.actorUserId);
+    if(access.membership?.role!=="owner"||access.actorUserId!==owner||!user?.active)throw new AppError("Solo el propietario puede acceder al cuaderno",403);
+    return access.actorUserId;
+  };
+  const notebookKey=(tenantId:string)=>tenantId+":"+tenantId;
+  const notebookKind="company-notebook-pages";
+  app.get("/notebook/:id",async c=>{
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"),owner=c.get("owner"),id=notebookId.parse(c.req.param("id"));
+    await notebookAccess(ctx,owner);
+    const record=await withTenantRls(global,ctx.tenantId,()=>global.get<NotebookRecord>(notebookKey(ctx.tenantId),notebookKind,id));
+    await notebookAccess(ctx,owner);
+    if(record&&(record.tenantId!==ctx.tenantId||record.id!==id))throw new AppError("Documento fuera de ámbito",409);
+    return c.json({tenantId:ctx.tenantId,id,version:record?.version??0,blocks:record?.blocks??null});
+  });
+  app.put("/notebook/:id",async c=>{
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"),owner=c.get("owner"),id=notebookId.parse(c.req.param("id"));
+    await notebookAccess(ctx,owner);
+    const input=notebookInput.parse(await c.req.json());
+    const saved=await withTenantRls(global,ctx.tenantId,async()=>{
+      const actorId=await notebookAccess(ctx,owner);
+      const record:NotebookRecord={id,tenantId:ctx.tenantId,version:input.expectedVersion+1,blocks:input.blocks,updatedAt:new Date().toISOString(),updatedBy:actorId};
+      return input.expectedVersion===0
+        ?global.insertIfAbsent(notebookKey(ctx.tenantId),notebookKind,record)
+        :global.compareAndSwap<NotebookRecord>(notebookKey(ctx.tenantId),notebookKind,id,{tenantId:ctx.tenantId,id,version:input.expectedVersion},record);
+    });
+    if(!saved)throw new AppError("El documento cambió en otra sesión. Conserva tu borrador y revisa la versión guardada.",409);
+    return c.json({tenantId:ctx.tenantId,id,version:saved.version,blocks:saved.blocks});
+  });
 
   app.put("/capability-bundle", async (c) => {
     const ctx = c.get("ctx");
