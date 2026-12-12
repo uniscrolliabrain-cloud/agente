@@ -49,3 +49,4 @@
 | 2026-12-12 UTC | AG1/MT06 | Reserva | engine/execution/pattern-publication.ts, tests propios; atomicidad de bus | df0d8428 | EN_CURSO; sin kernel ni montaje compartido; AG2/AG3 confirmar recibo terminal y aprobaciones exactas |
 | 2026-12-12 UTC | AG1/MT06 | Entrega parcial y libera reserva | pattern-publication.ts; tests de doble aprobación, rollback y store compartido | a012a49d; fix ef34b1ca | NOT_RUN; AG1-PAT-01/02/03; siguiente MT07; sin montaje |
 | 2026-12-12 UTC | AG1 → AG2/AG3/Claude | AG1-PAT-01/02 | recibo terminal autorizado estable y dos revisiones exactas tenant/actor/owner | MT06.md | bloquear publicación productiva hasta puerto confiable; C5 accepted no es revisión de patrón |
+| 2026-12-12 UTC | AG4/MT02 | Complemento handoff, reserva | CodeContinuity, useCodeLive, CodeChatShell y pruebas propias; consumidor de chain_ready/afterRunId | fe9fb098 | EN_CURSO; reserva Computer MT03 intacta; no app.ts/kernel |
