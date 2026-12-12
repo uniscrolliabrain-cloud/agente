@@ -10,4 +10,4 @@ Corte inicial eb4dd8d90cdd7e28d86c8faf41f4e669bd15c2fb; [ledger P01](../LEDGER.m
 | MT04 | BuildApplier y materialización | PARCIAL_BLOQUEADO | — | NOT_RUN | C9-PUB,C9-SCHEMA |
 | MT05 | FRACTAL/AGNTES perfiles y consumidores | PARCIAL_BLOQUEADO | c40d55f4 | NOT_RUN | C9-PROFILE |
 | MT06 | Tres empresas y circuitos de negocio | PARCIAL_BLOQUEADO | e3211060 | NOT_RUN | DOG-01 |
-| MT07 | Certificación empresarial | PENDIENTE | — | NOT_RUN | B11-BIZ |
+| MT07 | Certificación empresarial | PARCIAL_BLOQUEADO | 5a2767cd | CI FAIL previo; fix no verificado | B11-BIZ |
