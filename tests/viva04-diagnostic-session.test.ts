@@ -51,3 +51,14 @@ test("AG5 B10: revocation during history read prevents inference", async()=>{
   await assert.rejects(session.ask(identity,query,new AbortController().signal),/DENIED/);
   assert.equal(inferred,false);
 });
+
+test("P02 observer does not dispatch evidence changed during history lookup",async()=>{
+ let reads=0;
+ const session=new DiagnosticSession(ports({read:async()=>++reads===1?evidence:{...evidence,receipt:null},history:async()=>[],inferAuthorized:async()=>assert.fail("stale evidence must not leave the server")}));
+ await assert.rejects(session.ask(identity,query,new AbortController().signal),/OBSERVER_EVIDENCE_CHANGED/);
+});
+test("P02 observer aborts before further reads after authorization",async()=>{
+ const controller=new AbortController();
+ const session=new DiagnosticSession(ports({authorize:async()=>controller.abort(Error("cancelled")),read:async()=>assert.fail("read after cancellation")}));
+ await assert.rejects(session.ask(identity,query,controller.signal),/cancelled/);
+});
