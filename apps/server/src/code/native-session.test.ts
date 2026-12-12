@@ -115,3 +115,30 @@ it("never replaces a previously bound native conversation with a different id",a
   assert.equal((await readNativeBinding(root,identity))?.nativeId,piId);
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+it("recovers final native session event without trailing newline", () => {
+ const seen:string[]=[];
+ const scanner=new NativeSessionScanner("pi",id=>seen.push(id));
+ scanner.push(Buffer.from(JSON.stringify({type:"session",id:piId})));
+ scanner.finish(true);
+ assert.deepEqual(seen,[piId]);
+ scanner.finish(true);
+ assert.deepEqual(seen,[piId]);
+});
+it("recovers OpenHands native session from final unterminated hint", () => {
+ const seen:string[]=[];
+ const id="d7b072dd-b783-4378-ba4b-fdfadbeb7ae3";
+ const scanner=new NativeSessionScanner("openhands",value=>seen.push(value));
+ scanner.push("Conversation ID: "+id.replaceAll("-","")+"\nHint: run openhands --resume "+id+" to resume this");
+ scanner.finish(true);
+ assert.deepEqual(seen,[id]);
+});
+it("never parses suffix of an oversized discarded JSONL line as a session event", () => {
+ const seen:string[]=[];
+ const scanner=new NativeSessionScanner("pi",id=>seen.push(id));
+ scanner.push("x".repeat(1_000_001));
+ scanner.push(JSON.stringify({type:"session",id:piId})+"\n");
+ assert.deepEqual(seen,[]);
+ scanner.push(JSON.stringify({type:"session",id:piId})+"\n");
+ assert.deepEqual(seen,[piId]);
+});
