@@ -1,11 +1,26 @@
 import { z } from "zod";
-import { goalSchema } from "../../../../../packages/domain/src/goal.ts";
-import { planSchema } from "../../../../../packages/domain/src/plan.ts";
+import { goalSchema, type Goal } from "../../../../../packages/domain/src/goal.ts";
+import { planSchema, type Plan } from "../../../../../packages/domain/src/plan.ts";
 import { operationProposalSchema, operationTargetSchema } from "../../../../../packages/domain/src/operation-proposal.ts";
 import { cognitiveRefSchema } from "../../../../../packages/domain/src/cognitive-reference.ts";
 import { digest } from "../authority/gate.ts";
 import { orderValidatedPlanSteps } from "../planner/planner.ts";
 
+/** Shared preflight, not authority. Use the same rule for planner and C4. */
+export function goalPreflight(goal:Goal, now=Date.now()):string|null {
+ if(goal.status!=="active"||!goal.successCriteria.length||goal.achievedAt)return "GOAL_NOT_EXECUTABLE";
+ if(new Set(goal.successCriteria.map(c=>c.id)).size!==goal.successCriteria.length||
+    new Set(goal.constraints.map(c=>c.id)).size!==goal.constraints.length)return "GOAL_AMBIGUOUS_CRITERIA";
+ if(!Number.isFinite(now)||(goal.deadline&&Date.parse(goal.deadline)<=now))return "GOAL_DEADLINE_EXPIRED";
+ return null;
+}
+export function validateGoalPlan(goal:Goal, raw:unknown):Plan {
+ const plan=planSchema.parse(raw);
+ if(plan.tenantId!==goal.tenantId||plan.owner!==goal.owner||plan.goalId!==goal.id||plan.status!=="draft")throw Error("GOAL_PLAN_SCOPE");
+ const steps=orderValidatedPlanSteps(plan.steps);
+ if(steps.some(s=>s.status!=="pending"))throw Error("GOAL_PLAN_STEP_STATE");
+ return {...plan,steps};
+}
 const id=z.string().min(1).max(200);
 const bindingSchema=z.strictObject({stepId:id,tenantId:id,executorRoleId:id,target:operationTargetSchema});
 const scopeSchema=z.strictObject({tenantId:id,actorId:id,owner:id,jobId:id,evidence:z.array(cognitiveRefSchema).min(1).max(30)});
@@ -13,18 +28,16 @@ const scopeSchema=z.strictObject({tenantId:id,actorId:id,owner:id,jobId:id,evide
  * Only dependency-free steps are eligible for initial admission; later steps
  * require terminal receipts and a fresh goal/plan revision check by Runtime. */
 export function compileGoalProposals(rawGoal:unknown,rawPlan:unknown,rawScope:unknown,rawBindings:unknown){
- const goal=goalSchema.parse(rawGoal),plan=planSchema.parse(rawPlan),scope=scopeSchema.parse(rawScope);
- if(goal.status!=="active"||!goal.successCriteria.length||goal.tenantId!==scope.tenantId||
-    goal.owner!==scope.owner||plan.tenantId!==goal.tenantId||plan.owner!==goal.owner||plan.goalId!==goal.id||
-    plan.status!=="draft")throw Error("GOAL_PLAN_SCOPE");
- const steps=orderValidatedPlanSteps(plan.steps);
- if(steps.some(s=>s.status!=="pending"))throw Error("GOAL_PLAN_STEP_STATE");
+ const goal=goalSchema.parse(rawGoal),scope=scopeSchema.parse(rawScope);
+ if(goal.tenantId!==scope.tenantId||goal.owner!==scope.owner)throw Error("GOAL_PLAN_SCOPE");
+ const blocked=goalPreflight(goal);
+ if(blocked)throw Error(blocked);
+ const plan=validateGoalPlan(goal,rawPlan),steps=plan.steps;
  const bindings=z.array(bindingSchema).max(50).parse(rawBindings);
  const byStep=new Map(bindings.map(b=>[b.stepId,b]));
  if(byStep.size!==steps.length||bindings.length!==steps.length)throw Error("GOAL_BINDING_AMBIGUOUS");
  const goalDigest=digest(goal),planDigest=digest({...plan,steps});
- if(goal.deadline && Date.parse(goal.deadline)<=Date.now())throw Error("GOAL_DEADLINE_EXPIRED");
- if(new Set(goal.successCriteria.map(c=>c.id)).size!==goal.successCriteria.length)throw Error("GOAL_AMBIGUOUS_CRITERIA");
+
  const proposals=steps.map(step=>{
    const binding=byStep.get(step.id);
    if(!binding||binding.tenantId!==goal.tenantId||binding.target.kind!=="capability"||
