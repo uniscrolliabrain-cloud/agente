@@ -34,6 +34,8 @@ test("G06.02: unresolved organization references never become publication eviden
   assert.deepEqual(result.instances, [{ identityId: "agntia-laia", status: "unresolved" }]);
   assert.equal(checks, 2);
   assert.equal(result.authority, "none");
+  assert.equal(result.revision,1);
+  assert.deepEqual(result.positions[0].occupants,[{kind:"agent",identityId:"agntia-laia",instance:{identityId:"agntia-laia",status:"unresolved"}}]);
 });
 
 
@@ -49,4 +51,15 @@ test("G07: eviction during principal revalidation invalidates organization proje
     new Map([["agntia-laia", { revision: 1, digest }]]),
     async () => { if (++checks === 2) registry.remove(scope.tenantId, "laia"); },
   )), /AGNTES_ORG_INSTANCE_CHANGED/);
+});
+
+test("organization position projection never treats a human declaration as verified",async()=>{
+ const scope={tenantId:"company-a",actorId:"u1"};
+ const composition=compositionFor(scope.tenantId);
+ composition.positions[0].occupants=[{kind:"human",userId:"u2"}];
+ composition.profileRevisions=[["u2",1]];
+ composition.digest=sha256(canonical([{tenantId:composition.tenantId,revision:composition.revision,positions:composition.positions},composition.catalogDigest,composition.profileRevisions]));
+ const result=await runInTenantScope(scope,()=>readOrganizationInstances({select:async()=>{throw Error("unexpected database read");}},new PersonaRegistry(),scope,composition,new Map(),async()=>{}));
+ assert.deepEqual(result.positions[0].occupants,[{kind:"human",userId:"u2",status:"declared-not-verified"}]);
+ assert.equal(result.authority,"none");
 });
