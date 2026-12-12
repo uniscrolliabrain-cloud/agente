@@ -22,11 +22,11 @@ function ScopedKnowledge(){
   return ()=>ctrl.abort();
  },[kind,reload,session,tenant]);
  useEffect(()=>{
-  const ctrl=new AbortController();setDetailError("");
+  const ctrl=new AbortController();setDetailError("");setDetail(null);
   if(!selected||!tenant)return;
   void readKnowledge(selected.id,ctrl.signal).then(result=>{
    if(!ctrl.signal.aborted&&session.isCurrent())setDetail(validateDetail(result,selected,tenant));
-  }).catch(e=>{if(!ctrl.signal.aborted&&session.isCurrent()){setDetail(null);setDetailError(e instanceof Error?e.message:"Referencia no disponible");}});
+  }).catch(e=>{if(!ctrl.signal.aborted&&session.isCurrent()){setDetail(null);setRows(old=>old.filter(r=>r.id!==selected.id));setDetailError(e instanceof Error?e.message:"Referencia no disponible");setSelected(null);setError("La referencia ya no está disponible o no pudo verificarse.");}});
   return ()=>ctrl.abort();
  },[selected,session,tenant,detailTick]);
  useEffect(()=>{
@@ -39,6 +39,6 @@ function ScopedKnowledge(){
  return <div className="agntia-workspace kw"><header className="kw-top"><span>Mi empresa / Conocimiento</span><button onClick={()=>{clear();setReload(n=>n+1);}}>Actualizar</button></header><div className="kw-body"><main className="kw-main"><article className="kw-paper"><h1>Conocimiento</h1><p>Piloto de lectura · memorias autorizadas del actor actual. No es el patrimonio completo de la empresa.</p><nav className="kw-tabs">{memoryKinds.map(k=><button key={k} aria-current={kind===k?"page":undefined} onClick={()=>{if(k!==kind){clear();setKind(k);}}}>{memoryLabels[k]}</button>)}</nav><label className="kw-search"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Filtrar títulos recuperados"/></label>
  {loading&&<p role="status">Consultando memorias…</p>}{error&&<p role="alert">{error}</p>}{partial&&<p>Recuperación parcial, no es un censo.</p>}{!loading&&!error&&!rows.length&&<p>Sin memorias disponibles en esta consulta.</p>}
  {rows.filter(r=>validRef(r,tenant??"")&&r.title.toLowerCase().includes(query.toLowerCase())).map(r=><button className="kw-result" key={r.id} onClick={()=>{setDetail(null);setDetailError("");setSelected({...r});}}>{r.title}<small>{epistemicLabel(r.epistemic)} · rev. {r.revision}</small></button>)}
- {selected&&<section><h2>{selected.title}</h2><button onClick={()=>{setSelected(null);setDetail(null);}}>Cerrar</button>{detailError&&<p role="alert">{detailError}</p>}{!detail&&!detailError&&<p>Verificando referencia…</p>}{detail&&detail.id===selected.id&&detail.revision===selected.revision&&validRef(detail,tenant??"")&&<><p>{epistemicLabel(detail.epistemic)} · rev. {detail.revision}</p><p style={{whiteSpace:"pre-wrap"}}>{detail.body}</p><p>{detail.evidence.length} referencias declaradas; disponibilidad individual no certificada.</p><StudyPanel key={detail.id+":"+detail.revision} root={{id:detail.id,revision:detail.revision,kind:"memory"}}/>{detail.runtimeOutcome&&<p>Alcance del resultado: {detail.runtimeOutcome.scope}; no equivale a logro empresarial.</p>}</>}</section>}
+ {selected&&validRef(selected,tenant??"")&&<section><h2>{selected.title}</h2><button onClick={()=>{setSelected(null);setDetail(null);}}>Cerrar</button>{detailError&&<p role="alert">{detailError}</p>}{!detail&&!detailError&&<p>Verificando referencia…</p>}{detail&&detail.id===selected.id&&detail.revision===selected.revision&&validRef(detail,tenant??"")&&<><p>{epistemicLabel(detail.epistemic)} · rev. {detail.revision}</p><p style={{whiteSpace:"pre-wrap"}}>{detail.body}</p><p>{detail.evidence.length} referencias declaradas; disponibilidad individual no certificada.</p><StudyPanel key={detail.id+":"+detail.revision} root={{id:detail.id,revision:detail.revision,kind:"memory"}}/>{detail.runtimeOutcome&&<p>Alcance del resultado: {detail.runtimeOutcome.scope}; no equivale a logro empresarial.</p>}</>}</section>}
  <section className="kw-related"><h2>Biblioteca, mapa y edición</h2><p>Montaje editorial y revisión gobernada pendientes. El estudio de relaciones se abre desde una referencia autorizada. No se crean, editan ni eliminan recuerdos desde este piloto.</p></section></article></main></div></div>;
 }
