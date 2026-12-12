@@ -23,11 +23,13 @@ export function compileGoalProposals(rawGoal:unknown,rawPlan:unknown,rawScope:un
  const byStep=new Map(bindings.map(b=>[b.stepId,b]));
  if(byStep.size!==steps.length||bindings.length!==steps.length)throw Error("GOAL_BINDING_AMBIGUOUS");
  const goalDigest=digest(goal),planDigest=digest({...plan,steps});
+ if(goal.deadline && Date.parse(goal.deadline)<=Date.now())throw Error("GOAL_DEADLINE_EXPIRED");
+ if(new Set(goal.successCriteria.map(c=>c.id)).size!==goal.successCriteria.length)throw Error("GOAL_AMBIGUOUS_CRITERIA");
  const proposals=steps.map(step=>{
    const binding=byStep.get(step.id);
    if(!binding||binding.tenantId!==goal.tenantId||binding.target.kind!=="capability"||
-      binding.target.capabilityId!==step.capabilityId)throw Error("GOAL_TARGET_UNRESOLVED");
-   const key=digest(["goal-step",goal.tenantId,goal.id,goal.version,goalDigest,plan.id,plan.version,planDigest,step.id]);
+      binding.target.capabilityId!==step.capabilityId||(goal.roleId!==undefined&&binding.executorRoleId!==goal.roleId))throw Error("GOAL_TARGET_UNRESOLVED");
+   const key=digest(["goal-step",goal.tenantId,goal.id,goal.version,goalDigest,plan.id,plan.version,planDigest,step.id,scope.actorId,scope.jobId,binding.executorRoleId,binding.target,scope.evidence]);
    const proposal=operationProposalSchema.parse({schemaVersion:2,id:key,tenantId:goal.tenantId,
      proposer:{kind:"slow",actorId:scope.actorId,jobId:scope.jobId},target:binding.target,
      executorRoleId:binding.executorRoleId,input:step.inputs,rationale:step.title,evidence:scope.evidence,
