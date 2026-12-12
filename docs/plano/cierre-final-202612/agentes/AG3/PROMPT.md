@@ -15,4 +15,13 @@ Propiedad: packages/domain/src/company-*, business/company-schema-store.ts, engi
 - [MT06](MT06.md): Agenda, programación y evolución
 - [MT07](MT07.md): Materialización y certificación empresarial
 
-Empieza MT01 de inmediato; en cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
+Lee ../../UPDATE-KERNEL.md, ledger y commits. Continúa MT en curso o siguiente pendiente; no reinicies entregas. En cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
+
+## Actualización vinculante del kernel (12 diciembre)
+- MT01: Preservar seis commits AG3 hasta 2d32f24a, normalización y consumidores; completar MT01 y pruebas sobre base actual, no reiniciar ni migrar datos.
+- MT02: Consumir procedureSchema, triggerSchema, authorityRuleSchema existentes; C9 con pins reales. Tres empresas objetivo; Maitreya nuevo tenant en main, prueba no regresión sin reescribir signup.
+- MT03: Publicar procedimientos/reglas por revisión existente, scope y CAS. createGatePorts lee procedures en partición kernel y bundle; acordar storage con Claude, no escritura atajo. v2 con aprobación por paso denegado.
+- MT04: Conservar perfiles y pins Maitreya; executorRoleId refiere rol activo y herramientas autorizadas, no persona inferida.
+- MT05: C4 v2 con target y versión/digest y rol resuelto; accepted no es achieved. Probar plan vacío, omitidos, pausa, replay y recibo terminal; no createTask directo para efectos.
+- MT06: triggerSchema y system ya existen; proyecciones y propuestas por puerta solo con F2 autorizado. Sin principal se deniega; no activar cron/webhooks ni crear scheduler.
+- MT07: Certificar tres empresas y regresión Maitreya; C9→bundle→C4→operation/SOP→recibo. No absorción de nuevo tenant como campaña.

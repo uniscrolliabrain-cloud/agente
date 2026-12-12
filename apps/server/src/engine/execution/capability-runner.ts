@@ -118,7 +118,16 @@ export class CapabilityRunner implements StepRunner {
     if(!result)throw Error("CAPABILITY_RESULT_RECEIPT_REQUIRED");
     return result;
   }
-  private async executeStep(ctx:ExecutionContext,step:PlanStep,options?:CapabilityResultOptions):Promise<CapabilityStepReceipt|undefined> {
+  /** READ_RESULT_V1 - lectura pura (sin efectos ni aprobacion): mismo principal,
+   * PDP y revalidacion del contrato, sin claim; devuelve el valor, no un recibo de efecto. */
+  async readWithResult(ctx:ExecutionContext,step:PlanStep,options:{expectedContractDigest:string}):Promise<{value:unknown;contractDigest:string}> {
+    const box:{value?:unknown;contractDigest?:string}={};
+    await this.executeStep(ctx,step,undefined,{expectedContractDigest:options.expectedContractDigest,box});
+    if(!("value" in box)||!box.contractDigest)throw Error("CAPABILITY_READ_RESULT_REQUIRED");
+    return {value:box.value,contractDigest:box.contractDigest};
+  }
+  private async executeStep(ctx:ExecutionContext,step:PlanStep,options?:CapabilityResultOptions,
+    read?:{expectedContractDigest:string;box:{value?:unknown;contractDigest?:string}}):Promise<CapabilityStepReceipt|undefined> {
     ctx = { ...ctx };
     step = { ...step, inputs: structuredClone(step.inputs) };
     const startedAt = Date.now();
@@ -131,7 +140,9 @@ export class CapabilityRunner implements StepRunner {
     if (!capability) throw new Error(`Capability ${step.capabilityId} not found`);
     const validated = capabilityContractSchema.parse(capability);
     if (validated.id !== step.capabilityId) throw Error("CAPABILITY_ID_MISMATCH");
-    const contractDigest=options?digest(validated):undefined;
+    const contractDigest=options||read?digest(validated):undefined;
+    if(read&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==read.expectedContractDigest))
+      throw Error("CAPABILITY_RESULT_BINDING_CHANGED");
     if(options&&(!ctx.taskId||!ctx.actorId||!ctx.roleId||contractDigest!==options.expectedContractDigest))
       throw Error("CAPABILITY_RESULT_BINDING_CHANGED");
     const assertCapabilityCurrent = async () => {
@@ -168,6 +179,7 @@ export class CapabilityRunner implements StepRunner {
     const producesEffect = capability.sideEffects.some((s) => s.kind !== "read");
     const needsClaim = producesEffect || privileged;
     if(options&&!needsClaim)throw Error("CAPABILITY_RESULT_REQUIRES_CLAIM");
+    if(read&&needsClaim)throw Error("CAPABILITY_READ_HAS_EFFECTS");
     const governed = this.profile === "governed_v2" || Boolean(options);
     // La autoridad sigue al efecto, no al perfil: un efecto en `legacy_v1`
     // tambien exige principal, rol vigente y PDP.
@@ -553,7 +565,12 @@ export class CapabilityRunner implements StepRunner {
     // Ruta sin claim (lectura pura: sin efectos declarados ni aprobacion).
     if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
     await assertCapabilityCurrent();
-    await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
+    const readResult = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
+    if (read) {
+      if (classifyAdapterResult(readResult) !== "confirmed") throw Error("CAPABILITY_READ_UNCONFIRMED");
+      read.box.value = structuredClone((readResult as { value?: unknown }).value);
+      read.box.contractDigest = contractDigest;
+    }
     observeKernel({
       stage: "runtime.result",
       status: "ok",

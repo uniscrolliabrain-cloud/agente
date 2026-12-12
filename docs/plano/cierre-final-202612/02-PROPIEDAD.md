@@ -38,3 +38,6 @@ Kernel, authz/PDP, authority, C4/C5/C6, actions.ts, contratos y diseño K1–K6,
 | AG5 | Todos | circuitos UI, QA y hallazgos de integración |
 
 Un puerto no montado queda denegado/unavailable. Fixtures no son autorización ni prueba de conexión real. El coordinador resuelve conflictos por dueño; no elegir ours/theirs indiscriminadamente.
+
+## Revisión 2 — 2026-12-12
+Leer [UPDATE-KERNEL.md](UPDATE-KERNEL.md), vinculante. C4/C5, procedure v2, task operation, package-tools y puente Slow presentes. No reconstruir. Conservar 35 MT, ledgers y reservas. K-REV01 listado pendiente, Claude dueño. Distinguir admisión de efecto confirmado; riesgos K-REC02/03/K-SEC04/K-C8-05 requieren pruebas. No activar producción.

@@ -1,0 +1,107 @@
+// OPERATION_EXECUTOR_V1 - el runtime de una decision aceptada por la puerta.
+// Corre como tarea durable del TaskWorker de siempre (kind "operation") y
+// ejecuta cada paso con el CapabilityRunner gobernado: claim, PDP en el efecto,
+// binding de aprobacion, revalidacion del contrato y recibo. No hay otra cola.
+import { z } from "zod";
+import { procedureSchema, type Procedure } from "../../../../../packages/domain/src/kernel-contracts.ts";
+import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
+import type { CapabilityRunner } from "../execution/capability-runner.ts";
+import type { TaskContext } from "../worker.ts";
+import { runProcedure } from "./procedure.ts";
+import { KERNEL_OWNER } from "./gate.ts";
+
+export const operationStateSchema = z.strictObject({
+  decisionId: z.string().min(1),
+  procedure: procedureSchema,
+  /** Digest de contrato fijado por la puerta para cada capacidad del procedimiento. */
+  digests: z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/)),
+  input: z.record(z.string(), z.unknown()),
+  /** Operacion ligada a la revision (`kind` del registro de aprobacion). */
+  operation: z.string().min(1),
+  requiresApproval: z.boolean(),
+  /** Capacidades sin efectos: se leen sin claim (no hay efecto que proteger). */
+  reads: z.array(z.string()).default([]),
+  step: z.number().int().nonnegative().default(0),
+  results: z.record(z.string(), z.unknown()).default({}),
+});
+export type OperationState = z.infer<typeof operationStateSchema>;
+
+export interface OperationDeps {
+  runner: Pick<CapabilityRunner, "runWithResult" | "readWithResult">;
+  store: {
+    get<T>(owner: string, kind: string, id: string): Promise<T | null>;
+    compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
+  };
+}
+
+/** Un objetivo de capacidad es un procedimiento de un paso. */
+export function singleStep(capabilityId: string, version = 1): Procedure {
+  return { schemaVersion: 2, id: `capability:${capabilityId}`, version, name: capabilityId,
+    steps: [{ id: "run", capabilityId, input: { "*": "{{input}}" }, required: true }] };
+}
+
+export class OperationExecutor {
+  constructor(private readonly deps: OperationDeps) {}
+
+  async execute(owner: string, task: AgentTask, ctx: TaskContext): Promise<Partial<AgentTask>> {
+    const op = operationStateSchema.parse(task.state.operation);
+    const roleId = typeof task.state.roleId === "string" ? task.state.roleId : undefined;
+    const actorId = task.assignedBy;
+    if (!roleId || !actorId || !task.tenantId) throw Error("OPERATION_PRINCIPAL_REQUIRED");
+    const assertDecision = async () => {
+      const decision = await this.deps.store.get<{ status: string; taskId?: string; tenantId: string }>(
+        KERNEL_OWNER, "operation-decisions", op.decisionId);
+      if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId)
+        throw Error("OPERATION_DECISION_REVOKED");
+    };
+    await assertDecision();
+    // La aprobacion, si la hubo, es el registro de revision ligado a esta tarea.
+    const approvalId = op.requiresApproval ? typeof task.state.approvalId === "string" ? task.state.approvalId : undefined : undefined;
+    if (op.requiresApproval && !approvalId) throw Error("OPERATION_APPROVAL_REQUIRED");
+    let current = task;
+    const results = await runProcedure(op.procedure, op.input, {
+      start: op.step,
+      results: op.results,
+      runStep: async (step, raw) => {
+        const data = Object.keys(raw).length === 1 && "*" in raw ? raw["*"] : raw;
+        const digest = op.digests[step.capabilityId];
+        if (!digest) throw Error("OPERATION_CONTRACT_NOT_PINNED");
+        if (op.reads?.includes(step.capabilityId)) {
+          const read = await this.deps.runner.readWithResult(
+            { tenantId: task.tenantId!, owner, actorId, roleId, role: "agent", requestId: task.id, taskId: task.id },
+            { id: step.id, title: step.title ?? step.capabilityId, capabilityId: step.capabilityId, dependsOn: [], status: "pending",
+              inputs: data as Record<string, unknown> },
+            { expectedContractDigest: digest });
+          return { value: read.value, contractDigest: read.contractDigest };
+        }
+        const receipt = await this.deps.runner.runWithResult(
+          { tenantId: task.tenantId!, owner, actorId, roleId, role: "agent", requestId: task.id, taskId: task.id,
+            ...(approvalId ? { approvalId } : {}) },
+          { id: step.id, title: step.title ?? step.capabilityId, capabilityId: step.capabilityId, dependsOn: [], status: "pending",
+            inputs: (op.requiresApproval ? { kind: op.operation, data } : data) as Record<string, unknown> },
+          { expectedContractDigest: digest, beforeDispatch: async () => {
+            await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+            await assertDecision();
+          } });
+        return { value: receipt.value, claimId: receipt.claimId, contractDigest: receipt.contractDigest };
+      },
+      checkpoint: async (next, partial) => {
+        current = await ctx.checkpoint({ state: { ...current.state, operation: { ...op, step: next, results: partial } } });
+      },
+    });
+    if (approvalId)
+      await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
+        { status: "succeeded", completedAt: new Date().toISOString() });
+    const summary = `Operacion ${op.procedure.name}: ${Object.keys(results).length} paso(s) con recibo.`;
+    await ctx.guard();
+    await ctx.event("result", "Work completed", summary);
+    return {
+      status: "succeeded",
+      result: summary,
+      evidence: [...current.evidence, ...Object.entries(results).map(([id, r]) => ({
+        id: `${task.id}:${id}`, kind: "user" as const, title: `Recibo ${id}`,
+        excerpt: JSON.stringify(r).slice(0, 2000) }))],
+      plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const })),
+    };
+  }
+}

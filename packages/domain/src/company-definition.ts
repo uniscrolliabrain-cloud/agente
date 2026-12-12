@@ -43,7 +43,7 @@ const key = (kind: Entry["kind"], pin: Pin) => JSON.stringify([kind, pin.id, pin
  * Native adapters must verify digests and construct the catalog; never accept it from a client.
  */
 export function resolveCompanyDefinition(raw: unknown, expectedTenantId: string, catalog: readonly unknown[]) {
-  const definition = companyDefinitionSchema.parse(raw);
+  const definition: CompanyDefinition = companyDefinitionSchema.parse(raw);
   if (definition.tenantId !== tenantIdSchema.parse(expectedTenantId)) throw Error("C9_TENANT_MISMATCH");
   const entries = z.array(catalogEntrySchema).max(20000).parse(catalog);
   const index = new Map<string, Entry>();

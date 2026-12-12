@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { companyScheduleSchema } from "../../../../../../packages/domain/src/company-schedule.ts";
+import { companyScheduleSchema, type CompanySchedule } from "../../../../../../packages/domain/src/company-schedule.ts";
 import { sopSchema } from "../../../../../../packages/domain/src/sop.ts";
 import { parseCron } from "../../sop-triggers.ts";
 
@@ -16,7 +16,8 @@ const agendaInputSchema=z.strictObject({
  */
 export function projectDailyAgenda(raw:unknown,expectedTenantId:string){
  const input=agendaInputSchema.parse(raw);
- const {tenantId,positionId,date,schedule,suspended}=input;
+ const {tenantId,positionId,date,suspended}=input;
+ const schedule:CompanySchedule=input.schedule;
  if(tenantId!==expectedTenantId||schedule.tenantId!==tenantId||schedule.positionId!==positionId)
  throw Error("AGENDA_SCOPE_MISMATCH");
  if(new Set(input.sops.map(s=>s.id)).size!==input.sops.length)throw Error("AGENDA_DUPLICATE_SOP");

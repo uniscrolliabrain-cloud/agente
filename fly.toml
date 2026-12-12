@@ -32,7 +32,7 @@ primary_region = "fra"
   # empresa, publicados con `pnpm pmv:agentes publicar --empresa=<slug>`) pasan por
   # Cognition V2. Requiere FAST_LLM_* en secretos. Fail-safe: con
   # MULTI_TENANT_SHARED=true se ignora y el chat sigue en V1.
-  COGNITION_V2_PERSONA_TENANTS = "agntia,agntia-sevende,agntia-iadev"
+  COGNITION_V2_PERSONA_TENANTS = "agntia,agntia-sevende,agntia-iadev,maitreya"
   # Perfil Fast de V2: el mismo modelo Gemini que ya usa el API; la clave
   # (FAST_LLM_API_KEY) es la de GEMINI_API_KEY y vive en los secretos.
   FAST_LLM_PROVIDER = "google"

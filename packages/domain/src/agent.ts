@@ -51,7 +51,9 @@ export interface AgentTask {
   id: string;
   title: string;
   prompt: string;
-  kind: "agent" | "document" | "monitor" | "finance" | "plan" | "sop";
+  // OPERATION_TASK_V1 - "operation": decision aceptada por la puerta del kernel;
+  // solo la crea la puerta, nunca la API de tareas.
+  kind: "agent" | "document" | "monitor" | "finance" | "plan" | "sop" | "operation";
   status: TaskStatus;
   goalId?: string;
   plan: TaskStep[];

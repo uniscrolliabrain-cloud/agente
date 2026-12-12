@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "plano/ag[1-5]-*-*", "plano/b01-resto", "plano/reparto-5-agentes"]
+    branches: [main, "plano/ag[1-5]-*-*", "plano/b01-resto", "plano/reparto-5-agentes", "plano/convergencia-5-agentes", "plano/kernel-*"]
     paths-ignore: ["docs/plano/informes/BITACORA.md"]
   pull_request:
   workflow_dispatch:

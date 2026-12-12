@@ -13,6 +13,9 @@ backups
 # carpetas de cliente sigue fuera del contexto porque son datos de clientes.
 clientes/*
 !clientes/_template
+!clientes/maitreya
+clientes/maitreya/*
+!clientes/maitreya/personas
 sops-examples
 docs
 tests
