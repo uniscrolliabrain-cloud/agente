@@ -13,7 +13,7 @@
 .cn-lists .meta-chat-row[data-active=true]{background:var(--v2-purple-soft,#ede8fb)}
 .cn-lists .meta-chats-head{width:100%}
 .cn-back{display:flex;gap:8px;align-items:center;margin-top:auto;flex:none}
-.cn-main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.cn-main{isolation:isolate;flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
 .cn-top{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--v2-border,#eee);flex:none}
 .cn-top>span{flex:1;min-width:0;font-size:13px}
 .cn-top button{display:flex;gap:6px;align-items:center}
@@ -29,3 +29,5 @@
 .cn-scrim{display:none}
 @media(max-width:900px){.cn-root .cn-mobile{display:flex;margin-left:auto}.cn-top .cn-mobile{margin-left:0}.cn-rail{position:absolute;inset:0 auto 0 0;width:min(320px,86vw);z-index:3;transform:translateX(-105%);transition:transform .18s ease}.cn-rail.is-open{transform:none}.cn-scrim{display:block;position:absolute;inset:0;z-index:2;border:0;background:#0005}.cn-chat{display:none}.cn-root .mobile-chat-sheet{z-index:4}.cn-root[data-chat-open=true] .cn-scroll{padding-bottom:32vh}}
 @media(prefers-reduced-motion:reduce){.cn-rail{transition:none}}
+
+@media(max-width:900px){.cn-root[data-chat-open=true] .fd-logo:not([data-positioned=true]){bottom:calc(32vh + 22px)}.cn-root[data-chat-open=true] .fd-status{bottom:calc(32vh + 76px)}}
