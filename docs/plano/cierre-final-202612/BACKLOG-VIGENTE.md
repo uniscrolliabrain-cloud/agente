@@ -81,6 +81,8 @@ Reconciliación por bloque del original lo_que_falta.md (1322 líneas), no audit
 | B11-CHANNEL | P1 | AG4/07 | Code/Computer/Chat/voz/Observer | Browser, integración y equivalencia | ABIERTO |
 | B11-UI | P1 | AG5/07 | Pruebas AG5 NOT_RUN y QA | Gates UI y circuito completo | ABIERTO |
 
+| CHANNEL-INT | P1 | AG4/06 | Integración de Code/Computer/chat/voz/Observer con D01/D03/D05/D07/D10/D11; JWT, stream abierto y adjuntos pendientes | Pruebas integradas Code PMV, Computer y Chromium, revocación y recibo exacto | ABIERTO |
+
 ## Hallazgos nuevos (append-only)
 | ID estable | Fecha/AG/MT | Origen/ruta/SHA | Prioridad y evidencia | Dueño | Dependencia | Próxima acción/criterio | Estado |
 |---|---|---|---|---|---|---|---|
