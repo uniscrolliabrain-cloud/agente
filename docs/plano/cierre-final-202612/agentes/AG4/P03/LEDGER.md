@@ -6,7 +6,7 @@ Base preservada: `5c6e3e1c691a5b545c8b2651ce32f4235415bcbf`. Rama `plano/p03-ag4
 |---|---|---|---|---|---|---|
 | MT01 | Computer y VM | VM-01,VM-02,D05 | PARCIAL_BLOQUEADO | 03ac98c3 | NOT_RUN; CI sin run visible | 10/10/10/0/0 |
 | MT02 | Plan/Code y cadenas | CODE-02 | PARCIAL_BLOQUEADO | d548e669 | NOT_RUN; CI sin run visible | 10/10/10/0/0 |
-| MT03 | Chat universal | CHAT-20,C7-20,D15 | PENDIENTE | — | NOT_RUN | — |
+| MT03 | Chat universal | CHAT-20,C7-20,D15 | PARCIAL_BLOQUEADO | 90081c34 | NOT_RUN local; CI no certificada | 10/10/10/0/0 |
 | MT04 | Voz y avatar | VOICE-01 | PENDIENTE | — | NOT_RUN | — |
 | MT05 | Observer | OBS-01,D16 | PENDIENTE | — | NOT_RUN | — |
 | MT06 | Integración canales | CHANNEL-INT | PENDIENTE | — | NOT_RUN | — |
