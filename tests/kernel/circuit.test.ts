@@ -49,6 +49,9 @@ test("circuito: un humano propone, la puerta acepta, el worker ejecuta con el ru
     "el cuerpo no puede fijar la empresa");
   const decision = await h.json<{ status: string; taskId: string; receiptId: string }>("a", "/api/operations", { method: "POST", body: propuesta(digest) });
   assert.equal(decision.status, "accepted");
+  const receiptPath="/api/operations/tasks/"+decision.taskId+"/receipts/run";
+  assert.equal((await h.json<{status:string}>("a",receiptPath)).status,"unconfirmed");
+  assert.equal((await h.pedir("b",receiptPath)).status,404);
   const repetida = await h.json<{ taskId: string }>("a", "/api/operations", { method: "POST", body: propuesta(digest) });
   assert.equal(repetida.taskId, decision.taskId, "misma clave, misma tarea");
 
@@ -62,6 +65,9 @@ test("circuito: un humano propone, la puerta acepta, el worker ejecuta con el ru
   assert.equal(task?.kind, "operation");
   assert.equal(task?.status, "succeeded", task?.error ?? "");
   assert.equal(task?.evidence.length, 1, "un recibo por paso");
+  const receipt=await h.json<{status:string;outcome:string;taskId:string;contractDigest:string;evidence:{receiptDigest:string}}>("a",receiptPath);
+  assert.equal(receipt.status,"confirmed");assert.equal(receipt.outcome,"confirmed");assert.equal(receipt.taskId,decision.taskId);
+  assert.equal(receipt.contractDigest,digest);assert.match(receipt.evidence.receiptDigest,/^[a-f0-9]{64}$/);
   const artefactos = await h.db.list<{ title: string }>(owner, "agent-artifacts");
   assert.deepEqual(artefactos.map((a) => a.title), ["Resumen"]);
 });

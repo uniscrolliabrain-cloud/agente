@@ -12,6 +12,10 @@ import type { AuthorityPort } from "./contract.ts";
 import type { PolicyContext } from "../authz/pdp.ts";
 import { evaluateAuthority, type Risk } from "./policy.ts";
 import { defaultAuthorityRules } from "./defaults.ts";
+import { digest as receiptDigest } from "../cognition/v2/storage.ts";
+import type { CapabilityStepReceipt } from "../execution/capability-runner.ts";
+import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
+import { makeIdempotencyKey } from "../idempotency.ts";
 
 export const KERNEL_OWNER = "kernel";
 const REVIEW_TTL_MS = 24 * 60 * 60 * 1000;
@@ -157,6 +161,52 @@ export class AuthorityGate implements AuthorityPort {
     await requireApprover();
     const last=rows[Math.min(limit,rows.length)-1];
     return {items,nextCursor:rows.length>limit&&last?{updatedAt:last.updatedAt,id:last.data.id}:null};
+  }
+
+  /** D03: owner-scoped durable effect evidence, never inferred from admission. */
+  async terminalReceipt(ctx:PolicyContext,taskId:string,stepId:string) {
+    const p=this.ports;
+    const requireMember=async()=>{
+      if(ctx.actor.kind!=="human"||ctx.actor.active!==true||ctx.actor.tenantId!==ctx.tenantId||
+        !await p.member(ctx.tenantId,ctx.actor.id))throw new AppError("RECEIPT_SCOPE_DENIED",403);
+    };
+    await requireMember();
+    const owner=ctx.actor.id;
+    const task=await p.store.get<AgentTask>(owner,"tasks",taskId);
+    if(!task||task.id!==taskId||task.tenantId!==ctx.tenantId||task.assignedBy!==owner||task.kind!=="operation")
+      throw new AppError("RECEIPT_NOT_FOUND",404);
+    const op=task.state.operation as {decisionId?:string;procedure?:{steps?:{id:string;capabilityId:string}[]};digests?:Record<string,string>;results?:Record<string,unknown>}|undefined;
+    const step=op?.procedure?.steps?.find(s=>s.id===stepId);
+    const pin=step&&op?.digests?.[step.capabilityId];
+    if(!step||!pin||!op?.decisionId)throw new AppError("RECEIPT_NOT_FOUND",404);
+    const decision=await p.store.get<DecisionRecord>(KERNEL_OWNER,"operation-decisions",op.decisionId);
+    if(!decision||decision.tenantId!==ctx.tenantId||decision.owner!==owner||decision.taskId!==taskId||decision.status!=="accepted"||
+      (decision.target.kind==="capability"?decision.target.id!==step.capabilityId||decision.target.digest!==pin:
+        decision.target.digests?.[step.capabilityId]!==pin||!decision.target.procedure?.steps.some(s=>s.id===stepId&&s.capabilityId===step.capabilityId)))
+      throw new AppError("RECEIPT_NOT_FOUND",404);
+    const claimId=makeIdempotencyKey("computer",{keyVersion:2,tenantId:ctx.tenantId,owner,
+      operation:{kind:"task",id:taskId},stepId,capabilityId:step.capabilityId}).key;
+    type Claim={id:string;tenantId:string;owner:string;operation:{kind:string;id:string};stepId:string;capabilityId:string;
+      keyVersion:number;status:string;outcome?:string;bindingDigest?:string;structuredResult?:CapabilityStepReceipt;structuredResultDigest?:string;doneAt?:string};
+    const claim=await p.store.get<Claim>(ctx.tenantId,"idempotency-claims",claimId);
+    const base={tenantId:ctx.tenantId,owner,taskId,stepId,capabilityId:step.capabilityId,contractDigest:pin,taskStatus:task.status};
+    if(!claim){await requireMember();return {...base,status:"unconfirmed" as const,outcome:"unknown" as const};}
+    if(claim.id!==claimId||claim.tenantId!==ctx.tenantId||claim.owner!==owner||claim.operation?.kind!=="task"||
+      claim.operation.id!==taskId||claim.stepId!==stepId||claim.capabilityId!==step.capabilityId||claim.keyVersion!==2)
+      throw new AppError("RECEIPT_BINDING_INVALID",409);
+    const receipt=claim.structuredResult;
+    if(claim.status==="done"&&claim.outcome==="confirmed"&&receipt&&receipt.outcome==="confirmed"&&
+      receipt.tenantId===ctx.tenantId&&receipt.owner===owner&&receipt.operationId===taskId&&receipt.stepId===stepId&&
+      receipt.capabilityId===step.capabilityId&&receipt.claimId===claimId&&receipt.contractDigest===pin&&
+      receipt.bindingDigest===claim.bindingDigest&&claim.structuredResultDigest===receiptDigest(receipt)){
+      await requireMember();
+      if(receiptDigest(await p.store.get(ctx.tenantId,"idempotency-claims",claimId))!==receiptDigest(claim))
+        throw new AppError("RECEIPT_CHANGED",409);
+      return {...base,status:"confirmed" as const,outcome:"confirmed" as const,claimId,
+        evidence:{receiptDigest:claim.structuredResultDigest,completedAt:claim.doneAt}};
+    }
+    await requireMember();
+    return {...base,status:"unconfirmed" as const,outcome:claim.status==="accepted"?"accepted" as const:"unknown" as const};
   }
 
   async authorize(raw: OperationProposal, ctx: PolicyContext): Promise<AuthorityDecision> {

@@ -33,6 +33,11 @@ export function authorityRoutes(gate: AuthorityGate) {
       proposer: { kind: "human", actorId: ctx.actor.id, surface }, createdAt: new Date().toISOString() });
     return c.json(await gate.authorize(proposal, { tenantId: ctx.tenantId, actor: ctx.actor }));
   });
+  app.get("/tasks/:taskId/receipts/:stepId",async(c)=>{
+    c.header("Cache-Control","no-store");
+    const params=z.object({taskId:z.string().min(1).max(200),stepId:z.string().min(1).max(200)}).parse(c.req.param());
+    return c.json(await gate.terminalReceipt(c.get("ctx")!,params.taskId,params.stepId));
+  });
   app.get("/reviews",async(c)=>{
     c.header("Cache-Control","no-store");
     const q=z.strictObject({limit:z.coerce.number().int().min(1).max(100).default(50),cursorUpdatedAt:z.string().datetime({offset:true}).optional(),cursorId:z.string().regex(/^[a-f0-9]{64}$/).optional()}).refine(v=>Boolean(v.cursorUpdatedAt)===Boolean(v.cursorId),"Incomplete cursor").parse(c.req.query());
