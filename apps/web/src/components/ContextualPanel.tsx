@@ -2,7 +2,9 @@
 import type { ViewEnvelope } from "@agente/domain/view-envelope";
 import { X } from "lucide-react";
 import ViewRenderer from "../view/ViewRenderer";
-import { presentationSpec } from "../lib/view-presentation.ts";
+import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
+import { useSyncExternalStore } from "react";
+import { presentationSpec, canPresentAction } from "../lib/view-presentation.ts";
 
 interface Props {
   view: ViewEnvelope | null;
@@ -19,15 +21,17 @@ export default function ContextualPanel({
   onClose,
   onAction,
 }: Props) {
+  useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  const session = captureSession();
   if (!view && !loading && !error) return null;
-
-  const visibleSpec = view && presentationSpec(view, Boolean(onAction) && !loading && !error);
+  const currentView = !loading && !error && session.session?.tenantId === view?.tenantId ? view : null;
+  const visibleSpec = currentView && presentationSpec(currentView, Boolean(onAction));
   return (
     <div className="panel-slide-in ctx-panel">
       <div className="ctx-panel__head">
         <div>
-          <strong className="ctx-panel__title">{view?.permissions.canView ? view.spec.title : "Vista"}</strong>
-          {view?.permissions.canView && <small className="ctx-panel__source">{view.source.provider}{view.freshness.stale ? " · Datos sin frescura verificada" : ""}</small>}
+          <strong className="ctx-panel__title">{currentView?.permissions.canView ? currentView.spec.title : "Vista"}</strong>
+          {currentView?.permissions.canView && <small className="ctx-panel__source">{currentView.source.provider}{currentView.freshness.stale ? " · Datos sin frescura verificada" : ""}</small>}
         </div>
         {onClose && (
           <button
@@ -55,7 +59,7 @@ export default function ContextualPanel({
           <div className="ctx-panel__empty">No tienes permiso para ver esta vista.</div>
         ) : visibleSpec && !loading && !error ? (
           <ViewRenderer key={view!.id + ":" + view!.generatedAt} spec={visibleSpec} onAction={(itemId, actionId) => {
-            if (view?.permissions.canView && !view.freshness.stale && !loading && !error && view.permissions.canAct.includes(actionId)) onAction?.(itemId, actionId);
+            if (session.isCurrent() && currentView && canPresentAction(currentView,itemId,actionId,Boolean(onAction))) onAction?.(itemId, actionId);
           }} />
         ) : !loading && !error ? (
           <div className="ctx-panel__empty">Escribe en el chat para que el sistema sirva una vista.</div>
