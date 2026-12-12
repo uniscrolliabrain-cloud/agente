@@ -92,3 +92,4 @@
 
 | 2026-12-12 UTC | Coordinación P03 | Activación cinco agentes, P02 histórico | P03/ACTIVACION.md, P03/AUDITORIA-BASE.md; ramas plano/p03-ag1-kernel-runtime, plano/p03-ag2-cognicion, plano/p03-ag3-empresa, plano/p03-ag4-canales-code, plano/p03-ag5-superficies | Contextos, prompts, ledgers y handoffs nuevos; 35 MT, AG5 exclusivo UI, AG1 kernel/CI FAIL prioritario; sin merge main ni certificación; reservas P02 no autorizan escrituras P03 |
 | 2026-12-12 UTC | AG5/P03-MT01 | Reserva | documents-explorer/live*, knowledge-v1/RealKnowledge, StudyPanel, modelos y tests web | 0d46162f | D11 REQUEST AG2; lectura real solamente, sin kernel ni escritura |
+| 2026-12-12 UTC | AG1/P03-MT01 | Reserva | authority/gate.ts, operations.ts, procedure.ts, adapters.ts, service.ts, tests kernel/capacidades, workflow focal | 1ae89c18 | D01 en curso; sin main |
