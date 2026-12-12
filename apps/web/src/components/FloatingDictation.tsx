@@ -1,0 +1,137 @@
+import { useEffect,useRef,useState,type PointerEvent as ReactPointerEvent,type RefObject } from "react";
+import { BrandMark } from "./BrandMark";
+import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
+import "./floating-dictation.css";
+
+export interface FloatingDictationProps<T> {
+  surface:RefObject<HTMLElement>;
+  target:T|null;
+  resolveDrop:(x:number,y:number)=>T|null;
+  onTarget:(target:T|null)=>void;
+  onInsert:(target:T,text:string)=>boolean;
+}
+type Gesture={id:number;x:number;y:number;left:number;top:number;moved:boolean};
+type Run<T>={recognition:SpeechRecognitionLike;target:T;final:string;preview:string;stopping:boolean;timer?:number};
+
+export default function FloatingDictation<T>({surface,target,resolveDrop,onTarget,onInsert}:FloatingDictationProps<T>){
+  const button=useRef<HTMLButtonElement>(null);
+  const gesture=useRef<Gesture|null>(null);
+  const suppress=useRef(false);
+  const run=useRef<Run<T>|null>(null);
+  const latest=useRef({target,onInsert});
+  latest.current={target,onInsert};
+  const [position,setPosition]=useState<{left:number;top:number}|null>(null);
+  const [dragging,setDragging]=useState(false);
+  const [status,setStatus]=useState<"idle"|"listening"|"stopping">("idle");
+  const [preview,setPreview]=useState("");
+  const [recovery,setRecovery]=useState("");
+  const [error,setError]=useState("");
+  const supported=Boolean(speechRecognitionConstructor());
+
+  function detach(current:Run<T>,abort=false){
+    window.clearTimeout(current.timer);
+    current.recognition.onresult=null;current.recognition.onend=null;current.recognition.onerror=null;
+    if(abort)try{if(current.recognition.abort)current.recognition.abort();else current.recognition.stop()}catch{}
+    if(run.current===current)run.current=null;
+  }
+  useEffect(()=>()=>{const current=run.current;if(current)detach(current,true)},[]);
+  useEffect(()=>{
+    const node=surface.current;if(!node)return;
+    const clamp=()=>setPosition(p=>p?{left:Math.max(4,Math.min(p.left,node.clientWidth-48)),top:Math.max(4,Math.min(p.top,node.clientHeight-48))}:p);
+    const observer=new ResizeObserver(clamp);observer.observe(node);
+    return ()=>observer.disconnect();
+  },[surface]);
+
+  function finish(current:Run<T>,failed=false){
+    if(run.current!==current)return;
+    detach(current,failed);setStatus("idle");setPreview("");
+    if(failed){
+      const text=current.final||current.preview;
+      if(text)setRecovery(text);
+      setError("El dictado se interrumpió. Revisa el micrófono o la conexión.");
+      return;
+    }
+    if(!current.final.trim()){
+      if(current.preview){setRecovery(current.preview);setError("Revisa la transcripción antes de insertarla.");}
+      else setError("No se recibió texto.");
+      return;
+    }
+    if(!latest.current.onInsert(current.target,current.final)){
+      setRecovery(current.final);setError("El destino cambió. Selecciona dónde insertar el texto.");
+    }
+  }
+  function stop(){
+    const current=run.current;if(!current||current.stopping)return;
+    current.stopping=true;setStatus("stopping");
+    current.timer=window.setTimeout(()=>finish(current,true),5000);
+    try{current.recognition.stop()}catch{finish(current,true)}
+  }
+  function cancel(){
+    const current=run.current;if(current)detach(current,true);
+    setStatus("idle");setPreview("");setError("");
+  }
+  function toggle(){
+    if(run.current){stop();return;}
+    if(recovery){setError("Inserta o descarta primero la transcripción recuperada.");return;}
+    const destination=latest.current.target;
+    if(!destination){setError("Selecciona un bloque o arrastra el logo sobre él.");return;}
+    const Recognition=speechRecognitionConstructor();
+    if(!Recognition){setError("El dictado no está disponible en este navegador.");return;}
+    setError("");setPreview("");
+    const recognition=new Recognition();
+    recognition.lang="es-ES";recognition.continuous=true;recognition.interimResults=true;
+    const current:Run<T>={recognition,target:destination,final:"",preview:"",stopping:false};
+    run.current=current;
+    recognition.onresult=event=>{
+      if(run.current!==current)return;
+      current.final=collectSpeech(event,true);current.preview=collectSpeech(event);
+      setPreview(current.preview);
+    };
+    recognition.onend=()=>finish(current);
+    recognition.onerror=()=>finish(current,true);
+    try{recognition.start();setStatus("listening")}catch{finish(current,true)}
+  }
+  function down(event:ReactPointerEvent<HTMLButtonElement>){
+    if(!event.isPrimary||event.button!==0||run.current)return;
+    const host=surface.current;if(!host)return;
+    const rect=event.currentTarget.getBoundingClientRect(),base=host.getBoundingClientRect();
+    suppress.current=false;
+    gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left-base.left,top:rect.top-base.top,moved:false};
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function move(event:ReactPointerEvent<HTMLButtonElement>){
+    const g=gesture.current,host=surface.current;if(!g||g.id!==event.pointerId||!host)return;
+    const dx=event.clientX-g.x,dy=event.clientY-g.y;
+    if(!g.moved&&Math.hypot(dx,dy)<6)return;
+    g.moved=true;suppress.current=true;setDragging(true);
+    setPosition({left:Math.max(4,Math.min(g.left+dx,host.clientWidth-48)),top:Math.max(4,Math.min(g.top+dy,host.clientHeight-48))});
+  }
+  function up(event:ReactPointerEvent<HTMLButtonElement>,cancelled=false){
+    const g=gesture.current;if(!g||g.id!==event.pointerId)return;
+    gesture.current=null;setDragging(false);
+    if(cancelled){suppress.current=true;return;}
+    if(g.moved){
+      const destination=resolveDrop(event.clientX,event.clientY);
+      onTarget(destination);
+      setError(destination?"":"Coloca el logo sobre un bloque de texto.");
+    }
+  }
+  return <>
+    <button ref={button} type="button" className="fd-logo" style={position??undefined}
+      data-positioned={Boolean(position)} data-listening={status==="listening"} data-dragging={dragging}
+      aria-label={status==="idle"?"Dictar en el bloque seleccionado":"Detener dictado"} aria-pressed={status!=="idle"}
+      title="Arrastra el logo a un bloque. Pulsa para dictar." 
+      onPointerDown={down} onPointerMove={move} onPointerUp={upEvent=>up(upEvent)}
+      onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>up(e,true)}
+      onClick={e=>{if(e.detail&&suppress.current){suppress.current=false;return;}toggle()}}
+      onKeyDown={e=>{if(e.key==="Escape"&&run.current){e.preventDefault();cancel()}}}>
+      <BrandMark size={30}/>
+    </button>
+    {(status!=="idle"||error||recovery||!supported)&&<div className="fd-status">
+      <span role="status">{status==="listening"?"Escuchando…":status==="stopping"?"Terminando…":error||(!supported?"Dictado no disponible en este navegador.":"")}</span>
+      {status!=="idle"&&<><p>{preview}</p><button type="button" onClick={stop} disabled={status==="stopping"}>Terminar</button><button type="button" onClick={cancel}>Cancelar</button></>}
+      {recovery&&<><textarea aria-label="Transcripción recuperada" value={recovery} onChange={e=>setRecovery(e.target.value)}/><button type="button" disabled={!target||!recovery.trim()} onClick={()=>{if(target&&latest.current.onInsert(target,recovery)){setRecovery("");setError("")}else setError("Selecciona un destino válido.")}}>Insertar aquí</button><button type="button" onClick={()=>{setRecovery("");setError("")}}>Descartar</button></>}
+      {status==="idle"&&!recovery&&error&&<button type="button" onClick={()=>setError("")}>Cerrar</button>}
+    </div>}
+  </>;
+}
