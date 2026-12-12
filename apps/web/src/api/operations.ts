@@ -39,6 +39,8 @@ export function validateReview(raw:unknown,tenant:string,now=Date.now()):ReviewS
 export async function decideOperationReview(raw:ReviewSnapshot,decision:"approve"|"reject",signal:AbortSignal){
  const {s,tenant}=scope(),review=validateReview(raw,tenant);
  if(decision!=="approve"&&decision!=="reject")throw Error("Decisión inválida");
+ // The D02 producer currently provides metadata only, not the exact payload.
+ if(decision==="approve"&&review.content.payloadAvailable!==true)throw new ApiError(409,"Contenido exacto no disponible para aprobación");
  const result=await apiFetch<unknown>("/api/operations/reviews/"+encodeURIComponent(review.id)+"/decide",{method:"POST",body:{revision:review.revision,decision},signal});
  s.assertCurrent();signal.throwIfAborted();
  return validateOperationDecision(result,review.proposalId);
