@@ -50,3 +50,12 @@ test("unregistered legacy chunks are never verified citations",async()=>{
  assert.equal(cite({sourceId:"drive:revoked"},new Map()),null);
  assert.equal(cite({sourceId:"doc",createdAt:"old"},new Map([["doc",{status:"indexed",indexedAt:"new"}]])),null);
 });
+
+
+test("vector query rejects zero and nonfinite values before SQL",async()=>{
+ const rag=new RagService({select:async()=>{throw Error("UNEXPECTED_SQL");}} as unknown as Store);
+ const dims=Number(process.env.RAG_VECTOR_DIMENSIONS??"768")||768;
+ const call=(rag as unknown as {searchVector(owner:string,vec:number[],limit:number):Promise<unknown>}).searchVector.bind(rag);
+ assert.equal(await call("alice",Array(dims).fill(0),5),null);
+ assert.equal(await call("alice",Array(dims).fill(Infinity),5),null);
+});

@@ -5,6 +5,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../db.ts";
 import { TenantScopedStore } from "../db-tenant.ts";
+import { currentTenantScope } from "../tenant-scope.ts";
 import { AppError } from "../errors.ts";
 import { backgroundFailure } from "../log.ts";
 import { embed } from "./embeddings.ts";
@@ -122,7 +123,7 @@ function cosine(a: number[], b: number[]): number {
  */
 function bm25Score(queryWords: string[], text: string): number {
   if (!queryWords.length) return 0;
-  const words = text.toLowerCase().split(/\W+/).filter(Boolean);
+  const words = (text.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]);
   if (!words.length) return 0;
   const tf = new Map<string, number>();
   for (const w of words) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -145,7 +146,7 @@ export function computeIdf(queryWords: string[], docs: string[]): Map<string, nu
   for (const q of queryWords) {
     let df = 0;
     for (const doc of docs) {
-      const words = doc.toLowerCase().split(/\W+/).filter(Boolean);
+      const words = (doc.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]);
       if (words.includes(q)) df += 1;
     }
     // IDF suavizado: log((N + 1) / (df + 1)) + 1
@@ -160,7 +161,7 @@ export function bm25WithIdf(
   idf: Map<string, number>,
 ): number {
   if (!queryWords.length) return 0;
-  const words = text.toLowerCase().split(/\W+/).filter(Boolean);
+  const words = (text.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]);
   if (!words.length) return 0;
   const tf = new Map<string, number>();
   for (const w of words) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -275,9 +276,10 @@ export class RagService {
     sourceIds?: readonly string[],
   ): Promise<RagHit[] | null> {
     // Cast a vector(768) fallaria con otra dimension: mejor caer al bucle que a un error.
-    if (queryVec.length !== VECTOR_DIMENSIONS || !queryVec.every(Number.isFinite)) return null;
+    if (queryVec.length !== VECTOR_DIMENSIONS || !queryVec.every(Number.isFinite)||!queryVec.some(v=>v!==0)) return null;
     // RAG_VECTOR_SCOPE_V1 (core-11 PS-02, A24/A25): same key as CRUD, before LIMIT.
     const storageOwner = this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner;
+    if(this.db.recordsRls && !currentTenantScope())throw Error("RAG_SCOPE_REQUIRED");
     try {
       const rows = await this.db.select<{ data: RagChunk; distance: number }>(
         `SELECT data, (data->'embedding')::vector <=> $2::vector AS distance
@@ -310,6 +312,7 @@ export class RagService {
   /** Use existing per-owner records CAS under the physical tenant partition. A durable
    * generation token survives deletion and prevents a slow embedding result from resurrecting a source. */
   private async beginMutation(owner:string,sourceId:string):Promise<string>{
+    if(this.db.recordsRls && this.db instanceof TenantScopedStore && !currentTenantScope())throw Error("RAG_SCOPE_REQUIRED");
     const token=randomUUID();
     await this.db.put(owner,"rag-mutations",{id:sourceId,token});
     return token;
@@ -425,7 +428,11 @@ export class RagService {
     source: RagSourceInput,
     error: string,
   ): Promise<RagSourceRecord> {
+    return this.db.transaction(async()=>{
     const previous = await this.db.get<RagSourceRecord>(owner, "rag-sources", source.sourceId);
+    // Do not let a delayed failure for another revision invalidate a current document.
+    if(previous?.status==="indexed" && source.revision!==undefined && previous.revision!==source.revision)return previous;
+    await this.beginMutation(owner,source.sourceId);
     const now = new Date().toISOString();
     const record: RagSourceRecord = {
       id: source.sourceId,
@@ -448,6 +455,7 @@ export class RagService {
     };
     await this.db.put(owner, "rag-sources", record);
     return record;
+    });
   }
 
   /** Registro de una fuente indexada, si existe. */
@@ -494,7 +502,8 @@ export class RagService {
     limit: number,
     options: { sourceId?: string; sourceIds?: readonly string[] },
   ): Promise<{ hits: RagHit[]; degraded: boolean }> {
-    if (!Number.isSafeInteger(limit) || limit < 1) throw Error("RAG_SEARCH_LIMIT_INVALID");
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw Error("RAG_SEARCH_LIMIT_INVALID");
+    if(typeof query!=="string"||Buffer.byteLength(query,"utf8")>16000)throw Error("RAG_QUERY_BUDGET");
     if(options.sourceIds && (options.sourceIds.length>100 || options.sourceIds.some(id=>!id||id.length>200)))throw Error("RAG_SOURCE_FILTER_INVALID");
     if(options.sourceIds?.length===0)return {hits:[],degraded:false};
     const apiKey = await this.apiKeyFor(owner);
@@ -507,10 +516,7 @@ export class RagService {
         entry,
       ]),
     );
-    const queryWords = query
-      .toLowerCase()
-      .split(/\W+/)
-      .filter((w) => w.length > 2);
+    const queryWords = [...new Set((query.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]).filter(w=>w.length>2))];
     if (!queryVec && !queryWords.length) return { hits: [], degraded };
     // Postgres con pgvector resuelve la busqueda en SQL; si no, el recorrido de abajo.
     // Multi-source restrictions use the existing bounded-page hybrid path
