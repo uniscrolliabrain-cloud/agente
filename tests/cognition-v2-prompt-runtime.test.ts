@@ -125,3 +125,40 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     await db.close();
   }
 });
+
+
+// C11: real runtime + synthetic streaming provider, no remote model or credentials.
+test("C11 Fast cold/warm fixture records first token and total latency percentiles", {timeout:120000}, async t=>{
+ const db=await createStore();
+ try{
+  await installCognitionV2(db);
+  const memberships=new TenantService(db,testConfig());await memberships.addMembership("alice","A","member");
+  await db.put("system","users",{id:"alice",data:{active:true}});
+  const runtime=new CognitionV2Runtime(db,db,new Set(["A"]),memberships,{stream:async(_request,_prompt,profile,_signal,emit)=>{
+   assert.equal(profile,"fast");emit({type:EventType.TEXT_MESSAGE_START,messageId:"r",role:"assistant"});
+   emit({type:EventType.TEXT_MESSAGE_CONTENT,messageId:"r",delta:"fixture"});emit({type:EventType.TEXT_MESSAGE_END,messageId:"r"});return "fixture";
+  }});
+  const identity=await runtime.identity("A","alice","alice","chat");
+  const source=record();source.visibility.policyRevision=identity.policyRevision;
+  await runtime.context.projections.apply(source,"1");
+  const samples:{cold:{first:number;total:number}[];warm:{first:number;total:number}[]}={cold:[],warm:[]};
+  for(let i=0;i<5;i++){
+   const query="Hola fixture "+i;
+   for(const kind of ["cold","warm"] as const){
+    const request=input();request.threadId="bench-"+i+"-"+kind;request.messages=[{id:randomUUID(),role:"user",content:query}];
+    const start=performance.now();let first:number|undefined;
+    const events=await new Promise<BaseEvent[]>((resolve,reject)=>{
+     const all:BaseEvent[]=[];
+     runInTenantScope({tenantId:"A",actorId:"alice"},()=>runtime.chat("alice",request)).subscribe({next:e=>{
+      if(e.type===EventType.TEXT_MESSAGE_CONTENT&&first===undefined)first=performance.now()-start;
+      all.push(e);
+     },error:reject,complete:()=>resolve(all)});
+    });
+    assert.equal(events.at(-1)?.type,EventType.RUN_FINISHED);assert.notEqual(first,undefined);
+    samples[kind].push({first:first!,total:performance.now()-start});
+   }
+  }
+  const percentile=(xs:number[],p:number)=>[...xs].sort((a,b)=>a-b)[Math.ceil(p*xs.length)-1];
+  for(const kind of ["cold","warm"] as const){const xs=samples[kind];t.diagnostic(JSON.stringify({fixture:"Fast synthetic provider; repeated query, independent runs; cache hit not assumed",kind,n:xs.length,firstTokenP50:percentile(xs.map(x=>x.first),.5),firstTokenP95:percentile(xs.map(x=>x.first),.95),totalP50:percentile(xs.map(x=>x.total),.5),totalP95:percentile(xs.map(x=>x.total),.95)}));}
+ }finally{await db.close();}
+});
