@@ -21,3 +21,4 @@
 | 2026-12-12 UTC | AG4/MT02 | Inicio/reserva | code/bridge.ts, control.ts, tests propios; CodeTransport/useCodeLive/CodeChatShell | 7d3f91f6 | EN_CURSO; preservar founder-only; no kernel/app.ts ni proveedores |
 | 2026-12-12 UTC | AG4/MT02 | Reserva | CodeTransport/useCodeLive y tests propios; correlación recibo, retry y cancelación | 7d3f91f6 | EN_CURSO; sin kernel ni ampliación de permisos |
 | 2026-12-12 UTC | AG4/MT02 | Entrega parcial y libera reservas | CodeTransport/useCodeLive; pruebas code-ui-receipt | e332a10a; código 260fe375 | NOT_RUN; Plan/Code y cadenas pendientes; siguiente MT03; sin kernel ni efectos |
+| 2026-12-12 UTC | AG1/MT03 | Reserva y petición AG4 | vm-skill-package.ts, tests propios; scripts factura/whatsapp requieren coordinación AG4 | a8b6e2fe | EN_CURSO; AG4 debe acreditar sandbox tenant/actor, ruta inmutable y señal; no montar hasta entrega; no modificar computer.ts ni scripts AG4 |
