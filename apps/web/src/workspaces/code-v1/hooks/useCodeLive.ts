@@ -1,4 +1,4 @@
-import { chainEvidence, parseChain, recoverChain, type CodeChain } from "../adapters/CodeChain";
+import { chainEvidence, parseChain, recoverChain, grantChain, allowsChain, type ChainGrant, type CodeChain } from "../adapters/CodeChain";
 import { codeScopeKey, prepareHandoff, scopedDrafts, validateReplay } from "../adapters/CodeContinuity";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch, captureSession } from "../../../api/client";
@@ -110,6 +110,10 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  const [submitting,setSubmitting]=useState(false);
  const [chain,setChain]=useState<CodeChain|null>(null);
  const chainRef=useRef(chain);
+ const grantRef=useRef<{grant:ChainGrant;session:ReturnType<typeof captureSession>}|null>(null);
+ const [chainAuto,setChainAuto]=useState(false);
+ function pauseChain(){grantRef.current=null;setChainAuto(false);}
+ useEffect(()=>()=>{grantRef.current=null;},[]);
  const updateChain=(value:CodeChain|null)=>{chainRef.current=value;recovery.current.chain=value??undefined;persist();setChain(value);};
  const [visibleRun,setVisibleRun]=useState<VisibleRun|null>(null);
  const selected=useRef<string|null>(null), initialized=useRef(false), busy=useRef(false);
@@ -129,6 +133,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   persist();
  },[persist]);
  const choose=useCallback((id:string|null)=>{
+  grantRef.current=null;setChainAuto(false);
   generation.current++;
   selected.current=id;
   recovery.current.active=id;
@@ -267,6 +272,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
      setConnected(false);
      if((e instanceof ApiError && [401,403].includes(e.status))||
         (e instanceof Error && e.message==="CODE_HISTORY_MISMATCH")){
+      grantRef.current=null;setChainAuto(false);
       generation.current++;
       replays.current.clear();
       setRows([]);setMessages([]);setTools(null);setVisibleRun(null);setDraftState("");chainRef.current=null;setChain(null);
@@ -403,7 +409,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   try{const prompts=parseChain(text);updateChain({prompts,sessionId:active,checkout:row.checkout,model:row.model,engine:row.engine,index:0,runId:null,predecessor:lastTurnId.current,status:"paused"});return true;}
   catch{setError("Introduce entre 2 y 8 instrucciones separadas por una línea ---");return false;}
  }
- async function nextChain(consent:Consent){
+ async function nextChain(consent:Consent,authorization?:NonNullable<typeof grantRef.current>){
   const chain=chainRef.current;
   if(!chain||!active||chain.sessionId!==active||selected.current!==active||!row||row.checkout!==chain.checkout||row.model!==chain.model||row.engine!==chain.engine||!canSend||!health?.runReceipts||busy.current||recovery.current.pending||draft.trim()||!["paused","ready"].includes(chain.status))return false;
   if(chain.engine==="openhands"&&!consent.trustedHeadless||row.provider==="muse"&&!consent.contributorConsent)return false;
@@ -418,6 +424,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
    validateReplay(row,turns);
    const predecessor=chain.runId??chain.predecessor;
    if(!predecessor||chainEvidence(active,predecessor,turns,events,false)!=="ready"){updateChain({...chain,status:"blocked"});return false;}
+   if(authorization){const scope=codeScopeKey(recoveryScope);if(grantRef.current!==authorization||!authorization.session.isCurrent()||!scope||!allowsChain(authorization.grant,chain,scope,row.provider,Date.now()))return false;}
    const input:CodeRun={requestId:crypto.randomUUID(),afterRunId:predecessor,sessionId:active,checkout:row.checkout,engine:row.engine,provider:row.provider,model:row.model,prompt:chain.prompts[index]!,loop:false,...consent};
    const attempt={input,from:active};
    recovery.current.pending=attempt;
@@ -431,7 +438,23 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   }catch(e){if(session.isCurrent()&&gen===generation.current){setError(runError(e));const current=chainRef.current;if(current)updateChain({...current,status:"blocked"});}return false;}
   finally{busy.current=false;setSubmitting(false);}
  }
- function clearChain(){if(!busy.current&&chainRef.current?.status!=="waiting"&&!recovery.current.pending?.input.afterRunId)updateChain(null);}
+ function clearChain(){pauseChain();if(!busy.current&&chainRef.current?.status!=="waiting"&&!recovery.current.pending?.input.afterRunId)updateChain(null);}
+ function resumeChain(){
+  const current=chainRef.current,scope=codeScopeKey(recoveryScope);
+  if(!current||!scope||!row||current.sessionId!==active||!canSend||busy.current||recovery.current.pending||draft.trim()||!["paused","ready"].includes(current.status))return false;
+  const session=captureSession();
+  if(!session.isCurrent())return false;
+  grantRef.current={grant:grantChain(current,scope,row.provider,Date.now()),session};
+  setChainAuto(true);return true;
+ }
+ useEffect(()=>{
+  if(!chainAuto)return;
+  const authorized=grantRef.current,scope=codeScopeKey(recoveryScope);
+  if(!authorized||!authorized.session.isCurrent()||!chain||!row||!scope||chain.sessionId!==active||!connected||draft.trim()||["blocked","done"].includes(chain.status)||Date.now()>=authorized.grant.expiresAt){pauseChain();return;}
+  if(!canSend||busy.current||recovery.current.pending||chain.status==="waiting")return;
+  if(!allowsChain(authorized.grant,chain,scope,row.provider,Date.now())){pauseChain();return;}
+  void nextChain({trustedHeadless:chain.engine==="openhands",contributorConsent:row.provider==="muse"},authorized).then(ok=>{if(!ok&&grantRef.current===authorized)pauseChain();});
+ },[chainAuto,chain,active,row,connected,canSend,draft,recoveryScope]);
  const chainUnconfirmed=!!recovery.current.pending?.input.afterRunId;
  async function planDraft():Promise<string|undefined>{
   const model=models.find(m=>m.id===actual.model);
@@ -448,6 +471,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   finally{busy.current=false;setSubmitting(false);}
  }
  async function stop(){
+  pauseChain();
   if(!active||!running||busy.current||!connected||stopping)return;
   const session=captureSession(),gen=generation.current,runId=health?.activeRunId??undefined;
   busy.current=true;
@@ -463,5 +487,5 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
- return {chain,chainUnconfirmed,prepareChain,nextChain,clearChain,planDraft,startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
+ return {chain,chainAuto,pauseChain,resumeChain,chainUnconfirmed,prepareChain,nextChain,clearChain,planDraft,startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
 }
