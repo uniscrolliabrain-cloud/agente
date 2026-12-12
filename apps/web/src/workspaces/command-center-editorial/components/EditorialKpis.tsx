@@ -41,9 +41,9 @@ export function EditorialKpis({
       meta: `${waiting} pendientes de decisión o dato · ${failed} con error`,
       ...(failed > 0 ? { tone: "failed" as const } : waiting > 0 ? { tone: "waiting" as const } : {}),
     },
-    { id: "en-marcha", label: "En marcha", value: running, meta: `${total} tareas en la empresa` },
+    { id: "en-marcha", label: "En marcha", value: running, meta: `${total} tareas en la muestra` },
     { id: "agentes", label: "Agentes", value: agentsActive, meta: `${agentsTotal} en la empresa` },
-    { id: "equipo", label: "Equipo", value: members, meta: "personas con acceso" },
+    { id: "equipo", label: "Equipo", value: members, meta: "personas registradas" },
   ];
 
   return (
