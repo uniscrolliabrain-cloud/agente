@@ -6,3 +6,5 @@
 - MT02: canvas implementado, borradores en memoria y verificación estática; persistencia, build y pruebas UX pendientes. [Informe](INFORME-MT02.md). Siguiente MT03.
 
 - MT03: puntero implementado y conectado al canvas; verificación estática, build y pruebas reales de voz pendientes. [Informe](INFORME-MT03.md). Siguiente MT04.
+
+- MT04: 64 guías conectadas al canvas común, 192 preguntas/pautas; verificación estática. Persistencia y pruebas pendientes. [Informe](INFORME-MT04.md). Siguiente MT05.
