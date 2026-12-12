@@ -57,3 +57,30 @@ test("HTTP notebook: actual authenticated owner, two tenants, stale revision, me
   const invalid=await request(tokenA,{expectedVersion:2,blocks:[page.blocks[0],page.blocks[0]]});assert.ok(invalid.status>=400&&invalid.status<500);
  }finally{await server?.agent.stop();await db.close();await rm(directory,{recursive:true,force:true});}
 });
+
+import {collectSpeech} from "../../apps/web/src/ux/speech-recognition.ts";
+test("voice: final and interim snapshots do not duplicate words",()=>{
+ const event={resultIndex:1,results:[{isFinal:true,0:{transcript:" Hola "}},{isFinal:false,0:{transcript:"equipo"}}]};
+ assert.equal(collectSpeech(event,true),"Hola");
+ assert.equal(collectSpeech(event),"Hola equipo");
+ assert.equal(collectSpeech({resultIndex:1,results:[event.results[0],{isFinal:true,0:{transcript:"equipo"}}]},true),"Hola equipo");
+});
+test("voice: invalid ranges, deleted blocks and whitespace are rejected",()=>{
+ const t={pageId:"identidad-02",blockId:"a",start:4,end:4,original:"Hola mundo"};
+ for(const patch of [{start:-1},{end:99},{start:1.5},{end:3},{blockId:"missing"}])assert.equal(insertDictation(t.pageId,page,{...t,...patch},"texto"),null);
+ assert.equal(insertDictation(t.pageId,page,t,"  "),null);
+ assert.equal(insertDictation(t.pageId,{blocks:[page.blocks[1]]},t,"texto"),null);
+ const reordered={blocks:[page.blocks[1],page.blocks[0]]};
+ const result=insertDictation(t.pageId,reordered,t," equipo");
+ assert.equal(result?.blocks[0].text,"Título");
+ assert.equal(result?.blocks[1].text,"Hola equipo mundo");
+});
+test("editor: undo history bounded and new edit discards redo",()=>{
+ let h=createHistory(page);
+ for(let i=0;i<100;i++)h=commitPage(h,{blocks:[{...page.blocks[0],text:String(i)}]});
+ assert.equal(h.past.length,80);
+ const undone=undoPage(h);assert.equal(undone.future.length,1);
+ const changed=commitPage(undone,{blocks:[{...page.blocks[0],text:"nuevo"}]});
+ assert.equal(changed.future.length,0);
+ assert.equal(redoPage(changed),changed);
+});
