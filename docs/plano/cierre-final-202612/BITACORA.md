@@ -53,3 +53,5 @@
 | 2026-12-12 UTC | AG1/MT07 | Cierre parcial, siete MT entregados | MT07.md, LEDGER.md, HANDOFF.md | 117b4b13; informe 7a8e7f67 | CI MT04/05 success con 4 TODO fallidos; MT06 parcial; no integración ni certificado |
 | 2026-12-12 UTC | AG1 → Claude | K-SEC04/K-REC02 reproducidos | run 48996290745, job 150702176691 | P0: replay ajeno, rol revocado, enqueue prematuro, release fallido; reparar con rojo/verde, retirar TODO; K-REC03 pendiente |
 | 2026-12-12 UTC | AG3/MT03 | Reserva | build-applier.ts y tests propios; revisión durable C9 | ef56f28b | EN_CURSO; Claude conserva autoridad y storage kernel; no publicar roles/SOP por atajo |
+| 2026-12-12 UTC | AG5/MT01 | Amplía reserva | WorkspaceShell.tsx, api/company.ts, pruebas web propias; aislamiento navegación y lectura | 5ba76da2 | EN_CURSO; sin App.tsx ni kernel |
+| 2026-12-12 UTC | AG5 | Corrección identidad founder | AG4 reserva complementaria de a7592617 | a7592617 | AG5 no interviene en Code; AG4 conserva propiedad de su reserva |
