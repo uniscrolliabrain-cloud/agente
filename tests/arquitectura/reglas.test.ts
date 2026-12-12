@@ -136,3 +136,28 @@ test("regla 7: Agntia Code conserva watchdog, timing de runs y recibos de chat",
   assert.match(bridge, /findChatReceipt/, "No quites los recibos de chat de Code (reintentos sin duplicar)");
   assert.match(bridge, /runIdleMs/, "No quites el corte por inactividad del run");
 });
+
+// Regla 8 - KERNEL_SIN_DOMINIO_V1 (DISENO-KERNEL §4): el kernel (contratos,
+// politica, puerta, interprete, ejecutor de operaciones y adaptador de paquetes)
+// no importa codigo de clientes, personas, integraciones ni paquetes concretos,
+// ni contiene vocabulario de proveedores o clientes. Todo lo concreto va en
+// paquetes C8 y en datos de cada empresa. No hay lista permitida.
+const KERNEL_FILES = [
+  ...readdirSync(join(SERVER, "engine/authority")).filter((n) => n.endsWith(".ts")).map((n) => join(SERVER, "engine/authority", n)),
+  join(SERVER, "engine/capabilities/package-tools.ts"),
+  join(ROOT, "packages/domain/src/kernel-contracts.ts"),
+  join(ROOT, "packages/domain/src/operation-proposal.ts"),
+  join(ROOT, "packages/domain/src/capability-package.ts"),
+];
+const KERNEL_IMPORT_PROHIBIDO = /from\s+["'][^"']*(clientes\/|\/personas\/|packages\/integrations\/|vm-skill-package|cyber-package|google-read-package|security-v2)/;
+const KERNEL_VOCABULARIO = /\b(google|gmail|calendar|drive|whatsapp|odoo|stripe|email|factura|invoice|lead|laia|juan|marcos|pedro|antonio|agntia|sevende|iadev|composio|slack)\b/i;
+test("regla 8: el kernel no contiene dominio de clientes ni proveedores", () => {
+  const offenders = KERNEL_FILES.flatMap((file) => {
+    const text = readFileSync(file, "utf8");
+    return [
+      ...(KERNEL_IMPORT_PROHIBIDO.test(text) ? [`${rel(file)}: import de dominio`] : []),
+      ...text.split("\n").flatMap((line, i) => KERNEL_VOCABULARIO.test(line) ? [`${rel(file)}:${i + 1}: ${line.trim().slice(0, 80)}`] : []),
+    ];
+  });
+  assert.deepEqual(offenders, [], "Lo concreto va a un paquete C8 o a los datos de la empresa, nunca al kernel");
+});

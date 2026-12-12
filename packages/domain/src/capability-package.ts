@@ -13,7 +13,7 @@ import { z } from "zod";
 import { capabilityContractSchema, type CapabilityContract } from "./capability.ts";
 
 export const capabilityPackageManifestSchema = z.strictObject({
-  /** Nombre del paquete npm/tarball, p. ej. "@agntia/ciberseguridad". */
+  /** Nombre del paquete npm/tarball, p. ej. "@empresa/paquete". */
   packageName: z.string().min(1).max(200),
   version: z.string().min(1).max(80),
   /** Version de ESTE contrato de paquete. */
@@ -35,7 +35,7 @@ export interface CapabilityExecutionContext {
 
 export interface CapabilityExecutionResult {
   output: unknown;
-  /** Referencia del efecto en el sistema externo (id de factura, mensaje...). */
+  /** Referencia del efecto en el sistema externo (id del registro creado...). */
   externalRef?: string;
 }
 

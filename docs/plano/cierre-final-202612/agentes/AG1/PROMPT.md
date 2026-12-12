@@ -15,4 +15,13 @@ Propiedad: engine/learning/observer.ts, engine/execution/pattern-*, adaptadores 
 - [MT06](MT06.md): Pattern Factory y aprendizaje operativo
 - [MT07](MT07.md): Certificación de capacidades y runtime consumidor
 
-Empieza MT01 de inmediato; en cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
+Lee ../../UPDATE-KERNEL.md, ledger y commits. Continúa MT en curso o siguiente pendiente; no reinicies entregas. En cada «sigue» ejecuta el siguiente. Mantén LEDGER.md. No repitas auditorías ni hagas merge main. Dependencia no resuelta: anota, prueba por puerto y sigue. MT07 entrega a AG1 para integración.
+
+## Actualización vinculante del kernel (12 diciembre)
+- MT01: Verificar registro y bundle existentes; incluir task operation y cobertura C1. Los 103 contratos documentales no equivalen a instalaciones.
+- MT02: Consumir installCapabilityPackages y packageExecutorTool de package-tools.ts con agent.capabilities y agent.toolExecutors; no reconstruir. Pruebas de pins, atomicidad, cancelación y outcome; no instalar proveedores externos.
+- MT03: Usar CapabilityExecutionContext (tenantId,actorId,idempotencyKey,signal) y sandbox AG4; comprobar bytes inmutables y efecto confirmado, no mero retorno.
+- MT04: Consumir procedureSchema v2 y OperationExecutor; v2 deniega pasos con requiresApproval propio. Conservar SOP v1, probar 35 equivalencias; extracción base 17 y Google sigue de Claude.
+- MT05: Correlacionar task operation, claim y recibo terminal. Probar enqueue/decision/release, cancelación, replay y persistencia real; entregar fallos kernel a Claude. accepted no es éxito.
+- MT06: PatternDraftStore, doble revisión exacta y publicación versionada; C5 no sustituye aprobación de patrón. Coordinar AG2/AG3, bloquear sin autorización.
+- MT07: Tests/kernel, C1/C8, SOP y PG17 sobre SHA actualizado; no dar por terminado K1–K6 ni borrar legacy.

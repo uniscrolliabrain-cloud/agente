@@ -13,3 +13,4 @@
 | 2026-12-12 UTC | AG4/MT01 | Entrega parcial y libera reservas | native-session, chat-history, CodeApp/useCodeLive; pruebas | f4318497; código 8305ca83 | CI en curso observada, no PASS; cambio motor, F3 y revalidación app.ts pendientes; solicitar Claude/AG1 frontera de autoridad, sin tocarla |
 | 2026-12-12 UTC | AG4/MT01 | Complemento reserva | code/native-session.ts y test; scanner EOF/UTF8 | f4318497 | EN_CURSO; preservar MT01 previo |
 | 2026-12-12 UTC | AG4/MT01 | Complemento entregado; libera reserva | native-session scanner y regresiones EOF/registro sobredimensionado | c09fb0fd; código 308f536b | PARCIAL_BLOQUEADO; NOT_RUN; sin cambios motor ni autoridad |
+| 2026-12-12 UTC | Coordinador | UPDATE-KERNEL v2 | c80ec7f2, 5 prompts, 35 MT; K-REV01, K-REC02/03, K-SEC04, K-C8-05 | UPDATE-KERNEL.md | preservar entregas y reservas; Claude dueño |

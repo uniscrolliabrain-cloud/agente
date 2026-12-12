@@ -13,6 +13,8 @@ import type { AgentTask } from "../../../../packages/domain/src/agent.ts";
 export type TaskKind = AgentTask["kind"];
 
 export const DEFAULT_PLANS: Record<TaskKind, string[]> = {
+  // KERNEL_OPERATIONS_V1 - el plan lo trae el procedimiento de la decision.
+  operation: [],
   document: [
     "Find the source document",
     "Fill a new copy",

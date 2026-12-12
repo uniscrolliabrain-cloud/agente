@@ -139,6 +139,8 @@ export const SYSTEM_EVENT_TYPES = [
   "cognition.card.injected",
   // CODE_RUN_GOVERNED_V1 - progreso de un run de codigo gobernado (code_await).
   "code.run.progress",
+  // KERNEL_OPERATION_EVENT_V1 - decisiones de la puerta del kernel (aditivo).
+  "kernel.operation.decided",
 ] as const;
 
 export type SystemEventType = (typeof SYSTEM_EVENT_TYPES)[number];

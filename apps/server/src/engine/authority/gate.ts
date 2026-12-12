@@ -1,0 +1,230 @@
+// AUTHORITY_GATE_V1 (C5) - la puerta unica del kernel (DISENO-KERNEL §2, pieza 4).
+//
+// Decide propuestas C4 y nunca ejecuta: si permite, encola una tarea durable que
+// ejecuta el runtime. No conoce clientes ni proveedores: todo lo concreto llega
+// por los puertos (objetivo resuelto, reglas, actores, tareas) y por los datos.
+// Ids deterministas: repetir una propuesta reproduce la misma decision, revision
+// y tarea aunque dos peticiones compitan.
+import { createHash } from "node:crypto";
+import { AppError } from "../../errors.ts";
+import { operationProposalSchema, type AuthorityDecision, type OperationProposal, type OperationTarget } from "../../../../../packages/domain/src/operation-proposal.ts";
+import type { AuthorityPort } from "./contract.ts";
+import type { PolicyContext } from "../authz/pdp.ts";
+import { evaluateAuthority, type Risk } from "./policy.ts";
+import { defaultAuthorityRules } from "./defaults.ts";
+
+export const KERNEL_OWNER = "kernel";
+const REVIEW_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Objetivo instalado y publicado, resuelto por el registro de la empresa. */
+export interface ResolvedTarget {
+  kind: "capability" | "sop";
+  id: string;
+  /** Digest del contrato o de la definicion publicada: se fija en la decision. */
+  digest: string;
+  tags: string[];
+  risk: Risk;
+  effects: string[];
+  requiresApproval: boolean;
+  /** Operacion ligada a la aprobacion (`kind` del registro de revision). */
+  operation: string;
+  /** Procedimiento v2 (datos) y digest de cada contrato que usa, si el objetivo es un proceso. */
+  procedure?: import("../../../../../packages/domain/src/kernel-contracts.ts").Procedure;
+  digests?: Record<string, string>;
+  /** Capacidades del objetivo sin efectos ni aprobacion (se leen sin claim). */
+  reads?: string[];
+}
+export interface GateTask { taskId: string }
+export interface GatePorts {
+  resolveTarget(tenantId: string, owner: string, target: OperationTarget): Promise<ResolvedTarget | null>;
+  validateInput(tenantId: string, target: ResolvedTarget, input: Record<string, unknown>): Promise<boolean>;
+  /** Miembro activo de la empresa y sus roles; null si no lo es. */
+  member(tenantId: string, actorId: string): Promise<{ roles: string[]; canApprove: boolean } | null>;
+  executorRole(tenantId: string, roleId: string, target: ResolvedTarget): Promise<boolean>;
+  rules(tenantId: string): Promise<unknown[]>;
+  /** Disparador activo que coincide con la propuesta; devuelve su principal. */
+  trigger(tenantId: string, triggerId: string, target: OperationTarget): Promise<{ principal?: string } | null>;
+  store: {
+    get<T>(owner: string, kind: string, id: string): Promise<T | null>;
+    insertIfAbsent<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T | null>;
+    compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
+  };
+  /** Encola la tarea durable. `held`: no arranca hasta `release`. Idempotente por `key`. */
+  enqueue(req: { key: string; tenantId: string; owner: string; roleId: string; target: ResolvedTarget;
+    proposal: OperationProposal; held: boolean }): Promise<GateTask>;
+  /** Suelta la tarea retenida y le liga la aprobacion. */
+  release(owner: string, taskId: string, approvalId: string): Promise<void>;
+  audit(tenantId: string, event: string, data: Record<string, unknown>): Promise<void>;
+  now(): Date;
+}
+
+interface DecisionRecord {
+  id: string; tenantId: string; owner: string; requestDigest: string; proposalId: string;
+  target: ResolvedTarget; roleId?: string; status: AuthorityDecision["status"];
+  reviewId?: string; revision?: string; taskId?: string; reason?: string; ruleIds: string[];
+}
+interface ReviewRecord {
+  id: string; tenantId: string; status: string; kind: string; capabilityId: string; data: unknown;
+  hash: string; revision: string; principal: string; expiresAt: string; title: string;
+  operationDecisionId: string; taskId?: string; approvedBy?: string; decidedAt?: string;
+}
+
+export const digest = (value: unknown) => createHash("sha256").update(canonical(value)).digest("hex");
+function canonical(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  return `{${Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
+}
+
+export class AuthorityGate implements AuthorityPort {
+  constructor(private readonly ports: GatePorts) {}
+
+  async authorize(raw: OperationProposal, ctx: PolicyContext): Promise<AuthorityDecision> {
+    const p = this.ports;
+    const proposal = operationProposalSchema.parse(raw);
+    const decisionId = digest([proposal.tenantId, proposal.idempotencyKey]);
+    const { createdAt: _c, ...request } = proposal;
+    const requestDigest = digest(request);
+    const existing = await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId);
+    if (existing) return this.replay(existing, requestDigest);
+    // La propuesta original se guarda para revalidarla al aprobar.
+    await p.store.insertIfAbsent(KERNEL_OWNER, "operation-proposals", { id: decisionId, proposal });
+
+    const deny = async (reason: string, ruleIds: string[] = [], target?: ResolvedTarget) => {
+      const record: DecisionRecord = { id: decisionId, tenantId: proposal.tenantId, owner: "", requestDigest,
+        proposalId: proposal.id, target: target ?? ({} as ResolvedTarget), status: "denied", reason, ruleIds };
+      const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions", record);
+      if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
+      await p.audit(proposal.tenantId, "kernel.operation.denied", { decisionId, reason, ruleIds });
+      return { status: "denied" as const, proposalId: proposal.id, reason };
+    };
+
+    if (proposal.tenantId !== ctx.tenantId) return deny("TENANT_MISMATCH");
+    // Principal: en nombre de quien se trabaja. El humano es el de la sesion;
+    // Slow trabaja para el humano del job; un disparador, para su principal.
+    let principal: string | undefined;
+    if (proposal.proposer.kind === "human") {
+      if (ctx.actor.kind !== "human" || ctx.actor.id !== proposal.proposer.actorId) return deny("PROPOSER_MISMATCH");
+      principal = proposal.proposer.actorId;
+    } else if (proposal.proposer.kind === "slow") {
+      principal = proposal.proposer.actorId;
+    } else {
+      const trigger = await p.trigger(proposal.tenantId, proposal.proposer.triggerId, proposal.target);
+      if (!trigger) return deny("TRIGGER_UNAVAILABLE");
+      principal = trigger.principal;
+      if (!principal) return deny("TRIGGER_PRINCIPAL_REQUIRED");
+    }
+    const member = await p.member(proposal.tenantId, principal);
+    if (!member) return deny("PRINCIPAL_NOT_MEMBER");
+
+    const target = await p.resolveTarget(proposal.tenantId, principal, proposal.target);
+    if (!target) return deny("TARGET_NOT_INSTALLED");
+    if (!await p.validateInput(proposal.tenantId, target, proposal.input)) return deny("INPUT_INVALID", [], target);
+    if (!proposal.executorRoleId) return deny("EXECUTOR_ROLE_REQUIRED", [], target);
+    if (!await p.executorRole(proposal.tenantId, proposal.executorRoleId, target)) return deny("EXECUTOR_ROLE_DENIED", [], target);
+
+    const stored = await p.rules(proposal.tenantId);
+    const verdict = evaluateAuthority(stored.length ? stored : defaultAuthorityRules(proposal.tenantId), {
+      tenantId: proposal.tenantId, proposer: proposal.proposer.kind, actorId: principal, roles: member.roles,
+      triggerId: proposal.proposer.kind === "system" ? proposal.proposer.triggerId : undefined,
+      target: { kind: target.kind, id: target.id, tags: target.tags, risk: target.risk, effects: target.effects },
+    });
+    if (verdict.effect === "deny") return deny("POLICY_DENIED", verdict.ruleIds, target);
+    // Un contrato que exige aprobacion la exige siempre: ninguna regla la quita.
+    const review = verdict.effect === "review" || target.requiresApproval;
+
+    const base = { id: decisionId, tenantId: proposal.tenantId, owner: principal, requestDigest,
+      proposalId: proposal.id, target, roleId: proposal.executorRoleId, ruleIds: verdict.ruleIds };
+    if (review) {
+      const revision = digest({ decisionId, target, input: proposal.input, roleId: proposal.executorRoleId });
+      const reviewId = digest([decisionId, "review"]);
+      const record: ReviewRecord = {
+        id: reviewId, tenantId: proposal.tenantId, status: "awaiting_review", kind: target.operation,
+        capabilityId: target.id, data: proposal.input, hash: revision, revision, principal,
+        expiresAt: new Date(p.now().getTime() + REVIEW_TTL_MS).toISOString(),
+        title: proposal.rationale.slice(0, 200), operationDecisionId: decisionId,
+      };
+      await p.store.insertIfAbsent(principal, "actions", record);
+      await p.store.insertIfAbsent(KERNEL_OWNER, "operation-reviews", { id: reviewId, decisionId, owner: principal });
+      const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
+        { ...base, status: "pending_approval", reviewId, revision } satisfies DecisionRecord);
+      if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
+      await p.audit(proposal.tenantId, "kernel.operation.review_opened", { decisionId, reviewId });
+      return { status: "pending_approval", proposalId: proposal.id, reviewId, revision };
+    }
+    const task = await p.enqueue({ key: decisionId, tenantId: proposal.tenantId, owner: principal,
+      roleId: proposal.executorRoleId, target, proposal, held: false });
+    const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
+      { ...base, status: "accepted", taskId: task.taskId } satisfies DecisionRecord);
+    if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
+    await p.audit(proposal.tenantId, "kernel.operation.accepted", { decisionId, taskId: task.taskId });
+    return { status: "accepted", proposalId: proposal.id, receiptId: decisionId, taskId: task.taskId };
+  }
+
+  async decide(reviewId: string, revision: string, decision: "approve" | "reject", ctx: PolicyContext): Promise<AuthorityDecision> {
+    const p = this.ports;
+    const pointer = await p.store.get<{ decisionId: string; owner: string }>(KERNEL_OWNER, "operation-reviews", reviewId);
+    const record = pointer && await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", pointer.decisionId);
+    const review = pointer && await p.store.get<ReviewRecord>(pointer.owner, "actions", reviewId);
+    // Una revision de otra empresa no existe para quien pregunta.
+    if (!pointer || !record || !review || record.tenantId !== ctx.tenantId || review.tenantId !== ctx.tenantId)
+      throw new AppError("Review not found", 404);
+    if (record.status !== "pending_approval") return this.view(record);
+    if (review.revision !== revision || record.revision !== revision) throw new AppError("REVIEW_REVISION_MISMATCH", 409);
+    if (ctx.actor.kind !== "human") throw new AppError("REVIEW_REQUIRES_HUMAN", 403);
+    const approver = await p.member(ctx.tenantId, ctx.actor.id);
+    if (!approver?.canApprove) throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    const at = p.now().toISOString();
+    const close = async (status: "denied", reason: string) => {
+      await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review" },
+        { status: "rejected", approvedBy: ctx.actor.id, decidedAt: at });
+      const done = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
+        { status: "pending_approval" }, { status, reason });
+      await p.audit(ctx.tenantId, "kernel.operation.denied", { decisionId: record.id, reason });
+      return this.view(done ?? (await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id))!);
+    };
+    if (decision === "reject") return close("denied", "REVIEW_REJECTED");
+    if (Date.parse(review.expiresAt) <= p.now().getTime()) return close("denied", "REVIEW_EXPIRED");
+
+    // Revalidar en el momento de aprobar: el objetivo o la politica pudieron cambiar.
+    const proposal = (await p.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", record.id))?.proposal;
+    if (!proposal) throw new AppError("PROPOSAL_MISSING", 409);
+    const target = await p.resolveTarget(record.tenantId, record.owner, proposal.target);
+    if (!target || target.digest !== record.target.digest) return close("denied", "TARGET_CHANGED");
+    const member = await p.member(record.tenantId, record.owner);
+    if (!member) return close("denied", "PRINCIPAL_NOT_MEMBER");
+    const stored = await p.rules(record.tenantId);
+    const verdict = evaluateAuthority(stored.length ? stored : defaultAuthorityRules(record.tenantId), {
+      tenantId: record.tenantId, proposer: proposal.proposer.kind, actorId: record.owner, roles: member.roles,
+      triggerId: proposal.proposer.kind === "system" ? proposal.proposer.triggerId : undefined,
+      target: { kind: target.kind, id: target.id, tags: target.tags, risk: target.risk, effects: target.effects },
+    });
+    if (verdict.effect === "deny") return close("denied", "POLICY_DENIED");
+
+    // La tarea nace retenida; la revision se liga a ella antes de soltarla.
+    const task = await p.enqueue({ key: record.id, tenantId: record.tenantId, owner: record.owner,
+      roleId: record.roleId!, target, proposal, held: true });
+    const bound = await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review" },
+      { status: "executing", approvedBy: ctx.actor.id, decidedAt: at, taskId: task.taskId });
+    if (!bound) {
+      const again = await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id);
+      return this.view(again!);
+    }
+    await p.store.compareAndSwap(KERNEL_OWNER, "operation-decisions", record.id, { status: "pending_approval" },
+      { status: "accepted", taskId: task.taskId });
+    await p.release(record.owner, task.taskId, reviewId);
+    await p.audit(ctx.tenantId, "kernel.operation.approved", { decisionId: record.id, reviewId, taskId: task.taskId });
+    return { status: "accepted", proposalId: record.proposalId, receiptId: record.id, taskId: task.taskId };
+  }
+
+  private replay(existing: DecisionRecord, requestDigest: string): AuthorityDecision {
+    if (existing.requestDigest !== requestDigest) throw new AppError("OPERATION_IDEMPOTENCY_CONFLICT", 409);
+    return this.view(existing);
+  }
+  private view(r: DecisionRecord): AuthorityDecision {
+    if (r.status === "accepted") return { status: "accepted", proposalId: r.proposalId, receiptId: r.id, taskId: r.taskId };
+    if (r.status === "pending_approval") return { status: "pending_approval", proposalId: r.proposalId, reviewId: r.reviewId!, revision: r.revision! };
+    return { status: "denied", proposalId: r.proposalId, reason: r.reason ?? "DENIED" };
+  }
+}

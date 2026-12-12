@@ -69,7 +69,7 @@ export class BuildApplier {
       case "schema": {
         const schema = build.payload as { id?: string };
         target = schema.id ?? "default";
-        if (target !== "default" || (build.payload.tenantId !== undefined && build.payload.tenantId !== tenantId)) throw Error("BUILD_SCHEMA_SCOPE_MISMATCH");
+        if ((schema.id !== undefined && schema.id !== "default") || (build.payload.tenantId !== undefined && build.payload.tenantId !== tenantId)) throw Error("BUILD_SCHEMA_SCOPE_MISMATCH");
         // BUILD_APPLIER_VALIDATES_SCHEMA_V1
         await writeCompanySchema(this.db, tenantId, { ...build.payload, id: target, tenantId });
         break;
