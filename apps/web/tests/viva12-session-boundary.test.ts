@@ -206,3 +206,23 @@ test("chat rejects unbound and foreign SSE before delivering any delta",async t=
  setSession({token:"same",mode:"live"});await assert.rejects(run(),{status:403});assert.equal(calls,0);
  setSession({token:"same",mode:"live",tenantId:"B"});await assert.rejects(run(),{status:409});assert.deepEqual(events,[]);
 });
+
+test("AG5 MT01: current and legacy demo tokens resolve canonical synthetic envelopes; live rejects them",async t=>{
+ mockBrowser(t);
+ const {requireSessionView,listWorkspaces,getWorkspaceDetail,getWorkspaceView}=await import("../src/api/workspaces.ts");
+ const {DEMO_TOKEN,DEMO_TENANT_ID}=await import("../src/demo/tenant.ts");
+ let calls=0;t.mock.method(globalThis,"fetch",async()=>{calls++;throw Error("unexpected network");});
+ for(const token of [DEMO_TOKEN,"demo:interfaz"]){
+  setSession({token,mode:"sample"});
+  const catalog=await listWorkspaces();
+  assert.ok(catalog.length);
+  const detail=await getWorkspaceDetail(catalog[0]!.id);
+  const viewId=detail.viewDefinitions[0]!.id;
+  const view=await getWorkspaceView(detail.manifest.id,viewId);
+  assert.equal(view.source.provider,DEMO_TENANT_ID);
+  assert.equal(view.tenantId,DEMO_TENANT_ID);
+  assert.throws(()=>requireSessionView(view,{token:"live",mode:"live",tenantId:DEMO_TENANT_ID}));
+  assert.throws(()=>requireSessionView({...view,provenance:[{source:"workspace"}]},getSession()));
+ }
+ assert.equal(calls,0);
+});
