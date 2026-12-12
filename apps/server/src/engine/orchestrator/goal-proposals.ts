@@ -55,3 +55,28 @@ export function compileGoalProposals(rawGoal:unknown,rawPlan:unknown,rawScope:un
    ready:proposals.filter(p=>p.dependsOn.length===0),waiting:proposals.filter(p=>p.dependsOn.length>0),
    authority:"none" as const,installable:false as const};
 }
+
+/** D13 projection of declared state only. It never credits effects without
+ * the native D03 terminal receipt reader. In particular succeeded in a plan
+ * is not a verified effect. Only draft roots can be proposed, never retried. */
+export function projectGoalPlanning(rawGoal:unknown,rawPlan:unknown){
+ const goal=goalSchema.parse(rawGoal),plan=planSchema.parse(rawPlan);
+ if(goal.tenantId!==plan.tenantId||goal.owner!==plan.owner||goal.id!==plan.goalId)throw Error("GOAL_PLAN_SCOPE");
+ const steps=orderValidatedPlanSteps(plan.steps);
+ const blocked=goalPreflight(goal);
+ const freshDraft=plan.status==="draft"&&steps.every(s=>s.status==="pending")&&!blocked;
+ const projected=steps.map(s=>{
+   const status=s.status==="succeeded"?"unverified-result" as const:
+     s.status==="running"||s.status==="failed"?"unknown-effect" as const:
+     s.status==="skipped"||s.status==="compensated"?"not-completed" as const:
+     !freshDraft?"blocked" as const:
+     s.dependsOn.length?"waiting-dependencies" as const:"ready-for-admission" as const;
+   return {id:s.id,title:s.title,...(s.capabilityId?{capabilityId:s.capabilityId}:{}),
+     dependsOn:[...s.dependsOn],status,declaredStatus:s.status};
+ });
+ return {goalId:goal.id,goalRevision:goal.version,goalDigest:digest(goal),
+   planId:plan.id,planRevision:plan.version,planDigest:digest({...plan,steps}),
+   goalStatus:goal.status,planStatus:plan.status,blockedReason:blocked,
+   steps:projected,verifiedCompleted:0,totalSteps:steps.length,
+   authority:"none" as const,execution:freshDraft?"not-admitted" as const:"unverified" as const};
+}
