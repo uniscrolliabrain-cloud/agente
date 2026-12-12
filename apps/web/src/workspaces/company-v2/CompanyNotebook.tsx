@@ -141,7 +141,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     setPages(previous=>({...previous,[id]:fn(previous[id]??createHistory(starter()))}));
   };
   const editPage=(page:NotebookPage)=>updateHistory(h=>commitPage(h,page));
-  const target=dictationTarget?.pageId===exercise.id?dictationTarget:null;
+  const target=dictationTarget?.pageId===exercise.id&&history.present.blocks.some(b=>b.id===dictationTarget.blockId&&b.text===dictationTarget.original)?dictationTarget:null;
   const insertVoice=(destination:DictationTarget,text:string)=>{
     if(!session.isCurrent()||!ready||recovering[id]||destination.pageId!==exercise.id)return false;
     const next=insertDictation(exercise.id,history.present,destination,text);
