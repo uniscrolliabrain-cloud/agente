@@ -16,3 +16,7 @@
 .nb-add{margin-top:16px;color:var(--v2-text-3,#686868)}.nb-add>button{display:flex;align-items:center;gap:6px}.nb-add-kinds{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
 @media(hover:none){.nb-controls{opacity:1}.nb-controls button{min-height:36px}}
 @media(max-width:600px){.nb-controls{width:65px}.nb-controls button{padding:3px}.nb-text{font-size:16px}.nb-heading{font-size:22px}}
+
+/* Quiet document typography and predictable focus, scoped to this canvas. */
+.nb-row{margin:5px 0}.nb-text{line-height:1.65}.nb-text:focus-visible{outline:1px solid var(--v2-border,#ddd);outline-offset:-1px;border-radius:4px}.nb-grip{touch-action:none}.nb-controls button{min-width:24px}.nb-add{padding-bottom:20px}
+@media(max-width:600px){.nb-controls{width:72px}.nb-controls button{min-height:40px}.nb-menu{max-width:calc(100vw - 48px)}.nb-text{padding-top:8px;padding-bottom:8px}}
