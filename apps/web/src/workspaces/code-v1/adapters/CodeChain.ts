@@ -8,10 +8,12 @@ export function parseChain(text:string):string[]{
 }
 export function chainEvidence(sessionId:string,runId:string,turns:readonly ChainTurn[],events:readonly ChainEvent[],active:boolean):"waiting"|"ready"|"blocked"{
  if(active)return "waiting";
+ if(turns.filter(t=>t.id===runId).length!==1)return "blocked";
  if(turns.at(-1)?.id!==runId||turns.at(-1)?.sessionId!==sessionId)return "blocked";
  const event=(suffix:string,kind?:string)=>events.some(e=>e.eventId===runId+suffix&&(!kind||e.kind===kind));
  if(event(":bridge_cancelled")||event(":exit","failed")||event(":bridge_exit","failed"))return "blocked";
- return event(":chain_ready","progress")&&event(":bridge_exit","progress")?"ready":"blocked";
+ const exact=(suffix:string)=>{const matches=events.filter(e=>e.eventId===runId+suffix);return matches.length===1&&matches[0]?.kind==="progress";};
+ return exact(":chain_ready")&&exact(":bridge_exit")?"ready":"blocked";
 }
 
 export type CodeChain={prompts:string[];sessionId:string;checkout:string;model:string;engine:"pi"|"opencode"|"openhands";index:number;runId:string|null;predecessor:string;status:"paused"|"waiting"|"ready"|"blocked"|"done"};
