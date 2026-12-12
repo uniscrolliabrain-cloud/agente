@@ -4,7 +4,7 @@ Base preservada: `5c6e3e1c691a5b545c8b2651ce32f4235415bcbf`. Rama `plano/p03-ag4
 
 | MT | Misión | IDs | Estado | SHA código | Pruebas exactas | Puntos I/C/A/T/Q |
 |---|---|---|---|---|---|---|
-| MT01 | Computer y VM | VM-01,VM-02,D05 | PENDIENTE | — | NOT_RUN | — |
+| MT01 | Computer y VM | VM-01,VM-02,D05 | PARCIAL_BLOQUEADO | 03ac98c3 | NOT_RUN; CI sin run visible | 10/10/10/0/0 |
 | MT02 | Plan/Code y cadenas | CODE-02 | PENDIENTE | — | NOT_RUN | — |
 | MT03 | Chat universal | CHAT-20,C7-20,D15 | PENDIENTE | — | NOT_RUN | — |
 | MT04 | Voz y avatar | VOICE-01 | PENDIENTE | — | NOT_RUN | — |
