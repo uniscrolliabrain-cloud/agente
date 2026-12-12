@@ -79,3 +79,4 @@
 | 2026-12-12 UTC | Coordinador | P02 replanificación vigente | RECAP-COMMITS, BACKLOG-VIGENTE, DEPENDENCIAS, 35 P02 MT | corte previo 99a3ec22 | AG1 asume kernel; 5 agentes activos; preservar P01, continuar por pasadas, sin merge main |
 | 2026-12-12 UTC | AG1/P02-MT01 | Reserva | authority/gate.ts, adapters.ts, operations.ts, kernel-routes.ts, service.ts, tests autoridad | 5dc276ba | D01 en curso; no main |
 | 2026-12-12 UTC | AG4/P02-MT01 | Reserva | computer.ts, apps/computer, tests/computer.test.ts | 96823482 | D05; sin app.ts ni vm-skill-package.ts (AG1) |
+| 2026-12-12 UTC | AG4/P02-MT01 | Reserva | computer.ts, apps/computer y tests propios | 96823482 | D05; no vm-skill-package ni kernel; preservar P01 |
