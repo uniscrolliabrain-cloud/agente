@@ -67,3 +67,5 @@
 | 2026-12-12 UTC | AG5/MT04 | Entrega parcial y libera reservas | live-task-model, LiveTaskBoard, centro editorial y labels, tests | 3aba3f61; código/pruebas 7e237f5d | NOT_RUN; agenda/objetivos/recibos pendientes AG3/AG1; revisión K-REV01; siguiente MT05 |
 | 2026-12-12 UTC | AG3/MT04 | Entrega parcial y libera reserva | organization-instances, professional-profile | f7bfae51 | NOT_RUN; consumidores y mapping rol pendientes |
 | 2026-12-12 UTC | AG3/MT05 | Solicitud de reserva | planner/planner.ts, orchestrator/orchestrator.ts y tests propios | f7bfae51 | EN_CURSO; sin service.ts ni autoridad; coordinar AG2/AG1 |
+| 2026-12-12 UTC | AG2/MT02 | Entrega parcial y libera reservas | memory.ts, longitudinal/memory.ts, pruebas core-09 y trans05 | 2192a9d5; código 069319f9 | NOT_RUN; AG2-MEM-01/02; siguiente MT03; sin kernel ni DB global |
+| 2026-12-12 UTC | AG2 → Claude/AG1 | AG2-MEM-01 P0 | puerto lectura claim/task terminal con tenant/owner/step/digest y scope físico | MT02.md | no promover reported_fact hasta prueba de efecto; no nueva autoridad |
