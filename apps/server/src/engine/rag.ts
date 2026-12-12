@@ -146,7 +146,7 @@ export function computeIdf(queryWords: string[], docs: string[]): Map<string, nu
   for (const q of queryWords) {
     let df = 0;
     for (const doc of docs) {
-      const words = (doc.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]);
+      const words: string[] = (doc.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]);
       if (words.includes(q)) df += 1;
     }
     // IDF suavizado: log((N + 1) / (df + 1)) + 1
