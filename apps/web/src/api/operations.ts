@@ -28,8 +28,8 @@ export async function submitOperation(raw:HumanOperationDraft,signal:AbortSignal
  s.assertCurrent();signal.throwIfAborted();
  return validateOperationDecision(result,draft.id);
 }
-// K-REV01 has no read route at the pinned base. This shape is an internal
-// consumer boundary, NOT an assertion that the backend already returns it.
+// D02 producer contract: AG1 P03 23eb04fdeec291208658f2b23a09dafeef3beff3.
+// A metadata-only review is not sufficient for an informed approval.
 export function validateReview(raw:unknown,tenant:string,now=Date.now()):ReviewSnapshot{
  const review=reviewSchema.parse(raw);
  if(review.tenantId!==tenant)throw new ApiError(403,"Revisión de otra empresa");
@@ -43,4 +43,29 @@ export async function decideOperationReview(raw:ReviewSnapshot,decision:"approve
  s.assertCurrent();signal.throwIfAborted();
  return validateOperationDecision(result,review.proposalId);
 }
-export function reviewAvailability(){return {status:"unavailable" as const,reason:"K-REV01: listado autorizado de revisiones todavía no disponible"};}
+const digestSchema=z.string().regex(/^[a-f0-9]{64}$/);
+const cursorSchema=z.strictObject({updatedAt:z.string().datetime({offset:true}),id:digestSchema});
+export type ReviewCursor=z.infer<typeof cursorSchema>;
+const reviewPageSchema=z.strictObject({items:z.array(reviewSchema).max(100),nextCursor:cursorSchema.nullable()});
+const metadataSchema=z.object({capabilityId:z.string().min(1).max(200).optional(),operation:z.string().min(1).max(200),roleId:z.string().min(1).max(200),inputDigest:digestSchema,payloadAvailable:z.literal(false)});
+export function validateReviewPage(raw:unknown,tenant:string,previous:ReviewCursor|null=null){
+ const page=reviewPageSchema.parse(raw);
+ if(new Set(page.items.map(row=>row.id)).size!==page.items.length)throw Error("Revisiones duplicadas");
+ if(previous&&page.nextCursor&&previous.id===page.nextCursor.id&&previous.updatedAt===page.nextCursor.updatedAt)throw Error("Cursor de revisión repetido");
+ return {items:page.items.map(row=>({...validateReview(row,tenant),content:metadataSchema.parse(row.content)})),nextCursor:page.nextCursor};
+}
+export async function listOperationReviews(cursor:ReviewCursor|null,signal:AbortSignal){
+ const {s,tenant}=scope(),query=new URLSearchParams({limit:"50"});
+ if(cursor){const c=cursorSchema.parse(cursor);query.set("cursorUpdatedAt",c.updatedAt);query.set("cursorId",c.id);}
+ const raw=await apiFetch<unknown>("/api/operations/reviews?"+query,{signal});
+ s.assertCurrent();signal.throwIfAborted();return validateReviewPage(raw,tenant,cursor);
+}
+const catalogSchema=z.strictObject({tenantId:shape.tenantId,roleId:z.string().min(1).max(200),bundleVersion:z.union([z.string().min(1),z.number().int().positive()]),publicationDigest:digestSchema.optional(),authority:z.literal("none"),capabilities:z.array(z.strictObject({id:z.string().min(1).max(200),contractDigest:digestSchema,risk:z.string().min(1),effects:z.array(z.string()),reviewRequired:z.boolean()}))});
+export async function listEffectiveCapabilities(roleId:string,signal:AbortSignal){
+ const {s,tenant}=scope();const role=z.string().min(1).max(200).parse(roleId);
+ const raw=await apiFetch<unknown>("/api/operations/capabilities?"+new URLSearchParams({roleId:role}),{signal});
+ s.assertCurrent();signal.throwIfAborted();const catalog=catalogSchema.parse(raw);
+ if(catalog.tenantId!==tenant||catalog.roleId!==role||new Set(catalog.capabilities.map(c=>c.id)).size!==catalog.capabilities.length)throw Error("Catálogo no verificable");
+ return catalog;
+}
+export function reviewAvailability(){return {status:"unavailable" as const,reason:"La revisión exacta del contenido y su vinculación a la tarea todavía no están disponibles"};}
