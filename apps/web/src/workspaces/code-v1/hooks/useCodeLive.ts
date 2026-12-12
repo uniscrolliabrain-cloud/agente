@@ -226,9 +226,9 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
     }
     validateReplay(source,turns);
     const currentChain=chainRef.current;
-    if(currentChain?.sessionId===id&&currentChain.runId&&currentChain.status==="waiting"){
+    if(currentChain?.sessionId===id&&currentChain.runId&&["waiting","blocked"].includes(currentChain.status)){
      const evidence=chainEvidence(id,currentChain.runId,turns,events,!!h.activeSession||!!h.lease?.present);
-     if(evidence!=="waiting"){const status=evidence==="ready"?(currentChain.index===currentChain.prompts.length-1?"done":"ready"):"blocked";updateChain({...currentChain,status});}
+     if(evidence!=="waiting"){const status=evidence==="ready"?(currentChain.index===currentChain.prompts.length-1?"done":"ready"):"blocked";if(status!==currentChain.status)updateChain({...currentChain,status});}
     }
     const outcomes=new Map(events.map(event=>[event.eventId,event.kind]));
     const lastTurn=turns.at(-1);
@@ -431,7 +431,8 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   }catch(e){if(session.isCurrent()&&gen===generation.current){setError(runError(e));const current=chainRef.current;if(current)updateChain({...current,status:"blocked"});}return false;}
   finally{busy.current=false;setSubmitting(false);}
  }
- function clearChain(){if(!busy.current&&chainRef.current?.status!=="waiting")updateChain(null);}
+ function clearChain(){if(!busy.current&&chainRef.current?.status!=="waiting"&&!recovery.current.pending?.input.afterRunId)updateChain(null);}
+ const chainUnconfirmed=!!recovery.current.pending?.input.afterRunId;
  async function planDraft():Promise<string|undefined>{
   const model=models.find(m=>m.id===actual.model);
   if(!connected||busy.current||!draft.trim()||!model?.configured||model.provider!=="openrouter"||!model.engines.includes(actual.engine))return;
@@ -462,5 +463,5 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
- return {chain,prepareChain,nextChain,clearChain,planDraft,startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
+ return {chain,chainUnconfirmed,prepareChain,nextChain,clearChain,planDraft,startHandoff,handoffBlocked,hasNewDraft:!!recovery.current.drafts[":new"],recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(checkoutChanged?"El repositorio ha cambiado. Vacía el borrador para iniciar otro contexto.":"")||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
 }
