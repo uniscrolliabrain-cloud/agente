@@ -227,7 +227,7 @@ export class GoogleAuth {
       state,
       access_type: "offline",
       prompt: "consent",
-      include_granted_scopes: "true",
+      include_granted_scopes: "false",
       code_challenge_method: "S256",
       code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     }).toString();
@@ -291,7 +291,7 @@ export class GoogleAuth {
           token.refresh_token ??
           (previous?.account === emailAddress ? previous.refreshToken : undefined),
         expiresAt: Date.now() + token.expires_in * 1000,
-        scopes: token.scope?.split(" ") ?? state.scopes,
+        scopes: token.scope?.split(" ").filter((scope) => state.scopes.includes(scope)) ?? [],
         account: emailAddress,
         provider: "google",
         authorizer: state.authorizer ?? state.owner,
@@ -301,7 +301,14 @@ export class GoogleAuth {
       state.generation,
     );
   }
-  async accessToken(owner: string, expectedConnectionId?: string): Promise<string> {
+  async accessToken(owner: string, expectedConnectionId?: string, expectedGeneration?: string): Promise<string> {
+    const assertGeneration = async () => {
+      if (expectedGeneration === undefined) return;
+      const credential = await this.db.get<Credential>(owner, "credentials", "google");
+      if (credential?.generation !== expectedGeneration)
+        throw new AppError("Google connection generation changed. Prepare a new action.", 409);
+    };
+    await assertGeneration();
     const initial = await this.tokens(owner);
     if (!initial) throw new AppError("Google is disconnected", 409);
     if (expectedConnectionId && initial.connectionId !== expectedConnectionId)
@@ -321,6 +328,7 @@ export class GoogleAuth {
       throw new AppError("Google account or connection changed. Prepare a new action.", 409);
     await this.assertOperationalBinding(owner, current);
     if (current.expiresAt <= Date.now()) throw new AppError("Google session expired. Connect again.", 401);
+    await assertGeneration();
     return current.accessToken;
   }
 
@@ -340,7 +348,8 @@ export class GoogleAuth {
    * empresa registrada no se adopta aqui, se atribuye al reconectar.
    */
   private async assertMembership(actorId: string, tenantId?: string) {
-    if (!tenantId || !this.checks.membership) return;
+    if (!tenantId) return;
+    if (!this.checks.membership) throw new AppError("Google connection authority unavailable", 503);
     let member: boolean;
     try {
       member = await this.checks.membership(actorId, tenantId);
@@ -404,7 +413,7 @@ export class GoogleAuth {
     if (!this.config.encryptionKey) throw new AppError("Token encryption is not configured", 503);
     const updated = await this.db.compareAndSwap<Credential>(
       owner, "credentials", "google",
-      { connectionId: tokens.connectionId, secret: credential!.secret },
+      { connectionId: tokens.connectionId, secret: credential!.secret, generation: credential!.generation },
       { secret: encryptSecret(JSON.stringify(refreshed), this.config.encryptionKey) },
     );
     if (!updated) {
