@@ -97,3 +97,40 @@ export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown
     return {sop,activationDigest,activationEventId:event.id,authority:"none" as const};
   });
 }
+
+/** Read-only reconciliation after an uncertain transaction result.
+ * A stored active flag is not sufficient: the exact SOP and committed event
+ * must agree. The trusted event reader must validate the tenant and payload.
+ */
+export async function reconcilePatternActivation(db:Store,scope:Scope,draftDigest:string,
+  authorize:(scope:Scope)=>Promise<void>,
+  verifyCommittedEvent:(scope:Scope,eventId:string,expected:{draftDigest:string;activationDigest:string;approvalId:string;sopId:string;sopVersion:number})=>Promise<boolean>) {
+  if (!scope.tenantId || !scope.owner || !scope.actorId || !/^[a-f0-9]{64}$/.test(draftDigest))
+    throw Error("PATTERN_RECONCILIATION_INVALID");
+  await authorize(scope);
+  const p=await db.get<Publication & {activationDigest?:string;activationApprovalId?:string;activationEventId?:string}>(scope.tenantId,"pattern-publications",draftDigest);
+  if (!p || p.id!==draftDigest || p.tenantId!==scope.tenantId || p.owner!==scope.owner || p.actorId!==scope.actorId)
+    throw Error("PATTERN_PUBLICATION_NOT_FOUND");
+  const raw=await db.get(scope.owner,"sops",p.sopId);
+  const parsed=sopSchema.safeParse(raw);
+  const uncertain=()=>({state:"uncertain" as const,authority:"none" as const});
+  if (!parsed.success || parsed.data.version!==p.sopVersion ||
+      canonicalDigest({...parsed.data,active:false})!==p.procedureDigest) return uncertain();
+  let state:"staged"|"active";
+  if (p.state==="staged" && !parsed.data.active) state="staged";
+  else {
+    if (p.state!=="active" || !parsed.data.active || !p.activationEventId || !p.activationDigest ||
+        !p.activationApprovalId || p.activationApprovalId===p.approvalId ||
+        p.activationDigest!==canonicalDigest({purpose:"pattern-activation",scope,draftDigest,procedureDigest:p.procedureDigest}))
+      return uncertain();
+    if (!await verifyCommittedEvent(scope,p.activationEventId,{draftDigest,activationDigest:p.activationDigest,
+      approvalId:p.activationApprovalId,sopId:p.sopId,sopVersion:p.sopVersion})) return uncertain();
+    state="active";
+  }
+  const current=await db.get(scope.tenantId,"pattern-publications",draftDigest);
+  const currentSop=await db.get(scope.owner,"sops",p.sopId);
+  await authorize(scope);
+  if (!current || !currentSop || canonicalDigest(current)!==canonicalDigest(p) ||
+      canonicalDigest(currentSop)!==canonicalDigest(raw)) return uncertain();
+  return {state,authority:"none" as const};
+}
