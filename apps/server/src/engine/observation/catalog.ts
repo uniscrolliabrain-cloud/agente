@@ -15,13 +15,15 @@ export const OBSERVATION_REPORTS: readonly ObservationReport[] = [
   { id: "circuito", title: "¿Pasa todo por el runtime?", question: "Cada turno de Fast es observado por Slow, cada propuesta decide el kernel y cada efecto lo ejecuta el runtime con recibo.",
     lenses: ["circuit", "journal"], defaultDays: 7 },
   { id: "inteligencia-distribuida", title: "¿Los chats piensan juntos?", question: "Qué personas hablan, cuánto observa Slow, qué tarjetas y memorias nacen de esas conversaciones.",
-    lenses: ["personas", "circuit", "cards", "memory"], defaultDays: 7 },
+    lenses: ["personas", "agents", "circuit", "cards", "memory"], defaultDays: 7 },
+  { id: "agentes", title: "Quiénes son nuestros empleados digitales", question: "Identidad, tono, objetivo, memorias propias, SOPs, herramientas y permisos de cada agente, y cuántas veces ha cambiado su personalidad en los chats.",
+    lenses: ["agents", "personas"], defaultDays: 30 },
   { id: "conocimiento", title: "Cómo crece el conocimiento", question: "Grafo multicapa, atención y de qué se alimenta la memoria de cada agente.",
     lenses: ["graph", "attention", "memory", "cards"], defaultDays: 30 },
   { id: "dogfooding", title: "Dogfooding de la empresa", question: "Qué datos genera la empresa, cómo van tareas y aprobaciones, y si el trabajo pasa por el runtime.",
     lenses: ["company", "circuit", "personas"], defaultDays: 7 },
   { id: "panorama", title: "Panorama cognitivo completo", question: "Todas las lentes a la vez.",
-    lenses: ["circuit", "personas", "cards", "memory", "graph", "attention", "journal", "company"], defaultDays: 30 },
+    lenses: ["circuit", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"], defaultDays: 30 },
 ];
 
 export function findReport(id: string): ObservationReport | undefined {

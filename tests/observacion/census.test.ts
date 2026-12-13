@@ -31,7 +31,13 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
     [A, JSON.stringify({ id: "g1", tenantId: A, from: { tenantId: A, kind: "card", id: "c1", revision: 1 }, to: { tenantId: A, kind: "memory", id: "m1", revision: 1 }, relation: "supports" })]);
   await h.db.rawQuery(`INSERT INTO cognition_v2_attention(tenant,id,actor,data) VALUES($1,'a1','u','{}')`, [A]);
 
+  await h.db.put(`${A}:${A}`, "agent-roles", { id: "laia", name: "LAIA", tone: "warm", objetivo: "Atender y coordinar", active: true,
+    sops: ["s1"], allowedTools: ["read_workspace"], permissions: [], memories: [{ kind: "preference", text: "Prefiere respuestas breves" }],
+    memoryPolicy: { read: true, write: true, maxRecall: 10 } });
+  await h.db.rawQuery(`UPDATE cognition_v2_chat_runs SET persona_digest=id WHERE tenant=$1 AND persona_id='laia'`, [A]);
   const census = await h.json<Record<string, any>>("a", "/api/observation/census");
+  assert.deepEqual(census.agents.roles.map((r: any) => [r.id, r.memories, r.memoryKinds, r.memoryPolicy.write, r.sops, r.personalityRevisions]),
+    [["laia", 1, { preference: 1 }, true, 1, 2]]);
   assert.equal(census.tenantId, A);
   assert.deepEqual(census.circuit.fast.turns, { completed: 2, failed: 1 });
   assert.equal(census.circuit.fast.pendingSlowObservation, 1);

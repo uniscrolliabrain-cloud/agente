@@ -10,7 +10,10 @@ export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:st
   memory:{byKind:{memoryKind:string;epistemic:string;count:number}[];fedBy:Counts;storedIn:string};
   objects:Counts;graph:{layers:{relation:string;from:string;to:string;count:number}[];storedIn:string};
   attention:{workspaces:{actor:string;count:number}[];storedIn:string};journal:Counts;
-  company:{recordsTouched:Counts;approvals:Counts}};
+  company:{recordsTouched:Counts;approvals:Counts};
+  agents:{roles:{id:string;name:string;active:boolean;tone:string;objective:string;memories:number;memoryKinds:Counts;
+    memoryPolicy:{read:boolean;write:boolean;maxRecall:number|null};sops:number;skills:number;allowedTools:number;permissions:number;personalityRevisions:number}[];
+    personalityRevisions:Counts;storedIn:string}};
 
 export function validateCensus(raw:unknown):CognitiveCensus{
   const c=raw as CognitiveCensus;

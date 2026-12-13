@@ -74,6 +74,25 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
     const approvals = await q(`SELECT data->>'status' AS status, count(*)::int AS count FROM records WHERE starts_with(owner, $1 || ':')
       AND kind='actions' AND updated_at >= $2::timestamptz AND updated_at < $3::timestamptz GROUP BY 1`, [period.from, period.until]);
 
+    // Empleados digitales: identidad, tono, objetivo y de que se alimenta su personalidad.
+    const roles = await q(`SELECT data FROM records WHERE owner=$1 || ':' || $1 AND kind='agent-roles' ORDER BY id LIMIT 100`);
+    const personaRevisions = await q(`SELECT coalesce(persona_id,'(sin persona)') AS persona, count(DISTINCT persona_digest)::int AS count
+      FROM cognition_v2_chat_runs WHERE tenant=$1 AND persona_digest IS NOT NULL GROUP BY 1`);
+    const revisionsBy = count(personaRevisions, "persona");
+    const agents = roles.map((r) => {
+      const d = (r.data ?? {}) as Record<string, unknown>;
+      const memories = Array.isArray(d.memories) ? d.memories as { kind?: string }[] : [];
+      const memoryKinds: Record<string, number> = {};
+      for (const m of memories) memoryKinds[String(m.kind ?? "unknown")] = (memoryKinds[String(m.kind ?? "unknown")] ?? 0) + 1;
+      const policy = (d.memoryPolicy ?? {}) as { read?: boolean; write?: boolean; maxRecall?: number };
+      const len = (v: unknown) => Array.isArray(v) ? v.length : 0;
+      return { id: String(d.id ?? ""), name: String(d.name ?? ""), active: d.active !== false, tone: String(d.tone ?? ""),
+        objective: String(d.objetivo ?? "").slice(0, 200), memories: memories.length, memoryKinds,
+        memoryPolicy: { read: policy.read !== false, write: policy.write === true, maxRecall: policy.maxRecall ?? null },
+        sops: len(d.sops), skills: len(d.skills), allowedTools: len(d.allowedTools), permissions: len(d.permissions),
+        personalityRevisions: revisionsBy[String(d.id ?? "")] ?? 0 };
+    });
+
     const turnsTotal = turns.reduce((s, r) => s + n(r.count), 0);
     const completedTurns = n(turns.find((r) => r.state === "completed")?.count);
     return {
@@ -95,6 +114,7 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
       attention: { workspaces: attention.map((r) => ({ actor: r.actor, count: n(r.count) })), storedIn: "cognition_v2_attention" },
       journal: count(events, "type"),
       company: { recordsTouched: count(records, "kind"), approvals: count(approvals, "status") },
+      agents: { roles: agents, personalityRevisions: revisionsBy, storedIn: "records (kind=agent-roles)" },
     };
   });
 }
@@ -118,8 +138,8 @@ export function publishCensusMetrics(c: CognitiveCensus): void {
   if (c.circuit.observedTurnRatio !== null) globalMetrics.set("agente_observation_observed_turn_ratio", c.circuit.observedTurnRatio, { tenant });
 }
 
-export type CensusLens = "circuit" | "personas" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
-export const ALL_LENSES: readonly CensusLens[] = ["circuit", "personas", "cards", "memory", "graph", "attention", "journal", "company"];
+export type CensusLens = "circuit" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["circuit", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
 const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
 
 /** Cada lente se escribe sola: un informe es una seleccion de lentes. */
@@ -132,6 +152,10 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
       `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
       `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
   },
+  agents: (c) => ["## Empleados digitales", c.agents.roles.map((a) => `- ${a.name || a.id}${a.active ? "" : " (inactivo)"}: tono ${a.tone || "—"}, `
+      + `${a.memories} memoria(s) propias (${kv(a.memoryKinds)}), escribe memoria: ${a.memoryPolicy.write ? "sí" : "no"}, `
+      + `${a.sops} SOP, ${a.allowedTools} herramientas, ${a.permissions} permisos, revisiones de personalidad en chat: ${a.personalityRevisions}`
+      + (a.objective ? `\n  Objetivo: ${a.objective}` : "")).join("\n") || "—"],
   personas: (c) => ["## Personas (turnos)", c.personas.map((p) => `- ${p.persona}: ${p.turns}`).join("\n") || "—"],
   cards: (c) => ["## Tarjetas", `- Por certeza: ${c.cards.byCertainty.map((x) => `${x.epistemic}/${x.lifecycle} ${x.count}`).join(" · ") || "—"}`,
     `- Por familia: ${kv(c.cards.byFamily)}`, `- Guardadas en ${c.cards.storedIn}`,
