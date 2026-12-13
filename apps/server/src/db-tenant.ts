@@ -8,7 +8,7 @@ import { withTenantRls } from "./db-rls.ts";
 import { currentTenantScope } from "./tenant-scope.ts";
 
 function tenantPrefix(tenantId: string): string {
-  if (!tenantId || tenantId.includes(":")) {
+  if (!tenantId || /[:\u0000-\u0020\u007f]/.test(tenantId)) {
     throw new Error("Invalid tenant ID for storage prefix");
   }
   return `${tenantId}:`;
@@ -112,6 +112,13 @@ export class TenantScopedStore {
     return this.forOwner(owner, key => this.store.compareAndSwap<T>(key, kind, id, expected, patch));
   }
 
+  async compareAndSwapExact<T>(
+    owner: string, kind: string, id: string,
+    expected: Record<string, unknown>, patch: Record<string, unknown>,
+  ): Promise<T | null> {
+    return this.forOwner(owner, key => this.store.compareAndSwapExact<T>(key, kind, id, expected, patch));
+  }
+
   async insertIfAbsent<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T | null> {
     return this.forOwner(owner, key => this.store.insertIfAbsent(key, kind, value));
   }
@@ -187,39 +194,8 @@ export class TenantScopedStore {
     if (this.store.recordsRls) {
       return (await this.scanWithTenant<T>(kind, limit)).map(({ owner, value }) => ({ owner, value }));
     }
-    // TENANT_SCAN_PEEL_V1 - el store subyacente guarda owner = "tenantId:owner".
-    // El caller (TaskWorker) espera el owner limpio para poder volver a componer
-    // la clave al hacer compareAndSwap/get. Si devolveramos el owner compuesto,
-    // el worker compondria doble y no encontraria la tarea.
-    // TENANT_SCAN_SQL_FILTER_V1 - si el store subyacente expone
-    // scanByOwnerPrefix, filtramos en SQL por tenant. Si no, caemos al scan
-    // sin filtro (comportamiento previo).
-    const storeWithPrefix = this.store as Store & {
-      scanByOwnerPrefix?: <U>(
-        kind: string,
-        ownerPrefix: string,
-        limit: number,
-      ) => Promise<{ owner: string; value: U }[]>;
-    };
-    // TENANT_SCAN_ALL_PREFIXES_V1 - antes esto usaba SOLO el primer prefijo
-    // visto. Con dos empresas en el mismo proceso, `scan` devolvia las filas de
-    // una y las de la otra desaparecian (no se filtraban: se omitian). Ahora
-    // se recorren todos los prefijos conocidos.
-    const prefixes = this.allTenantPrefixes();
-    if (prefixes.length > 0 && typeof storeWithPrefix.scanByOwnerPrefix === "function") {
-      try {
-        const out: { owner: string; value: T }[] = [];
-        for (const prefix of prefixes) {
-          const rows = await storeWithPrefix.scanByOwnerPrefix<T>(kind, `${prefix}:`, limit);
-          for (const row of rows) out.push({ owner: this.peel(row.owner), value: row.value });
-        }
-        return out.slice(0, limit);
-      } catch {
-        // Fallback al scan sin filtro si la query falla.
-      }
-    }
-    const rows = await this.store.scan<T>(kind, limit);
-    return rows.map((r) => ({ owner: this.peel(r.owner), value: r.value }));
+    // Unscoped legacy maintenance is explicit; never widen a failed prefix query.
+    return (await this.scanWithTenant<T>(kind, limit)).map(({owner, value}) => ({owner, value}));
   }
 
   /**
@@ -344,34 +320,8 @@ export class TenantScopedStore {
     if (this.store.recordsRls) {
       return (await this.scanByStatusWithTenant<T>(kind, statuses, limit)).map(({ owner, value }) => ({ owner, value }));
     }
-    const prefixes = this.allTenantPrefixes();
-    if (prefixes.length === 0) {
-      const rows = await this.store.scanByStatus<T>(kind, statuses, limit);
-      return rows.map((r) => ({ owner: this.peel(r.owner), value: r.value }));
-    }
-    const storeWithPrefix = this.store as Store & {
-      scanByOwnerPrefix?: <U>(
-        kind: string,
-        ownerPrefix: string,
-        limit: number,
-      ) => Promise<{ owner: string; value: U }[]>;
-    };
-    if (typeof storeWithPrefix.scanByOwnerPrefix !== "function") {
-      const rows = await this.store.scanByStatus<T>(kind, statuses, limit);
-      return rows.map((r) => ({ owner: this.peel(r.owner), value: r.value }));
-    }
-    const out: { owner: string; value: T }[] = [];
-    for (const prefix of prefixes) {
-      const rows = await storeWithPrefix.scanByOwnerPrefix<T>(kind, `${prefix}:`, limit);
-      for (const row of rows) {
-        const status = (row.value as { status?: string }).status;
-        if (status && statuses.includes(status)) {
-          out.push({ owner: this.peel(row.owner), value: row.value });
-        }
-      }
-      if (out.length >= limit) break;
-    }
-    return out.slice(0, limit);
+    // Filter in SQL before applying LIMIT; no process-local discovery cache.
+    return (await this.scanByStatusWithTenant<T>(kind, statuses, limit)).map(({owner, value}) => ({owner, value}));
   }
 
   // TENANT_SCAN_STATUS_CURSOR_ISOLATION_V1
