@@ -5,7 +5,7 @@
 import type { CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import type { CapabilityExecutor, CapabilityPackage } from "../../../../../packages/domain/src/capability-package.ts";
 import type { ToolExecutor } from "../execution/tool-executors.ts";
-import { stageCapabilityPackages, type CapabilityPackagePin } from "./package-loader.ts";
+import { stageCapabilityPackages, type CapabilityPackagePin, type PackageArtifactVerifier } from "./package-loader.ts";
 import type { CapabilityRegistry } from "./registry.ts";
 
 export function packageExecutorTool(executor: CapabilityExecutor, contract: Pick<CapabilityContract, "id" | "requiresApproval"> & Partial<Pick<CapabilityContract, "sideEffects">>): ToolExecutor {
@@ -34,8 +34,8 @@ export function packageExecutorTool(executor: CapabilityExecutor, contract: Pick
 
 /** Instala paquetes fijados: contratos al registro y ejecutores al runner, todo o nada. */
 export async function installCapabilityPackages(target: { registry: CapabilityRegistry; executors: Map<string, ToolExecutor> },
-  pins: readonly CapabilityPackagePin[], packages: readonly CapabilityPackage[]): Promise<string[]> {
-  const staged = stageCapabilityPackages(pins, packages);
+  pins: readonly CapabilityPackagePin[], packages: readonly CapabilityPackage[], verifyArtifact?: PackageArtifactVerifier): Promise<string[]> {
+  const staged = stageCapabilityPackages(pins, packages, verifyArtifact);
   const adapters = new Map<string, ToolExecutor>();
   for (const contract of staged.contracts) {
     if (target.executors.has(contract.id)) throw Error("PACKAGE_EXECUTOR_COLLISION");
