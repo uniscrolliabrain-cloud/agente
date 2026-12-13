@@ -123,7 +123,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
       host: database.host,
       recovery:
         database.mode === "external"
-          ? "La base de datos NO esta en este backup. Recuperacion: PITR/restore del proveedor (Neon). Ver docs/operacion/DESPLIEGUE.md#backup"
+          ? "La base de datos NO esta en este backup. Recuperacion: PITR/restore del proveedor (Neon). Ver docs/manual/14-OPERACIONES.md"
           : "Postgres embebido (PGlite) en DATA_DIR/postgres.",
     },
     empty: totalBytes === 0,

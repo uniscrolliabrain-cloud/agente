@@ -104,4 +104,4 @@ export async function buildReconciliation(raw:unknown,read:Read=async p=>readGit
    domains:sort([...new Set(cross.map(x=>x.domainCandidate))]),actors,relationships,declarations:declarationRows,sops:sopRows,surfaces,surfaceGap,
    fields:fieldRows,patchsets,unresolved:input.unresolved,limitations:["No publication or operational authority","No live tenant lexicon or capability availability claimed","Professional-reference row count derived, individual source rows not verified","Pinned snapshots, not a merge or current certification"]};
 }
-export function readReconciliationInput(){return JSON.parse(readFileSync(new URL("../../docs/viva/consolidation/C10-RECONCILIATION-INPUT.json",import.meta.url),"utf8")) as unknown;}
+export function readReconciliationInput(){return JSON.parse(readFileSync(new URL("../../docs/resources/viva/consolidation/C10-RECONCILIATION-INPUT.json",import.meta.url),"utf8")) as unknown;}

@@ -4,7 +4,7 @@ AgntiaPro es un monorepo TypeScript/Python. Las contribuciones deben mantener el
 
 ## Desarrollo
 
-Instala dependencias congeladas siguiendo [Instalación](docs/05-INSTALACION.md). Trabaja desde una rama actualizada y conserva los cambios de terceros. Antes de programar identifica el contrato de dominio en `packages/domain/src`, el consumidor real y las pruebas relacionadas.
+Instala dependencias congeladas siguiendo [Instalación](docs/manual/05-INSTALACION.md). Trabaja desde una rama actualizada y conserva los cambios de terceros. Antes de programar identifica el contrato de dominio en `packages/domain/src`, el consumidor real y las pruebas relacionadas.
 
 Para cambios de comportamiento, documenta problema reproducible, solución y evidencia. Añade pruebas positivas y negativas; para concurrencia, revocación y efectos, añade regresiones adversas. No mezcles refactorización extensa con una corrección de seguridad.
 
@@ -18,7 +18,7 @@ pnpm test:arquitectura
 pnpm test
 ```
 
-Utiliza `pnpm gate` y los gates adicionales según el ámbito. Consulta [Operaciones](docs/14-OPERACIONES.md). No ejecutes proveedores ni migraciones de producción para probar un cambio.
+Utiliza `pnpm gate` y los gates adicionales según el ámbito. Consulta [Operaciones](docs/manual/14-OPERACIONES.md). No ejecutes proveedores ni migraciones de producción para probar un cambio.
 
 ## Revisión
 

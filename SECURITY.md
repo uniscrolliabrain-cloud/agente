@@ -14,7 +14,7 @@ Utiliza un canal privado autorizado por el mantenedor. Si GitHub habilita el rep
 
 Reproducir con datos sintéticos, limitar exposición, preservar evidencia, corregir y verificar regresiones antes de activar. Rotar credenciales mediante el operador autorizado si procede. No declarar plazos de respuesta ni versiones soportadas que no hayan sido acordados.
 
-Consulta [Kernel](docs/07-KERNEL.md), [Configuración](docs/06-CONFIGURACION.md) y [Operaciones](docs/14-OPERACIONES.md).
+Consulta [Kernel](docs/manual/07-KERNEL.md), [Configuración](docs/manual/06-CONFIGURACION.md) y [Operaciones](docs/manual/14-OPERACIONES.md).
 
 ## Superficies de riesgo
 

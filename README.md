@@ -17,7 +17,7 @@ pnpm typecheck
 pnpm dev:all
 ```
 
-El servidor usa modo sample por defecto (puerto 8787). Consulta [Instalación](docs/05-INSTALACION.md) antes de conectar cuentas, bases o proveedores reales.
+El servidor usa modo sample por defecto (puerto 8787). Consulta [Instalación](docs/manual/05-INSTALACION.md) antes de conectar cuentas, bases o proveedores reales.
 
 ## Modelo operativo
 
@@ -27,23 +27,23 @@ Slow propone → Kernel valida y autoriza → Runtime ejecuta → Fast comunica.
 
 | Documento | Propósito |
 |---|---|
-| [Visión](docs/01-VISION.md) | Identidad, propósito y principios |
-| [Producto](docs/02-PRODUCTO.md) | Experiencia, usuarios y superficies |
-| [Arquitectura](docs/03-ARQUITECTURA.md) | Límites y flujos |
-| [Repositorio](docs/04-REPOSITORIO.md) | Mapa del monorepo |
-| [Instalación](docs/05-INSTALACION.md) | Entorno local y paquetes |
-| [Configuración](docs/06-CONFIGURACION.md) | Entornos y secretos |
-| [Kernel](docs/07-KERNEL.md) | Identidad, autoridad y gobierno |
-| [Runtime](docs/08-RUNTIME.md) | Tareas, SOP y resultados |
-| [Cognición](docs/09-COGNICION.md) | Fast, Slow, conocimiento y aprendizaje |
-| [Empresa](docs/10-EMPRESA.md) | Compilación, organización y roles |
-| [Capacidades](docs/11-CAPACIDADES.md) | Contratos y extensión |
-| [Integraciones](docs/12-INTEGRACIONES.md) | Proveedores y adaptadores |
-| [API](docs/13-API.md) | Contratos HTTP |
-| [Operaciones](docs/14-OPERACIONES.md) | Observabilidad, pruebas y despliegue |
-| [Roadmap](docs/15-ROADMAP.md) | Evolución del producto |
+| [Visión](docs/manual/01-VISION.md) | Identidad, propósito y principios |
+| [Producto](docs/manual/02-PRODUCTO.md) | Experiencia, usuarios y superficies |
+| [Arquitectura](docs/manual/03-ARQUITECTURA.md) | Límites y flujos |
+| [Repositorio](docs/manual/04-REPOSITORIO.md) | Mapa del monorepo |
+| [Instalación](docs/manual/05-INSTALACION.md) | Entorno local y paquetes |
+| [Configuración](docs/manual/06-CONFIGURACION.md) | Entornos y secretos |
+| [Kernel](docs/manual/07-KERNEL.md) | Identidad, autoridad y gobierno |
+| [Runtime](docs/manual/08-RUNTIME.md) | Tareas, SOP y resultados |
+| [Cognición](docs/manual/09-COGNICION.md) | Fast, Slow, conocimiento y aprendizaje |
+| [Empresa](docs/manual/10-EMPRESA.md) | Compilación, organización y roles |
+| [Capacidades](docs/manual/11-CAPACIDADES.md) | Contratos y extensión |
+| [Integraciones](docs/manual/12-INTEGRACIONES.md) | Proveedores y adaptadores |
+| [API](docs/manual/13-API.md) | Contratos HTTP |
+| [Operaciones](docs/manual/14-OPERACIONES.md) | Observabilidad, pruebas y despliegue |
+| [Roadmap](docs/manual/15-ROADMAP.md) | Evolución del producto |
 
-[Contribuir](CONTRIBUTING.md) · [Instrucciones para agentes de código](AGENTS.md) · [Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md) · [Archivo histórico](legacy/docs/).
+[Contribuir](CONTRIBUTING.md) · [Instrucciones para agentes de código](AGENTS.md) · [Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md) · [Archivo histórico](docs/legacy/docs).
 
 La licencia del repositorio se encuentra en [LICENSE](LICENSE). El archivo histórico no es documentación vigente ni un indicador de funcionalidades activas.
 
@@ -51,4 +51,4 @@ La licencia del repositorio se encuentra en [LICENSE](LICENSE). El archivo hist�
 
 Los documentos de arquitectura describen responsabilidades e invariantes; los de instalación y operaciones describen procedimientos de trabajo; los de producto explican las superficies y la dirección funcional. Los borradores no constituyen una certificación. Los contratos y comandos deben contrastarse con el código de la versión utilizada.
 
-El archivo histórico conserva los originales y su estructura; los datos auxiliares, fixtures, skills y contenido empresarial que necesitan rutas operativas permanecen disponibles en el árbol de trabajo. No usar informes históricos como mandato vigente.
+El manual reside en `docs/manual/`, los recursos técnicos en `docs/resources/` y los originales históricos en `docs/legacy/`. Las skills y el contenido empresarial con función operativa mantienen sus rutas en las aplicaciones y empresas correspondientes. No usar informes históricos como mandato vigente.
