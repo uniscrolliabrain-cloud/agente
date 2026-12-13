@@ -1,0 +1,38 @@
+name: AG9 installed SDK vertical
+on:
+  push:
+    branches: [campaign/install-ag9-redes, biopsia-33-convergencia, main]
+  pull_request:
+    branches: [biopsia-33-convergencia, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      REDES_ENABLED: '0'
+      REDES_WRITES_ENABLED: '0'
+      REDES_KILL_SWITCH: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: agente
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.19.0
+      - run: pnpm install --frozen-lockfile
+        working-directory: agente
+      - name: Verify installed SDK
+        working-directory: agente
+        run: node --input-type=module -e "import('agntia-redes').then(m=>{if(typeof m.preparePublication!=='function')process.exit(1)})"
+      - name: Compile parent
+        working-directory: agente
+        run: pnpm typecheck
+      - name: Governed capability tests
+        working-directory: agente
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit tests/capacidades/redes-package.test.ts tests/capacidades/ag9-redes-vertical.test.ts
