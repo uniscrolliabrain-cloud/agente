@@ -54,3 +54,22 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
   assert.deepEqual(other.circuit.fast.turns, { completed: 1 });
   assert.deepEqual(other.graph.layers, []);
 });
+
+test("informes: catalogo, generar y guardar, listar y leer solo en la propia empresa", async (t) => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await installCognitionV2(h.db);
+  const { reports } = await h.json<{ reports: { id: string }[] }>("a", "/api/observation/reports");
+  assert.ok(reports.some((r) => r.id === "circuito") && reports.some((r) => r.id === "dogfooding"));
+  assert.equal((await h.pedir("a", "/api/observation/reports/no-existe/runs", { method: "POST" })).status, 404);
+  const run = await h.json<{ id: string; markdown: string; reportId: string }>("a", "/api/observation/reports/circuito/runs", { method: "POST" });
+  assert.equal(run.reportId, "circuito");
+  assert.match(run.markdown, /¿Pasa todo por el runtime\? · empresa-a/);
+  assert.match(run.markdown, /Circuito Slow → Kernel → Runtime → Fast/);
+  const { runs } = await h.json<{ runs: { id: string; markdown?: string }[] }>("a", "/api/observation/reports/runs");
+  assert.deepEqual(runs.map((r) => r.id), [run.id]);
+  assert.equal(runs[0]!.markdown, undefined, "la lista no carga el texto");
+  assert.equal((await h.json<{ markdown: string }>("a", `/api/observation/reports/runs/${run.id}`)).markdown, run.markdown);
+  assert.equal((await h.pedir("b", `/api/observation/reports/runs/${run.id}`)).status, 404, "otra empresa no lo ve");
+  assert.deepEqual((await h.json<{ runs: unknown[] }>("b", "/api/observation/reports/runs")).runs, []);
+});

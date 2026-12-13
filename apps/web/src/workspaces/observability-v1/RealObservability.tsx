@@ -3,6 +3,7 @@ import {captureSession,ApiError} from "../../api/client";
 import {readDossier,readCognitiveJourney,type ObserverOrigin,type Dossier} from "../../api/observer";
 import TelemetryHealthPanel from "../../components/TelemetryHealthPanel";
 import CensusPanel,{type CensusLens} from "./CensusPanel";
+import ReportsPanel from "./ReportsPanel";
 import {mergeJourney,type Phase} from "./observability-read-model";
 const emptyOrigin={threadId:"",runId:"",inputEventId:""};
 function errorText(e:unknown){return e instanceof ApiError?e.status===403?"Acceso no disponible":e.status===404?"Fuente o expediente no disponible":"Consulta fallida (HTTP "+e.status+")":"Consulta no verificable";}
@@ -29,5 +30,5 @@ const CENSUS_LENSES:Record<string,CensusLens|undefined>={panorama:"panorama",tar
 export default function RealObservability({section,title}:{section:string;title:string}){
  const s=captureSession();
  if(s.session?.mode!=="live"||!s.session.tenantId)return <p role="status">Sesión real de empresa no resuelta.</p>;
- return <><article className="ob-hero"><span className="ob-kicker">Piloto · diagnóstico sin autoridad</span><h1>{title}</h1></article>{section==="trazas"?<DossierPanel/>:section==="slow"?<SlowPanel/>:section==="metricas"?<TelemetryHealthPanel enabled/>:CENSUS_LENSES[section]?<CensusPanel lens={CENSUS_LENSES[section]!}/>:<section className="ob-panel"><h2>Fuente aún no conectada</h2><p>El espacio está reservado. No se muestran cifras simuladas, no se presume ausencia de fallos ni se ejecuta recuperación.</p></section>}</>;
+ return <><article className="ob-hero"><span className="ob-kicker">Piloto · diagnóstico sin autoridad</span><h1>{title}</h1></article>{section==="trazas"?<DossierPanel/>:section==="slow"?<SlowPanel/>:section==="metricas"?<TelemetryHealthPanel enabled/>:section==="informes"?<ReportsPanel/>:CENSUS_LENSES[section]?<CensusPanel lens={CENSUS_LENSES[section]!}/>:<section className="ob-panel"><h2>Fuente aún no conectada</h2><p>El espacio está reservado. No se muestran cifras simuladas, no se presume ausencia de fallos ni se ejecuta recuperación.</p></section>}</>;
 }

@@ -23,3 +23,18 @@ export async function readCensus(days:number,signal?:AbortSignal):Promise<Cognit
   const q=new URLSearchParams({from:from.toISOString(),until:until.toISOString()});
   return validateCensus(await apiFetch(`/api/observation/census?${q}`,{signal}));
 }
+
+// OBSERVATION_CATALOG_V1 - informes como datos: generar, guardar y releer.
+export type ObservationReport={id:string;title:string;question:string;lenses:string[];defaultDays:number};
+export type ReportRunMeta={id:string;reportId:string;tenantId:string;title:string;period:{from:string;until:string};generatedAt:string;generatedBy:string};
+export type ReportRun=ReportRunMeta&{markdown:string};
+export async function listReports(signal?:AbortSignal){return (await apiFetch<{reports:ObservationReport[]}>("/api/observation/reports",{signal})).reports;}
+export async function runReport(id:string,signal?:AbortSignal){
+  if(!/^[a-z0-9-]{1,60}$/.test(id))throw Error("Informe inválido");
+  return apiFetch<ReportRun>(`/api/observation/reports/${id}/runs`,{method:"POST",signal});
+}
+export async function listRuns(signal?:AbortSignal){return (await apiFetch<{runs:ReportRunMeta[]}>("/api/observation/reports/runs",{signal})).runs;}
+export async function readRun(id:string,signal?:AbortSignal){
+  if(!/^[a-f0-9-]{36}$/.test(id))throw Error("Informe inválido");
+  return apiFetch<ReportRun>(`/api/observation/reports/runs/${id}`,{signal});
+}

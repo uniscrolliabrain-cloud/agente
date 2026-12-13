@@ -57,6 +57,7 @@ type Icon = typeof Route;
 
 export type ObservabilitySectionId =
   | "panorama"
+  | "informes"
   | "trazas"
   | "thoughts"
   | "contexto"
@@ -96,6 +97,7 @@ const SECTIONS: Section[] = [
   { id: "contexto", label: "Contexto y snapshots", icon: Layers, group: "Trazas", title: "Qué vio el modelo, literalmente", lead: "Ut enim ad minim veniam, quis nostrud exercitation. Segmentos, tokens, marcas de agua y por qué entró o quedó fuera cada referencia." },
   { id: "entregas", label: "Entregas y recibos", icon: FileCheck2, group: "Trazas", title: "Reserva, render y ack", lead: "Duis aute irure dolor in reprehenderit. Lease, fence y recibo por tarjeta entregada, con la diferencia entre «consumido» y «recibido»." },
   { id: "panorama", label: "Panorama cognitivo", icon: Activity, group: "Cognición", title: "Censo real de la empresa", lead: "Circuito Slow → Kernel → Runtime → Fast, tarjetas, memoria, grafo multicapa, atención y diario: lo que el sistema ha registrado de verdad." },
+  { id: "informes", label: "Informes", icon: ClipboardCheck, group: "Cognición", title: "Informes a demanda", lead: "Preguntas sobre lo que el sistema ha registrado: circuito, inteligencia distribuida, conocimiento y dogfooding. Se generan, se guardan y se leen cuando hacen falta." },
   { id: "fast", label: "Fast", icon: Zap, group: "Cognición", title: "El prompt que recibió Fast", lead: "Excepteur sint occaecat cupidatat non proident. Prompt registrado, mensajes enviados, latencia, presupuesto y eventos públicos emitidos." },
   { id: "slow", label: "Slow", icon: Hourglass, group: "Cognición", title: "Trabajo durable, paso a paso", lead: "Sunt in culpa qui officia deserunt. Cola, fence, intentos, presupuesto de contexto y de salida, y por qué un job terminó en fallo." },
   { id: "jev", label: "JEV", icon: ScanSearch, group: "Cognición", title: "Las siete preguntas del clasificador", lead: "Mollit anim id est laborum. Respuestas con sus probabilidades, modelo reportado, uso y recibo de salida (egress)." },

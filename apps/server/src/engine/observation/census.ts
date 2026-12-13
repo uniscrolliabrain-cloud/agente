@@ -88,26 +88,38 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
 
 export type CognitiveCensus = Awaited<ReturnType<typeof cognitiveCensus>>;
 
+export type CensusLens = "circuit" | "personas" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["circuit", "personas", "cards", "memory", "graph", "attention", "journal", "company"];
+const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
+
+/** Cada lente se escribe sola: un informe es una seleccion de lentes. */
+export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]> = {
+  circuit: (c) => {
+    const ratio = c.circuit.observedTurnRatio === null ? "—" : `${Math.round(c.circuit.observedTurnRatio * 100)} %`;
+    return ["## Circuito Slow → Kernel → Runtime → Fast",
+      `- Fast, turnos: ${kv(c.circuit.fast.turns)} (pendientes de observar por Slow: ${c.circuit.fast.pendingSlowObservation}; observados: ${ratio})`,
+      `- Slow, trabajos: ${kv(c.circuit.slow.jobs)}; fallos: ${kv(c.circuit.slow.failures)}`,
+      `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
+      `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
+  },
+  personas: (c) => ["## Personas (turnos)", c.personas.map((p) => `- ${p.persona}: ${p.turns}`).join("\n") || "—"],
+  cards: (c) => ["## Tarjetas", `- Por certeza: ${c.cards.byCertainty.map((x) => `${x.epistemic}/${x.lifecycle} ${x.count}`).join(" · ") || "—"}`,
+    `- Por familia: ${kv(c.cards.byFamily)}`, `- Guardadas en ${c.cards.storedIn}`,
+    ...c.cards.recent.slice(0, 5).map((r) => `- Reciente: ${r.title} (${r.epistemic})`)],
+  memory: (c) => ["## Memoria", `- Por tipo: ${c.memory.byKind.map((x) => `${x.memoryKind}/${x.epistemic} ${x.count}`).join(" · ") || "—"}`,
+    `- Alimentada por: ${kv(c.memory.fedBy)}`],
+  graph: (c) => ["## Grafo multicapa", c.graph.layers.map((l) => `- ${l.from} —${l.relation}→ ${l.to}: ${l.count}`).join("\n") || "—"],
+  attention: (c) => ["## Atención", c.attention.workspaces.map((a) => `- ${a.actor}: ${a.count}`).join("\n") || "—"],
+  journal: (c) => ["## Diario de eventos", kv(c.journal)],
+  company: (c) => ["## Empresa", `- Registros tocados: ${kv(c.company.recordsTouched)}`, `- Aprobaciones: ${kv(c.company.approvals)}`],
+};
+
+export function renderLenses(c: CognitiveCensus, title: string, lenses: readonly CensusLens[]): string {
+  return [`# ${title} · ${c.tenantId}`, `Periodo ${c.period.from} → ${c.period.until}`,
+    ...lenses.flatMap((l) => ["", ...LENS_MARKDOWN[l](c)])].join("\n");
+}
+
 /** El mismo censo en texto, para leerlo en la mega-app o por chat. */
 export function censusMarkdown(c: CognitiveCensus): string {
-  const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
-  const ratio = c.circuit.observedTurnRatio === null ? "—" : `${Math.round(c.circuit.observedTurnRatio * 100)} %`;
-  return [
-    `# Censo cognitivo · ${c.tenantId}`,
-    `Periodo ${c.period.from} → ${c.period.until}`,
-    "", "## Circuito Slow → Kernel → Runtime → Fast",
-    `- Fast, turnos: ${kv(c.circuit.fast.turns)} (pendientes de observar por Slow: ${c.circuit.fast.pendingSlowObservation}; observados: ${ratio})`,
-    `- Slow, trabajos: ${kv(c.circuit.slow.jobs)}; fallos: ${kv(c.circuit.slow.failures)}`,
-    `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
-    `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`,
-    "", "## Personas (turnos)", c.personas.map((p) => `- ${p.persona}: ${p.turns}`).join("\n") || "—",
-    "", "## Tarjetas", `- Por certeza: ${c.cards.byCertainty.map((x) => `${x.epistemic}/${x.lifecycle} ${x.count}`).join(" · ") || "—"}`,
-    `- Por familia: ${kv(c.cards.byFamily)}`, `- Guardadas en ${c.cards.storedIn}`,
-    "", "## Memoria", `- Por tipo: ${c.memory.byKind.map((x) => `${x.memoryKind}/${x.epistemic} ${x.count}`).join(" · ") || "—"}`,
-    `- Alimentada por: ${kv(c.memory.fedBy)}`,
-    "", "## Grafo multicapa", c.graph.layers.map((l) => `- ${l.from} —${l.relation}→ ${l.to}: ${l.count}`).join("\n") || "—",
-    "", "## Atención", c.attention.workspaces.map((a) => `- ${a.actor}: ${a.count}`).join("\n") || "—",
-    "", "## Diario de eventos", kv(c.journal),
-    "", "## Empresa", `- Registros tocados: ${kv(c.company.recordsTouched)}`, `- Aprobaciones: ${kv(c.company.approvals)}`,
-  ].join("\n");
+  return renderLenses(c, "Censo cognitivo", ALL_LENSES);
 }
