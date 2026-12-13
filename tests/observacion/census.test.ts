@@ -1,0 +1,54 @@
+// OBSERVATION_CENSUS_V1: el censo cognitivo lee lo registrado y respeta la empresa de la sesion.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { arrancar, EMPRESAS } from "../capacidades/harness.ts";
+import { installCognitionV2 } from "../../apps/server/src/engine/cognition/v2/storage.ts";
+
+const now = new Date().toISOString();
+const ref = (tenantId: string, id: string) => ({ tenantId, kind: "event", id, revision: 1 });
+function record(tenantId: string, id: string, kind: "card" | "memory", extra: Record<string, unknown> = {}) {
+  return { schemaVersion: "2.0", id, tenantId, revision: 1, kind, title: `t-${id}`, body: "b", epistemic: "hypothesis",
+    evidence: [ref(tenantId, "e1")], sourceEventId: "e1", sourceRevision: 1, lifecycle: "active", createdAt: now, ...extra };
+}
+
+test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa, y nada de otra", async (t) => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await installCognitionV2(h.db);
+  const A = EMPRESAS.a, B = EMPRESAS.b;
+  await h.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,observation_pending,persona_id) VALUES
+    ($1,'r1','u','completed',false,'laia'),($1,'r2','u','completed',true,'laia'),($1,'r3','u','failed',false,null),($2,'rb','u','completed',false,'juan')`, [A, B]);
+  await h.db.rawQuery(`INSERT INTO cognition_v2_slow_jobs(tenant,id,actor,data,state,next_at,failure_code) VALUES
+    ($1,'j1','u','{}','completed',now(),null),($1,'j2','u','{}','failed',now(),'PROVIDER_TIMEOUT')`, [A]);
+  let seq = 1;
+  const obj = (tenant: string, r: Record<string, unknown>) => h.db.rawQuery(
+    `INSERT INTO cognition_v2_objects(tenant,id,revision,kind,data,sequence) VALUES($1,$2,1,$3,$4::jsonb,$5)`,
+    [tenant, r.id, r.kind, JSON.stringify(r), seq++]);
+  await obj(A, record(A, "c1", "card", { ontology: { family: "decision" } }));
+  await obj(A, record(A, "m1", "memory", { memoryKind: "episodic", evidence: [{ tenantId: A, kind: "receipt", id: "x", revision: 1 }] }));
+  await obj(B, record(B, "cb", "card"));
+  await h.db.rawQuery(`INSERT INTO cognition_v2_edges(tenant,id,data) VALUES($1,'g1',$2::jsonb)`,
+    [A, JSON.stringify({ id: "g1", tenantId: A, from: { tenantId: A, kind: "card", id: "c1", revision: 1 }, to: { tenantId: A, kind: "memory", id: "m1", revision: 1 }, relation: "supports" })]);
+  await h.db.rawQuery(`INSERT INTO cognition_v2_attention(tenant,id,actor,data) VALUES($1,'a1','u','{}')`, [A]);
+
+  const census = await h.json<Record<string, any>>("a", "/api/observation/census");
+  assert.equal(census.tenantId, A);
+  assert.deepEqual(census.circuit.fast.turns, { completed: 2, failed: 1 });
+  assert.equal(census.circuit.fast.pendingSlowObservation, 1);
+  assert.equal(census.circuit.observedTurnRatio, 0.5);
+  assert.deepEqual(census.circuit.slow.failures, { PROVIDER_TIMEOUT: 1 });
+  assert.deepEqual(census.personas, [{ persona: "laia", turns: 2 }, { persona: "(sin persona)", turns: 1 }]);
+  assert.deepEqual(census.cards.byFamily, { decision: 1 });
+  assert.deepEqual(census.memory.fedBy, { receipt: 1 });
+  assert.deepEqual(census.graph.layers, [{ relation: "supports", from: "card", to: "memory", count: 1 }]);
+  assert.deepEqual(census.attention.workspaces, [{ actor: "u", count: 1 }]);
+
+  const md = await (await h.pedir("a", "/api/observation/census?format=md")).text();
+  assert.match(md, /Censo cognitivo · empresa-a/);
+  assert.match(md, /card —supports→ memory: 1/);
+
+  const other = await h.json<Record<string, any>>("b", "/api/observation/census");
+  assert.equal(other.tenantId, B);
+  assert.deepEqual(other.circuit.fast.turns, { completed: 1 });
+  assert.deepEqual(other.graph.layers, []);
+});
