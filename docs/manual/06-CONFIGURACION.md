@@ -14,6 +14,7 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 | AUTH_PROVIDER | Proveedor de autenticación |
 | FAST_LLM_PROVIDER / FAST_LLM_MODEL | Configuración Fast |
 | SLOW_LLM_PROVIDER / SLOW_LLM_MODEL | Configuración Slow |
+| COGNITION_V2_SLOW_EXECUTORS | JSON opcional con vínculos explícitos de `tenantId`, `actorId` y `roleId` previamente provisionados. Ausente significa que Slow no puede remitir borradores a revisión. |
 | EMBEDDINGS_LLM_PROVIDER / EMBEDDINGS_LLM_MODEL | Embeddings |
 | COMPUTER_ENABLED / BROWSER_WORKER_URL | Servicios auxiliares |
 

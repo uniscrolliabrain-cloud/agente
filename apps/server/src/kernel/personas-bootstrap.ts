@@ -218,6 +218,10 @@ export function createPersonaActivationReconciler(
         throw error;
       }
     };
+    // A transaction can already hold actor-publication's SQL lock from a
+    // previous check. Waiting on another connection here would keep that
+    // connection and the current transaction waiting for each other.
+    if (db.inTransaction) return reconcile();
     // A later request must read again, not inherit a snapshot taken before
     // that request was admitted. Serialize only within this registry/tenant.
     const pending: Promise<void> = (existing ? existing.catch(() => {}).then(reconcile) : reconcile())

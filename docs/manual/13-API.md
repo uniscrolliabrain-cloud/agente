@@ -38,3 +38,9 @@ Las operaciones con efectos no deben repetirse automáticamente al perder una re
 ## Observación administrativa
 
 El módulo `engine/observation/routes.ts` contempla `GET /api/observation/census` (from, until, format json o md), `GET /api/observation/reports`, `POST /api/observation/reports/:id/runs`, `GET /api/observation/reports/runs` y `GET /api/observation/reports/runs/:runId`. La sesión fija la empresa; el middleware exige actor humano con membership y permiso `tenant.admin`. El censo utiliza por defecto un intervalo de treinta días. El listado de ejecuciones está limitado a 100 registros en el código consultado; no debe interpretarse como histórico exhaustivo. La generación puede persistir un informe y proponer una tarjeta; no equivale a una mera lectura. Revisar [Operaciones](14-OPERACIONES.md) para contexto de despliegue.
+
+
+## Grafo y deliberación
+
+- `POST /api/cognition-v2/graphql` consulta vecinos del grafo con el contexto autenticado del actor. Admite una consulta de raíz por petición, profundidad máxima de tres y campos de lectura acotados.
+- `POST /api/cognition-v2/slow/:id/submit` remite borradores persistidos a revisión. Recibe `threadId`, `runId` e `inputEventId`. El servidor obtiene el actor de la sesión, el rol del vínculo configurado y las propuestas del trabajo. La respuesta contiene las decisiones de revisión.

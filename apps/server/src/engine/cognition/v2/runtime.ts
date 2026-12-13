@@ -130,12 +130,12 @@ export class CognitionV2Runtime {
     };
     this.slow.verifyOrigin=this.verifyHumanOrigin;
     this.slowObservation = new SlowObservationBridge(this.context, this.slow);
-    this.context.completedHumanEvidence = async (identity, eventId) => {
+    this.context.completedHumanEvidence = async (identity, eventId, expected) => {
       const [row] = await db.rawQuery<{thread_id:string;run_id:string}>(
         `SELECT event->'payload'->>'threadId' AS thread_id,event->'payload'->>'runId' AS run_id
          FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'actorId'=$3`,
         [identity.tenantId,eventId,identity.actorId]);
-      if (!row?.thread_id || !row.run_id) return null;
+      if (!row?.thread_id || !row.run_id || (expected && (expected.threadId !== row.thread_id || expected.runId !== row.run_id))) return null;
       const origin={threadId:row.thread_id,runId:row.run_id,inputEventId:eventId};
       if (!await this.verifyHumanOrigin(identity,origin) ||
           !await this.humanTurns.readReceipt(identity,row.thread_id,row.run_id,eventId)) return null;

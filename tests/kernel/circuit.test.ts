@@ -7,6 +7,9 @@ import { arrancar, EMPRESAS, type Arnes } from "../capacidades/harness.ts";
 import { capabilityContractSchema } from "../../packages/domain/src/capability.ts";
 import { digest as contractDigest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
 import type { AgentTask } from "../../packages/domain/src/agent.ts";
+import { createGatePorts } from "../../apps/server/src/engine/authority/adapters.ts";
+import { TenantService } from "../../apps/server/src/engine/tenant.ts";
+import { testConfig } from "../helpers/config.ts";
 
 const ROLE = "ejecutor";
 // Modo de destino: bundle por empresa obligatorio y runner gobernado.
@@ -66,6 +69,29 @@ test("circuito: un humano propone, la puerta acepta, el worker ejecuta con el ru
   assert.deepEqual(artefactos.map((a) => a.title), ["Resumen"]);
 });
 
+test("una decisión directa fallida no deja trabajo visible al worker", async (t) => {
+  modoGobernado(t);
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await preparar(h, ["save_artifact"]);
+  const agentDb = h.server.agent.db;
+  const insert = agentDb.insertIfAbsent.bind(agentDb);
+  let interrupted = false;
+  t.mock.method(agentDb, "insertIfAbsent", async <T extends {id:string}>(owner:string, kind:string, record:T) => {
+    if (!interrupted && kind === "operation-decisions") {
+      interrupted = true;
+      throw Error("synthetic interruption before decision commit");
+    }
+    return insert(owner, kind, record);
+  });
+  const body = propuesta(await digestDe(h, "save_artifact"));
+  assert.equal((await h.pedir("a", "/api/operations", {method:"POST",body})).status,502);
+  assert.deepEqual(await h.db.list(`${EMPRESAS.a}:${h.ownerId}`, "tasks"), []);
+  const replay = await h.json<{status:string;taskId:string}>("a", "/api/operations", {method:"POST",body});
+  assert.equal(replay.status,"accepted");
+  assert.ok(await h.db.get(`${EMPRESAS.a}:${h.ownerId}`, "tasks", replay.taskId));
+});
+
 test("circuito: digest viejo, rol sin la capacidad y otra empresa se deniegan sin crear tareas", async (t) => {
   modoGobernado(t);
   const h = await arrancar();
@@ -80,6 +106,17 @@ test("circuito: digest viejo, rol sin la capacidad y otra empresa se deniegan si
     "el rol de la empresa A no existe en la B");
   assert.deepEqual(await h.db.list(`${EMPRESAS.a}:${h.ownerId}`, "tasks"), []);
   assert.equal((await h.pedir("a", "/api/operations/reviews/x/decide", { method: "POST", body: { revision: "0".repeat(64), decision: "approve" } })).status, 404);
+});
+
+test("la autoridad deja de reconocer una cuenta desactivada aunque conserve la membresía", async (t) => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  const tenants = new TenantService(h.db, testConfig());
+  const ports = createGatePorts({ service: h.server.agent, tenants, users: h.server.users });
+  assert.equal((await ports.member(EMPRESAS.a, h.ownerId))?.canApprove, true);
+  await h.server.users.update(h.ownerId, { active: false });
+  assert.equal((await tenants.findMembership(h.ownerId, EMPRESAS.a))?.role, "owner");
+  assert.equal(await ports.member(EMPRESAS.a, h.ownerId), null);
 });
 
 // --- Paquete C8 con aprobacion: revision humana generica (A06) -----------------
