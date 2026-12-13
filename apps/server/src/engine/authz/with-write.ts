@@ -91,7 +91,8 @@ export async function withWrite<T extends Record<string, unknown>>(
       throw new AppError("Invalid record revision",409);
     const expected = before;
     const patch = typeof before.version === "number" ? {...next,version:before.version+1} : next;
-    const updated = await deps.db.compareAndSwap<T>(owner,kind,id,expected,patch);
+    // B33_EXACT_AUTHORIZED_WRITE_V1: reject concurrent additive field changes too.
+    const updated = await deps.db.compareAndSwapExact<T>(owner,kind,id,expected,patch);
     if (!updated) throw new AppError("Conflict",409);
     Object.assign(next,updated);
   } else {

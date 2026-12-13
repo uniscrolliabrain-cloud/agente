@@ -414,7 +414,12 @@ export async function createApp(
   // explicitos de su rol (requireExplicitAgentPermission).
   const { defaultPolicies: defaultPols } = await import("./engine/authz/policies.ts");
   const authzPolicies = [...defaultPols()];
-  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", getAgentRole: async (tenantId: string, roleId: string) => {
+  // B33_IDENTITY_WIRING_V1: use the same live membership resolver for the PDP.
+  const { createHumanRoleResolver } = await import("./engine/authz/human-authority.ts");
+  const resolveHumanRoles = createHumanRoleResolver({ users, tenants: tenantService,
+    legacyFallbackAllowed: compositionMode === "legacy" && (config.mode === "sample" || config.authProvider === "session"),
+  });
+  const pdp = new PDPCtor(authzPolicies, { engine: policy, requireExplicitAgentPermission:compositionMode!=="legacy", resolveHumanRoles, requireFreshHuman: true, getAgentRole: async (tenantId: string, roleId: string) => {
     if(compositionMode==="legacy")return db.get(tenantId,"agent-roles",roleId);
     if(currentTenantScope()?.tenantId!==tenantId)return null;
     return tdb.get(tenantId,"agent-roles",roleId);
@@ -722,8 +727,9 @@ app.get("/api/health", async (c) => {
   // Solo se monta si config.authProvider === "supabase". En "session" no cambia nada.
   if (config.authProvider === "supabase") {
     const { verifyJwtMiddleware } = await import("./engine/auth/jwt.ts");
-    const { ActorService } = await import("./engine/actors/service.ts");
-    const actorService = new ActorService({ users, tenants: tenantService });
+    // B33_IDENTITY_WIRING_V1: authentication never creates membership.
+    const { JwtMembershipActorResolver } = await import("./engine/auth/jwt-principal.ts");
+    const actorService = new JwtMembershipActorResolver({ users, tenants: tenantService });
     // JWT_VERIFY_WIRE_V1 - la firma se valida de verdad: HS256 con el secreto
     // del proyecto o RS256/ES256 con la JWKS de Supabase.
     app.use(
@@ -782,6 +788,7 @@ app.get("/api/health", async (c) => {
             ? jwtActorForTenant.userId
             : jwtActorForTenant.id
           : await auth.owner(c.req.header("authorization"));
+    if (signedLink) await auth.assertActiveAccount(owner);
     c.set("owner", owner);
     // USER_ACTIVE_GUARD_V1 - desactivar un usuario corta tambien las sesiones y
     // enlaces ya emitidos; antes solo impedia el siguiente login (T06). Un fallo

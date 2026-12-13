@@ -8,7 +8,7 @@
 import type { Context, Next } from "hono";
 import { matchedRoutes } from "hono/route";
 import { randomUUID } from "node:crypto";
-import { withLogContext, logInfo, logWarn, logContext } from "../log.ts";
+import { withLogContext, logInfo, logWarn, logError, logContext } from "../log.ts";
 import { globalMetrics } from "../metrics/registry.ts";
 
 /**
@@ -86,7 +86,7 @@ export function requestLogger(options: RequestLoggerOptions = {}) {
         const durationMs = Math.round(performance.now() - startedAt);
         const status = c.res.status;
         const level = status >= 500 ? "error" : status >= 400 ? "warn" : "info";
-        const emit = level === "warn" ? logWarn : logInfo;
+        const emit = level === "error" ? logError : level === "warn" ? logWarn : logInfo;
         emit("http.response", { method, path, status, durationMs });
         // METRICS_HTTP_V1 ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â contador por mÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â©todo, ruta y status.
         // MIDDLEWARE_HTTP_METRIC_V1
@@ -123,7 +123,7 @@ export function requestLogger(options: RequestLoggerOptions = {}) {
         }
       } catch (error) {
         const durationMs = Math.round(performance.now() - startedAt);
-        logWarn("http.error", {
+        logError("http.error", {
           method,
           path,
           durationMs,

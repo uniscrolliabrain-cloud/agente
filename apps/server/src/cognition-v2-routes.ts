@@ -65,7 +65,7 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
   });
   app.post("/attention", async (c) => {
     const input = contextRequestV2Schema.parse(await c.req.json());
-    return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens));
+    return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens, input.maxRefs));
   });
   app.get("/attention/:id/related",async(c)=>{
     const actor=await identity(c);
