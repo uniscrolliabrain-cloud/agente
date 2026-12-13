@@ -1,0 +1,2264 @@
+{
+  "scope": "historical B30 original, not wholesale integrated",
+  "ancestor": "c80ec7f23141e13dc2391158fa5b9933b86e966b",
+  "source": "2a0ca60f61ec6587303c8195399b140e8016e4c2",
+  "main": "bd700a7e8e11d633ae3eaada9eca62ca020fcc6d",
+  "convergence": "b6026a4485c473fdbe16be38e7f493de8394a5f9",
+  "commits": [
+    {
+      "sha": "371a99a3ce52f662217ed19f98ea76db84d68239",
+      "date": "2026-12-11T14:09:48Z",
+      "message": "docs(cierre-final): mandate five lanes and 35 macroturns with Claude kernel boundary"
+    },
+    {
+      "sha": "c6d7eea02cfcc892894e9b7245bb710ebfc99975",
+      "date": "2026-12-12T10:35:35Z",
+      "message": "docs(bitacora): AG2 MT01 reserve cognitive observation lane"
+    },
+    {
+      "sha": "e66d500276e1f302d4e3c61ea68885a48907eb7c",
+      "date": "2026-12-12T10:42:59Z",
+      "message": "AG3 MT01 reserve company schema and legacy reconciliation"
+    },
+    {
+      "sha": "124f0d21d4902053f0652eda82a34b7deb6935b9",
+      "date": "2026-12-12T10:45:56Z",
+      "message": "docs(coordination): reserve AG4 MT01 continuity files"
+    },
+    {
+      "sha": "66b2cc67053a34d945acf5bf90e2ed6df5dbb626",
+      "date": "2026-12-12T10:48:01Z",
+      "message": "docs(coordination): AG4 MT01 delivery and release reservations"
+    },
+    {
+      "sha": "c452829d9f201edbd51b067f028e21599c6783e5",
+      "date": "2026-12-12T10:49:30Z",
+      "message": "docs(coord): reserve AG4 native scanner continuity supplement"
+    },
+    {
+      "sha": "9125bada80a99328f170fa8a389891aedafec4d1",
+      "date": "2026-12-12T10:50:19Z",
+      "message": "docs(coord): release AG4 MT01 continuity supplement reservation"
+    },
+    {
+      "sha": "0795c224772a6be4d10f83752a12a18cadbac3de",
+      "date": "2026-12-12T11:00:32Z",
+      "message": "docs(cierre-final): synchronize all five prompts and 35 MT with published kernel, preserve live coordination"
+    },
+    {
+      "sha": "e0f152487e9840828a57ae8e251e95b132636bb2",
+      "date": "2026-12-12T15:18:57Z",
+      "message": "fix(ag2): drain admitted Slow jobs on observation errors and stop before new leases"
+    },
+    {
+      "sha": "6e28949225f250d9c144770b483893fe487186e3",
+      "date": "2026-12-12T15:19:40Z",
+      "message": "fix(ag2): skip Slow claims after shutdown and instrument A02 Fast timings"
+    },
+    {
+      "sha": "ca713470da0e14d191445246534d8c0fa8250c97",
+      "date": "2026-12-12T15:20:17Z",
+      "message": "docs(ag2): record MT01 worker evidence and pending integration gates"
+    },
+    {
+      "sha": "02877966da71d4afae07b56fa426b838bafb4c5b",
+      "date": "2026-12-12T15:42:09Z",
+      "message": "docs(ag2): handoff vigente MT02 y retirar instrucciones de arranque superadas"
+    },
+    {
+      "sha": "9c9eee95187494648ee0fc19d721ee82bd686d21",
+      "date": "2026-12-12T16:44:57Z",
+      "message": "fix(ag2): enforce receipt event admission at direct memory consumer and immutable replay"
+    },
+    {
+      "sha": "c45aa3a612e1559d180441160e3b7451d59adaec",
+      "date": "2026-12-12T16:45:10Z",
+      "message": "test(ag2): cover direct receipt admission, replay, tenant and revocation"
+    },
+    {
+      "sha": "e4936c9d282bfa3a56ddc0e8a4b2ff7e6cf7447d",
+      "date": "2026-12-12T16:45:20Z",
+      "message": "fix(ag2): revalidate longitudinal journal provenance inside ingest transaction"
+    },
+    {
+      "sha": "069319f9342682db210845ed3aabb3717c0027ed",
+      "date": "2026-12-12T16:45:32Z",
+      "message": "test(ag2): prove source revocation during ingestion rolls back all segments"
+    },
+    {
+      "sha": "41f63ad0a0b1b772078823bda7cef15900d8cba9",
+      "date": "2026-12-12T16:45:53Z",
+      "message": "docs(ag2): report MT02 memory boundaries and terminal receipt dependency"
+    },
+    {
+      "sha": "2192a9d5611c7cd836ee1d5a9de35ce162772630",
+      "date": "2026-12-12T16:45:55Z",
+      "message": "docs(ag2): record MT02 partial and next MT03"
+    },
+    {
+      "sha": "d864bd416d0aaa01f1e00acbc751c635f9f53254",
+      "date": "2026-12-12T16:47:56Z",
+      "message": "fix(ag2): preserve durable Meta ACK on replay and reject conflicting hint content"
+    },
+    {
+      "sha": "7fcb3b42d4c8d9f5d1a0712d0d81c0090cf363f1",
+      "date": "2026-12-12T16:51:14Z",
+      "message": "fix(ag2): handle absent legacy ACK field atomically"
+    },
+    {
+      "sha": "d0a63c5ea53d18601c14baf63c44cc49de6195ce",
+      "date": "2026-12-12T16:51:33Z",
+      "message": "test(ag2): exercise thirteen cognitive skills and durable Meta ACK replay"
+    },
+    {
+      "sha": "92a03ad3cdc8e2e8994627e3dcccf91a744dcb26",
+      "date": "2026-12-12T16:52:37Z",
+      "message": "docs(ag2): close MT03 with skill coverage and ACK residuals"
+    },
+    {
+      "sha": "07fd41231201deb0167c54ea4174b06304c103b0",
+      "date": "2026-12-12T16:52:39Z",
+      "message": "docs(ag2): mark MT03 partial and MT04 next"
+    },
+    {
+      "sha": "6a3c2efd895038871bc69884e0f3f6a78f01d971",
+      "date": "2026-12-12T16:56:30Z",
+      "message": "fix(ag2): enforce exact snapshot source and bounded lifetime at serving and replay"
+    },
+    {
+      "sha": "aabfcd6626572a8658bef2fe915c44b7d376e71c",
+      "date": "2026-12-12T17:05:45Z",
+      "message": "docs(cierre-final): P02 iterative residual closure, AG1 kernel ownership and five updated handoffs"
+    },
+    {
+      "sha": "21ea9f87ff63a66f00e552c3a28a7258e7ab4f34",
+      "date": "2026-12-12T17:07:08Z",
+      "message": "docs(cierre-final): complete channel integration residual traceability"
+    },
+    {
+      "sha": "5c46b1b4b6f8ba4c1a63cc9b130bae1fc9fa1a93",
+      "date": "2026-12-12T18:44:44Z",
+      "message": "fix(ag2 P02-MT02): fence memory replay by policy and revalidate recall"
+    },
+    {
+      "sha": "6871904cdb6632b58e8c17b3405d892c1567ee8b",
+      "date": "2026-12-12T18:45:04Z",
+      "message": "docs(ag2 P02): record MT02 partial delivery and MT01 residuals"
+    },
+    {
+      "sha": "42f992518a1b3f53ee52e8013af4753648c1184c",
+      "date": "2026-12-12T18:47:43Z",
+      "message": "fix(ag2 P02-MT04): atomic RAG generation and pre-limit source filtering"
+    },
+    {
+      "sha": "53cb0fbc96aff4d849941c0cead6e02964672a42",
+      "date": "2026-12-12T18:48:05Z",
+      "message": "docs(ag2 P02-MT04): record RAG delivery and remaining certification"
+    },
+    {
+      "sha": "02ca1e8b73ccc2f40f3c4ed087a68c230d8ae0fb",
+      "date": "2026-12-12T18:49:50Z",
+      "message": "fix(ag2 P02-MT05): revalidate graph pulses and professional publication at delivery"
+    },
+    {
+      "sha": "0d0e044996d1b554d780030d52bd4cefe55064dd",
+      "date": "2026-12-12T18:50:08Z",
+      "message": "docs(ag2 P02-MT05): record C10 delivery and D10/D11 residuals"
+    },
+    {
+      "sha": "6d32ecf5a4fe013e7b984c983d43446db9c681bb",
+      "date": "2026-12-12T18:51:27Z",
+      "message": "feat(ag2 P02-MT06): bind C4 drafts to Slow evidence and fail closed without authority"
+    },
+    {
+      "sha": "5deaecb71cda1e24d5948e08ab3d8a2c561919ae",
+      "date": "2026-12-12T18:51:47Z",
+      "message": "docs(ag2 P02-MT06): record C4 boundary and D12 integration residuals"
+    },
+    {
+      "sha": "9da24f6052b214cef921c7858dd384886cc97d8e",
+      "date": "2026-12-12T18:54:37Z",
+      "message": "docs(ag2 P02-MT07): reconcile 46 mechanisms and exact CI evidence, retain residuals"
+    },
+    {
+      "sha": "0e52996524af1aec10280942b1d4b2fe4cead154",
+      "date": "2026-12-12T19:07:06Z",
+      "message": "docs(P03): AG2 context and seven outcome-driven macroturns"
+    },
+    {
+      "sha": "1d9c2d6d11cea779a227f2559cff8a0e7d1ec017",
+      "date": "2026-12-12T19:07:53Z",
+      "message": "docs(P03): activate AG2 exact identity and intensive execution prompt"
+    },
+    {
+      "sha": "8b23ce9594719141884137afd478d38fe64855cf",
+      "date": "2026-12-12T19:08:34Z",
+      "message": "docs(P03): initialize AG2 ledger with evidence gates"
+    },
+    {
+      "sha": "231d637b0c05db7af9813a588f884ade0593de7e",
+      "date": "2026-12-12T19:08:57Z",
+      "message": "docs(P03): redirect AG2 active handoff to new campaign"
+    },
+    {
+      "sha": "a2e7df81eb337dd622e323162daceafe7cb623fb",
+      "date": "2026-12-12T21:09:24Z",
+      "message": "fix(AG2 P03-MT01): fence snapshot and attention delivery, validate ranking budgets"
+    },
+    {
+      "sha": "6cf0c7625d8b847d77f14c65247909bdaa495227",
+      "date": "2026-12-12T21:09:55Z",
+      "message": "test(AG2 P03-MT01): measure Fast first-token and total latency in repeated runtime fixture"
+    },
+    {
+      "sha": "b992f89800ef19b16be92e08142a3a75f18f721f",
+      "date": "2026-12-12T21:10:18Z",
+      "message": "docs(AG2 P03-MT01): record implementation, latency fixture and uncertified gates"
+    },
+    {
+      "sha": "6f713ea9081ddd841d4a4f9739b25da17386e855",
+      "date": "2026-12-12T21:16:10Z",
+      "message": "fix(AG2 P03-MT02): transactional memory provenance and longitudinal replay integrity"
+    },
+    {
+      "sha": "67c46d2d758fe393a8b443e55768e2bad7bb14c7",
+      "date": "2026-12-12T21:16:46Z",
+      "message": "fix(AG2 P03-MT02): bind retrospectives to durable reports and fence recall"
+    },
+    {
+      "sha": "cea3508facca1d1f0d7f3662a49b6cc0ea6c5529",
+      "date": "2026-12-12T21:17:07Z",
+      "message": "docs(AG2 P03-MT02): register memory increments and D03 request"
+    },
+    {
+      "sha": "c5a6040f2b10e1317402d6bc8b1b8470f9533879",
+      "date": "2026-12-12T21:25:26Z",
+      "message": "feat(AG2 P03-MT03): owner-scoped Meta queries and thirteen server-guided cognitive procedures"
+    },
+    {
+      "sha": "753a978c4d430cc36a6a12302aff57ecb2e1581b",
+      "date": "2026-12-12T21:25:50Z",
+      "message": "fix(AG2 P03-MT03): bound learning admission and keep failure causes unknown"
+    },
+    {
+      "sha": "54c82c7baf788442398e8e78a270912bc7061253",
+      "date": "2026-12-12T21:26:17Z",
+      "message": "docs(AG2 P03-MT03): register skill wiring, Meta and learning residuals"
+    },
+    {
+      "sha": "fe8e2fcee36ea23168b2ac59ab60d724e9b220c0",
+      "date": "2026-12-12T21:32:09Z",
+      "message": "fix(AG2 P03-MT04): fence in-flight indexing and remove stale vectors atomically"
+    },
+    {
+      "sha": "afcf0321828aec591314621630e8f8ddd2a5e9d7",
+      "date": "2026-12-12T21:32:39Z",
+      "message": "fix(AG2 P03-MT04): validate retrieval vectors and recheck prepared document refs"
+    },
+    {
+      "sha": "6aef9673f477dd424083a431873987b4eba8d1e6",
+      "date": "2026-12-12T21:33:01Z",
+      "message": "docs(AG2 P03-MT04): record RAG generation fence and pending PG17 gates"
+    },
+    {
+      "sha": "d99e4b9f7cb8372599ae063919847258fff7b97c",
+      "date": "2026-12-12T21:36:07Z",
+      "message": "fix(AG2 P03-MT05): fence graph delivery and revalidate durable professional publication"
+    },
+    {
+      "sha": "86b508c809ec3b349605587f36013f71bbe68909",
+      "date": "2026-12-12T22:02:23Z",
+      "message": "chore(convergence): prepare P03 candidate branch, integration protocol and CI trigger"
+    },
+    {
+      "sha": "362be91041df73bf0f6611b5b345295335069b6a",
+      "date": "2026-12-12T22:07:59Z",
+      "message": "Merge pull request #69 from uniscrolliabrain-cloud/plano/p03-ag2-cognicion"
+    },
+    {
+      "sha": "c63436351922287d0be91cebf78edf3c9bffb036",
+      "date": "2026-12-12T22:13:10Z",
+      "message": "integrate(AG1): first 10 exact functional blobs from frozen fb89f6ba"
+    },
+    {
+      "sha": "f2c1c3bdaa49b518070dd8a6fe425d48267b6dc9",
+      "date": "2026-12-12T22:14:15Z",
+      "message": "integrate(AG1): execution contracts and regression suite, batch 2"
+    },
+    {
+      "sha": "c44b5e35fe5cbef1fe045f63b26441e859d176e1",
+      "date": "2026-12-12T22:14:32Z",
+      "message": "integrate(AG1): complete exact functional and test file transfer from fb89f6ba"
+    },
+    {
+      "sha": "24bfac4765c2607b23f2f727a494015507a9969f",
+      "date": "2026-12-12T22:20:38Z",
+      "message": "integrate(AG3): company, professional profiles and goal binding, batch 1"
+    },
+    {
+      "sha": "5e557962d080e619df7cf2c4639a4d6ea556e15c",
+      "date": "2026-12-12T22:20:51Z",
+      "message": "integrate(AG3): orchestration, planners, company preview and integration tests, batch 2"
+    },
+    {
+      "sha": "be1515fad6417d4cce64f348237aec63ef516418",
+      "date": "2026-12-12T22:21:03Z",
+      "message": "integrate(AG3): complete exact functional and test file transfer from f55dbfad"
+    },
+    {
+      "sha": "885f0d596f3ebcfac31b0d143dbcce5800fb3fbf",
+      "date": "2026-12-12T22:26:29Z",
+      "message": "integrate(AG4): Computer verified bytes and Code backend, batch 1"
+    },
+    {
+      "sha": "75cb6c3a4e33500eaeeedbe8c260cb8957eaaa0d",
+      "date": "2026-12-12T22:26:41Z",
+      "message": "integrate(AG4): continuity, Computer and Observer, batch 2"
+    },
+    {
+      "sha": "e782b85ca1692d8aaa531d24a1310ae3739b7d85",
+      "date": "2026-12-12T22:26:55Z",
+      "message": "integrate(AG4): voice and existing Code client wiring, batch 3"
+    },
+    {
+      "sha": "51d3554104f640c95423da0e48dc3508d6d88412",
+      "date": "2026-12-12T22:27:08Z",
+      "message": "integrate(AG4): complete Code, Computer, chat and voice regression tests"
+    },
+    {
+      "sha": "b8e366d4e5c3d3045fd20a52e8827bd1f02b19b2",
+      "date": "2026-12-12T22:30:30Z",
+      "message": "fix(convergence): type Unicode RAG token array for strict includes check"
+    },
+    {
+      "sha": "183d4273801d78b4569150b20be986de69eec9d7",
+      "date": "2026-12-12T23:01:26Z",
+      "message": "docs(biopsia-30): central orchestration, 6 agent prompts, 30 domain missions and exclusive report slots"
+    },
+    {
+      "sha": "a3011bd29f54bfaab1f83bfd6bbe27fe636caa1a",
+      "date": "2026-12-12T23:09:07Z",
+      "message": "docs(biopsia-30): restore founder-approved whole-repository source-code and historical scope; exclude non-code audits"
+    },
+    {
+      "sha": "6a1367aef2f608082879f084666ddcae556e317d",
+      "date": "2026-12-12T23:21:04Z",
+      "message": "docs(biopsia-30): AG2 BIO-06 Fast y continuidad, patrimonio C04 y límites"
+    },
+    {
+      "sha": "ed0598edde090254e48583de2901d0efa9240170",
+      "date": "2026-12-12T23:22:02Z",
+      "message": "docs(biopsia): BIO-16 AG4 compiler anatomy and recoverable BuildApplier variants"
+    },
+    {
+      "sha": "3ab47968c4e1bb9f198f35b7b9c1d886cc30714f",
+      "date": "2026-12-12T23:23:13Z",
+      "message": "docs(biopsia-30): AG5 BIO-21 static procedure and SOP anatomy partial"
+    },
+    {
+      "sha": "752ee053901624b9cf83d35898da665e5f3d15f7",
+      "date": "2026-12-12T23:25:24Z",
+      "message": "docs(biopsia-30): AG1 MT01 kernel source anatomy and historical comparison, partial coverage"
+    },
+    {
+      "sha": "478fecc672267428d7723a6f090b696de3fb085c",
+      "date": "2026-12-12T23:27:05Z",
+      "message": "docs(biopsia-30): AG2 BIO-07 Slow, autoridad y patrimonio histórico"
+    },
+    {
+      "sha": "24583a63e5f6b4057ca1ae3bedb8f65f652aa3ca",
+      "date": "2026-12-12T23:27:36Z",
+      "message": "biopsia AG3 BIO-11: RAG anatomy, P03 recoverable code and explicit historical coverage gaps"
+    },
+    {
+      "sha": "7ea4b6b9e145235d5a99dd1f8014ba6761158c86",
+      "date": "2026-12-12T23:29:06Z",
+      "message": "docs(biopsia-30): AG5 BIO-22 capability runner and registry static anatomy"
+    },
+    {
+      "sha": "587c17550c340a21defc40d1bf0f7d0f3b6ac17e",
+      "date": "2026-12-12T23:45:27Z",
+      "message": "docs(biopsia-30): AG1 BIO-02 identity authority PDP source diagnosis on main"
+    },
+    {
+      "sha": "2a0ca60f61ec6587303c8195399b140e8016e4c2",
+      "date": "2026-12-13T01:09:02Z",
+      "message": "docs(biopsia): BIO-03 anatomía de decisiones y recibos en main"
+    }
+  ],
+  "paths": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "ancestorBlob": "3fdeb2cc5da0df21d9aac7102d5a1192d507cb4e",
+      "sourceBlob": "25c93af7b443689e914320c44dc1380d72c8c8ed",
+      "convergenceBlob": "3fdeb2cc5da0df21d9aac7102d5a1192d507cb4e",
+      "status": "infrastructure-review"
+    },
+    {
+      "path": "apps/computer/Dockerfile",
+      "ancestorBlob": "c9736b968f3526de1674fb8c648cfbe775485307",
+      "sourceBlob": "8b58bc8239e6e470cb00de507c1d6c6dd86c815e",
+      "convergenceBlob": "c9736b968f3526de1674fb8c648cfbe775485307",
+      "status": "infrastructure-review"
+    },
+    {
+      "path": "apps/computer/test_verified_skill.py",
+      "sourceBlob": "bb6ebde3d6804303c995907078482239e4cddc60",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/computer/verified_skill.py",
+      "sourceBlob": "d25fb1ddba8f4de7f1ff8ad2886e35188b7c37f3",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/app.ts",
+      "ancestorBlob": "48cb2f75d26973614f63c9cbc3a3ec1df0d1289c",
+      "sourceBlob": "6408c4b46ab383c120426c0c0769b376cb079b13",
+      "convergenceBlob": "c6749b5dfec1e94ba9addffb0677a25f4dd24f8a",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/code/attachment-transfer.test.ts",
+      "ancestorBlob": "8dff7e6055df49b08582bc5022a5c4863c63da3d",
+      "sourceBlob": "82d993755dff85e77f13b05e07a14c8e69c51910",
+      "convergenceBlob": "8dff7e6055df49b08582bc5022a5c4863c63da3d",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/attachment-transfer.ts",
+      "ancestorBlob": "3472238654eb4c7605afa6030bb489fe4fda0458",
+      "sourceBlob": "95d18224e8221ca3cc43917f066f83ec4e8c8013",
+      "convergenceBlob": "3472238654eb4c7605afa6030bb489fe4fda0458",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/bridge.ts",
+      "ancestorBlob": "d09ea3a37937bdbc6188d7d3ecbc1db2a6510a52",
+      "sourceBlob": "59e60dc287b1498b8016ad0453c9774e0793a670",
+      "convergenceBlob": "d09ea3a37937bdbc6188d7d3ecbc1db2a6510a52",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/chat-history-scope.test.ts",
+      "sourceBlob": "026ecec4dfb530d21eebbafbcebe942b1bdc1a7c",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/chat-history.ts",
+      "ancestorBlob": "653ccd4f773c0933048722090791494453875eb4",
+      "sourceBlob": "ef333ea40a915a9853c5f2a539800ba49d854aea",
+      "convergenceBlob": "653ccd4f773c0933048722090791494453875eb4",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/cli-continuity.test.ts",
+      "ancestorBlob": "7039a37411ff012ec0dba1f9af6c4d508e33857a",
+      "sourceBlob": "acb0575c3213016ef899d63188678f0285291683",
+      "convergenceBlob": "7039a37411ff012ec0dba1f9af6c4d508e33857a",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/cli.ts",
+      "ancestorBlob": "44145bcd23eb23bcaeca0c6f5a15427fef439c43",
+      "sourceBlob": "d8f28df0e0f971c6f73b2deffa2aedc1a557a88d",
+      "convergenceBlob": "44145bcd23eb23bcaeca0c6f5a15427fef439c43",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/cognition/bridge.test.ts",
+      "ancestorBlob": "e7985460a40db27a54497d79973f4bf934e469fd",
+      "sourceBlob": "3c51d6985f6d227a4d0659fbbc86ec30fa5abb76",
+      "convergenceBlob": "e7985460a40db27a54497d79973f4bf934e469fd",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/native-session.test.ts",
+      "ancestorBlob": "771a97787868e82f907658bd54796d9e70a1a81a",
+      "sourceBlob": "9b23ce090ed1a91b5ecc8abd7186c64fbef5c901",
+      "convergenceBlob": "771a97787868e82f907658bd54796d9e70a1a81a",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/native-session.ts",
+      "ancestorBlob": "e3e5d25e806d28fa4d0b99a11a2962df5881c28e",
+      "sourceBlob": "ce26ccb6276d10e7d136b125a2452698dec0c33c",
+      "convergenceBlob": "e3e5d25e806d28fa4d0b99a11a2962df5881c28e",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/code/plan.ts",
+      "sourceBlob": "314ee711c9b5c63524118966d5c5dcd40c491bad",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/computer.ts",
+      "ancestorBlob": "facf145089fed8fb73616fda7ff45450ee79bb7e",
+      "sourceBlob": "e23bf7e16be0c8583cb9265c9f9e5a2383b09689",
+      "convergenceBlob": "facf145089fed8fb73616fda7ff45450ee79bb7e",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/actors/professional-profile.ts",
+      "ancestorBlob": "821559154bf3a1c2c3f0ee68ccf1073fcbbf6895",
+      "sourceBlob": "f96469c50801aba9c540cfcee74673e45e9f7d38",
+      "convergenceBlob": "821559154bf3a1c2c3f0ee68ccf1073fcbbf6895",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/agents/personas/actor-knowledge.ts",
+      "ancestorBlob": "11461ae398a2fe0edc48e61d689eda38a4b9f424",
+      "sourceBlob": "4d9ec3e14c1417e2bbeb3fa91eb5ed1a82ed3650",
+      "convergenceBlob": "11461ae398a2fe0edc48e61d689eda38a4b9f424",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/agents/personas/agenda.ts",
+      "ancestorBlob": "408148b5ff7eeece6a3d68dfa092041d4f10c55b",
+      "sourceBlob": "baf77343be1efa71280cc17f1787cceaf51ffd28",
+      "convergenceBlob": "408148b5ff7eeece6a3d68dfa092041d4f10c55b",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/agents/personas/organization-instances.ts",
+      "ancestorBlob": "07fe163b302f16cf93357a58e7909347193110c1",
+      "sourceBlob": "8591babf52fdbf1ca2f11422dc67e4d59dbaf6da",
+      "convergenceBlob": "07fe163b302f16cf93357a58e7909347193110c1",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/authority/adapters.ts",
+      "ancestorBlob": "32bcf3905aebb6879330fd8d4c4064e1c127e760",
+      "sourceBlob": "3f86eda35f37cd43640c256c7eca337bbf0163fd",
+      "convergenceBlob": "1b4099870e71e54d6d6746f4c512391c9498ca0f",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/authority/gate.ts",
+      "ancestorBlob": "c99122b231e88b79f4941017ca297ae5d907e69c",
+      "sourceBlob": "61dc662cf23f641d65c183c554c6e1b97ce89935",
+      "convergenceBlob": "1908c38e0def3c88ed52f752e6c96175037fd19c",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/authority/operations.ts",
+      "ancestorBlob": "c56ee6bd161edb2521c7e69c8c360f77b82534f0",
+      "sourceBlob": "550dcff3c5672cb99e52ef2b5ddf0447defb758e",
+      "convergenceBlob": "db1838b9c6e5cd511d4ba158fea1e4c2c5eb3e5b",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/authority/procedure.ts",
+      "ancestorBlob": "aef3b7ffe7eed338727d8c6c265d75b768658651",
+      "sourceBlob": "8f22c489a49fe8fe986a5843e332c5f6e638b9c6",
+      "convergenceBlob": "2a349f42c21102355d1602356c6214b174505f36",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/authority/routes.ts",
+      "ancestorBlob": "c6dd4a983f2bd7a1c9ffbe9cc0ee224ae1c5ccdd",
+      "sourceBlob": "f968f888095c0ccca0f4cef32c354bf7ae8aaac4",
+      "convergenceBlob": "c6dd4a983f2bd7a1c9ffbe9cc0ee224ae1c5ccdd",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/build-applier.ts",
+      "ancestorBlob": "b59baea7ac6a8f54e01db492b807894d5c73cbaa",
+      "sourceBlob": "8679eeec55db1e95acf65f93b02cfe26ff80ba8c",
+      "convergenceBlob": "11175a6ea6ae8ff1ed4067908183de2473931348",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/business/company-schema-normalization.ts",
+      "sourceBlob": "d6a7eaf9786701e6cffa4a1673765675c0c8406c",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/business/company-schema-store.ts",
+      "ancestorBlob": "36f45c5feddf3e4ad65582f42a412c89f4356aa1",
+      "sourceBlob": "aa09f372b436af15c836384ae5d3684ceca3c87e",
+      "convergenceBlob": "36f45c5feddf3e4ad65582f42a412c89f4356aa1",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/business/graph.ts",
+      "ancestorBlob": "060b2f6857017874d89a07af78b3b16203d83a16",
+      "sourceBlob": "9c6acd856db85c6e03709c739a33e9816acae724",
+      "convergenceBlob": "060b2f6857017874d89a07af78b3b16203d83a16",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/capabilities/package-loader.ts",
+      "ancestorBlob": "a3ea54dd2f72b9e2dde7f963e91a819f46f7f777",
+      "sourceBlob": "6e27c6ab9fc393cf767c4a3ded7ceed810f470fb",
+      "convergenceBlob": "123c7c6391d4ece50bea081cb452d85ab7f5b0ff",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/capabilities/package-tools.ts",
+      "ancestorBlob": "88f734eed512ee0cfa8ddb6d729428da9824f81a",
+      "sourceBlob": "39f244bf348028bd989ac10cff298073c9825509",
+      "convergenceBlob": "d858d490706db27a92c0e1470642471ff6fdc651",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/capabilities/registry.ts",
+      "ancestorBlob": "ba76c663d9187bd42b6adc80e2c3ee83a0761319",
+      "sourceBlob": "c73f9d3504bdd1881f749cfbeaa041ce3a652398",
+      "convergenceBlob": "680fcc653628a51dfb3f5851a2afea4937f78e81",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/capabilities/vm-skill-package.ts",
+      "ancestorBlob": "481dbd758500039b3b93f43e5e08fd21bf72f425",
+      "sourceBlob": "eb2109ed5f1a6cf578c0c89cdb17dcc4f778489a",
+      "convergenceBlob": "d406f7cd89159bb91fe592882179b3bb1fb60903",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/attention.ts",
+      "ancestorBlob": "d6d0459ce3ce425c9ecb4d6ace96c443694443a3",
+      "sourceBlob": "37276d535d1d0020893c6ce6f5fc6b369941ecbe",
+      "convergenceBlob": "d8ee3f32a61bec1e9b43f0d744030541a4e1a5b3",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/context.ts",
+      "ancestorBlob": "9eeca110880d3b715093f23e58d83866085025fb",
+      "sourceBlob": "7b2a2b26ba14f91dd677d8408b941369d2305a1e",
+      "convergenceBlob": "b0f64017268fd7860f983bca2d2c5f142f46e1c5",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/graph.ts",
+      "ancestorBlob": "6e8645e7daee34fb458478488d2810e4df0f39b4",
+      "sourceBlob": "9e131a35e95ef0b356161d722ab7b26a0a365a6b",
+      "convergenceBlob": "8ff27b0bfef18037feb67896fbdd528073f74414",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/longitudinal/memory.ts",
+      "ancestorBlob": "e7d86c961d061fb0ea554c88e474ab8b7ad5aca7",
+      "sourceBlob": "24325cd2c269dfaa7272487282639463ab3696c7",
+      "convergenceBlob": "3ca38f08ffb2cc1a3b39451ffd24280a3f6212f4",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/longitudinal/selector.ts",
+      "ancestorBlob": "157372426277b066a57d271df2cb7ad45e161b13",
+      "sourceBlob": "885c0c4697b2f4d4d53c76e280215242005a2961",
+      "convergenceBlob": "885c0c4697b2f4d4d53c76e280215242005a2961",
+      "status": "already-exact"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/memory.ts",
+      "ancestorBlob": "28c41d9149ee9cf05d5ad6a337f6f8447c8f5aa0",
+      "sourceBlob": "0ddf9ae12781f1a32beb7994320982775abd199a",
+      "convergenceBlob": "b55c8a903ee048862f63a0dd79562cd692a88a16",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/professional-prompt.ts",
+      "ancestorBlob": "12781867887bcfaf4ce2858e4ccbb4a9ebd1001d",
+      "sourceBlob": "73300f5387c8b56c4f910ef78f784da731805596",
+      "convergenceBlob": "12781867887bcfaf4ce2858e4ccbb4a9ebd1001d",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/rag.ts",
+      "ancestorBlob": "de293c8447c5d314789a26931e0bf049500ec2ee",
+      "sourceBlob": "1e4e7fb303c56146bbb33b5f085adc5c5694a970",
+      "convergenceBlob": "b95496fd47adac801391f28475c25c9394cfc581",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/receipt-memory.ts",
+      "ancestorBlob": "72c92652e15f812fe7cbbd0447d74ea8e0c0c8c3",
+      "sourceBlob": "845b3987a9a5057530e201982d5a74c3d031b61b",
+      "convergenceBlob": "3ca3835994f27ea4a024c0039da348e128f724f8",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/representation-receipts.ts",
+      "ancestorBlob": "bf7d5c332ae2d724011891c951bf404888aced00",
+      "sourceBlob": "d5800cb2abb855c1542c777b6f80cb90b83086f7",
+      "convergenceBlob": "bf7d5c332ae2d724011891c951bf404888aced00",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/slow-observation.ts",
+      "ancestorBlob": "9551fce258df01b139891440926c901700034402",
+      "sourceBlob": "765ce05ede8e1705b86c5ad0301e570ea40e203a",
+      "convergenceBlob": "8c6134e7abc0307b6b547c37140f8cde30d3fa1f",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/slow.ts",
+      "ancestorBlob": "722e2aef9fc4ac718487d5d532026efd22e3e2f8",
+      "sourceBlob": "245e21d81692d404c8cf19423fdfb5d74bcaa80f",
+      "convergenceBlob": "f191e6184ca56f47b81a2b14b84e174325e8da4c",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/cognition/v2/workers.ts",
+      "ancestorBlob": "43424c4847ab86c1e0935dc2193656fe2df7bf1c",
+      "sourceBlob": "3bb934da1320c727b8c0d9ea316b0cfff54b0df3",
+      "convergenceBlob": "aaa217c32c7338958fdc738459aef4969c4a311e",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/execution/capability-runner.ts",
+      "ancestorBlob": "bad77181995b2bbdf91731155ec66b3aa4968d1c",
+      "sourceBlob": "cd7c76d7825d8c5b13ca4ebeeb8bdf0c03fab079",
+      "convergenceBlob": "7f34ed23e474b1a14caf138c3c7266f8ba67fc3f",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/execution/pattern-publication.ts",
+      "ancestorBlob": "121ca5d61dfaadd880a29d1b2a5e19871b1f1d8c",
+      "sourceBlob": "0dea063d5f6ed7e10e185d1092f653d188702c39",
+      "convergenceBlob": "c510ec572183aaddde673bccbd8982dcd9a16859",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/execution/tool-executors.ts",
+      "ancestorBlob": "1d641a54ed24078c0130179da9a74714c4dc9853",
+      "sourceBlob": "ce4583d79507179953a22e4617de762e14dc5876",
+      "convergenceBlob": "ce4583d79507179953a22e4617de762e14dc5876",
+      "status": "already-exact"
+    },
+    {
+      "path": "apps/server/src/engine/feedback/meta-hints-store.ts",
+      "ancestorBlob": "dfa706ddb0ed802753ebc24d0d3136ad5a0b747a",
+      "sourceBlob": "d1cd84307e43c486769aa35abf366cbed04492fa",
+      "convergenceBlob": "6d8cab2c0bf1c67df62fc2f3349b82c167b3e040",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/form-builder.ts",
+      "ancestorBlob": "ff62f94d51a52ad18d213546b61bacf19ca8469b",
+      "sourceBlob": "4836503418830f09d3cc183cd88470ef4375e8a0",
+      "convergenceBlob": "ff62f94d51a52ad18d213546b61bacf19ca8469b",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/learning/observer.ts",
+      "ancestorBlob": "adacb27f7841dbf44ae6b54213519046d1584c36",
+      "sourceBlob": "333ffc7a10a50df01af9e619f8d9461ad59c1cbb",
+      "convergenceBlob": "9c4fb7e20125ae6a0afd345e442d1ee74c355fb1",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/observer/admission.ts",
+      "ancestorBlob": "0ceb12c0f43fb7aa1f3b25c7417b031be7ed6c1a",
+      "sourceBlob": "8d629b7dca527b4b60b3b8117cca7eba0b6a1d63",
+      "convergenceBlob": "0ceb12c0f43fb7aa1f3b25c7417b031be7ed6c1a",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/observer/diagnostic-session.ts",
+      "ancestorBlob": "42f30ee00c518eedfa16b8b81a9dd16ff3b24cc2",
+      "sourceBlob": "c400ffbdbee51f8048e8def7ae743cbd888994d8",
+      "convergenceBlob": "42f30ee00c518eedfa16b8b81a9dd16ff3b24cc2",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/observer/egress-policy.ts",
+      "ancestorBlob": "2a48f1b13b7f86a27de23bac06b09fa08aea71a0",
+      "sourceBlob": "99c660f60faf6ba39d0afae7f1e96ccb6b8825ec",
+      "convergenceBlob": "2a48f1b13b7f86a27de23bac06b09fa08aea71a0",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/orchestrator/goal-binding-resolver.ts",
+      "sourceBlob": "e98b45b402983595785cf26576bb27ba29ee3548",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/orchestrator/goal-proposals.ts",
+      "sourceBlob": "c5d96987a0babb35974a5888bf1021082683294e",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/orchestrator/orchestrator.ts",
+      "ancestorBlob": "62d12ec38415a7e607f1899dccc9e589c0700fa3",
+      "sourceBlob": "6b3d7bc30d7b98dfcd7ef36378ee11acb2650717",
+      "convergenceBlob": "62d12ec38415a7e607f1899dccc9e589c0700fa3",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/planner/planner.ts",
+      "ancestorBlob": "58ff5986d139550565c31f4dd88d9501414c010f",
+      "sourceBlob": "0f86bd6d67ae9cae09ef36eb263c189df862f3a7",
+      "convergenceBlob": "58ff5986d139550565c31f4dd88d9501414c010f",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/planner/replanner.ts",
+      "ancestorBlob": "c715bb441d56a2f7200a739b3dc3b052d27f497e",
+      "sourceBlob": "b58b483207833741ba1343d64967e807a787d253",
+      "convergenceBlob": "c715bb441d56a2f7200a739b3dc3b052d27f497e",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/rag.ts",
+      "ancestorBlob": "9ae9f97a6c9eb799ac9546e89f1a44a95b21e3a5",
+      "sourceBlob": "415066a2bd6bc0b949fcb2521d147c348cb3092b",
+      "convergenceBlob": "55477b71f4a71f8ecd91db4c753da7d74c34ff19",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "apps/server/src/engine/voice-v2/coordinator.ts",
+      "ancestorBlob": "ae734008ac951af4b20ff26649dc93b260d9ab6d",
+      "sourceBlob": "821f9a2c0656499b5858cad7240240e9cbbae772",
+      "convergenceBlob": "ae734008ac951af4b20ff26649dc93b260d9ab6d",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/voice-v2/fast-adapter.ts",
+      "ancestorBlob": "a5e407654a390f2c5a6bcd6b2b5c5ed107e9f1d7",
+      "sourceBlob": "f5b00a26ab0d4f7232bfa1665f1fca19c1ec2f4b",
+      "convergenceBlob": "a5e407654a390f2c5a6bcd6b2b5c5ed107e9f1d7",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/voice-v2/media-lifecycle.ts",
+      "ancestorBlob": "4bc3585e1734350b2b9d423e85858f53ef8ac9f4",
+      "sourceBlob": "d4c83c36a09bbff58a29b2ce41afaac0270168bd",
+      "convergenceBlob": "4bc3585e1734350b2b9d423e85858f53ef8ac9f4",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/server/src/engine/workspace/generator.ts",
+      "ancestorBlob": "006bc84eab41666009185fa05e45e1522419b6df",
+      "sourceBlob": "6b88f41d156a92300e7e5e5fc54f5f8173703d7e",
+      "convergenceBlob": "006bc84eab41666009185fa05e45e1522419b6df",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/web/src/api/chat-stream.ts",
+      "ancestorBlob": "3d29c9eebcde1a43047a6df3ad4165b6d902ecd9",
+      "sourceBlob": "1b6ffb7d64f22a7d9d4ea6dc3cd293f3ed3d6bbf",
+      "convergenceBlob": "3d29c9eebcde1a43047a6df3ad4165b6d902ecd9",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/web/src/api/chat.ts",
+      "ancestorBlob": "a045124229d82b94c4336ee30eb6eff4a3e0272e",
+      "sourceBlob": "3eb935651624b12e8ce997193a1d07a583e3f2a7",
+      "convergenceBlob": "a045124229d82b94c4336ee30eb6eff4a3e0272e",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/web/src/workspaces/code-v1/CodeApp.tsx",
+      "ancestorBlob": "f396e0f8cb30d803c18d7f9ca7af95b2ac50a311",
+      "sourceBlob": "1f39aa09b76bf95a89b4ee47ffcf01c6656b3d8a",
+      "convergenceBlob": "f396e0f8cb30d803c18d7f9ca7af95b2ac50a311",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/web/src/workspaces/code-v1/adapters/CodeChain.ts",
+      "sourceBlob": "42f8ca691440358727b1a5c39ac988aae948f0a0",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/web/src/workspaces/code-v1/adapters/CodeContinuity.ts",
+      "sourceBlob": "9437a19a070ca480c3c6558a38ad5aff5b3d4e82",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/web/src/workspaces/code-v1/adapters/CodeTransport.ts",
+      "ancestorBlob": "37af4f4181b7957a657b3c09294827fc4bbd79fd",
+      "sourceBlob": "89ca5a280dee356134187c7f3651cde9a373c9cd",
+      "convergenceBlob": "37af4f4181b7957a657b3c09294827fc4bbd79fd",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/web/src/workspaces/code-v1/components/CodeChatShell.tsx",
+      "ancestorBlob": "89852b539e5759c040d37e0609d7b8629649c01f",
+      "sourceBlob": "3fb64c9099e50c17d93aad5179588fcf68409547",
+      "convergenceBlob": "89852b539e5759c040d37e0609d7b8629649c01f",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "apps/web/src/workspaces/code-v1/hooks/useCodeLive.ts",
+      "ancestorBlob": "d20592b166b03ab800e2a01fe5a0eef553f51bb2",
+      "sourceBlob": "ac384d45d2c9e643d37ca43e18e63181a8b94328",
+      "convergenceBlob": "d20592b166b03ab800e2a01fe5a0eef553f51bb2",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "docs/biopsia-30/AG1/MT01.md",
+      "sourceBlob": "7f643fed05770450056310d012a4c23f21acc68b",
+      "convergenceBlob": "14d45a6272c516f379812d25340a5bcb6182bdad",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG1/MT02.md",
+      "sourceBlob": "34b04f2ffa84dd72603f0a0089c6a8e09eb4ba29",
+      "convergenceBlob": "e9a75af8d8575c03cc123a9dfbf3f7b7e0ee8e6d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG1/MT03.md",
+      "sourceBlob": "4abcba229bd2748381a3201b753dc3826db5fbf6",
+      "convergenceBlob": "6c1b81ed30115d858c5940d40c5fd62579d13540",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG1/MT04.md",
+      "sourceBlob": "531d6af66c2dcdcc7c259da037b9a62227cd31a9",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG1/MT05.md",
+      "sourceBlob": "eaea7d38d3fb9cfa3226186c5346ee738a98dc57",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG1/PROMPT.md",
+      "sourceBlob": "a135cd5a4d47420411734c8a0f23e4717977d5ce",
+      "convergenceBlob": "d1483b0130bf53a18de0db494b57518b11d24835",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG2/MT01.md",
+      "sourceBlob": "957f0a915e5e10d3ff81904c66c6113f9ce0d879",
+      "convergenceBlob": "6ee385b68360ed9e7ca481783214a7d503bb5163",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG2/MT02.md",
+      "sourceBlob": "2d8b702dbafa06734ab66a2ad3bac660e7ddd158",
+      "convergenceBlob": "b27d3e941b385ed8fce218903cec2b37d4943f43",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG2/MT03.md",
+      "sourceBlob": "eec590f83fa7582d77f403a9ab2c1ec15c7b72e9",
+      "convergenceBlob": "e611579e2ec1ac4a77c7412ec84924550bf5e411",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG2/MT04.md",
+      "sourceBlob": "4772713ddf96fd87a78b2637e9db9a663a5c1f51",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG2/MT05.md",
+      "sourceBlob": "41f4bea179616ac1ce9e46847d06e7c8a84b0e2a",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG2/PROMPT.md",
+      "sourceBlob": "8128dd444e90dd43eebcbfefe49b5e56e4f9e457",
+      "convergenceBlob": "3265d8c5a30faed0ca329585f8eb0e5bfe8f21e4",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG3/MT01.md",
+      "sourceBlob": "18fb36937284f91cc311ec8b56874435ee3d9a46",
+      "convergenceBlob": "c1ed51f59c33d7e948cc42d977fc751725e2ad3b",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG3/MT02.md",
+      "sourceBlob": "cea44207a0780de3d47c2182b8adef622fb10ed9",
+      "convergenceBlob": "085849003bf8d2dcad82be78671931b41fb48dae",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG3/MT03.md",
+      "sourceBlob": "bd1c15d907144dc3400e38104f2a7503ab622559",
+      "convergenceBlob": "6eb00410e0852e3890c3faaa6a7a09fa219a40e3",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG3/MT04.md",
+      "sourceBlob": "49143400f256b07f7a824f1487de5e04656517a6",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG3/MT05.md",
+      "sourceBlob": "b12f56fcdcd7efde50badcf7acea61b48937ad73",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG3/PROMPT.md",
+      "sourceBlob": "f9ca5483bcd2fc548cd47c7999f41dc7313e666d",
+      "convergenceBlob": "e45d9af4456b09c27da627d4c1c69f6d4ecb2f7c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG4/MT01.md",
+      "sourceBlob": "394101e75f75bda3915f3a6deb96723bf02e4fca",
+      "convergenceBlob": "3a44537e5fc48732df0fc327adb9c816d4d7d14c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG4/MT02.md",
+      "sourceBlob": "b7da9b3299031f5a4f71a141730801d4a0b41555",
+      "convergenceBlob": "b394e4f0d3e0048733f82e8a51e46529c94f73c0",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG4/MT03.md",
+      "sourceBlob": "3372383085cd75c16920bcdc1b5853318b4b0a21",
+      "convergenceBlob": "1bfb750976d4cd649a5530dc3ae93502418d818a",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG4/MT04.md",
+      "sourceBlob": "86d5348afabd2e5b07e13cb223d68f6e571f9cb7",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG4/MT05.md",
+      "sourceBlob": "9f0ed19a0d7e4dbaec79186a2f05d0da58929b6b",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG4/PROMPT.md",
+      "sourceBlob": "0df731978834fb97d2507fb82615932c1bbd9917",
+      "convergenceBlob": "c3af56abf1b9fbe516f898b4872ec68c61f7500d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG5/MT01.md",
+      "sourceBlob": "8ff33740eb446e0f9eeb8d7f66432f3c32198fa1",
+      "convergenceBlob": "fc4bdc097b6f98c88b90e1432b0b5f8c2d522ee6",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG5/MT02.md",
+      "sourceBlob": "d17a1bd2a48c41082c86845bcd92925468d93685",
+      "convergenceBlob": "053c170b672189d8c994bc75604d82e314623dc4",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG5/MT03.md",
+      "sourceBlob": "b82cccb59f058e565e0d1cba35857b7ae705dee8",
+      "convergenceBlob": "6dc44d23ed515d03c0b10d4a9077e5e11921d0b0",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG5/MT04.md",
+      "sourceBlob": "da792f5946b92196df84f6b19217e5c7e8004e79",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG5/MT05.md",
+      "sourceBlob": "e4cb862cf31cb6b5fb64c5540212a509a1693bc7",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG5/PROMPT.md",
+      "sourceBlob": "e2f4e673730b752d34c8c7f34a1b26e0224bbe57",
+      "convergenceBlob": "743d851bf7e05ef986a7b9a3a6ceff3ec16f55d5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG6/MT01.md",
+      "sourceBlob": "76f55684f4091c19095eda740913021e313afa83",
+      "convergenceBlob": "d634edc2bad293a3e343843c82abb1672c9746be",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG6/MT02.md",
+      "sourceBlob": "54babcb6ec4c82b5897e65157f1c631ed5376589",
+      "convergenceBlob": "062d2085412b571192720fef5fc16ea5d745d8a9",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG6/MT03.md",
+      "sourceBlob": "1b72d37a6f8a8cf61ea999deb549211a5f936c7d",
+      "convergenceBlob": "63774bdeec5a3c8cc0e5c97b860aaa896c77ddf0",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG6/MT04.md",
+      "sourceBlob": "4883b48e43505733b0badf9bb383ecb42b48c8aa",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG6/MT05.md",
+      "sourceBlob": "d06393ab7f60517c7c4284b7d9a01417386c3e8c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/AG6/PROMPT.md",
+      "sourceBlob": "b89d7635479bc18dfe735edb7ca327754c907bd4",
+      "convergenceBlob": "d76605a595b1bb8bd6ce179649b15e368f8c056d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/CONTEXTO.md",
+      "sourceBlob": "24f9020d9486706cdeb0bb6c678a6c580dc4a87c",
+      "convergenceBlob": "c6a728ea5adcdc03d0c3b4d762d462c34b828df6",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/CRITERIOS.md",
+      "sourceBlob": "fd86c9729eb74c244ef7da53ae8ab06df867f3c4",
+      "convergenceBlob": "f0353c9d5f9feebd330c0fd3165e971d107a8e23",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INDICE.md",
+      "sourceBlob": "37ded9d7de80445bb0d90f67f2fef3be924d65c8",
+      "convergenceBlob": "c68820c6e99d5a3321ecd8369d6fccc1170c220b",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/01.md",
+      "sourceBlob": "27b1223adcad1c7a6038bae2db4dac191681ca82",
+      "convergenceBlob": "50cd62c2c9daad23136beeae5e161fc079e9dae9",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/02.md",
+      "sourceBlob": "7380cb23d8bdd4fddee72022111593b2c3f41a9e",
+      "convergenceBlob": "e8d1ac4e98245887335ca4b40816f3300fc17cd1",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/03.md",
+      "sourceBlob": "768b5c5adf28e16a0ed758b9f8ceddb746d57c14",
+      "convergenceBlob": "017de10d3a35ee3082cb6f42cb0bacf8f7799802",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/04.md",
+      "sourceBlob": "74e65bb3e8f7a07a3f743ff02c85cee2542bf65e",
+      "convergenceBlob": "57eef459220b49e7898964a5cef212d73867dde9",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/05.md",
+      "sourceBlob": "0383cc81c6146fa2335d902e578a54d5be95cca3",
+      "convergenceBlob": "1f9a48454966f86a95cdf2f2cd0392b4f6aa7dc3",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/06.md",
+      "sourceBlob": "0cf66ee2baad8b1d88bff218029ca4beba95a99c",
+      "convergenceBlob": "859348a287cdb3896c3be1322a4b4b158374414e",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/07.md",
+      "sourceBlob": "186ffb414758640f2e80470cf798cb2ca95b3c64",
+      "convergenceBlob": "2aeade96f567f6f4b9cf49a8348f032234a6dcf8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/08.md",
+      "sourceBlob": "70256d206b4c8a1e7d8a243dca3f5bedb41ee462",
+      "convergenceBlob": "551782f72e2f3c4a5bc36c820849464e8aecf3de",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/09.md",
+      "sourceBlob": "43c5b437b44ffb3364fa466ba79fe7813314d18a",
+      "convergenceBlob": "c3be15cde39f64f3fd8d258ebb2014d9c80f5f43",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/10.md",
+      "sourceBlob": "82809370d5052511eddc771b03913088cc6dab24",
+      "convergenceBlob": "a644ee000b633e52d2a79e97ec66eb50d0349e80",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/11.md",
+      "sourceBlob": "fa70016e1b6a2c32d1c7c1b9adbbd84e64bdd6a5",
+      "convergenceBlob": "a8aec0a07a0fcea9090cca056321f5c674b11937",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/12.md",
+      "sourceBlob": "d955caadaf8f32538fab4f26073d52fe14232639",
+      "convergenceBlob": "1c46f33564f6b14594bc1bbc1a8023d6976c5981",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/13.md",
+      "sourceBlob": "b292f04b3d7841bdb23d16c6b5954408971dca04",
+      "convergenceBlob": "efd92e80c9fe811550a9a169c9f09b750648a77b",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/14.md",
+      "sourceBlob": "8a1f2a4e3a46289d67bc22d21802f8ac4e0d8808",
+      "convergenceBlob": "2e4e4512a3e2f45eafb7d29d415af0ad959ac09c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/15.md",
+      "sourceBlob": "22075c118c5b9e631b3c2ccd483b02d71b58db7e",
+      "convergenceBlob": "dfa9d991c61b1fcc9f525e50aa28f21591fb5824",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/16.md",
+      "sourceBlob": "1de6beb59ef5ced0dafd8ac26841003e9f9e7143",
+      "convergenceBlob": "d3ad7f327508161124431d9c39e80578cda1ed80",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/17.md",
+      "sourceBlob": "4ef8f1c0b3935c7d5bc61b841b2cf055402f97df",
+      "convergenceBlob": "f56dd00b56364f7233f669d56bcd2ea83e08a456",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/18.md",
+      "sourceBlob": "09b6ef270fc90f6a4fa8c566e01e11cde3fc09dc",
+      "convergenceBlob": "97c175fce7624fd8780e1825d6296559a9dc935d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/19.md",
+      "sourceBlob": "3bb5579cf473d694973fb5e06e92be83414d3863",
+      "convergenceBlob": "534785eebbdd2fb5e606baa2290b9d72b96c50df",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/20.md",
+      "sourceBlob": "284b613e62775c89ba21c7e91d2dba0801f8d0bb",
+      "convergenceBlob": "38ae0c3d4109b10d6b68854bc10a2b55434cf207",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/21.md",
+      "sourceBlob": "95a8054dbd7f8576a4cd12f402f627c32ff2205c",
+      "convergenceBlob": "b2ba3393db532e20202fe2caef75815539768ea2",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/22.md",
+      "sourceBlob": "2a17f85e90604bbbed488698180b1e6f252ee6a7",
+      "convergenceBlob": "f072483b8249507b950c3d5bc7c71bb4846eeefb",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/23.md",
+      "sourceBlob": "4a03b2e09d861590a9e403ecbee85be306cdbc75",
+      "convergenceBlob": "7ff9ef11f48e28ba243d01de088a29ba8d09f339",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/24.md",
+      "sourceBlob": "2f4b5968c0800aee2d2c9ac0afc748f759a5959d",
+      "convergenceBlob": "b93ead2d946abddd8e79e7ee400ace436bf3ab55",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/25.md",
+      "sourceBlob": "c2deff26926532155c547b7f73a00d383d47cbc9",
+      "convergenceBlob": "74b82bd4c54d7a3aa9d3b3702060db256ae3be3f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/26.md",
+      "sourceBlob": "3bfdbb65dc7149e11bb6ff6f62739d68145b434f",
+      "convergenceBlob": "e030eedb1fea3f1825d96fb61a17eb9607503f43",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/27.md",
+      "sourceBlob": "6ed747126b66f65a2b3e709dea96630f2e4383d8",
+      "convergenceBlob": "469aaa76f29f546f5d866e3b8b1d67084a6e467c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/28.md",
+      "sourceBlob": "9fa12ea56e5e22802aa568dd66e2424c7d24eb6f",
+      "convergenceBlob": "33486725ee4dabe80f6196d7c85f9df7ebdecba2",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/29.md",
+      "sourceBlob": "9bcf01c24c29e9df50753b7a5677a52238b574cc",
+      "convergenceBlob": "b18b1258748686453745f7bba92585149cf31aa8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/INFORMES/30.md",
+      "sourceBlob": "bafa6c314cd1498753d6e93f2192815af45e0c89",
+      "convergenceBlob": "b8b72f8601e22d350763808d08a5b5f6db8a0ce5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/PLANTILLA-INFORME.md",
+      "sourceBlob": "46b692b794d22f062027f1de9f975da7955caad0",
+      "convergenceBlob": "571922440ffa94e24d6f6d80bd2bb4a6cce70f27",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/PROTOCOLO.md",
+      "sourceBlob": "5fe1f6fed05182803f4f502087dca605ec28cdf7",
+      "convergenceBlob": "63e789837a2a19608bd531dbf5293bb3c9d09fb5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/biopsia-30/README.md",
+      "sourceBlob": "ae05fede46e760851b3e6176882dfafe08912d72",
+      "convergenceBlob": "e290cd14cda5fe0028ac502760957f983fb47687",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/00-CONTEXTO.md",
+      "sourceBlob": "dcb2246366eba040ec74e45056117969af756686",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/01-PROMPT-COMUN.md",
+      "sourceBlob": "9c8ca51265976bd05257702d22acca0efc939b61",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/02-PROPIEDAD.md",
+      "sourceBlob": "e8ac98c273da9b4e33b6e81ce070070e0bcb3cf3",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/03-CONVERGENCIA.md",
+      "sourceBlob": "843ec8d69602626804ac331bf8a51e966023e577",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/04-INFORMES.md",
+      "sourceBlob": "81ffd45764f55aeeedf25330f10f4deaab35e9ee",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/05-TRAZABILIDAD.md",
+      "sourceBlob": "32e92676fd383c9595377d84c6c7a08212e4b16f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/B11-CIERRE-CONJUNTO.md",
+      "sourceBlob": "6a7dcd07a6a50f53d1c2cfc850503cc6e97103ee",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/BACKLOG-VIGENTE.md",
+      "sourceBlob": "e24f66fce9d74d0ddf58dbae4416f8c3aba78de2",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/BITACORA.md",
+      "sourceBlob": "9981a5b3373f89f1a3372d2a6339524e5a9a7eb8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/DEPENDENCIAS.md",
+      "sourceBlob": "342080d3fa3ec04c41262cbe3b96681ef810cb10",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/HANDOFF.md",
+      "sourceBlob": "c39e04f7ddc12a31d04e180d360762a999cafa4c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/P03/CONVERGENCIA-FINAL.md",
+      "sourceBlob": "80ce27c83a909703501bc4c70708d8b9940e65ff",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/README.md",
+      "sourceBlob": "48c0d33010053d0e94616d451358691ff99716c5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/RECAP-COMMITS.md",
+      "sourceBlob": "554bc70edae931b5d0bbcd18ea07946cd98d02ee",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/UPDATE-KERNEL.md",
+      "sourceBlob": "847d5ed387748e0380b24a37347b6f3457637a15",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/HANDOFF.md",
+      "sourceBlob": "1d795acd73f940e3bf4a9ffe2c90f75100c14d32",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/LEDGER.md",
+      "sourceBlob": "4d78c0acf46dbb40452f0495a8ce8a6c23149211",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/MT01.md",
+      "sourceBlob": "95150eef808a7a49b594fac1cfd57949a69a630e",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/MT02.md",
+      "sourceBlob": "f5b63251e24099640774610cad31685a5493670d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/MT03.md",
+      "sourceBlob": "c84dfcca186e306f9c9345db118f2e906e2cf4e5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/MT04.md",
+      "sourceBlob": "3ff9faed79a0b602061f59c777f1bc622009fb61",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/MT05.md",
+      "sourceBlob": "4bf5ab1b86255c80a1c651f5a79e961f2e4040a9",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/MT06.md",
+      "sourceBlob": "49749b62d5bf25cd6bc3cd1d135cc2faf6647630",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/MT07.md",
+      "sourceBlob": "618015722ed67b3432a40d512ec69edc7385bc1d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/LEDGER.md",
+      "sourceBlob": "ea5d45898e2eda610ade305c7f62066c1230d791",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/MT01.md",
+      "sourceBlob": "9f1aa71ef1c072c4bcee17ea54e83b497c49a6aa",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/MT02.md",
+      "sourceBlob": "ac221c26b4ba2c215a582a3217c8e9113eced5e8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/MT03.md",
+      "sourceBlob": "ee661ffccd88ea374c13eb1e0db850bfdbc993a5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/MT04.md",
+      "sourceBlob": "f4fe4a3ceb5d81f6082ff6b8cc2cee5016b6344c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/MT05.md",
+      "sourceBlob": "5241afc52f09beb5153636c7bdb48b423d8e7c7f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/MT06.md",
+      "sourceBlob": "543c427060825d7739cf303b6935bfb3850a1ba4",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/MT07.md",
+      "sourceBlob": "701c88a3da5fa67d70c136901334ba8b22c376c6",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/P02/PLAN.md",
+      "sourceBlob": "e27bfddbfdf78b7f1fd69409b0a8e88ae4714d0f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG1/PROMPT.md",
+      "sourceBlob": "60a63f37084ea283c6582582b7b0a8e3b072a9e8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/HANDOFF.md",
+      "sourceBlob": "360650ad00d82effdcc343beb2571c595d12d411",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/LEDGER.md",
+      "sourceBlob": "826d1dca9488a72104b097f143b5e1d9637cf61c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/MT01.md",
+      "sourceBlob": "9e1828b782f02a826e9203b8f2359b2eaef4a2f0",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/MT02.md",
+      "sourceBlob": "86305e39418c59141746c258756a7db81bc71b3f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/MT03.md",
+      "sourceBlob": "9ddf5849d509eccee559dcb2837fe20e98e2362d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/MT04.md",
+      "sourceBlob": "bb6bc987a0ef6c9b6f34b62d15ff6ec20030c05c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/MT05.md",
+      "sourceBlob": "ba619d0326628e450387e3a5488acee5587dc53f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/MT06.md",
+      "sourceBlob": "2a7b9d8078de1b3860dcf2c4d054080b81a61bbf",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/MT07.md",
+      "sourceBlob": "b1e2600576b08911959508cbe23d8294029f8a90",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/B11-COG.md",
+      "sourceBlob": "de8fc038ad334917f83ee885577714b95acfef73",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/LEDGER.md",
+      "sourceBlob": "1144b66ed9c49d470a5203d5b6f875e8b18b2444",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/MT01.md",
+      "sourceBlob": "8a8efb1de577cbf9cc9c38dd5d1d9f1f009f9595",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/MT02.md",
+      "sourceBlob": "df8f3e0d7ed9ee9727c1ef0fdbcde1620e403ec1",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/MT03.md",
+      "sourceBlob": "9d804a218a2bb19b933b2c1b9e960177d37f27c3",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/MT04.md",
+      "sourceBlob": "1c44d8b761a1d5e51575d91f08604090e50b8ec8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/MT05.md",
+      "sourceBlob": "b6b18f522999415a68548e8599c0c075aa53d507",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/MT06.md",
+      "sourceBlob": "3bd474052011617d0f5221a3e651e85e93224acd",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/MT07.md",
+      "sourceBlob": "1eb82305a50a3cdfeffc478837b793b7d5f9b489",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P02/PLAN.md",
+      "sourceBlob": "2e3addbae0eef1ec10b6bcb3573953c9ce09a472",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P03/CONTEXTO.md",
+      "sourceBlob": "22bf8488aace66745fc244ad5365569c7d3069c3",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P03/LEDGER.md",
+      "sourceBlob": "6a3ec8658b5fdbe11def4599e25df60b8e913ac1",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P03/MT01.md",
+      "sourceBlob": "6261d8005035d3f1b90987770153af3e713f2312",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P03/MT02.md",
+      "sourceBlob": "79d74d674de46c79d6820723cbd3378ccff2abd3",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P03/MT03.md",
+      "sourceBlob": "14e03c4ed7e1c97c11997e9cc2733757c4ef6047",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P03/MT04.md",
+      "sourceBlob": "358e0a3e45adec911adb907038f3e4dad6dd9311",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/P03/PROMPT.md",
+      "sourceBlob": "3c6e34ca76fe4fa72cab8fb443e274cfbef0b1f1",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG2/PROMPT.md",
+      "sourceBlob": "01034b6db0a2c1209ef5b3401695924a7d5ffc76",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/HANDOFF.md",
+      "sourceBlob": "51703e511db2d22fdb81167d2b2a04cd6ffc6a1b",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/LEDGER.md",
+      "sourceBlob": "84fcdb86d9e0ff542272fb4c9357bd4da6809c11",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/MT01.md",
+      "sourceBlob": "579c71b727704935fcc84f405878a50545acb40f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/MT02.md",
+      "sourceBlob": "8112ee97df7bf938c9107f26480206c016d5b32d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/MT03.md",
+      "sourceBlob": "05cd3d73fdfc0ae177e63eeeaf743b761bea40c8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/MT04.md",
+      "sourceBlob": "ce7249ee3488731811971e065a3435999248b0c8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/MT05.md",
+      "sourceBlob": "fac128d3a2e93ebf47fecc69faf7dfeb0264f379",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/MT06.md",
+      "sourceBlob": "e90c19280c997dab169d9fd8d05c81b6027f6375",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/MT07.md",
+      "sourceBlob": "5f5e6811c5a62445c5f7daa099b574a8f476d4c9",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/LEDGER.md",
+      "sourceBlob": "a725f1594fd304628683fcbee6a4eec317bcb7a8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/MT01.md",
+      "sourceBlob": "073984041136fb8109b8580dc91e35e64230418f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/MT02.md",
+      "sourceBlob": "135ae31f16c5823af434da37d3f177f457280549",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/MT03.md",
+      "sourceBlob": "9aca86f70ba64d7a3f55182fd74efffda191cf8d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/MT04.md",
+      "sourceBlob": "2ae3c065d0efbb31d9581dbb69707f46d2dc079a",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/MT05.md",
+      "sourceBlob": "bace64045aaf45b625c76baee09d0e3e07594ddb",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/MT06.md",
+      "sourceBlob": "0b2ba22c72ccdbdce51980f7db306ba776f35801",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/MT07.md",
+      "sourceBlob": "6e694947897113723aab8499f1e180a9a0cba431",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/P02/PLAN.md",
+      "sourceBlob": "02876b9d6da6119cb1fa95847e6d4624e1eb4a0c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG3/PROMPT.md",
+      "sourceBlob": "3968ae2f50fac967856be8c6a85b70640bd78cdd",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/HANDOFF.md",
+      "sourceBlob": "da1f621510aa7d0ffc5c379f3e52a1221467fe58",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/LEDGER.md",
+      "sourceBlob": "20cfd32a8d674e3df19c3f5d21e83158b9e0a9ad",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/MT01.md",
+      "sourceBlob": "a81a5514a4efb89f1a830aeab799e8c541d0adb9",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/MT02.md",
+      "sourceBlob": "caeab07e4a4094f87c6198f7fb747513c4093abf",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/MT03.md",
+      "sourceBlob": "d61ef10f7836171f068dfbb7d8970fc911e2dfa8",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/MT04.md",
+      "sourceBlob": "bf880a4a8055bc51379d5434e4604650d31f7152",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/MT05.md",
+      "sourceBlob": "acbefae6c1c1a0eaef08d5314676c0bfd1085e30",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/MT06.md",
+      "sourceBlob": "1fbf51cf3fae8c64a2d62f9a56c2ae4f42994d1b",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/MT07.md",
+      "sourceBlob": "5e5f60e8b7095a56ae378b50db6d5363a2692d76",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/LEDGER.md",
+      "sourceBlob": "54cd84a9e3334e32772eb9f4d683a35b09282e5d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/MT01.md",
+      "sourceBlob": "34012eb04b83ed4376f8ee0c444be008ec7556ff",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/MT02.md",
+      "sourceBlob": "334b4e29926bdcc1f351babeecaa688f39878047",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/MT03.md",
+      "sourceBlob": "b7384a5e0fb3ad43017c4a3fc43136fbf872c818",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/MT04.md",
+      "sourceBlob": "34ea1091353b350e8418970b7fb69394cb72b879",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/MT05.md",
+      "sourceBlob": "ec2f326558b7e680ee3bf150d4dff733858561f2",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/MT06.md",
+      "sourceBlob": "9f8341140dd16d0535bb33e83c35066d02af51a5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/MT07.md",
+      "sourceBlob": "65dc3563039940cd8a7d74e04aa9ad2aa57c889a",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/P02/PLAN.md",
+      "sourceBlob": "9bcb8e62af1b3819bec7cad7bdd443ee19c4f1a4",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG4/PROMPT.md",
+      "sourceBlob": "e49aad8b2669a159b3c031f182c82d3ed5683739",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/HANDOFF.md",
+      "sourceBlob": "30cd03f8834765f879729076237da5096e51f83d",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/LEDGER.md",
+      "sourceBlob": "45c86024010cb7c9b750b066c57151ad3463cb11",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/MT01.md",
+      "sourceBlob": "6fe2753852767e5100d7b0919fe1ca99e7cd74f7",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/MT02.md",
+      "sourceBlob": "ce70b1d22dd947a2a05ebecd06a8f5f38262f879",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/MT03.md",
+      "sourceBlob": "77de81463e4ea3b37f5b67d9d419db57d007cbe6",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/MT04.md",
+      "sourceBlob": "b4ba625b9148e668414a019a877ffb8b506f706f",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/MT05.md",
+      "sourceBlob": "58edd455ce5010c6c90d28c563d1c86f844ec8dc",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/MT06.md",
+      "sourceBlob": "28b018118c6fe835305c3b1f60e10cf485dd475c",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/MT07.md",
+      "sourceBlob": "4118d08c65ed9086d1067b80236e8beed8a0d008",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/LEDGER.md",
+      "sourceBlob": "74a50d064f655ece3564dd792f5975fd138f77c6",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/MT01.md",
+      "sourceBlob": "0bb29b450fd07678b2e91e4b427fbe33ebcae452",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/MT02.md",
+      "sourceBlob": "7ad84f1761b19dbb0a2dca1a87c4f194672b7205",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/MT03.md",
+      "sourceBlob": "602801e3f7c787afe9838df3d78b7a8eabee23cd",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/MT04.md",
+      "sourceBlob": "49f66c07e775d27770011fc35d5e9e577cb10729",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/MT05.md",
+      "sourceBlob": "478a9172bd0fdb5e0f853e2585e168fff818b4a5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/MT06.md",
+      "sourceBlob": "54623bcfc1f362dd33075947381f14de4c2608f5",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/MT07.md",
+      "sourceBlob": "b6a644ea2d70cbb642665472bc088befc4905909",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/P02/PLAN.md",
+      "sourceBlob": "096c93b29865eb2badfdfd84e50162ac6cbf3a58",
+      "status": "historical-document"
+    },
+    {
+      "path": "docs/plano/cierre-final-202612/agentes/AG5/PROMPT.md",
+      "sourceBlob": "bf5f2133109b10adb9d88ab5fb2b21a82374448e",
+      "status": "historical-document"
+    },
+    {
+      "path": "packages/domain/src/capability-package.ts",
+      "ancestorBlob": "3d49d7a6278d6c634d36ae9bb19e26b62d9eeefd",
+      "sourceBlob": "bbafaaed3fa0adf4034766c969a621027b14563c",
+      "convergenceBlob": "b5a544b3e085974cbb90c3e0af89e8d0157767fe",
+      "status": "historical-overlap-or-adapted"
+    },
+    {
+      "path": "scripts/lib/agency-bootstrap.ts",
+      "ancestorBlob": "24b1cf7eaea1773af90315135da6b1e79bf64867",
+      "sourceBlob": "b24457f1cde960d34d37dba273b1a5a78f8f4ac4",
+      "convergenceBlob": "24b1cf7eaea1773af90315135da6b1e79bf64867",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "scripts/lib/company-c9-preview.ts",
+      "sourceBlob": "d5b20126a703abf3af9fd05fd0ed508d6642b014",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/agntes-organization-instances.test.ts",
+      "ancestorBlob": "23412e5ab8220c3e6f9a46d64a3308576bed3027",
+      "sourceBlob": "d199f658e98676c05a8ce83f1dc60d2d64b95c5c",
+      "convergenceBlob": "23412e5ab8220c3e6f9a46d64a3308576bed3027",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/business-os-orchestrator.test.ts",
+      "ancestorBlob": "5ac2524d40262cf0e0cbf80c4d908fa4b7ea872f",
+      "sourceBlob": "1a2de99c8a15e3892cbaa154f7348949127472b1",
+      "convergenceBlob": "5ac2524d40262cf0e0cbf80c4d908fa4b7ea872f",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-c1-consumer.test.ts",
+      "sourceBlob": "7ec83333bfd44f1510077df48987e57925dbc429",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-c8-consumer.test.ts",
+      "sourceBlob": "027cddc4c4fca7e3a052ef8aaf8f61b4dbad9889",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-c8-publication.test.ts",
+      "sourceBlob": "b24a0fa5e234b8ac7092d236780bad3ee6b47177",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-chat-c1.test.ts",
+      "sourceBlob": "04f96617dc7c02b5bef2ba3a9c8fd316b702eb9d",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-inventory.test.ts",
+      "sourceBlob": "75252da6179e663f347bcef05e333d9442f5579a",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-operation.test.ts",
+      "sourceBlob": "9d1434d3590637480ad6d08521e3ec642a542956",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-pattern-publication.test.ts",
+      "sourceBlob": "9375c964700729650c4b9d51dad61464e5bb38ac",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-recovery-boundaries.test.ts",
+      "sourceBlob": "f85c3dde4c345353ad9f7fa965b20e732c92dace",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-sop-equivalence.test.ts",
+      "sourceBlob": "1bc611e52a14975cc8047e8d4d74ff7eba4c4519",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-vm-scripts.test.ts",
+      "sourceBlob": "2642c09e52e9cc760101a6b785462eeebabf2d5c",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/ag1-vm-skills.test.ts",
+      "sourceBlob": "78ba3d229868945cba513230b346cec20934c691",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/package-loader.test.ts",
+      "ancestorBlob": "b1df7a73f5c20a56ee293299b4251bc09ce53291",
+      "sourceBlob": "195cfa3853747092638daeb0043cc05877aac8c7",
+      "convergenceBlob": "b1df7a73f5c20a56ee293299b4251bc09ce53291",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/capacidades/vm-skill-package.test.ts",
+      "ancestorBlob": "746be0bbc5d191235680cdb0c5792e68733ab5ac",
+      "sourceBlob": "56f7e5a1fa3572080f4e237b71acfb93702e404f",
+      "convergenceBlob": "746be0bbc5d191235680cdb0c5792e68733ab5ac",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/code-proxy.test.ts",
+      "ancestorBlob": "80dbc62bbb65c1480cb3c50d70b6d8adbbf09557",
+      "sourceBlob": "b00e576a312b854aa2249ff0568a5296146e807a",
+      "convergenceBlob": "80dbc62bbb65c1480cb3c50d70b6d8adbbf09557",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/cognition-v2-context-cache.test.ts",
+      "ancestorBlob": "ecff9e3cfce947251900a4f4ad1930ac9dee4688",
+      "sourceBlob": "84b33c5b0680eb88f0e52cf40b2f3edde63527ab",
+      "convergenceBlob": "ecff9e3cfce947251900a4f4ad1930ac9dee4688",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/cognition-v2-prompt-runtime.test.ts",
+      "ancestorBlob": "f875e3d489b5aec065dbc9d4bd95f2d2cdc832bf",
+      "sourceBlob": "fcac3b59239b12bd236cc9dfe7de257add02d0e3",
+      "convergenceBlob": "f875e3d489b5aec065dbc9d4bd95f2d2cdc832bf",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/cognition-v2-rag.test.ts",
+      "ancestorBlob": "3c661f5f892558af4e38fb23af6ff86292dacf88",
+      "sourceBlob": "e5bca575c97a422ff393c9a759b8fc9b7c9777f0",
+      "convergenceBlob": "3c661f5f892558af4e38fb23af6ff86292dacf88",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/cognition-v2-slow-lanes.test.ts",
+      "ancestorBlob": "c2036c439666c8729f32e89f1148e60493c10dd6",
+      "sourceBlob": "9fbb207a1982f04b14f810d7314201b126a4dffc",
+      "convergenceBlob": "c2036c439666c8729f32e89f1148e60493c10dd6",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/cognition-v2-voice.test.ts",
+      "ancestorBlob": "b9d1fedcafb59c0ace9473590c6728c364bf9624",
+      "sourceBlob": "a2cf0bafef9b3f7143653cb604dee4a5f042c966",
+      "convergenceBlob": "b9d1fedcafb59c0ace9473590c6728c364bf9624",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/computer.test.ts",
+      "ancestorBlob": "35defd51d0b9d9715a54138132d01fc09ca3ae19",
+      "sourceBlob": "f98cb1eb9f955ddc8352ddb0ff412557b0db6397",
+      "convergenceBlob": "35defd51d0b9d9715a54138132d01fc09ca3ae19",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/contracts-wiring.test.ts",
+      "ancestorBlob": "23f5c2b09d524e7c872c4896946c4c825b9dc0d5",
+      "sourceBlob": "3278c132d4e50dc9dbd6e147f3dec2c3596c48dc",
+      "convergenceBlob": "23f5c2b09d524e7c872c4896946c4c825b9dc0d5",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/contratos/build-applier-gate.test.ts",
+      "ancestorBlob": "5c3d729153c4e0334571aa8fb271a7d2da5a13ca",
+      "sourceBlob": "624689b8ee58ca0c2c9c200a13181707596c94c3",
+      "convergenceBlob": "5c3d729153c4e0334571aa8fb271a7d2da5a13ca",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/contratos/company-agenda.test.ts",
+      "ancestorBlob": "f2d8306c16ce9dd8c514f64f28d0fc99ea1097ec",
+      "sourceBlob": "5394e87354c2448f35dab834426308b23f9d3243",
+      "convergenceBlob": "f2d8306c16ce9dd8c514f64f28d0fc99ea1097ec",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/contratos/company-schema-normalization.test.ts",
+      "sourceBlob": "1b6e03466646879dbd1cdc205502af1c444d56c8",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/contratos/company-schema-scope.test.ts",
+      "ancestorBlob": "7ea1034f89fef5ed11f3673e60c7e11e79b4ec23",
+      "sourceBlob": "8503dc59a9d42128042a3af97a630d1870f344bf",
+      "convergenceBlob": "7ea1034f89fef5ed11f3673e60c7e11e79b4ec23",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/contratos/company-team-preview.test.ts",
+      "sourceBlob": "61d3cc5e209bb3ad632e5467c4fafc2bd802b27c",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/contratos/dogfooding-company-circuits.test.ts",
+      "sourceBlob": "6680a20f667ddeb7ad143949fd1bd0cedc236891",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/contratos/goal-proposals-p03.test.ts",
+      "sourceBlob": "0e05253b4e061c33f44b382208d882a61209208b",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-02/records-rls.test.ts",
+      "ancestorBlob": "1818d7f6ac609c9c94476e267e6b0c36ab6f74a2",
+      "sourceBlob": "7756cb780a2ac39fa80803836d35722552eac25e",
+      "convergenceBlob": "1818d7f6ac609c9c94476e267e6b0c36ab6f74a2",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-06/ag2-slow-worker.test.ts",
+      "sourceBlob": "63d5e284b55cc0bf5b80bb30a8cad60b33b0a6bd",
+      "convergenceBlob": "63d5e284b55cc0bf5b80bb30a8cad60b33b0a6bd",
+      "status": "already-exact"
+    },
+    {
+      "path": "tests/core-06/slow-completed-turn.test.ts",
+      "ancestorBlob": "3b0a2d31031297c0916e183ccc42e94e633a81fe",
+      "sourceBlob": "108315dee43d75646d0465a4f7738324b3e00128",
+      "convergenceBlob": "3b0a2d31031297c0916e183ccc42e94e633a81fe",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-07/chat-sse.test.ts",
+      "ancestorBlob": "b7e0a0ca3d6f26261c0876976d90ca11a9a2a986",
+      "sourceBlob": "82d9cee92f72eb82093b805e85b5f54c32a41818",
+      "convergenceBlob": "b7e0a0ca3d6f26261c0876976d90ca11a9a2a986",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-07/code-chain.test.ts",
+      "sourceBlob": "79c84afb32ba7d82dd20996359ded43ab185c3a5",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-07/code-continuity.test.ts",
+      "sourceBlob": "72836a74ba772c75f5bdc81a93db5f5a4ae52c64",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-07/code-live-hook.test.mjs",
+      "sourceBlob": "ad792902f582c169f84f87aa043c1d5f6651c802",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-07/code-ui-receipt.test.ts",
+      "sourceBlob": "2bd87bca19efc65eb975bb8fb0213b9d679195d3",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-09/ag2-meta-skills.test.ts",
+      "sourceBlob": "d314fa9c631f29baad582a95c026a3eac5741769",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-09/attention-longitudinal.test.ts",
+      "ancestorBlob": "d7ff8058240aeb15fb31cecb786a730d6c9cc29c",
+      "sourceBlob": "a3e2eb85e238b46e05835170717a4c79dc8790e4",
+      "convergenceBlob": "d7ff8058240aeb15fb31cecb786a730d6c9cc29c",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-09/five-memory.test.ts",
+      "ancestorBlob": "a32a61ae8df14f0b2bd7d7922ab6175229f4c985",
+      "sourceBlob": "c4e2095f2f82a3da3ab0f575b244946ecd75444b",
+      "convergenceBlob": "a32a61ae8df14f0b2bd7d7922ab6175229f4c985",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-10/learning-replay.test.ts",
+      "ancestorBlob": "4520d9617c5931f95568c004c57d355a8ab1dcf6",
+      "sourceBlob": "9365e416e3ad276ba0d91463c363291e104b0ab5",
+      "convergenceBlob": "4520d9617c5931f95568c004c57d355a8ab1dcf6",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/core-11/rag-boundaries.test.ts",
+      "ancestorBlob": "dda02ec76116648ccf56e394df6502329e14d3ee",
+      "sourceBlob": "45a9ca399bd01f84f3ddf2ff564c69c06fd82ac5",
+      "convergenceBlob": "dda02ec76116648ccf56e394df6502329e14d3ee",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/goal-principal.test.ts",
+      "ancestorBlob": "b6a349caf8efd8d2c76c1a4b1c8b815b76073dd8",
+      "sourceBlob": "e133a720ef92832ad99d821963eaf8c33654ae9c",
+      "convergenceBlob": "b6a349caf8efd8d2c76c1a4b1c8b815b76073dd8",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/helpers/computer.ts",
+      "ancestorBlob": "fe5447a769920f728a42d486483dd330f71dc126",
+      "sourceBlob": "c88f08b1cca0ec442f02fa6e2e572f9dfffe2f41",
+      "convergenceBlob": "fe5447a769920f728a42d486483dd330f71dc126",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/kernel/circuit.test.ts",
+      "ancestorBlob": "2721211e3d01dc79e56794df2f0263233e4e3c00",
+      "sourceBlob": "769d7c56784306b21cf43e9de2270cb0453b03b6",
+      "convergenceBlob": "2721211e3d01dc79e56794df2f0263233e4e3c00",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/kernel/gate.test.ts",
+      "ancestorBlob": "c57350b079f6e9b3521979cc477f1f5f58ddd8e9",
+      "sourceBlob": "18c8472fa741a087da6f9c987b09d1bd49224512",
+      "convergenceBlob": "c57350b079f6e9b3521979cc477f1f5f58ddd8e9",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/trans05-longitudinal-mounted.test.ts",
+      "ancestorBlob": "1a0eace87e3c4d3381e60a5902f63d45e5318b25",
+      "sourceBlob": "9e1a24faf4906f958f6be8d102d735ecd42c4a0e",
+      "convergenceBlob": "1a0eace87e3c4d3381e60a5902f63d45e5318b25",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/trans05-longitudinal-retention.test.ts",
+      "ancestorBlob": "3b4e27d81e4866381aa2fe639dabbfc5776cb154",
+      "sourceBlob": "bb077af1364c92ac5ae3b4114866c5ad8141e52e",
+      "convergenceBlob": "3b4e27d81e4866381aa2fe639dabbfc5776cb154",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/viva-actor-knowledge.test.ts",
+      "ancestorBlob": "b72c3a6a61f909b590fbeab8fed8cc706e967dc9",
+      "sourceBlob": "15a7799e0d526ef4b22f6ddfc6065d159a476ee8",
+      "convergenceBlob": "b72c3a6a61f909b590fbeab8fed8cc706e967dc9",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/viva-graph-provenance.test.ts",
+      "ancestorBlob": "a0f84ab9d9d795424080793dcddec9cf22e87d12",
+      "sourceBlob": "9787fcf9f64522de76d58da36255dc02b51bcdde",
+      "convergenceBlob": "a0f84ab9d9d795424080793dcddec9cf22e87d12",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/viva-pattern-integrity.test.ts",
+      "ancestorBlob": "0d9d2ba22d4a7bde8f91ec2f9541aaabcc9b8a59",
+      "sourceBlob": "bf84742a1a74e837236be9eaecc01307f60dd322",
+      "convergenceBlob": "0d9d2ba22d4a7bde8f91ec2f9541aaabcc9b8a59",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/viva04-admission.test.ts",
+      "ancestorBlob": "509a2bb7bb4607e3416dd64fb3ab9fce0949dc34",
+      "sourceBlob": "8c48d620b482989ad81902eedfd4b1df527fd7f2",
+      "convergenceBlob": "509a2bb7bb4607e3416dd64fb3ab9fce0949dc34",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/viva04-diagnostic-session.test.ts",
+      "ancestorBlob": "954f23a09b738b96c814150ea0a2632c61aba1cb",
+      "sourceBlob": "6312b71393dd62a92839096f61c7d30a432a33f7",
+      "convergenceBlob": "954f23a09b738b96c814150ea0a2632c61aba1cb",
+      "status": "historical-nonoverlap-candidate"
+    },
+    {
+      "path": "tests/voice-v2-media-lifecycle.test.ts",
+      "ancestorBlob": "382b9131154d089c38cd36ee91d5ee7bf12d89dd",
+      "sourceBlob": "77a3ff0bcd10dd96e7767b3df67ca8899d714894",
+      "convergenceBlob": "382b9131154d089c38cd36ee91d5ee7bf12d89dd",
+      "status": "historical-nonoverlap-candidate"
+    }
+  ]
+}

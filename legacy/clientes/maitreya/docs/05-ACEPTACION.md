@@ -1,0 +1,2 @@
+# Gates
+Borrador no ejecutado. Validar cinco profesionales operativos y cinco identidades gobernadas, tres humanos (owner, admin, admin), login email/password mediante mecanismo nativo, cambio de contraseña, aislamiento, conservación de otras empresas, SOPs inactivas y ausencia de efectos externos. Revisar contenido clonado antes de atender destinatarios. Confirmar emails privados, typecheck y pruebas focales. No modificar main, core o infraestructura. No afirmar certificación.

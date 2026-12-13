@@ -1,0 +1,427 @@
+{
+  "verifiedAgainst": "c6ae2e470403713ea9bb41a0a1435c3cc9d47ba9",
+  "scope": "B32 source commit identities and final net blobs; not semantic or test certification",
+  "agents": [
+    {
+      "agent": 4,
+      "branch": "biopsia-32-ag4",
+      "head": "61194672a1e2585805fa4c4b4a9a67395ba4b3c4",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "9eb1d23a5c8a83d6fbe3aacd1702df9884a23bd4",
+          "date": "2026-12-13T11:46:44Z",
+          "message": "fix(actions): fence deferred release and reconcile approval projection",
+          "ancestor": true
+        },
+        {
+          "sha": "61194672a1e2585805fa4c4b4a9a67395ba4b3c4",
+          "date": "2026-12-13T11:46:54Z",
+          "message": "fix(actions): publish approval only after deferred quorum",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/actions.ts",
+          "sourceBlob": "538f5c784be7946b56d0b61af189e89bc9ec8587",
+          "candidateBlob": "538f5c784be7946b56d0b61af189e89bc9ec8587",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 5,
+      "branch": "biopsia-32-ag5",
+      "head": "67d76bc42e5da42ececaec34c5b9cacdf9d4b1f8",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "e897fe900f85ed53ad58e69836b9e7f0ddf12854",
+          "date": "2026-12-13T11:47:33Z",
+          "message": "fix(authority): bind review to full proposal and revalidate execution preconditions (B32 AG5)",
+          "ancestor": true
+        },
+        {
+          "sha": "67d76bc42e5da42ececaec34c5b9cacdf9d4b1f8",
+          "date": "2026-12-13T11:47:39Z",
+          "message": "fix(authority): fail closed on invalid risk and foreign tenant policy (B32 AG5)",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/authority/gate.ts",
+          "sourceBlob": "1908c38e0def3c88ed52f752e6c96175037fd19c",
+          "candidateBlob": "1908c38e0def3c88ed52f752e6c96175037fd19c",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authority/policy.ts",
+          "sourceBlob": "0a89d09666d2839e52b06c6290a674a34a873f02",
+          "candidateBlob": "0a89d09666d2839e52b06c6290a674a34a873f02",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 6,
+      "branch": "biopsia-32-ag6",
+      "head": "4964ac371cb0dc776459881b58e3c5eb6b5d17ad",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "70aded0f1d3ade5317776811f299e02cfe3be1d4",
+          "date": "2026-12-13T11:48:15Z",
+          "message": "fix(authority): bind operation execution and resumed reads to durable decision",
+          "ancestor": true
+        },
+        {
+          "sha": "4964ac371cb0dc776459881b58e3c5eb6b5d17ad",
+          "date": "2026-12-13T11:48:24Z",
+          "message": "fix(authority): verify durable review and decision before release",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/authority/adapters.ts",
+          "sourceBlob": "1b4099870e71e54d6d6746f4c512391c9498ca0f",
+          "candidateBlob": "1b4099870e71e54d6d6746f4c512391c9498ca0f",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authority/operations.ts",
+          "sourceBlob": "74f36ba3b57f13715efa0432931757faa16fd92c",
+          "candidateBlob": "db1838b9c6e5cd511d4ba158fea1e4c2c5eb3e5b",
+          "status": "superseded",
+          "reason": "B33 mounts cancellation and guard on governed reads/effects"
+        }
+      ]
+    },
+    {
+      "agent": 7,
+      "branch": "biopsia-32-ag7",
+      "head": "0cfd2a3808c8933536ff9f334773bc03ea254600",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "51e699050f37dcc74fbc8a477da7f0724587938b",
+          "date": "2026-12-13T11:48:47Z",
+          "message": "B32 AG7: validate complete Slow batch before governed admission",
+          "ancestor": true
+        },
+        {
+          "sha": "0cfd2a3808c8933536ff9f334773bc03ea254600",
+          "date": "2026-12-13T11:49:00Z",
+          "message": "B32 AG7: require exact trusted evidence revision binding for Slow drafts",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/authority/slow-proposals.ts",
+          "sourceBlob": "f4f65e04a4827deccd161cce2bf4c093477e392b",
+          "candidateBlob": "f4f65e04a4827deccd161cce2bf4c093477e392b",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 8,
+      "branch": "biopsia-32-ag8",
+      "head": "c3bf9d3eef23e327f5efbfbe5fc9f2a279f8ca71",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "10710d9482008bc902d83ace31ea1be41658bcc8",
+          "date": "2026-12-13T11:50:54Z",
+          "message": "fix(B32-AG08): preserve uncertain optional errors",
+          "ancestor": true
+        },
+        {
+          "sha": "c3bf9d3eef23e327f5efbfbe5fc9f2a279f8ca71",
+          "date": "2026-12-13T11:50:57Z",
+          "message": "fix(B32-AG08): bind Google generation and fresh authority",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/authority/procedure.ts",
+          "sourceBlob": "2a349f42c21102355d1602356c6214b174505f36",
+          "candidateBlob": "2a349f42c21102355d1602356c6214b174505f36",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/google-auth.ts",
+          "sourceBlob": "db0fd75308003bb7f36773d5de85832711f80c57",
+          "candidateBlob": "db0fd75308003bb7f36773d5de85832711f80c57",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 10,
+      "branch": "biopsia-32-ag10",
+      "head": "4830f29b4e0587bb0db758ba20da31b399e6e900",
+      "base": "c0d417361f72f996989f08b9ddb0673c7e5b92e6",
+      "commits": [
+        {
+          "sha": "992f28b8975dc51f10de635b3b243d459f688dbd",
+          "date": "2026-12-13T11:53:04Z",
+          "message": "B32 AG10: bind typed Slow drafts to durable cognitive closure",
+          "ancestor": true
+        },
+        {
+          "sha": "4830f29b4e0587bb0db758ba20da31b399e6e900",
+          "date": "2026-12-13T11:53:13Z",
+          "message": "B32 AG10: expose receipt-bound deliberation closure without execution authority",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/cognition/v2/runtime.ts",
+          "sourceBlob": "0f3700c678725610f205066e7171818d4811c5c4",
+          "candidateBlob": "0f3700c678725610f205066e7171818d4811c5c4",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/slow.ts",
+          "sourceBlob": "4d086b0b325e9a3d72f6d08dd5b5aa52e34b83b5",
+          "candidateBlob": "f191e6184ca56f47b81a2b14b84e174325e8da4c",
+          "status": "superseded",
+          "reason": "B33 recovers historical shutdown guard"
+        }
+      ]
+    },
+    {
+      "agent": 11,
+      "branch": "biopsia-32-ag11",
+      "head": "a0740715482ee9dbf98b29fd959d1c37a48cb67b",
+      "base": "c0d417361f72f996989f08b9ddb0673c7e5b92e6",
+      "commits": [
+        {
+          "sha": "881fc2b318f972e890253b8cff50b19b40251fdf",
+          "date": "2026-12-13T11:53:56Z",
+          "message": "fix(jev): account for reserved requests denied before dispatch",
+          "ancestor": true
+        },
+        {
+          "sha": "3950e5b2f7b3c4db23e2512fb0722967bd666f05",
+          "date": "2026-12-13T11:54:06Z",
+          "message": "feat(cognition): render frozen skill-specific stopping contracts",
+          "ancestor": true
+        },
+        {
+          "sha": "a0740715482ee9dbf98b29fd959d1c37a48cb67b",
+          "date": "2026-12-13T11:54:11Z",
+          "message": "fix(jev): reject cancelled classification before tenant dispatch",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/cognition/v2/jev-classifier.ts",
+          "sourceBlob": "2dceb73d76705c9123314e7f558f2d1225b9ef07",
+          "candidateBlob": "2dceb73d76705c9123314e7f558f2d1225b9ef07",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/jev-composition.ts",
+          "sourceBlob": "837d6ffc1920a30675f66d7b86c456d51f1e1718",
+          "candidateBlob": "837d6ffc1920a30675f66d7b86c456d51f1e1718",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/prompts.ts",
+          "sourceBlob": "7b3d9d4e7968a69138471456c33e960a6a0f0446",
+          "candidateBlob": "7b3d9d4e7968a69138471456c33e960a6a0f0446",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 12,
+      "branch": "biopsia-32-ag12",
+      "head": "1a421637650391dc3a5709bf82382c7be9292fc2",
+      "base": "c0d417361f72f996989f08b9ddb0673c7e5b92e6",
+      "commits": [
+        {
+          "sha": "420821ec438d7ab899bfcc8d7057d48b2e935d25",
+          "date": "2026-12-13T11:54:06Z",
+          "message": "B32-AG12: bound durable history reads and reject ambiguous message identity",
+          "ancestor": true
+        },
+        {
+          "sha": "1a421637650391dc3a5709bf82382c7be9292fc2",
+          "date": "2026-12-13T11:54:12Z",
+          "message": "B32-AG12: fail closed on missing recovery cursor and expired lease before recovery",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/cognition/v2/delivery-recovery.ts",
+          "sourceBlob": "42308db735ab2b76ad5d184fd3f813240c201afb",
+          "candidateBlob": "42308db735ab2b76ad5d184fd3f813240c201afb",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/human-turns.ts",
+          "sourceBlob": "9fb6f353ec660a49d80eaa3e66c33e20b80578bb",
+          "candidateBlob": "9fb6f353ec660a49d80eaa3e66c33e20b80578bb",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 13,
+      "branch": "biopsia-32-ag13",
+      "head": "7ef9ecc767e136b3ee7641124f49c30854e55c78",
+      "base": "43db542c25ae0bfa29203ddcbdffd0729198ca53",
+      "commits": [
+        {
+          "sha": "c426ddd1ffe6474637a19c0faf7380193c605ea0",
+          "date": "2026-12-13T11:55:12Z",
+          "message": "fix(B32-AG13): preserve expired memory tombstones against replay",
+          "ancestor": true
+        },
+        {
+          "sha": "11edc8f1055514865ec8d892889949a3eebc0222",
+          "date": "2026-12-13T11:55:18Z",
+          "message": "fix(B32-AG13): reject conflicting memory replay and stale recall payloads",
+          "ancestor": true
+        },
+        {
+          "sha": "7ef9ecc767e136b3ee7641124f49c30854e55c78",
+          "date": "2026-12-13T11:55:24Z",
+          "message": "fix(B32-AG13): bind retrospective derivation to fresh causal identity",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/cognition/v2/memory.ts",
+          "sourceBlob": "b55c8a903ee048862f63a0dd79562cd692a88a16",
+          "candidateBlob": "b55c8a903ee048862f63a0dd79562cd692a88a16",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/receipt-memory.ts",
+          "sourceBlob": "3ca3835994f27ea4a024c0039da348e128f724f8",
+          "candidateBlob": "3ca3835994f27ea4a024c0039da348e128f724f8",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/memory.ts",
+          "sourceBlob": "d6082db125ea0b53c96103578e100b43a8a3b1ba",
+          "candidateBlob": "d6082db125ea0b53c96103578e100b43a8a3b1ba",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 14,
+      "branch": "biopsia-32-ag14",
+      "head": "e94fad33eb4ee512dc03de9e5e2b202bb9f0fae7",
+      "base": "43db542c25ae0bfa29203ddcbdffd0729198ca53",
+      "commits": [
+        {
+          "sha": "cf93b581af62a1117f4284ee469c9cb43310854e",
+          "date": "2026-12-13T11:56:14Z",
+          "message": "B32-AG14: normalize multilingual ranking and enforce context budget integrity",
+          "ancestor": true
+        },
+        {
+          "sha": "e94fad33eb4ee512dc03de9e5e2b202bb9f0fae7",
+          "date": "2026-12-13T11:56:21Z",
+          "message": "B32-AG14: deduplicate prepared RAG hits and recheck revocation after proposal",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/cognition/v2/context.ts",
+          "sourceBlob": "b0f64017268fd7860f983bca2d2c5f142f46e1c5",
+          "candidateBlob": "b0f64017268fd7860f983bca2d2c5f142f46e1c5",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/rag.ts",
+          "sourceBlob": "b95496fd47adac801391f28475c25c9394cfc581",
+          "candidateBlob": "b95496fd47adac801391f28475c25c9394cfc581",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 16,
+      "branch": "biopsia-32-ag16",
+      "head": "03bb1fbaf008332a78d815e48c96d0207ed08ba2",
+      "base": "4176a8c9c6a1f5167e775bb9a3145a3a13eabdc6",
+      "commits": [
+        {
+          "sha": "03bb1fbaf008332a78d815e48c96d0207ed08ba2",
+          "date": "2026-12-13T11:56:53Z",
+          "message": "fix(actors): isolate persona registry snapshots from mutable callers",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/agents/personas/registry.ts",
+          "sourceBlob": "bc10758db038a34ae9f299b1c3aa86c8b3fec703",
+          "candidateBlob": "bc10758db038a34ae9f299b1c3aa86c8b3fec703",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    }
+  ],
+  "withoutNewCommits": [
+    {
+      "agents": [
+        1,
+        2,
+        3
+      ],
+      "head": "a32b0fcded5b8daab439285368ab66baddc6c0f4",
+      "ancestor": true
+    },
+    {
+      "agents": [
+        9
+      ],
+      "head": "c0d417361f72f996989f08b9ddb0673c7e5b92e6",
+      "ancestor": true
+    },
+    {
+      "agents": [
+        15,
+        17
+      ],
+      "head": "4176a8c9c6a1f5167e775bb9a3145a3a13eabdc6",
+      "ancestor": true
+    }
+  ]
+}

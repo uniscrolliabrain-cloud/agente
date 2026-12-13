@@ -1,0 +1,430 @@
+{
+  "sourceCommit": "be4db95e55b6a9b7e4a381b924b797256013fdcd",
+  "status": "manifest-declarations-only",
+  "authority": "none",
+  "declarations": 217,
+  "unique": 216,
+  "workspaces": [
+    {
+      "workspace": "01-gmail",
+      "source": "packages/workspaces/01-gmail/src/contract.ts",
+      "capabilities": [
+        "email.read",
+        "email.search",
+        "email.send",
+        "email.compose",
+        "email.label",
+        "email.archive",
+        "email.attach",
+        "email.link_thread"
+      ]
+    },
+    {
+      "workspace": "02-whatsapp",
+      "source": "packages/workspaces/02-whatsapp/src/contract.ts",
+      "capabilities": [
+        "messaging.read",
+        "messaging.send",
+        "messaging.send_template",
+        "messaging.send_media",
+        "messaging.link_identity",
+        "messaging.mark_read"
+      ]
+    },
+    {
+      "workspace": "03-hubspot",
+      "source": "packages/workspaces/03-hubspot/src/contract.ts",
+      "capabilities": [
+        "crm.upsert_lead",
+        "crm.upsert_contact",
+        "crm.upsert_company",
+        "crm.qualify",
+        "crm.create_opportunity",
+        "crm.move_stage",
+        "crm.log_activity",
+        "crm.list_segments"
+      ]
+    },
+    {
+      "workspace": "04-holded",
+      "source": "packages/workspaces/04-holded/src/contract.ts",
+      "capabilities": [
+        "invoice.create_draft",
+        "invoice.issue",
+        "invoice.void",
+        "credit_note.create",
+        "payment.register",
+        "expense.record",
+        "counterparty.upsert"
+      ]
+    },
+    {
+      "workspace": "05-google-drive",
+      "source": "packages/workspaces/05-google-drive/src/contract.ts",
+      "capabilities": [
+        "document.upload",
+        "document.move",
+        "document.classify",
+        "document.link",
+        "document.archive",
+        "document.search",
+        "document.read"
+      ]
+    },
+    {
+      "workspace": "06-google-calendar",
+      "source": "packages/workspaces/06-google-calendar/src/contract.ts",
+      "capabilities": [
+        "calendar.create",
+        "calendar.reschedule",
+        "calendar.cancel",
+        "calendar.add_participant",
+        "calendar.check_availability",
+        "calendar.block_time",
+        "calendar.read"
+      ]
+    },
+    {
+      "workspace": "07-linear",
+      "source": "packages/workspaces/07-linear/src/contract.ts",
+      "capabilities": [
+        "work.create",
+        "work.assign",
+        "work.change_status",
+        "work.add_dependency",
+        "work.close",
+        "work.list",
+        "work.read"
+      ]
+    },
+    {
+      "workspace": "08-chatgpt",
+      "source": "packages/workspaces/08-chatgpt/src/contract.ts",
+      "capabilities": [
+        "assistant.send_message",
+        "assistant.trigger_tool",
+        "assistant.approve_action",
+        "assistant.list_conversations"
+      ]
+    },
+    {
+      "workspace": "09-airtable",
+      "source": "packages/workspaces/09-airtable/src/contract.ts",
+      "capabilities": [
+        "dataset.create_record",
+        "dataset.update_record",
+        "dataset.define_field",
+        "dataset.relate_records",
+        "dataset.list_records",
+        "dataset.filter_records"
+      ]
+    },
+    {
+      "workspace": "10-perdoo",
+      "source": "packages/workspaces/10-perdoo/src/contract.ts",
+      "capabilities": [
+        "objective.create",
+        "objective.update_kr",
+        "objective.link_strategy",
+        "objective.close",
+        "objective.list",
+        "objective.progress"
+      ]
+    },
+    {
+      "workspace": "11-holded-tesoreria",
+      "source": "packages/workspaces/11-holded-tesoreria/src/contract.ts",
+      "capabilities": [
+        "bank.import_statement",
+        "bank.reconcile",
+        "bank.flag_discrepancy",
+        "treasury.close_period",
+        "treasury.cash_position",
+        "treasury.list_transactions"
+      ]
+    },
+    {
+      "workspace": "12-odoo-purchase",
+      "source": "packages/workspaces/12-odoo-purchase/src/contract.ts",
+      "capabilities": [
+        "purchase.request",
+        "purchase.approve",
+        "purchase.send",
+        "purchase.receive",
+        "purchase.list",
+        "purchase.read"
+      ]
+    },
+    {
+      "workspace": "13-productive",
+      "source": "packages/workspaces/13-productive/src/contract.ts",
+      "capabilities": [
+        "project.allocate",
+        "project.read",
+        "project.close",
+        "time.log",
+        "budget.adjust",
+        "profitability.read"
+      ]
+    },
+    {
+      "workspace": "14-zendesk",
+      "source": "packages/workspaces/14-zendesk/src/contract.ts",
+      "capabilities": [
+        "ticket.create",
+        "ticket.assign",
+        "ticket.escalate",
+        "ticket.resolve",
+        "ticket.reopen",
+        "ticket.list",
+        "ticket.read"
+      ]
+    },
+    {
+      "workspace": "15-docusign",
+      "source": "packages/workspaces/15-docusign/src/contract.ts",
+      "capabilities": [
+        "envelope.prepare",
+        "envelope.send",
+        "envelope.record_signature",
+        "envelope.cancel",
+        "envelope.read",
+        "envelope.list_pending"
+      ]
+    },
+    {
+      "workspace": "16-n8n",
+      "source": "packages/workspaces/16-n8n/src/contract.ts",
+      "capabilities": [
+        "workflow.create",
+        "workflow.enable",
+        "workflow.disable",
+        "workflow.trigger",
+        "workflow.read",
+        "workflow.list_executions"
+      ]
+    },
+    {
+      "workspace": "17-process-street",
+      "source": "packages/workspaces/17-process-street/src/contract.ts",
+      "capabilities": [
+        "sop.create",
+        "sop.start_run",
+        "sop.complete_step",
+        "sop.abort_run",
+        "sop.read",
+        "sop.pending_steps"
+      ]
+    },
+    {
+      "workspace": "18-factorial",
+      "source": "packages/workspaces/18-factorial/src/contract.ts",
+      "capabilities": [
+        "employee.create",
+        "employee.read",
+        "leave.approve",
+        "leave.reject",
+        "attendance.record",
+        "schedule.update"
+      ]
+    },
+    {
+      "workspace": "19-personio",
+      "source": "packages/workspaces/19-personio/src/contract.ts",
+      "capabilities": [
+        "position.open",
+        "onboarding.start",
+        "onboarding.complete",
+        "employment.close",
+        "lifecycle.read",
+        "onboarding.progress"
+      ]
+    },
+    {
+      "workspace": "20-ramp",
+      "source": "packages/workspaces/20-ramp/src/contract.ts",
+      "capabilities": [
+        "expense.submit",
+        "expense.approve",
+        "expense.reject",
+        "expense.receipt_attach",
+        "spend_limit.set",
+        "expense.list"
+      ]
+    },
+    {
+      "workspace": "21-stripe",
+      "source": "packages/workspaces/21-stripe/src/contract.ts",
+      "capabilities": [
+        "payment.record",
+        "refund.issue",
+        "dispute.open",
+        "dispute.resolve",
+        "revenue.read",
+        "payment.list",
+        "subscription.manage"
+      ]
+    },
+    {
+      "workspace": "22-canva",
+      "source": "packages/workspaces/22-canva/src/contract.ts",
+      "capabilities": [
+        "brief.create",
+        "design.generate",
+        "asset.export",
+        "asset.publish",
+        "brand.upload",
+        "design.read"
+      ]
+    },
+    {
+      "workspace": "23-buffer",
+      "source": "packages/workspaces/23-buffer/src/contract.ts",
+      "capabilities": [
+        "post.compose",
+        "post.schedule",
+        "post.publish",
+        "post.cancel",
+        "post.metrics.collect",
+        "post.read"
+      ]
+    },
+    {
+      "workspace": "24-shopify",
+      "source": "packages/workspaces/24-shopify/src/contract.ts",
+      "capabilities": [
+        "order.create",
+        "order.fulfill",
+        "order.return_register",
+        "inventory.sync",
+        "refund.issue",
+        "order.list",
+        "order.read"
+      ]
+    },
+    {
+      "workspace": "25-intercom",
+      "source": "packages/workspaces/25-intercom/src/contract.ts",
+      "capabilities": [
+        "conversation.open",
+        "conversation.send",
+        "conversation.route",
+        "conversation.close",
+        "customer.timeline",
+        "conversation.list"
+      ]
+    },
+    {
+      "workspace": "26-odoo-inventory",
+      "source": "packages/workspaces/26-odoo-inventory/src/contract.ts",
+      "capabilities": [
+        "stock.receive",
+        "stock.issue",
+        "stock.transfer",
+        "stock.adjust",
+        "stock.reserve",
+        "stock.list",
+        "stock.low_alerts"
+      ]
+    },
+    {
+      "workspace": "27-maintainx",
+      "source": "packages/workspaces/27-maintainx/src/contract.ts",
+      "capabilities": [
+        "asset.register",
+        "maintenance.open",
+        "maintenance.complete",
+        "maintenance.schedule",
+        "inspection.record",
+        "asset.registry"
+      ]
+    },
+    {
+      "workspace": "28-odoo-manufacturing",
+      "source": "packages/workspaces/28-odoo-manufacturing/src/contract.ts",
+      "capabilities": [
+        "production.plan",
+        "production.start",
+        "production.consume",
+        "production.record_output",
+        "production.close",
+        "production.read"
+      ]
+    },
+    {
+      "workspace": "29-isms-online",
+      "source": "packages/workspaces/29-isms-online/src/contract.ts",
+      "capabilities": [
+        "risk.register",
+        "control.assign",
+        "evidence.attach",
+        "review.schedule",
+        "risk.close",
+        "risk.register_view",
+        "compliance.overview"
+      ]
+    },
+    {
+      "workspace": "30-microsoft-entra",
+      "source": "packages/workspaces/30-microsoft-entra/src/contract.ts",
+      "capabilities": [
+        "principal.create",
+        "role.assign",
+        "access.revoke",
+        "policy.define",
+        "session.terminate",
+        "principal.list",
+        "access.matrix"
+      ]
+    },
+    {
+      "workspace": "31-suitedash",
+      "source": "packages/workspaces/31-suitedash/src/contract.ts",
+      "capabilities": [
+        "portal.invite",
+        "portal.revoke",
+        "request.submit",
+        "case.update",
+        "document.share",
+        "case.timeline"
+      ]
+    },
+    {
+      "workspace": "32-notion",
+      "source": "packages/workspaces/32-notion/src/contract.ts",
+      "capabilities": [
+        "page.create",
+        "page.update",
+        "page.relate",
+        "page.archive",
+        "search.knowledge",
+        "knowledge.read"
+      ]
+    },
+    {
+      "workspace": "33-langsmith",
+      "source": "packages/workspaces/33-langsmith/src/contract.ts",
+      "capabilities": [
+        "run.record",
+        "span.record",
+        "evaluation.submit",
+        "run.flag",
+        "trace.read",
+        "cost.by_agent"
+      ]
+    },
+    {
+      "workspace": "34-trello",
+      "source": "packages/workspaces/34-trello/src/contract.ts",
+      "capabilities": [
+        "board.create",
+        "card.create",
+        "card.move",
+        "card.assign",
+        "card.archive",
+        "board.list",
+        "card.history"
+      ]
+    }
+  ]
+}
