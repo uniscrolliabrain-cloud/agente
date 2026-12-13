@@ -1,0 +1,203 @@
+{
+  "sourceCommit": "be4db95e55b6a9b7e4a381b924b797256013fdcd",
+  "sections": [
+    {
+      "id": "estudio",
+      "topic": "Resumen de proyectos, actividad y estado",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "proyectos",
+      "topic": "Selección de proyecto, alcance y pendientes",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "chats",
+      "topic": "Conversaciones de construcción y contexto",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "agente",
+      "topic": "Sesiones y propuestas de agente de código",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "editor",
+      "topic": "Inspección y edición propuesta de archivos",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "terminal",
+      "topic": "Comandos y salida representada",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "repositorios",
+      "topic": "Inventario, SHA, licencia y madurez",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "ramas",
+      "topic": "Ramas, PR y cambios",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "revisiones",
+      "topic": "Revisión de código y evidencia",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "despliegues",
+      "topic": "Estado y propuesta de publicación",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "infraestructura",
+      "topic": "Servicios y dependencias",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "dominios",
+      "topic": "DNS y dominios",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "datos",
+      "topic": "Persistencia y almacenamiento",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "entornos",
+      "topic": "Nombres de variables, configuración y secretos",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "pruebas",
+      "topic": "Suites, calidad y gates",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "observabilidad",
+      "topic": "Logs y actividad técnica",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "academia",
+      "topic": "Aprendizaje técnico",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    },
+    {
+      "id": "bitacora",
+      "topic": "Decisiones, entregas y hallazgos",
+      "source": "apps/ui-lab/src/code-v1/CodeApp.tsx",
+      "status": "presentation-only",
+      "specialistsProposed": [
+        "pedro",
+        "marcos"
+      ],
+      "authority": "none"
+    }
+  ]
+}

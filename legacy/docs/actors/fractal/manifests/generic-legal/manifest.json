@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-legal",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Martin",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/legal/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "bc99f89915a26ef51597c5767600286a477b28f3"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "8cf1bdbfdad025d35082202dae57f0e0a42d0cdf8752b48758badec983821965"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "7c632b132714e7b59ce533cb7296c4007583a1d2a9972cb312dc1ebbe869fcea"
+    }
+  }
+}

@@ -1,0 +1,2215 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "representation-inventory-candidate",
+  "authority": "none",
+  "installable": false,
+  "baseline": {
+    "viva": "49d0640c4fc0e8474e99795099fc79e532f6c068",
+    "visual": "87cbdf022b09b50427b868a8388566cc61ae7400",
+    "agntes": "44c9309999139ad8fe4a3f67e65269317d4d944f"
+  },
+  "sources": {
+    "app": {
+      "path": "apps/web/src/App.tsx",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "019e6e35ec5e8a3ce6c345069827d07af6104c20"
+    },
+    "sidebar": {
+      "path": "apps/web/src/components/SidebarV2.tsx",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "9ce5d488976f0619ad637f8a674c101f17fdd69f"
+    },
+    "composition": {
+      "path": "apps/web/src/config/visual-composition.tsx",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "bfd5c6804a02d5b9e4ddcbf30647024d52bc49d6"
+    },
+    "company": {
+      "path": "apps/web/src/workspaces/company-v2/CompanyApp.tsx",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "648acb356b092e4166cad5a99d2888c4699b380d"
+    },
+    "code": {
+      "path": "apps/web/src/workspaces/code-v1/CodeApp.tsx",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "fabee63c14b1a9f6e71b45d8ce31520c352c08fc"
+    },
+    "observability": {
+      "path": "apps/web/src/workspaces/observability-v1/ObservabilityApp.tsx",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "15fe490e51aff26ef58c437c2cbbfafeb9e09db1"
+    },
+    "scenarios": {
+      "path": "apps/web/src/workspaces/apps-launcher/workspaces/scenarios.ts",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "db4c5a8a16dc1d713b048ace4db7ee938f06395a"
+    },
+    "launcher": {
+      "path": "apps/web/src/workspaces/apps-launcher/launcher-catalog.ts",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "e216ed77414785292440665e91411de87afea5e2"
+    },
+    "client": {
+      "path": "apps/web/src/api/client.ts",
+      "revision": "87cbdf022b09b50427b868a8388566cc61ae7400",
+      "blob": "286d18865afd74fa6b9402fbadf7fdb25ea985c5"
+    },
+    "contracts": {
+      "path": "packages/workspaces/src/index.ts",
+      "revision": "49d0640c4fc0e8474e99795099fc79e532f6c068",
+      "blob": "de3d77cd06b38a1218b9c2f655fcfc443f752a4c"
+    },
+    "lab": {
+      "path": "apps/ui-lab/src/registry.tsx",
+      "revision": "49d0640c4fc0e8474e99795099fc79e532f6c068",
+      "blob": "2ae62fc08084547211a6f893bc9c01c2aa4b232d"
+    },
+    "mandate": {
+      "path": "docs/agntes/README.md",
+      "revision": "44c9309999139ad8fe4a3f67e65269317d4d944f",
+      "blob": "856ddeb29721dfb0ce26583da95f49700e3bfba5"
+    },
+    "vivaApp": {
+      "path": "apps/web/src/App.tsx",
+      "revision": "49d0640c4fc0e8474e99795099fc79e532f6c068",
+      "blob": "f0fd748f68ad8da6584b7f30d6c148d8a615735f"
+    }
+  },
+  "mandate": {
+    "megaapps": 4,
+    "workspacesPerMegaapp": 18,
+    "additional": 34,
+    "nominal": 106,
+    "agentScreens": [
+      "Hoy",
+      "Perfil",
+      "Inteligencia",
+      "Programación",
+      "Evolución",
+      "Universo"
+    ]
+  },
+  "surfaces": [
+    {
+      "semantic": {
+        "family": "app",
+        "key": "agntia"
+      },
+      "nativeId": "App",
+      "parent": null,
+      "source": "app",
+      "locator": "renderViewContent",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "metaapp",
+        "key": "mi-empresa"
+      },
+      "nativeId": "CompanyApp",
+      "parent": "app:agntia",
+      "source": "company",
+      "locator": "SECTIONS",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "metaapp",
+        "key": "agntia-code"
+      },
+      "nativeId": "CodeApp",
+      "parent": "app:agntia",
+      "source": "code",
+      "locator": "SECTIONS",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "metaapp",
+        "key": "observabilidad"
+      },
+      "nativeId": "ObservabilityApp",
+      "parent": "app:agntia",
+      "source": "observability",
+      "locator": "SECTIONS",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-today"
+      },
+      "nativeId": "today",
+      "parent": "app:agntia",
+      "source": "app",
+      "locator": "renderViewContent:today",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "mixed-unverified",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-chat"
+      },
+      "nativeId": "chat",
+      "parent": "app:agntia",
+      "source": "app",
+      "locator": "renderViewContent:chat",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-command-studio"
+      },
+      "nativeId": "command-studio",
+      "parent": "app:agntia",
+      "source": "app",
+      "locator": "renderViewContent:command-studio",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-whatsapp"
+      },
+      "nativeId": "whatsapp",
+      "parent": "app:agntia",
+      "source": "app",
+      "locator": "renderViewContent:whatsapp",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "pilot-read-only",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-centro-mando"
+      },
+      "nativeId": "centro-mando",
+      "parent": "app:agntia",
+      "source": "composition",
+      "locator": "demoViews:centro-mando",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-projects"
+      },
+      "nativeId": "projects",
+      "parent": "app:agntia",
+      "source": "composition",
+      "locator": "demoViews:projects",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-team"
+      },
+      "nativeId": "team",
+      "parent": "app:agntia",
+      "source": "composition",
+      "locator": "demoViews:team",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-tasks"
+      },
+      "nativeId": "tasks",
+      "parent": "app:agntia",
+      "source": "composition",
+      "locator": "demoViews:tasks",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-memory"
+      },
+      "nativeId": "memory",
+      "parent": "app:agntia",
+      "source": "composition",
+      "locator": "demoViews:memory",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-documents"
+      },
+      "nativeId": "documents",
+      "parent": "app:agntia",
+      "source": "composition",
+      "locator": "demoViews:documents",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-apps"
+      },
+      "nativeId": "apps",
+      "parent": "app:agntia",
+      "source": "composition",
+      "locator": "demoViews:apps",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "principal-formation"
+      },
+      "nativeId": "formation",
+      "parent": "app:agntia",
+      "source": "composition",
+      "locator": "demoViews:formation",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-estudio"
+      },
+      "nativeId": "estudio",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:estudio",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Estudio de compilación"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-fuentes"
+      },
+      "nativeId": "fuentes",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:fuentes",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Fuentes originales"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-entrevistas"
+      },
+      "nativeId": "entrevistas",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:entrevistas",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Entrevistas y captura"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-identidad"
+      },
+      "nativeId": "identidad",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:identidad",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Identidad y cultura"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-modelo"
+      },
+      "nativeId": "modelo",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:modelo",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Modelo de negocio"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-branding"
+      },
+      "nativeId": "branding",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:branding",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Branding"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-estrategia"
+      },
+      "nativeId": "estrategia",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:estrategia",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Diseño estratégico"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-mercado"
+      },
+      "nativeId": "mercado",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:mercado",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Mercado y competencia"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-organizacion"
+      },
+      "nativeId": "organizacion",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:organizacion",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Diseño organizativo"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-productos"
+      },
+      "nativeId": "productos",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:productos",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Productos y servicios"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-economia"
+      },
+      "nativeId": "economia",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:economia",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Diseño económico"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-ecosistema"
+      },
+      "nativeId": "ecosistema",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:ecosistema",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Ecosistema empresarial"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-operaciones"
+      },
+      "nativeId": "operaciones",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:operaciones",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Diseño operativo"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-procesos"
+      },
+      "nativeId": "procesos",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:procesos",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Ingeniería de procesos"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-tecnologia"
+      },
+      "nativeId": "tecnologia",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:tecnologia",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Arquitectura tecnológica"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-talento"
+      },
+      "nativeId": "talento",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:talento",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Desarrollo del talento"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-gobernanza"
+      },
+      "nativeId": "gobernanza",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:gobernanza",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Gobernanza"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "mi-empresa-versiones"
+      },
+      "nativeId": "versiones",
+      "parent": "metaapp:mi-empresa",
+      "source": "company",
+      "locator": "SECTIONS:versiones",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Versiones y publicación"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-estudio"
+      },
+      "nativeId": "estudio",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:estudio",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Estudio de código"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-proyectos"
+      },
+      "nativeId": "proyectos",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:proyectos",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Proyectos"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-chats"
+      },
+      "nativeId": "chats",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:chats",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Chats de construcción"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-agente"
+      },
+      "nativeId": "agente",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:agente",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Agente de código"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-editor"
+      },
+      "nativeId": "editor",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:editor",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Editor"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-terminal"
+      },
+      "nativeId": "terminal",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:terminal",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Terminal"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-repositorios"
+      },
+      "nativeId": "repositorios",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:repositorios",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Repositorios"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-ramas"
+      },
+      "nativeId": "ramas",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:ramas",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Ramas y Pull Requests"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-revisiones"
+      },
+      "nativeId": "revisiones",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:revisiones",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Revisiones"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-despliegues"
+      },
+      "nativeId": "despliegues",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:despliegues",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Despliegues"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-infraestructura"
+      },
+      "nativeId": "infraestructura",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:infraestructura",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Infraestructura"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-dominios"
+      },
+      "nativeId": "dominios",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:dominios",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Dominios y DNS"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-datos"
+      },
+      "nativeId": "datos",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:datos",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Datos"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-entornos"
+      },
+      "nativeId": "entornos",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:entornos",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Entornos y secretos"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-pruebas"
+      },
+      "nativeId": "pruebas",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:pruebas",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Pruebas y calidad"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-observabilidad"
+      },
+      "nativeId": "observabilidad",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:observabilidad",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Observabilidad"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-academia"
+      },
+      "nativeId": "academia",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:academia",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Academia"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "agntia-code-bitacora"
+      },
+      "nativeId": "bitacora",
+      "parent": "metaapp:agntia-code",
+      "source": "code",
+      "locator": "SECTIONS:bitacora",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Bitácora"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-trazas"
+      },
+      "nativeId": "trazas",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:trazas",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Traza completa"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-thoughts"
+      },
+      "nativeId": "thoughts",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:thoughts",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Thoughts"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-contexto"
+      },
+      "nativeId": "contexto",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:contexto",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Contexto y snapshots"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-entregas"
+      },
+      "nativeId": "entregas",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:entregas",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Entregas y recibos"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-fast"
+      },
+      "nativeId": "fast",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:fast",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Fast"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-slow"
+      },
+      "nativeId": "slow",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:slow",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Slow"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-jev"
+      },
+      "nativeId": "jev",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:jev",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "JEV"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-tarjetas"
+      },
+      "nativeId": "tarjetas",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:tarjetas",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Tarjetas"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-rag"
+      },
+      "nativeId": "rag",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:rag",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "RAG"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-grafo"
+      },
+      "nativeId": "grafo",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:grafo",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Grafo"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-memoria"
+      },
+      "nativeId": "memoria",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:memoria",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Memoria longitudinal"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-kernel"
+      },
+      "nativeId": "kernel",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:kernel",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Kernel"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-bus"
+      },
+      "nativeId": "bus",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:bus",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Bus de eventos"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-metricas"
+      },
+      "nativeId": "metricas",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:metricas",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Métricas y SLO"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-alertas"
+      },
+      "nativeId": "alertas",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:alertas",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Alertas y readiness"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-rls"
+      },
+      "nativeId": "rls",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:rls",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Aislamiento y RLS"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-egress"
+      },
+      "nativeId": "egress",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:egress",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Secretos y egress"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "observabilidad-auditoria"
+      },
+      "nativeId": "auditoria",
+      "parent": "metaapp:observabilidad",
+      "source": "observability",
+      "locator": "SECTIONS:auditoria",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Auditoría y cumplimiento"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-01-gmail"
+      },
+      "nativeId": "01-gmail",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:01-gmail",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Correo de Empresa",
+      "nativeLayout": "inbox"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-02-whatsapp"
+      },
+      "nativeId": "02-whatsapp",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:02-whatsapp",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Canales",
+      "nativeLayout": "inbox"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-03-hubspot"
+      },
+      "nativeId": "03-hubspot",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:03-hubspot",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Relaciones",
+      "nativeLayout": "board"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-04-holded"
+      },
+      "nativeId": "04-holded",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:04-holded",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Facturas",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-05-google-drive"
+      },
+      "nativeId": "05-google-drive",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:05-google-drive",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Archivo",
+      "nativeLayout": "library"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-06-google-calendar"
+      },
+      "nativeId": "06-google-calendar",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:06-google-calendar",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Agenda",
+      "nativeLayout": "timeline"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-07-linear"
+      },
+      "nativeId": "07-linear",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:07-linear",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Plan de Trabajo",
+      "nativeLayout": "board"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-08-chatgpt"
+      },
+      "nativeId": "08-chatgpt",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:08-chatgpt",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "LAIA",
+      "nativeLayout": "inbox"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-09-airtable"
+      },
+      "nativeId": "09-airtable",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:09-airtable",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Registros",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-10-perdoo"
+      },
+      "nativeId": "10-perdoo",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:10-perdoo",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Rumbo",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-11-holded-tesoreria"
+      },
+      "nativeId": "11-holded-tesoreria",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:11-holded-tesoreria",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Caja",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-12-odoo-purchase"
+      },
+      "nativeId": "12-odoo-purchase",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:12-odoo-purchase",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Compras",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-13-productive"
+      },
+      "nativeId": "13-productive",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:13-productive",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Márgenes",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-14-zendesk"
+      },
+      "nativeId": "14-zendesk",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:14-zendesk",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Mesa de Atención",
+      "nativeLayout": "inbox"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-15-docusign"
+      },
+      "nativeId": "15-docusign",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:15-docusign",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Acuerdos",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-16-n8n"
+      },
+      "nativeId": "16-n8n",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:16-n8n",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Orquesta",
+      "nativeLayout": "checklist"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-17-process-street"
+      },
+      "nativeId": "17-process-street",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:17-process-street",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Procedimientos",
+      "nativeLayout": "checklist"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-18-factorial"
+      },
+      "nativeId": "18-factorial",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:18-factorial",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Personas y Turnos",
+      "nativeLayout": "timeline"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-19-personio"
+      },
+      "nativeId": "19-personio",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:19-personio",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Talento",
+      "nativeLayout": "board"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-20-ramp"
+      },
+      "nativeId": "20-ramp",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:20-ramp",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Gastos",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-21-stripe"
+      },
+      "nativeId": "21-stripe",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:21-stripe",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Cobros",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-22-canva"
+      },
+      "nativeId": "22-canva",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:22-canva",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Taller de Marca",
+      "nativeLayout": "library"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-23-buffer"
+      },
+      "nativeId": "23-buffer",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:23-buffer",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Calendario Editorial",
+      "nativeLayout": "timeline"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-24-shopify"
+      },
+      "nativeId": "24-shopify",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:24-shopify",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Pedidos",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-25-intercom"
+      },
+      "nativeId": "25-intercom",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:25-intercom",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Posventa",
+      "nativeLayout": "inbox"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-26-odoo-inventory"
+      },
+      "nativeId": "26-odoo-inventory",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:26-odoo-inventory",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Existencias",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-27-maintainx"
+      },
+      "nativeId": "27-maintainx",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:27-maintainx",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Activos",
+      "nativeLayout": "board"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-28-odoo-manufacturing"
+      },
+      "nativeId": "28-odoo-manufacturing",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:28-odoo-manufacturing",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Producción",
+      "nativeLayout": "board"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-29-isms-online"
+      },
+      "nativeId": "29-isms-online",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:29-isms-online",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Controles",
+      "nativeLayout": "checklist"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-30-microsoft-entra"
+      },
+      "nativeId": "30-microsoft-entra",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:30-microsoft-entra",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Accesos",
+      "nativeLayout": "table"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-31-suitedash"
+      },
+      "nativeId": "31-suitedash",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:31-suitedash",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Portal",
+      "nativeLayout": "library"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-32-notion"
+      },
+      "nativeId": "32-notion",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:32-notion",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Archivo Vivo",
+      "nativeLayout": "library"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-33-langsmith"
+      },
+      "nativeId": "33-langsmith",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:33-langsmith",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Trazas",
+      "nativeLayout": "timeline"
+    },
+    {
+      "semantic": {
+        "family": "workspace",
+        "key": "empresarial-34-trello"
+      },
+      "nativeId": "34-trello",
+      "parent": "workspace:principal-apps",
+      "source": "scenarios",
+      "locator": "WORKSPACE_SCENARIOS:34-trello",
+      "viewKind": null,
+      "mode": "static",
+      "dataMode": "synthetic",
+      "permission": "unresolved",
+      "authority": "none",
+      "label": "Tableros",
+      "nativeLayout": "board"
+    }
+  ],
+  "aliases": [
+    {
+      "nativeId": "users",
+      "target": "team",
+      "source": "app",
+      "kind": "legacy-app-view"
+    },
+    {
+      "nativeId": "control-center",
+      "target": "centro-mando",
+      "source": "app",
+      "kind": "legacy-app-view"
+    },
+    {
+      "nativeId": "operations",
+      "target": "command-studio",
+      "source": "app",
+      "kind": "legacy-app-view"
+    },
+    {
+      "nativeId": "workspace",
+      "target": "apps",
+      "source": "app",
+      "kind": "legacy-app-view"
+    },
+    {
+      "nativeId": "task",
+      "target": "tasks",
+      "source": "app",
+      "kind": "intent-navigation"
+    },
+    {
+      "nativeId": "artifact",
+      "target": "documents",
+      "source": "app",
+      "kind": "intent-navigation"
+    },
+    {
+      "nativeId": "thread",
+      "target": "chat",
+      "source": "app",
+      "kind": "intent-navigation"
+    },
+    {
+      "nativeId": "project",
+      "target": "projects",
+      "source": "app",
+      "kind": "intent-navigation"
+    }
+  ],
+  "launcherExtra": {
+    "nativeId": "35-centro-mando",
+    "source": "launcher",
+    "status": "extra-entry-not-counted",
+    "semanticBinding": null
+  },
+  "contracts": [
+    {
+      "symbol": "ws_01_gmail",
+      "directory": "01-gmail",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_02_whatsapp",
+      "directory": "02-whatsapp",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_03_hubspot",
+      "directory": "03-hubspot",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_04_holded",
+      "directory": "04-holded",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_05_google_drive",
+      "directory": "05-google-drive",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_06_google_calendar",
+      "directory": "06-google-calendar",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_07_linear",
+      "directory": "07-linear",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_08_chatgpt",
+      "directory": "08-chatgpt",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_09_airtable",
+      "directory": "09-airtable",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_10_perdoo",
+      "directory": "10-perdoo",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_11_holded_tesoreria",
+      "directory": "11-holded-tesoreria",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_12_odoo_purchase",
+      "directory": "12-odoo-purchase",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_13_productive",
+      "directory": "13-productive",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_14_zendesk",
+      "directory": "14-zendesk",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_15_docusign",
+      "directory": "15-docusign",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_16_n8n",
+      "directory": "16-n8n",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_17_process_street",
+      "directory": "17-process-street",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_18_factorial",
+      "directory": "18-factorial",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_19_personio",
+      "directory": "19-personio",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_20_ramp",
+      "directory": "20-ramp",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_21_stripe",
+      "directory": "21-stripe",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_22_canva",
+      "directory": "22-canva",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_23_buffer",
+      "directory": "23-buffer",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_24_shopify",
+      "directory": "24-shopify",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_25_intercom",
+      "directory": "25-intercom",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_26_odoo_inventory",
+      "directory": "26-odoo-inventory",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_27_maintainx",
+      "directory": "27-maintainx",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_28_odoo_manufacturing",
+      "directory": "28-odoo-manufacturing",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_29_isms_online",
+      "directory": "29-isms-online",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_30_microsoft_entra",
+      "directory": "30-microsoft-entra",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_31_suitedash",
+      "directory": "31-suitedash",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_32_notion",
+      "directory": "32-notion",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_33_langsmith",
+      "directory": "33-langsmith",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_34_trello",
+      "directory": "34-trello",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_35_acme_obras",
+      "directory": "acme-obras",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_36_acme_clientes",
+      "directory": "acme-clientes",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    },
+    {
+      "symbol": "ws_37_acme_suministros",
+      "directory": "acme-suministros",
+      "source": "contracts",
+      "status": "declared-not-wired"
+    }
+  ],
+  "labPreviews": [
+    {
+      "nativeId": "full-app",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "landing",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "login-v3",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "studio",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "legal",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "formation",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "formation-v4",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "brand",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "topbar",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "kpi",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "chat",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "adaptive-menu",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "chat-ux-v2",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "knowledge-v4",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "knowledge-v1",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "knowledge",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "centro",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "today",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "today-editorial",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "tasks",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "documents-explorer",
+      "status": "fixture",
+      "source": "lab"
+    },
+    {
+      "nativeId": "documents",
+      "status": "api",
+      "source": "lab"
+    },
+    {
+      "nativeId": "projects",
+      "status": "api",
+      "source": "lab"
+    },
+    {
+      "nativeId": "team",
+      "status": "api",
+      "source": "lab"
+    },
+    {
+      "nativeId": "comunicaciones",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "apps-launcher-v3",
+      "status": "demo",
+      "source": "lab"
+    },
+    {
+      "nativeId": "chat-transversal-v3",
+      "status": "demo",
+      "source": "lab"
+    }
+  ],
+  "counts": {
+    "principal": 12,
+    "company": 18,
+    "code": 18,
+    "observability": 18,
+    "additional": 34,
+    "observedWorkspaces": 100,
+    "nominalGap": 6,
+    "launcherEntries": 35,
+    "workspaceContracts": 37,
+    "labPreviews": 27
+  },
+  "discrepancies": [
+    "Main and VIVA are distinct revisions; visual-composition, launcher and metaapp source paths absent on pinned VIVA baseline.",
+    "Principal target is 18; only 12 canonical AppView destinations are identifiable at visual revision; do not invent six.",
+    "34 launcher scenarios plus an extra 35-centro-mando entry; no assumed semantic alias for extra entry.",
+    "37 package workspace declarations include three ACME directories; package declaration is not UI wiring or provider authority.",
+    "UI Lab is historical; its preview IDs are not live surfaces.",
+    "Six agent screens are AGNTES mandate; their concrete field inventory belongs to C08-H08.",
+    "All published builds use synthetic workspace mode except narrow read-only WhatsApp pilot; actual deployment not verified.",
+    "Semantic keys are proposed, not published; viewKind and permission unresolved until native contract review."
+  ]
+}

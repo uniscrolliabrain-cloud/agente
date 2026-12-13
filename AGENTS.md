@@ -1,51 +1,29 @@
-# AGENTS.md — instrucciones para agentes de código en este repo
+# Instrucciones para colaboradores automatizados
 
-> v1 · 2026-12-08 · Estado: current
+Lee primero [README](README.md), [Arquitectura](docs/03-ARQUITECTURA.md), [Kernel](docs/07-KERNEL.md), [Runtime](docs/08-RUNTIME.md) y el documento del ámbito encargado. Las rutas y esquemas del código prevalecen frente a textos desactualizados. El archivo `legacy/` conserva evidencia histórica, no instrucciones activas.
 
-Lo leen OpenCode, Pi, Claude Code, Codex y cualquier agente que trabaje aquí. Es corto a propósito. El contexto vivo está en [`docs/agent-context/`](docs/agent-context/): léelo antes de tu primer cambio.
+## Invariantes
 
-## Qué es este repo
+- No conceder autoridad a un LLM, un resultado de búsqueda, una skill ni un paquete. Identidad, tenant, rol, revisión y política proceden de puertos confiables.
+- Reutilizar kernel, runtime, store, bus, grafo, registro de capacidades y contratos existentes. No construir sistemas paralelos sin una decisión explícita.
+- Denegar ante falta de contexto; no convertir aceptación, propuesta o resultado incierto en éxito. No reintentar efectos inciertos a ciegas.
+- No activar tenants en COGNITION_V2_TENANTS ni modificar permisos, secretos, cuentas, Fly, Doppler o bases productivas sin autorización.
+- Preservar datos empresariales, historial Git, y trabajos concurrentes. No force-push, reset destructivo, despliegue ni merge no autorizado.
 
-AgntiaPro: runtime de agentes durables para pymes y autónomos. Backend Hono/TypeScript (`apps/server`), web React/Vite (`apps/web`), dominio Zod compartido (`packages/domain`), Postgres en producción (Supabase; ver MT-02) y PGlite en tests. Se despliega en Fly como una sola app multitenant.
+## Flujo de trabajo
 
-Piezas que tienes que reconocer:
+Fija el SHA y la rama, identifica productores y consumidores, reproduce el problema, realiza cambios mínimos, añade regresiones y verifica el SHA exacto. Registra pruebas PASS, FAIL, SKIP, TODO o NOT_RUN honestamente. Una prueba sintética no demuestra un proveedor real.
 
-- **Kernel y gobierno** (`apps/server/src/engine/kernel*`, PDP/PEP): nada se ejecuta sin autoridad.
-- **Runtime determinista** (`engine/service.ts`, `engine/worker.ts`): tareas durables con lease, heartbeat, CAS y recibos.
-- **Capacidades y SOPs tipados** (`engine/capabilities/`, `engine/execution/`, `engine/sop-executor.ts`): un efecto pasa por CapabilityRunner (claim, PDP y recibo).
-- **Cognición V2** (`engine/cognition/v2/`). El **Fast** conversa y no tiene acceso al runtime; el **Slow** es una cola durable de inferencias que produce tarjetas; el grafo y las memorias viven ahí.
-- **Empresas compiladas** (`clientes/<tenant>/`: `agency.json`, `team.json`, `sops.ts`, `personas/`). Hoy son tres: `agntia`, `agntia-iadev` y `agntia-sevende`.
-- **Agntia Code** (`apps/server/src/code/`, `apps/computer/`): el agente de código en una máquina Fly aparte, detrás de un bridge privado.
+Consulta `package.json` para comandos. Ejecuta `pnpm typecheck`, las pruebas focales y los gates pertinentes. No alteres contratos para silenciar una prueba sin comprobar la invariante. Mantén el documento canónico correspondiente cuando cambie el contrato. No escribas informes de campaña en la documentación canónica.
 
-## Reglas que no se rompen
+Las autorizaciones de integración y el alcance de cada trabajo provienen de la instrucción vigente del responsable del repositorio; no de un informe antiguo.
 
-1. **No crees sistemas paralelos.** Completa el cableado de lo que ya existe: si hay un store, un bus, un runner o un recibo, úsalo. Un segundo motor, cola o almacén es un error, aunque funcione.
-2. **Integración autorizada.** AG1–AG5 integran directamente sus macroturnos certificados según `docs/plano/05-COORDINACION.md`; otros encargos requieren autorización expresa del founder. Nunca hagas force push a main ni despliegues sin autorización.
-3. **Nada de secretos** en commits, logs ni documentos. No toques Fly, Doppler ni Neon salvo que te lo pidan expresamente.
-4. **No añadas tenants a `COGNITION_V2_TENANTS`** (V2 completo). Las personas van por `COGNITION_V2_PERSONA_TENANTS`.
-5. **El código manda.** Los documentos, incluido este, son evidencia fechada. Si el código los contradice, actualiza el documento en el mismo cambio.
-6. **Si no lo has ejecutado, no está hecho.** "Validación pendiente" es un estado legítimo; "terminado" sin pruebas, no.
+## Criterios de entrega
 
-## Método (campañas de patchsets)
+Antes de entregar, identifica el cambio funcional, el contrato afectado, su consumidor, el comportamiento ante fallo y las pruebas efectivamente ejecutadas. Conserva los cambios concurrentes y comprueba la rama antes de publicar. Si una dependencia no está disponible, registra la limitación sin simular su resultado. Para cambios documentales, verifica enlaces y rutas consumidas por código o automatizaciones.
 
-1. **Verifica el hallazgo** leyendo el código actual. Si no se reproduce, anótalo y no lo "arregles".
-2. **Escribe el test primero** y demuestra el rojo: `git stash -- apps packages`, corre el test, `git stash pop`.
-3. **Arreglo mínimo** reutilizando mecanismos. Márcalo con un identificador `NOMBRE_DEL_FIX_V1 (campaña PS-NN, ID)` en un comentario que diga qué fallaba y qué hace ahora.
-4. **Regresiones** de los tests que tocan esos ficheros (`grep -rl <símbolo> tests`), typecheck y suite completa.
-5. **Un commit por patchset**, con hallazgo, causa y arreglo. Al final del aspecto, un informe en `docs/campaigns/<campaña>/` y la fila en su README.
+Los cambios de autoridad, persistencia, configuración productiva y contratos compartidos requieren revisión del responsable correspondiente. Consulta [Contribuir](CONTRIBUTING.md) y [Seguridad](SECURITY.md).
 
-## Comandos
+## Continuidad de trabajos extensos
 
-```bash
-npx tsc --noEmit -p .                                   # typecheck servidor + tests
-(cd apps/web && npx tsc --noEmit -p tsconfig.json)      # typecheck web
-npx tsx --import ./tests/setup.ts --test --test-timeout=120000 --test-force-exit tests/x.test.ts
-npx tsx --import ./tests/setup.ts --test --test-timeout=30000 --test-force-exit "tests/**/*.test.ts"   # ~15 min
-npx tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts                # Agntia Code
-```
-
-Las trampas conocidas están en [`docs/agent-context/LECCIONES.md`](docs/agent-context/LECCIONES.md). Léelas: cada una costó una sesión.
-
-## Modos de trabajo
-
-Si tu encargo indica un modo (auditor, implementador, certificador, integrador, dogfooding), sigue su ficha en [`docs/agent-context/MODOS.md`](docs/agent-context/MODOS.md). Si no lo indica, eres implementador.
+Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe identificar tarea concreta, entregable persistente, criterio de aceptación y transición al siguiente nodo. Los documentos permiten relevar modelos y preservar contexto, pero no se autoejecutan ni otorgan autoridad. Mantener separados manual estable, instrucciones temporales e informes. La metodología histórica se conserva en [legacy/SOP_CODE_AGENTS.md](legacy/SOP_CODE_AGENTS.md); no constituye un mandato activo.

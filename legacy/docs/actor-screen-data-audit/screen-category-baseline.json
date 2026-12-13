@@ -1,0 +1,876 @@
+{
+  "authority": "none",
+  "status": "draft",
+  "categories": [
+    {
+      "id": "hoy-01",
+      "screen": "hoy",
+      "label": "briefing",
+      "primaryCadence": "día",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-02",
+      "screen": "hoy",
+      "label": "jornada",
+      "primaryCadence": "hora",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-03",
+      "screen": "hoy",
+      "label": "actividad",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-04",
+      "screen": "hoy",
+      "label": "tareas",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-05",
+      "screen": "hoy",
+      "label": "agenda",
+      "primaryCadence": "hora",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-06",
+      "screen": "hoy",
+      "label": "proyectos",
+      "primaryCadence": "semana",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-07",
+      "screen": "hoy",
+      "label": "decisiones",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-08",
+      "screen": "hoy",
+      "label": "aprobaciones",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-09",
+      "screen": "hoy",
+      "label": "especialistas",
+      "primaryCadence": "hora",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-10",
+      "screen": "hoy",
+      "label": "incidencias",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-11",
+      "screen": "hoy",
+      "label": "resultados",
+      "primaryCadence": "día",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-12",
+      "screen": "hoy",
+      "label": "evidencias",
+      "primaryCadence": "histórico",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "hoy-13",
+      "screen": "hoy",
+      "label": "acciones rápidas",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-01",
+      "screen": "perfil",
+      "label": "identidad",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-02",
+      "screen": "perfil",
+      "label": "representación",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-03",
+      "screen": "perfil",
+      "label": "profesión",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-04",
+      "screen": "perfil",
+      "label": "personalidad",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-05",
+      "screen": "perfil",
+      "label": "responsabilidades",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-06",
+      "screen": "perfil",
+      "label": "objetivos",
+      "primaryCadence": "trimestre",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-07",
+      "screen": "perfil",
+      "label": "organigrama",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-08",
+      "screen": "perfil",
+      "label": "equipo",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-09",
+      "screen": "perfil",
+      "label": "relaciones",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-10",
+      "screen": "perfil",
+      "label": "workspaces",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-11",
+      "screen": "perfil",
+      "label": "indicadores",
+      "primaryCadence": "mes",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-12",
+      "screen": "perfil",
+      "label": "canales",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-13",
+      "screen": "perfil",
+      "label": "horario",
+      "primaryCadence": "semana",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "perfil-14",
+      "screen": "perfil",
+      "label": "disponibilidad",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-01",
+      "screen": "inteligencia",
+      "label": "dominios",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-02",
+      "screen": "inteligencia",
+      "label": "ontologías",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-03",
+      "screen": "inteligencia",
+      "label": "taxonomías",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-04",
+      "screen": "inteligencia",
+      "label": "competencias",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-05",
+      "screen": "inteligencia",
+      "label": "capacidades",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-06",
+      "screen": "inteligencia",
+      "label": "workspaces",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-07",
+      "screen": "inteligencia",
+      "label": "documentación",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-08",
+      "screen": "inteligencia",
+      "label": "fuentes RAG",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-09",
+      "screen": "inteligencia",
+      "label": "memorias",
+      "primaryCadence": "vigencia",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-10",
+      "screen": "inteligencia",
+      "label": "relaciones de conocimiento",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-11",
+      "screen": "inteligencia",
+      "label": "grafo",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-12",
+      "screen": "inteligencia",
+      "label": "profundidad K",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-13",
+      "screen": "inteligencia",
+      "label": "contexto",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "inteligencia-14",
+      "screen": "inteligencia",
+      "label": "lagunas",
+      "primaryCadence": "semana",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-01",
+      "screen": "programacion",
+      "label": "instrucciones",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-02",
+      "screen": "programacion",
+      "label": "objetivos",
+      "primaryCadence": "trimestre",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-03",
+      "screen": "programacion",
+      "label": "prioridades",
+      "primaryCadence": "día",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-04",
+      "screen": "programacion",
+      "label": "rutinas",
+      "primaryCadence": "semana",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-05",
+      "screen": "programacion",
+      "label": "horarios",
+      "primaryCadence": "semana",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-06",
+      "screen": "programacion",
+      "label": "SOPs",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-07",
+      "screen": "programacion",
+      "label": "skills",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-08",
+      "screen": "programacion",
+      "label": "pipelines",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-09",
+      "screen": "programacion",
+      "label": "boilerplates",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-10",
+      "screen": "programacion",
+      "label": "automatizaciones",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-11",
+      "screen": "programacion",
+      "label": "triggers",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-12",
+      "screen": "programacion",
+      "label": "integraciones",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-13",
+      "screen": "programacion",
+      "label": "límites",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-14",
+      "screen": "programacion",
+      "label": "permisos",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-15",
+      "screen": "programacion",
+      "label": "aprobaciones",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-16",
+      "screen": "programacion",
+      "label": "supervisión",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "programacion-17",
+      "screen": "programacion",
+      "label": "versiones",
+      "primaryCadence": "histórico",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-01",
+      "screen": "evolucion",
+      "label": "competencias nuevas",
+      "primaryCadence": "histórico",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-02",
+      "screen": "evolucion",
+      "label": "conocimiento incorporado",
+      "primaryCadence": "histórico",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-03",
+      "screen": "evolucion",
+      "label": "procedimientos aprendidos",
+      "primaryCadence": "histórico",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-04",
+      "screen": "evolucion",
+      "label": "patrones",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-05",
+      "screen": "evolucion",
+      "label": "actualizaciones",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-06",
+      "screen": "evolucion",
+      "label": "capacidades",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-07",
+      "screen": "evolucion",
+      "label": "formación",
+      "primaryCadence": "semana",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-08",
+      "screen": "evolucion",
+      "label": "feedback",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-09",
+      "screen": "evolucion",
+      "label": "evaluaciones",
+      "primaryCadence": "mes",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-10",
+      "screen": "evolucion",
+      "label": "resultados",
+      "primaryCadence": "mes",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-11",
+      "screen": "evolucion",
+      "label": "errores y mejoras",
+      "primaryCadence": "histórico",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-12",
+      "screen": "evolucion",
+      "label": "ROI",
+      "primaryCadence": "mes",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-13",
+      "screen": "evolucion",
+      "label": "versiones",
+      "primaryCadence": "histórico",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "evolucion-14",
+      "screen": "evolucion",
+      "label": "propuestas",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "business-or-product"
+    },
+    {
+      "id": "universo-01",
+      "screen": "universo",
+      "label": "aspecto",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-02",
+      "screen": "universo",
+      "label": "peinado y vestuario",
+      "primaryCadence": "día",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-03",
+      "screen": "universo",
+      "label": "complementos",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-04",
+      "screen": "universo",
+      "label": "voz",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-05",
+      "screen": "universo",
+      "label": "gestos",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-06",
+      "screen": "universo",
+      "label": "oficina",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-07",
+      "screen": "universo",
+      "label": "espacios personales",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-08",
+      "screen": "universo",
+      "label": "biografía",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-09",
+      "screen": "universo",
+      "label": "aficiones",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-10",
+      "screen": "universo",
+      "label": "actividades simuladas",
+      "primaryCadence": "hora",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-11",
+      "screen": "universo",
+      "label": "escenas",
+      "primaryCadence": "hora",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-12",
+      "screen": "universo",
+      "label": "álbum",
+      "primaryCadence": "histórico",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-13",
+      "screen": "universo",
+      "label": "ambientes",
+      "primaryCadence": "instante",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-14",
+      "screen": "universo",
+      "label": "preferencias",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    },
+    {
+      "id": "universo-15",
+      "screen": "universo",
+      "label": "activación narrativa",
+      "primaryCadence": "versión",
+      "status": "proposed",
+      "authority": "none",
+      "sourceResolution": "pending-atomic-crosswalk",
+      "dataPlane": "narrative-or-representation"
+    }
+  ]
+}
