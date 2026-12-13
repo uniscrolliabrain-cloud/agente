@@ -1,0 +1,52 @@
+name: IAMotion installation certification
+on:
+  push:
+    branches: [campaign/install-ag2-iamotion]
+    paths:
+      - '.github/workflows/iamotion-install-cert.yml'
+      - 'scripts/install-iamotion.mjs'
+      - 'apps/server/src/engine/capabilities/iamotion-package*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: uniscrolliabrain-cloud/agntia-iamotion
+          ref: 96797e7a356902959a23efb3cdd414971e972694
+          path: .iamotion-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Build and verify child archive
+        working-directory: .iamotion-source
+        run: |
+          pnpm install --frozen-lockfile
+          node scripts/pack-parent.mjs "${RUNNER_TEMP}/iamotion-release"
+      - name: Install parent dependencies and verify package
+        run: |
+          rm -rf .iamotion-source
+          pnpm install --frozen-lockfile
+          digest="$(node -p "require(process.env.RUNNER_TEMP+'/iamotion-release/iamotion-release.json').sha256")"
+          node scripts/install-iamotion.mjs "${RUNNER_TEMP}/iamotion-release" "$digest"
+          if node scripts/install-iamotion.mjs "${RUNNER_TEMP}/iamotion-release" "$(printf '%064d' 0)"; then
+            echo "Tampered digest accepted"; exit 1
+          fi
+          node scripts/install-iamotion.mjs "${RUNNER_TEMP}/iamotion-release" "$digest" --apply
+          pnpm exec tsx --test apps/server/src/engine/capabilities/iamotion-package.test.ts
+      - name: Preserve installation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: iamotion-installation-evidence
+          path: |
+            ${{ runner.temp }}/iamotion-release/
+            package.json
+            pnpm-lock.yaml
