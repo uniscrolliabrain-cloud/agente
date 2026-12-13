@@ -35,6 +35,8 @@ export interface CapabilityExecutionContext {
 
 export interface CapabilityExecutionResult {
   output: unknown;
+  /** Required positive confirmation for effects; absence is not evidence. */
+  outcome?: "confirmed" | "accepted" | "unknown";
   /** Referencia del efecto en el sistema externo (id del registro creado...). */
   externalRef?: string;
 }
@@ -57,7 +59,10 @@ export function validateCapabilityPackage(raw: { manifest: unknown; executors: u
   const executors = raw.executors;
   if (!executors || typeof executors !== "object") throw new Error("CAPABILITY_PACKAGE_EXECUTORS_REQUIRED");
   const executorIds = Object.keys(executors);
-  const missing = ids.filter((id) => typeof (executors as Record<string, unknown>)[id] !== "function");
+  const missing = ids.filter((id) => {
+    const descriptor = Object.getOwnPropertyDescriptor(executors, id);
+    return !descriptor?.enumerable || typeof descriptor.value !== "function";
+  });
   const extra = executorIds.filter((id) => !ids.includes(id));
   if (missing.length) throw new Error(`CAPABILITY_PACKAGE_EXECUTOR_MISSING: ${missing.join(", ")}`);
   if (extra.length) throw new Error(`CAPABILITY_PACKAGE_EXECUTOR_UNDECLARED: ${extra.join(", ")}`);
