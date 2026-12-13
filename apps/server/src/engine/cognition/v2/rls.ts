@@ -82,8 +82,10 @@ export async function assertCognitionRls(db: Store, modules: CognitionRlsModules
  * On shared Postgres, Store binds its transaction-local tenant setting.
  * Never use this to authorize a tenant supplied by a client.
  */
+const RESERVED_TENANTS = new Set(["system", "default"]); // FALLBACK_TENANT_V1
 export function withCognitionTenant<T>(db: Store, tenantId: string, fn: () => Promise<T>): Promise<T> {
-  if (!tenantId || tenantId === "system" || tenantId === "default" || /[:\u0000-\u0020\u007f]/.test(tenantId))
+  // FALLBACK_TENANT_V1 - "system" y "default" son reservados: nunca son empresas reales.
+  if (!tenantId || RESERVED_TENANTS.has(tenantId) || /[:\u0000-\u0020\u007f]/.test(tenantId))
     throw Error("COGNITION_RLS_INVALID_TENANT");
   return db.withRecordsTenant(tenantId, fn);
 }
