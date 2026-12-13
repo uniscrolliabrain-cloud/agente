@@ -81,13 +81,14 @@ export class StoreTurnStore implements TurnStore {
     trigger: string,
   ): Promise<Turn> {
     return this.store.transaction(async (tx) => {
+      await tx.lockKey?.(tenantId, parentTurnId);
       const raw = await tx.get(tenantId, TURNS_KIND, parentTurnId);
       if (!raw) throw new AppError(`Parent turn not found: ${parentTurnId}`, 404);
       const parent = turnSchema.parse(raw);
       if (parent.tenantId !== tenantId) throw tenantMismatch(tenantId, parent.tenantId);
-      if (parent.status !== "open")
-        throw new AppError(`Cannot open child turn on closed parent ${parentTurnId}`, 409);
-      // KERNEL_STORE_CHILD_TURN_PARENT_OPEN_V1
+      if (parent.owner !== owner) throw new AppError("Parent turn not accessible", 404);
+      if (parent.childTurnIds.length >= 100) throw new AppError("Child turn limit reached", 409);
+      // A late child is independent work; the parent remains closed.
       const child = turnSchema.parse({
         id: randomUUID(),
         tenantId,
