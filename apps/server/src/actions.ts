@@ -626,7 +626,8 @@ export class ActionService {
       });
       return claimed;
     }
-    await this.bus?.emit(owner, "action.approved", { kind: "action", id: claimed.id }, {
+    // Publish final approval only after the deferred quorum is durable.
+    if (!this.options.deferred) await this.bus?.emit(owner, "action.approved", { kind: "action", id: claimed.id }, {
       actionId: claimed.id,
       title: claimed.title.slice(0, 300),
     });
@@ -645,7 +646,7 @@ export class ActionService {
       if (deferredRecord.status !== "scheduled" && deferredRecord.status !== "collecting")
         throw new AppError("Unexpected deferred decision state", 409);
       const nextStatus = deferredRecord.status === "scheduled" ? "scheduled" : "awaiting_review";
-      return this.db.transaction(async (tx) => {
+      const released = await this.db.transaction(async (tx) => {
         // Lock action before intent, as settlement and recovery do.
         const moved = await this.db.compareAndSwap<ActionProposal>(
           owner, "actions", claimed.id, { status: "executing", hash: claimed.hash },
@@ -669,6 +670,10 @@ export class ActionService {
         await this.auditIn(tx, owner, moved, "deferred", nextStatus, userId ?? owner);
         return moved;
       });
+      if (nextStatus === "scheduled") await this.bus?.emit(owner, "action.approved", { kind: "action", id: released.id }, {
+        actionId: released.id, title: released.title.slice(0, 300),
+      });
+      return released;
     }
     return this.run(owner, claimed, attemptId, userId ?? owner);
   }
