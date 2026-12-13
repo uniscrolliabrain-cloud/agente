@@ -6,7 +6,7 @@ import { installGoogleReadPackage } from "../../apps/server/src/engine/capabilit
 import { CapabilityRunner } from "../../apps/server/src/engine/execution/capability-runner.ts";
 import { OperationExecutor, singleStep } from "../../apps/server/src/engine/authority/operations.ts";
 import { digest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
-import type { AgentRole, AgentTask } from "../../packages/domain/src/index.ts";
+import type { AgentRole, AgentTask } from "../../packages/domain/src/agent.ts";
 import type { TaskContext } from "../../apps/server/src/engine/worker.ts";
 import type { ToolExecutor } from "../../apps/server/src/engine/execution/tool-executors.ts";
 
