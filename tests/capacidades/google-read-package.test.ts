@@ -36,7 +36,7 @@ test("C8 Drive connector rejects foreign identity, forged connection and revocat
   await assert.rejects(read({fileId:"../secret"},ctx));
   await assert.rejects(read({fileId:"file-a"},{...ctx,idempotencyKey:""}),/GOOGLE_READ_CLAIM_REQUIRED/);
   assert.equal(calls,0);
-  assert.deepEqual((await search({query:"presupuestos"},ctx)).output,[{id:"file-a",name:"Presupuesto",mimeType:"text/plain"}]);
+  assert.deepEqual((await search({query:"presupuestos"},ctx)).output,{source:{provider:"google-drive",connectionId:"drive-a",revision:"1",tenantId:"a",actorId:"owner"},files:[{id:"file-a",name:"Presupuesto",mimeType:"text/plain"}],pageSize:20,coverage:"single-page"});
   assert.equal(checks,2);
   revoke = true;
   await assert.rejects(read({fileId:"file-a"},ctx),/GOOGLE_READ_REVOKED/);
@@ -52,4 +52,16 @@ test("C8 Drive connector rejects foreign identity, forged connection and revocat
   const pkg=createGoogleReadPackage({async resolve(){return connection;},async current(){return true;}});
   await assert.rejects(pkg.executors.search_drive_files({query:"x"},ctx),{message:"GOOGLE_READ_PROVIDER_FAILED"});
   await assert.rejects(pkg.executors.read_drive_file({fileId:"a"},ctx),{message:"GOOGLE_READ_OUTPUT_INVALID"});
+});
+
+test("Drive search rejects duplicate IDs and responses above requested page size",async()=>{
+ const ctx:CapabilityExecutionContext={tenantId:"a",actorId:"owner",idempotencyKey:"request",signal:new AbortController().signal};
+ const file={id:"a",name:"A",mimeType:"text/plain"};
+ let files=[file,file];
+ const connection:GoogleReadConnection={tenantId:"a",actorId:"owner",connectionId:"c",revision:"1",client:{async listDriveFiles(){return files;},async readDriveFile(){return {file};}}};
+ const pkg=createGoogleReadPackage({async resolve(){return connection;},async current(){return true;}});
+ await assert.rejects(pkg.executors.search_drive_files({query:"x"},ctx),/GOOGLE_READ_OUTPUT_INVALID/);
+ files=[file,{...file,id:"b"}];
+ await assert.rejects(pkg.executors.search_drive_files({query:"x",pageSize:1},ctx),/GOOGLE_READ_OUTPUT_INVALID/);
+ await assert.rejects(pkg.executors.read_drive_file({fileId:"b"},ctx),/GOOGLE_READ_OUTPUT_INVALID/);
 });
