@@ -6,3 +6,6 @@ allowBuilds:
   '@biomejs/biome': false
   '@scarf/scarf': false
   esbuild: false
+
+overrides:
+  "@agntia/sdk>@agntia/contracts": "file:vendor/agntia-contracts-0.1.0.tgz"
