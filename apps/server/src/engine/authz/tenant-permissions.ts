@@ -44,7 +44,7 @@ export function isTenantRole(value: string): value is TenantRoleId {
 }
 
 export function permissionsFor(role: TenantRoleId): readonly TenantPermission[] {
-  return MATRIX[role] ?? [];
+  return isTenantRole(role) ? [...MATRIX[role]] : [];
 }
 
 export function can(role: TenantRoleId, permission: TenantPermission): boolean {
@@ -93,7 +93,8 @@ export function tenantAccess(input: {
   state: TenantState | null | undefined;
   permission?: TenantPermission;
 }): { ok: true; role: TenantRoleId; permissions: readonly TenantPermission[] } | { ok: false; error: AppError } {
-  if (!input.membership) {
+  if (!input.membership || !isTenantRole(input.membership.role) ||
+      !input.membership.tenantId || input.membership.id !== input.membership.tenantId || !input.membership.userId) {
     return {
       ok: false,
       error: new AppError("No eres miembro de esta empresa", 403, {
