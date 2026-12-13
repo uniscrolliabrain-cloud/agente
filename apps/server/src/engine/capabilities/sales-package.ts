@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { digest } from "../cognition/v2/storage.ts";
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 import type { CapabilityPackage, CapabilityExecutionContext } from "../../../../../packages/domain/src/capability-package.ts";
 
 export const SALES_QUOTE_ID = "sales.quote.calculate";
-const inputSchema = z.strictObject({ requestRef: z.string().trim().min(1).max(200) });
+const inputSchema = z.strictObject({ requestRef: z.string().trim().min(1).max(200), revision: z.string().min(1).max(200), snapshotDigest: z.string().regex(/^[a-f0-9]{64}$/) });
 const scopeSchema = z.strictObject({
   tenantId: z.string().min(1), actorId: z.string().min(1),
   requestRef: z.string().min(1), revision: z.string().min(1),
@@ -33,12 +34,14 @@ export function createSalesCapabilityPackage(host: SalesQuoteHostPort, sdk: Sale
       origin: "agntia-ventas", contractVersion: 1, capabilities: [contract] },
     executors: {
       [SALES_QUOTE_ID]: async (raw, ctx) => {
-        const { requestRef } = inputSchema.parse(raw);
+        const { requestRef, revision, snapshotDigest } = inputSchema.parse(raw);
         ctx.signal.throwIfAborted();
         if (!ctx.idempotencyKey.trim()) throw Error("SALES_CLAIM_REQUIRED");
         const scope = scopeSchema.parse(await host.resolve(ctx, requestRef));
-        if (scope.tenantId !== ctx.tenantId || scope.actorId !== ctx.actorId || scope.requestRef !== requestRef || scope.snapshot == null)
+        if (scope.tenantId !== ctx.tenantId || scope.actorId !== ctx.actorId || scope.requestRef !== requestRef || scope.snapshot == null || scope.revision !== revision || digest(scope.snapshot) !== snapshotDigest)
           throw Error("SALES_SCOPE_MISMATCH");
+        const snapshot = z.object({tenantId:z.string()}).passthrough().parse(scope.snapshot);
+        if (snapshot.tenantId !== ctx.tenantId) throw Error("SALES_SNAPSHOT_TENANT_MISMATCH");
         if (!await host.current(ctx, scope)) throw Error("SALES_SCOPE_DENIED");
         ctx.signal.throwIfAborted();
         const output = await sdk.calculate(structuredClone(scope.snapshot));
