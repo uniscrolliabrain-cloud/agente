@@ -294,11 +294,19 @@ export class Kernel implements KernelWriterPort {
     return saved;
   }
 
-  async thoughtsOf(ctx: KernelContext, turnId: string): Promise<Thought[]> {
+  // BIO-01: every read surface shares the same owner check as the direct route.
+  async readTurn(ctx: KernelContext, turnId: string): Promise<Turn | undefined> {
     const tenantId = await this.tenantOf(ctx);
     const turn = await this.deps.store.getTurn(tenantId, turnId);
+    if (turn?.tenantId !== tenantId || (turn.owner !== ctx.owner && ctx.role !== "admin")) return undefined;
+    return turn;
+  }
+
+  async thoughtsOf(ctx: KernelContext, turnId: string): Promise<Thought[]> {
+    const turn = await this.readTurn(ctx, turnId);
     if (!turn) return [];
-    return this.deps.store.thoughtsOf(tenantId, turnId);
+    const thoughts = await this.deps.store.thoughtsOf(turn.tenantId, turnId);
+    return thoughts.filter(thought => thought.tenantId === turn.tenantId && thought.owner === turn.owner && thought.turnId === turnId);
   }
 
   // KERNEL_CLOSE_EMITS_BUS_V1

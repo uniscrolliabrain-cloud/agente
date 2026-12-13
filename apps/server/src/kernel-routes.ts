@@ -95,10 +95,7 @@ export function kernelRoutes(
     const ctx = await ctxFor(owner, `kernel-routes:turn:${turnId}`, c.get("ctx"));
     // KERNEL_TURN_READ_OWNER_V1 - fuera del rol admin solo se leen turnos
     // propios; un turno ajeno del mismo tenant responde igual que uno inexistente.
-    if (ctx.role !== "admin") {
-      const turn = await kernel.deps.store.getTurn(ctx.tenantId, turnId);
-      if (!turn || turn.owner !== ctx.owner) throw new AppError("Turn not found", 404);
-    }
+    if (ctx.role !== "admin" && !await kernel.readTurn(ctx, turnId)) throw new AppError("Turn not found", 404);
     try {
       const thoughts = await kernel.thoughtsOf(ctx, turnId);
       return c.json({

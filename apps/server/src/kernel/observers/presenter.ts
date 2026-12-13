@@ -108,24 +108,11 @@ export class Presenter {
   > {
     const thoughts = await this.deps.kernel.thoughtsOf(ctx, turnId);
     if (thoughts.length === 0) return undefined;
-    const presentation = await this.present(ctx, turnId);
+    const presentation = this.presentFromThoughts(turnId, thoughts);
     if (!presentation) return undefined;
-    // Leemos el turno para sacar closeReason / closedAt si ya se cerro.
-    const store = (this.deps.kernel as unknown as { deps?: { store?: unknown } }).deps?.store as
-      | { getTurn?: (tenantId: string, turnId: string) => Promise<{ closedAt?: string; closeReason?: string } | undefined> }
-      | undefined;
-    let closedAt: string | undefined;
-    let closeReason: string | undefined;
-    if (store?.getTurn) {
-      const tenantId = await (
-        this.deps.kernel as unknown as { deps: { tenants: { resolve: (owner: string) => Promise<string> } } }
-      ).deps.tenants.resolve(ctx.owner);
-      const turn = await store.getTurn(tenantId, turnId);
-      if (turn) {
-        closedAt = turn.closedAt;
-        closeReason = turn.closeReason;
-      }
-    }
+    const turn = await this.deps.kernel.readTurn(ctx, turnId);
+    if (!turn) return undefined;
+    const { closedAt, closeReason } = turn;
     return {
       presentation,
       totalThoughts: thoughts.length,

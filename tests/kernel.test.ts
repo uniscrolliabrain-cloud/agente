@@ -143,6 +143,7 @@ test("StoreAuditStore verifica el hash chain tras varias operaciones", async () 
 
 test("openChildTurn enlaza parent y child", async () => {
   const parent = await kernel.openTurn(ctx, "test.parent");
+  await assert.rejects(kernel.openChildTurn({ ...ctx, owner: "another-owner", actorId: "another-owner" }, parent.id, "test.foreign"), /Parent turn not found/);
   const child = await kernel.openChildTurn(ctx, parent.id, "test.child");
   assert.equal(child.parentTurnId, parent.id);
   const reloaded = await kernel.deps.store.getTurn("default", parent.id);
@@ -154,6 +155,7 @@ test("closeTurnAndChildren cierra también los hijos abiertos", async () => {
   const parent = await kernel.openTurn(ctx, "test.parent2");
   const child = await kernel.openChildTurn(ctx, parent.id, "test.child2");
   await kernel.closeTurn(ctx, parent.id, "timeout", "system");
+  await assert.rejects(kernel.openChildTurn(ctx, parent.id, "test.after-close"), /closed parent/);
   const childReloaded = await kernel.deps.store.getTurn("default", child.id);
   assert.equal(childReloaded?.status, "closed", "el hijo debe cerrarse con el padre");
 });

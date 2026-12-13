@@ -81,10 +81,12 @@ export class StoreTurnStore implements TurnStore {
     trigger: string,
   ): Promise<Turn> {
     return this.store.transaction(async (tx) => {
+      await tx.lockKey?.(tenantId, parentTurnId);
       const raw = await tx.get(tenantId, TURNS_KIND, parentTurnId);
       if (!raw) throw new AppError(`Parent turn not found: ${parentTurnId}`, 404);
       const parent = turnSchema.parse(raw);
       if (parent.tenantId !== tenantId) throw tenantMismatch(tenantId, parent.tenantId);
+      if (parent.owner !== owner) throw new AppError(`Parent turn not found: ${parentTurnId}`, 404);
       if (parent.status !== "open")
         throw new AppError(`Cannot open child turn on closed parent ${parentTurnId}`, 409);
       // KERNEL_STORE_CHILD_TURN_PARENT_OPEN_V1

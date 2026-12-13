@@ -43,6 +43,8 @@ export class InMemoryTurnStore implements TurnStore {
     if (!parent) throw new Error(`Parent turn not found: ${parentTurnId}`);
     if (parent.tenantId !== tenantId)
       throw new Error(`Tenant mismatch: ${tenantId} != ${parent.tenantId}`);
+    if (parent.owner !== owner) throw new Error(`Parent turn not found: ${parentTurnId}`);
+    if (parent.status !== "open") throw new Error(`Cannot open child turn on closed parent ${parentTurnId}`);
     const child = turnSchema.parse({
       id: randomUUID(),
       tenantId,

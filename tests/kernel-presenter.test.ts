@@ -83,6 +83,9 @@ test("presentTurn devuelve la response cuando hay una", async () => {
   assert.ok(result);
   assert.equal(result.presentation.role, "response");
   assert.equal(result.presentation.content, "respuesta del fast");
+  const other = { ...ctx, owner: "another-owner", actorId: "another-owner" };
+  assert.equal(await presenter.presentTurn(other, turn.id), undefined);
+  assert.deepEqual(await kernel.thoughtsOf(other, turn.id), []);
 });
 
 test("presentTurn devuelve undefined si el turno no tiene thoughts", async () => {
