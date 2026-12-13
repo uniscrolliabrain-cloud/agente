@@ -48,7 +48,7 @@ export class JwtMembershipActorResolver {
       throw new AppError("Actor membership is no longer valid", 403);
     return {
       kind: "human", id: current.id, userId: current.id, tenantId,
-      roles: [membership.role === "owner" || membership.role === "admin" ? "owner" : "employee"],
+      roles: [membership.role === "owner" ? "owner" : membership.role === "admin" ? "manager" : "employee"],
       profile: { name: current.name, email: current.email, language: "es" },
       active: true,
     };
