@@ -287,7 +287,7 @@ export class ActionService {
       owner,
       "actions",
       actionId,
-      { status: action.status },
+      { status: action.status, hash: action.hash },
       { status: "awaiting_review", error: null, result: null },
     );
     if (!reset) throw new AppError("Action changed; refresh and retry", 409);
@@ -1238,6 +1238,15 @@ export class ActionService {
           },
         );
         if (!updated) throw new AppError("Dispatch action changed during recovery", 409);
+        // Keep the durable review's execution projection consistent with recovery.
+        const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", action.id);
+        if (approval && approval.capabilityId === `action:${action.kind}` &&
+            approval.payload?.hash === action.hash) {
+          await this.db.put(owner, "approval-requests", {
+            ...approval, executionStatus: updated.status,
+            result: updated.error ?? null,
+          });
+        }
         return true;
       });
       const moved = tenantId
