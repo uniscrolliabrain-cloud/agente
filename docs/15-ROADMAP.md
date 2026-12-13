@@ -27,3 +27,7 @@ Las extensiones del núcleo, el catálogo especializado y la experiencia de empr
 El aprendizaje de patrones cognitivos y operativos puede desarrollarse como una línea experimental independiente de la disponibilidad comercial. Incorporar patrones al entrenamiento de modelos exige datasets autorizados, evaluación separada, criterios de calidad y control de regresiones. La observabilidad y la jardinería proporcionan mecanismos de evaluación y simplificación, no una garantía de mejora automática.
 
 Véase [Visión](01-VISION.md), [Cognición](09-COGNICION.md) y [Operaciones](14-OPERACIONES.md).
+
+## Transición mediante utilización real
+
+La evolución puede comenzar con trabajo humano aumentado por IA y recorridos parciales de la plataforma, sin esperar una autonomía completa. Las necesidades empresariales revelan qué capacidades mejorar, qué procedimientos formalizar y qué conocimiento conservar. Una intervención humana debe quedar diferenciada de una ejecución autónoma. Delegar progresivamente exige capacidades verificadas y autoridad explícita; la experiencia acumulada puede convertirse en patrones y datos de evaluación autorizados. No confundir este método con una garantía de madurez comercial.

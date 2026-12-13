@@ -23,3 +23,7 @@ Las autorizaciones de integración y el alcance de cada trabajo provienen de la 
 Antes de entregar, identifica el cambio funcional, el contrato afectado, su consumidor, el comportamiento ante fallo y las pruebas efectivamente ejecutadas. Conserva los cambios concurrentes y comprueba la rama antes de publicar. Si una dependencia no está disponible, registra la limitación sin simular su resultado. Para cambios documentales, verifica enlaces y rutas consumidas por código o automatizaciones.
 
 Los cambios de autoridad, persistencia, configuración productiva y contratos compartidos requieren revisión del responsable correspondiente. Consulta [Contribuir](CONTRIBUTING.md) y [Seguridad](SECURITY.md).
+
+## Continuidad de trabajos extensos
+
+Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe identificar tarea concreta, entregable persistente, criterio de aceptación y transición al siguiente nodo. Los documentos permiten relevar modelos y preservar contexto, pero no se autoejecutan ni otorgan autoridad. Mantener separados manual estable, instrucciones temporales e informes. La metodología histórica se conserva en [legacy/SOP_CODE_AGENTS.md](legacy/SOP_CODE_AGENTS.md); no constituye un mandato activo.

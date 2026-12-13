@@ -30,3 +30,9 @@ Un propietario puede definir la empresa y consultar su actividad; un colaborador
 Un recorrido de trabajo típico parte de una necesidad, recupera contexto autorizado, presenta una propuesta o respuesta y, cuando procede, registra la operación gobernada. El resultado se refleja en las superficies pertinentes. Si la ejecución se interrumpe, la interfaz conserva la incertidumbre en lugar de simular un éxito.
 
 Los estados vacíos, la caducidad de información y la pérdida de conexión forman parte del contrato de experiencia. Consulta [Empresa](10-EMPRESA.md) y [API](13-API.md).
+
+## Representación servida
+
+LAIA y las superficies profesionales presentan una misma realidad empresarial desde perspectivas diferentes. El objetivo es que una intención conversacional pueda resolver un hilo persistente, una consulta o un workspace autorizado y presentar su resultado mediante una vista tipada. Navegar, leer y ejecutar son operaciones distintas. La representación no concede autoridad ni reejecuta operaciones históricas. Web, móvil y escritorio son superficies de presentación; la disponibilidad de cada modalidad depende de su implementación y de los mecanismos permitidos por el dispositivo.
+
+Los contratos de referencia distinguen RuntimeViewSpec (render), ViewEnvelope (vista servida, procedencia y permisos) y WorkspaceViewDeclaration (declaración de consulta y acciones). No confundirlos con las especificaciones de diseño de workspaces. Consultar `packages/domain/src/views.ts`, `view-envelope.ts` y `apps/server/src/engine/views/`.

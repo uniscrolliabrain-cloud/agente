@@ -34,3 +34,7 @@ Un cliente debe resolver la sesión vigente, tratar las respuestas como datos va
 La interfaz debe distinguir errores de autenticación, autorización, contrato, concurrencia, disponibilidad y resultado incierto. Los códigos HTTP y estructuras concretas se consultan en el módulo de rutas correspondiente; no todos los grupos comparten exactamente el mismo formato de error.
 
 Las operaciones con efectos no deben repetirse automáticamente al perder una respuesta. La compatibilidad de una versión debe verificarse tanto en el productor como en sus consumidores. Véase [Kernel](07-KERNEL.md) y [Runtime](08-RUNTIME.md).
+
+## Observación administrativa
+
+El módulo `engine/observation/routes.ts` contempla `GET /api/observation/census` (from, until, format json o md), `GET /api/observation/reports`, `POST /api/observation/reports/:id/runs`, `GET /api/observation/reports/runs` y `GET /api/observation/reports/runs/:runId`. La sesión fija la empresa; el middleware exige actor humano con membership y permiso `tenant.admin`. El censo utiliza por defecto un intervalo de treinta días. El listado de ejecuciones está limitado a 100 registros en el código consultado; no debe interpretarse como histórico exhaustivo. La generación puede persistir un informe y proponer una tarjeta; no equivale a una mera lectura. Revisar [Operaciones](14-OPERACIONES.md) para contexto de despliegue.

@@ -38,3 +38,9 @@ Dockerfile, configuraciones Fly, scripts de build, procesos API/worker y fronten
 No sumar pruebas de versiones distintas como certificación. Registrar fallos y omisiones, no solamente éxitos. La observabilidad debe permitir recorrer causalidad sin convertir los registros en autoridad ni exponer datos de otra empresa. Para cualquier nueva representación, conservar identidad y procedencia del evento original.
 
 Véase [Configuración](06-CONFIGURACION.md), [Seguridad](../SECURITY.md) y [Contribuir](../CONTRIBUTING.md).
+
+## Subsistema de informes y métricas
+
+El código de observación se organiza en `apps/server/src/engine/observation/`: censo, catálogo de preguntas y lentes, ejecuciones persistidas, tarjetas y programación. Las rutas administrativas de la empresa activa incluyen censo e informes; ver [API](13-API.md). Los informes pueden proponer una tarjeta privada cuando está disponible Cognition V2; no se garantiza que toda generación produzca una tarjeta. La programación de informes utiliza `OBSERVATION_DAILY_REPORTS` en el worker.
+
+La infraestructura documenta tres capas: informes de observación, métricas Prometheus/OTLP y errores Sentry. El dashboard Grafana está en `infra/observability/grafana/agntia-observabilidad.json`. Los exportadores opcionales requieren configuración autorizada (`AGENTE_OTEL_ENABLED`, `AGENTE_SENTRY_ENABLED`, endpoints y credenciales correspondientes). El workflow `observe-code.yml` ofrece informes de desarrollo del código. La presencia de estos componentes no demuestra que los exportadores estén activos en un despliegue. Véase [guía operativa de observabilidad](../infra/observability/README.md).

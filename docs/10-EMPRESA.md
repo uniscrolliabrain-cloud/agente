@@ -31,3 +31,7 @@ Definir → validar → revisar → publicar configuración autorizada → resol
 Una definición empresarial y su materialización operativa son entidades distintas. La publicación debe conservar procedencia y versión; una modificación editorial no puede ampliar automáticamente permisos. Un equipo presentado en la interfaz debe derivarse de identidades y relaciones autorizadas, no de nombres coincidentes o perfiles ficticios.
 
 Véase [Producto](02-PRODUCTO.md), [Kernel](07-KERNEL.md) y [Capacidades](11-CAPACIDADES.md).
+
+## Profesionales como perspectivas
+
+Los profesionales digitales son representaciones antropomórficas de funciones y perspectivas de una inteligencia empresarial común. Pueden tener identidad, voz, contexto y conocimiento especializado sin constituir motores de ejecución independientes. Un resultado financiero puede presentarse mediante el profesional de finanzas, LAIA, una vista o un documento: la operación y la evidencia son las mismas. Distinguir arquetipo, identidad, instancia, asignación, contexto y representación; un nombre coincidente no prueba identidad. Los humanos son participantes reales con competencias y responsabilidades, no instancias ficticias de un ejecutor.

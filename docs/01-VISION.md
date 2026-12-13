@@ -21,3 +21,7 @@ El valor de la plataforma no se reduce a generar texto: reside en combinar infor
 La dirección de producto incluye tres dimensiones complementarias: infraestructura operativa reutilizable, inteligencia distribuida orientada al contexto empresarial y experiencia conversacional. La calidad se mide por utilidad, corrección, seguridad, coste y capacidad de recuperación, no por una afirmación de autonomía ilimitada.
 
 Véase [Producto](02-PRODUCTO.md), [Arquitectura](03-ARQUITECTURA.md) y [Hoja de ruta](15-ROADMAP.md).
+
+## Una arquitectura finita para una realidad abierta
+
+El producto no pretende programar de antemano todas las empresas posibles. Define una gramática delimitada de entidades, relaciones, estados, acontecimientos, capacidades y procedimientos con la que representar realidades abiertas. El núcleo, sus invariantes y sus mecanismos de composición pueden estabilizarse; las empresas, el conocimiento y las combinaciones de patrones siguen siendo extensibles. Ampliar el repertorio no exige modificar las primitivas en cada ocasión.

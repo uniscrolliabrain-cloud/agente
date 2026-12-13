@@ -50,3 +50,7 @@ Una frontera no debe asumir las garantías de otra. Una vista no sustituye al es
 ## Lectura recomendada
 
 [Kernel](07-KERNEL.md) · [Runtime](08-RUNTIME.md) · [Cognición](09-COGNICION.md) · [Empresa](10-EMPRESA.md) · [Capacidades](11-CAPACIDADES.md)
+
+## Estabilidad y composición
+
+La gramática fundamental es delimitada; el universo de información y composiciones es abierto. Una capacidad nueva no implica una nueva autoridad, un nuevo store ni un runtime independiente. La coordinación por acontecimientos y conocimiento tampoco obliga a pasar toda lectura por un modelo: una consulta determinista, un procedimiento programado o el trabajo de una persona pueden producir evidencia por vías autorizadas. La relación entre cognición, autoridad, ejecución y representación es una separación de responsabilidades, no una cadena obligatoria para cualquier interacción.

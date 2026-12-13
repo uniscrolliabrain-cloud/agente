@@ -36,3 +36,7 @@ Como dirección de investigación, un patrón puede conservar definición, compo
 La evaluación debe comparar resultados con y sin patrones bajo condiciones equivalentes, medir generalización, coste y errores, y separar datos de entrenamiento de evaluación. No atribuir a la conciencia funcional experiencia subjetiva demostrada.
 
 Véase [Visión](01-VISION.md), [Arquitectura](03-ARQUITECTURA.md) y [Operaciones](14-OPERACIONES.md).
+
+## Aprendizaje compositivo
+
+Aprender puede consistir en descubrir nuevas composiciones de primitivas existentes, no necesariamente en ampliar el conjunto fundamental de mecanismos. La metacognición explora perspectivas, niveles de abstracción y ecosistemas de conceptos relacionados; los patrones reutilizables representan transformaciones y condiciones de aplicación. El patrimonio de conocimiento debe persistir independientemente del modelo lingüístico elegido. Observer observa y JEV evalúa: ninguno concede autoridad. La evaluación de un patrón puede proponer su modificación o retirada sin alterar automáticamente el núcleo.
