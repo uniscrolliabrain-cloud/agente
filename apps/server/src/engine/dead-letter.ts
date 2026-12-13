@@ -80,6 +80,9 @@ export class DeadLetterQueue {
 /** Re-encola una tarea del dead-letter. Devuelve el nuevo id de task. */
   // DEAD_LETTER_RESET_REQUEUE_V1
 export function resetForRequeue(task: AgentTask): AgentTask {
+  // A new task id creates new effect claim identities. Never use DLQ replay
+  // as a substitute for reconciliation of an ambiguous previous attempt.
+  if (task.state?.reconciliationRequired === true) throw new Error("TASK_RECONCILIATION_REQUIRED");
   // DEAD_LETTER_REQUEUE_CLEAN_V1 - limpia actionId tambien, no solo lease.
   return {
     ...task,
