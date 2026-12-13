@@ -26,10 +26,11 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
     <h4>Atención · {c.attention.storedIn}</h4><Table rows={c.attention.workspaces.map(a=>[a.actor,a.count])}/></>;
   const fast=<><h3>Personas que han hablado</h3><Table rows={c.personas.map(p=>[p.persona,p.turns])}/>{circuit}</>;
   const bus=<><h3>Diario de eventos</h3><Table rows={kv(c.journal)}/></>;
+  const company=<><h3>Empresa · registros tocados</h3><Table rows={kv(c.company.recordsTouched)}/><h4>Aprobaciones</h4><Table rows={kv(c.company.approvals)}/></>;
   switch(lens){
     case "tarjetas":return cards; case "memoria":return memory; case "grafo":return graph;
     case "kernel":return circuit; case "fast":return fast; case "bus":return bus;
-    default:return <>{circuit}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
+    default:return <>{circuit}{company}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
   }
 }
 export default function CensusPanel({lens}:{lens:CensusLens}){

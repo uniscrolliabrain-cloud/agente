@@ -43,6 +43,8 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
   assert.deepEqual(census.graph.layers, [{ relation: "supports", from: "card", to: "memory", count: 1 }]);
   assert.deepEqual(census.attention.workspaces, [{ actor: "u", count: 1 }]);
 
+  assert.ok(Object.keys(census.company.recordsTouched).length > 0, "registros de negocio de la empresa en el periodo");
+  assert.equal(typeof census.company.approvals, "object");
   const md = await (await h.pedir("a", "/api/observation/census?format=md")).text();
   assert.match(md, /Censo cognitivo · empresa-a/);
   assert.match(md, /card —supports→ memory: 1/);

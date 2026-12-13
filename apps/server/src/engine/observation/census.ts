@@ -55,6 +55,12 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
     const events = await q(`SELECT event->>'type' AS type, count(*)::int AS count FROM cognition_v2_events
       WHERE tenant=$1 AND event->>'emittedAt' >= $2 AND event->>'emittedAt' < $3 GROUP BY 1 ORDER BY 2 DESC LIMIT 40`, [period.from, period.until]);
 
+    // Empresa (dogfooding): que datos de negocio genera y como van tareas y aprobaciones.
+    const records = await q(`SELECT kind, count(*)::int AS count FROM records WHERE starts_with(owner, $1 || ':')
+      AND updated_at >= $2::timestamptz AND updated_at < $3::timestamptz GROUP BY kind ORDER BY 2 DESC LIMIT 40`, [period.from, period.until]);
+    const approvals = await q(`SELECT data->>'status' AS status, count(*)::int AS count FROM records WHERE starts_with(owner, $1 || ':')
+      AND kind='actions' AND updated_at >= $2::timestamptz AND updated_at < $3::timestamptz GROUP BY 1`, [period.from, period.until]);
+
     const turnsTotal = turns.reduce((s, r) => s + n(r.count), 0);
     const completedTurns = n(turns.find((r) => r.state === "completed")?.count);
     return {
@@ -75,6 +81,7 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
       graph: { layers: graph.map((r) => ({ relation: r.relation, from: r.from, to: r.to, count: n(r.count) })), storedIn: "cognition_v2_edges" },
       attention: { workspaces: attention.map((r) => ({ actor: r.actor, count: n(r.count) })), storedIn: "cognition_v2_attention" },
       journal: count(events, "type"),
+      company: { recordsTouched: count(records, "kind"), approvals: count(approvals, "status") },
     };
   });
 }
@@ -101,5 +108,6 @@ export function censusMarkdown(c: CognitiveCensus): string {
     "", "## Grafo multicapa", c.graph.layers.map((l) => `- ${l.from} —${l.relation}→ ${l.to}: ${l.count}`).join("\n") || "—",
     "", "## Atención", c.attention.workspaces.map((a) => `- ${a.actor}: ${a.count}`).join("\n") || "—",
     "", "## Diario de eventos", kv(c.journal),
+    "", "## Empresa", `- Registros tocados: ${kv(c.company.recordsTouched)}`, `- Aprobaciones: ${kv(c.company.approvals)}`,
   ].join("\n");
 }
