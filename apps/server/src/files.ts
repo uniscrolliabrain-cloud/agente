@@ -1,16 +1,39 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile, rm, rename } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { mkdir, readFile, open, rename } from "node:fs/promises";
 import { join } from "node:path";
 import type { Artifact } from "../../../packages/domain/src/index.ts";
 import { fillPdf, inspectPdf } from "../../../packages/integrations/src/pdf.ts";
 import type { Auth } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
+import { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
 import { currentTenantScope } from "./tenant-scope.ts";
 import { chunkText, embedTexts, RAG_MAX_CHUNKS_PER_SOURCE } from "./engine/rag.ts";
 
 const MAX_BYTES = 10 * 1024 * 1024;
+
+type FileImportIntent = {
+  id: string; tenantId: string; owner: string; artifact: Artifact; sha256: string;
+};
+const hashBytes = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+function fileSegment(value: string): string {
+  if (!value || value === "." || value === ".." || /[\\/\u0000-\u0020\u007f:]/.test(value))
+    throw new AppError("Invalid file storage segment", 422);
+  return value;
+}
+const isMissing = (error: unknown) => error instanceof Error && "code" in error && error.code === "ENOENT";
+async function durableFile(path: string, bytes: Uint8Array): Promise<void> {
+  const handle = await open(path, "wx", 0o600);
+  try { await handle.writeFile(bytes); await handle.sync(); }
+  finally { await handle.close(); }
+}
+async function syncDirectory(path: string): Promise<void> {
+  const handle = await open(path, "r");
+  try { await handle.sync(); } finally { await handle.close(); }
+}
+
 
 /**
  * Extension → MIME. Conservative allowlist: solo tipos que un usuario humano
@@ -92,6 +115,66 @@ export class Files {
     private readonly auth: Auth,
   ) {}
 
+  private async storageTenant(owner: string, requested: string): Promise<string> {
+    const scope = currentTenantScope();
+    // "default" is the historical caller sentinel; never override a real scope.
+    if (scope && requested !== "default" && requested !== scope.tenantId)
+      throw new AppError("File tenant mismatch", 403);
+    if (this.db instanceof TenantScopedStore) {
+      const key = await this.db.storageOwnerKey(owner);
+      const tenant = key.slice(0, key.indexOf(":"));
+      if ((scope && tenant !== scope.tenantId) || (requested !== "default" && tenant !== requested))
+        throw new AppError("File tenant mismatch", 403);
+      return fileSegment(tenant);
+    }
+    return fileSegment(scope?.tenantId ?? requested);
+  }
+
+  private directory(tenantId: string): string {
+    return join(this.config.dataDir, "tenants", fileSegment(tenantId), "files");
+  }
+
+  /** Publish metadata only after the final file is durable. The intent remains
+   * on uncertain commit or filesystem failure; no automatic deletion of bytes.
+   * Recovery is explicitly scoped and idempotent, not a global orphan sweep.
+   */
+  async reconcileImport(owner: string, id: string, tenantId = "default"): Promise<Artifact | null> {
+    fileSegment(id);
+    const tenant = await this.storageTenant(owner, tenantId);
+    const intent = await this.db.get<FileImportIntent>(owner, "file-import-intents", id);
+    if (!intent) return this.db.get<Artifact>(owner, "files", id);
+    if (intent.id !== id || intent.owner !== owner || intent.tenantId !== tenant ||
+        intent.artifact.id !== id || !/^[a-f0-9]{64}$/.test(intent.sha256))
+      throw new AppError("File import intent mismatch", 409);
+    const directory = this.directory(tenant);
+    const finalPath = join(directory, id + ".bin");
+    const tmpPath = join(directory, "." + id + ".tmp");
+    let bytes: Buffer;
+    try { bytes = await readFile(finalPath); }
+    catch (error) {
+      if (!isMissing(error)) throw error;
+      try { bytes = await readFile(tmpPath); }
+      catch (missing) { if (isMissing(missing)) return null; throw missing; }
+      if (hashBytes(bytes) !== intent.sha256 || bytes.length !== intent.artifact.size)
+        throw new AppError("File import bytes mismatch", 409);
+      // A concurrent recovery can have moved the same verified temporary file.
+      try { await rename(tmpPath, finalPath); }
+      catch (error) { if (!isMissing(error)) throw error; }
+      bytes = await readFile(finalPath);
+    }
+    if (bytes.length !== intent.artifact.size || hashBytes(bytes) !== intent.sha256)
+      throw new AppError("File import bytes mismatch", 409);
+    await syncDirectory(directory);
+    return this.db.transaction(async () => {
+      const existing = await this.db.get<Artifact>(owner, "files", id);
+      if (existing && !isDeepStrictEqual(existing, intent.artifact))
+        throw new AppError("File import metadata conflict", 409);
+      if (!existing) await this.db.put(owner, "files", intent.artifact);
+      await this.db.remove(owner, "file-import-intents", id);
+      return existing ?? intent.artifact;
+    });
+  }
+
   async import(
     owner: string,
     name: string,
@@ -144,25 +227,19 @@ export class Files {
       parentId,
     };
 
-    // FILES_TENANT_SCOPE_V1 - los callers legacy todavía pasan "default";
-    // dentro de una petición manda el scope autenticado, también para disco.
-    const tenantSegment = currentTenantScope()?.tenantId ?? tenantId;
-    const directory = join(this.config.dataDir, "tenants", tenantSegment, "files");
+    const tenantSegment = await this.storageTenant(owner, tenantId);
+    const directory = this.directory(tenantSegment);
+    // Persist recovery intent before touching disk. An enclosing transaction
+    // could roll it back after file publication, so reject nested imports.
+    if (this.db.inTransaction) throw new AppError("File import requires independent commit", 409);
+    const intent: FileImportIntent = { id, tenantId: tenantSegment, owner, artifact, sha256: hashBytes(bytes) };
+    if (!await this.db.insertIfAbsent(owner, "file-import-intents", intent))
+      throw new AppError("File import ID collision", 409);
     await mkdir(directory, { recursive: true, mode: 0o700 });
-    // FILES_ATOMIC_WRITE_V1 - antes escribiamos el fichero con flag "wx"
-    // y luego haciamos el put. Si el put fallaba, quedaba un fichero
-    // huerfano en disco. Ahora escribimos a .tmp, hacemos el put, y
-    // renombramos. Si algo falla entre medio, limpiamos el .tmp.
     const tmpPath = join(directory, `.${id}.tmp`);
-    const finalPath = join(directory, `${id}.bin`);
-    await writeFile(tmpPath, bytes, { mode: 0o600, flag: "wx" });
-    try {
-      await this.db.put(owner, "files", artifact);
-    } catch (error) {
-      await rm(tmpPath, { force: true }).catch(() => {});
-      throw error;
-    }
-    await rename(tmpPath, finalPath);
+    await durableFile(tmpPath, bytes);
+    const published = await this.reconcileImport(owner, id, tenantSegment);
+    if (!published) throw new AppError("File import pending recovery", 503);
 
     // Ingesta automatica en RAG para archivos de texto plano. Los embeddings van con
     // concurrencia acotada (embedTexts) y el numero de chunks tiene tope: antes era un bucle
@@ -214,8 +291,9 @@ export class Files {
     await this.get(owner, id);
     // FILES_TENANT_SCOPE_V1 - evita leer del directorio legacy default cuando
     // la petición ya resolvió un tenant autenticado.
-    const tenantSegment = currentTenantScope()?.tenantId ?? tenantId;
-    const directory = join(this.config.dataDir, "tenants", tenantSegment, "files");
+    fileSegment(id);
+    const tenantSegment = await this.storageTenant(owner, tenantId);
+    const directory = this.directory(tenantSegment);
     try {
       return await readFile(join(directory, `${id}.bin`));
     } catch (error) {
