@@ -149,6 +149,40 @@ test("puerta: un contrato con aprobacion siempre va a revision; aprobar con el h
   assert.equal(m.enqueued.length, 1);
 });
 
+for (const interruptedAt of ["acceptance", "release"] as const) {
+  test("puerta: recupera la aprobación interrumpida en " + interruptedAt, async () => {
+    const m = memoryPorts();
+    m.ports.resolveTarget = async () => ({ ...m.target, requiresApproval: true });
+    const cas = m.ports.store.compareAndSwap;
+    const release = m.ports.release;
+    let interrupted = false;
+    m.ports.store.compareAndSwap = async (owner, kind, id, expected, patch) => {
+      if (!interrupted && interruptedAt === "acceptance" && kind === "operation-decisions" && patch.status === "accepted") {
+        interrupted = true;
+        throw Error("interrupted");
+      }
+      return cas(owner, kind, id, expected, patch);
+    };
+    m.ports.release = async (...args) => {
+      if (!interrupted && interruptedAt === "release") {
+        interrupted = true;
+        throw Error("interrupted");
+      }
+      return release(...args);
+    };
+    const gate = new AuthorityGate(m.ports);
+    const pending = await gate.authorize(proposal(), ctx);
+    assert.equal(pending.status, "pending_approval");
+    await assert.rejects(gate.decide(pending.reviewId, pending.revision, "approve", ctx), /interrupted/);
+    const accepted = await gate.decide(pending.reviewId, pending.revision, "approve", ctx);
+    assert.equal(accepted.status, "accepted");
+    assert.deepEqual(m.released, [accepted.taskId]);
+    assert.deepEqual(await gate.decide(pending.reviewId, pending.revision, "approve", ctx), accepted);
+    assert.equal(m.enqueued.length, 1);
+    assert.equal(m.released.length, 1);
+  });
+}
+
 test("puerta: si el objetivo cambia entre revision y aprobacion, se deniega y no se ejecuta", async () => {
   const m = memoryPorts();
   let digest = "d".repeat(64);

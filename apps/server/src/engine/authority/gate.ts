@@ -61,7 +61,7 @@ export interface GatePorts {
 interface DecisionRecord {
   id: string; tenantId: string; owner: string; requestDigest: string; proposalId: string;
   target: ResolvedTarget; roleId?: string; status: AuthorityDecision["status"];
-  reviewId?: string; revision?: string; taskId?: string; reason?: string; ruleIds: string[];
+  reviewId?: string; revision?: string; taskId?: string; releasedAt?: string | null; reason?: string; ruleIds: string[];
 }
 interface ReviewRecord {
   id: string; tenantId: string; status: string; kind: string; capabilityId: string; data: unknown;
@@ -192,9 +192,15 @@ export class AuthorityGate implements AuthorityPort {
     if (ctx.actor.kind !== "human") throw new AppError("REVIEW_REQUIRES_HUMAN", 403);
     const approver = await p.member(ctx.tenantId, ctx.actor.id);
     if (!approver?.canApprove) throw new AppError("REVIEW_APPROVER_DENIED", 403);
-    if (record.status !== "pending_approval") return this.view(record);
+    const recovering = review.status === "executing" && Boolean(review.taskId);
+    if (record.status === "denied" ||
+        (record.status === "accepted" && (record.releasedAt || !recovering || decision === "reject")))
+      return this.view(record);
     const at = p.now().toISOString();
     const close = async (status: "denied", reason: string) => {
+      // A bound task can only be resumed with current authority. Never rewrite
+      // an accepted review to say that an effect could not have happened.
+      if (recovering) throw new AppError(reason, 409);
       const rejected = await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review" },
         { status: "rejected", approvedBy: ctx.actor.id, decidedAt: at });
       if (!rejected) return this.view((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id))!);
@@ -204,7 +210,12 @@ export class AuthorityGate implements AuthorityPort {
       return this.view(done ?? (await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id))!);
     };
     if (decision === "reject") return close("denied", "REVIEW_REJECTED");
-    if (!Number.isFinite(Date.parse(review.expiresAt)) || Date.parse(review.expiresAt) <= p.now().getTime()) return close("denied", "REVIEW_EXPIRED");
+    const approvedAt = recovering ? Date.parse(review.decidedAt ?? "") : Date.parse(at);
+    const expiresAt = Date.parse(review.expiresAt);
+    if (!Number.isFinite(approvedAt) || !Number.isFinite(expiresAt) || approvedAt >= expiresAt)
+      return close("denied", "REVIEW_EXPIRED");
+    if (recovering && (!review.approvedBy || !(await p.member(ctx.tenantId, review.approvedBy))?.canApprove))
+      throw new AppError("REVIEW_APPROVER_DENIED", 403);
 
     // Revalidar en el momento de aprobar: el objetivo o la politica pudieron cambiar.
     const proposal = (await p.store.get<{ proposal: OperationProposal }>(KERNEL_OWNER, "operation-proposals", record.id))?.proposal;
@@ -239,21 +250,37 @@ export class AuthorityGate implements AuthorityPort {
     });
     if (verdict.effect === "deny") return close("denied", "POLICY_DENIED");
 
-    // La tarea nace retenida; la revision se liga a ella antes de soltarla.
-    const task = await p.enqueue({ key: record.id, tenantId: record.tenantId, owner: record.owner,
-      roleId: record.roleId!, target, proposal, held: true });
-    const bound = await p.store.compareAndSwap(pointer.owner, "actions", reviewId, { status: "awaiting_review" },
-      { status: "executing", approvedBy: ctx.actor.id, decidedAt: at, taskId: task.taskId });
-    if (!bound) {
-      const again = await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id);
-      return this.view(again!);
+    let bound = review;
+    if (!recovering) {
+      // The durable review binds the original task before the decision can release it.
+      const task = await p.enqueue({ key: record.id, tenantId: record.tenantId, owner: record.owner,
+        roleId: record.roleId, target, proposal, held: true });
+      const saved = await p.store.compareAndSwap<ReviewRecord>(pointer.owner, "actions", reviewId,
+        { status: "awaiting_review", hash: revision, revision },
+        { status: "executing", approvedBy: ctx.actor.id, decidedAt: at, taskId: task.taskId });
+      if (!saved) return this.view((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id))!);
+      bound = saved;
     }
-    const accepted = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id, { status: "pending_approval" },
-      { status: "accepted", taskId: task.taskId });
-    if (!accepted) throw new AppError("DECISION_BINDING_CONFLICT", 409);
-    await p.release(record.owner, task.taskId, reviewId);
-    await p.audit(ctx.tenantId, "kernel.operation.approved", { decisionId: record.id, reviewId, taskId: task.taskId });
-    return { status: "accepted", proposalId: record.proposalId, receiptId: record.id, taskId: task.taskId };
+    const taskId = bound.taskId;
+    if (!taskId) throw new AppError("DECISION_BINDING_CONFLICT", 409);
+    const accepted = record.status === "accepted" ? record :
+      await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
+        { status: "pending_approval", revision, reviewId }, { status: "accepted", taskId, releasedAt: null }) ??
+      await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id);
+    if (!accepted || accepted.status !== "accepted" || accepted.taskId !== taskId ||
+        accepted.reviewId !== reviewId || accepted.requestDigest !== record.requestDigest)
+      throw new AppError("DECISION_BINDING_CONFLICT", 409);
+    if (accepted.releasedAt) return this.view(accepted);
+    if (!bound.approvedBy || !(await p.member(ctx.tenantId, bound.approvedBy))?.canApprove ||
+        !await p.member(ctx.tenantId, record.owner)) throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    await p.release(record.owner, taskId, reviewId);
+    // Older accepted rows may not have a release marker. The release port is
+    // idempotent on the same bound task, and the next retry will see the marker.
+    const expected = { status: "accepted", taskId, reviewId, ...(accepted.releasedAt === null ? { releasedAt: null } : {}) };
+    const marked = await p.store.compareAndSwap<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id,
+      expected, { releasedAt: p.now().toISOString() });
+    if (marked) await p.audit(ctx.tenantId, "kernel.operation.approved", { decisionId: record.id, reviewId, taskId });
+    return this.view(marked ?? accepted);
   }
 
   private replay(existing: DecisionRecord, requestDigest: string): AuthorityDecision {
