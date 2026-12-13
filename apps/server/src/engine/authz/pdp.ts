@@ -70,7 +70,7 @@ export class PolicyDecisionPoint {
     if (!ctx || !ctx.tenantId || ctx.tenantId.includes(":") || !actorSchema.safeParse(ctx.actor).success ||
         ctx.actor.tenantId !== ctx.tenantId || ctx.actor.active !== true) return null;
     if (ctx.actor.kind === "human") {
-      if (ctx.actor.id !== ctx.actor.userId) return null;
+      if (ctx.actor.id !== ctx.actor.userId || ctx.actor.roles.includes("agent")) return null;
       if (!this.deps.resolveHumanRoles) return this.deps.requireFreshHuman ? null : ctx;
       try {
         const roles = actorRolesSchema.safeParse(await this.deps.resolveHumanRoles(ctx.tenantId, ctx.actor));
@@ -80,7 +80,7 @@ export class PolicyDecisionPoint {
         return null;
       }
     }
-    if (ctx.actor.id !== ctx.actor.runtimeId || !ctx.actor.roles.includes("agent")) return null;
+    if (ctx.actor.id !== ctx.actor.runtimeId || ctx.actor.roles.length !== 1 || ctx.actor.roles[0] !== "agent") return null;
     return ctx;
   }
 
@@ -113,16 +113,18 @@ export class PolicyDecisionPoint {
     if (ctx.actor.kind === "agent" && "roleId" in ctx.actor) {
       const roleId = (ctx.actor as { roleId: string }).roleId;
       if (!this.deps.getAgentRole) return "deny";
+      try {
       const role = await this.deps.getAgentRole(ctx.tenantId, roleId);
-      if (!role||role.id!==roleId||role.active===false) return "deny";
+      if (!role||role.id!==roleId||role.active!==true) return "deny";
       // Empty permission sets never grant authority, even with a permissive legacy engine.
       if (!this.hasExplicitAgentPermission(role, resource, action, target)) return "deny";
       if (this.deps.requireExplicitAgentPermission) sawAllow = true;
       const verdict = await this.deps.engine?.can(ctx.actor.id, role, resource, action);
       if (verdict && !verdict.allowed) return "deny";
       const current = await this.deps.getAgentRole(ctx.tenantId, roleId);
-      if (!current || current.id !== roleId || current.active === false ||
+      if (!current || current.id !== roleId || current.active !== true ||
           !this.hasExplicitAgentPermission(current, resource, action, target)) return "deny";
+      } catch { return "deny"; }
     }
     return sawAllow ? "allow" : "deny";
   }
