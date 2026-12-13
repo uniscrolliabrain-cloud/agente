@@ -277,7 +277,7 @@ export class CognitionV2Runtime {
           };
           // C04: only the current user turn is client supplied. Prior turns
           // come from completed, receipt-bound server history for this persona.
-          const history = await this.humanTurns.recentCompleted(identity, request.threadId, latest.id, personaId ?? null);
+          const history = await this.humanTurns.recentCompleted(identity, request.threadId, latest.id, personaId ?? null, profileDigest);
           request.messages = [...history, latest];
           if (Buffer.byteLength(JSON.stringify(request.messages), "utf8") > 24000) throw Error("CHAT_INPUT_BUDGET");
           admittedKey = key;
