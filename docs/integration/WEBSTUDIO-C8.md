@@ -6,3 +6,5 @@ Focal workflow checks typecheck, package/vertical tests, compiled smoke. Status 
 
 ## First CI evidence
 Child package workflow 49113649736: PASS at 1c9b195903aff6403ec7dceb94973c55c4a776c6. Parent workflow 49113613975: FAIL at typecheck; two WebStudio import paths corrected here. Four additional diagnostics in shared policies.ts, rag.ts and files.ts remain for convergence owners. Focal tests now run even when typecheck fails, without converting the workflow failure to success. Compiled smoke still requires a successful preceding gate. No production activation.
+
+Second CI 49113895709: no WebStudio TypeScript diagnostics; four shared diagnostics persist. Focal tests 2/5 pass, two failures are reversed expected lexical ordering, third is missing tenant B bundle fixture (HTTP 422). Corrected expected ordering and provisioned an empty B bundle without granting capabilities; rerun required.

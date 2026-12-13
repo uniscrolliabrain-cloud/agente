@@ -21,6 +21,7 @@ test("WebStudio company audit travels through the existing operation worker and 
  const pkg=bindWebstudioCompanySource(db),artifactDigest="a".repeat(64);
  await installWebstudioPackage({registry:h.server.agent.capabilities,executors:h.server.agent.toolExecutors},{packageName:pkg.manifest.packageName,version:pkg.manifest.version,origin:pkg.manifest.origin,manifestDigest:digest(pkg.manifest),artifactDigest},()=>artifactDigest,pkg);
  await h.db.put(EMPRESAS.a+":"+EMPRESAS.a,"capability-bundles",{id:"active",tenantId:EMPRESAS.a,version:1,capabilityIds:[id]});
+ await h.db.put(EMPRESAS.b+":"+EMPRESAS.b,"capability-bundles",{id:"active",tenantId:EMPRESAS.b,version:1,capabilityIds:[]});
  await h.db.put(EMPRESAS.a+":"+EMPRESAS.a,"agent-roles",{id:role,name:"Auditor",sops:[],active:true,allowedTools:[id],permissions:[{resource:"action",actions:["execute"]}],memories:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
  const contract=await h.server.agent.capabilities.get(id);assert.ok(contract);
  const body={schemaVersion:2,id:"web-audit",surface:"webstudio",rationale:"Audit approved company artifact",target:{kind:"capability",capabilityId:id,contractDigest:digest(contract)},input:{artifactRef:"homepage",expectedSha256:sha,version:1},evidence:[],idempotencyKey:"webstudio-vertical-0001",executorRoleId:role};

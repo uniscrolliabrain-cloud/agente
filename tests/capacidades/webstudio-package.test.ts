@@ -11,7 +11,7 @@ test("WebStudio C8 installation requires trusted evidence and does not grant ten
  const registry=new CapabilityRegistry(),executors=new Map<string,ToolExecutor>();
  await assert.rejects(installWebstudioPackage({registry,executors},pin,()=>undefined),/PACKAGE_ARTIFACT_UNVERIFIED/);
  assert.equal(executors.size,0);assert.deepEqual(await registry.list(),[]);
- assert.deepEqual(await installWebstudioPackage({registry,executors},pin,()=>fixtureDigest),["webstudio.audit.html",id]);
+ assert.deepEqual(await installWebstudioPackage({registry,executors},pin,()=>fixtureDigest),[id,"webstudio.audit.html"]);
  assert.ok(await registry.get(id));assert.ok(executors.has(id));
  const scoped=new TenantScopedCapabilityRegistry({async resolve(){return {version:1,capabilities:[]};}});
  assert.equal(await scoped.get("tenant-b",id),undefined);
@@ -35,7 +35,7 @@ test("deployment measures actual vendor bytes before registration",async()=>{
  const env={WEBSTUDIO_C8_ENABLED:"true",WEBSTUDIO_C8_MANIFEST_SHA256:digest(bindWebstudioCompanySource(db).manifest),WEBSTUDIO_C8_ARTIFACT_SHA256:"0".repeat(64)};
  await assert.rejects(mountWebstudioFromDeployment(target,"tenant",env,db),/ARTIFACT_UNVERIFIED/);
  assert.equal(executors.size,0);
- assert.deepEqual(await mountWebstudioFromDeployment(target,"tenant",{...env,WEBSTUDIO_C8_ARTIFACT_SHA256:artifactHash.digest("hex")},db),["webstudio.audit.html",id]);
+ assert.deepEqual(await mountWebstudioFromDeployment(target,"tenant",{...env,WEBSTUDIO_C8_ARTIFACT_SHA256:artifactHash.digest("hex")},db),[id,"webstudio.audit.html"]);
 });
 
 test("company artifact binding rejects forged bytes, stale versions, unapproved and cross-scope references",async()=>{
