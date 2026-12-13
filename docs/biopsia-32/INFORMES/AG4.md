@@ -1,2 +1,10 @@
 # AG4
 PENDIENTE — plantilla sin ejecución.
+
+# B32-AG04 — Decisiones y revisiones
+Estado: implementación parcial, no certificada. Base 25d5cf5673161941278c7a62c391652e1790cdd2; rama biopsia-32-ag4; HEAD 61194672a1e2585805fa4c4b4a9a67395ba4b3c4.
+- 9eb1d23a5c8a83d6fbe3aacd1702df9884a23bd4: CAS de liberación diferida por estado/hash y cierre de intención por attemptId/workerId/hash en transacción existente; proyección pendiente hasta quorum; reconciliación de aprobación vinculada al hash/capacidad; expiración inválida fail-closed; despacho no antes de executeAt con CAS; auditoría UUID y actor; retry CAS hash.
+- 61194672a1e2585805fa4c4b4a9a67395ba4b3c4: evento de aprobación diferida solo tras quorum y liberación durable.
+Se conserva claim/settlement/fencing heredados y no se duplica store. Solo apps/server/src/actions.ts modificado. Referencias consultadas: BIO-02/03/04/07/16/21, README, adenda, arqueología, propiedad y misión AG3 MT01. No reimportación de 328bdf5e (ancestro).
+## Residuales de convergencia
+DeferredActions.decide externo permanece fuera de la transacción local y su store no liga firmas al hash; existe ventana crash entre firma y liberación. Hunk de integración requerido en actions-deferred.ts (fuera de propiedad): ampliar decide(owner, actionId, userId, amount?, revisionHash?) y DeferredRecord con revisionHash; CAS de collecting por revisionHash y signers previos; invalidar firmas ante edición; invocar desde ActionService con claimed.hash; integrar la escritura de firma y liberación en la misma transacción del store, emitir tras commit. Reconciliar registros collecting/scheduled/cancelled con intención sin reejecutar proveedor. Evitar retry de firma histórica sin revisión. El guard due necesita pruebas de compatibilidad de callers legacy. Eventos postcommit no son outbox durable; tarea/cancelación y gate quedan fuera del perímetro. Pruebas focales requeridas: concurrent approve/deny, quorum incompleto, crash previo/post liberación, stale attempt, cambio de hash, despacho anticipado, expiración inválida, recuperación de aprobación y actor. No ejecutadas: acceso API GitHub sin checkout/runner. No merge ni deploy.
