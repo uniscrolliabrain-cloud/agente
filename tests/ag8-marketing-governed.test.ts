@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { createStore } from "../apps/server/src/db.ts";
 import { CapabilityRegistry } from "../apps/server/src/engine/capabilities/registry.ts";
 import { installCapabilityPackages } from "../apps/server/src/engine/capabilities/package-tools.ts";
@@ -9,7 +10,8 @@ import { digest } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import type { ExecutionContext, PlanStep } from "../packages/domain/src/index.ts";
 import type { ToolExecutor } from "../apps/server/src/engine/execution/tool-executors.ts";
 
-test("AG8 C8 governed runner persists and replays receipt with synthetic SDK port", async () => {
+const installedSdkEntry = process.env.AG8_MARKETING_SDK_ENTRY;
+for (const mode of ["synthetic", "installed"] as const) test(`AG8 C8 governed runner receipt: ${mode}`, {skip: mode === "installed" && !installedSdkEntry}, async () => {
   const db = await createStore();
   try {
     const registry = new CapabilityRegistry();
@@ -17,8 +19,10 @@ test("AG8 C8 governed runner persists and replays receipt with synthetic SDK por
     const input = { snapshotRef:"snap-1", criteriaRef:"rule-1", revision:"rev-1" };
     const ctx: ExecutionContext = {tenantId:"ag8-test-a",owner:"owner",actorId:"actor",roleId:"role",role:"agent",requestId:"req",taskId:"task",approvalId:"approval"};
     let calls=0, allowed=true;
-    const pkg=createMarketingCapabilityPackage({segmentAuthorizedSnapshot:()=>{calls++;return {eligibleRefs:["synthetic-a"]};}},{
-      resolve:async(c,i)=>({...i,tenantId:c.tenantId,actorId:c.actorId,payload:{...i}}),
+    const sdk = mode === "installed" ? await import(pathToFileURL(installedSdkEntry!).href) as {segmentAuthorizedSnapshot:(payload:unknown)=>unknown} : undefined;
+    if (sdk && typeof sdk.segmentAuthorizedSnapshot !== "function") throw Error("AG8_INSTALLED_SDK_INVALID");
+    const pkg=createMarketingCapabilityPackage({segmentAuthorizedSnapshot:(payload)=>{calls++;return sdk ? sdk.segmentAuthorizedSnapshot(payload) : {eligibleRefs:["synthetic-a"]};}},{
+      resolve:async(c,i)=>({...i,tenantId:c.tenantId,actorId:c.actorId,payload:{...i,rule:{purpose:"marketing",channel:"email"},contacts:[{subjectRef:"synthetic-a",country:"ES",locale:"es",lifecycleStage:"lead",interestTopic:"software",engagedDays:0,isBusiness:true,consent:{marketing:true},suppressed:false}]}}),
       current:async()=>allowed,
     });
     const contract=pkg.manifest.capabilities[0]!;
@@ -30,7 +34,7 @@ test("AG8 C8 governed runner persists and replays receipt with synthetic SDK por
     const options={expectedContractDigest:digest(contract),beforeDispatch:async()=>{}};
     const receipt=await runner.runWithResult(ctx,step,options);
     assert.equal(receipt.outcome,"confirmed");
-    assert.deepEqual(receipt.value,{eligibleRefs:["synthetic-a"]});
+    assert.deepEqual((receipt.value as {eligibleRefs:string[]}).eligibleRefs,["synthetic-a"]);
     assert.deepEqual(await runner.runWithResult(ctx,step,options),receipt);
     assert.equal(calls,1);
     await assert.rejects(runner.runWithResult({...ctx,tenantId:"ag8-test-b"},step,options),/approval tenant mismatch/);
