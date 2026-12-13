@@ -86,7 +86,16 @@ export class StoreAuditStore implements AuditStore {
 
   private scoped<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
     this.storageOwner(tenantId);
-    return this.db.recordsRls ? this.db.withRecordsTenant(tenantId, fn) : fn();
+    if (!this.db.recordsRls) return fn();
+    return this.db.withRecordsTenant(tenantId, async () => {
+      // The migration coordinator must attest the legacy chain was copied
+      // (or that the tenant is new). Never silently start a second chain.
+      const migration = await this.db.get<{ tenantId: string; version: number }>(
+        this.storageOwner(tenantId), "audit-migration", "partition-v1");
+      if (migration?.tenantId !== tenantId || migration.version !== 1)
+        throw Error("AUDIT_PARTITION_MIGRATION_REQUIRED");
+      return fn();
+    });
   }
 
   // AUDIT_APPEND_CAS_FIX_V1 - el `db.transaction()` original era decorativo:
