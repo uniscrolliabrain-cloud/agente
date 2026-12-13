@@ -60,6 +60,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   } catch {
     return false;
   }
+  if (salt.length !== 16 || expected.length !== 64) return false;
   const key = await scryptAsync(password, salt, expected.length);
   if (key.length !== expected.length) return false;
   return timingSafeEqual(key, expected);
@@ -91,14 +92,15 @@ export class UserService {
     const target = authProviderId.trim();
     if (!target) return null;
     const records = await this.db.list<UserRecord>("system", "users");
-    const found = records.find((r) => r.data.authProviderId === target);
-    return found?.data ?? null;
+    const matches = records.filter((r) => r.data.authProviderId === target);
+    if (matches.length !== 1 || matches[0]!.id !== matches[0]!.data.id) return null;
+    return matches[0]!.data;
   }
 
   async verifyCredentials(email: string, password: string): Promise<User | null> {
     const records = await this.db.list<UserRecord>("system", "users");
     const found = records.find((r) => r.data.email === email.toLowerCase().trim());
-    if (!found || !found.data.active) return null;
+    if (!found || found.data.active !== true || found.id !== found.data.id) return null;
     const ok = await verifyPassword(password, found.passwordHash);
     return ok ? found.data : null;
   }
@@ -177,8 +179,10 @@ export class UserService {
       data: userSchema.parse(merged),
       passwordHash: patch.password ? await hashPassword(patch.password) : record.passwordHash,
     };
-    await this.db.put("system", "users", next);
-    return next.data;
+    const updated = await this.db.compareAndSwap<UserRecord>("system", "users", id,
+      { data: record.data, passwordHash: record.passwordHash }, { data: next.data, passwordHash: next.passwordHash });
+    if (!updated) throw new AppError("User changed concurrently", 409);
+    return updated.data;
   }
 
   async remove(id: string): Promise<void> {
