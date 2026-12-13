@@ -1,2 +1,8 @@
-# AG6
-PENDIENTE — plantilla sin ejecución.
+# AG6 — Admisión operativa
+Estado: implementación parcial, no certificada. Base 25d5cf5673161941278c7a62c391652e1790cdd2; rama biopsia-32-ag6.
+- 70aded0f1d3ade5317776811f299e02cfe3be1d4: ejecutor vincula decisión a owner, actor, tenant, rol, tarea y revisión; comprueba lease y decisión antes de cada paso incluso lectura y antes del cierre.
+- 4964ac371cb0dc776459881b58e3c5eb6b5d17ad: adaptador exige decisión aceptada y revisión vinculada antes de liberar, verifica persistencia de liberación y detecta conflicto.
+Se conserva cola durable, id determinista y CAS existentes. No merge ni despliegue. Escritura por API con SHA de blob; no se ejecutaron tests ni typecheck. Consultados README, AG6, documentación central BIOPSIA-31 y MT01/03, gate y service; no se completó lectura de informes BIO originales.
+## Residuales de integración (gate.ts, propiedad AG5)
+En authorize, mover comprobación de contexto y miembro antes de replay; validar digest de propuesta persistida antes de efectos. Para admisión directa: enqueue held=true, CAS/insert de decisión aceptada, luego liberar por puerto separado sin aprobación (no reutilizar release de revisión). En decide, comprobar actor humano, permiso y revisión antes de devolver estado terminal. Si revisión executing y decisión pending, validar taskId/revisión y reconciliar CAS a accepted; si accepted y revisión executing, repetir release con IDs persistidos. No devolver accepted ante fallo de release. Resolver carrera approve/reject condicionando transición de decisión al ganador del CAS de revisión. Estos cambios no se aplican aquí por propiedad exclusiva.
+Pruebas pendientes: carrera de admisión, colisión idempotente, replay revocado, fallo entre CAS y release, lectura tras revocación, SOP legacy. No afirmar atomicidad completa ni recuperación automática.
