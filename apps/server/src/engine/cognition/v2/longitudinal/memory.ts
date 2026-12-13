@@ -234,7 +234,7 @@ export class LongitudinalMemory {
   }
 
   /** Segmentos del tenant, del mas reciente al mas antiguo, filtrados por consulta. */
-  async segments(identity: LongitudinalIdentity, query: LongitudinalQuery = {}): Promise<ContextPackItem[]> {
+  async segmentsReport(identity: LongitudinalIdentity, query: LongitudinalQuery = {}): Promise<{items:ContextPackItem[];degraded:boolean}> {
     assertIdentity(identity);
     if (!this.verifySource) throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     const limit = query.limit ?? 200;
@@ -256,33 +256,65 @@ export class LongitudinalMemory {
        WHERE tenant=$1 AND ($2::text = '' OR strpos(lower(text), $2::text) > 0) AND actor=$4 AND owner=$5
        ORDER BY created_at DESC, source_event_id ASC, segment_index ASC
        LIMIT $3`,
-      [identity.tenantId, needle, limit, identity.actorId, identity.owner],
+      [identity.tenantId, needle, Math.min(4001,limit*4+1), identity.actorId, identity.owner],
     );
+    let degraded=rows.length>limit*4;
+    const sources=new Map<string,{digest:string;segments:ProvenanceSegment[]}|null>();
     const seen = new Set<string>();
     const items: ContextPackItem[] = [];
-    for (const row of rows) {
-      if (await this.suppressed(identity,row.source_event_id)) continue;
-      if (provenanceSegmentDigest(row.start_offset,row.end_offset,row.text) !== row.digest) continue;
-      if (this.verifySource) {
-        const source = await this.verifySource(identity, row.source_event_id);
-        if (source === null || sha256(source) !== row.source_digest) continue;
-        const segment = segmentText(source)[row.segment_index];
-        if (!segment || segment.text !== row.text || segment.digest !== row.digest ||
-            segment.start !== row.start_offset || segment.end !== row.end_offset) continue;
+    for (const row of rows.slice(0,limit*4)) {
+      if(items.length>=limit){degraded=true;break;}
+      if (await this.suppressed(identity,row.source_event_id)) {degraded=true;continue;}
+      if (provenanceSegmentDigest(row.start_offset,row.end_offset,row.text) !== row.digest) {degraded=true;continue;}
+      if (!sources.has(row.source_event_id)) {
+        const source=await this.verifySource(identity,row.source_event_id);
+        sources.set(row.source_event_id,source===null?null:{digest:sha256(source),segments:segmentText(source)});
       }
+      const source=sources.get(row.source_event_id);
+      const segment=source?.segments[row.segment_index];
+      if(!source||source.digest!==row.source_digest||!segment||segment.text!==row.text||segment.digest!==row.digest||
+         segment.start!==row.start_offset||segment.end!==row.end_offset){degraded=true;continue;}
       const ref = cognitiveRefSchema.parse({
         tenantId: identity.tenantId,
         kind: "event",
         id: `${row.source_event_id}#${row.segment_index}`,
         revision: 1,
       });
-      if (await this.suppressed(identity,row.source_event_id)) continue;
+      if (await this.suppressed(identity,row.source_event_id)) {degraded=true;continue;}
       const key = JSON.stringify(ref);
       if (seen.has(key)) continue;
       seen.add(key);
       items.push({ ref, text: row.text, priority: 50, group: "narrative", mandatory: false });
     }
-    return items;
+    const verified:ContextPackItem[]=[];
+    for(const item of items){
+      const live=await this.resolveSegment(identity,item.ref.id);
+      if(live?.text===item.text)verified.push(item);else degraded=true;
+    }
+    return {items:verified,degraded};
+  }
+
+  async segments(identity:LongitudinalIdentity,query:LongitudinalQuery={}):Promise<ContextPackItem[]>{
+    return (await this.segmentsReport(identity,query)).items;
+  }
+
+  /** Full source or nothing: no truncated human turn can become Slow evidence. */
+  async resolveSource(identity:LongitudinalIdentity,sourceEventId:string,maxSegments=16):Promise<string[]|null>{
+    assertIdentity(identity);
+    if(!this.verifySource||!Number.isSafeInteger(maxSegments)||maxSegments<1||maxSegments>100||
+       await this.suppressed(identity,sourceEventId))return null;
+    const source=await this.verifySource(identity,sourceEventId);
+    if(source===null)return null;
+    const expected=segmentText(source);
+    if(!expected.length||expected.length>maxSegments)return null;
+    const chunks:string[]=[];
+    for(let i=0;i<expected.length;i++){
+      const segment=await this.resolveSegment(identity,sourceEventId+"#"+i);
+      if(!segment||segment.sourceEventId!==sourceEventId||segment.text!==expected[i].text)return null;
+      chunks.push(segment.text);
+    }
+    if(await this.suppressed(identity,sourceEventId)||await this.verifySource(identity,sourceEventId)!==source)return null;
+    return chunks;
   }
 
   /** Exact reference lookup for snapshot replay. Only journal-verified stores can serve it. */
@@ -307,7 +339,8 @@ export class LongitudinalMemory {
 
   /** Pack listo para la atencion: mismo validador que usa el nucleo. */
   async context(identity: LongitudinalIdentity, query: LongitudinalQuery = {}): Promise<LongitudinalContext> {
-    const items = await this.segments(identity, query);
-    return packLongitudinalContext(items, query.budget ?? 8_000, query.quotas ?? DEFAULT_QUOTAS);
+    const {items,degraded}=await this.segmentsReport(identity,query);
+    const pack=packLongitudinalContext(items,query.budget??8_000,query.quotas??DEFAULT_QUOTAS);
+    return {...pack,degraded:degraded||pack.degraded||pack.items.length<items.length};
   }
 }
