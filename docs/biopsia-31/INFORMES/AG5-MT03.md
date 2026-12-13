@@ -1,0 +1,24 @@
+# AG5 / MT03 — Garantías físicas y regresiones de aislamiento
+
+**PARCIAL** — base bd700a7e8e11d633ae3eaada9eca62ca020fcc6d; rama biopsia-31-ag5; SHA final 3a5483a69045f5dcaea4cc56f8286312382eb518.
+
+## Implementación
+- [faea8832](https://github.com/uniscrolliabrain-cloud/agente/commit/faea88322f9a0507eca7727dccbc9c564dc642ba): db.ts compareAndSwapExact compara JSONB completo en una escritura, exige id esperado y evita cambiar id/tenantId; CAS por contención existente preservado para compatibilidad. nextSequence exige entero seguro. No promete protección ABA si snapshot vuelve a ser idéntico; llamador debe incrementar revisión.
+- [337cd3d1](https://github.com/uniscrolliabrain-cloud/agente/commit/337cd3d1f44c97c0dc2f5a9bd3717e2127277466): db-tenant.ts expone compareAndSwapExact por clave física; valida prefijo, scan y scanByStatus delegan a primitivas de descubrimiento ya existentes, eliminando filtrado posterior al LIMIT y fallback silencioso de caché local. Scan legacy sin scope sigue siendo mantenimiento global de confianza; consumidores de negocio deben conservar tenant explícito. Cursor antiguo no migrado.
+- [5cc3f379](https://github.com/uniscrolliabrain-cloud/agente/commit/5cc3f3798ab5279ef5783345eb0d24750d5fd185): files.ts fija scope en import/bytes/reconcile para el owner resuelto por wrapper, impide reconciliación dentro de transacción ajena. No añade autorización pública; resolver y llamador deben ser de confianza. Persistencia física y metadatos separados por intent durable; no elimina huérfanos automáticamente.
+- [3a5483a6](https://github.com/uniscrolliabrain-cloud/agente/commit/3a5483a69045f5dcaea4cc56f8286312382eb518): db-ag5.test.ts, tres regresiones PGlite: purga A vs AB y journal protegido; dos CAS concurrentes y rechazo de snapshot obsoleto/tenant mutado; paginación con mismo timestamp/id entre tres owners y precisión de microsegundos.
+
+## Pruebas y verificación
+GitHub compare desde MT02 03cf86e7 confirma cuatro commits exclusivos, cuatro archivos propios y 119 adiciones/64 eliminaciones; blob de pruebas aa1b7c1d. Comando propuesto: pnpm exec tsx --test apps/server/src/db-ag5.test.ts. NO EJECUTADO: solo acceso API GitHub, sin checkout/dependencias/PG restringido disponibles. Typecheck y CI tampoco ejecutados. Suites existentes de referencia tests/core-02/records-rls.test.ts y tests/cognition-v2-rls.test.ts; ejecutar solo en fixture PostgreSQL desechable siguiendo sus guardas. No usar base real. La verificación de catálogo no sustituye prueba de aislamiento real.
+
+## Fuentes y recuperación
+Adenda, propiedad y misión central reconsultadas; BIO-22 continúa plantilla. BIO-29 completo MT01 y BIO-02/04/09/11/30 parcialmente consultadas; no se completó lectura integral de 30 por límite de herramienta. Arqueología C05 54f7fbfe ya comparada en MT01/02: conservar esquema actual, no reintroducir antiguo; no nuevo candidato pertinente en MT03. Referencias de evidencia BIO-29-001/002/003/004/005/007/008/011 y BIO-02 CAS. No afirmar certificación.
+
+## Integración y residuales
+1. AG1 authz/with-write.ts: en la ruta de actualización autorizada sustituir CAS con expected vacío por compareAndSwapExact(owner,kind,id,registro previamente leído,patch) cuando el store exponga el método; si conflicto devolver 409, no retry automático sin reautorizar. Revisar tipo del puerto; no alterar CAS parcial de otros consumidores. Prueba concurrencia con cambio de rol/dato.
+2. Coordinador service.ts maintainOwner/maintainTenantLegacy: persistir tercer componente cursorOwner y usar cursor total con tenant conservado; para mantenimiento scoped usar prefijo y owner físico, no el nuevo método system-only directamente dentro del scope. Reiniciar/reconciliar cursores viejos con replay idempotente para no omitir registros. AG5 dejó primitiva total de sistema; falta variante scoped y patch completo de consumidor. No modificar reservado.
+3. RLS records: metadata reforzada MT01, aún falta validar equivalencia exacta con predicados esperados y cuerpo de función de partición. Cognition RLS gate MT02 requiere prueba PG real y wiring AG7 (runtime, workers, ontology); mantener guardas compartidas. No afirmar cobertura de todas tablas ni relajar privilegios.
+4. Files: falta invocador de recuperación autorizado, tratamiento intent sin bytes, pruebas de crash/rename/commit incierto y revisión de dedupe fill y RAG opcional. Legacy .pdf conservado. Backfill mixto de secuencias y SQL crudo residual. Revisar cambios de mantenimiento no-RLS antes de converger.
+5. Convergencia: aplicar commits funcionales por orden, comprobar scope y tests, no merge ciego ni despliegue. Total de campaña AG5: 12 commits en tres MT y tres informes; ninguno constituye certificación productiva.
+
+Sin cambios fuera de propiedad, sin main, merge, migraciones reales, secretos ni despliegues.

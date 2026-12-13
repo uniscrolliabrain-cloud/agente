@@ -1,0 +1,8 @@
+# Protocolo de avance sin bloqueos
+
+1. Al iniciar cada MT comprobar rama propia, central vigente, informes nuevos, propiedad y último commit. No esperar dependencias: cada agente trabaja con contratos existentes o extensiones aditivas compatibles.
+2. Orden: defecto P0/P1 comprobable dentro del perímetro → candidato histórico compatible → siguiente residual de misión → prueba focal de garantía existente. No fabricar código de relleno ni alterar diseño para evitar un bloqueo.
+3. Si un archivo está reservado, no tocarlo: preparar diff/hunk exacto en informe, identificar símbolo, entrada/salida, propietario, orden de aplicación, prueba y riesgo. Implementar consumidor/productor propio cuando sea compatible. Si no lo es, avanzar en otra tarea. No crear stubs de éxito, bypass ni segunda infraestructura.
+4. Si herramienta permite solo API, leer blobs por SHA y actualizar con SHA/CAS; commits pequeños, validar lectura remota. Si no hay terminal, no inventar test/CI. Si un informe está pendiente, avanzar sobre evidencia disponible, reconsultar próximo turno.
+5. No fusionar ramas ni sincronizar código ajeno. Si se detecta cambio central posterior, leer adenda y aplicar solo instrucciones compatibles. Registrar conflictos de contrato, no resolverlos fuera de propiedad.
+6. Al cerrar: código, commits, pruebas reales o motivo, candidatos considerados, residual, solicitudes de wiring, siguiente paso concreto. El coordinador decide integración.

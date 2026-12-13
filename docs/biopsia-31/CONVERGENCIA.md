@@ -1,0 +1,5 @@
+# Revisión y convergencia — solo coordinador
+
+1. Revisar 30 informes, commits y diffs contra bd700a7e8e11d633ae3eaada9eca62ca020fcc6d, comprobar scope, dependencias, candidatos recuperados y drift. Verificar informes arqueológicos y BIO-01–30, no aceptar reportes como evidencia suficiente. No contar 30 MT como 30 defectos cerrados.
+2. Tras autorización del founder crear rama de convergencia desde main vigente. Seleccionar commits y hunks funcionales, no fusionar documentación de campaña ni ramas antiguas completas. Orden orientativo AG5→AG1→AG2→AG3→AG4→AG6→AG8→AG9→AG7→AG10; ajustar por contratos y pruebas. Aplicar wiring central revisado, no duplicar puertos. No eliminar legacy.
+3. Ejecutar typecheck, pruebas focales, suites de kernel/autoridad/runtime/cognición/RLS y smoke según políticas reales; comprobar aislamiento, revocación, receipts, unknown, replay, compatibilidad y CI. Registrar fallos y residuales. Sin merge main ni despliegue hasta autorización posterior.

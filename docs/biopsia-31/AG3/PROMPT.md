@@ -1,0 +1,11 @@
+# AG3 — Admisión y autoridad operativa
+
+Mandato vigente REV2: 3 macroturnos de implementación, cada uno con código real y commits. Base main bd700a7e8e11d633ae3eaada9eca62ca020fcc6d. Leer los 30 informes completos en https://github.com/uniscrolliabrain-cloud/agente/tree/biopsia-30-v2/docs/biopsia-30/INFORMES (si falta alguno, registrar y reconsultar al inicio de cada MT; nunca esperar o inventar). Leer CONTEXTO.md, PROTOCOLO.md, PROPIEDAD.md, ARQUEOLOGIA.md, DESBLOQUEO.md y CONVERGENCIA.md en rama CENTRAL biopsia-31 actual, aunque tu rama tenga una copia anterior. Revisar ADDENDUM.md al inicio de cada turno. No repetir auditoría: contraste focal inmediatamente seguido de implementación. Recuperar antes de construir; adaptar hunks compatibles, jamás merge/cherry-pick ciego de ramas antiguas. Los hallazgos son estáticos, verificar alcanzabilidad. No tocar main, ramas ajenas, secretos, despliegues, ni eliminar legacy. Propiedad exclusiva según PROPIEDAD.md y adenda. Si necesitas archivo ajeno, implementar tu parte local compatible, entregar patch de integración exacto y pasar al siguiente paquete independiente. No esperar al otro agente. Pruebas focales permitidas, no efectos reales. Si solo tienes API GitHub, hacer commits reales por API y declarar pruebas no ejecutadas. Informes únicamente en central docs/biopsia-31/INFORMES/AGn-MT0m.md por CAS sin force. Código solo en biopsia-31-agN. Chat máximo 150 palabras con links y SHA; no afirmar cierre sin evidencia. S/sigue avanza siguiente MT.
+
+Rama de código: biopsia-31-ag3. Referencias dirigidas: BIO-02/03/04/07/21; 328bdf5e ya ancestro; AG4 runner, AG7 productor Slow.. Leer los 30 informes completos, no limitarse a tu dominio. Las misiones MT01/02 originales siguen vigentes, ajustadas por la prioridad de recuperación de REV2. Si el primer objetivo ya está implementado, avanzar al siguiente residual sin reescribir.
+
+- [MT01 — Decisión, revisión y tarea durable](MT01.md)
+- [MT02 — Binding de propuesta, aprobación y recibos](MT02.md)
+- [MT03 — Reconciliación de admisión y Procedure V2](MT03.md)
+
+Comenzar MT01 cuando founder active; S avanza.
