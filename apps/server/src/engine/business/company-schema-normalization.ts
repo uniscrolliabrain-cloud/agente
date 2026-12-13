@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { AppError } from "../../errors.ts";
-import { businessSchemaV2Schema, fieldTypeSchema } from "../../../../../packages/domain/src/business-schema.ts";
+import { businessSchemaV2Schema, fieldTypeSchema, type BusinessSchemaV2 } from "../../../../../packages/domain/src/business-schema.ts";
 
 const record = z.record(z.string(),z.unknown());
 const sourceSchema = z.object({id:z.string(),tenantId:z.string().min(1),version:z.string().optional(),createdAt:z.iso.datetime({offset:true}).optional(),updatedAt:z.iso.datetime({offset:true}).optional(),entities:z.array(record).max(200),relations:z.array(record).max(200).default([])}).passthrough();
 const normalizedSchema = businessSchemaV2Schema.extend({createdAt:businessSchemaV2Schema.shape.createdAt.optional(),updatedAt:businessSchemaV2Schema.shape.updatedAt.optional()});
+// Historic rows can carry the full schema without the publication timestamps.
+export type NormalizedCompanySchema = Omit<BusinessSchemaV2, "createdAt" | "updatedAt"> & Partial<Pick<BusinessSchemaV2, "createdAt" | "updatedAt">>;
 function unique(values:string[],code:string){if(new Set(values).size!==values.length)throw Error(code);}
-export function normalizeCompanySchema(raw:unknown,tenantId:string){
+export function normalizeCompanySchema(raw:unknown,tenantId:string): NormalizedCompanySchema {
  const source=sourceSchema.parse(raw);
  if(source.id!=="default"||source.tenantId!==tenantId)throw Error("COMPANY_SCHEMA_ROW_SCOPE");
  const entities=source.entities.map(e=>{
@@ -44,7 +46,6 @@ export function normalizeCompanySchema(raw:unknown,tenantId:string){
  for(const r of result.relations)if(!types.has(r.fromType)||!types.has(r.toType))throw Error("COMPANY_SCHEMA_UNKNOWN_ENDPOINT");
  return result;
 }
-export type NormalizedCompanySchema=ReturnType<typeof normalizeCompanySchema>;
 function digest(value:unknown){return createHash("sha256").update(JSON.stringify(value,(_k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v)).digest("hex");}
 /** Offline inventory only. Caller supplies an authorized, complete export and
  * independently verified historical member IDs. No database access or adoption. */

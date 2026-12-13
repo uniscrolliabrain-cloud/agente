@@ -37,6 +37,7 @@ export const outcomeSchema = z.object({
 });
 
 export type OutcomeStatus = z.infer<typeof outcomeStatusSchema>;
+// PENDING(2027-03-31) OutcomeEvidence se conserva como alias público. Los verificadores consumen la evidencia dentro de Outcome.
 export type OutcomeEvidence = z.infer<typeof outcomeEvidenceSchema>;
 export type OutcomeMetric = z.infer<typeof outcomeMetricSchema>;
 export type Outcome = z.infer<typeof outcomeSchema>;

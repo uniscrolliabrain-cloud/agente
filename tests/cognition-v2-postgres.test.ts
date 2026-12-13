@@ -42,26 +42,28 @@ test("Postgres: a second profile check in the same transaction cannot wait behin
   const db = await createStore({ databaseUrl: url });
   const reconcile = createPersonaActivationReconciler(new PersonaRegistry(), db, new EventBus(db));
   const tenant = `profiles-${randomUUID()}`;
-  const locked = Promise.withResolvers<void>();
-  const queued = Promise.withResolvers<void>();
-  const otherRequest = locked.promise.then(() => {
+  let releaseLocked!: () => void;
+  let signalQueued!: () => void;
+  const locked = new Promise<void>(resolve => { releaseLocked = resolve; });
+  const queued = new Promise<void>(resolve => { signalQueued = resolve; });
+  const otherRequest = locked.then(() => {
     const pending = reconcile(tenant);
-    queued.resolve();
+    signalQueued();
     return pending;
   });
   let deadline: ReturnType<typeof setTimeout> | undefined;
   try {
     await db.transaction(async () => {
       await reconcile(tenant);
-      locked.resolve();
-      await queued.promise;
+      releaseLocked();
+      await queued;
       await Promise.race([reconcile(tenant), new Promise<never>((_, reject) => {
         deadline = setTimeout(() => reject(Error("PROFILE_RECONCILIATION_LOCK_INVERSION")), 3000);
       })]);
     });
   } finally {
     clearTimeout(deadline);
-    locked.resolve();
+    releaseLocked();
     await otherRequest;
     await db.close();
   }

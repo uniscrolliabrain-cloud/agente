@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { goalSchema, type Goal } from "../../../../../packages/domain/src/goal.ts";
-import { planSchema, type Plan } from "../../../../../packages/domain/src/plan.ts";
+import { planSchema, type Plan, type PlanStepStatus } from "../../../../../packages/domain/src/plan.ts";
 import { operationProposalSchema, operationTargetSchema } from "../../../../../packages/domain/src/operation-proposal.ts";
 import { cognitiveRefSchema } from "../../../../../packages/domain/src/cognitive-reference.ts";
 import { digest } from "../authority/gate.ts";
@@ -59,6 +59,10 @@ export function compileGoalProposals(rawGoal:unknown,rawPlan:unknown,rawScope:un
 /** D13 projection of declared state only. It never credits effects without
  * the native D03 terminal receipt reader. In particular succeeded in a plan
  * is not a verified effect. Only draft roots can be proposed, never retried. */
+const declaredStepStatus = {
+ pending: "blocked", ready: "blocked", running: "unknown-effect", failed: "unknown-effect",
+ succeeded: "unverified-result", skipped: "not-completed", compensated: "not-completed",
+} as const satisfies Record<PlanStepStatus, string>;
 export function projectGoalPlanning(rawGoal:unknown,rawPlan:unknown){
  const goal=goalSchema.parse(rawGoal),plan=planSchema.parse(rawPlan);
  if(goal.tenantId!==plan.tenantId||goal.owner!==plan.owner||goal.id!==plan.goalId)throw Error("GOAL_PLAN_SCOPE");
@@ -66,11 +70,9 @@ export function projectGoalPlanning(rawGoal:unknown,rawPlan:unknown){
  const blocked=goalPreflight(goal);
  const freshDraft=plan.status==="draft"&&steps.every(s=>s.status==="pending")&&!blocked;
  const projected=steps.map(s=>{
-   const status=s.status==="succeeded"?"unverified-result" as const:
-     s.status==="running"||s.status==="failed"?"unknown-effect" as const:
-     s.status==="skipped"||s.status==="compensated"?"not-completed" as const:
-     !freshDraft?"blocked" as const:
-     s.dependsOn.length?"waiting-dependencies" as const:"ready-for-admission" as const;
+   const status=freshDraft&&s.status==="pending"
+     ? (s.dependsOn.length ? "waiting-dependencies" : "ready-for-admission")
+     : declaredStepStatus[s.status];
    return {id:s.id,title:s.title,...(s.capabilityId?{capabilityId:s.capabilityId}:{}),
      dependsOn:[...s.dependsOn],status,declaredStatus:s.status};
  });
