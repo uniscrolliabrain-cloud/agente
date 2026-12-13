@@ -150,3 +150,18 @@ export async function installRedesCapabilityPackage(
  if(!pin.artifactDigest||typeof verifyArtifact!=="function")throw Error("REDES_ARTIFACT_VERIFICATION_REQUIRED");
  return installCapabilityPackages(target,[pin],[createRedesPreparationPackage(auth)],verifyArtifact);
 }
+
+/** Composition port: the common host must supply live tenant-scoped data and
+ * measured artifact evidence. No environment-only grants or fallback store. */
+export interface RedesInstallationPorts {
+ auth: RedesPreparationAuthorization;
+ verifyArtifact: PackageArtifactVerifier;
+}
+export async function installRedesFromHost(
+ target: Parameters<typeof installCapabilityPackages>[0],
+ pin: CapabilityPackagePin,
+): Promise<string[]> {
+ const ports=(target as typeof target & {redes?:RedesInstallationPorts}).redes;
+ if(!ports)throw Error("REDES_TRUSTED_HOST_PORTS_REQUIRED");
+ return installRedesCapabilityPackage(target,pin,ports.auth,ports.verifyArtifact);
+}
