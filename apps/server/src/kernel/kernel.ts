@@ -172,7 +172,8 @@ export class Kernel implements KernelWriterPort {
       const matching = open.find(
         (turn) =>
           turn.triggers.includes(trigger) &&
-          (!ctx.personaId || turn.personaId === ctx.personaId),
+          (turn.personaId ?? null) === (ctx.personaId ?? null) &&
+          turn.owner === ctx.owner && turn.tenantId === tenantId && turn.status === "open",
       );
       if (!matching) return { turn: await this.recordOpenedTurn(ctx, tenantId, trigger), created: true };
       await this.deps.audit.append({
