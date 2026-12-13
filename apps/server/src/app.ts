@@ -105,6 +105,13 @@ export async function createApp(
     // Trusted bootstrap policy; never populated from an HTTP body or model.
     jevEgressPolicies?: ReadonlyMap<string, import("./engine/cognition/v2/jev-egress.ts").JevEgressPolicy>;
     jevTransport?: typeof fetch;
+    // Trusted deployment composition only; never sourced from request/model data.
+    cyberInstallation?: {
+      pin: import("./engine/capabilities/package-loader.ts").CapabilityPackagePin;
+      bridge: Pick<import("./engine/security-v2/sdk-adapter.ts").CyberSdkBridge, "read">;
+      resolveIdentity: Parameters<typeof import("./engine/capabilities/cyber-package.ts").installCyberCapabilityPackage>[3];
+      verifyArtifact: import("./engine/capabilities/package-loader.ts").PackageArtifactVerifier;
+    };
     // Trusted in-process provider injection for deterministic integration tests.
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
@@ -112,6 +119,8 @@ export async function createApp(
   // Validate strict profile before creating providers or bootstrapping stores.
   const compositionMode=capabilityScopeMode();
   const runnerProfile = capabilityRunnerProfile(compositionMode);
+  if (options.cyberInstallation && compositionMode === "legacy")
+    throw Error("CYBER_TENANT_CAPABILITY_SCOPE_REQUIRED");
   const configuredTenants=(process.env.COGNITION_V2_TENANTS??"").split(",").map(t=>t.trim()).filter(Boolean);
   if(configuredTenants.length>100||new Set(configuredTenants).size!==configuredTenants.length||
      configuredTenants.some(t=>t.length>100||t.includes(":")||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
@@ -474,6 +483,15 @@ export async function createApp(
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
+  }
+  // Install into the actual runner map before resolving any published tenant bundle.
+  if (options.cyberInstallation) {
+    const { installCyberCapabilityPackage } = await import("./engine/capabilities/cyber-package.ts");
+    const { pin, bridge, resolveIdentity, verifyArtifact } = options.cyberInstallation;
+    await installCyberCapabilityPackage(
+      { registry: agent.capabilities, executors: agent.toolExecutors },
+      pin, bridge, resolveIdentity, verifyArtifact,
+    );
   }
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
