@@ -1,5 +1,6 @@
 // FEEDBACK_COLLECTOR_V1 - recoge feedback del usuario sobre outcomes.
 
+import { randomUUID } from "node:crypto";
 import type { Store } from "../../db.ts";
 import type { TenantScopedStore } from "../../db-tenant.ts";
 
@@ -19,9 +20,11 @@ export class FeedbackCollector {
 
   // FEEDBACK_COLLECTOR_RECORD_V1
   async record(entry: Omit<FeedbackEntry, "id" | "createdAt">): Promise<FeedbackEntry> {
+    if (!entry.tenantId?.trim() || !entry.owner?.trim()) throw Error("FEEDBACK_SCOPE_REQUIRED");
+    if (!["useful", "not_useful", "neutral"].includes(entry.rating)) throw Error("FEEDBACK_INVALID_RATING");
     const value: FeedbackEntry = {
       ...entry,
-      id: `fb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: `fb-${randomUUID()}`,
       createdAt: new Date().toISOString(),
     };
     await this.db.put(entry.tenantId, "feedback", value);
@@ -29,7 +32,7 @@ export class FeedbackCollector {
   }
 
   async listForTenant(tenantId: string): Promise<FeedbackEntry[]> {
-    return this.db.list<FeedbackEntry>(tenantId, "feedback");
+    return (await this.db.list<FeedbackEntry>(tenantId, "feedback")).filter(row => row.tenantId === tenantId);
   }
 
   /** FEEDBACK_AGG_V1 - agrega feedback por goalId/taskId. */
