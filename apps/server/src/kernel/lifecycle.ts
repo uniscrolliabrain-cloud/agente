@@ -81,7 +81,8 @@ export async function checkKernelHealth(
       notes.push(`config: ${error instanceof Error ? error.message : "unknown"}`);
     }
     try {
-      await kernel.listTurns(ctx, 1);
+      // Probe the actual store port; the Kernel facade may return [] without I/O.
+      await kernel.deps.store.listTurns(ctx.tenantId, 1);
       storeReachable = true;
     } catch (error) {
       notes.push(`store: ${error instanceof Error ? error.message : "unknown"}`);
