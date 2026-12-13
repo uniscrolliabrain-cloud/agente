@@ -13,7 +13,7 @@ test("autobiography deduplicates episodes and rejects revoked source",async()=>{
  const context=new ContextServingFacade(store,{authorize:async()=>true});
  const memory=new FiveMemories(context,sink),projector=new CognitiveProjector(store);
  const identity={tenantId:"A",actorId:"alice",owner:"alice",policyRevision:"1",purpose:"chat" as const};
- await sink.write({id:"source",tenantId:"A",owner:"alice",type:"sop.step_completed",schemaVersion:"1.0",emittedAt:new Date().toISOString(),source:{kind:"sop",id:"s"},payload:{sopId:"s",stepId:"step"}});
+ await sink.write({id:"source",tenantId:"A",owner:"alice",type:"sop.step_completed",schemaVersion:"1.0",emittedAt:new Date().toISOString(),source:{kind:"sop",id:"s"},payload:{sopId:"s",stepId:"step",index:0,title:"Paso"}});
  const episode=await memory.fromEvent(identity,"source","episodic");
  await projector.tick("A");
  const one=await memory.autobiographical(identity,[episode.id]);

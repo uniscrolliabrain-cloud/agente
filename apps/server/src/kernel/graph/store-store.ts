@@ -101,6 +101,8 @@ export class StoreTurnStore implements TurnStore {
       parent.childTurnIds.push(child.id);
       await tx.put(tenantId, TURNS_KIND, parent.id, parent);
       await tx.put(tenantId, TURNS_KIND, child.id, child);
+      // El padre cambio: la cache de lectura no puede servir su version sin el hijo.
+      this.getTurnCache.delete(`${tenantId}:${parent.id}`);
       return child;
     });
   }

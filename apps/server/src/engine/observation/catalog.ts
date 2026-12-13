@@ -1,0 +1,29 @@
+// OBSERVATION_CATALOG_V1 - informes de observacion como datos. Un informe es una
+// pregunta, una seleccion de lentes y un periodo por defecto. Anadir un informe
+// es anadir una entrada aqui; las lentes ya saben leer y escribirse.
+import type { CensusLens } from "./census.ts";
+
+export interface ObservationReport {
+  id: string;
+  title: string;
+  question: string;
+  lenses: readonly CensusLens[];
+  defaultDays: number;
+}
+
+export const OBSERVATION_REPORTS: readonly ObservationReport[] = [
+  { id: "circuito", title: "¿Pasa todo por el runtime?", question: "Cada turno de Fast es observado por Slow, cada propuesta decide el kernel y cada efecto lo ejecuta el runtime con recibo.",
+    lenses: ["circuit", "journal"], defaultDays: 7 },
+  { id: "inteligencia-distribuida", title: "¿Los chats piensan juntos?", question: "Qué personas hablan, cuánto observa Slow, qué tarjetas y memorias nacen de esas conversaciones.",
+    lenses: ["personas", "circuit", "cards", "memory"], defaultDays: 7 },
+  { id: "conocimiento", title: "Cómo crece el conocimiento", question: "Grafo multicapa, atención y de qué se alimenta la memoria de cada agente.",
+    lenses: ["graph", "attention", "memory", "cards"], defaultDays: 30 },
+  { id: "dogfooding", title: "Dogfooding de la empresa", question: "Qué datos genera la empresa, cómo van tareas y aprobaciones, y si el trabajo pasa por el runtime.",
+    lenses: ["company", "circuit", "personas"], defaultDays: 7 },
+  { id: "panorama", title: "Panorama cognitivo completo", question: "Todas las lentes a la vez.",
+    lenses: ["circuit", "personas", "cards", "memory", "graph", "attention", "journal", "company"], defaultDays: 30 },
+];
+
+export function findReport(id: string): ObservationReport | undefined {
+  return OBSERVATION_REPORTS.find((r) => r.id === id);
+}

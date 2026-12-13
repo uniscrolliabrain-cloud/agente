@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-contenido",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Lola",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/contenido/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "16a23e65d65ecd886e1c362e9a961c46d70cbabc"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "f0abfda359626962e2ecd6a9dacacab61b0226a85c0213319f0817ca578be60e"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "c8f46b348f63deb97df8f411c44ebb774380e226fdf9d8cb64a4f093b6c51ed5"
+    }
+  }
+}

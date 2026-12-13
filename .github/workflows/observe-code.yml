@@ -1,0 +1,55 @@
+name: Observe · desarrollo del código
+
+# OBSERVE_CODE_REPORT_V1 - informe diario (y bajo demanda) del desarrollo del
+# código: gates rápidos, actividad de main y de cada rama, zonas tocadas,
+# autores y salud de las pruebas. Solo lectura: no despliega ni escribe en el repo.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Días a observar (1-90)"
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: observe-code
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - name: Gates rápidos
+        run: |
+          gate() { name="$1"; shift; if "$@" > /tmp/gate.log 2>&1; then echo "{\"name\":\"$name\",\"ok\":true}"; else echo "{\"name\":\"$name\",\"ok\":false,\"detail\":\"$(tail -1 /tmp/gate.log | tr -d '"\\' | cut -c1-160)\"}"; fi; }
+          {
+            echo "["
+            gate "typecheck" pnpm typecheck; echo ","
+            gate "web typecheck" pnpm --filter @agente/web exec tsc --noEmit; echo ","
+            gate "arquitectura" pnpm test:arquitectura; echo ","
+            gate "capacidades" pnpm test:capacidades; echo ","
+            gate "auditorías (coherence)" pnpm -s audit:coherence
+            echo "]"
+          } > gates.json
+      - name: Informe
+        run: npx tsx scripts/observe/code-report.ts --days "${{ github.event.inputs.days || '1' }}" --gates gates.json --out observe-code.md
+      - run: cat observe-code.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: observe-code-${{ github.run_id }}
+          path: observe-code.md
+          retention-days: 90

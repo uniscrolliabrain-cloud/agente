@@ -47,6 +47,9 @@ function makeKernel(
     tenants: { resolve },
     audit,
     config: { resolve: async () => ({ maxThoughtsPerTurn: 100 }) },
+    // La reserva idempotente de turnos exige transaccion y bloqueo; en memoria, serie.
+    transaction: <T>(fn: () => Promise<T>) => fn(),
+    lock: async () => {},
   } as never);
 }
 
@@ -70,6 +73,8 @@ function attention(primary = "entity:acme") {
 }
 
 class MemoryStore {
+  // El bus exige que deduplicar y anotar el evento vayan en la misma transaccion.
+  async transaction<T>(fn: (tx: this) => Promise<T>): Promise<T> { return fn(this); }
   private readonly rows = new Map<string, Map<string, unknown>>();
 
   private bucket(owner: string, kind: string): Map<string, unknown> {

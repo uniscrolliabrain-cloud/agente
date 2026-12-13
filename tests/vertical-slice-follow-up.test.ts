@@ -254,7 +254,8 @@ test("la baja durante la espera cancela el despacho programado", async (t) => {
     "actions",
     action.id,
     { status: "awaiting_review" },
-    { status: "scheduled", executeAt: future() },
+    // Ya vencida: el despacho solo comprueba la baja cuando le toca ejecutarse.
+    { status: "scheduled", executeAt: new Date(Date.now() - 1_000).toISOString() },
   );
   assert.ok(scheduled, "la propuesta queda programada");
 

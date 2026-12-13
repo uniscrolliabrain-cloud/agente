@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from "react";
 import {captureSession,ApiError} from "../../api/client";
 import {readDossier,readCognitiveJourney,type ObserverOrigin,type Dossier} from "../../api/observer";
 import TelemetryHealthPanel from "../../components/TelemetryHealthPanel";
+import CensusPanel,{type CensusLens} from "./CensusPanel";
+import ReportsPanel from "./ReportsPanel";
 import {mergeJourney,type Phase} from "./observability-read-model";
 const emptyOrigin={threadId:"",runId:"",inputEventId:""};
 function errorText(e:unknown){return e instanceof ApiError?e.status===403?"Acceso no disponible":e.status===404?"Fuente o expediente no disponible":"Consulta fallida (HTTP "+e.status+")":"Consulta no verificable";}
@@ -24,8 +26,9 @@ function SlowPanel(){
  catch(e){if(!c.signal.aborted&&s.isCurrent()){setRows([]);setNext("0");setMore(false);setLoaded(false);setError(errorText(e));}}finally{if(pending.current===c){pending.current=null;setBusy(false);}}};
  return <section className="ob-panel"><h2>Recorrido durable de Slow</h2><p>Fases registradas del actor actual; no es una cola global ni acredita entrega o logro empresarial. Últimas 200 fases cargadas, no censo.</p><button className="ob-btn" disabled={busy} onClick={()=>void read(true)}>Consultar desde inicio</button><button className="ob-btn" disabled={busy||!loaded} onClick={()=>void read(false)}>{more?"Cargar siguientes":"Consultar nuevas fases"}</button>{busy&&<p role="status">Consultando…</p>}{error&&<p role="alert">{error}</p>}{loaded&&!rows.length&&<p>No hay fases en esta consulta.</p>}{rows.map(p=><p key={p.eventId}>{p.sequence} · {p.state} · {new Date(p.at).toLocaleString()} · job {p.jobId} · referencia de recibo {p.receiptId}</p>)}{loaded&&<p>Cursor: {next}. {more?"Hay más fases.":"Sin más fases en la página consultada."}</p>}</section>;
 }
+const CENSUS_LENSES:Record<string,CensusLens|undefined>={panorama:"panorama",tarjetas:"tarjetas",grafo:"grafo",memoria:"memoria",kernel:"kernel",fast:"fast",bus:"bus"};
 export default function RealObservability({section,title}:{section:string;title:string}){
  const s=captureSession();
  if(s.session?.mode!=="live"||!s.session.tenantId)return <p role="status">Sesión real de empresa no resuelta.</p>;
- return <><article className="ob-hero"><span className="ob-kicker">Piloto · diagnóstico sin autoridad</span><h1>{title}</h1></article>{section==="trazas"?<DossierPanel/>:section==="slow"?<SlowPanel/>:section==="metricas"?<TelemetryHealthPanel enabled/>:<section className="ob-panel"><h2>Fuente aún no conectada</h2><p>El espacio está reservado. No se muestran cifras simuladas, no se presume ausencia de fallos ni se ejecuta recuperación.</p></section>}</>;
+ return <><article className="ob-hero"><span className="ob-kicker">Piloto · diagnóstico sin autoridad</span><h1>{title}</h1></article>{section==="trazas"?<DossierPanel/>:section==="slow"?<SlowPanel/>:section==="metricas"?<TelemetryHealthPanel enabled/>:section==="informes"?<ReportsPanel/>:CENSUS_LENSES[section]?<CensusPanel lens={CENSUS_LENSES[section]!}/>:<section className="ob-panel"><h2>Fuente aún no conectada</h2><p>El espacio está reservado. No se muestran cifras simuladas, no se presume ausencia de fallos ni se ejecuta recuperación.</p></section>}</>;
 }

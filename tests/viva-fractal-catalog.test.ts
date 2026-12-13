@@ -7,7 +7,7 @@ import { canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
 import { PersonaRegistry } from "../apps/server/src/engine/agents/personas/registry.ts";
 import { agentPersonaSchema, agentStatsSchema } from "../packages/domain/src/agent-persona.ts";
 
-const root = new URL("../docs/actors/fractal/", import.meta.url);
+const root = new URL("../docs/resources/actors/fractal/", import.meta.url);
 async function fixture() {
   const reconciliation = JSON.parse(await readFile(new URL("identity-reconciliation.json", root), "utf8"));
   const organization = JSON.parse(await readFile(new URL("organization-candidate.json", root), "utf8"));

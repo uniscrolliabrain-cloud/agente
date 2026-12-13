@@ -115,6 +115,11 @@ export class InMemoryTurnStore implements TurnStore {
     return turn;
   }
 
+  /** Misma semantica que StoreTurnStore: turnos abiertos de un owner en su tenant. */
+  async listOpenTurnsForThread(tenantId: string, owner: string): Promise<Turn[]> {
+    return [...this.turns.values()].filter((t) => t.tenantId === tenantId && t.owner === owner && t.status === "open");
+  }
+
   async listTurns(tenantId: string, limit: number): Promise<Turn[]> {
     const out: Turn[] = [];
     for (const turn of this.turns.values()) {

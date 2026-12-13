@@ -1,0 +1,363 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "viva-certification-plan",
+  "codeCandidate": "0105fdde1a709c503527c0e26b1dd076dcc8c111",
+  "baseline": "65126eb79b685e7760c1129803879f77d5505e14",
+  "status": "NOT_RUN",
+  "certification": "NO_GO",
+  "authority": "none",
+  "node": ">=22.6.0",
+  "pnpm": "11.19.0",
+  "executionPolicy": "explicit per-wave execution in isolated environment; inspect scripts first; no live providers; no automatic fix, merge or deploy",
+  "waves": [
+    {
+      "id": "W0",
+      "patchsets": [],
+      "objective": "Baseline reproducible y refs completas",
+      "commands": [
+        [
+          "git",
+          "status",
+          "--short"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "node",
+          "--version"
+        ],
+        [
+          "pnpm",
+          "--version"
+        ],
+        [
+          "pnpm",
+          "typecheck"
+        ]
+      ],
+      "requiredEvidence": [
+        "lockfile SHA256",
+        "clean candidate checkout",
+        "source pin availability",
+        "initial unmodified typecheck log"
+      ]
+    },
+    {
+      "id": "W1",
+      "patchsets": [
+        "C01-H01",
+        "C01-H02",
+        "C01-H03",
+        "C02-H01",
+        "C02-H02",
+        "C02-H03",
+        "C02-H04",
+        "C02-H05",
+        "C06-H04",
+        "C06-H06"
+      ],
+      "objective": "Identidad, publicación, scope y aislamiento",
+      "requiredEvidence": [
+        "two isolated tenants",
+        "negative real PostgreSQL RLS with restricted DB role",
+        "OAuth callback and canonical membership",
+        "server dist smoke"
+      ],
+      "commands": [
+        [
+          "pnpm",
+          "exec",
+          "tsx",
+          "--import",
+          "./tests/setup.ts",
+          "--test",
+          "--test-timeout=90000",
+          "tests/viva-fractal-catalog.test.ts",
+          "tests/viva-actor-compiler.test.ts",
+          "tests/vertical-slice-provision.test.ts",
+          "tests/tenant-principal.test.ts",
+          "tests/viva-tenant-boundary.test.ts",
+          "tests/r02-a03-worker-identity.test.ts",
+          "tests/viva-composition-boundary.test.ts"
+        ]
+      ]
+    },
+    {
+      "id": "W2",
+      "patchsets": [
+        "C03-H01",
+        "C03-H02",
+        "C03-H03",
+        "C02-H08",
+        "C05-H01",
+        "C05-H02",
+        "C05-H04"
+      ],
+      "objective": "Dominios, catálogo, compilación y drafts",
+      "requiredEvidence": [
+        "pinned bundle provenance",
+        "drafts cannot execute",
+        "registered capability contract and exact tenant bindings"
+      ],
+      "commands": [
+        [
+          "pnpm",
+          "exec",
+          "tsx",
+          "--import",
+          "./tests/setup.ts",
+          "--test",
+          "--test-timeout=90000",
+          "tests/viva-domain-publication.test.ts",
+          "tests/viva-capability-inventory.test.ts",
+          "tests/viva-pattern-integrity.test.ts",
+          "tests/vertical-slice-provision.test.ts"
+        ]
+      ]
+    },
+    {
+      "id": "W3",
+      "patchsets": [
+        "C06-H01",
+        "C06-H02",
+        "C06-H03",
+        "C06-H05",
+        "C05-H03"
+      ],
+      "objective": "PDP, ejecución, recibos, fencing y resultados inciertos",
+      "requiredEvidence": [
+        "revocation after claim",
+        "no repeat on unknown",
+        "reopen and concurrent claims",
+        "explicit approval binding"
+      ],
+      "commands": [
+        [
+          "pnpm",
+          "exec",
+          "tsx",
+          "--import",
+          "./tests/setup.ts",
+          "--test",
+          "--test-timeout=90000",
+          "tests/viva-capability-result.test.ts",
+          "tests/viva-adapter-boundary.test.ts",
+          "tests/viva-runtime-disposition.test.ts",
+          "tests/viva-sop-fence.test.ts",
+          "tests/viva-c10-negative-slice.test.ts"
+        ]
+      ]
+    },
+    {
+      "id": "W4",
+      "patchsets": [
+        "C07-H01",
+        "C07-H02",
+        "C07-H03",
+        "C07-H04",
+        "C07-H05",
+        "C07-H06",
+        "C02-H06",
+        "C02-H07",
+        "C04-H01",
+        "C04-H02",
+        "C04-H03",
+        "C04-H04"
+      ],
+      "objective": "Causalidad, grafo, proyecciones, cognición, memorias",
+      "commands": [
+        [
+          "pnpm",
+          "exec",
+          "tsx",
+          "--import",
+          "./tests/setup.ts",
+          "--test",
+          "--test-timeout=90000",
+          "tests/viva-event-integrity.test.ts",
+          "tests/viva-projection-cursor.test.ts",
+          "tests/viva-persona-reconciliation.test.ts",
+          "tests/viva-evidence-retention.test.ts",
+          "tests/viva-graph-provenance.test.ts",
+          "tests/viva-turn-evidence.test.ts",
+          "tests/cognition-v2-runtime.test.ts",
+          "tests/cognition-v2-slow-lanes.test.ts"
+        ],
+        [
+          "pnpm",
+          "test:cognition-v2"
+        ]
+      ],
+      "requiredEvidence": [
+        "five memory paths verified individually",
+        "durable causal origin",
+        "replay and rollback",
+        "revocation and retention"
+      ]
+    },
+    {
+      "id": "W5",
+      "patchsets": [
+        "C08-H01",
+        "C08-H02",
+        "C08-H03",
+        "C08-H04",
+        "C08-H05",
+        "C08-H06",
+        "C08-H07",
+        "C08-H08"
+      ],
+      "objective": "Representación y vistas",
+      "commands": [
+        [
+          "pnpm",
+          "exec",
+          "tsx",
+          "--import",
+          "./tests/setup.ts",
+          "--test",
+          "--test-timeout=90000",
+          "tests/viva-representation-inventory.test.ts",
+          "tests/viva-representation-ontology.test.ts",
+          "tests/viva-representation-publication.test.ts",
+          "tests/viva-representation-selection.test.ts",
+          "tests/views-route.test.ts",
+          "tests/viva-actor-knowledge.test.ts",
+          "apps/web/tests/viva12-session-boundary.test.ts"
+        ],
+        [
+          "pnpm",
+          "--filter",
+          "@agente/web",
+          "typecheck"
+        ],
+        [
+          "pnpm",
+          "--filter",
+          "@agente/web",
+          "build"
+        ]
+      ],
+      "requiredEvidence": [
+        "exact source pins",
+        "100 observed vs 106 nominal",
+        "authorized publication and selection",
+        "browser session fencing",
+        "visual reconciliation without redesign"
+      ]
+    },
+    {
+      "id": "W6",
+      "patchsets": [
+        "C09-H01",
+        "C09-H02",
+        "C09-H03",
+        "C09-H04",
+        "C09-H05"
+      ],
+      "objective": "Observer, telemetría y consentimiento",
+      "requiredEvidence": [
+        "fake transport only",
+        "scope and revoke",
+        "physical retention accounting",
+        "no secret or business text by default",
+        "frontend and operator permissions"
+      ],
+      "commands": [
+        [
+          "pnpm",
+          "exec",
+          "tsx",
+          "--import",
+          "./tests/setup.ts",
+          "--test",
+          "--test-timeout=90000",
+          "tests/viva-batch-telemetry-accounting.test.ts",
+          "tests/viva-observability-exporters.test.ts",
+          "tests/viva-observer-corpus-consent.test.ts",
+          "tests/viva-observer-dossier.test.ts",
+          "apps/web/tests/viva12-session-boundary.test.ts"
+        ]
+      ]
+    },
+    {
+      "id": "W7",
+      "patchsets": [
+        "C10-H01",
+        "C05-H05",
+        "C10-H02",
+        "C10-H03",
+        "C10-H04",
+        "C10-H05"
+      ],
+      "objective": "Composición, slice, reconciliación y gate final",
+      "commands": [
+        [
+          "pnpm",
+          "exec",
+          "tsx",
+          "--import",
+          "./tests/setup.ts",
+          "--test",
+          "--test-timeout=90000",
+          "tests/viva-composition-boundary.test.ts",
+          "tests/viva-c10-positive-slice.test.ts",
+          "tests/viva-c10-negative-slice.test.ts",
+          "tests/viva-c10-reconciliation.test.ts"
+        ],
+        [
+          "pnpm",
+          "typecheck"
+        ],
+        [
+          "pnpm",
+          "verify:server-dist"
+        ],
+        [
+          "pnpm",
+          "--filter",
+          "@agente/web",
+          "typecheck"
+        ],
+        [
+          "pnpm",
+          "--filter",
+          "@agente/web",
+          "build"
+        ],
+        [
+          "pnpm",
+          "exec",
+          "tsx",
+          "scripts/viva-reconcile.ts"
+        ],
+        [
+          "pnpm",
+          "gate"
+        ],
+        [
+          "pnpm",
+          "gate:cognition-v2"
+        ],
+        [
+          "pnpm",
+          "verify:slice"
+        ],
+        [
+          "pnpm",
+          "test"
+        ]
+      ],
+      "requiredEvidence": [
+        "complete positive and negative slice",
+        "all 53 patchsets evidence map",
+        "reconciliation report",
+        "real RLS gate",
+        "final rollback and owner decision"
+      ]
+    }
+  ]
+}
