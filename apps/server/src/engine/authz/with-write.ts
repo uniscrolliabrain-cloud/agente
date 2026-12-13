@@ -4,6 +4,8 @@ import type { PolicyDecisionPoint, PolicyContext, PolicyTarget } from "./pdp.ts"
 import type { Store } from "../../db.ts";
 import type { StoreAuditStore } from "../../kernel/audit/store-store.ts";
 import { AppError } from "../../errors.ts";
+import { isDeepStrictEqual } from "node:util";
+import { DEFAULT_CLASSIFICATION, type FieldClassification } from "../../../../../packages/domain/src/classification.ts";
 
 // WITH_WRITE_HISTORY_V1 - historial de cambios (antes/despues) por recurso.
 // Opcional: si no se inyecta, withWrite no escribe historial. El flag que lo
@@ -36,7 +38,7 @@ export async function withWrite<T extends Record<string, unknown>>(
   kind: string,
   id: string,
   fn: (record: T | null) => Promise<T> | T,
-  useCompareAndSwap = false,
+  useCompareAndSwap = true,
 ): Promise<T> {
   const owner = `${ctx.tenantId}:${ctx.actor.id}`;
   const target: PolicyTarget = { ownerId: ctx.actor.id };
@@ -60,14 +62,34 @@ export async function withWrite<T extends Record<string, unknown>>(
     throw new AppError("Forbidden", 403);
   }
   const current = await deps.db.get<T>(owner, kind, id);
-  const next = await fn(current);
-  // WITH_WRITE_CAS_V1 - si useCompareAndSwap, CAS sobre {} para no perder updates concurrentes.
-  if (useCompareAndSwap && deps.db.compareAndSwap) {
-    const updated = await deps.db.compareAndSwap<T>(owner, kind, id, {}, next as Record<string, unknown>);
-    if (!updated) throw new AppError("Conflict", 409);
+  const before = current === null ? null : structuredClone(current);
+  const next = await fn(current === null ? null : structuredClone(current));
+  if (next.id !== id || (next.tenantId !== undefined && next.tenantId !== ctx.tenantId))
+    throw new AppError("Record binding mismatch", 403);
+  if (before && Object.keys(before).some(key => !Object.hasOwn(next, key)))
+    throw new AppError("Field removal requires an explicit operation", 409);
+  const classificationKey = ({task:"agentTask",role:"agentRole",memory:"agentMemory"} as Record<string,string>)[kind] ?? kind;
+  const classifications = Object.hasOwn(DEFAULT_CLASSIFICATION,classificationKey) ? DEFAULT_CLASSIFICATION[classificationKey]! : {};
+  const mutableSystemFields = new Set(["assignedTo","assignedBy","status","updatedAt","version"]);
+  for (const field of Object.keys(next)) {
+    if (before && isDeepStrictEqual(before[field], next[field])) continue;
+    if (field === "id" && !before) continue;
+    const level: FieldClassification | undefined = Object.hasOwn(classifications,field) ? classifications[field] : mutableSystemFields.has(field) ? "internal" : undefined;
+    if (level !== "public" && level !== "internal") throw new AppError("Field is not writable", 403);
+    if (await deps.pdp.can(ctx,"update",kind as never,field,{...target,classification:level}) !== "allow")
+      throw new AppError("Field update denied",403);
+  }
+  if (await deps.pdp.can(ctx,"update",kind as never,undefined,target) !== "allow") throw new AppError("Forbidden",403);
+  // No unconditional put: preserve the observed revision even for legacy callers.
+  void useCompareAndSwap;
+  if (before) {
+    const expected = typeof before.version === "number" ? {version:before.version} : before;
+    const patch = typeof before.version === "number" ? {...next,version:before.version+1} : next;
+    const updated = await deps.db.compareAndSwap<T>(owner,kind,id,expected,patch);
+    if (!updated) throw new AppError("Conflict",409);
+    Object.assign(next,updated);
   } else {
-    // WITH_WRITE_PUT_SHAPE_V1 - Store.put exige { id: string } ademas del payload.
-    await deps.db.put(owner, kind, next as T & { id: string });
+    if (!await deps.db.insertIfAbsent(owner,kind,next as T & {id:string})) throw new AppError("Conflict",409);
   }
   // WITH_WRITE_RECORD_HISTORY_V1 — escribe RecordHistory si activity no cubre.
   if (deps.recordHistory && deps.recordHistoryEnabled) {
@@ -76,7 +98,7 @@ export async function withWrite<T extends Record<string, unknown>>(
       resource: kind,
       resourceId: id,
       actorId: ctx.actor.id,
-      before: current as Record<string, unknown>,
+      before: before ?? {},
       after: next as Record<string, unknown>,
       timestamp: new Date().toISOString(),
     });
