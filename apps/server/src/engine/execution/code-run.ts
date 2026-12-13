@@ -119,9 +119,17 @@ export class HttpCodeBridge implements CodeBridgePort {
       throw Object.assign(new Error("CODE_BRIDGE_UNREACHABLE"), { cause: error });
     }
     const body = await response.json().catch(() => ({})) as { runId?: string; sessionId?: string; replayed?: boolean; error?: string };
-    // 4xx/5xx del bridge son rechazos antes de lanzar el proceso (busy, politica,
-    // checkout no autorizado, clave ausente): no hubo efecto.
-    if (response.status !== 202) codeRunNotDispatched("CODE_BRIDGE_REJECTED:" + String(body.error ?? response.status).slice(0, 80));
+    // Only explicit pre-launch branches of the bridge establish no effect.
+    // Generic 4xx/5xx, request conflicts and malformed replies may follow admission.
+    if (response.status !== 202) {
+      const reason = typeof body.error === "string" ? body.error : "";
+      const preLaunch = response.status === 409 && ["busy", "terminal_open", "writer_lease_held"].includes(reason)
+        || response.status === 400 && reason === "invalid_request"
+        || response.status === 403 && ["checkout_not_authorized", "operation_disabled", "openhands_explicit_enable_required", "model_not_allowed"].includes(reason)
+        || response.status === 503 && reason === "provider_key_missing";
+      if (preLaunch) codeRunNotDispatched("CODE_BRIDGE_REJECTED:" + reason);
+      throw Object.assign(new Error("CODE_BRIDGE_OUTCOME_UNKNOWN:" + response.status), { outcomeUnknown: true, code: "outcome_unknown" });
+    }
     if (typeof body.runId !== "string" || body.runId.toLowerCase() !== input.requestId.toLowerCase())
       throw Error("CODE_BRIDGE_RUN_MISMATCH");
     return { runId: body.runId.toLowerCase(), sessionId: input.sessionId, replayed: body.replayed === true };
