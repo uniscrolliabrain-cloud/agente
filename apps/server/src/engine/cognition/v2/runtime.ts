@@ -275,6 +275,11 @@ export class CognitionV2Runtime {
             if (!current || digest(current) !== presentationDigest) throw Error("PERSONA_CONVERSATION_REVOKED");
             if (digest(await readProfessionalContext()) !== digest(professionalContext)) throw Error("ACTOR_CONTEXT_CHANGED");
           };
+          // C04: only the current user turn is client supplied. Prior turns
+          // come from completed, receipt-bound server history for this persona.
+          const history = await this.humanTurns.recentCompleted(identity, request.threadId, latest.id, personaId ?? null, profileDigest);
+          request.messages = [...history, latest];
+          if (Buffer.byteLength(JSON.stringify(request.messages), "utf8") > 24000) throw Error("CHAT_INPUT_BUDGET");
           admittedKey = key;
           await this.db.transaction(async () => {
             const inserted = await this.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,persona_id,persona_digest) VALUES($1,$2,$3,'accepted',$4,$5) ON CONFLICT DO NOTHING RETURNING id`, [identity.tenantId, key, identity.actorId, personaId ?? null, profileDigest]);

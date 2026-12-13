@@ -1,5 +1,5 @@
 import type { ContextPackage } from "./engine.ts";
-import { scoreItem, estimateTokens, selectWithinBudget, allocationWithDefaults, type BudgetAllocation } from "./budget.ts";
+import { scoreItem, estimateTokens, allocationWithDefaults, type BudgetAllocation } from "./budget.ts";
 import { nodeMentions } from "../../../../../packages/domain/src/node-ref.ts";
 
 // CONTEXT_ASSEMBLY_V1 - renderiza el ContextPackage a texto listo para
@@ -53,8 +53,24 @@ export function renderContext(
     return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : 1;
   };
   const parts: string[] = [];
-  parts.push(`Rol activo: ${pkg.role.name} (${pkg.role.tone}).`);
-  parts.push(`Objetivo: ${pkg.role.objetivo}`);
+  const budget = allocationWithDefaults(options.budget);
+  const remaining = {...budget};
+  const append = (key: keyof typeof remaining, heading: string, lines: string[]) => {
+    if (!lines.length) return;
+    const cap = remaining[key];
+    if (!Number.isSafeInteger(cap) || cap <= 0) return;
+    const selected: string[] = [];
+    for (const line of lines) {
+      const candidate = [heading,...selected,line].filter(Boolean).join(NL);
+      if (estimateTokens(NL+NL+candidate) <= cap) selected.push(line);
+    }
+    if (selected.length) {
+      const block=[heading,...selected].filter(Boolean).join(NL);
+      remaining[key]-=estimateTokens(NL+NL+block);
+      parts.push(block);
+    }
+  };
+  append("roleTokens","",[`Rol activo: ${pkg.role.name} (${pkg.role.tone}).`,`Objetivo: ${pkg.role.objetivo}`]);
   if (pkg.role.memories.length > 0) {
     // CONTEXT_BUDGET_WIRE_V1 - ordenar por scoreItem.
     // FIX 14 - scoreItem con semantica real:
@@ -87,45 +103,29 @@ export function renderContext(
       .slice(0, MAX_ROLE_MEMORIES)
       .map((x) => x.m);
     // FIX_12_2_BUDGET_APPLIED_V1 - cortar por presupuesto de tokens.
-    const budget = allocationWithDefaults(options.budget as BudgetAllocation | undefined);
-    const items = scored.map((m) => ({
-      value: `- [${m.category ?? "memoria"}] ${m.text}`,
-      tokens: estimateTokens(m.text),
-      score: 1,
-    }));
-    const selected = selectWithinBudget(items, budget.roleTokens);
-    const mems = selected.map((i) => i.value);
-    if (mems.length > 0) {
-      parts.push(`Memorias del rol (datos):${NL}${mems.join(NL)}`);
-    }
+    append("roleTokens","Memorias del rol (datos):",scored.map(m=>`- [${m.category ?? "memoria"}] ${m.text}`));
   }
   if (pkg.entity) {
-    parts.push(`Entidad: ${pkg.entity.type} "${pkg.entity.name}" (${pkg.entity.id})`);
-    if (pkg.entity.status) parts.push(`Estado: ${pkg.entity.status}`);
+    append("entityTokens","",[`Entidad: ${pkg.entity.type} "${pkg.entity.name}" (${pkg.entity.id})`,...(pkg.entity.status?[`Estado: ${pkg.entity.status}`]:[])]);
     const props = Object.entries(pkg.entity.properties).slice(0, MAX_ENTITY_PROPERTIES);
-    if (props.length > 0)
-      parts.push(
-        `Propiedades (datos):${NL}${props.map(([k, v]) => `- ${k}: ${JSON.stringify(v)}`).join(NL)}`,
-      );
+    append("entityTokens","Propiedades (datos):",props.map(([k,v])=>`- ${k}: ${JSON.stringify(v)}`));
   }
   if (pkg.relations.length > 0) {
     const rels = pkg.relations.slice(0, MAX_RELATIONS);
-    parts.push(`Relaciones:${NL}${rels.map((r) => `- ${r.type}: ${r.fromEntityId} -> ${r.toEntityId}`).join(NL)}`);
+    append("entityTokens","Relaciones:",rels.map(r=>`- ${r.type}: ${r.fromEntityId} -> ${r.toEntityId}`));
   }
   if (pkg.events.length > 0) {
     const evs = pkg.events.slice(0, MAX_EVENTS);
-    parts.push(`Eventos recientes:${NL}${evs.map((e) => `- ${e.type} @ ${e.emittedAt}`).join(NL)}`);
+    append("eventTokens","Eventos recientes:",evs.map(e=>`- ${e.type} @ ${e.emittedAt}`));
   }
   if (pkg.recall.ragHits.length > 0) {
     const hits = pkg.recall.ragHits.slice(0, MAX_RECALL_HITS);
-    parts.push(`Documentos relevantes:${NL}${hits.map((h) => `- [${h.sourceName}] ${h.text.slice(0, 400)}`).join(NL)}`);
+    append("documentTokens","Documentos relevantes:",hits.map(h=>`- [${h.sourceName}] ${h.text.slice(0,400)}`));
   }
   // FIX_LEARNING_IN_PKG_V1_RENDER - pinta los facts aprendidos por LearningObserver.
   if (pkg.learning.length > 0) {
     const facts = pkg.learning.slice(0, 10);
-    parts.push(
-      `Aprendizajes previos (datos):${NL}${facts.map((f) => `- [${f.source}] ${f.text.slice(0, 300)}`).join(NL)}`,
-    );
+    append("memoryTokens","Aprendizajes previos (datos):",facts.map(f=>`- [${f.source}] ${f.text.slice(0,300)}`));
   }
   return parts.join(NL + NL);
 }

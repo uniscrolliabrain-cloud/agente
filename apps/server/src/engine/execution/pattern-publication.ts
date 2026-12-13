@@ -85,10 +85,52 @@ export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown
       {tenantId:scope.tenantId,actorId:scope.actorId,actorKind:"human",correlationId:"pattern:"+draftDigest,causal:{kind:"root"}});
     if(!event.id || !event.pendingCommit || event.error || event.tenantId!==scope.tenantId)
       throw Error("PATTERN_ACTIVATION_EVENT_NOT_STAGED");
-    await tx.put(scope.owner,"sops",sop);
-    await tx.put(scope.tenantId,"pattern-publications",{...publication,state:"active",activationApprovalId:approvalId,activationDigest,activationEventId:event.id});
+    // Guard both records against concurrent writers outside the publication lock.
+    // The full expected SOP is checked, and the publication must still be staged.
+    const changedSop=await tx.compareAndSwap<typeof sop>(scope.owner,"sops",sop.id,stored,{active:true});
+    if(!changedSop || canonicalDigest(changedSop)!==canonicalDigest(sop)) throw Error("PATTERN_PROCEDURE_CONFLICT");
+    const changedPublication=await tx.compareAndSwap<Publication>(scope.tenantId,"pattern-publications",draftDigest,
+      publication,{state:"active",activationApprovalId:approvalId,activationDigest,activationEventId:event.id});
+    if(!changedPublication || changedPublication.state!=="active") throw Error("PATTERN_ACTIVATION_CONFLICT");
     if((await ports.compiler.compile(scope.tenantId,input)).digest!==draftDigest)throw Error("PATTERN_ACTIVATION_STALE");
     await ports.assertApproved(scope,activationDigest,approvalId);
     return {sop,activationDigest,activationEventId:event.id,authority:"none" as const};
   });
+}
+
+/** Read-only reconciliation after an uncertain transaction result.
+ * A stored active flag is not sufficient: the exact SOP and committed event
+ * must agree. The trusted event reader must validate the tenant and payload.
+ */
+export async function reconcilePatternActivation(db:Store,scope:Scope,draftDigest:string,
+  authorize:(scope:Scope)=>Promise<void>,
+  verifyCommittedEvent:(scope:Scope,eventId:string,expected:{draftDigest:string;activationDigest:string;approvalId:string;sopId:string;sopVersion:number})=>Promise<boolean>) {
+  if (!scope.tenantId || !scope.owner || !scope.actorId || !/^[a-f0-9]{64}$/.test(draftDigest))
+    throw Error("PATTERN_RECONCILIATION_INVALID");
+  await authorize(scope);
+  const p=await db.get<Publication & {activationDigest?:string;activationApprovalId?:string;activationEventId?:string}>(scope.tenantId,"pattern-publications",draftDigest);
+  if (!p || p.id!==draftDigest || p.tenantId!==scope.tenantId || p.owner!==scope.owner || p.actorId!==scope.actorId)
+    throw Error("PATTERN_PUBLICATION_NOT_FOUND");
+  const raw=await db.get(scope.owner,"sops",p.sopId);
+  const parsed=sopSchema.safeParse(raw);
+  const uncertain=()=>({state:"uncertain" as const,authority:"none" as const});
+  if (!parsed.success || parsed.data.version!==p.sopVersion ||
+      canonicalDigest({...parsed.data,active:false})!==p.procedureDigest) return uncertain();
+  let state:"staged"|"active";
+  if (p.state==="staged" && !parsed.data.active) state="staged";
+  else {
+    if (p.state!=="active" || !parsed.data.active || !p.activationEventId || !p.activationDigest ||
+        !p.activationApprovalId || p.activationApprovalId===p.approvalId ||
+        p.activationDigest!==canonicalDigest({purpose:"pattern-activation",scope,draftDigest,procedureDigest:p.procedureDigest}))
+      return uncertain();
+    if (!await verifyCommittedEvent(scope,p.activationEventId,{draftDigest,activationDigest:p.activationDigest,
+      approvalId:p.activationApprovalId,sopId:p.sopId,sopVersion:p.sopVersion})) return uncertain();
+    state="active";
+  }
+  const current=await db.get(scope.tenantId,"pattern-publications",draftDigest);
+  const currentSop=await db.get(scope.owner,"sops",p.sopId);
+  await authorize(scope);
+  if (!current || !currentSop || canonicalDigest(current)!==canonicalDigest(p) ||
+      canonicalDigest(currentSop)!==canonicalDigest(raw)) return uncertain();
+  return {state,authority:"none" as const};
 }

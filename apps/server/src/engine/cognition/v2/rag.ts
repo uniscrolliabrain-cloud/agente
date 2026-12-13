@@ -5,7 +5,7 @@ import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cog
 import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 export type PreparedRagPort = Pick<RagService, "source" | "searchReport">;
-const sourceVersion = (source: RagSourceRecord) => digest([source.id, source.revision ?? null, source.contentDigest ?? null, source.indexedAt ?? null, source.updatedAt, source.status]);
+const sourceVersion = (source: RagSourceRecord) => digest([source.id, source.revision ?? null, source.contentDigest ?? null, source.indexedAt ?? null, source.updatedAt, source.status, ...(source.generation ? [source.generation] : [])]);
 export interface ProfessionalRagPin {
   sourceId: string;
   sourceVersion: string;
@@ -20,8 +20,12 @@ export class PreparedRagContext {
     const [ref] = await this.context.projections.db.rawQuery<{ source_id: string; source_version: string }>(
       `SELECT source_id,source_version FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, referenceId, identity.actorId]);
     if (!ref) return false;
+    await this.context.assertAuthorized(identity);
+    if(await this.context.projections.revoked(identity.tenantId,referenceId))return false;
     const source = await this.rag.source(identity.owner, ref.source_id);
-    return Boolean(source && source.status === "indexed" && sourceVersion(source) === ref.source_version);
+    const valid=Boolean(source && source.status === "indexed" && sourceVersion(source) === ref.source_version);
+    await this.context.assertAuthorized(identity);
+    return valid&&!await this.context.projections.revoked(identity.tenantId,referenceId);
   }
   async prepare(identity: CognitiveIdentity, query: string, professional?: {
     pins: readonly ProfessionalRagPin[];
@@ -51,11 +55,11 @@ export class PreparedRagContext {
     const ids: string[] = [];
     let excludedStale = stalePins;
     for (const hit of result.hits.slice(0, 5)) {
-      if (eligiblePins && !eligiblePins.includes(hit.sourceId)) continue;
+      if (eligiblePins && !eligiblePins.includes(hit.sourceId)) { excludedStale++; continue; }
       const source = await this.rag.source(identity.owner, hit.sourceId);
-      if (!source || source.status !== "indexed" || !hit.verified || source.id !== hit.sourceId) continue;
+      if (!source || source.status !== "indexed" || !hit.verified || source.id !== hit.sourceId) { excludedStale++; continue; }
       if (pins && !matchesProfessionalRagPin(source, pins)) { excludedStale++; continue; }
-      if (!source.indexedAt || hit.createdAt !== source.indexedAt || (hit.revision ?? null) !== (source.revision ?? null)) {
+      if (!source.indexedAt || hit.createdAt !== source.indexedAt || hit.generation !== source.generation || (hit.revision ?? null) !== (source.revision ?? null)) {
         excludedStale++; continue;
       }
       const version = sourceVersion(source), referenceId = digest([identity.tenantId, identity.actorId, source.id, version]);
@@ -79,13 +83,17 @@ export class PreparedRagContext {
           [identity.tenantId, identity.actorId, referenceId]);
         for (const row of legacy) await this.context.projections.revoke(identity.tenantId, row.id);
         await professional?.assertAuthorized();
+        if(!await this.valid(identity,referenceId)||await this.context.projections.revoked(identity.tenantId,id))throw Error("RAG_REVISION_CHANGED");
         await this.sink.write({ id: digest([id, "prepared"]), tenantId: identity.tenantId, owner: identity.actorId,
           schemaVersion: "1.0", type: "cognition.v2.record.proposed", emittedAt: record.createdAt,
           source: { kind: "system", id: "prepared-rag-v2" }, payload: { record } });
+        await professional?.assertAuthorized();
+        if(!await this.valid(identity,referenceId))throw Error("RAG_REVISION_CHANGED");
       });
       ids.push(id);
     }
     await professional?.assertAuthorized();
+    await this.context.assertAuthorized(identity);
     return { ids, degraded: result.degraded || excludedStale > 0, status: ids.length ? "ok" as const : "no_match" as const, prepared: ids.length, excludedStale };
   }
 }

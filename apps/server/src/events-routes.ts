@@ -49,6 +49,7 @@ export function eventsRoutes(bus: EventBus) {
     // EVENT_SSE_SCOPE_CLEANUP_V1 (core-08 PS-03, B57): capture scope and close bounded live subscription.
     const tenantId = currentTenantScope()?.tenantId;
     if (!tenantId) return c.json({ error: "Empresa no resuelta" }, 403);
+    if (globalSubscribers.countScopedOwner(tenantId, owner) >= 8) return c.json({ error: "EVENT_STREAM_LIMIT" }, 429);
     c.header("Content-Type", "text/event-stream");
     c.header("Cache-Control", "no-cache");
     c.header("Connection", "keep-alive");
@@ -76,7 +77,7 @@ export function eventsRoutes(bus: EventBus) {
           try { controller.enqueue(encoder.encode(text)); } catch { cleanup(); }
         };
         send(`event: ready\ndata: ${JSON.stringify({ ok: true, at: new Date().toISOString() })}\n\n`);
-        handle = globalSubscribers.subscribe(owner, event => {
+        handle = globalSubscribers.subscribeScopedOwner(tenantId, owner, event => {
           if (event.tenantId !== tenantId) return;
           send(`event: event\ndata: ${JSON.stringify(event)}\n\n`);
         }, types ? { types } : {});
@@ -112,8 +113,8 @@ export function eventsRoutes(bus: EventBus) {
 
   app.get("/timeline", async (c) => {
     const query = z.object({ hours: z.coerce.number().int().min(1).max(720).default(24) }).parse(c.req.query());
-    const events = await bus.list(c.get("owner"), { limit: 200 });
     const since = Date.now() - query.hours * 3600000;
+    const events = await bus.list(c.get("owner"), { since: new Date(since).toISOString(), limit: 200 });
     const buckets = new Map<string, number>();
     for (const event of events) {
       const ts = Date.parse(event.emittedAt);
@@ -124,7 +125,7 @@ export function eventsRoutes(bus: EventBus) {
     const timeline = [...buckets]
       .map(([hour, count]) => ({ hour, count }))
       .sort((a, b) => a.hour.localeCompare(b.hour));
-    return c.json({ hours: query.hours, timeline });
+    return c.json({ hours: query.hours, timeline, coverage: "bounded", truncated: events.length >= 200, limit: 200 });
   });
 
   // EVENTS_REPLAY_V1 - replay de eventos por rango.
@@ -136,15 +137,15 @@ export function eventsRoutes(bus: EventBus) {
       limit: z.coerce.number().int().min(1).max(200).default(100),
     }).parse(c.req.query());
     const types = query.types
-      ? query.types.split(",").map((t) => t.trim()).filter(Boolean)
+      ? z.array(z.enum(SYSTEM_EVENT_TYPES)).min(1).max(100).parse(query.types.split(",").map((t) => t.trim()).filter(Boolean))
       : undefined;
     const events = await bus.list(c.get("owner"), {
       since: query.since,
       ...(query.until ? { until: query.until } : {}),
-      ...(types ? { type: types as never } : {}),
+      ...(types ? { type: types } : {}),
       limit: query.limit,
     });
-    return c.json({ count: events.length, events });
+    return c.json({ count: events.length, events, order: "emittedAt-desc", coverage: "bounded", truncated: events.length >= query.limit });
   });
 
   // EVENTS_SNAPSHOT_V1 - snapshot agregado del bus.
@@ -159,7 +160,8 @@ export function eventsRoutes(bus: EventBus) {
       generatedAt: new Date().toISOString(),
       aggregatesLast24h: aggregates,
       recentCount: recent.length,
-      subscribers: globalSubscribers.count(owner),
+      subscribers: currentTenantScope()?.tenantId ? globalSubscribers.countScopedOwner(currentTenantScope()!.tenantId, owner) : 0,
+      subscriberCoverage: "local-owner-streams",
     });
   });
 

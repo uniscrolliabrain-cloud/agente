@@ -368,9 +368,11 @@ export class MemoryService {
       ...(options.tags && options.tags.length > 0 ? { tags: options.tags } : {}),
       createdAt: new Date().toISOString(),
     };
-    await this.db.insertIfAbsent(owner, PRIVATE_MEMORIES_COLLECTION, memory);
+    const inserted = await this.db.insertIfAbsent(owner, PRIVATE_MEMORIES_COLLECTION, memory);
+    if (inserted) return { memory: inserted, created: true };
     const saved = await this.db.get<AgentMemory>(owner, PRIVATE_MEMORIES_COLLECTION, id);
-    return { memory: saved ?? memory, created: true };
+    if (!saved) throw Error("MEMORY_INSERT_CONFLICT");
+    return { memory: saved, created: false };
   }
 
   async privateMemories(owner: string): Promise<AgentMemory[]> {
@@ -402,9 +404,11 @@ export class MemoryService {
       ...(options.tags && options.tags.length > 0 ? { tags: options.tags } : {}),
       createdAt: new Date().toISOString(),
     };
-    await this.db.insertIfAbsent(owner, "memories", memory);
+    const inserted = await this.db.insertIfAbsent(owner, "memories", memory);
+    if (inserted) return { memory: inserted, created: true };
     const saved = await this.db.get<AgentMemory>(owner, "memories", id);
-    return { memory: saved ?? memory, created: true };
+    if (!saved) throw Error("MEMORY_INSERT_CONFLICT");
+    return { memory: saved, created: false };
   }
   // FIX_12_3_FORGET_TTL_V1 - olvido selectivo con TTL. Dos metodos:
   //   forget(owner, id) marca una memoria con expiresAt = now (soft delete).
