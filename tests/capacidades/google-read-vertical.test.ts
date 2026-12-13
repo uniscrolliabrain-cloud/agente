@@ -67,4 +67,9 @@ test("installed Drive read passes the existing governed operation circuit, with 
   assert.equal(saved.step,1);
   assert.equal(saved.results.run.value.source.connectionId,"drive-a");
   assert.equal(saved.results.run.contractDigest,digest(contract));
+  assert.equal(result.evidence?.[0]?.excerpt,"External read completed; access to content requires fresh authorization.");
+  revoked=true;
+  await assert.rejects(op.execute("alice",task,ctx),/EXTERNAL_READ_CHECKPOINT_REAUTH_REQUIRED/);
+  assert.equal(calls,2,"resuming must not redispatch or expose previous read");
+
 });
