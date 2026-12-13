@@ -149,6 +149,8 @@ export class HumanTurnJournal {
    * Never trust prior messages supplied by the client or replay incomplete runs.
    * Stop at the byte budget; retain complete user/assistant pairs. */
   async recentCompleted(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, personaDigest: string | null, limit = 9) {
+    if (!threadId || threadId.length > 200 || !beforeMessageId || beforeMessageId.length > 200 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
+      throw Error("HUMAN_JOURNAL_QUERY_INVALID");
     await this.context.assertAuthorized(identity);
     const rows = await this.db.rawQuery<{ event_id: string; event: SystemEvent }>(
       `SELECT e.event_id,e.event FROM cognition_v2_events e
@@ -161,6 +163,7 @@ export class HumanTurnJournal {
        ORDER BY e.sequence DESC LIMIT $7`,
       [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, personaDigest, limit]);
     const pairs: { id: string; role: "user" | "assistant"; content: string }[][] = [];
+    const seen = new Set<string>();
     let bytes = 2;
     for (const row of rows) {
       const human = await this.resolve(identity, threadId, row.event_id);
@@ -172,10 +175,13 @@ export class HumanTurnJournal {
         { id: human.payload.messageId, role: "user" as const, content: human.payload.text },
         { id: completed.receipt.id, role: "assistant" as const, content: completed.response },
       ];
+      if (pair[0].id === pair[1].id || pair.some(message => seen.has(message.id)))
+        throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
       const size = Buffer.byteLength(JSON.stringify(pair), "utf8") + 1;
       if (bytes + size > 16000) break;
       bytes += size;
       pairs.push(pair);
+      for (const message of pair) seen.add(message.id);
     }
     await this.context.assertAuthorized(identity);
     return pairs.reverse().flat();

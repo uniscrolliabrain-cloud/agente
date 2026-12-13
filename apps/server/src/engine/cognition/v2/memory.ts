@@ -41,7 +41,8 @@ export class FiveMemories {
       const previous=cognitiveRecordSchema.parse(existing.event.payload.record);
       if(existing.event.type!=="cognition.v2.record.proposed" || existing.event.owner!==identity.actorId ||
         previous.id!==id || previous.memoryKind!==memoryKind || previous.visibility.ownerActorId!==identity.actorId ||
-        previous.tenantId!==identity.tenantId || digest(previous.evidence)!==digest(evidence))
+        previous.tenantId!==identity.tenantId || digest(previous.evidence)!==digest(evidence) ||
+        previous.body!==body || previous.epistemic!==epistemic || previous.expiresAt!==expiresAt)
         throw Error("MEMORY_PROPOSAL_CONFLICT");
       // A repeated source never renews an old policy grant or rewrites history.
       await this.sink.write(existing.event);
@@ -161,7 +162,8 @@ export class FiveMemories {
     const hits = [];
     for (const row of rows) {
       if (row.kind !== "memory" || row.memoryKind !== kind) continue;
-      if (await this.context.resolve(identity, row.id, row.revision)) hits.push(row);
+      const current = await this.context.resolve(identity, row.id, row.revision);
+      if (current && digest(current) === digest(row)) hits.push(current);
     }
     return { hits, degraded: rows.length >= 2000, reason: rows.length >= 2000 ? "MEMORY_QUERY_LIMIT" : null };
   }

@@ -73,10 +73,10 @@ export class PersonaRegistry {
     // (`metadata.enabled`); una persona sin humanos asignados no trabaja igual.
     const resolved: PersonaActivation = {
       enabled: activation?.enabled ?? persona.metadata.enabled !== false,
-      sopIds: activation?.sopIds ?? [],
-      owners: activation?.owners ?? [],
+      sopIds: [...(activation?.sopIds ?? [])],
+      owners: [...(activation?.owners ?? [])],
     };
-    tenantMap.set(persona.id, { persona, stats, activation: resolved, ...(flow ? { flow } : {}) });
+    tenantMap.set(persona.id, structuredClone({ persona, stats, activation: resolved, ...(flow ? { flow } : {}) }));
   }
 
   /** Exact installed identity binding; display names and legacy aliases are not evidence. */
@@ -110,7 +110,8 @@ export class PersonaRegistry {
   }
 
   activation(tenantId: string, personaId: string): PersonaActivation | undefined {
-    return this.byTenant.get(tenantId)?.get(personaId)?.activation;
+    const activation = this.byTenant.get(tenantId)?.get(personaId)?.activation;
+    return activation && structuredClone(activation);
   }
 
   // PERSONAS_CAN_START_WORK_V1 - interseccion humano/agente/SOP/tenant:
@@ -130,7 +131,7 @@ export class PersonaRegistry {
       const { identityId } = entry.persona.metadata;
       try {
         if (typeof identityId !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(identityId) ||
-            this.resolveIdentity(tenantId, identityId) !== entry)
+            this.resolveIdentity(tenantId, identityId)?.persona.id !== entry.persona.id)
           return { allowed: false, reason: "persona_deshabilitada" };
       } catch {
         return { allowed: false, reason: "persona_deshabilitada" };
@@ -144,14 +145,15 @@ export class PersonaRegistry {
   }
 
   get(tenantId: string, personaId: string): RegisteredPersona | undefined {
-    return this.byTenant.get(tenantId)?.get(personaId);
+    const entry = this.byTenant.get(tenantId)?.get(personaId);
+    return entry && structuredClone(entry);
   }
 
   // PERSONAS_REGISTRY_TENANT_INDEX_V1
   list(tenantId: string): RegisteredPersona[] {
     const tenantMap = this.byTenant.get(tenantId);
     if (!tenantMap) return [];
-    return [...tenantMap.values()];
+    return [...tenantMap.values()].map(entry => structuredClone(entry));
   }
 
   has(tenantId: string, personaId: string): boolean {
@@ -161,7 +163,7 @@ export class PersonaRegistry {
   updateStats(tenantId: string, personaId: string, stats: AgentStats): boolean {
     const entry = this.byTenant.get(tenantId)?.get(personaId);
     if (!entry) return false;
-    entry.stats = stats;
+    entry.stats = structuredClone(stats);
     return true;
   }
 

@@ -36,7 +36,8 @@ export class ReceiptMemoryProjector {
           if(!sameTask&&!(candidate.source?.kind==="sop"&&candidate.taskId===taskId))continue;
         }else if(!sameTask||!["task.completed","task.failed"].includes(candidate.eventType))continue;
       }catch{continue;}
-      if(await this.memories.context.resolve(identity,row.id,row.revision))ids.push(row.id);
+      const current=await this.memories.context.resolve(identity,row.id,row.revision);
+      if(current?.memoryKind==="episodic" && current.body===row.body)ids.push(row.id);
       if(ids.length>=8)break;
     }
     if(ids.length>=2)await this.memories.autobiographical(identity,ids);
@@ -71,7 +72,7 @@ export class ReceiptMemoryProjector {
           if(await this.memories.context.projections.revoked(tenant,event.id) ||
             await this.memories.context.projections.revoked(tenant,record.id))return;
           const identity=await this.identify(tenant,event.owner);
-          if(!identity || identity.policyRevision!==record.visibility.policyRevision)return;
+          if(!identity || identity.tenantId!==tenant || identity.actorId!==event.owner || identity.policyRevision!==record.visibility.policyRevision)return;
           // If projection is behind, do not advance beyond this event.
           const [cursor]=await this.runner.db.rawQuery<{sequence:string}>(
             "SELECT sequence::text AS sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'",[tenant]);

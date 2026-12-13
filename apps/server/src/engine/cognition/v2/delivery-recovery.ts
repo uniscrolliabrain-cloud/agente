@@ -20,6 +20,7 @@ export class DeliveryRecoveryWorker {
     const db = this.ledger.context.projections.db;
     try {
       const [cursor] = await db.rawQuery<{ scan_actor: string }>(`SELECT scan_actor FROM cognition_v2_cursors WHERE tenant=$1 AND consumer=$2`, [tenant, lease.consumer]);
+      if (!cursor) throw Error("RECOVERY_CURSOR_UNAVAILABLE");
       const actors = await db.rawQuery<{ actor: string }>(`SELECT DISTINCT actor FROM cognition_v2_deliveries
         WHERE tenant=$1 AND actor>$2 AND status IN ('leased','rendered') AND lease_until<=$3 ORDER BY actor LIMIT $4`,
         [tenant, cursor.scan_actor, new Date(this.clock()).toISOString(), limit]);
@@ -28,6 +29,10 @@ export class DeliveryRecoveryWorker {
         const identity = await this.authorize(tenant, actor);
         if (!identity) continue; // No impersonation or writes after membership revocation.
         if (identity.tenantId !== tenant || identity.actorId !== actor || identity.owner !== actor) throw Error("RECOVERY_SCOPE_MISMATCH");
+        const active = await db.rawQuery(`SELECT tenant FROM cognition_v2_cursors
+          WHERE tenant=$1 AND consumer=$2 AND fence=$3 AND lease_owner=$4 AND lease_until>$5`,
+          [tenant, lease.consumer, lease.fence, lease.owner, new Date(this.clock()).toISOString()]);
+        if (!active.length) throw Error("STALE_FENCE");
         count += await runInTenantScope({ tenantId: tenant, actorId: actor }, () => this.ledger.recover(identity));
       }
       // Cursor is durable even when a page contains only disabled actors. On

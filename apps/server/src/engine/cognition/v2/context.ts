@@ -8,9 +8,9 @@ import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { FeedbackScoring } from "../../feedback/scoring.ts";
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
 export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind">>) => number {
-  const words = query.toLocaleLowerCase().split(/\W+/u).filter(Boolean);
+  const words = [...new Set(query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
   return (record) => {
-    const content = `${record.title} ${record.body}`.toLocaleLowerCase();
+    const content = `${record.title} ${record.body}`.normalize("NFKC").toLowerCase();
     const { relevance, urgency, novelty } = record.signals;
     // Only the explicit operation reference of a receipt-derived memory can
     // bind legacy task feedback. Never interpret arbitrary card text as a key.
@@ -253,7 +253,7 @@ export class ContextServingFacade {
           if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
           const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
           const tokens=this.countTokens(text);
-          if(narrativeTokens+tokens>budget){narrativeTruncated=true;continue;}
+          if(!Number.isSafeInteger(tokens)||tokens<0||narrativeTokens+tokens>budget){narrativeTruncated=true;continue;}
           narrative.push({ref:{id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"},segment:{refId:id,text,trust:"untrusted_data",tokens}});
           narrativeTokens+=tokens;
         }
@@ -263,7 +263,7 @@ export class ContextServingFacade {
       if (refs.length >= options.maxRefs-narrative.length) break;
       const text = renderRecord(r);
       const tokens = this.countTokens(text);
-      if (tokens + usedTokens + narrativeTokens > options.maxTokens) continue;
+      if (!Number.isSafeInteger(tokens) || tokens < 0 || tokens + usedTokens + narrativeTokens > options.maxTokens) continue;
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
@@ -312,7 +312,9 @@ export class ContextServingFacade {
     if (!s || s.id !== id || s.schemaVersion !== "2.0" || !cognitiveIdentitySchema.safeParse(s.identity).success ||
         digest(s.identity) !== digest(identity) || !Number.isFinite(Date.parse(s.expiresAt)) || Date.parse(s.expiresAt) <= this.clock() ||
         !Array.isArray(s.refs) || !Array.isArray(s.segments) || s.refs.length !== s.segments.length ||
-        !Number.isSafeInteger(s.maxTokens) || s.maxTokens < 64 || s.maxTokens > 16000) return null;
+        !Number.isSafeInteger(s.maxTokens) || s.maxTokens < 64 || s.maxTokens > 16000 ||
+        !Number.isSafeInteger(s.usedTokens) || s.usedTokens < 0 ||
+        s.refs.length > 50 || (s.maxRefs !== undefined && (!Number.isSafeInteger(s.maxRefs) || s.maxRefs < 1 || s.maxRefs > 50))) return null;
     const { id: snapshotId, schemaVersion, createdAt, expiresAt, digest: expectedDigest, truncated, ...content } = s;
     if (digest(content) !== expectedDigest || !await this.validWatermark(identity.tenantId, s.watermark)) return null;
     let tokens = 0;
@@ -332,7 +334,7 @@ export class ContextServingFacade {
         if (!record || record.sourceEventId !== ref.sourceEventId || segment.text !== renderRecord(record)) return null;
       }
       const measured = this.countTokens(segment.text);
-      if (measured !== segment.tokens) return null;
+      if (!Number.isSafeInteger(measured) || measured < 0 || measured !== segment.tokens) return null;
       tokens += measured;
     }
     if (tokens !== s.usedTokens || tokens > s.maxTokens || (s.maxRefs !== undefined && s.refs.length > s.maxRefs)) return null;

@@ -54,7 +54,11 @@ export class PreparedRagContext {
     const result = eligiblePins ? await this.rag.searchReport(identity.owner,query,5,{sourceIds:eligiblePins}) : await this.rag.searchReport(identity.owner, query, 5);
     const ids: string[] = [];
     let excludedStale = stalePins;
+    const seenHits = new Set<string>();
     for (const hit of result.hits.slice(0, 5)) {
+      const hitKey = digest([hit.sourceId, hit.id]);
+      if (seenHits.has(hitKey)) continue;
+      seenHits.add(hitKey);
       if (eligiblePins && !eligiblePins.includes(hit.sourceId)) { excludedStale++; continue; }
       const source = await this.rag.source(identity.owner, hit.sourceId);
       if (!source || source.status !== "indexed" || !hit.verified || source.id !== hit.sourceId) { excludedStale++; continue; }
@@ -88,7 +92,7 @@ export class PreparedRagContext {
           schemaVersion: "1.0", type: "cognition.v2.record.proposed", emittedAt: record.createdAt,
           source: { kind: "system", id: "prepared-rag-v2" }, payload: { record } });
         await professional?.assertAuthorized();
-        if(!await this.valid(identity,referenceId))throw Error("RAG_REVISION_CHANGED");
+        if(!await this.valid(identity,referenceId)||await this.context.projections.revoked(identity.tenantId,id))throw Error("RAG_REVISION_CHANGED");
       });
       ids.push(id);
     }
