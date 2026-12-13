@@ -73,3 +73,20 @@ test("informes: catalogo, generar y guardar, listar y leer solo en la propia emp
   assert.equal((await h.pedir("b", `/api/observation/reports/runs/${run.id}`)).status, 404, "otra empresa no lo ve");
   assert.deepEqual((await h.json<{ runs: unknown[] }>("b", "/api/observation/reports/runs")).runs, []);
 });
+
+import { generateDailyReports, parseDailyReports } from "../../apps/server/src/engine/observation/scheduler.ts";
+test("programador: informe diario por empresa, idempotente y con ids del catalogo", async (t) => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await installCognitionV2(h.db);
+  assert.throws(() => parseDailyReports("circuito,inventado"), /OBSERVATION_REPORT_UNKNOWN/);
+  assert.deepEqual(parseDailyReports(" circuito, dogfooding ,circuito"), ["circuito", "dogfooding"]);
+  const now = new Date("2026-12-13T08:00:00Z");
+  const first = await generateDailyReports(h.db, [EMPRESAS.a, EMPRESAS.b], ["circuito", "dogfooding"], now);
+  assert.deepEqual(first, { date: "2026-12-12", created: 4, failed: 0 });
+  const again = await generateDailyReports(h.db, [EMPRESAS.a, EMPRESAS.b], ["circuito", "dogfooding"], now);
+  assert.equal(again.created, 0, "repetir el mismo dia no duplica");
+  const { runs } = await h.json<{ runs: { id: string; period: { from: string } }[] }>("a", "/api/observation/reports/runs");
+  assert.deepEqual(runs.map((r) => r.id).sort(), ["daily-circuito-2026-12-12", "daily-dogfooding-2026-12-12"]);
+  assert.equal(runs[0]!.period.from, "2026-12-12T00:00:00.000Z");
+});

@@ -1,0 +1,54 @@
+// OBSERVATION_SCHEDULER_V1 - informes diarios automaticos por empresa.
+// Se activa con OBSERVATION_DAILY_REPORTS=id1,id2 (ids del catalogo). Corre en el
+// proceso worker, cada hora comprueba si ya existe el informe del dia; si no, lo
+// genera para el dia anterior completo. Idempotente por (informe, empresa, dia).
+import type { Store } from "../../db.ts";
+import { findReport } from "./catalog.ts";
+import { generateReportRun } from "./runs.ts";
+
+const DAY = 86_400_000;
+
+export function parseDailyReports(raw: string | undefined): string[] {
+  const ids = (raw ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  for (const id of ids) if (!findReport(id)) throw Error(`OBSERVATION_REPORT_UNKNOWN:${id}`);
+  return [...new Set(ids)];
+}
+
+/** Genera, para cada empresa e informe, el informe del dia anterior (UTC). */
+export async function generateDailyReports(db: Store, tenants: readonly string[], reportIds: readonly string[], now = new Date()) {
+  const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - DAY);
+  const from = day.toISOString(), until = new Date(day.getTime() + DAY).toISOString(), date = from.slice(0, 10);
+  let created = 0, failed = 0;
+  for (const tenantId of tenants) for (const id of reportIds) {
+    const report = findReport(id)!;
+    try {
+      const result = await generateReportRun(db, tenantId, report, { by: "system:observation-scheduler", from, until,
+        id: `daily-${id}-${date}` });
+      if (result.created) created++;
+    } catch (error) {
+      failed++;
+      console.warn(`[observation] informe ${id} de ${tenantId} fallo: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  return { date, created, failed };
+}
+
+export function startObservationScheduler(db: Store, reportIds: readonly string[], listTenants: () => Promise<string[]>, intervalMs = 3_600_000) {
+  if (!reportIds.length) return () => {};
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const tenants = (await listTenants()).filter((t) => t && t !== "default" && t !== "system" && !t.includes(":"));
+      const result = await generateDailyReports(db, tenants, reportIds);
+      if (result.created) console.log(`[observation] ${result.created} informe(s) diarios del ${result.date}`);
+    } catch (error) {
+      console.warn(`[observation] programador: ${error instanceof Error ? error.message : error}`);
+    } finally { running = false; }
+  };
+  void tick();
+  const timer = setInterval(() => void tick(), intervalMs);
+  timer.unref?.();
+  return () => clearInterval(timer);
+}
