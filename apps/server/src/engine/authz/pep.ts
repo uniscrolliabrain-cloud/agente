@@ -28,7 +28,9 @@ export function authzMiddleware(pdp: PolicyDecisionPoint, options: AuthzMiddlewa
       ...(ctx.sessionId ? { sessionId: ctx.sessionId } : {}),
       ...(ctx.requestId ? { requestId: ctx.requestId } : {}),
     };
-    c.set("authz", { pdp, ctx: policyCtx });
+    const verified = await pdp.currentContext(policyCtx);
+    if (!verified) return c.json({ error: "Authorization principal denied", code: "AUTHZ_PRINCIPAL_DENIED" }, 403);
+    c.set("authz", { pdp, ctx: verified });
     await next();
   };
 }
