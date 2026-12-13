@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { installRedesFromHost, type RedesInstallationPorts } from "./engine/capabilities/redes-package.ts";
+import { installMarketingFromHost, type MarketingInstallationPorts } from "./engine/capabilities/marketing-package.ts";
 import { installConfiguredSales } from "./engine/capabilities/sales-bootstrap.ts";
 import { installConfiguredIamotion } from "./engine/iamotion-v2/install.ts";
 import {installWebstudioInspection, WEBSTUDIO_PACKAGE_NAME} from "./engine/capabilities/webstudio-installation.ts";
@@ -17,9 +19,16 @@ export interface CapabilityInstallationContext {
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
 import type { installCapabilityPackages } from "./engine/capabilities/package-tools.ts";
 
+/** Explicit in-process composition; never from an HTTP body, tenant pin or model. */
+export interface ChildCapabilityPorts {
+  redes?: RedesInstallationPorts;
+  marketing?: MarketingInstallationPorts;
+}
+export type CapabilityInstallationTarget = Parameters<typeof installCapabilityPackages>[0] & ChildCapabilityPorts;
+
 export interface CapabilityInstallation {
   packageName: string;
-  install(target: Parameters<typeof installCapabilityPackages>[0], context?: CapabilityInstallationContext): Promise<string[]>;
+  install(target: CapabilityInstallationTarget, context?: CapabilityInstallationContext): Promise<string[]>;
 }
 
 interface CapabilityInstaller {
@@ -37,6 +46,8 @@ const pinSchema = z.strictObject({
 
 // Each vertical registers a trusted, statically imported installer here.
 const installers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
+  ["agntia-redes", { install: installRedesFromHost }],
+  ["@agntia/sdk", { install: installMarketingFromHost }],
   ["@agntia-ventas/sales", { install: installConfiguredSales }],
   ["@agntia/motion", { install: installConfiguredIamotion }],
   [WEBSTUDIO_PACKAGE_NAME, {install:installWebstudioInspection}],

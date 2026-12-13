@@ -109,6 +109,8 @@ export async function createApp(
     jevEgressPolicies?: ReadonlyMap<string, import("./engine/cognition/v2/jev-egress.ts").JevEgressPolicy>;
     jevTransport?: typeof fetch;
     capabilityInstallations?: readonly import("./capability-installations.ts").CapabilityInstallation[];
+    // Only the trusted host may supply child composition dependencies.
+    childCapabilityPorts?: import("./capability-installations.ts").ChildCapabilityPorts;
     // Trusted in-process provider injection for deterministic integration tests.
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
@@ -500,7 +502,7 @@ export async function createApp(
   for (const installation of options.capabilityInstallations ?? []) {
     if (installationNames.has(installation.packageName)) throw Error("CHILD_INSTALLATION_DUPLICATE");
     installationNames.add(installation.packageName);
-    await installation.install({ registry: agent.capabilities, executors: agent.toolExecutors }, {
+    await installation.install({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors }, {
       mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead,
     });
   }

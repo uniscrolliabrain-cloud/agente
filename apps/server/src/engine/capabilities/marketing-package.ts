@@ -48,3 +48,18 @@ export async function installMarketingCapabilityPackage(target: {registry: Capab
   if (!pin.artifactDigest) throw Error("MARKETING_ARTIFACT_PIN_REQUIRED");
   return installCapabilityPackages(target, [pin], [createMarketingCapabilityPackage(sdk, parent)], verifyArtifact);
 }
+
+/** Trusted composition only. No caller-supplied SDK, grants or verifier. */
+export interface MarketingInstallationPorts {
+  sdk: MarketingSdkPort;
+  parent: MarketingParentPort;
+  verifyArtifact: PackageArtifactVerifier;
+}
+export async function installMarketingFromHost(
+  target: Parameters<typeof installMarketingCapabilityPackage>[0] & { marketing?: MarketingInstallationPorts },
+  pin: CapabilityPackagePin,
+): Promise<string[]> {
+  const ports = target.marketing;
+  if (!ports) throw Error("MARKETING_TRUSTED_HOST_PORTS_REQUIRED");
+  return installMarketingCapabilityPackage(target, pin, ports.sdk, ports.parent, ports.verifyArtifact);
+}

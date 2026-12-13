@@ -1,4 +1,6 @@
 import { test } from "node:test";
+import { buildCapabilityInstallations } from "../../apps/server/src/capability-installations.ts";
+import { CapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
 import assert from "node:assert/strict";
 import { createMarketingCapabilityPackage } from "../../apps/server/src/engine/capabilities/marketing-package.ts";
 import { stageCapabilityPackages } from "../../apps/server/src/engine/capabilities/package-loader.ts";
@@ -35,4 +37,20 @@ test("revoked authority suppresses result",async()=>{
     resolve:async()=>resolved,current:async()=>++checks===1,
   });
   await assert.rejects(pkg.executors[id]!(input,ctx),/MARKETING_REVOKED/);
+});
+
+test("common marketing installer requires trusted ports and verified artifact", async () => {
+  const sdk = { segmentAuthorizedSnapshot: (p: unknown) => p };
+  const parent = { resolve: async () => resolved, current: async () => true };
+  const pkg = createMarketingCapabilityPackage(sdk, parent);
+  const pin = { packageName: pkg.manifest.packageName, version: pkg.manifest.version,
+    origin: pkg.manifest.origin, manifestDigest: digest(pkg.manifest), artifactDigest: "a".repeat(64) };
+  const [installation] = buildCapabilityInstallations(JSON.stringify([pin]));
+  assert.ok(installation);
+  const target = { registry: new CapabilityRegistry(), executors: new Map() };
+  await assert.rejects(installation.install(target), /MARKETING_TRUSTED_HOST_PORTS_REQUIRED/);
+  await assert.rejects(installation.install({...target, marketing:{sdk,parent,verifyArtifact:()=>undefined}}), /PACKAGE_ARTIFACT_UNVERIFIED/);
+  assert.equal(target.executors.size, 0);
+  assert.deepEqual(await installation.install({...target, marketing:{sdk,parent,verifyArtifact:()=>pin.artifactDigest}}), [id]);
+  assert.equal(target.executors.size, 1);
 });
