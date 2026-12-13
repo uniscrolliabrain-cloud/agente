@@ -2,9 +2,10 @@ import { useState, useSyncExternalStore, useEffect, useRef } from "react";
 import { ArrowLeft, Menu, MessageSquare, X, BookOpen, Fingerprint, Target, Handshake, Users, Workflow, Boxes, ChartNoAxesCombined } from "lucide-react";
 import { BrandLockup } from "../../components/BrandMark";
 import SidebarListPanel, { SIDEBAR_LIST_MIN_HEIGHT } from "../../components/SidebarListPanel";
-import DesktopChatDock from "../../components/DesktopChatDock";
-import SidebarChat, { type DockChat } from "../../components/SidebarChat";
-import MobileChatSheet from "../../components/MobileChatSheet";
+import { CodeComposer } from "../code-v1/components/CodeComposer";
+import "../code-v1/styles/code-shell.css";
+import MessageList from "../../components/MessageList";
+import { type DockChat } from "../../components/SidebarChat";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useRailSwipe } from "../../ux/useRailSwipe";
 import { captureSession, getSessionRevision, isDemoSession, subscribeToSessionChanges } from "../../api/client";
@@ -42,7 +43,7 @@ export default function CompanyNotebook(props:CompanyNotebookProps) {
   const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
   return <ScopedNotebook key={revision} {...props}/>;
 }
-function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenSettings}:CompanyNotebookProps) {
+function ScopedNotebook({onClose,chat,tenantLabel,actorId}:CompanyNotebookProps) {
   const [session]=useState(captureSession);
   const demo=isDemoSession();
   const mobile=useMediaQuery("(max-width: 900px)");
@@ -66,12 +67,14 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const closeRail=()=>{setRail(false);requestAnimationFrame(()=>menuButton.current?.focus({preventScroll:true}));};
   useEffect(()=>{if(mobile&&rail)railRef.current?.querySelector<HTMLButtonElement>("button")?.focus({preventScroll:true});},[mobile,rail]);
   useEffect(()=>{const node=surface.current;if(node)node.toggleAttribute("inert",mobile&&rail);},[mobile,rail]);
-  const [chatOpen,setChatOpen]=useState(()=>!mobile);
+  const [chatOpen,setChatOpen]=useState(true);
+  const [draft,setDraft]=useState("");
+  const [voicePreview,setVoicePreview]=useState<{target:DictationTarget;text:string}|null>(null);
   const [exampleId,setExampleId]=useState<string|null>(null);
   const category=companyCategories.find(c=>c.id===categoryId)??companyCategories[0];
   const exercise=category.exercises.find(e=>e.id===selection[category.id])??category.exercises[0];
   const guide=exerciseGuides[exercise.id];
-  const starter=():NotebookPage=>({blocks:[{id:"guide-intro",kind:"text",text:guide.intro},...guide.questions.map((text,index)=>({id:"guide-question-"+index,kind:"text" as const,text})),{id:"initial-text",kind:"text",text:""}]});
+  const starter=():NotebookPage=>({blocks:[{id:"guide-intro",kind:"text",text:guide.intro},...guide.questions.flatMap((text,index)=>[{id:"guide-question-"+index,kind:"text" as const,text},{id:"guide-answer-"+index,kind:"text" as const,text:""}]),{id:"initial-text",kind:"text",text:""}]});
   const history=pages[exercise.id]??createHistory(starter());
   const id=exercise.id;
   useEffect(()=>{scrollRef.current?.scrollTo({top:0});},[id]);
@@ -204,14 +207,12 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <span className="cn-breadcrumb"><span className="v2-status-pill">{tenantLabel}</span><span>{category.label} / {String(exercise.number).padStart(2,"0")}</span></span>
         <button className="v2-search-pill" type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready&&!recovering[id]?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{recovering[id]?"Recuperando documento…":errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</div>}</article></div>
-      <FloatingDictation surface={surface} target={ready&&!recovering[id]?target:null} onTarget={setDictationTarget} resolveDrop={(x,y)=>ready&&!recovering[id]&&surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
+      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{ready&&!recovering[id]?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} voicePreview={voicePreview} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{recovering[id]?"Recuperando documento…":errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</div>}</article>{chatOpen&&(chat.messages.length>0||chat.streaming||chat.error)&&<div className="cn-conversation"><MessageList messages={chat.messages} streaming={chat.streaming} streamBuf={chat.streamBuf} tools={chat.tools}/>{chat.error&&<p role="alert">{chat.error}</p>}</div>}</div>
+      <footer className="cn-composer"><CodeComposer draft={draft} onDraft={setDraft} state={chat.streaming?"running":"idle"} canSend={!chat.sendDisabled} canStop={true} onSend={()=>{if(!draft.trim()||!session.isCurrent()||chat.streaming||chat.sendDisabled)return;contextualChat.send(draft);setDraft("");setChatOpen(true);}} onStop={chat.cancel} renderSend={(send,enabled)=><FloatingDictation surface={surface} target={ready&&!recovering[id]?target:null} onTarget={setDictationTarget} resolveDrop={(x,y)=>ready&&!recovering[id]&&surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice} onSend={send} sendEnabled={enabled} onPreview={(target,text)=>setVoicePreview(target?{target,text}:null)}/>} /></footer>
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>
         <p>Conversación de ejemplo. No es un hilo real ni contiene datos de tu empresa.</p>
       </section>}
     </main>
-    {!mobile&&chatOpen&&<aside className="cn-chat"><DesktopChatDock side="right"><SidebarChat chat={contextualChat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/></DesktopChatDock></aside>}
-    {mobile&&chatOpen&&!rail&&<MobileChatSheet chat={contextualChat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/>}
   </div>;
 }
