@@ -84,8 +84,10 @@ export class AuthorityGate implements AuthorityPort {
     const p = this.ports;
     const proposal = operationProposalSchema.parse(raw);
     // Reject foreign tenants before touching globally indexed proposal state.
-    if (proposal.tenantId !== ctx.tenantId)
+    if (proposal.tenantId !== ctx.tenantId || ctx.actor.tenantId !== ctx.tenantId)
       return { status: "denied", proposalId: proposal.id, reason: "TENANT_MISMATCH" };
+    if (ctx.actor.active !== true)
+      return { status: "denied", proposalId: proposal.id, reason: "PRINCIPAL_NOT_MEMBER" };
     if (proposal.proposer.kind !== "system" &&
         (ctx.actor.kind !== "human" || ctx.actor.id !== proposal.proposer.actorId))
       return { status: "denied", proposalId: proposal.id, reason: "PROPOSER_MISMATCH" };
@@ -190,6 +192,8 @@ export class AuthorityGate implements AuthorityPort {
       throw new AppError("Review not found", 404);
     if (review.revision !== revision || record.revision !== revision) throw new AppError("REVIEW_REVISION_MISMATCH", 409);
     if (ctx.actor.kind !== "human") throw new AppError("REVIEW_REQUIRES_HUMAN", 403);
+    if (!ctx.actor.active || ctx.actor.tenantId !== ctx.tenantId || ctx.actor.id !== ctx.actor.userId)
+      throw new AppError("REVIEW_APPROVER_DENIED", 403);
     const approver = await p.member(ctx.tenantId, ctx.actor.id);
     if (!approver?.canApprove) throw new AppError("REVIEW_APPROVER_DENIED", 403);
     const recovering = review.status === "executing" && Boolean(review.taskId);

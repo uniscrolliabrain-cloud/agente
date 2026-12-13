@@ -12,6 +12,7 @@ import { digest as contractDigest } from "../cognition/v2/storage.ts";
 import { can } from "../authz/tenant-permissions.ts";
 import type { AgentService } from "../service.ts";
 import type { TenantService } from "../tenant.ts";
+import type { UserService } from "../../users.ts";
 import { KERNEL_OWNER, digest, type GatePorts, type ResolvedTarget } from "./gate.ts";
 import { singleStep } from "./operations.ts";
 import type { Risk } from "./policy.ts";
@@ -43,9 +44,10 @@ function inputValid(contract: CapabilityContract | undefined, input: Record<stri
 export interface AuthorityAdapterDeps {
   service: AgentService;
   tenants: TenantService;
+  users: Pick<UserService, "getById">;
 }
 
-export function createGatePorts({ service, tenants }: AuthorityAdapterDeps): GatePorts {
+export function createGatePorts({ service, tenants, users }: AuthorityAdapterDeps): GatePorts {
   const db = service.db;
   const bundle = async (tenantId: string) => (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities;
   return {
@@ -96,6 +98,8 @@ export function createGatePorts({ service, tenants }: AuthorityAdapterDeps): Gat
     async member(tenantId, actorId) {
       const membership = await tenants.findMembership(actorId, tenantId);
       if (!membership || (await tenants.tenantState(tenantId)).suspended) return null;
+      const user = await users.getById(actorId);
+      if (!user || user.id !== actorId || user.active !== true) return null;
       return { roles: [membership.role], canApprove: can(membership.role, "actions.approve") };
     },
     async executorRole(tenantId, roleId, target) {

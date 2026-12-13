@@ -441,7 +441,7 @@ export async function createApp(
     authorize: async (context) => {
       const membership = await tenantService.findMembership(context.actorId, context.tenantId);
       const user = await users.getById(context.actorId).catch(() => null);
-      return Boolean(membership) && (user as { active?: boolean } | null)?.active !== false &&
+      return Boolean(membership) && user?.active === true &&
         tenantAccess({ membership, state: await tenantService.tenantState(context.tenantId), permission: "actions.approve" }).ok;
     },
     execute: async () => ({ status: "rejected", reason: "WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING" }),
@@ -1205,7 +1205,7 @@ app.post("/api/billing/customer", async (c) => {
   // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
   // OBSERVATION_ROUTES_V1 - informes de observacion (solo lectura, empresa de la sesion).
   app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
-  app.route("/api/operations", authorityRoutes(new AuthorityGate(createGatePorts({ service: agent, tenants: tenantService }))));
+  app.route("/api/operations", authorityRoutes(new AuthorityGate(createGatePorts({ service: agent, tenants: tenantService, users }))));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,

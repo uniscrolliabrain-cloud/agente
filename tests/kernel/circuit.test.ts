@@ -7,6 +7,9 @@ import { arrancar, EMPRESAS, type Arnes } from "../capacidades/harness.ts";
 import { capabilityContractSchema } from "../../packages/domain/src/capability.ts";
 import { digest as contractDigest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
 import type { AgentTask } from "../../packages/domain/src/agent.ts";
+import { createGatePorts } from "../../apps/server/src/engine/authority/adapters.ts";
+import { TenantService } from "../../apps/server/src/engine/tenant.ts";
+import { testConfig } from "../helpers/config.ts";
 
 const ROLE = "ejecutor";
 // Modo de destino: bundle por empresa obligatorio y runner gobernado.
@@ -80,6 +83,17 @@ test("circuito: digest viejo, rol sin la capacidad y otra empresa se deniegan si
     "el rol de la empresa A no existe en la B");
   assert.deepEqual(await h.db.list(`${EMPRESAS.a}:${h.ownerId}`, "tasks"), []);
   assert.equal((await h.pedir("a", "/api/operations/reviews/x/decide", { method: "POST", body: { revision: "0".repeat(64), decision: "approve" } })).status, 404);
+});
+
+test("la autoridad deja de reconocer una cuenta desactivada aunque conserve la membresía", async (t) => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  const tenants = new TenantService(h.db, testConfig());
+  const ports = createGatePorts({ service: h.server.agent, tenants, users: h.server.users });
+  assert.equal((await ports.member(EMPRESAS.a, h.ownerId))?.canApprove, true);
+  await h.server.users.update(h.ownerId, { active: false });
+  assert.equal((await tenants.findMembership(h.ownerId, EMPRESAS.a))?.role, "owner");
+  assert.equal(await ports.member(EMPRESAS.a, h.ownerId), null);
 });
 
 // --- Paquete C8 con aprobacion: revision humana generica (A06) -----------------
