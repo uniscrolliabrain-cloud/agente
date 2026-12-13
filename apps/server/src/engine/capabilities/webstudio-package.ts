@@ -1,8 +1,8 @@
 import { capabilityPackage } from "../../../../../vendor/webstudio-capabilities/index.mjs";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { currentTenantScope } from "../../../tenant-scope.ts";
-import type { TenantScopedStore } from "../../../db-tenant.ts";
+import { currentTenantScope } from "../../tenant-scope.ts";
+import type { TenantScopedStore } from "../../db-tenant.ts";
 import type { CapabilityPackage } from "../../../../../packages/domain/src/capability-package.ts";
 import { installCapabilityPackages } from "./package-tools.ts";
 import type { CapabilityPackagePin, PackageArtifactVerifier } from "./package-loader.ts";

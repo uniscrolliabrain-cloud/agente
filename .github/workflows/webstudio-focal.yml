@@ -18,6 +18,8 @@ jobs:
           node-version: '22'
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
-      - run: pnpm exec tsc --noEmit
-      - run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/capacidades/webstudio-package.test.ts tests/capacidades/webstudio-vertical.test.ts
+      - id: typecheck
+        run: pnpm exec tsc --noEmit
+      - if: ${{ !cancelled() && (steps.typecheck.outcome == 'success' || steps.typecheck.outcome == 'failure') }}
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/capacidades/webstudio-package.test.ts tests/capacidades/webstudio-vertical.test.ts
       - run: pnpm verify:server-dist
