@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore, useEffect, useRef } from "react";
 import { ArrowLeft, Menu, MessageSquare, X, BookOpen, Fingerprint, Target, Handshake, Users, Workflow, Boxes, ChartNoAxesCombined } from "lucide-react";
 import { BrandLockup } from "../../components/BrandMark";
+import DesktopChatDock from "../../components/DesktopChatDock";
 import SidebarChat, { type DockChat } from "../../components/SidebarChat";
 import MobileChatSheet from "../../components/MobileChatSheet";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -203,7 +204,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <p>Conversación de ejemplo. No es un hilo real ni contiene datos de tu empresa.</p>
       </section>}
     </main>
-    {!mobile&&chatOpen&&<aside className="cn-chat"><SidebarChat chat={contextualChat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/></aside>}
+    {!mobile&&chatOpen&&<aside className="cn-chat"><DesktopChatDock side="right"><SidebarChat chat={contextualChat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/></DesktopChatDock></aside>}
     {mobile&&chatOpen&&!rail&&<MobileChatSheet chat={contextualChat} tenantLabel={tenantLabel} onClose={()=>setChatOpen(false)} onOpenFullChat={()=>leave(onOpenFullChat)} onOpenSettings={()=>leave(onOpenSettings)}/>}
   </div>;
 }
