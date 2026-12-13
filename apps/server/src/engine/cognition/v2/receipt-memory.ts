@@ -1,29 +1,11 @@
 import type { Store } from "../../../db.ts";
 import { cognitiveRecordSchema, type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import type { SystemEvent } from "../../events/types.ts";
-import { payloadSchemas } from "../../events/schemas.ts";
 import { DurableProjector } from "./storage.ts";
-import type { FiveMemories } from "./memory.ts";
+import { receiptMemoryKinds, type FiveMemories } from "./memory.ts";
+export { receiptMemoryKinds } from "./memory.ts";
 import { digest } from "./storage.ts";
 
-/** C3: runtime reports are not verified external effects or executable SOPs. */
-export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedural")[] {
-  const p = event.payload;
-  const id = (v: unknown) => typeof v === "string" && v.trim().length > 0 && v.length <= 200;
-  switch (event.type) {
-    case "sop.step_completed":
-      return (event.source.kind === "sop" || (event.source.kind === "task" && p.taskId === event.source.id)) && id(event.source.id) && id(p.sopId) && id(p.stepId) &&
-        payloadSchemas[event.type].safeParse(p).success ? ["episodic","procedural"] : [];
-    case "action.executed":
-      return event.source.kind === "action" && id(event.source.id) &&
-        payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
-    case "task.completed":
-    case "task.failed":
-      return event.source.kind === "task" && id(event.source.id) &&
-        payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
-    default: return [];
-  }
-}
 export class ReceiptMemoryProjector {
   readonly runner: DurableProjector;
   constructor(db: Store, private readonly memories: FiveMemories,
@@ -34,11 +16,12 @@ export class ReceiptMemoryProjector {
     const body=anchor.body;
     let terminal:{eventType?:string;source?:{kind?:string;id?:string}};
     try{terminal=JSON.parse(body);}catch{return;}
-    if(!["task.completed","task.failed"].includes(terminal.eventType??"")||!terminal.source?.id)return;
+    if(!["task.completed","task.failed"].includes(terminal.eventType??"")||terminal.source?.kind!=="task"||!terminal.source.id)return;
     const rows=await this.runner.db.rawQuery<{id:string;body:string;revision:number}>(`SELECT id,data->>'body' AS body,revision FROM (
       SELECT DISTINCT ON(id) id,data,revision FROM cognition_v2_objects WHERE tenant=$1 AND kind='memory' ORDER BY id,revision DESC
       ) latest WHERE data->>'memoryKind'='episodic' AND data->'visibility'->>'ownerActorId'=$2
       AND data->'visibility'->>'policyRevision'=$3 AND data->>'createdAt'<=$4
+      AND data->>'lifecycle'='active'
       ORDER BY data->>'createdAt' DESC,id LIMIT 100`,[identity.tenantId,identity.actorId,identity.policyRevision,anchor.createdAt]);
     const ids:string[]=[anchor.id];
     for(const row of rows){
@@ -47,8 +30,11 @@ export class ReceiptMemoryProjector {
         const candidate=JSON.parse(row.body);
         // Only a task report and its SOP step reports may share this retrospective.
         // An unrelated action with the same string ID is not a task.
-        if(candidate.source?.id!==terminal.source.id ||
-          !["sop.step_completed","task.completed","task.failed"].includes(candidate.eventType))continue;
+        const taskId=terminal.source.id;
+        const sameTask=candidate.source?.kind==="task"&&candidate.source.id===taskId;
+        if(candidate.eventType==="sop.step_completed"){
+          if(!sameTask&&!(candidate.source?.kind==="sop"&&candidate.taskId===taskId))continue;
+        }else if(!sameTask||!["task.completed","task.failed"].includes(candidate.eventType))continue;
       }catch{continue;}
       if(await this.memories.context.resolve(identity,row.id,row.revision))ids.push(row.id);
       if(ids.length>=8)break;
