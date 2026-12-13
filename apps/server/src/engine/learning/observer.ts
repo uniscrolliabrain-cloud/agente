@@ -28,9 +28,8 @@ export class LearningObserver {
 
   async observe(input: Observation): Promise<void> {
     const tenantId = input.tenantId;
-    if ((input.goal.tenantId && input.goal.tenantId !== tenantId) ||
-        (input.plan.tenantId && input.plan.tenantId !== tenantId) ||
-        (input.plan.goalId && input.plan.goalId !== input.goal.id))
+    if (!tenantId || input.goal.tenantId !== tenantId || input.plan.tenantId !== tenantId ||
+        input.plan.goalId !== input.goal.id || !input.goal.owner || input.plan.owner !== input.goal.owner)
       throw Error("LEARNING_OBSERVATION_SCOPE_MISMATCH");
     // Serialize updates for this tenant using the existing durable sequence
     // lock. Admission and all derived records commit or roll back together.
@@ -55,7 +54,8 @@ export class LearningObserver {
     const tenantId = input.tenantId;
 
     // LEARNING_VERIFIED_SUCCESS_V1 (core-10 PS-04 O80/M63).
-    const confirmed = input.outcome.status === "achieved" && input.outcome.verified === true && input.outcome.evidence.length > 0;
+    const confirmed = input.outcome.status === "achieved" && input.outcome.verified === true &&
+      input.outcome.evidence.some(e => e.kind === "fact" || e.kind === "observation");
     if (confirmed) {
       const fact: LearningFact = {
         id: `fact-${observationId}`,
@@ -72,11 +72,15 @@ export class LearningObserver {
     }
 
     // Patron: misma firma de plan.
-    const signature = input.plan.steps.map((s) => s.capabilityId ?? s.id).join(">");
+    // Do not infer executable procedures from missing capability IDs or empty plans.
+    if (!input.plan.steps.length || input.plan.steps.some(s => !s.capabilityId)) return;
+    const signature = input.plan.steps.map(s => s.capabilityId!).join(">");
+    if (signature.length > 500) return;
+    const patternId = `pattern-${createHash("sha256").update(JSON.stringify([input.goal.owner, input.plan.steps.map(s => [s.capabilityId, s.dependsOn])])).digest("hex")}`;
     const existing = await this.db.get<LearningPattern>(
       tenantId,
       "learning-patterns",
-      `pattern-${signature}`,
+      patternId,
     );
     if (existing) {
       existing.successCount += confirmed ? 1 : 0;
@@ -85,7 +89,7 @@ export class LearningObserver {
       await this.db.put(tenantId, "learning-patterns", existing);
     } else {
       const pattern: LearningPattern = {
-        id: `pattern-${signature}`,
+        id: patternId,
         tenantId,
         goalKind: input.goal.title.slice(0, 100),
         planSignature: signature,
@@ -102,7 +106,7 @@ export class LearningObserver {
     // LEARNING_OBSERVER_V2 - fallo: acumula ocurrencias.
     if (input.outcome.status === "failed" || input.outcome.status === "blocked") {
       const sig = input.outcome.summary.slice(0, 200);
-      const lessonId = `lesson-${sig}`;
+      const lessonId = `lesson-${createHash("sha256").update(JSON.stringify([input.goal.owner,sig])).digest("hex")}`;
       const existing = await this.db.get<FailureLesson>(tenantId, "failure-lessons", lessonId);
       if (existing) {
         const lesson: FailureLesson = {
@@ -133,21 +137,21 @@ export class LearningObserver {
     const patternRow = await this.db.get<LearningPattern>(
       tenantId,
       "learning-patterns",
-      `pattern-${signature}`,
+      patternId,
     );
     if (confirmed && patternRow && patternRow.successCount >= 5 && !patternRow.proposedAsSop) {
       const procedural: ProceduralLearning = {
-        id: `proc-${signature}`,
+        id: `proc-${patternId.slice(8)}`,
         tenantId,
-        sourcePatternId: `pattern-${signature}`,
-        proposedSop: { signature: patternRow.planSignature },
+        sourcePatternId: patternId,
+        proposedSop: { signature: patternRow.planSignature, owner: input.goal.owner, authority: "none", status: "design-only", ordered: false },
         status: "proposed",
         createdAt: now,
       };
-      await this.db.put(tenantId, "procedural-learning", procedural);
+      if (!await this.db.insertIfAbsent(tenantId, "procedural-learning", procedural)) throw Error("LEARNING_CANDIDATE_CONFLICT");
       await this.db.put(tenantId, "learning-patterns", {
         ...patternRow,
-        id: `pattern-${signature}`,
+        id: patternId,
         tenantId,
         proposedAsSop: true,
       });
