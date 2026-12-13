@@ -148,7 +148,7 @@ export class HumanTurnJournal {
   /** C04 continuity: newest completed, authorized turns from the existing journal.
    * Never trust prior messages supplied by the client or replay incomplete runs.
    * Stop at the byte budget; retain complete user/assistant pairs. */
-  async recentCompleted(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, limit = 9) {
+  async recentCompleted(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, personaDigest: string | null, limit = 9) {
     await this.context.assertAuthorized(identity);
     const rows = await this.db.rawQuery<{ event_id: string; event: SystemEvent }>(
       `SELECT e.event_id,e.event FROM cognition_v2_events e
@@ -156,10 +156,10 @@ export class HumanTurnJournal {
        WHERE e.tenant=$1 AND e.event->>'type'='cognition.v2.turn.admitted'
        AND e.event->>'owner'=$2 AND e.event->>'actorId'=$3
        AND e.event->'payload'->>'threadId'=$4 AND r.actor=$3 AND r.state='completed'
-       AND r.persona_id IS NOT DISTINCT FROM $5
+       AND r.persona_id IS NOT DISTINCT FROM $5 AND r.persona_digest IS NOT DISTINCT FROM $6
        AND NOT EXISTS (SELECT 1 FROM cognition_v2_revocations v WHERE v.tenant=e.tenant AND (v.source=e.event_id OR v.source=r.receipt_id))
-       ORDER BY e.sequence DESC LIMIT $6`,
-      [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, limit]);
+       ORDER BY e.sequence DESC LIMIT $7`,
+      [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, personaDigest, limit]);
     const pairs: { id: string; role: "user" | "assistant"; content: string }[][] = [];
     let bytes = 2;
     for (const row of rows) {
