@@ -294,7 +294,7 @@ export class Files {
   }
 
   /** Reads the stored bytes. Tries .bin first (current format), falls back to .pdf (legacy). */
-  async bytes(owner: string, id: string, tenantId: string = "default"): Promise<Buffer> {
+  async bytes(owner: string, id: string, tenantId: string = "default"): Promise<Buffer<ArrayBuffer>> {
     if (!currentTenantScope() && this.db instanceof TenantScopedStore) {
       const tenant = await this.storageTenant(owner, tenantId);
       return runInTenantScope({tenantId: tenant, actorId: owner}, () => this.bytes(owner, id, tenant));
