@@ -31,7 +31,10 @@ export interface SemanticEvaluationContext {
   origin?: SlowInput["origin"];
   ontologyId: "agntiapro.cards"; ontologyVersion: "1.0.0";
 }
-export interface SemanticClassifier { classify(body: string, signal: AbortSignal, context?: SemanticEvaluationContext): Promise<unknown> }
+export interface SemanticClassifier {
+  classify(body: string, signal: AbortSignal, context?: SemanticEvaluationContext): Promise<unknown>;
+  reconcileEgress?(tenant: string): Promise<number>;
+}
 export class RulesClassifier implements SemanticClassifier {
   async classify(body: string) {
     const labels: ("risk" | "question" | "summary" | "uncertain")[] = [];
@@ -284,7 +287,7 @@ export class SlowCognitionQueue {
         classification = classificationV2Schema.parse(await Promise.race([
           this.classifier.classify(output.body, AbortSignal.any([cancellation.signal, AbortSignal.timeout(500)]),
             { identity: job.data.identity, evidence: output.evidence, contextDigest, operationId: job.id,
-              ...(job.data.origin ? { origin: job.data.origin } : {}), ontologyId: "agntiapro.cards", ontologyVersion: "1.0.0" }),
+              ...(job.data.origin && output.evidence.some(ref => ref.kind === "event") ? { origin: job.data.origin } : {}), ontologyId: "agntiapro.cards", ontologyVersion: "1.0.0" }),
           new Promise((_, reject) => { const t = setTimeout(() => reject(Error("CLASSIFIER_TIMEOUT")), 500); t.unref(); }),
         ]));
         if (classification.ontology) {
