@@ -30,3 +30,30 @@ test("sales rejects changed snapshot, actor, injected input and revoked authoriz
  await assert.rejects(make(scope,async()=>++checks===1)(input,ctx),/SALES_SCOPE_REVOKED/);
  assert.equal(calls,1);
 });
+
+test("shared bootstrap installs the real packed SDK with measured pin",async()=>{
+ const {calculate}=await import("@agntia-ventas/sales");
+ const {createConfiguredSalesHost,measureSalesArtifact}=await import("../../apps/server/src/engine/capabilities/sales-bootstrap.ts");
+ const {buildCapabilityInstallations}=await import("../../apps/server/src/capability-installations.ts");
+ const snapshot={tenantId:"t1",catalogVersion:"c1",now:"2026-12-13T12:00:00Z",
+ priceBook:{id:"pb1",tenantId:"t1",version:"p1",currency:"EUR",entries:[{productRef:"p",unitPrice:{amount:"100.00",currency:"EUR"},effectiveFrom:"2026-12-01T00:00:00Z"}]},
+ products:[{id:"p",tenantId:"t1",catalogVersion:"c1",validUntil:"2027-01-01T00:00:00Z",stockAt:"2026-12-13T00:00:00Z"}],
+ lines:[{productRef:"p",quantity:"2"}],taxRules:[{productRef:"p",rateBasisPoints:2100,sourceRef:"tax1"}],policy:{rounding:"HALF_UP",exponent:2,policyVersion:"v1"}};
+ const configured=JSON.stringify([{tenantId:"t1",actorId:"a1",requestRef:"q1",revision:"r1",expiresAt:"2099-01-01T00:00:00Z",snapshot}]);
+ const host=createConfiguredSalesHost(configured);
+ const p=createSalesCapabilityPackage(host,{calculate});
+ const pin={packageName:p.manifest.packageName,version:p.manifest.version,origin:p.manifest.origin,manifestDigest:digest(p.manifest),artifactDigest:measureSalesArtifact()};
+ const registry=new CapabilityRegistry(),executors=new Map<string,ToolExecutor>();
+ const previous=process.env.SALES_QUOTE_SNAPSHOTS;
+ try{
+  process.env.SALES_QUOTE_SNAPSHOTS=configured;
+  const [installation]=buildCapabilityInstallations(JSON.stringify([pin]));
+  assert.deepEqual(await installation!.install({registry,executors}),[SALES_QUOTE_ID]);
+  assert.ok(executors.has(SALES_QUOTE_ID));
+  const result=await p.executors[SALES_QUOTE_ID]!({requestRef:"q1",revision:"r1",snapshotDigest:digest(snapshot)},ctx);
+  assert.equal(result.outcome,"confirmed");
+  assert.deepEqual(result.output,await calculate(snapshot));
+  assert.equal((await calculate(snapshot)).totals.total.amount,"242.00");
+  console.log("AG10_PIN",JSON.stringify(pin));
+ }finally{if(previous===undefined)delete process.env.SALES_QUOTE_SNAPSHOTS;else process.env.SALES_QUOTE_SNAPSHOTS=previous;}
+});
