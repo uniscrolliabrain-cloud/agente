@@ -25,6 +25,7 @@ import type { KernelContext, KernelTurn } from "../../../../packages/domain/src/
 import { agentActor } from "../../../../packages/domain/src/actor.ts";
 import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
 import { parseCodeDecision } from "./execution/code-run.ts";
+import { hasExplicitUncertainty, runtimeFailureDisposition } from "./execution/outcome.ts";
 import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
@@ -451,7 +452,7 @@ export class SOPExecutor {
           try{receipt=await launchCode;}
           catch(error){
             const busy=error instanceof Error&&/CODE_BRIDGE_REJECTED:(busy|terminal_open|writer_lease_held)\b/.test(error.message);
-            if(!busy||launchRetries>=30)throw error;
+            if(!busy||runtimeFailureDisposition(error)!=="retry_safe"||launchRetries>=30)throw error;
             await ctx.event("step",`Coding agent busy; waiting for its turn (${launchRetries+1}/30)`);
             return {status:"scheduled",nextRunAt:new Date(Date.now()+60_000).toISOString(),
               plan:task.plan.map((p,i)=>i===index?{...p,status:"waiting" as const,detail:"el coder está ocupado; esperando turno"}:p),
@@ -492,7 +493,7 @@ export class SOPExecutor {
         // fallo seguro, no la incertidumbre: un efecto que pudo haber ocurrido
         // (outcome_unknown) no se convierte en "skipped"; la tarea falla y queda
         // para conciliacion en vez de declararse completada.
-        const uncertain = (error as { code?: unknown } | null)?.code === "outcome_unknown";
+        const uncertain = hasExplicitUncertainty(error);
         if (!uncertain && step.required === false && (!strict || ["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
           const detail = error instanceof Error ? error.message : "Step failed";
           await ctx.event("step", `SOP step skipped: ${step.title}`, detail.slice(0, 500));
