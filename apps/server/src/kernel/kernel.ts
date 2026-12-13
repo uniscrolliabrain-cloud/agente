@@ -157,8 +157,10 @@ export class Kernel implements KernelWriterPort {
     const store = this.deps.store as TurnStore & {
       listOpenTurnsForThread?: (tenantId: string, owner: string) => Promise<Turn[]>;
     };
-    if (typeof store.listOpenTurnsForThread !== "function") return this.openTurn(ctx, trigger);
+    if (typeof store.listOpenTurnsForThread !== "function") throw new Error("KERNEL_RESERVATION_UNSUPPORTED");
     const listOpen = store.listOpenTurnsForThread.bind(store);
+    // Never advertise durable idempotency without a transactional lock.
+    if (!this.deps.transaction || !this.deps.lock) throw new Error("KERNEL_RESERVATION_LOCK_REQUIRED");
     // KERNEL_TURN_RESERVATION_V1 - busqueda y apertura dentro de una misma
     // transaccion y bajo un bloqueo por (owner, persona, trigger): dos mensajes
     // simultaneos comparten un turno en vez de abrir dos.
@@ -446,7 +448,7 @@ export class Kernel implements KernelWriterPort {
     }
     // Fallback si el store no implementa el metodo nuevo.
     const all = await this.deps.store.listTurns(tenantId, limit * 5);
-    return all.filter((turn) => turn.owner === ctx.owner).slice(0, limit);
+    return all.filter((turn) => turn.tenantId === tenantId && turn.owner === ctx.owner).slice(0, limit);
   }
 
   /**
