@@ -73,7 +73,16 @@ test("voice: invalid ranges, deleted blocks and whitespace are rejected",()=>{
  const reordered={blocks:[page.blocks[1],page.blocks[0]]};
  const result=insertDictation(t.pageId,reordered,t," equipo");
  assert.equal(result?.blocks[0].text,"Título");
- assert.equal(result?.blocks[1].text,"Hola equipo mundo");
+ assert.equal(result?.blocks[1].text,"Equipo.");
+});
+test("voice replaces the current paragraph, cleans punctuation and preserves surrounding text",()=>{
+ const original="Conservar el comienzo.\n\nPárrafo anterior.\n\nConservar el cierre.";
+ const source={...page,blocks:[{...page.blocks[0],text:original},page.blocks[1]]};
+ const offset=original.indexOf("anterior");
+ const result=insertDictation("identidad-02",source,{pageId:"identidad-02",blockId:"a",start:offset,end:offset,original},"   reunión   a las diez ,   con Ana  ");
+ assert.equal(result?.blocks[0].text,"Conservar el comienzo.\n\nReunión a las diez, con Ana.\n\nConservar el cierre.");
+ assert.deepEqual(result?.blocks[1],page.blocks[1]);
+ assert.deepEqual(undoPage(commitPage(createHistory(source),result!)).present,source);
 });
 test("editor: undo history bounded and new edit discards redo",()=>{
  let h=createHistory(page);

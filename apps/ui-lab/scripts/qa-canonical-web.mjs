@@ -69,6 +69,22 @@ try {
        await notebook.getByRole("navigation",{name:"Categorías"}).getByRole("button",{name:"Identidad",exact:true}).click();
        await notebook.getByRole("heading",{name:"One pager",exact:true}).waitFor();
        await notebook.locator('[data-notebook-page="identidad-01"]').waitFor();
+       const stage = notebook.locator(".cn-drawers");
+       const exercises = stage.locator('[data-notebook-drawer="exercises"] .cn-drawer-tab');
+       const examples = stage.locator('[data-notebook-drawer="examples"] .cn-drawer-tab');
+       const bounds = await stage.boundingBox();
+       const handle = await exercises.boundingBox();
+       await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+       await page.mouse.down();
+       await page.mouse.move(handle.x + handle.width / 2, bounds.y + 2, { steps: 10 });
+       await page.mouse.up();
+       await notebook.getByRole("navigation", { name: "Categorías" }).waitFor({ state: "hidden" });
+       assert.ok(Math.abs((await exercises.boundingBox()).y - bounds.y) < 3, "Exercise drawer must reach the top");
+       await examples.press("End");
+       await stage.locator('[data-notebook-drawer="examples"][data-foreground="true"]').waitFor();
+       await examples.press("Home");
+       await notebook.getByRole("navigation", { name: "Categorías" }).waitFor();
+       report.push("Mi Empresa accordion: full pointer travel and keyboard switching");
        report.push("Mi Empresa demo: 8 categories, editable notebook and floating dictation, no real API");
      }
      if (name === "Agntia Code") {

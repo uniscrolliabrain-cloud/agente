@@ -8,6 +8,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useRailSwipe } from "../../ux/useRailSwipe";
 import { captureSession, getSessionRevision, isDemoSession, subscribeToSessionChanges } from "../../api/client";
 import MetaChats from "../smart-ux/MetaChats";
+import NotebookDrawers from "./NotebookDrawers";
 import { companyCategories } from "./company-exercises";
 import { exerciseGuides } from "./company-exercise-guides";
 import NotebookCanvas from "./NotebookCanvas";
@@ -150,8 +151,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     const next=insertDictation(exercise.id,history.present,destination,text);
     if(!next)return false;
     updateHistory(h=>{const valid=insertDictation(exercise.id,h.present,destination,text);return valid?commitPage(h,valid):h;});
-    const changed=next.blocks.find(b=>b.id===destination.blockId);
-    if(changed)setDictationTarget({...destination,start:destination.start+text.length,end:destination.start+text.length,original:changed.text});
+    setDictationTarget(null);
     return true;
   };
   const leave=(action:()=>void)=>{if(!unsaved||window.confirm("Hay cambios sin guardar. ¿Salir y perder los borradores pendientes?"))action();};
@@ -182,13 +182,14 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}
     <aside ref={railRef} hidden={mobile&&!rail} className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
       <header className="cn-brand"><BrandLockup/><span className="cn-brand-section">Mi Empresa</span><button className="cn-mobile" type="button" onClick={closeRail} aria-label="Cerrar menú"><X size={18}/></button></header>
-      <nav className="cn-categories v2-sidebar-nav" aria-label="Categorías">
-        {companyCategories.map(c=>{const Icon=categoryIcons[c.id];return <button type="button" key={c.id} className={"v2-nav-item"+(c.id===category.id?" active":"")} aria-current={c.id===category.id?"page":undefined} onClick={()=>{setCategoryId(c.id);setExampleId(null)}}><Icon className="v2-nav-icon" size={18}/><span className="cn-nav-label">{c.label}</span></button>})}
-      </nav>
-      <div className="cn-lists">
-        <MetaChats key={category.id} namespace={namespace+"_exercises_"+category.id} label={category.label} readOnlyItems items={category.exercises.map(e=>({id:e.id,title:String(e.number).padStart(2,"0")+". "+e.title}))} active={exercise.id} onSelect={selectExercise} onRename={()=>{}}/>
-        <MetaChats namespace={namespace+"_examples"} label="Chats · ejemplos" readOnlyItems items={examples} active={exampleId} onSelect={id=>{setExampleId(id);if(mobile)closeRail()}} onRename={()=>{}}/>
-      </div>
+      <NotebookDrawers drawers={[
+        { id: "exercises", label: category.label, content: <MetaChats insideDrawer key={category.id} namespace={namespace+"_exercises_"+category.id} label={category.label} readOnlyItems items={category.exercises.map(e=>({id:e.id,title:String(e.number).padStart(2,"0")+". "+e.title}))} active={exercise.id} onSelect={selectExercise} onRename={()=>{}}/> },
+        { id: "examples", label: "Chats · ejemplos", content: <MetaChats insideDrawer namespace={namespace+"_examples"} label="Chats · ejemplos" readOnlyItems items={examples} active={exampleId} onSelect={id=>{setExampleId(id);if(mobile)closeRail()}} onRename={()=>{}}/> },
+      ]}>
+        <nav className="cn-categories v2-sidebar-nav" aria-label="Categorías">
+          {companyCategories.map(c=>{const Icon=categoryIcons[c.id];return <button type="button" key={c.id} className={"v2-nav-item"+(c.id===category.id?" active":"")} aria-current={c.id===category.id?"page":undefined} onClick={()=>{setCategoryId(c.id);setExampleId(null)}}><Icon className="v2-nav-icon" size={18}/><span className="cn-nav-label">{c.label}</span></button>})}
+        </nav>
+      </NotebookDrawers>
       <button className="cn-back" type="button" onClick={()=>leave(onClose)}><ArrowLeft size={16}/> Volver a la app</button>
     </aside>
     <main className="cn-main" ref={surface} aria-hidden={mobile&&rail?true:undefined}>

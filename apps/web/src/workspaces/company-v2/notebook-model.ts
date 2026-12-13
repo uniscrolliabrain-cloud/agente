@@ -18,11 +18,34 @@ export function reorderBlocks(blocks:NotebookBlock[],ids:readonly string[]):Note
   for(const id of ids){const b=byId.get(id);if(b){result.push(b);byId.delete(id);}}
   return [...result,...byId.values()];
 }
+
+function paragraphAt(text: string, offset: number) {
+  let start = 0;
+  for (const boundary of text.matchAll(/\r?\n[\t ]*\r?\n(?:[\t ]*\r?\n)*/g)) {
+    if (offset <= boundary.index) return { start, end: boundary.index };
+    start = boundary.index + boundary[0].length;
+  }
+  return { start, end: text.length };
+}
+
 export function insertDictation(pageId:string,page:NotebookPage,target:DictationTarget,text:string):NotebookPage|null {
   if(target.pageId!==pageId||!text.trim())return null;
   const block=page.blocks.find(b=>b.id===target.blockId);
   if(!block||block.text!==target.original||!Number.isInteger(target.start)||!Number.isInteger(target.end)||target.start<0||target.end<target.start||target.end>block.text.length)return null;
-  return {blocks:page.blocks.map(b=>b.id===block.id?{...b,text:b.text.slice(0,target.start)+text+b.text.slice(target.end)}:b)};
+  // A caret selects its paragraph. An explicit selection keeps its exact range.
+  const paragraph = paragraphAt(block.text, target.start);
+  const { start, end } = target.start === target.end ? paragraph : target;
+  let replacement = text.trim();
+  if (block.kind !== "link") {
+    replacement = replacement.replace(/[\t ]+/g, " ").replace(/ +([,.;:!?…])/gu, "$1");
+    if (start === paragraph.start && end === paragraph.end) {
+      replacement = replacement.replace(/^([^\p{L}\p{N}]*)(\p{Ll})/u, (_, prefix: string, letter: string) => prefix + letter.toLocaleUpperCase("es"));
+      if ((block.kind === "text" || block.kind === "quote") && !/[.!?…][»”’"')\]]*$/u.test(replacement)) replacement += ".";
+    }
+  }
+  const next = block.text.slice(0, start) + replacement + block.text.slice(end);
+  if (next.length > 20000) return null;
+  return { blocks: page.blocks.map(b => b.id === block.id ? { ...b, text: next } : b) };
 }
 export type PageHistory={past:NotebookPage[];present:NotebookPage;future:NotebookPage[]};
 export function createHistory(page:NotebookPage=initialPage()):PageHistory{return {past:[],present:page,future:[]};}

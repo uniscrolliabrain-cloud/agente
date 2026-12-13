@@ -150,6 +150,7 @@ export async function demoRequest<T>(
   }
 
   /* -------------------------------------------------------------- agentes */
+  if (p === "/api/agent/code-work" && method === "GET") return { enabled: false, items: [] } as T;
   if (p === "/api/agent/roles" && method === "GET") return clone(store.agents) as T;
   if (p === "/api/agent/roles" && method === "POST") {
     const created = {
