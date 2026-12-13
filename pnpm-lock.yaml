@@ -17,6 +17,9 @@ importers:
       '@agntia/ciberseguridad':
         specifier: file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz
         version: file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz
+      '@agntia/motion':
+        specifier: file:vendor/agntia-motion-0.0.1-alpha.0.tgz
+        version: file:vendor/agntia-motion-0.0.1-alpha.0.tgz
       '@ai-sdk/anthropic':
         specifier: ^3.0.121
         version: 3.0.121(zod@4.6.5)
@@ -218,6 +221,10 @@ packages:
     resolution: {integrity: sha512-QdHGvvRDkPZ2aGwAmrIlG4ZN446US6v8pK5fivX/c6/EVikRq/zDf6UJA6n51j7jVZJ3OCd5aPZdUl9nnQj29A==, tarball: file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz}
     version: 0.1.0-alpha.2
     engines: {node: '>=22'}
+
+  '@agntia/motion@file:vendor/agntia-motion-0.0.1-alpha.0.tgz':
+    resolution: {integrity: sha512-TbpMLbLs4ywd64AFyTcvnYG5wrS9XZ5UEO86wT/ImG6zr0RNtGPgqLJcqLg5LC9MFViXefjMigiOg7SmRGcH1Q==, tarball: file:vendor/agntia-motion-0.0.1-alpha.0.tgz}
+    version: 0.0.1-alpha.0
 
   '@ai-sdk/anthropic@2.0.104':
     resolution: {integrity: sha512-BjQO6XFGBpDY98xqz/mq/WMFiqsrC+InONx88nCSKrhOHFYcgC5RRNmGf76aP+gYuPC3z8DJRsmVfzDooj/NlQ==}
@@ -3209,6 +3216,11 @@ snapshots:
   '@agntia/ciberseguridad@file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz':
     dependencies:
       hono: 4.13.18
+
+  '@agntia/motion@file:vendor/agntia-motion-0.0.1-alpha.0.tgz':
+    dependencies:
+      hono: 4.13.18
+      zod: 4.6.5
 
   '@ai-sdk/anthropic@2.0.104(zod@3.25.76)':
     dependencies:
