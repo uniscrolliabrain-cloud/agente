@@ -8,6 +8,7 @@ import type { CapabilityPackage, CapabilityExecutionContext } from "../../../../
 const inputSchema = z.strictObject({
   snapshotRef: z.string().min(1).max(200),
   criteriaRef: z.string().min(1).max(200),
+  revision: z.string().min(1).max(128),
 });
 type Input = z.infer<typeof inputSchema>;
 export interface MarketingResolvedInput {
@@ -43,10 +44,14 @@ export function createMarketingCapabilityPackage(sdk: MarketingSdkPort, parent: 
       const resolved = await parent.resolve(ctx, input);
       if (resolved.tenantId !== ctx.tenantId || resolved.actorId !== ctx.actorId ||
           resolved.snapshotRef !== input.snapshotRef || resolved.criteriaRef !== input.criteriaRef ||
-          !resolved.revision.trim()) throw Error("MARKETING_SCOPE_MISMATCH");
+          resolved.revision !== input.revision) throw Error("MARKETING_SCOPE_MISMATCH");
       if (!await parent.current(ctx, input, resolved)) throw Error("MARKETING_DENIED");
       ctx.signal.throwIfAborted();
-      const output = sdk.segmentAuthorizedSnapshot(structuredClone(resolved.payload));
+      const payload = structuredClone(resolved.payload);
+      const binding = z.object({snapshotRef: z.string(), criteriaRef: z.string(), revision: z.string()}).parse(payload);
+      if (binding.snapshotRef !== input.snapshotRef || binding.criteriaRef !== input.criteriaRef || binding.revision !== input.revision)
+        throw Error("MARKETING_PAYLOAD_BINDING_MISMATCH");
+      const output = sdk.segmentAuthorizedSnapshot(payload);
       ctx.signal.throwIfAborted();
       if (!await parent.current(ctx, input, resolved)) throw Error("MARKETING_REVOKED");
       ctx.signal.throwIfAborted();
