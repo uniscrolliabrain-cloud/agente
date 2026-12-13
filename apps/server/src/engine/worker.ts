@@ -379,6 +379,8 @@ export class TaskWorker {
     };
     expected.attempts = previous.attempts;
     if (previous.status === "running") expected.leaseUntil = previous.leaseUntil;
+    if (previous.status === "scheduled") expected.nextRunAt = previous.nextRunAt;
+    expected.updatedAt = previous.updatedAt;
     const recovery = workerRecoveryBudget(previous.state);
     const recoveryFailures = recovery.failures + (previous.status === "running" ? 1 : 0);
     // Expired leases consume a recovery attempt even when the previous process
@@ -389,7 +391,7 @@ export class TaskWorker {
       const stopped = await this.db.compareAndSwap<AgentTask>(owner, "tasks", previous.id, expected, {
         status: "failed", error: reason, leaseId: null, leaseUntil: null,
         state: { ...previous.state, workerRecoveryFailures: recoveryFailures,
-          ...(previous.status === "running" ? { reconciliationRequired: true, reconciliationReason: reason } : {}) },
+          ...{ reconciliationRequired: true, reconciliationReason: reason } },
         updatedAt: new Date(this.now()).toISOString(),
       });
       if (stopped) await new DeadLetterQueue(this.db).enqueue(stopped, reason, owner).catch(error => backgroundFailure("dead-letter recovery ceiling", error));
@@ -472,6 +474,7 @@ export class TaskWorker {
         authzCacheAt = now;
         authzAllowed = await stillAuthorized(latest);
       }
+      if (controller.signal.aborted || (fresh && Date.parse(currentLeaseUntil ?? "") <= this.now())) throw new LostLeaseError();
       if (!authzAllowed) {
         // Abortar antes de lanzar deja la tarea en `queued` (no `failed`): parar
         // por suspension no es un fallo del trabajo ni agota reintentos.
