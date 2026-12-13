@@ -39,3 +39,19 @@ test("company artifact binding rejects forged bytes, stale versions, unapproved 
  current=null;await assert.rejects(run(input));
  current=row;assert.equal((await run(input)).outcome,"confirmed");
 });
+
+test("real npm release and common pin register only pure inspection",async()=>{
+ const {createWebstudioInspectionPackage}=await import("../../apps/server/src/engine/capabilities/webstudio-package.ts");
+ const {WEBSTUDIO_RELEASE_SHA256}=await import("../../apps/server/src/engine/capabilities/webstudio-installation.ts");
+ const {buildCapabilityInstallations}=await import("../../apps/server/src/capability-installations.ts");
+ const {validateCapabilityPackage}=await import("../../packages/domain/src/capability-package.ts");
+ const {manifest}=validateCapabilityPackage(createWebstudioInspectionPackage());
+ const valid={packageName:manifest.packageName,version:manifest.version,origin:manifest.origin,manifestDigest:digest(manifest),artifactDigest:WEBSTUDIO_RELEASE_SHA256};
+ const target={registry:new CapabilityRegistry(),executors:new Map<string,ToolExecutor>()};
+ await assert.rejects(buildCapabilityInstallations(JSON.stringify([{...valid,artifactDigest:"0".repeat(64)}]))[0].install(target),/ARTIFACT_PIN_MISMATCH/);
+ assert.equal(target.executors.size,0);
+ await assert.rejects(buildCapabilityInstallations(JSON.stringify([{...valid,manifestDigest:"0".repeat(64)}]))[0].install(target),/PACKAGE_DIGEST_MISMATCH/);
+ assert.equal(target.executors.size,0);
+ assert.deepEqual(await buildCapabilityInstallations(JSON.stringify([valid]))[0].install(target),[id]);
+ assert.ok(await target.registry.get(id));assert.equal(await target.registry.get("webstudio.audit.html"),undefined);
+});

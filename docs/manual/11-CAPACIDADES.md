@@ -30,3 +30,18 @@ Estos niveles no son equivalentes. Un paquete puede estar instalado y no disponi
 Para desarrollar una extensión, declarar el contrato y sus efectos, fijar origen y versión, construir un ejecutor tipado, probar el adaptador nativo y la composición con el registro, y verificar aislamiento y resultados. No añadir una ruta de despacho alternativa para evitar controles.
 
 Véase [Instalación](05-INSTALACION.md), [Runtime](08-RUNTIME.md) e [Integraciones](12-INTEGRACIONES.md).
+
+
+API, worker de tareas y worker cognitivo resuelven `CAPABILITY_PACKAGE_PINS` con los mismos instaladores registrados. Cada vínculo fija nombre, versión, origen y digest de manifiesto. Un paquete externo también exige digest del artefacto. El arranque rechaza instaladores desconocidos y exige un perfil con ámbito por empresa.
+
+## Bitácora de investigación documental
+
+### MT01 · 13 de diciembre de 2026 — Patrimonio de Pattern Factory
+
+**Fuente:** [AGNTES M08 — Pattern Factory y skills](../legacy/docs/agntes/audits/M08-PATTERN-FACTORY.md). Revisión estática histórica de VIVA `956f5ed54faf5a16d0162181bc015eb57cbdcb9f`, leída en el snapshot `0e708f86`. No es mandato de implementación ni certificación actual.
+
+Se documenta un patrimonio de catálogo, compilación, borradores y publicación de patrones, además de reconciliación de inventarios y marketplace de skills. El compilador histórico componía secuencias con referencias a pasos previos, límites explícitos (50 pasos, profundidad 8, 200 definiciones) y salida SOP inactiva. Los borradores se vinculaban a digest y actor; la publicación distinguía staging y activación, con revisión de dependencias. El marketplace persistía metadatos de instalación, que no equivalían a instalar código ejecutable.
+
+**Importancia para el libro:** distinguir patrones de composición operacional, procedimientos publicados, skills profesionales, capacidades ejecutables y patrones de pensamiento. Reutilizar contratos nativos antes de construir nuevos mecanismos. El documento advierte contra convertir todos los candidatos en SOPs, imponer el compilador a cualquier trabajo o deducir ausencia de código desde una búsqueda parcial.
+
+**Pendiente de investigación:** leer los diseños y contratos de Pattern Factory, contrastar límites y puntos de montaje con el código actual, identificar la frontera con la futura biblioteca de patrones cognitivos. No trasladar automáticamente los límites históricos al nuevo diseño.

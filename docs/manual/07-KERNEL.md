@@ -6,6 +6,8 @@ El kernel conserva las invariantes del sistema y separa una propuesta de una ope
 
 La identidad autenticada, tenant, pertenencia y rol efectivo se verifican en el servidor. Una propuesta declara objetivo tipado, entrada, evidencia, justificación, clave de idempotencia y rol ejecutor. La política y el contrato determinan denegación, revisión o admisión. La decisión debe vincularse a la versión exacta del objetivo y a la revisión correspondiente.
 
+La admisión directa guarda la decisión y la tarea en la misma transacción del Store. Si una aprobación se interrumpe tras vincular su tarea retenida, repetir la decisión con la misma revisión permite continuar con esa tarea y exige comprobar de nuevo al aprobador y al principal.
+
 Para operaciones con efectos, la ejecución vuelve a verificar autoridad y estado antes de despachar. Una autorización antigua no permite ignorar revocaciones. Una aprobación no demuestra que se haya ejecutado un efecto.
 
 ## Invariantes

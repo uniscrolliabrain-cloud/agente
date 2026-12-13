@@ -63,6 +63,8 @@ import { authorityRoutes } from "./engine/authority/routes.ts";
 import { observationRoutes } from "./engine/observation/routes.ts";
 import { AuthorityGate } from "./engine/authority/gate.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
+import { proposeFromSlow, readSlowExecutorBindings } from "./engine/authority/slow-proposals.ts";
+import type { OperationProposal } from "../../../packages/domain/src/operation-proposal.ts";
 import {
   Kernel,
   EnvTenantConfigResolver,
@@ -117,6 +119,7 @@ export async function createApp(
   if (options.capabilityInstallations?.length && compositionMode === "legacy") {
     throw Error("CHILD_TENANT_CAPABILITY_SCOPE_REQUIRED");
   }
+  const slowExecutorRole = readSlowExecutorBindings(process.env.COGNITION_V2_SLOW_EXECUTORS);
   const configuredTenants=(process.env.COGNITION_V2_TENANTS??"").split(",").map(t=>t.trim()).filter(Boolean);
   if(configuredTenants.length>100||new Set(configuredTenants).size!==configuredTenants.length||
      configuredTenants.some(t=>t.length>100||t.includes(":")||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
@@ -445,7 +448,7 @@ export async function createApp(
     authorize: async (context) => {
       const membership = await tenantService.findMembership(context.actorId, context.tenantId);
       const user = await users.getById(context.actorId).catch(() => null);
-      return Boolean(membership) && (user as { active?: boolean } | null)?.active !== false &&
+      return Boolean(membership) && user?.active === true &&
         tenantAccess({ membership, state: await tenantService.tenantState(context.tenantId), permission: "actions.approve" }).ok;
     },
     execute: async () => ({ status: "rejected", reason: "WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING" }),
@@ -475,6 +478,19 @@ export async function createApp(
     { graph, truth, policy, stateMachine, stateMachineRegistry: stateMachines, context, runtime: agentRuntime, governance, workspaceRegistry, marketplace, kernel, tenantService, cards: cognitionCards, workspaceModuleRegistry, workspaceDispatcher }, // APP_RUNTIME_WIRE_V1
     // WS_ENGINE_DISPATCH_V1
   );
+  const slowProposalCurrent = async (proposal: OperationProposal): Promise<boolean> => {
+    const { proposer, tenantId, executorRoleId } = proposal;
+    return Boolean(cognitionV2 && proposer.kind === "slow" && executorRoleId &&
+      slowExecutorRole(tenantId, proposer.actorId) === executorRoleId &&
+      await cognitionV2.slow.verifiesPublishedProposal(proposal));
+  };
+  const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
+  agent.slowProposalCurrent = slowProposalCurrent;
+  if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
+    const roleId = slowExecutorRole(tenantId, actorId);
+    if (!roleId) return [];
+    return runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId));
+  };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
   for (const cap of await workspaceCapabilityRegistry.list()) {
@@ -914,7 +930,17 @@ app.get("/api/health", async (c) => {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
-    app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2));
+    app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2, async (identity, origin, jobId) => {
+      const { tenantId, actorId } = identity;
+      const executorRoleId = slowExecutorRole(tenantId, actorId);
+      if (!executorRoleId) throw new AppError("SLOW_AUTHORITY_PORT_UNAVAILABLE", 503);
+      const batches = await cognitionV2.slow.readOperationDrafts(identity, origin)
+        .catch(() => { throw new AppError("SLOW_PROVENANCE_DENIED", 409); });
+      const job = batches.find(batch => batch.jobId === jobId);
+      if (!job) throw new AppError("SLOW_DRAFTS_NOT_AVAILABLE", 404);
+      return runInTenantScope({ tenantId, actorId }, () => proposeFromSlow(authorityGate,
+        { tenantId, actorId, jobId, executorRoleId }, job.drafts, { authorizedEvidence: job.authorizedEvidence }));
+    }));
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
       const { bindObserver } = await import("./engine/observer/runtime-binding.ts");
       const { observerRoutes } = await import("./routes/observer.ts");
@@ -1215,7 +1241,7 @@ app.post("/api/billing/customer", async (c) => {
   // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
   // OBSERVATION_ROUTES_V1 - informes de observacion (solo lectura, empresa de la sesion).
   app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
-  app.route("/api/operations", authorityRoutes(new AuthorityGate(createGatePorts({ service: agent, tenants: tenantService }))));
+  app.route("/api/operations", authorityRoutes(authorityGate));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,

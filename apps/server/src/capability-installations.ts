@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {installWebstudioInspection, WEBSTUDIO_PACKAGE_NAME} from "./engine/capabilities/webstudio-installation.ts";
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
 import type { installCapabilityPackages } from "./engine/capabilities/package-tools.ts";
 
@@ -22,6 +23,7 @@ const pinSchema = z.strictObject({
 
 // Each vertical registers a trusted, statically imported installer here.
 const installers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
+  [WEBSTUDIO_PACKAGE_NAME, {install:installWebstudioInspection}],
   // Add package entries here as their adapters are integrated.
 ]);
 

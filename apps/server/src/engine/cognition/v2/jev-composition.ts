@@ -14,24 +14,19 @@ export function openRouterJevFactory(
     JEV_MODEL: env.JEV_MODEL,
   };
   return (context) => {
-    const classifiers = new Map(
-      [...configuredPolicies].map(([tenant, policy]) => [
-        tenant,
-        openRouterJevFromEnvironment(
-          new DurableJevEgressGate(context.projections.db, context, tenant, policy),
-          new Set([tenant]),
-          configuredEnv,
-          transport,
-        ),
-      ]),
-    );
+    const tenants = new Map([...configuredPolicies].map(([tenant, policy]) => {
+      const egress = new DurableJevEgressGate(context.projections.db, context, tenant, policy);
+      const classifier = openRouterJevFromEnvironment(egress, new Set([tenant]), configuredEnv, transport);
+      return [tenant, { egress, classifier }];
+    }));
     return {
       classify: (body, signal, scope) => {
         if (signal.aborted) return Promise.reject(Error("JEV_CANCELLED"));
-        const classifier = scope && classifiers.get(scope.identity.tenantId);
-        if (!classifier) return Promise.reject(Error("JEV_EGRESS_DENIED"));
-        return classifier.classify(body, signal, scope);
+        const integration = scope && tenants.get(scope.identity.tenantId);
+        if (!integration) return Promise.reject(Error("JEV_EGRESS_DENIED"));
+        return integration.classifier.classify(body, signal, scope);
       },
+      reconcileEgress: async tenant => await tenants.get(tenant)?.egress.reconcileExpired() ?? 0,
     };
   };
 }

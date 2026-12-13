@@ -30,3 +30,23 @@ export async function installWebstudioPackage(target: Parameters<typeof installC
   return installCapabilityPackages(target,[pin],[pkg],verifyArtifact);
 }
 
+
+/** Restricted production profile: only the pure inspection of bytes supplied
+ * in an authorized operation. No company-source lookup, network or write.
+ * The reference-bound audit remains available to a trusted composition that
+ * can inject a scoped source reader; the common installer cannot grant it. */
+export function createWebstudioInspectionPackage(): CapabilityPackage {
+  const id = "webstudio.artifact.inspect";
+  const contract = webstudioPackage.manifest.capabilities.find(c => c.id === id);
+  if (!contract) throw Error("WEBSTUDIO_INSPECTION_CONTRACT_MISSING");
+  return { manifest: {...webstudioPackage.manifest, capabilities: [{
+    ...contract, version:"1.1.0", inputs:{schema:{type:"object",properties:{html:{type:"string",maxLength:32768}},required:["html"],additionalProperties:false}},
+    tags:[...contract.tags,"child-repository"],
+    preconditions:["Kernel-authorized supplied bytes; active tenant and actor scope"]
+  }]}, executors:{[id]:async(input,ctx)=>{
+    const scope=currentTenantScope();
+    if (!scope || scope.tenantId!==ctx.tenantId || scope.actorId!==ctx.actorId) throw Error("WEBSTUDIO_SOURCE_SCOPE_DENIED");
+    ctx.signal.throwIfAborted();
+    return webstudioPackage.executors[id](z.strictObject({html:z.string().max(32768)}).parse(input),ctx);
+  }}};
+}

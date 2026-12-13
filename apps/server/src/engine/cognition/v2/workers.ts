@@ -56,7 +56,8 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
     delivery: (tenant) => runtime.deliveryRecovery.tick(tenant),
     receipts: async (tenant) => {
       await runtime.kernelReceipts.tick(tenant);
-      return runtime.receiptMemories.tick(tenant);
+      await runtime.receiptMemories.tick(tenant);
+      return runtime.slow.classifier?.reconcileEgress?.(tenant);
     },
   };
   const instance = randomUUID();
