@@ -1,0 +1,75 @@
+[
+  {
+    "repository": "agntia-clientes",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-ventas",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-marketing",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-redes",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-gestoria",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-finanzas",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-ciberseguridad",
+    "status": "parent-dependency-observed",
+    "dependency": "file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz"
+  },
+  {
+    "repository": "agntia-legal",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-seguros",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-formacion",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-branding",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-dise-o",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-comunicacion",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-video",
+    "status": "manifest-observed",
+    "commit": "0af2c5bb442e3c9fc55d7fc6d9455b3d571a8ff7",
+    "packageName": "@agntia/video",
+    "version": "0.4.0",
+    "distribution": "typed-client"
+  },
+  {
+    "repository": "agntia-iadev",
+    "status": "unverified"
+  },
+  {
+    "repository": "agntia-iamotion",
+    "status": "manifest-observed",
+    "commit": "8ac97471d853785375e2bd94a8a1b0ca4b0a4b0f",
+    "packageName": "@agntia/motion",
+    "version": "0.0.1-alpha.0",
+    "distribution": "private-build"
+  }
+]

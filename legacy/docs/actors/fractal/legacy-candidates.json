@@ -1,0 +1,114 @@
+{
+  "sourceRevision": "01934e3bc778be1f98d27ef0073bf95f5c234344",
+  "status": "proposed",
+  "candidates": [
+    {
+      "source": "clientes/default/personas/direccion/persona.json",
+      "nativeId": "direccion",
+      "displayName": "Alex",
+      "parentCandidate": "laia",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/comercial/persona.json",
+      "nativeId": "comercial",
+      "displayName": "Leo",
+      "parentCandidate": "laia",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/atencion/persona.json",
+      "nativeId": "atencion",
+      "displayName": "Sofia",
+      "parentCandidate": "laia",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/operaciones/persona.json",
+      "nativeId": "operaciones",
+      "displayName": "Omar",
+      "parentCandidate": "marcos",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/compras/persona.json",
+      "nativeId": "compras",
+      "displayName": "Raul",
+      "parentCandidate": "marcos",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/finanzas/persona.json",
+      "nativeId": "finanzas",
+      "displayName": "Victor",
+      "parentCandidate": "antonio",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/legal/persona.json",
+      "nativeId": "legal",
+      "displayName": "Martin",
+      "parentCandidate": "juan",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/administrativo/persona.json",
+      "nativeId": "administrativo",
+      "displayName": "Carmen",
+      "parentCandidate": "juan",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/rrhh/persona.json",
+      "nativeId": "rrhh",
+      "displayName": "Elena",
+      "parentCandidate": "ana",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/marketing/persona.json",
+      "nativeId": "marketing",
+      "displayName": "Bruno",
+      "parentCandidate": "pedro",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/contenido/persona.json",
+      "nativeId": "contenido",
+      "displayName": "Lola",
+      "parentCandidate": "pedro",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "source": "clientes/default/personas/compliance/persona.json",
+      "nativeId": "compliance",
+      "displayName": "Clara",
+      "parentCandidate": "pedro",
+      "authority": "none",
+      "activation": false
+    }
+  ],
+  "unresolved": [
+    "Lorenzo",
+    "Manu",
+    "Marta",
+    "OpenMuse",
+    "Juan histórico",
+    "Ana histórica",
+    "Nora",
+    "Diego",
+    "Lucía",
+    "Bruno fixture"
+  ]
+}

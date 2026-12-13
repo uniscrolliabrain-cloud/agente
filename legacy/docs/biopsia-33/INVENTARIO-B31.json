@@ -1,0 +1,1447 @@
+{
+  "verifiedAgainst": "08667a35a408d3bf921a7fdbabcfca195243eaf3",
+  "scope": "B31 source commit identities and final net blobs; not semantic or test certification",
+  "agents": [
+    {
+      "agent": 1,
+      "branch": "biopsia-31-ag1",
+      "head": "c2dcc5b4998bed71a1572062048c0f13a369b999",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "a33efe08918f23af4d62c5aa5b29074f47a0a95a",
+          "date": "2026-12-13T10:58:07Z",
+          "message": "fix(auth): add read-only JWT membership resolver without implicit grants",
+          "ancestor": true
+        },
+        {
+          "sha": "f0a984e82ca9ac0a569835dac63d3827a50ddce9",
+          "date": "2026-12-13T10:58:17Z",
+          "message": "fix(auth): bind JWT middleware to trusted tenant claims and active human principal",
+          "ancestor": true
+        },
+        {
+          "sha": "a19b12de0944c90fa534df4df9d63b42e742cfd8",
+          "date": "2026-12-13T10:58:19Z",
+          "message": "fix(auth): deny mismatched actors and revoked selected tenant",
+          "ancestor": true
+        },
+        {
+          "sha": "d79986bb8d86ab04a2a2d5c0a29603e667da2f89",
+          "date": "2026-12-13T10:58:31Z",
+          "message": "fix(auth): reject incompatible JWT signing keys and inherited algorithm names",
+          "ancestor": true
+        },
+        {
+          "sha": "4403ddf8889c31b3fbaf6a51c2a67ddb0df76c0d",
+          "date": "2026-12-13T10:59:30Z",
+          "message": "test(auth): cover AG1 membership revocation and untrusted JWT claims",
+          "ancestor": true
+        },
+        {
+          "sha": "1503320444545a5d2dad64af80efbfbcea3f316c",
+          "date": "2026-12-13T11:00:00Z",
+          "message": "fix(auth): revalidate opaque session accounts and expiry before admission",
+          "ancestor": true
+        },
+        {
+          "sha": "f4551a3422eeea4a27fc4691f25b4e525efd6123",
+          "date": "2026-12-13T11:07:53Z",
+          "message": "fix(authz): bind PDP identities and deny empty agent permissions",
+          "ancestor": true
+        },
+        {
+          "sha": "1d11cd1cbf8143dec7379914d04e0b821c8a72ba",
+          "date": "2026-12-13T11:08:06Z",
+          "message": "fix(authz): enforce explicit field classifications and display DTO allowlists",
+          "ancestor": true
+        },
+        {
+          "sha": "c957a99b1083a70a73b4dc42f534bf2d4c2f6364",
+          "date": "2026-12-13T11:08:19Z",
+          "message": "fix(authz): guard changed fields and replace unconditional writes with observed CAS",
+          "ancestor": true
+        },
+        {
+          "sha": "854337a935953cffc747d3e232a96fec6a3a9137",
+          "date": "2026-12-13T11:08:26Z",
+          "message": "fix(authz): authorize before record lookup and recheck before release",
+          "ancestor": true
+        },
+        {
+          "sha": "9557d648687ccbdb7d409fcf2aa491cd7923f606",
+          "date": "2026-12-13T11:08:34Z",
+          "message": "fix(authz): reject invalid principal at PEP entry",
+          "ancestor": true
+        },
+        {
+          "sha": "36b417c38a5b57e2afff102e4acfa9ebe64f8a49",
+          "date": "2026-12-13T11:08:37Z",
+          "message": "fix(authz): prevent unbound static role and tool grants",
+          "ancestor": true
+        },
+        {
+          "sha": "de01b41ceeae52ffab796d0bdf1e072e25064856",
+          "date": "2026-12-13T11:08:45Z",
+          "message": "feat(authz): supply fresh human membership role projection for PDP wiring",
+          "ancestor": true
+        },
+        {
+          "sha": "d0220c52f6fc9b5e87fd60c97efb2fe84252d24c",
+          "date": "2026-12-13T11:08:52Z",
+          "message": "fix(auth): fail closed before invoking legacy JWT bootstrap",
+          "ancestor": true
+        },
+        {
+          "sha": "45353c185cb54db2d99ae29973938564654ad5fc",
+          "date": "2026-12-13T11:08:57Z",
+          "message": "test(authz): cover principal binding, revocation and field redaction",
+          "ancestor": true
+        },
+        {
+          "sha": "57d455d8b0e71053ca30cd2e2b11b2cb1cf902ff",
+          "date": "2026-12-13T11:09:03Z",
+          "message": "fix(authz): reject malformed membership roles and protect permission matrix",
+          "ancestor": true
+        },
+        {
+          "sha": "a4595bb3e16ddfb2539f58f2b71b6c2709a8750d",
+          "date": "2026-12-13T11:17:15Z",
+          "message": "fix(authz): reject invalid or unavailable fresh human roles",
+          "ancestor": true
+        },
+        {
+          "sha": "261ff6cec0c663d605fa0d71c6ec9d4a33d36db1",
+          "date": "2026-12-13T11:17:24Z",
+          "message": "fix(auth): align JWT tenant admin projection with fresh PDP roles",
+          "ancestor": true
+        },
+        {
+          "sha": "8dc541f370d25db6be40d4b8e6baacfbc0ea0fbe",
+          "date": "2026-12-13T11:17:32Z",
+          "message": "test(auth): cover two tenants and last-membership revocation",
+          "ancestor": true
+        },
+        {
+          "sha": "b81dcdff04f4970fd08b8ddb8c7fd9248458a8ec",
+          "date": "2026-12-13T11:17:40Z",
+          "message": "test(authz): cover fresh role evidence failure and revocation",
+          "ancestor": true
+        },
+        {
+          "sha": "59846d14dadb4b57cc54fac8d43e64429e36db21",
+          "date": "2026-12-13T11:18:44Z",
+          "message": "fix(authz): recheck account and membership during live role resolution",
+          "ancestor": true
+        },
+        {
+          "sha": "98e83cd6a821829495eb6df8df6129df8c4848cb",
+          "date": "2026-12-13T11:18:52Z",
+          "message": "fix(authz): reject mixed actor roles and fail closed on role lookup errors",
+          "ancestor": true
+        },
+        {
+          "sha": "c4a21aaccb187ccb6fe14cab9c0118930f7b5100",
+          "date": "2026-12-13T11:19:00Z",
+          "message": "fix(identity): reject ambiguous provider bindings and fence concurrent account edits",
+          "ancestor": true
+        },
+        {
+          "sha": "0907021a2811da58960ec885d3a7d1fb0cbfae7d",
+          "date": "2026-12-13T11:19:08Z",
+          "message": "fix(auth): enforce active account for administration and tenant switching",
+          "ancestor": true
+        },
+        {
+          "sha": "a9a1dce7805e64f92f963aadd471db96885a8164",
+          "date": "2026-12-13T11:19:18Z",
+          "message": "fix(authz): bind original record and require create permission for new writes",
+          "ancestor": true
+        },
+        {
+          "sha": "c2dcc5b4998bed71a1572062048c0f13a369b999",
+          "date": "2026-12-13T11:19:30Z",
+          "message": "test(authz): add two-tenant isolation and live revocation regression cases",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/auth-routes.ts",
+          "sourceBlob": "01e8c6125729c1c8dfba0cc06abfaee9d06dd02c",
+          "candidateBlob": "01e8c6125729c1c8dfba0cc06abfaee9d06dd02c",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/auth.ts",
+          "sourceBlob": "cb804a1cb3490f0a29fd342378fd75a40cad5701",
+          "candidateBlob": "cb804a1cb3490f0a29fd342378fd75a40cad5701",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/auth/jwt-principal.ag1.test.ts",
+          "sourceBlob": "12b1248704bd967e870e5ed8656228bfed53db78",
+          "candidateBlob": "12b1248704bd967e870e5ed8656228bfed53db78",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/auth/jwt-principal.ts",
+          "sourceBlob": "7dd3a81e345f6bc5732e02723989ad4765f5b5af",
+          "candidateBlob": "7dd3a81e345f6bc5732e02723989ad4765f5b5af",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/auth/jwt-verify.ts",
+          "sourceBlob": "06198fd8f3d5f274698e8fc90834b595e5757418",
+          "candidateBlob": "06198fd8f3d5f274698e8fc90834b595e5757418",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/auth/jwt.ts",
+          "sourceBlob": "b51bcee7df67d335bc2d1ac1055d8b2d3aefd8a5",
+          "candidateBlob": "b51bcee7df67d335bc2d1ac1055d8b2d3aefd8a5",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/field-filter.ts",
+          "sourceBlob": "2110bc58f0e79201a30b9393fd04563fdb486c28",
+          "candidateBlob": "2110bc58f0e79201a30b9393fd04563fdb486c28",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/human-authority.ts",
+          "sourceBlob": "25fb4adf7bf1152aeae8750a66f136b8608e73da",
+          "candidateBlob": "25fb4adf7bf1152aeae8750a66f136b8608e73da",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/pdp.ag1.test.ts",
+          "sourceBlob": "6848b9b5a3abcbc6a65460561182ad927fe0b690",
+          "candidateBlob": "6848b9b5a3abcbc6a65460561182ad927fe0b690",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/pdp.ts",
+          "sourceBlob": "0e68228bb730039662ae6beaf9baaa7ebf416b29",
+          "candidateBlob": "0e68228bb730039662ae6beaf9baaa7ebf416b29",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/pep.ts",
+          "sourceBlob": "9a95159cbfd49566231dc04f5a77693b3ce414a6",
+          "candidateBlob": "9a95159cbfd49566231dc04f5a77693b3ce414a6",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/policies.ts",
+          "sourceBlob": "0209bce41a0302c4b02aa39218de455f35b19cd8",
+          "candidateBlob": "0209bce41a0302c4b02aa39218de455f35b19cd8",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/revocation.ag1.test.ts",
+          "sourceBlob": "34c4f59e320ae2ff500d1f8a37a227778112cbfb",
+          "candidateBlob": "34c4f59e320ae2ff500d1f8a37a227778112cbfb",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/tenant-permissions.ts",
+          "sourceBlob": "c4255cc6d46f3aa60021d311916a35fb1d4cc960",
+          "candidateBlob": "c4255cc6d46f3aa60021d311916a35fb1d4cc960",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/with-read.ts",
+          "sourceBlob": "81d906acde58e6183d1d1cc0a868d8d880e68ea5",
+          "candidateBlob": "81d906acde58e6183d1d1cc0a868d8d880e68ea5",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/authz/with-write.ts",
+          "sourceBlob": "74d98fdc5de9d1e3e2b84bc59059e084a5b294ab",
+          "candidateBlob": "25ba34610103548b3d98d643d5984b09c12b77a2",
+          "status": "superseded",
+          "reason": "B33 mounts exact CAS"
+        },
+        {
+          "path": "apps/server/src/tenant-principal.ts",
+          "sourceBlob": "1f17433d3c47ca978f499512d1b73518a80c192c",
+          "candidateBlob": "1f17433d3c47ca978f499512d1b73518a80c192c",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/users.ts",
+          "sourceBlob": "807e84b92251d336e571211abd8ae7a2277fc953",
+          "candidateBlob": "807e84b92251d336e571211abd8ae7a2277fc953",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 2,
+      "branch": "biopsia-31-ag2",
+      "head": "f7e5fcaf8147a3b941aa2e8debdf88f87a700af4",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "7be4e34eb493a9a1055f330564183c5a6db1dc32",
+          "date": "2026-12-13T11:24:07Z",
+          "message": "fix(kernel): enforce owner boundary on turn tree operations",
+          "ancestor": true
+        },
+        {
+          "sha": "dce775c20dde6ac7ef23861997b6d8cfbcee6c13",
+          "date": "2026-12-13T11:25:51Z",
+          "message": "AG2 MT01: enforce specific promotion guards before generic attention",
+          "ancestor": true
+        },
+        {
+          "sha": "e23106089017423f8402502a5af207cd612f231d",
+          "date": "2026-12-13T11:25:58Z",
+          "message": "AG2 MT01: align late child contract and enforce parent ownership",
+          "ancestor": true
+        },
+        {
+          "sha": "75309d97385dc98fdcc896040d62025c4c0dbec0",
+          "date": "2026-12-13T11:26:01Z",
+          "message": "AG2 MT01: align late child contract and enforce parent ownership",
+          "ancestor": true
+        },
+        {
+          "sha": "a32b0fcded5b8daab439285368ab66baddc6c0f4",
+          "date": "2026-12-13T11:26:07Z",
+          "message": "AG2 MT01: align reservation identity with exact persona scope",
+          "ancestor": true
+        },
+        {
+          "sha": "ba754d028b2dcde68e774675f68a30c97e1126c4",
+          "date": "2026-12-13T11:39:33Z",
+          "message": "fix(kernel): probe actual store for lifecycle write readiness",
+          "ancestor": true
+        },
+        {
+          "sha": "affb43fd99ba42ea672ca6b167b045a1b1fc0e47",
+          "date": "2026-12-13T11:39:39Z",
+          "message": "fix(kernel): enforce tenant owner and open state on thread lookup",
+          "ancestor": true
+        },
+        {
+          "sha": "0acd875814c6574049076c5c98edb970587a2002",
+          "date": "2026-12-13T11:41:18Z",
+          "message": "AG2 MT02: validate snapshot reverse references and reject incomplete replay",
+          "ancestor": true
+        },
+        {
+          "sha": "02170585347872712018534cc30fb4fadfc42b68",
+          "date": "2026-12-13T11:41:26Z",
+          "message": "AG2 MT02: scope graph reads and suppress duplicate reservation hooks",
+          "ancestor": true
+        },
+        {
+          "sha": "57e96d48ee5b9e81dda4ab5dd76f63697ab777d2",
+          "date": "2026-12-13T11:42:05Z",
+          "message": "fix(kernel): fail closed on unsupported durable reservation and scope fallback reads",
+          "ancestor": true
+        },
+        {
+          "sha": "f7e5fcaf8147a3b941aa2e8debdf88f87a700af4",
+          "date": "2026-12-13T11:42:12Z",
+          "message": "fix(kernel): validate snapshot export scope and graph within available transaction",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/kernel/graph/in-memory-store.ts",
+          "sourceBlob": "ef2c14b732998f085dbdb821e15fa50c2a1bc837",
+          "candidateBlob": "ef2c14b732998f085dbdb821e15fa50c2a1bc837",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/kernel/graph/rules.ts",
+          "sourceBlob": "0278128b2a5fe19f0c47fa43c6de932322025e01",
+          "candidateBlob": "0278128b2a5fe19f0c47fa43c6de932322025e01",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/kernel/graph/store-store.ts",
+          "sourceBlob": "743344d61e60920b7879cc44fc7c13fe8ebdcba7",
+          "candidateBlob": "743344d61e60920b7879cc44fc7c13fe8ebdcba7",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/kernel/kernel.ts",
+          "sourceBlob": "6b8a573bd817a467637542cf11da7fe874d46aa7",
+          "candidateBlob": "6b8a573bd817a467637542cf11da7fe874d46aa7",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/kernel/lifecycle.ts",
+          "sourceBlob": "027c2779a2a11a720dd3a379de67df3d352f0f4d",
+          "candidateBlob": "027c2779a2a11a720dd3a379de67df3d352f0f4d",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/kernel/snapshot.ts",
+          "sourceBlob": "d54a49f1541fb1568d93cd5e8c46d3c0e94e3a50",
+          "candidateBlob": "d54a49f1541fb1568d93cd5e8c46d3c0e94e3a50",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 3,
+      "branch": "biopsia-31-ag3",
+      "head": "572cfba2e6fc7af2c6dd8e24f32e6fd8dd81fa71",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "572cfba2e6fc7af2c6dd8e24f32e6fd8dd81fa71",
+          "date": "2026-12-13T11:45:53Z",
+          "message": "fix(authority): bind retry CAS and synchronize recovered approval projection",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/actions.ts",
+          "sourceBlob": "2d4af97618c0d5a1fc685572dac7b6ad4b435ad0",
+          "candidateBlob": "538f5c784be7946b56d0b61af189e89bc9ec8587",
+          "status": "superseded",
+          "reason": "B32-AG4 retains the B31 retry hash and adds stronger approved/hash binding"
+        }
+      ]
+    },
+    {
+      "agent": 4,
+      "branch": "biopsia-31-ag4",
+      "head": "e7ca2aeb6f615de933e0207cbfd7b6b51538fd0f",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "891dcbbd8770ab0e31927e713cfdc976706fc6bd",
+          "date": "2026-12-13T10:59:40Z",
+          "message": "fix(runtime): AG4 MT01 execution/outcome.ts",
+          "ancestor": true
+        },
+        {
+          "sha": "a8c1345fa33f3b7dca24df00f743b1d2b7943070",
+          "date": "2026-12-13T10:59:42Z",
+          "message": "fix(runtime): AG4 MT01 retry.ts",
+          "ancestor": true
+        },
+        {
+          "sha": "07f3b373d29d9ec15e00f29a007d940a9359844e",
+          "date": "2026-12-13T10:59:45Z",
+          "message": "fix(runtime): AG4 MT01 execution/capability-runner.ts",
+          "ancestor": true
+        },
+        {
+          "sha": "efa3dbd3ab933bedf0c27cd7ce6dbd439393f5da",
+          "date": "2026-12-13T10:59:48Z",
+          "message": "fix(runtime): AG4 MT01 sop-executor.ts",
+          "ancestor": true
+        },
+        {
+          "sha": "dbf7487226819fc53d2789626c1d828ba1b1e4b9",
+          "date": "2026-12-13T10:59:50Z",
+          "message": "fix(runtime): AG4 MT01 execution/code-run.ts",
+          "ancestor": true
+        },
+        {
+          "sha": "a19b09092414876b2ee47d52be8c8d9182dbcbc0",
+          "date": "2026-12-13T10:59:58Z",
+          "message": "fix(runtime): prevent abort from requeuing explicitly uncertain effects",
+          "ancestor": true
+        },
+        {
+          "sha": "fd9e847ca9cfed97ada3a4869ba9d664a5954471",
+          "date": "2026-12-13T11:00:05Z",
+          "message": "fix(runtime): refuse new claim identities for unresolved DLQ effects",
+          "ancestor": true
+        },
+        {
+          "sha": "b5d11c23126c453ee8db7ccc6f88b09fa0815ecb",
+          "date": "2026-12-13T11:00:17Z",
+          "message": "test(runtime): AG4 uncertainty and bridge regression cases",
+          "ancestor": true
+        },
+        {
+          "sha": "33068c82a60bd5e655a797eddcc12d8e0b8173d2",
+          "date": "2026-12-13T11:00:41Z",
+          "message": "fix(runtime): align uncertain result and run terminal projections",
+          "ancestor": true
+        },
+        {
+          "sha": "2c574e5742e9e594964e015abeb7367a245a4a46",
+          "date": "2026-12-13T11:00:44Z",
+          "message": "fix(runtime): align uncertain result and run terminal projections",
+          "ancestor": true
+        },
+        {
+          "sha": "3572498de83302d9b23e51d32d5e0f957887a2b1",
+          "date": "2026-12-13T11:08:18Z",
+          "message": "fix(runtime): durable recovery budget separate from normal task polls",
+          "ancestor": true
+        },
+        {
+          "sha": "fbc49143a58fdca8c30678535984193885d60874",
+          "date": "2026-12-13T11:08:32Z",
+          "message": "fix(code): bind status and require explicit decision and cancellation evidence",
+          "ancestor": true
+        },
+        {
+          "sha": "7a1abfbc5565feb556f5be2185da5692328a4fa7",
+          "date": "2026-12-13T11:08:45Z",
+          "message": "fix(sop): durable code-await tracking and fenced decision boundary",
+          "ancestor": true
+        },
+        {
+          "sha": "fa83e53775217b46737661172d4d473f5cf7e867",
+          "date": "2026-12-13T11:18:31Z",
+          "message": "fix(c8): prevalidate entire registry batch before publication",
+          "ancestor": true
+        },
+        {
+          "sha": "ef585f167ee8826ba81f32b00f9ab71ed38be3a7",
+          "date": "2026-12-13T11:18:40Z",
+          "message": "fix(c8): separate package staging from synchronous registry commit",
+          "ancestor": true
+        },
+        {
+          "sha": "b7501a725a4e17a7168cdcaa7bda7a48869ea5e1",
+          "date": "2026-12-13T11:18:46Z",
+          "message": "fix(c8): explicit effect result and own executor descriptors",
+          "ancestor": true
+        },
+        {
+          "sha": "62d9ac77cf85c32eb199039c954cf3aa25fc6690",
+          "date": "2026-12-13T11:18:56Z",
+          "message": "fix(c8): commit registry and adapter map in one synchronous boundary",
+          "ancestor": true
+        },
+        {
+          "sha": "18e9b7c17ad7b453b03a5c1aa62afed7538f21f9",
+          "date": "2026-12-13T11:19:05Z",
+          "message": "fix(runtime): carry optional cancellation signal to C8 executor",
+          "ancestor": true
+        },
+        {
+          "sha": "5a23f418927f53234347ba23c9c0e4d3d88de864",
+          "date": "2026-12-13T11:19:07Z",
+          "message": "fix(runtime): carry optional cancellation signal to C8 executor",
+          "ancestor": true
+        },
+        {
+          "sha": "5f06ed8503063dfce0a980b12db3a377884912dc",
+          "date": "2026-12-13T11:19:10Z",
+          "message": "fix(runtime): carry optional cancellation signal to C8 executor",
+          "ancestor": true
+        },
+        {
+          "sha": "1e9feda29874bcec25fea4c0a7c9464daa521689",
+          "date": "2026-12-13T11:19:16Z",
+          "message": "fix(c8): declare positive outcome only after validated adapter receipt",
+          "ancestor": true
+        },
+        {
+          "sha": "fe14c147848fe27a516a2db9e35c403a8413468f",
+          "date": "2026-12-13T11:19:19Z",
+          "message": "fix(c8): declare positive outcome only after validated adapter receipt",
+          "ancestor": true
+        },
+        {
+          "sha": "da521e7e1ad55cb8a4b4efc43a615f031cffff2c",
+          "date": "2026-12-13T11:19:21Z",
+          "message": "fix(c8): declare positive outcome only after validated adapter receipt",
+          "ancestor": true
+        },
+        {
+          "sha": "fa2a6a35a5d5fbdec5fddf2db51ce9264304d18e",
+          "date": "2026-12-13T11:19:38Z",
+          "message": "feat(c8): optional trusted immutable artifact pin verification",
+          "ancestor": true
+        },
+        {
+          "sha": "2f7f927a06451e08a5b06a1e171ff714880c4f9d",
+          "date": "2026-12-13T11:19:45Z",
+          "message": "fix(c8): pass trusted artifact verifier through install boundary",
+          "ancestor": true
+        },
+        {
+          "sha": "75ea2a40048b07d099458388e5aa101e3c80a747",
+          "date": "2026-12-13T11:20:03Z",
+          "message": "fix(billing): scoped invoice binding and atomic signed webhook admission",
+          "ancestor": true
+        },
+        {
+          "sha": "f20e487eee9e8d9f097a7a0866cace40f30a9db8",
+          "date": "2026-12-13T11:20:11Z",
+          "message": "fix(runtime): revalidate governed reads and propagate cancellation",
+          "ancestor": true
+        },
+        {
+          "sha": "3419acf7660ca10d5514cbfabddbb479e6109685",
+          "date": "2026-12-13T11:20:25Z",
+          "message": "test(c8): atomic collision, artifact pin, cancellation and tenant isolation",
+          "ancestor": true
+        },
+        {
+          "sha": "e7ca2aeb6f615de933e0207cbfd7b6b51538fd0f",
+          "date": "2026-12-13T11:20:32Z",
+          "message": "fix(runtime): reject stale task admission and recheck abort after authorization",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/billing-routes.ts",
+          "sourceBlob": "d53f05eeae01ede072ea9761cfd030e793194652",
+          "candidateBlob": "d53f05eeae01ede072ea9761cfd030e793194652",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/capabilities/ag4-mt03-package.test.ts",
+          "sourceBlob": "e0c51298a43fed70a160a5d09364e791d14b33a6",
+          "candidateBlob": "e0c51298a43fed70a160a5d09364e791d14b33a6",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/capabilities/cyber-package.ts",
+          "sourceBlob": "4031504b10b6d598f3f58fa298ac481be0f12d84",
+          "candidateBlob": "4031504b10b6d598f3f58fa298ac481be0f12d84",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/capabilities/google-read-package.ts",
+          "sourceBlob": "85c3018fccef65a852169d8f85d0517a25f2ea4e",
+          "candidateBlob": "85c3018fccef65a852169d8f85d0517a25f2ea4e",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/capabilities/package-loader.ts",
+          "sourceBlob": "123c7c6391d4ece50bea081cb452d85ab7f5b0ff",
+          "candidateBlob": "123c7c6391d4ece50bea081cb452d85ab7f5b0ff",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/capabilities/package-tools.ts",
+          "sourceBlob": "d858d490706db27a92c0e1470642471ff6fdc651",
+          "candidateBlob": "d858d490706db27a92c0e1470642471ff6fdc651",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/capabilities/registry.ts",
+          "sourceBlob": "680fcc653628a51dfb3f5851a2afea4937f78e81",
+          "candidateBlob": "680fcc653628a51dfb3f5851a2afea4937f78e81",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/capabilities/vm-skill-package.ts",
+          "sourceBlob": "d406f7cd89159bb91fe592882179b3bb1fb60903",
+          "candidateBlob": "d406f7cd89159bb91fe592882179b3bb1fb60903",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/dead-letter.ts",
+          "sourceBlob": "bc11101bc5258bfb9612d79997fcfe6addbad05f",
+          "candidateBlob": "bc11101bc5258bfb9612d79997fcfe6addbad05f",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/execution/ag4-mt01-outcome.test.ts",
+          "sourceBlob": "1fbbc072a599f8ead0118e1288b7cdfec340420a",
+          "candidateBlob": "1fbbc072a599f8ead0118e1288b7cdfec340420a",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/execution/capability-runner.ts",
+          "sourceBlob": "7f34ed23e474b1a14caf138c3c7266f8ba67fc3f",
+          "candidateBlob": "7f34ed23e474b1a14caf138c3c7266f8ba67fc3f",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/execution/code-run.ts",
+          "sourceBlob": "d9b9dbb3095d4a54c8bdf9536658c091f43ab461",
+          "candidateBlob": "d9b9dbb3095d4a54c8bdf9536658c091f43ab461",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/execution/outcome.ts",
+          "sourceBlob": "30712001caa00f210ada51f05fc6ac9fdd2fc958",
+          "candidateBlob": "30712001caa00f210ada51f05fc6ac9fdd2fc958",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/execution/tool-executors.ts",
+          "sourceBlob": "ce4583d79507179953a22e4617de762e14dc5876",
+          "candidateBlob": "ce4583d79507179953a22e4617de762e14dc5876",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/retry.ts",
+          "sourceBlob": "3978cfead7ca7b4ae34d6aea09cd4f84d6a8267c",
+          "candidateBlob": "3978cfead7ca7b4ae34d6aea09cd4f84d6a8267c",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/sop-executor.ts",
+          "sourceBlob": "860cef342f6ef4a77da6c07d527f667bdc30643a",
+          "candidateBlob": "860cef342f6ef4a77da6c07d527f667bdc30643a",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/worker.ts",
+          "sourceBlob": "2b06a873c6c4501679c6929357640802679744a2",
+          "candidateBlob": "2b06a873c6c4501679c6929357640802679744a2",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "packages/domain/src/capability-package.ts",
+          "sourceBlob": "b5a544b3e085974cbb90c3e0af89e8d0157767fe",
+          "candidateBlob": "b5a544b3e085974cbb90c3e0af89e8d0157767fe",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 5,
+      "branch": "biopsia-31-ag5",
+      "head": "3a5483a69045f5dcaea4cc56f8286312382eb518",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "8615d4a6f3d0d9ffdae289757096b9903b913a8a",
+          "date": "2026-12-13T11:00:11Z",
+          "message": "fix(storage): constrain retention deletes to active physical tenant",
+          "ancestor": true
+        },
+        {
+          "sha": "8bc4fa781b925cd75ae2bae7a409971f007345e6",
+          "date": "2026-12-13T11:00:17Z",
+          "message": "fix(storage): bind scoped and maintenance purges to physical partition",
+          "ancestor": true
+        },
+        {
+          "sha": "7fbabcd9cc0168f5728bbf4ae4f2d831a36a965d",
+          "date": "2026-12-13T11:00:34Z",
+          "message": "fix(rls): verify trigger identity and policy roles at startup",
+          "ancestor": true
+        },
+        {
+          "sha": "03df80903ce2b940f36ac8bd19135a2d45304771",
+          "date": "2026-12-13T11:00:52Z",
+          "message": "fix(storage): preserve microsecond status cursors and support physical owner tie-break",
+          "ancestor": true
+        },
+        {
+          "sha": "cfdc6c6a2ee99e3eb9dd06750fe5798e7637a098",
+          "date": "2026-12-13T11:01:02Z",
+          "message": "feat(storage): expose tenant-preserving total cursor for status maintenance",
+          "ancestor": true
+        },
+        {
+          "sha": "3b1a74aff955c29a32e880305c7f0a32dd680c3b",
+          "date": "2026-12-13T11:08:23Z",
+          "message": "fix(files): publish durable bytes before metadata with scoped recovery intent",
+          "ancestor": true
+        },
+        {
+          "sha": "5a8f5edf198c74ab50eb5397e2726b985f0d2807",
+          "date": "2026-12-13T11:08:50Z",
+          "message": "feat(cognition): extend tenant RLS inventory and add restricted-role startup gate",
+          "ancestor": true
+        },
+        {
+          "sha": "03cf86e756cb2e55ae5f2a9695e2201382d90e62",
+          "date": "2026-12-13T11:09:00Z",
+          "message": "feat(cognition): separate runtime storage readiness from migration DDL",
+          "ancestor": true
+        },
+        {
+          "sha": "faea88322f9a0507eca7727dccbc9c564dc642ba",
+          "date": "2026-12-13T11:17:53Z",
+          "message": "feat(storage): add exact snapshot CAS and reject unsafe sequence values",
+          "ancestor": true
+        },
+        {
+          "sha": "337cd3d1f44c97c0dc2f5a9bd3717e2127277466",
+          "date": "2026-12-13T11:18:03Z",
+          "message": "fix(storage): expose scoped exact CAS and remove lossy maintenance prefix cache fallback",
+          "ancestor": true
+        },
+        {
+          "sha": "5cc3f3798ab5279ef5783345eb0d24750d5fd185",
+          "date": "2026-12-13T11:18:11Z",
+          "message": "fix(files): pin resolved tenant throughout import and recovery",
+          "ancestor": true
+        },
+        {
+          "sha": "3a5483a69045f5dcaea4cc56f8286312382eb518",
+          "date": "2026-12-13T11:18:39Z",
+          "message": "test(storage): add AG5 purge CAS and physical cursor regressions",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/db-ag5.test.ts",
+          "sourceBlob": "aa1b7c1dd4b0e3e06c02073376e4cf64e7f41de1",
+          "candidateBlob": "aa1b7c1dd4b0e3e06c02073376e4cf64e7f41de1",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/db-rls.ts",
+          "sourceBlob": "1a4b26ca25f97aaebca35e652ccf92a120cda57d",
+          "candidateBlob": "1a4b26ca25f97aaebca35e652ccf92a120cda57d",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/db-tenant.ts",
+          "sourceBlob": "6c22a5c7d2df5b3bcb584ef5ceaeee7d86865abe",
+          "candidateBlob": "6c22a5c7d2df5b3bcb584ef5ceaeee7d86865abe",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/db.ts",
+          "sourceBlob": "c9e2249c3f05dd39563bafbdf80cb48279abe6d1",
+          "candidateBlob": "c9e2249c3f05dd39563bafbdf80cb48279abe6d1",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/rls.ts",
+          "sourceBlob": "695edab1d0345fe19aee27e057c6c972d208f874",
+          "candidateBlob": "695edab1d0345fe19aee27e057c6c972d208f874",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/storage.ts",
+          "sourceBlob": "99125b28766f9428fe42b874e53b1be1ca8d3fd1",
+          "candidateBlob": "99125b28766f9428fe42b874e53b1be1ca8d3fd1",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/files.ts",
+          "sourceBlob": "83941755733566f691e7bc382717405748db6fae",
+          "candidateBlob": "83941755733566f691e7bc382717405748db6fae",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 6,
+      "branch": "biopsia-31-ag6",
+      "head": "1e35d797d00fff38b792054d47d205d2c7b633fd",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "29731a0988ac7c715f770c4f5d7792bddc80543e",
+          "date": "2026-12-13T11:01:06Z",
+          "message": "fix(events): reserve explicit dedupe in journal transaction",
+          "ancestor": true
+        },
+        {
+          "sha": "537583a6fab519ab31b20c0dc9e13997e9cf96dd",
+          "date": "2026-12-13T11:01:15Z",
+          "message": "fix(events): reject ambiguous and invalid journal replay positions",
+          "ancestor": true
+        },
+        {
+          "sha": "b60c6a1cc8e24728f99bbeda54750a20aa2ab717",
+          "date": "2026-12-13T11:01:52Z",
+          "message": "fix(events): make dedupe reservation version and bounds explicit",
+          "ancestor": true
+        },
+        {
+          "sha": "b46d670f64f89c8b14be919edde7d72cb7e3e8b7",
+          "date": "2026-12-13T11:08:09Z",
+          "message": "fix(log): fail closed at redaction depth and protect structured envelope",
+          "ancestor": true
+        },
+        {
+          "sha": "43176a515d5cf2866ac50eefb2027324cd7b7645",
+          "date": "2026-12-13T11:08:38Z",
+          "message": "fix(audit): bind tenant partition and verify stable chain head",
+          "ancestor": true
+        },
+        {
+          "sha": "d364fca30d6b6c7c8acb06a10cfda4b1862d8fc6",
+          "date": "2026-12-13T11:08:47Z",
+          "message": "fix(events): refuse silently truncated aggregate fallback",
+          "ancestor": true
+        },
+        {
+          "sha": "07d771b211b5c94d225d523cdfedecf9902f43a3",
+          "date": "2026-12-13T11:08:55Z",
+          "message": "fix(events): expose bounded timeline and legacy replay coverage",
+          "ancestor": true
+        },
+        {
+          "sha": "12ff00f40e7ed0268a472bfc652811d39c32be51",
+          "date": "2026-12-13T11:09:04Z",
+          "message": "fix(ag6): persist turn projection before deduplication",
+          "ancestor": true
+        },
+        {
+          "sha": "1cbff9a764221ea8af2f545a23ea3dca8f8468a1",
+          "date": "2026-12-13T11:09:06Z",
+          "message": "fix(audit): require explicit partition migration before RLS cutover",
+          "ancestor": true
+        },
+        {
+          "sha": "ecfc0b9dc47670604c4792473b96741b50fd1a80",
+          "date": "2026-12-13T11:09:14Z",
+          "message": "fix(ag6): persist thought projection before deduplication",
+          "ancestor": true
+        },
+        {
+          "sha": "545c7b4bf09f34b370af51d258695001986fe6c4",
+          "date": "2026-12-13T11:17:04Z",
+          "message": "fix(ag6): filter replay before limit and report bounded coverage",
+          "ancestor": true
+        },
+        {
+          "sha": "d2168dc8a09a3f63299c38708d1d6eaff55ff86a",
+          "date": "2026-12-13T11:17:13Z",
+          "message": "fix(ag6): audit verification pages by physical record identity",
+          "ancestor": true
+        },
+        {
+          "sha": "a67c8f8bda67efa4b78609ce7afdf3e746acbc37",
+          "date": "2026-12-13T11:18:11Z",
+          "message": "fix(events): isolate scoped subscriptions and expose async dispatch failures",
+          "ancestor": true
+        },
+        {
+          "sha": "d0c1ac4431191244354a3873dd111fa10159e8af",
+          "date": "2026-12-13T11:18:17Z",
+          "message": "fix(events): bound live streams by tenant and owner",
+          "ancestor": true
+        },
+        {
+          "sha": "a0e1d756064d62bfff498aa0326bfd71482c66f1",
+          "date": "2026-12-13T11:18:27Z",
+          "message": "fix(audit): separate journal observations from cryptographic chain",
+          "ancestor": true
+        },
+        {
+          "sha": "96ebed841b90e54a1ffbcf51cd64c76f71b37b88",
+          "date": "2026-12-13T11:18:36Z",
+          "message": "fix(events): enforce monotone cursor relative to previous commit",
+          "ancestor": true
+        },
+        {
+          "sha": "320e2209cfaf7a1421147a4150614f3086010ed6",
+          "date": "2026-12-13T11:18:43Z",
+          "message": "fix(events): distinguish journal reports from external outcome evidence",
+          "ancestor": true
+        },
+        {
+          "sha": "55845c7d3072034483368f35494afaef24c6eb49",
+          "date": "2026-12-13T11:18:51Z",
+          "message": "fix(events): preserve compatibility with value-returning live callbacks",
+          "ancestor": true
+        },
+        {
+          "sha": "bd26c871e728b454f2b0fb812e727db99edbb432",
+          "date": "2026-12-13T11:19:55Z",
+          "message": "fix(ag6): reject incomplete metric summaries and invalid numeric samples",
+          "ancestor": true
+        },
+        {
+          "sha": "1e35d797d00fff38b792054d47d205d2c7b633fd",
+          "date": "2026-12-13T11:20:09Z",
+          "message": "fix(ag6): scope bus notification writes to event tenant under RLS",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/events/bus.ts",
+          "sourceBlob": "1623f2f1c5ae064a9f286580a3e570cb16de275d",
+          "candidateBlob": "1623f2f1c5ae064a9f286580a3e570cb16de275d",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/events/consumers/audit.ts",
+          "sourceBlob": "1fbfc8b4bf4f70aeff295217a7b3db8a591ccdd9",
+          "candidateBlob": "1fbfc8b4bf4f70aeff295217a7b3db8a591ccdd9",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/events/consumers/notifications.ts",
+          "sourceBlob": "0a01b6bc4382c10d6822a924641a4bd8b171b0c0",
+          "candidateBlob": "0a01b6bc4382c10d6822a924641a4bd8b171b0c0",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/events/operational-facts.ts",
+          "sourceBlob": "7d4a3a3b0f8eaef71e0e513f825c9f6f475cbfba",
+          "candidateBlob": "7d4a3a3b0f8eaef71e0e513f825c9f6f475cbfba",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/events/replay.ts",
+          "sourceBlob": "8344720f626b01034913e310bdb3b1bb3f684ec7",
+          "candidateBlob": "8344720f626b01034913e310bdb3b1bb3f684ec7",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/events/sinks/store.ts",
+          "sourceBlob": "3bf4b0b6338e769a55623ead8b6b5caa38a20550",
+          "candidateBlob": "3bf4b0b6338e769a55623ead8b6b5caa38a20550",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/events/subscriber.ts",
+          "sourceBlob": "6f33f10a0f61d8cad7020a3e94dbd12e0fd137a6",
+          "candidateBlob": "6f33f10a0f61d8cad7020a3e94dbd12e0fd137a6",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/metrics/collector.ts",
+          "sourceBlob": "26054afcdef3abd494795df88a074675b9d893b3",
+          "candidateBlob": "26054afcdef3abd494795df88a074675b9d893b3",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/events-routes.ts",
+          "sourceBlob": "58f8b0999874271e6473b190eaa4445a37e73871",
+          "candidateBlob": "58f8b0999874271e6473b190eaa4445a37e73871",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/kernel/audit/store-store.ts",
+          "sourceBlob": "4fac0b890949435b2b57613325d6232421f7b46d",
+          "candidateBlob": "4fac0b890949435b2b57613325d6232421f7b46d",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/kernel/subscribers/thought-consumer.ts",
+          "sourceBlob": "e4bda850077ae6dc80ae64e1d4182181b471fa39",
+          "candidateBlob": "e4bda850077ae6dc80ae64e1d4182181b471fa39",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/kernel/subscribers/turn-consumer.ts",
+          "sourceBlob": "e2cea43ca872023a5eaab599d90dcc9d6fb32222",
+          "candidateBlob": "e2cea43ca872023a5eaab599d90dcc9d6fb32222",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/log.ts",
+          "sourceBlob": "f895297cdc3f769fa659a0271602973204b6306d",
+          "candidateBlob": "f895297cdc3f769fa659a0271602973204b6306d",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 7,
+      "branch": "biopsia-31-ag7",
+      "head": "c0d417361f72f996989f08b9ddb0673c7e5b92e6",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "611ea5fbedcdd546735396011dc0d7eac1034e2b",
+          "date": "2026-12-13T11:26:41Z",
+          "message": "AG7 MT01: adapt C04 durable authorized history to existing journal",
+          "ancestor": true
+        },
+        {
+          "sha": "9dcfc61c5b7ff4bf96641fce5cc389296fcd2623",
+          "date": "2026-12-13T11:26:48Z",
+          "message": "AG7 MT01: dispatch server-authorized Fast history rather than client replay",
+          "ancestor": true
+        },
+        {
+          "sha": "427f56f3f6ac6b108807ae51dafdb62ccf064204",
+          "date": "2026-12-13T11:26:55Z",
+          "message": "AG7 MT01: scope continuity to authorized persona revision",
+          "ancestor": true
+        },
+        {
+          "sha": "c0d417361f72f996989f08b9ddb0673c7e5b92e6",
+          "date": "2026-12-13T11:26:58Z",
+          "message": "AG7 MT01: bind Fast history to current persona digest",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/cognition/v2/human-turns.ts",
+          "sourceBlob": "5d111560251ca3826d27b243ce245a827c5edb24",
+          "candidateBlob": "9fb6f353ec660a49d80eaa3e66c33e20b80578bb",
+          "status": "superseded",
+          "reason": "B32-AG12 descends from B31-AG7"
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/runtime.ts",
+          "sourceBlob": "f9819af10ae465a6b3571b2625d63a69b73a0ef5",
+          "candidateBlob": "0f3700c678725610f205066e7171818d4811c5c4",
+          "status": "superseded",
+          "reason": "B32-AG10 descends from B31-AG7"
+        }
+      ]
+    },
+    {
+      "agent": 8,
+      "branch": "biopsia-31-ag8",
+      "head": "43db542c25ae0bfa29203ddcbdffd0729198ca53",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "f1b5e51e492e91c7cc2b19861df3c53d84742d22",
+          "date": "2026-12-13T11:04:28Z",
+          "message": "fix(ag8): serialize longitudinal purge and prevent source replay resurrection",
+          "ancestor": true
+        },
+        {
+          "sha": "8420067c6a6aa5bd3d8155382faf82625029618d",
+          "date": "2026-12-13T11:04:56Z",
+          "message": "fix(ag8): validate receipt sources and reject revoked memory proposals",
+          "ancestor": true
+        },
+        {
+          "sha": "b36f645eedb6aab5156852aab7c93694732dce05",
+          "date": "2026-12-13T11:04:58Z",
+          "message": "fix(ag8): bind autobiographical consolidation to typed task identity",
+          "ancestor": true
+        },
+        {
+          "sha": "7c05dfd9b63c5efbf8748cc293446863ef53749b",
+          "date": "2026-12-13T11:05:09Z",
+          "message": "fix(ag8): report actual creation on concurrent memory deduplication",
+          "ancestor": true
+        },
+        {
+          "sha": "455296f833fd5a35009eb15f73951e7a2d60220e",
+          "date": "2026-12-13T11:16:09Z",
+          "message": "fix(ag8): atomic RAG generations and source validity before ranking",
+          "ancestor": true
+        },
+        {
+          "sha": "aef6130bbc4afbd9779cf654bd2e7576c804968c",
+          "date": "2026-12-13T11:16:19Z",
+          "message": "fix(ag8): propagate requested attention reference budget",
+          "ancestor": true
+        },
+        {
+          "sha": "e3fcb717f14e4d045739cf115e5f3644df62ebf5",
+          "date": "2026-12-13T11:16:33Z",
+          "message": "fix(ag8): enforce all V1 context section budgets with framing",
+          "ancestor": true
+        },
+        {
+          "sha": "4ccc9e0b41da6c41b5577a9c0778eba6ece85fa2",
+          "date": "2026-12-13T11:16:43Z",
+          "message": "fix(ag8): revalidate prepared RAG references and report excluded sources",
+          "ancestor": true
+        },
+        {
+          "sha": "4024a0352d0de28ab78305f83ff01f9bb7368717",
+          "date": "2026-12-13T11:17:05Z",
+          "message": "fix(ag8): bind RAG transaction locks to tenant and avoid swallowed SQL failure",
+          "ancestor": true
+        },
+        {
+          "sha": "cffacc57bb3023282d1ef40c0a1a054d96379c52",
+          "date": "2026-12-13T11:17:14Z",
+          "message": "fix(ag8): expose bounded graph provenance coverage without breaking existing callers",
+          "ancestor": true
+        },
+        {
+          "sha": "56ae02cfefc53a232cd3c5c5bf11ecbdc94d29a7",
+          "date": "2026-12-13T11:17:21Z",
+          "message": "fix(ag8): propagate graph pulse truncation to attention related view",
+          "ancestor": true
+        },
+        {
+          "sha": "7d9e5b57f9f9b308216f8d24c347417ea0fe63f2",
+          "date": "2026-12-13T11:19:13Z",
+          "message": "fix(ag8): bounded longitudinal recovery with explicit degradation and complete source evidence",
+          "ancestor": true
+        },
+        {
+          "sha": "5ab1ddc33d77c1680859ff748899f4ffd79ccc5a",
+          "date": "2026-12-13T11:20:17Z",
+          "message": "fix(ag8): wire complete longitudinal evidence into Slow and propagate truncation",
+          "ancestor": true
+        },
+        {
+          "sha": "2b3424e28b99d830ad5915b64832104a1f4d9b80",
+          "date": "2026-12-13T11:20:25Z",
+          "message": "fix(ag8): fence superseded RAG ingestion across removal and competing attempts",
+          "ancestor": true
+        },
+        {
+          "sha": "70a3cedbe608d6af904a268b8c8cbbc8d24a2a9e",
+          "date": "2026-12-13T11:20:41Z",
+          "message": "fix(ag8): bind registered RAG chunks to unique ingestion generation",
+          "ancestor": true
+        },
+        {
+          "sha": "43db542c25ae0bfa29203ddcbdffd0729198ca53",
+          "date": "2026-12-13T11:20:48Z",
+          "message": "fix(ag8): pin prepared RAG to unique generation with legacy compatibility",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/cognition/v2/attention.ts",
+          "sourceBlob": "d8ee3f32a61bec1e9b43f0d744030541a4e1a5b3",
+          "candidateBlob": "d8ee3f32a61bec1e9b43f0d744030541a4e1a5b3",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/context.ts",
+          "sourceBlob": "2030eea5a189e691fbf794a2a25f615f35d1a8ba",
+          "candidateBlob": "b0f64017268fd7860f983bca2d2c5f142f46e1c5",
+          "status": "superseded",
+          "reason": "B32-AG14 descends from B31-AG8"
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/graph.ts",
+          "sourceBlob": "8ff27b0bfef18037feb67896fbdd528073f74414",
+          "candidateBlob": "8ff27b0bfef18037feb67896fbdd528073f74414",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/longitudinal/memory.ts",
+          "sourceBlob": "3ca38f08ffb2cc1a3b39451ffd24280a3f6212f4",
+          "candidateBlob": "3ca38f08ffb2cc1a3b39451ffd24280a3f6212f4",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/memory.ts",
+          "sourceBlob": "17e3e270ea9bc9d13eaf5e9b553bc6415a7e43bc",
+          "candidateBlob": "b55c8a903ee048862f63a0dd79562cd692a88a16",
+          "status": "superseded",
+          "reason": "B32-AG13 descends from B31-AG8"
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/rag.ts",
+          "sourceBlob": "82e044ef89083578d0405637be8bb656e0145b80",
+          "candidateBlob": "b95496fd47adac801391f28475c25c9394cfc581",
+          "status": "superseded",
+          "reason": "B32-AG14 descends from B31-AG8"
+        },
+        {
+          "path": "apps/server/src/engine/cognition/v2/receipt-memory.ts",
+          "sourceBlob": "673ac4abde95fb7bf5a13f7a13fb78a6bf0486bd",
+          "candidateBlob": "3ca3835994f27ea4a024c0039da348e128f724f8",
+          "status": "superseded",
+          "reason": "B32-AG13 descends from B31-AG8"
+        },
+        {
+          "path": "apps/server/src/engine/context/assembly.ts",
+          "sourceBlob": "b2df16f3437b48c4b71024c37c968fd1ed1fa6ae",
+          "candidateBlob": "b2df16f3437b48c4b71024c37c968fd1ed1fa6ae",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/memory.ts",
+          "sourceBlob": "6409b646eec8491496a836413106da177d63c1c5",
+          "candidateBlob": "d6082db125ea0b53c96103578e100b43a8a3b1ba",
+          "status": "superseded",
+          "reason": "B32-AG13 descends from B31-AG8"
+        },
+        {
+          "path": "apps/server/src/engine/rag.ts",
+          "sourceBlob": "55477b71f4a71f8ecd91db4c753da7d74c34ff19",
+          "candidateBlob": "55477b71f4a71f8ecd91db4c753da7d74c34ff19",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 9,
+      "branch": "biopsia-31-ag9",
+      "head": "f08e41bc5a0c2ae095c868443aa1fe9e38fa1fcf",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "e0bb14cf9a1c440940adb38e1375ef6506008dc6",
+          "date": "2026-12-13T11:04:31Z",
+          "message": "fix(AG9): scope durable meta hints and add explicit consumer acknowledgement",
+          "ancestor": true
+        },
+        {
+          "sha": "5361f642274a7f98dd9a93a105d077b5a056e8ef",
+          "date": "2026-12-13T11:04:37Z",
+          "message": "fix(AG9): validate feedback scope and ratings at collector boundary",
+          "ancestor": true
+        },
+        {
+          "sha": "0443e59a71ba4b619a800eba8e1870b14ff6169a",
+          "date": "2026-12-13T11:06:57Z",
+          "message": "fix(AG9): fence pattern activation with CAS on procedure and publication",
+          "ancestor": true
+        },
+        {
+          "sha": "79e15cdcfafc87339fa39f25903525a70def78d0",
+          "date": "2026-12-13T11:07:06Z",
+          "message": "fix(AG9): scope learned patterns and keep proposals explicitly non-executable",
+          "ancestor": true
+        },
+        {
+          "sha": "e4c0091d54440a4f595606639831c1fdd7011899",
+          "date": "2026-12-13T11:07:14Z",
+          "message": "fix(AG9): reject unscoped pattern draft preparation",
+          "ancestor": true
+        },
+        {
+          "sha": "3e3ede3ed560faf214e6dadf4d997c4b93377c27",
+          "date": "2026-12-13T11:09:18Z",
+          "message": "fix(AG9): deduplicate confirmed plan successes and preserve failure lessons",
+          "ancestor": true
+        },
+        {
+          "sha": "60b72ee7fac71b2d3848ce9c1e03438f2a547ea3",
+          "date": "2026-12-13T11:09:27Z",
+          "message": "feat(AG9): bind reviewed explicit draft to scoped learned candidate without granting authority",
+          "ancestor": true
+        },
+        {
+          "sha": "447ec2fafe622606718e7dd16c86de717cfed7fc",
+          "date": "2026-12-13T11:09:34Z",
+          "message": "fix(AG9): preserve undelivered hints and make legacy acknowledgement idempotent",
+          "ancestor": true
+        },
+        {
+          "sha": "f08e41bc5a0c2ae095c868443aa1fe9e38fa1fcf",
+          "date": "2026-12-13T11:09:47Z",
+          "message": "feat(AG9): reconcile activation against exact SOP and committed event evidence",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/execution/pattern-drafts.ts",
+          "sourceBlob": "77396a3e207dd210a3a28148b55f675977c4f25a",
+          "candidateBlob": "77396a3e207dd210a3a28148b55f675977c4f25a",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/execution/pattern-publication.ts",
+          "sourceBlob": "c510ec572183aaddde673bccbd8982dcd9a16859",
+          "candidateBlob": "c510ec572183aaddde673bccbd8982dcd9a16859",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/feedback/collector.ts",
+          "sourceBlob": "6ace9627658a4acf636092e79c01467a1ef36fc0",
+          "candidateBlob": "6ace9627658a4acf636092e79c01467a1ef36fc0",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/feedback/meta-hints-store.ts",
+          "sourceBlob": "6d8cab2c0bf1c67df62fc2f3349b82c167b3e040",
+          "candidateBlob": "6d8cab2c0bf1c67df62fc2f3349b82c167b3e040",
+          "status": "exact",
+          "reason": null
+        },
+        {
+          "path": "apps/server/src/engine/learning/observer.ts",
+          "sourceBlob": "9c4fb7e20125ae6a0afd345e442d1ee74c355fb1",
+          "candidateBlob": "9c4fb7e20125ae6a0afd345e442d1ee74c355fb1",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "agent": 10,
+      "branch": "biopsia-31-ag10",
+      "head": "4176a8c9c6a1f5167e775bb9a3145a3a13eabdc6",
+      "base": "25d5cf5673161941278c7a62c391652e1790cdd2",
+      "commits": [
+        {
+          "sha": "4176a8c9c6a1f5167e775bb9a3145a3a13eabdc6",
+          "date": "2026-12-13T11:07:24Z",
+          "message": "AG10 MT01: validate build kinds and require atomic digest-bound publication",
+          "ancestor": true
+        }
+      ],
+      "files": [
+        {
+          "path": "apps/server/src/engine/build-applier.ts",
+          "sourceBlob": "11175a6ea6ae8ff1ed4067908183de2473931348",
+          "candidateBlob": "11175a6ea6ae8ff1ed4067908183de2473931348",
+          "status": "exact",
+          "reason": null
+        }
+      ]
+    }
+  ]
+}

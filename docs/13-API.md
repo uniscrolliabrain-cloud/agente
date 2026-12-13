@@ -1,0 +1,28 @@
+# API y contratos
+
+El servidor utiliza Hono. La composición de rutas está en `apps/server/src/app.ts`; los esquemas se encuentran en cada módulo y en `packages/domain/src`. Esta guía es una orientación, no una especificación OpenAPI exhaustiva ni una promesa de estabilidad de todos los endpoints.
+
+## Grupos de rutas montados en el código
+
+| Ruta base | Dominio |
+|---|---|
+| /api/auth | Identidad y sesión |
+| /api/operations | Propuestas y decisiones |
+| /api/company | Empresa |
+| /api/agent-personas | Profesionales y contexto |
+| /api/assignments | Asignaciones |
+| /api/sops | Procedimientos |
+| /api/events | Acontecimientos |
+| /api/rag | Recuperación |
+| /api/threads | Conversaciones |
+| /api/documents | Lectura documental |
+| /api/computer | Computer |
+| /api/views, /api/workspaces | Representación e interacción |
+
+El montaje de algunos grupos es condicional. La autenticación, alcance y permisos se verifican por cada operación.
+
+## Ejemplo contractual
+
+`POST /api/operations` acepta una propuesta humana con schemaVersion, id, target, input, rationale, evidence, idempotencyKey, executorRoleId y surface. El servidor obtiene tenant y proponente desde sesión; el cuerpo no debe elegirlos. `POST /api/operations/reviews/:reviewId/decide` requiere revision exacta y decision approve o reject. Consultar `engine/authority/routes.ts` para campos y validación vigentes.
+
+Tratar denegación, revisión pendiente, admisión y efecto como conceptos distintos. No inventar endpoints GET ni deducir una API de un componente visual. Validar payload y respuesta, conservar correlación y respetar paginación y cancelación cuando estén definidos.

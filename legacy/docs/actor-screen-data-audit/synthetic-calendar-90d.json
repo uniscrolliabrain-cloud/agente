@@ -1,0 +1,1358 @@
+{
+  "scenarioId": "scenario-agntia-90d-v1",
+  "tenantId": "agntia-demo",
+  "businessId": "demo-agntiapro",
+  "recordsAreReal": false,
+  "authority": "none",
+  "timezone": "UTC",
+  "calendarPolicy": "fictional weekdays only; no civil holidays; 30-day accounting periods",
+  "seed": "agntia-90d-v1",
+  "days": [
+    {
+      "logicalDay": 1,
+      "date": "2026-01-01",
+      "period": 1,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-01T08:00:00+00:00",
+          "end": "2026-01-01T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-01T14:00:00+00:00",
+          "end": "2026-01-01T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 2,
+      "date": "2026-01-02",
+      "period": 1,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-02T08:00:00+00:00",
+          "end": "2026-01-02T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-02T14:00:00+00:00",
+          "end": "2026-01-02T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 3,
+      "date": "2026-01-03",
+      "period": 1,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 4,
+      "date": "2026-01-04",
+      "period": 1,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 5,
+      "date": "2026-01-05",
+      "period": 1,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-05T08:00:00+00:00",
+          "end": "2026-01-05T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-05T14:00:00+00:00",
+          "end": "2026-01-05T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 6,
+      "date": "2026-01-06",
+      "period": 1,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-06T08:00:00+00:00",
+          "end": "2026-01-06T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-06T14:00:00+00:00",
+          "end": "2026-01-06T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 7,
+      "date": "2026-01-07",
+      "period": 1,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-07T08:00:00+00:00",
+          "end": "2026-01-07T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-07T14:00:00+00:00",
+          "end": "2026-01-07T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 8,
+      "date": "2026-01-08",
+      "period": 1,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-08T08:00:00+00:00",
+          "end": "2026-01-08T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-08T14:00:00+00:00",
+          "end": "2026-01-08T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 9,
+      "date": "2026-01-09",
+      "period": 1,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-09T08:00:00+00:00",
+          "end": "2026-01-09T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-09T14:00:00+00:00",
+          "end": "2026-01-09T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 10,
+      "date": "2026-01-10",
+      "period": 1,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 11,
+      "date": "2026-01-11",
+      "period": 1,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 12,
+      "date": "2026-01-12",
+      "period": 1,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-12T08:00:00+00:00",
+          "end": "2026-01-12T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-12T14:00:00+00:00",
+          "end": "2026-01-12T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 13,
+      "date": "2026-01-13",
+      "period": 1,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-13T08:00:00+00:00",
+          "end": "2026-01-13T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-13T14:00:00+00:00",
+          "end": "2026-01-13T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 14,
+      "date": "2026-01-14",
+      "period": 1,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-14T08:00:00+00:00",
+          "end": "2026-01-14T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-14T14:00:00+00:00",
+          "end": "2026-01-14T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 15,
+      "date": "2026-01-15",
+      "period": 1,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-15T08:00:00+00:00",
+          "end": "2026-01-15T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-15T14:00:00+00:00",
+          "end": "2026-01-15T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 16,
+      "date": "2026-01-16",
+      "period": 1,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-16T08:00:00+00:00",
+          "end": "2026-01-16T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-16T14:00:00+00:00",
+          "end": "2026-01-16T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 17,
+      "date": "2026-01-17",
+      "period": 1,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 18,
+      "date": "2026-01-18",
+      "period": 1,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 19,
+      "date": "2026-01-19",
+      "period": 1,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-19T08:00:00+00:00",
+          "end": "2026-01-19T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-19T14:00:00+00:00",
+          "end": "2026-01-19T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 20,
+      "date": "2026-01-20",
+      "period": 1,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-20T08:00:00+00:00",
+          "end": "2026-01-20T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-20T14:00:00+00:00",
+          "end": "2026-01-20T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 21,
+      "date": "2026-01-21",
+      "period": 1,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-21T08:00:00+00:00",
+          "end": "2026-01-21T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-21T14:00:00+00:00",
+          "end": "2026-01-21T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 22,
+      "date": "2026-01-22",
+      "period": 1,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-22T08:00:00+00:00",
+          "end": "2026-01-22T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-22T14:00:00+00:00",
+          "end": "2026-01-22T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 23,
+      "date": "2026-01-23",
+      "period": 1,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-23T08:00:00+00:00",
+          "end": "2026-01-23T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-23T14:00:00+00:00",
+          "end": "2026-01-23T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 24,
+      "date": "2026-01-24",
+      "period": 1,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 25,
+      "date": "2026-01-25",
+      "period": 1,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 26,
+      "date": "2026-01-26",
+      "period": 1,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-26T08:00:00+00:00",
+          "end": "2026-01-26T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-26T14:00:00+00:00",
+          "end": "2026-01-26T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 27,
+      "date": "2026-01-27",
+      "period": 1,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-27T08:00:00+00:00",
+          "end": "2026-01-27T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-27T14:00:00+00:00",
+          "end": "2026-01-27T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 28,
+      "date": "2026-01-28",
+      "period": 1,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-28T08:00:00+00:00",
+          "end": "2026-01-28T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-28T14:00:00+00:00",
+          "end": "2026-01-28T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 29,
+      "date": "2026-01-29",
+      "period": 1,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-29T08:00:00+00:00",
+          "end": "2026-01-29T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-29T14:00:00+00:00",
+          "end": "2026-01-29T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 30,
+      "date": "2026-01-30",
+      "period": 1,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-01-30T08:00:00+00:00",
+          "end": "2026-01-30T13:00:00+00:00"
+        },
+        {
+          "start": "2026-01-30T14:00:00+00:00",
+          "end": "2026-01-30T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 31,
+      "date": "2026-01-31",
+      "period": 2,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 32,
+      "date": "2026-02-01",
+      "period": 2,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 33,
+      "date": "2026-02-02",
+      "period": 2,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-02T08:00:00+00:00",
+          "end": "2026-02-02T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-02T14:00:00+00:00",
+          "end": "2026-02-02T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 34,
+      "date": "2026-02-03",
+      "period": 2,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-03T08:00:00+00:00",
+          "end": "2026-02-03T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-03T14:00:00+00:00",
+          "end": "2026-02-03T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 35,
+      "date": "2026-02-04",
+      "period": 2,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-04T08:00:00+00:00",
+          "end": "2026-02-04T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-04T14:00:00+00:00",
+          "end": "2026-02-04T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 36,
+      "date": "2026-02-05",
+      "period": 2,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-05T08:00:00+00:00",
+          "end": "2026-02-05T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-05T14:00:00+00:00",
+          "end": "2026-02-05T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 37,
+      "date": "2026-02-06",
+      "period": 2,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-06T08:00:00+00:00",
+          "end": "2026-02-06T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-06T14:00:00+00:00",
+          "end": "2026-02-06T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 38,
+      "date": "2026-02-07",
+      "period": 2,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 39,
+      "date": "2026-02-08",
+      "period": 2,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 40,
+      "date": "2026-02-09",
+      "period": 2,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-09T08:00:00+00:00",
+          "end": "2026-02-09T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-09T14:00:00+00:00",
+          "end": "2026-02-09T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 41,
+      "date": "2026-02-10",
+      "period": 2,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-10T08:00:00+00:00",
+          "end": "2026-02-10T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-10T14:00:00+00:00",
+          "end": "2026-02-10T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 42,
+      "date": "2026-02-11",
+      "period": 2,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-11T08:00:00+00:00",
+          "end": "2026-02-11T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-11T14:00:00+00:00",
+          "end": "2026-02-11T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 43,
+      "date": "2026-02-12",
+      "period": 2,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-12T08:00:00+00:00",
+          "end": "2026-02-12T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-12T14:00:00+00:00",
+          "end": "2026-02-12T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 44,
+      "date": "2026-02-13",
+      "period": 2,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-13T08:00:00+00:00",
+          "end": "2026-02-13T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-13T14:00:00+00:00",
+          "end": "2026-02-13T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 45,
+      "date": "2026-02-14",
+      "period": 2,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 46,
+      "date": "2026-02-15",
+      "period": 2,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 47,
+      "date": "2026-02-16",
+      "period": 2,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-16T08:00:00+00:00",
+          "end": "2026-02-16T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-16T14:00:00+00:00",
+          "end": "2026-02-16T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 48,
+      "date": "2026-02-17",
+      "period": 2,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-17T08:00:00+00:00",
+          "end": "2026-02-17T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-17T14:00:00+00:00",
+          "end": "2026-02-17T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 49,
+      "date": "2026-02-18",
+      "period": 2,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-18T08:00:00+00:00",
+          "end": "2026-02-18T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-18T14:00:00+00:00",
+          "end": "2026-02-18T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 50,
+      "date": "2026-02-19",
+      "period": 2,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-19T08:00:00+00:00",
+          "end": "2026-02-19T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-19T14:00:00+00:00",
+          "end": "2026-02-19T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 51,
+      "date": "2026-02-20",
+      "period": 2,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-20T08:00:00+00:00",
+          "end": "2026-02-20T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-20T14:00:00+00:00",
+          "end": "2026-02-20T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 52,
+      "date": "2026-02-21",
+      "period": 2,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 53,
+      "date": "2026-02-22",
+      "period": 2,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 54,
+      "date": "2026-02-23",
+      "period": 2,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-23T08:00:00+00:00",
+          "end": "2026-02-23T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-23T14:00:00+00:00",
+          "end": "2026-02-23T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 55,
+      "date": "2026-02-24",
+      "period": 2,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-24T08:00:00+00:00",
+          "end": "2026-02-24T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-24T14:00:00+00:00",
+          "end": "2026-02-24T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 56,
+      "date": "2026-02-25",
+      "period": 2,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-25T08:00:00+00:00",
+          "end": "2026-02-25T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-25T14:00:00+00:00",
+          "end": "2026-02-25T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 57,
+      "date": "2026-02-26",
+      "period": 2,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-26T08:00:00+00:00",
+          "end": "2026-02-26T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-26T14:00:00+00:00",
+          "end": "2026-02-26T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 58,
+      "date": "2026-02-27",
+      "period": 2,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-02-27T08:00:00+00:00",
+          "end": "2026-02-27T13:00:00+00:00"
+        },
+        {
+          "start": "2026-02-27T14:00:00+00:00",
+          "end": "2026-02-27T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 59,
+      "date": "2026-02-28",
+      "period": 2,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 60,
+      "date": "2026-03-01",
+      "period": 2,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 61,
+      "date": "2026-03-02",
+      "period": 3,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-02T08:00:00+00:00",
+          "end": "2026-03-02T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-02T14:00:00+00:00",
+          "end": "2026-03-02T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 62,
+      "date": "2026-03-03",
+      "period": 3,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-03T08:00:00+00:00",
+          "end": "2026-03-03T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-03T14:00:00+00:00",
+          "end": "2026-03-03T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 63,
+      "date": "2026-03-04",
+      "period": 3,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-04T08:00:00+00:00",
+          "end": "2026-03-04T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-04T14:00:00+00:00",
+          "end": "2026-03-04T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 64,
+      "date": "2026-03-05",
+      "period": 3,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-05T08:00:00+00:00",
+          "end": "2026-03-05T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-05T14:00:00+00:00",
+          "end": "2026-03-05T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 65,
+      "date": "2026-03-06",
+      "period": 3,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-06T08:00:00+00:00",
+          "end": "2026-03-06T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-06T14:00:00+00:00",
+          "end": "2026-03-06T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 66,
+      "date": "2026-03-07",
+      "period": 3,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 67,
+      "date": "2026-03-08",
+      "period": 3,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 68,
+      "date": "2026-03-09",
+      "period": 3,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-09T08:00:00+00:00",
+          "end": "2026-03-09T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-09T14:00:00+00:00",
+          "end": "2026-03-09T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 69,
+      "date": "2026-03-10",
+      "period": 3,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-10T08:00:00+00:00",
+          "end": "2026-03-10T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-10T14:00:00+00:00",
+          "end": "2026-03-10T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 70,
+      "date": "2026-03-11",
+      "period": 3,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-11T08:00:00+00:00",
+          "end": "2026-03-11T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-11T14:00:00+00:00",
+          "end": "2026-03-11T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 71,
+      "date": "2026-03-12",
+      "period": 3,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-12T08:00:00+00:00",
+          "end": "2026-03-12T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-12T14:00:00+00:00",
+          "end": "2026-03-12T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 72,
+      "date": "2026-03-13",
+      "period": 3,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-13T08:00:00+00:00",
+          "end": "2026-03-13T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-13T14:00:00+00:00",
+          "end": "2026-03-13T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 73,
+      "date": "2026-03-14",
+      "period": 3,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 74,
+      "date": "2026-03-15",
+      "period": 3,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 75,
+      "date": "2026-03-16",
+      "period": 3,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-16T08:00:00+00:00",
+          "end": "2026-03-16T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-16T14:00:00+00:00",
+          "end": "2026-03-16T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 76,
+      "date": "2026-03-17",
+      "period": 3,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-17T08:00:00+00:00",
+          "end": "2026-03-17T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-17T14:00:00+00:00",
+          "end": "2026-03-17T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 77,
+      "date": "2026-03-18",
+      "period": 3,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-18T08:00:00+00:00",
+          "end": "2026-03-18T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-18T14:00:00+00:00",
+          "end": "2026-03-18T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 78,
+      "date": "2026-03-19",
+      "period": 3,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-19T08:00:00+00:00",
+          "end": "2026-03-19T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-19T14:00:00+00:00",
+          "end": "2026-03-19T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 79,
+      "date": "2026-03-20",
+      "period": 3,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-20T08:00:00+00:00",
+          "end": "2026-03-20T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-20T14:00:00+00:00",
+          "end": "2026-03-20T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 80,
+      "date": "2026-03-21",
+      "period": 3,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 81,
+      "date": "2026-03-22",
+      "period": 3,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 82,
+      "date": "2026-03-23",
+      "period": 3,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-23T08:00:00+00:00",
+          "end": "2026-03-23T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-23T14:00:00+00:00",
+          "end": "2026-03-23T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 83,
+      "date": "2026-03-24",
+      "period": 3,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-24T08:00:00+00:00",
+          "end": "2026-03-24T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-24T14:00:00+00:00",
+          "end": "2026-03-24T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 84,
+      "date": "2026-03-25",
+      "period": 3,
+      "weekday": 3,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-25T08:00:00+00:00",
+          "end": "2026-03-25T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-25T14:00:00+00:00",
+          "end": "2026-03-25T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 85,
+      "date": "2026-03-26",
+      "period": 3,
+      "weekday": 4,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-26T08:00:00+00:00",
+          "end": "2026-03-26T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-26T14:00:00+00:00",
+          "end": "2026-03-26T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 86,
+      "date": "2026-03-27",
+      "period": 3,
+      "weekday": 5,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-27T08:00:00+00:00",
+          "end": "2026-03-27T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-27T14:00:00+00:00",
+          "end": "2026-03-27T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 87,
+      "date": "2026-03-28",
+      "period": 3,
+      "weekday": 6,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 88,
+      "date": "2026-03-29",
+      "period": 3,
+      "weekday": 0,
+      "working": false,
+      "windows": []
+    },
+    {
+      "logicalDay": 89,
+      "date": "2026-03-30",
+      "period": 3,
+      "weekday": 1,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-30T08:00:00+00:00",
+          "end": "2026-03-30T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-30T14:00:00+00:00",
+          "end": "2026-03-30T17:00:00+00:00"
+        }
+      ]
+    },
+    {
+      "logicalDay": 90,
+      "date": "2026-03-31",
+      "period": 3,
+      "weekday": 2,
+      "working": true,
+      "windows": [
+        {
+          "start": "2026-03-31T08:00:00+00:00",
+          "end": "2026-03-31T13:00:00+00:00"
+        },
+        {
+          "start": "2026-03-31T14:00:00+00:00",
+          "end": "2026-03-31T17:00:00+00:00"
+        }
+      ]
+    }
+  ],
+  "activations": [
+    {
+      "clientId": "demo-C01",
+      "logicalDay": 5,
+      "date": "2026-01-05",
+      "status": "planned-synthetic-milestone"
+    },
+    {
+      "clientId": "demo-C02",
+      "logicalDay": 19,
+      "date": "2026-01-19",
+      "status": "planned-synthetic-milestone"
+    },
+    {
+      "clientId": "demo-C03",
+      "logicalDay": 34,
+      "date": "2026-02-03",
+      "status": "planned-synthetic-milestone"
+    },
+    {
+      "clientId": "demo-C04",
+      "logicalDay": 44,
+      "date": "2026-02-13",
+      "status": "planned-synthetic-milestone"
+    },
+    {
+      "clientId": "demo-C05",
+      "logicalDay": 55,
+      "date": "2026-02-24",
+      "status": "planned-synthetic-milestone"
+    },
+    {
+      "clientId": "demo-C06",
+      "logicalDay": 65,
+      "date": "2026-03-06",
+      "status": "planned-synthetic-milestone"
+    },
+    {
+      "clientId": "demo-C07",
+      "logicalDay": 75,
+      "date": "2026-03-16",
+      "status": "planned-synthetic-milestone"
+    },
+    {
+      "clientId": "demo-C08",
+      "logicalDay": 85,
+      "date": "2026-03-26",
+      "status": "planned-synthetic-milestone"
+    }
+  ]
+}

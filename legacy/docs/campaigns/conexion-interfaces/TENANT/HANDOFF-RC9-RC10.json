@@ -1,0 +1,2222 @@
+{
+  "classification": "handoff-descriptive-not-authority",
+  "repository": "uniscrolliabrain-cloud/agntiapro-tenant",
+  "reviewedParentCommit": "4cdab4baa645edd9d0191e4ff71177f44e4b90be",
+  "releases": [
+    {
+      "commit": "eb01eb56ab9f4c936cf4c50cd26f57a27954646f",
+      "version": "0.3.0-rc.9",
+      "manifest": {
+        "schemaVersion": 1,
+        "bundleId": "agntia-reality",
+        "version": "0.3.0-rc.9",
+        "authority": "host-only",
+        "mode": "read-only",
+        "classification": "designed-work-not-operational-fact",
+        "kinds": [
+          "plan",
+          "knowledge",
+          "candidate"
+        ],
+        "tenants": [
+          "agntia",
+          "agntia-iadev",
+          "agntia-sevende"
+        ],
+        "limits": {
+          "pageSize": 20,
+          "responseBytes": 32768,
+          "queryChars": 160
+        },
+        "legacyExperience": {
+          "status": "unresolved-host-review",
+          "count": 102,
+          "exposure": "not-public-query"
+        },
+        "sourceRevision": "63fe68dca66ffea65230479af941f59992a90380"
+      },
+      "exports": {
+        ".": "./middleware/public.mjs",
+        "./manifest": "./middleware/package-manifest.json",
+        "./finance": "./middleware/finance.mjs",
+        "./context": "./middleware/retrieve-context.mjs"
+      },
+      "gitBlobSha1": {
+        "package.json": "5d0f0ceb8d8dca58d0d11d9efa6016f84a0b7b2e",
+        "middleware/package-manifest.json": "ce562e02de9a2bbebb16e540ffc5f1e01c6cdb25",
+        "middleware/workday.json": "409839e14587e28373c791e71133fa9af6ad2889",
+        "middleware/public.mjs": "9c196a8b035a0bb206878038ef717b99997e9b5c",
+        "middleware/finance.mjs": "e7b6c90c1e7903c88877083c60b4e6bd8af77f3e",
+        "middleware/retrieve-context.mjs": "30403a79b01d72668812dbf38ee57eeb45dc5df3"
+      },
+      "inventory": [
+        {
+          "id": "plan:agntia:first-work",
+          "kind": "plan",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:prepare",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:sell",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:produce",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:record",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:learn",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:delegate",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "plan:agntia-iadev:first-work",
+          "kind": "plan",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:prepare",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:sell",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:produce",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:record",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:learn",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:delegate",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "plan:agntia-sevende:first-work",
+          "kind": "plan",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:prepare",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:sell",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:produce",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:record",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:learn",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:delegate",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:working-method",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:autonomo:manual",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:access",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:calendar",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:archive",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:agents",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:code",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:review",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:offer",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:audit",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:delivery",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:finance",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:content",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:sandbox",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:resource:roleplay",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:academy",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:03.29.19",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:03.29.19",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:03.29.19",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:14.13.22",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:14.13.22",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:14.13.22",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:06.14.20",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:06.14.20",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:06.14.20",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:06.14.01",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:06.14.01",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:06.14.01",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:07.03.30",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:07.03.30",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:07.03.30",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:quality:method",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:finance:method",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        }
+      ],
+      "packDryRun": {
+        "run": 48310416730,
+        "tests": 31,
+        "passed": 31,
+        "sha1": "9a649f83a9899fad963bc13be3130ef0c87a669e",
+        "files": 16
+      }
+    },
+    {
+      "commit": "9c286a9021bc351f22a897c5b0f2b677a16972df",
+      "version": "0.3.0-rc.10",
+      "manifest": {
+        "schemaVersion": 1,
+        "bundleId": "agntia-reality",
+        "version": "0.3.0-rc.10",
+        "authority": "host-only",
+        "mode": "read-only",
+        "classification": "designed-work-not-operational-fact",
+        "kinds": [
+          "plan",
+          "knowledge",
+          "candidate"
+        ],
+        "tenants": [
+          "agntia",
+          "agntia-iadev",
+          "agntia-sevende"
+        ],
+        "limits": {
+          "pageSize": 20,
+          "responseBytes": 32768,
+          "queryChars": 160
+        },
+        "legacyExperience": {
+          "status": "unresolved-host-review",
+          "count": 102,
+          "exposure": "not-public-query"
+        },
+        "sourceRevision": "eb01eb56ab9f4c936cf4c50cd26f57a27954646f"
+      },
+      "exports": {
+        ".": "./middleware/public.mjs",
+        "./manifest": "./middleware/package-manifest.json",
+        "./finance": "./middleware/finance.mjs",
+        "./context": "./middleware/retrieve-context.mjs"
+      },
+      "gitBlobSha1": {
+        "package.json": "0cfdb5870ebbe2f18c3fc891c95cc90dd38f3496",
+        "middleware/package-manifest.json": "ebac3d5e6eb2716a13aaca3dcdd15c3bf734af6e",
+        "middleware/workday.json": "840c38c56b456d87c6ba8ebb860adb8ad0b2e544",
+        "middleware/public.mjs": "152dada764f99e4d942380761b6ba12c6dda14b0",
+        "middleware/finance.mjs": "e7b6c90c1e7903c88877083c60b4e6bd8af77f3e",
+        "middleware/retrieve-context.mjs": "893d13a907f2999f17b2fec5bb8687f7766667e2"
+      },
+      "inventory": [
+        {
+          "id": "plan:agntia:first-work",
+          "kind": "plan",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:prepare",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:sell",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:produce",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:record",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:learn",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "candidate:agntia:delegate",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "plan:agntia-iadev:first-work",
+          "kind": "plan",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:prepare",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:sell",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:produce",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:record",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:learn",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "candidate:agntia-iadev:delegate",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "plan:agntia-sevende:first-work",
+          "kind": "plan",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:prepare",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:sell",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:produce",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:record",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:learn",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "candidate:agntia-sevende:delegate",
+          "kind": "candidate",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:working-method",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:autonomo:manual",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:access",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:calendar",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:archive",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:agents",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:code",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:review",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:offer",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:audit",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:delivery",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:finance",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:resource:content",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:sandbox",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:resource:roleplay",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:resource:academy",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:03.29.19",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:03.29.19",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:03.29.19",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:14.13.22",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:14.13.22",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:14.13.22",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:06.14.20",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:06.14.20",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:06.14.20",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:06.14.01",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:06.14.01",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:06.14.01",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:microservice:07.03.30",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-iadev:07.03.30",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-iadev"
+          ]
+        },
+        {
+          "id": "knowledge:practice:agntia-sevende:07.03.30",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:quality:method",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:finance:method",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        },
+        {
+          "id": "knowledge:learning:method",
+          "kind": "knowledge",
+          "tenantScope": [
+            "agntia",
+            "agntia-iadev",
+            "agntia-sevende"
+          ]
+        }
+      ],
+      "packDryRun": {
+        "run": 48315744051,
+        "tests": 34,
+        "passed": 34,
+        "sha1": "e508cc8bab2e5f74a45d2ee70fbf6b1649d968e8",
+        "files": 17
+      }
+    }
+  ],
+  "delta": {
+    "added": [
+      "knowledge:learning:method"
+    ],
+    "removed": [],
+    "changedScopeOrKind": [],
+    "exportsStable": true
+  },
+  "audienceProposal": [
+    {
+      "id": "plan:agntia:first-work",
+      "kind": "plan",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "coordinación"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia:prepare",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia",
+          "personaId": "laia",
+          "sopId": "resumen-negocio",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        },
+        {
+          "tenantHint": "agntia",
+          "personaId": "juan",
+          "sopId": "verificar-base-contacto",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia:sell",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia",
+          "personaId": "marcos",
+          "sopId": "auditar-web-lead",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        },
+        {
+          "tenantHint": "agntia",
+          "personaId": "laia",
+          "sopId": "revisar-pipeline",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia:produce",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia",
+          "personaId": "pedro",
+          "sopId": "plan-implementacion-piloto",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        },
+        {
+          "tenantHint": "agntia",
+          "personaId": "marcos",
+          "sopId": "preparar-propuesta-piloto",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia:record",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia",
+          "personaId": "antonio",
+          "sopId": "conciliacion-mensual",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        },
+        {
+          "tenantHint": "agntia",
+          "personaId": "laia",
+          "sopId": "resumen-negocio",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia:learn",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia",
+          "personaId": "laia",
+          "sopId": "resumen-negocio",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        },
+        {
+          "tenantHint": "agntia",
+          "personaId": "pedro",
+          "sopId": "plan-implementacion-piloto",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia:delegate",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia",
+          "personaId": "pedro",
+          "sopId": "plan-implementacion-piloto",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        },
+        {
+          "tenantHint": "agntia",
+          "personaId": "laia",
+          "sopId": "resumen-negocio",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia/team.json",
+            "gitBlobSha": "9c304285be4bb7aab397bbc1a451335b2698941d"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "plan:agntia-iadev:first-work",
+      "kind": "plan",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "coordinación"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-iadev:prepare",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "antonia",
+          "sopId": "preparar-leccion-personalizada",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        },
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "pedro",
+          "sopId": "revisar-proyecto-alumno",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-iadev:sell",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "ana",
+          "sopId": "responder-interesado",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        },
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "laia",
+          "sopId": "resumen-academia",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-iadev:produce",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "antonia",
+          "sopId": "preparar-leccion-personalizada",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        },
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "pedro",
+          "sopId": "revisar-proyecto-alumno",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-iadev:record",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "juan",
+          "sopId": "cuadre-mensual-academia",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        },
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "laia",
+          "sopId": "resumen-academia",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-iadev:learn",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "antonia",
+          "sopId": "feedback-entrevista-practica",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        },
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "pedro",
+          "sopId": "revisar-proyecto-alumno",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-iadev:delegate",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "pedro",
+          "sopId": "proponer-encargo-supervisado",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        },
+        {
+          "tenantHint": "agntia-iadev",
+          "personaId": "antonia",
+          "sopId": "preparar-leccion-personalizada",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-iadev/team.json",
+            "gitBlobSha": "15443f8d1a2c1e1b9f535db98606ab22e0b9d1df"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "plan:agntia-sevende:first-work",
+      "kind": "plan",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "coordinación"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-sevende:prepare",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "marcos",
+          "sopId": "preparar-leccion-personalizada",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        },
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "marta",
+          "sopId": "revisar-entrega-encargo",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-sevende:sell",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "ana",
+          "sopId": "responder-interesado",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        },
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "laia",
+          "sopId": "resumen-academia",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-sevende:produce",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "marcos",
+          "sopId": "preparar-leccion-personalizada",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        },
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "marta",
+          "sopId": "revisar-entrega-encargo",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-sevende:record",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "antonio",
+          "sopId": "cuadre-mensual-academia",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        },
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "laia",
+          "sopId": "resumen-academia",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-sevende:learn",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "marcos",
+          "sopId": "feedback-entrevista-practica",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        },
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "marta",
+          "sopId": "revisar-entrega-encargo",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "candidate:agntia-sevende:delegate",
+      "kind": "candidate",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesional responsable de la actividad",
+        "revisor pertinente"
+      ],
+      "professionalReferences": [
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "marta",
+          "sopId": "proponer-encargo-supervisado",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        },
+        {
+          "tenantHint": "agntia-sevende",
+          "personaId": "marcos",
+          "sopId": "feedback-entrevista-practica",
+          "status": "declared-reference-not-executable",
+          "source": {
+            "repository": "uniscrolliabrain-cloud/agente",
+            "revision": "0643edc9e33653ae78be727fde6eafa4c5b5e4e6",
+            "path": "clientes/agntia-sevende/team.json",
+            "gitBlobSha": "5a11473cb8f4380110e056e79733999a4df759ea"
+          }
+        }
+      ],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:working-method",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesionales pertinentes según objetivo"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:autonomo:manual",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "dirección y profesionales pertinentes de Agntia"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:access",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "administración tecnológica"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:calendar",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "coordinación y agenda"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:archive",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "administración y documentación"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:agents",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "coordinación y revisión de encargos"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:code",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "ingeniería y revisión técnica"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:review",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "calidad y aprendizaje"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:offer",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "comercial"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:audit",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "comercial y diagnóstico técnico"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:delivery",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "implementación y calidad"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:finance",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "finanzas y administración"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:content",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción editorial"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:sandbox",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente técnica"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:roleplay",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente comercial"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:resource:academy",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente y administración"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:microservice:03.29.19",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "comercial",
+        "implementación",
+        "revisión de calidad"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-iadev:03.29.19",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-sevende:03.29.19",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:microservice:14.13.22",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "comercial",
+        "implementación",
+        "revisión de calidad"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-iadev:14.13.22",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-sevende:14.13.22",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:microservice:06.14.20",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "comercial",
+        "implementación",
+        "revisión de calidad"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-iadev:06.14.20",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-sevende:06.14.20",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:microservice:06.14.01",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "comercial",
+        "implementación",
+        "revisión de calidad"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-iadev:06.14.01",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-sevende:06.14.01",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:microservice:07.03.30",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia"
+      ],
+      "audienceProposal": [
+        "titular",
+        "comercial",
+        "implementación",
+        "revisión de calidad"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-iadev:07.03.30",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-iadev"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:practice:agntia-sevende:07.03.30",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "producción docente de la academia",
+        "revisión docente"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:quality:method",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesionales pertinentes según objetivo"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:finance:method",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesionales pertinentes según objetivo"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    },
+    {
+      "id": "knowledge:learning:method",
+      "kind": "knowledge",
+      "tenantScope": [
+        "agntia",
+        "agntia-iadev",
+        "agntia-sevende"
+      ],
+      "audienceProposal": [
+        "titular",
+        "profesionales pertinentes según objetivo"
+      ],
+      "professionalReferences": [],
+      "authorization": "independent-host-decision-required",
+      "classification": "editorial-proposal-not-grant"
+    }
+  ],
+  "limitations": [
+    "Git commit pin is immutable content reference, not a signed release or installation proof.",
+    "npm pack --dry-run SHA1 observed in CI; full SHA512 and actual tarball verification remain pending.",
+    "Do not import audience or inventory as grants."
+  ]
+}
