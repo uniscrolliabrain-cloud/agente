@@ -3,6 +3,7 @@
 // EVENTBUS_STARTUP_V1
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
+import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { readConfig } from "./config.ts";
 import { createStore } from "./db.ts";
 import { backgroundFailure } from "./log.ts";
@@ -42,7 +43,9 @@ if (process.env.AGENTE_KERNEL_STORE !== "memory") {
     console.warn(`[kernel] personas bootstrap fallo: ${error instanceof Error ? error.message : error}`);
   }
 }
-const { app, agent, bus } = await createApp(db, config);
+const { app, agent, bus } = await createApp(db, config, {
+  capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
+});
 // One process lifecycle sink; createApp may be instantiated repeatedly by tests.
 const { startProcessTelemetry } = await import("./engine/observability/lifecycle.ts");
 const kernelTelemetry = startProcessTelemetry(process.env.AGENTE_PROCESS_ROLE === "worker" ? "task-worker" : "api");
