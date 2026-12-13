@@ -1767,8 +1767,8 @@ html[data-theme="dark"] .modal-success { background: color-mix(in srgb, #16a36a 
    conversaciones se desplazan por separado; arriba del todo el menú desaparece. */
 .v2-sidebar[data-chats="true"] .v2-sidebar-top { overflow: hidden; }
 .v2-sidebar[data-chats="true"] .v2-sidebar-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-.v2-sidebar[data-chats="true"] .v2-sidebar-recent-block { flex: 0 0 auto; display: flex; flex-direction: column; min-height: 52px; padding-top: 4px; overflow: hidden; }
-.v2-sidebar[data-chats="true"] .v2-sidebar-recent-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-bottom: 6px; }
+.v2-sidebar-recent-block[data-resizable="true"] { flex: 0 0 auto; display: flex; flex-direction: column; min-height: 52px; padding-top: 4px; overflow: hidden; }
+.v2-sidebar-recent-block[data-resizable="true"] .v2-sidebar-recent-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-bottom: 6px; }
 .v2-chats-handle { flex: 0 0 9px; display: grid; place-items: center; cursor: ns-resize; touch-action: none; }
 .v2-chats-handle > span { width: 26px; height: 2px; border-radius: 2px; background: var(--v2-border-strong); transition: background 120ms ease; }
 .v2-chats-handle:hover > span, .v2-chats-handle:focus-visible > span { background: var(--v2-purple); }

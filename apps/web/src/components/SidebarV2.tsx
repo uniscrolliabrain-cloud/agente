@@ -17,16 +17,16 @@ import {
   MessageSquareText,
   PanelsTopLeft,
   PanelLeftClose,
-  Search,
   Settings,
   UserCog,
   Users,
 } from "lucide-react";
 import { useOrderedList } from "../ux/useOrderedList";
 import { OrderGhost } from "../ux/OrderGhost";
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { Thread } from "../api/threads";
 // SIDEBAR_THREADS_V2 - filas compactas con menu por conversacion.
+import SidebarListPanel, { SIDEBAR_LIST_MIN_HEIGHT } from "./SidebarListPanel";
 import SidebarThreads, { type ThreadPatch } from "./SidebarThreads";
 // BRAND_MARK_V1 - la marca AgntiaPro tambien en la barra lateral.
 import { BrandLockup } from "./BrandMark";
@@ -99,15 +99,15 @@ const CHATS_HEIGHT_KEY = "agntia_chats_panel_height_v1";
 const PINNED_KEY = "agntia_pinned_threads_v1";
 // CHATS_ORDER_V1 - orden manual de los chats, guardado en el navegador.
 const CHAT_ORDER_KEY = "agntia_chats_order_v1";
-const CHATS_MIN = 52;
-function readChatsHeight(): number {
-  try {
-    const stored = Number(localStorage.getItem(CHATS_HEIGHT_KEY));
-    return Number.isFinite(stored) && stored >= CHATS_MIN ? stored : 232;
-  } catch {
-    return 232;
+function measureChatsMax(top: HTMLElement, panel: HTMLElement) {
+  let fixed = 0;
+  for (const child of top.children) {
+    if (child === panel || child.classList.contains("v2-sidebar-nav")) continue;
+    fixed += child.getBoundingClientRect().height;
   }
+  return Math.max(SIDEBAR_LIST_MIN_HEIGHT + 60, Math.round(top.clientHeight - fixed));
 }
+
 function readPinnedThreads(): string[] {
   try {
     const raw = localStorage.getItem(PINNED_KEY);
@@ -209,24 +209,8 @@ export default function SidebarV2({
   // SPLIT_PANE_V1 - la pista de destino se enciende cuando el puntero sale de la barra.
   const navOver = navOrder.outside && Boolean(onSplitDrop);
 
-  // CHATS_PANEL_V1 - el panel de Chats se arrastra desde su separador: crece
-  // hasta quedarse con toda la barra y, si solo sube un poco, el menú sigue
-  // desplazándose por separado. Los fijados van primero.
-  const [chatsHeight, setChatsHeight] = useState<number>(() => readChatsHeight());
   const [pinned, setPinned] = useState<string[]>(() => readPinnedThreads());
   const [chatOrder, setChatOrder] = useState<string[]>(() => readChatOrder());
-  const topRef = useRef<HTMLDivElement>(null);
-  const recentRef = useRef<HTMLDivElement>(null);
-  const chatsMax = useRef(0);
-
-  useEffect(() => {
-    if (!chatsPanel) return;
-    try {
-      localStorage.setItem(CHATS_HEIGHT_KEY, String(Math.round(chatsHeight)));
-    } catch {
-      // Sin almacenamiento, la altura dura la sesión.
-    }
-  }, [chatsPanel, chatsHeight]);
 
   useEffect(() => {
     if (!chatsPanel) return;
@@ -236,47 +220,6 @@ export default function SidebarV2({
       // Sin almacenamiento, los fijados duran la sesión.
     }
   }, [chatsPanel, pinned]);
-
-  const measureChatsMax = () => {
-    const top = topRef.current;
-    if (!top) return CHATS_MIN;
-    let fixed = 0;
-    for (const child of Array.from(top.children) as HTMLElement[]) {
-      if (child === recentRef.current || child.classList.contains("v2-sidebar-nav")) continue;
-      fixed += child.getBoundingClientRect().height;
-    }
-    return Math.max(CHATS_MIN + 60, Math.round(top.clientHeight - fixed));
-  };
-
-  const startChatsDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!chatsPanel) return;
-    event.preventDefault();
-    // SPLIT_PANE_V1 - la pista de destino se mide desde el borde de la barra.
-    asideBox.current = asideEl.current?.getBoundingClientRect() ?? null;
-    const startY = event.clientY;
-    const startHeight = chatsHeight;
-    chatsMax.current = measureChatsMax();
-    const move = (pointer: PointerEvent) => {
-      setChatsHeight(Math.min(chatsMax.current, Math.max(CHATS_MIN, startHeight + (startY - pointer.clientY))));
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  };
-
-  const onChatsKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const max = measureChatsMax();
-    setChatsHeight((height) => {
-      if (event.key === "Home") return CHATS_MIN;
-      if (event.key === "End") return max;
-      return Math.min(max, Math.max(CHATS_MIN, height + (event.key === "ArrowUp" ? 24 : -24)));
-    });
-  };
 
   const togglePin = (id: string) =>
     setPinned((previous) => (previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id]));
@@ -375,7 +318,7 @@ export default function SidebarV2({
       data-chats={chatsPanel ? "true" : undefined}
       data-split={navOver || chatsOver ? "true" : undefined}
     >
-      <div className="v2-sidebar-top" ref={topRef}>
+      <div className="v2-sidebar-top">
         <div className="v2-sidebar-head">
           <button
             type="button"
@@ -514,31 +457,11 @@ export default function SidebarV2({
         </nav>
 
         {!collapsed && (
-          <div
-            className="v2-sidebar-recent-block"
-            ref={recentRef}
-            style={chatsPanel ? { height: chatsHeight } : undefined}
-          >
-            {chatsPanel && (
-              <div
-                className="v2-chats-handle"
-                role="separator"
-                aria-orientation="horizontal"
-                aria-label="Altura de Chats"
-                aria-valuemin={CHATS_MIN}
-                aria-valuenow={Math.round(chatsHeight)}
-                tabIndex={0}
-                onPointerDown={startChatsDrag}
-                onKeyDown={onChatsKeyDown}
-              >
-                <span aria-hidden="true" />
-              </div>
-            )}
-            <div className="v2-sidebar-recent-title">
-              <span className="v2-sidebar-label" style={{ padding: 0, margin: 0 }}>Chats</span>
-              <Search size={14} style={{ color: "var(--v2-text-3)" }} />
-            </div>
-            <div className="v2-sidebar-recent-list">
+          <SidebarListPanel label="Chats" search resize={chatsPanel ? {
+            storageKey: CHATS_HEIGHT_KEY,
+            measureMax: measureChatsMax,
+            onStart: () => { asideBox.current = asideEl.current?.getBoundingClientRect() ?? null; },
+          } : undefined}>
               <SidebarThreads
                 threads={sortedThreads}
                 activeThreadId={activeThreadId}
@@ -554,8 +477,7 @@ export default function SidebarV2({
                     }
                   : {})}
               />
-            </div>
-          </div>
+          </SidebarListPanel>
         )}
       </div>
 
