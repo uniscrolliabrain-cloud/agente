@@ -18,7 +18,7 @@ test("verification errors prevent verifyAndAppend from writing", async () => {
   const db = await createStore();
   try {
     const audit = new StoreAuditStore(db);
-    audit.verify = async () => { throw new Error("read failed"); };
+    (audit as unknown as { verifyStable: () => Promise<never> }).verifyStable = async () => { throw new Error("read failed"); };
     await assert.rejects(() => audit.verifyAndAppend({tenantId:"T",owner:"alice",action:"turn.opened",actor:{kind:"system",id:"test"},payload:{}}), /read failed|corrupto/);
     assert.equal(await db.count("T", "audit-entries"), 0);
   } finally { await db.close(); }

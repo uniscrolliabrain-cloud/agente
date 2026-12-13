@@ -18,7 +18,7 @@ test("operational facts group persisted events in an explicit tenant and half-op
     };
 
     const write = (tenantId: string, owner: string, id: string, type: string, emittedAt: string) =>
-      inTenant(tenantId, () => scoped.put(owner, "system-events", { id, type, emittedAt }));
+      inTenant(tenantId, () => scoped.put(owner, "system-events", { id, tenantId, type, emittedAt }));
     await write("company-a", "same-actor", "start", "task.created", period.from.toISOString());
     await write("company-a", "other-actor", "during", "task.created", "2026-11-01T12:00:00.000Z");
     await write("company-a", "same-actor", "done", "task.completed", "2026-11-01T13:00:00.000Z");
@@ -35,6 +35,8 @@ test("operational facts group persisted events in an explicit tenant and half-op
       tenantId: "company-a",
       source: "system-events",
       period: { from: period.from.toISOString(), until: period.until.toISOString(), timeZone: period.timeZone },
+      evidence: "retained-journal-reports",
+      provesExternalEffect: false,
       denominator: 3,
       counts: [{ type: "task.completed", count: 1 }, { type: "task.created", count: 2 }],
     });

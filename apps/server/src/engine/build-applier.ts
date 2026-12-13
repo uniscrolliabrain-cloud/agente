@@ -54,12 +54,15 @@ export function buildDigest(build: BuildArtifactRecord): string {
 const kinds = { sop: "sops", capability: "capability-declarations", view: "view-declarations",
   role: "agent-roles", schema: "business-schemas" } as const;
 
+/** Id fijo del registro de esquema de empresa (no es un tenant). */
+const SCHEMA_RECORD = { id: "default" } as const;
+
 export function validateBuildArtifact(build: BuildArtifactRecord) {
   const raw = build.payload;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error("BUILD_PAYLOAD_INVALID");
   if (raw.tenantId !== undefined && raw.tenantId !== build.tenantId) throw Error("BUILD_SCOPE_MISMATCH");
   if (raw.owner !== undefined && raw.owner !== build.owner) throw Error("BUILD_OWNER_MISMATCH");
-  const target = raw.id ?? (build.kind === "schema" ? "default" : build.id);
+  const target = raw.id ?? (build.kind === "schema" ? SCHEMA_RECORD.id : build.id);
   if (typeof target !== "string" || !target.trim() || target.length > 200 || target.trim() !== target)
     throw Error("BUILD_TARGET_INVALID");
   const input = { ...raw, id: target };
@@ -80,7 +83,7 @@ export function validateBuildArtifact(build: BuildArtifactRecord) {
     case "view":
       return { ...runtimeViewSpecSchema.parse(input), id: target };
     case "schema": {
-      if (target !== "default") throw Error("BUILD_SCHEMA_SCOPE_MISMATCH");
+      if (target !== SCHEMA_RECORD.id) throw Error("BUILD_SCHEMA_SCOPE_MISMATCH");
       const schema = businessSchemaSchema.parse(raw);
       const types = new Set(schema.entities.map(entity => entity.type));
       if (types.size !== schema.entities.length ||
@@ -102,6 +105,7 @@ interface BuildReceipt extends ApplyResult {
   eventId: string;
 }
 
+// BUILD_SERVICE_APPLY_V1 - aplica builds publicados al registro de la empresa.
 export class BuildApplier {
   constructor(
     private readonly db: Store,
