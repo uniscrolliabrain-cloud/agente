@@ -26,7 +26,7 @@ export class EventSubscriberRegistry {
   private readonly all = new Set<Subscriber>();
   private nextId = 0;
 
-  private make(onEvent: (event: SystemEvent) => void | Promise<void>, options: SubscribeOptions): Subscriber {
+  private make(onEvent: (event: SystemEvent) => unknown, options: SubscribeOptions): Subscriber {
     return {
       id: `sub-${++this.nextId}`,
       onEvent,
@@ -58,7 +58,7 @@ export class EventSubscriberRegistry {
   /** Suscripcion por owner (SSE de un usuario). */
   subscribe(
     owner: string,
-    onEvent: (event: SystemEvent) => void | Promise<void>,
+    onEvent: (event: SystemEvent) => unknown,
     options: SubscribeOptions = {},
   ): SubscriberHandle {
     return this.add(this.byOwner, owner, this.make(onEvent, options));
@@ -67,7 +67,7 @@ export class EventSubscriberRegistry {
   /** Owner-bound live delivery without mixing equal owners across tenants. */
   subscribeScopedOwner(
     tenantId: string, owner: string,
-    onEvent: (event: SystemEvent) => void | Promise<void>,
+    onEvent: (event: SystemEvent) => unknown,
     options: SubscribeOptions = {},
   ): SubscriberHandle {
     if (!tenantId || !owner) throw Error("EVENT_SUBSCRIBER_SCOPE_REQUIRED");
@@ -77,7 +77,7 @@ export class EventSubscriberRegistry {
   /** Suscripcion por tenant (consumidores de empresa). */
   subscribeTenant(
     tenantId: string,
-    onEvent: (event: SystemEvent) => void | Promise<void>,
+    onEvent: (event: SystemEvent) => unknown,
     options: SubscribeOptions = {},
   ): SubscriberHandle {
     return this.add(this.byTenant, tenantId, this.make(onEvent, options));
@@ -89,7 +89,7 @@ export class EventSubscriberRegistry {
    * arrancar ni de que owner coincida con tenantId.
    */
   subscribeAll(
-    onEvent: (event: SystemEvent) => void | Promise<void>,
+    onEvent: (event: SystemEvent) => unknown,
     options: SubscribeOptions = {},
   ): SubscriberHandle {
     const sub = this.make(onEvent, options);
@@ -115,7 +115,7 @@ export class EventSubscriberRegistry {
         const pending = sub.onEvent(structuredClone(event));
         // This is dispatch, not durable acknowledgement. Async failure is
         // observable but cannot undo the already committed journal event.
-        if (pending) void pending.catch(error => backgroundFailure("event.subscriber.async", error));
+        void Promise.resolve(pending).catch(error => backgroundFailure("event.subscriber.async", error));
         delivered += 1;
       } catch (error) {
         backgroundFailure("event.subscriber.sync", error);
@@ -153,7 +153,7 @@ export class EventSubscriberRegistry {
 
 interface Subscriber {
   id: string;
-  onEvent: (event: SystemEvent) => void | Promise<void>;
+  onEvent: (event: SystemEvent) => unknown;
   types: Set<string> | null;
 }
 
