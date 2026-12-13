@@ -27,3 +27,25 @@ describe("AG1 PDP boundaries",()=>{
     assert.equal(await pdp.can({tenantId:"company-a",actor},"read","task",undefined,target),"deny");
   });
 });
+
+describe("AG1 fresh role evidence", () => {
+  it("denies unavailable and invalid membership role evidence", async () => {
+    const unavailable = new PolicyDecisionPoint(defaultPolicies(), {
+      requireFreshHuman: true, resolveHumanRoles: async () => { throw new Error("store unavailable"); },
+    });
+    assert.equal(await unavailable.can(ctx, "read", "task", undefined, target), "deny");
+    const wrongKind = new PolicyDecisionPoint(defaultPolicies(), {
+      requireFreshHuman: true, resolveHumanRoles: async () => ["agent"],
+    });
+    assert.equal(await wrongKind.can(ctx, "read", "task", undefined, target), "deny");
+  });
+  it("does not reuse a prior membership decision after revocation", async () => {
+    let active = true;
+    const pdp = new PolicyDecisionPoint(defaultPolicies(), {
+      requireFreshHuman: true, resolveHumanRoles: async () => active ? ["employee"] : null,
+    });
+    assert.equal(await pdp.can(ctx, "read", "task", undefined, target), "allow");
+    active = false;
+    assert.equal(await pdp.can(ctx, "read", "task", undefined, target), "deny");
+  });
+});
