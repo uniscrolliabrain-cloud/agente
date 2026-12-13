@@ -39,7 +39,7 @@ export function createGoogleReadPackage(auth:GoogleReadAuthorization):Capability
       ctx.signal.throwIfAborted();
       if (!await auth.current(ctx,scope,connection)) throw Error("GOOGLE_READ_REVOKED");
       if (Buffer.byteLength(JSON.stringify(output),"utf8") > 512*1024) throw Error("GOOGLE_READ_OUTPUT_BUDGET");
-      return {output};
+      return {outcome:"confirmed",output};
     };
     return capabilityContractSchema.parse({id,version:"1.0.0",name:id,kind:"tool",
       description:"Read through the server-selected tenant Google Drive connection.",
