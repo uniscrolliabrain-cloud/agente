@@ -1,3 +1,10 @@
-# AG9 / MT03
+# AG9 MT03 — entrega parcial y handoff de convergencia
+Código únicamente en biopsia-31-ag9:
+- 3e3ede3ed560faf214e6dadf4d997c4b93377c27: dedupe durable de éxitos por tenant/owner/goal/plan/revisión, independiente de refresco de evidencias; conserva lecciones de fallo incluso sin capacidades.
+- 60b72ee7fac71b2d3848ce9c1e03438f2a547ea3: prepareFromCandidate valida candidato design-only y propietario, exige spec explícita, usa compilador y draft store existentes, vincula digest del candidato y del draft sin otorgar autoridad.
+- 447ec2fafe622606718e7dd16c86de717cfed7fc: ACK legacy idempotente por puerto existente, retención solo de hints consumidos y scope defensivo. Pendiente política de expiración de no consumidos.
+- f08e41bc5a0c2ae095c868443aa1fe9e38fa1fcf: reconcilePatternActivation read-only, contrasta SOP, publicación, digest de activación, evidencia de evento por puerto confiable y relee registros; ante discordancia devuelve uncertain. No acredita permiso de ejecución.
 
-PENDIENTE — plantilla sin ejecución. Solo AG9 escribe aquí, conforme a PLANTILLA-INFORME.md.
+Integración central: en composición autorizada del servicio de patrones invocar PatternDraftStore.prepareFromCandidate(tenantId,actorId,candidateId,spec) para procedencia; no activar desde candidato. Mantener stageApprovedPattern/activateApprovedPattern con aprobaciones distintas; para resultado transaccional incierto usar reconcilePatternActivation(db,scope,draftDigest,authorize,verifyCommittedEvent), implementar verificador sobre journal durable que compruebe tenant, id, tipo sop.pattern.activated y payload esperado. No aceptar pendingCommit como commit. Falta ligar aprobación al digest del enlace cuando se exija procedencia aprendida. AG7: recuperar hints con pendingForOwner y ACK únicamente tras recibo de entrega durable, con owner/turn/id; retirar usos legacy consume tras migración. No se afirma integración productiva.
+
+Adenda reconsultada, BIO22 continúa plantilla. Lectura completa de biopsias y contraste histórico no completados; founder-identities/C05 NO_EVALUADO en fuente histórica. No se ejecutó typecheck ni tests (solo API). Revisar compatibilidad de nested transaction, RLS de nuevos kinds, política de retención, dedupe histórico, pruebas de replay/rollback/revocación, causalidad de feedback y replan simétrico. No merge ni despliegue. Total campaña: nueve commits de código, tres informes. Estado entregado parcial, listo para revisión de convergencia, no certificación.
