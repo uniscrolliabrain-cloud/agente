@@ -1,14 +1,17 @@
-# AG1 / MT03 — Revocación y fronteras de identidad
-2026-12-13 · REV3 · biopsia-31-ag1 · implementación parcial, sin certificación.
- 
-## Cambios verificados por lectura remota
-- a4595bb3e16ddfb2539f58f2b71b6c2709a8750d: PDP valida roles humanos frescos mediante actorRolesSchema, rechaza rol agent y falla cerrado si el lookup lanza.
-- 261ff6cec0c663d605fa0d71c6ec9d4a33d36db1: JWT proyecta admin empresarial a manager, igual que human-authority.ts; owner solo por membresía owner.
-- 8dc541f370d25db6be40d4b8e6baacfbc0ea0fbe: prueba focal de dos tenants, revocación individual y última membresía, sin recreación.
-- b81dcdff04f4970fd08b8ddb8c7fd9248458a8ec: dos pruebas focales PDP, evidencia inválida/indisponible y revocación entre decisiones.
- 
-## Residuales de integración prioritarios
-Mantener el hunk exacto app.ts de MT01 para sustituir ActorService por JwtMembershipActorResolver. El middleware exige instancia del nuevo resolver (d0220c52f6fc9b5e87fd60c97efb2fe84252d24c); de lo contrario devuelve 503, no llama al bootstrap antiguo. Aplicar también hunk de createHumanRoleResolver y requireFreshHuman de MT02, y assertActiveAccount para enlaces de MT01. No editar app.ts fuera de propiedad. Revisar pruebas históricas que esperan alta implícita y adaptar fixtures al aprovisionamiento administrativo explícito; no restaurar JIT. AG10: consumidores directos de ActorService; AG3: Gate y Google OAuth; AG5: CAS/alcance físico. No se garantiza atomicidad entre comprobación y efecto remoto. 
- 
-## Evidencia y límites
-Adenda y BIO-22 reconsultados: BIO-22 sigue plantilla; informe arqueológico reciente no localizado en revisión previa; mapa anterior conservado, CORE13 ya contrastado MT01 sin recuperación compatible de JWT. No se afirma lectura analítica exhaustiva de todas las biopsias. Pruebas añadidas, no ejecutadas; solo API GitHub, sin typecheck ni CI acreditado. No main, merge, despliegue ni efectos externos. Cierre del carril con residuales explícitos; el coordinador debe integrar y certificar antes de producción.
+# AG1 / MT03 — Revocación, fronteras de identidad y cierre
+2026-12-13 · REV3 · biopsia-31-ag1 · IMPLEMENTACIÓN PARCIAL VERIFICADA POR API.
+## Fuentes y alcance
+Adenda, misión MT03 e informe MT02 reconsultados. BIO-22 continúa siendo plantilla de 294 caracteres; no se contabiliza como informe. Arqueología reciente no localizada en la revisión anterior; no se realizó nueva arqueología global. Se conserva contraste MT01 de CORE02 (YA_PRESENTE), CORE13 y founder-identities (INCOMPATIBLE para resolver JWT). No se afirma lectura analítica exhaustiva de las 29 biopsias. Se contrastaron directamente los blobs de users, auth-routes, tenant-principal, tenant-scope, jwt-principal, PDP, human-authority y wrappers. HEAD inicial de MT03 b81dcdff04f4970fd08b8ddb8c7fd9248458a8ec, con cambios concurrentes previos respecto de MT02 (validación de evidencia de rol, roles JWT alineados y tests adicionales); preservados.
+## Implementación
+- 59846d14dadb4b57cc54fac8d43e64429e36db21: human-authority vuelve a leer cuenta después de membership, deniega si desaparece/inactiva, revalida membership y suspensión antes de proyectar rol. No pretende transacción con efecto externo; revalidación a frontera sigue necesaria.
+- 98e83cd6a821829495eb6df8df6129df8c4848cb: PDP rechaza humano con rol agent y agente con mezcla de roles, exige active===true en rol durable, devuelve deny si lookup o engine falla. Revisar backfill explícito de active en roles legacy.
+- c4a21aaccb187ccb6fe14cab9c0118930f7b5100: users.ts rechaza bindings ambiguos dentro de los registros consultados, valida identidad de fila y active en credenciales, limita tamaños del hash scrypt, CAS de cuenta observada para evitar restauración por put concurrente. El listado puede estar limitado por Store: no se afirma unicidad global certificada; índice provider histórico y CAS de contención JSONB requieren revisión.
+- 0907021a2811da58960ec885d3a7d1fb0cbfae7d: rutas admin y perfil exigen cuenta activa; switch comprueba cuenta y no cae a resolver antiguo si modo live sin puerto. Revisar switch local-user legacy y tests históricos.
+- a9a1dce7805e64f92f963aadd471db96885a8164: withWrite valida registro original antes del callback, exige create además de update para alta, comprueba permiso create por campo y al final, CAS de estado observado aun con version, valida revisión segura. Contención JSONB no equivale a igualdad exacta; no se garantiza ausencia de carreras de campos aditivos.
+- c2dcc5b4998bed71a1572062048c0f13a369b999: cinco casos focales nuevos de revocación, dos tenants, roles, sesión seleccionada y ALS concurrente.
+## Convergencia
+Mantener hunks exactos MT01 y MT02: app.ts montar JwtMembershipActorResolver, assertActiveAccount para signedLink, createHumanRoleResolver y requireFreshHuman. El guard JWT concurrente exige resolver correcto, por tanto Supabase devuelve 503 hasta montar el puerto. No aplicar merge de documentación ni modificar app.ts fuera de propiedad. AG3: Gate y Google OAuth revalidar cuenta activa, membership y consentimiento/generación; AG5: CAS de revisión/igualdad exacta y scope físico; AG10: autoridad de asignación y eliminar caller de ActorService inseguro mediante integración ya indicada. No sustituir autorización de efectos con PDP. Residuales: signup/provisionamiento explícito de JWT, revocación de proveedor/sesión durante request, índice auth-provider completo, pruebas HTTP y RLS reales, impacto legacy y contrato DTO. 
+## Verificación
+Compare desde b81dcdff: 6 commits, 6 archivos exclusivamente propios, 0 behind. HEAD c2dcc5b4998bed71a1572062048c0f13a369b999. Cinco tests nuevos MT03, nueve propios previos MT01/02: total 14 casos propios escritos; dos casos adicionales concurrentes visibles en pdp.ag1.test.ts. No ejecutados por acceso exclusivamente API GitHub; typecheck y CI no certificados. No main, merge, despliegues ni secretos.
+## Balance
+21 commits propios en tres macroturnos (6+9+6), más commits concurrentes ajenos preservados. Entrega de implementación terminada, capacidad global no certificada. Revisión coordinador antes de integrar.
