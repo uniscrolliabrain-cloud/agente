@@ -1,5 +1,6 @@
+import type { OperationProposal } from "../../../../../../packages/domain/src/operation-proposal.ts";
 // C07_ASYNC_SLOW_V2: durable jobs; model work is outside projection transactions.
-import { operationDraftSchema, type OperationDraft } from "../../authority/slow-proposals.ts";
+import { matchesSlowDraft, operationDraftSchema, type OperationDraft } from "../../authority/slow-proposals.ts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { cognitiveIdentitySchema, cognitiveRefSchema, slowOutputSchema, classificationV2Schema, cognitiveRecordSchema,
@@ -182,10 +183,10 @@ export class SlowCognitionQueue {
     return { jobs, truncated: rows.length > 20 || incomplete, kernelEvents, kernelEventsTruncated: auditRows.length > 100 || kernelIncomplete };
   }
   /** Read-only handoff. No role, authority, or execution granted by Slow. */
-  async readOperationDrafts(identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>): Promise<{ jobId: string; drafts: OperationDraft[] }[]> {
+  async readOperationDrafts(identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>): Promise<{ jobId: string; drafts: OperationDraft[]; authorizedEvidence: SlowInput["evidence"] }[]> {
     const closure = await this.readOrigin(identity, origin);
     if (closure.truncated) throw Error("SLOW_CLOSURE_INCOMPLETE");
-    const result: { jobId: string; drafts: OperationDraft[] }[] = [];
+    const result: { jobId: string; drafts: OperationDraft[]; authorizedEvidence: SlowInput["evidence"] }[] = [];
     for (const job of closure.jobs) {
       if (job.state !== "completed" || !job.capture || !job.runtimeReceipt?.projected || !job.proposalDigest) continue;
       const [row] = await this.db.rawQuery<{output: unknown}>(`SELECT output FROM cognition_v2_slow_jobs WHERE tenant=$1 AND actor=$2 AND id=$3 AND state='completed'`, [identity.tenantId,identity.actorId,job.id]);
@@ -195,12 +196,29 @@ export class SlowCognitionQueue {
       for (const draft of drafts) for (const ref of draft.evidence) {
         if (!output.evidence.some(e => digest(e) === digest(ref)) || !await this.context.resolveInferenceEvidence(identity, ref)) throw Error("EVIDENCE_REVOKED");
       }
-      if (drafts.length) result.push({jobId:job.id,drafts});
+      if (drafts.length) result.push({ jobId: job.id, drafts, authorizedEvidence: output.evidence });
     }
     await this.context.assertAuthorized(identity);
     if (!this.verifyOrigin || !await this.verifyOrigin(identity,origin)) throw Error("SLOW_ORIGIN_DENIED");
     return result;
   }
+  async verifiesPublishedProposal(proposal: OperationProposal): Promise<boolean> {
+    const { proposer, tenantId } = proposal;
+    if (proposer.kind !== "slow") return false;
+    const [row] = await this.db.rawQuery<{ data: unknown }>(`SELECT data FROM cognition_v2_slow_jobs
+      WHERE tenant=$1 AND id=$2 AND actor=$3 AND state='completed'`, [tenantId, proposer.jobId, proposer.actorId]);
+    const input = jobInput.safeParse(row?.data);
+    if (!input.success || !input.data.origin || input.data.identity.tenantId !== tenantId ||
+        input.data.identity.actorId !== proposer.actorId) return false;
+    try {
+      const job = (await this.readOperationDrafts(input.data.identity, input.data.origin))
+        .find(candidate => candidate.jobId === proposer.jobId);
+      return Boolean(job && matchesSlowDraft(proposal, job.drafts));
+    } catch {
+      return false;
+    }
+  }
+
   async cancel(identity: CognitiveIdentity, id: string): Promise<boolean> {
     await this.context.assertAuthorized(identity);
     return this.db.transaction(async () => {

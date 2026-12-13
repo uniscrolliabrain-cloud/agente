@@ -5,7 +5,10 @@ import { contextRequestV2Schema, memoryKindSchema } from "../../../packages/doma
 import type { CognitionV2Runtime } from "./engine/cognition/v2/runtime.ts";
 import { AppError } from "./errors.ts";
 type Vars = { owner: string; ctx?: { tenantId: string; actorId: string } };
-export function cognitionV2Routes(runtime: CognitionV2Runtime) {
+type AdmitDrafts = (identity: import("../../../packages/domain/src/cognition-v2.ts").CognitiveIdentity,
+  origin: { threadId: string; runId: string; inputEventId: string }, jobId: string) =>
+  Promise<import("../../../packages/domain/src/operation-proposal.ts").AuthorityDecision[]>;
+export function cognitionV2Routes(runtime: CognitionV2Runtime, admitDrafts?: AdmitDrafts) {
   const app = new Hono<{ Variables: Vars }>();
   const migration = async <T>(work: () => Promise<T>): Promise<T> => {
     try { return await work(); }
@@ -175,6 +178,14 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     if (evidence.length > 30) return c.json({ error: "Reduce el contexto a 30 referencias", code: "SLOW_EVIDENCE_LIMIT" }, 409);
     const job = await runtime.slow.enqueue({ identity: actor, prompt: input.prompt, evidence, ...(input.origin ? { origin: input.origin } : {}) }, input.key);
     return c.json(job, 202);
+  });
+  app.post("/slow/:id/submit", bodyLimit({ maxSize: 2048 }), async (c) => {
+    const actor = await identity(c);
+    if (!admitDrafts) throw new AppError("SLOW_AUTHORITY_PORT_UNAVAILABLE", 503);
+    const id = z.string().min(1).max(200);
+    const origin = z.strictObject({ threadId: id, runId: id, inputEventId: id }).parse(await c.req.json());
+    const decisions = await admitDrafts(actor, origin, id.parse(c.req.param("id")));
+    return c.json({ decisions });
   });
   app.post("/slow/:id/cancel", async (c) => c.json({ cancelled: await runtime.slow.cancel(await identity(c), c.req.param("id")) }));
   app.get("/journey", async (c) => {

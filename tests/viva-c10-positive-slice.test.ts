@@ -134,6 +134,8 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     const role=agentRoleSchema.parse({id:"c10-report-role",name:"Report role",active:true,sops:[sopId],
       allowedTools:["save_artifact"],permissions:[{resource:"action",actions:["execute"]}]});
     await db.put(tenantId+":"+tenantId,"agent-roles",role);
+    process.env.COGNITION_V2_SLOW_EXECUTORS = JSON.stringify([{tenantId,actorId:owner.id,roleId:role.id}]);
+    let saveArtifactDigest = "";
     const storedSop=await db.get(tenantId+":"+owner.id,"sops",sopId);
     assert.ok(storedSop,"installer must persist the actual SOP");
     let fastCalls=0,slowCalls=0;
@@ -145,8 +147,19 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
         emit({type:EventType.TEXT_MESSAGE_END,messageId:"c10-response"});
         return "Informe pendiente de ejecución autorizada.";
       },
-      infer:async(input,signal)=>{signal.throwIfAborted();slowCalls++;return {title:"Propuesta C10",body:"Preparar informe local",epistemic:"hypothesis",evidence:input.evidence};},
+      infer:async(input,signal)=>{
+        signal.throwIfAborted();
+        slowCalls++;
+        return {title:"Propuesta C10",body:"Preparar informe local",epistemic:"hypothesis",evidence:input.evidence,
+          proposals: ["Aceptado", "Pendiente", "Revocado durante la espera"].map(title => ({
+            target: {kind:"capability",capabilityId:"save_artifact",contractDigest:saveArtifactDigest},
+            input: {title,summary:"Artefacto sintético",data:{fixture:true}},rationale:title,evidence:input.evidence,
+          }))};
+      },
     }});
+    const contract = await server.agent.capabilities.get("save_artifact");
+    assert.ok(contract);
+    saveArtifactDigest = digest(contract);
     const runtime=server.agent.cognitionV2;assert.ok(runtime);
     const app=server.app;
     const login=await app.request("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
@@ -212,6 +225,22 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
         headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(graphQuery) });
       assert.equal(response.status, expected);
     }
+    const submit = "/api/cognition-v2/slow/"+job.id+"/submit";
+    await http(submit,"POST",{...origin,roleId:role.id},422);
+    await http(submit,"POST",{...origin,runId:"wrong-origin"},409);
+    const { decisions } = await http(submit,"POST",origin);
+    assert.deepEqual(decisions.map((decision:{status:string})=>decision.status),["pending_approval","pending_approval","pending_approval"]);
+    assert.deepEqual((await http(submit,"POST",origin)).decisions,decisions);
+    assert.equal(await db.count(tenantId+":"+owner.id,"tasks"),0);
+    const [approvedReview,pendingReview,revokedReview] = decisions;
+    const decideOperation = (review: { reviewId: string; revision: string }) => http(
+      `/api/operations/reviews/${review.reviewId}/decide`, "POST", {revision:review.revision,decision:"approve"});
+    const admitted = await decideOperation(approvedReview);
+    assert.equal(admitted.status,"accepted");
+    await server.agent.worker.tick();
+    const slowTask = await db.get<AgentTask>(tenantId+":"+owner.id,"tasks",admitted.taskId);
+    assert.equal(slowTask?.status,"succeeded",slowTask?.error);
+    assert.equal((await db.get<{status:string}>(tenantId+":"+owner.id,"actions",approvedReview.reviewId))?.status,"succeeded");
     t.diagnostic("05 explicit human task request, real worker and local artifact effect");
     // This is a separate human admission, not automatic promotion of a Slow hypothesis.
     const task=await http("/api/agent/tasks","POST",{kind:"sop",prompt:"Execute approved local procedure",roleId:role.id,input:{sopId},origin},201);
@@ -246,11 +275,18 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.ok(changedTask);assert.notEqual(changedTask.status,"succeeded");
     assert.equal((await db.list<{taskId:string}>(tenantId+":"+owner.id,"agent-artifacts")).filter(a=>a.taskId===queued.id).length,0);
     await db.put(tenantId+":"+owner.id,"sops",sop);
+    const revokedAdmission = await decideOperation(revokedReview);
+    assert.equal(revokedAdmission.status,"accepted");
     const disable={...activation,approvalId:"actor-activation:c10-revoke",enabled:false,owners:[],sopIds:[]};
     const disableRequest=await http("/api/actor-activation/requests","POST",{...disable,reason:"Synthetic C10 revocation"});
     await http("/api/actor-activation/decisions","POST",{owner:owner.id,approvalId:disable.approvalId,digest:disableRequest.payload.digest,decision:"approve"});
     await http("/api/actor-activation/apply","POST",disable);
     assert.equal(await scope(()=>runtime.verifyHumanOrigin(identity,origin)),false);
+    assert.equal((await decideOperation(pendingReview)).reason,"SLOW_PROVENANCE_DENIED");
+    await server.agent.worker.tick();
+    const revokedTask = await db.get<AgentTask>(tenantId+":"+owner.id,"tasks",revokedAdmission.taskId);
+    assert.equal(revokedTask?.status,"failed");
+    assert.equal((await db.list<{taskId:string}>(tenantId+":"+owner.id,"agent-artifacts")).filter(a=>a.taskId===revokedAdmission.taskId).length,0);
     const countBefore=await db.count(tenantId+":"+owner.id,"tasks");
     await assert.rejects(scope(()=>server!.agent.createTask(owner.id,{kind:"sop",prompt:"Revoked origin",roleId:role.id,input:{sopId}},undefined,false,origin)));
     assert.equal(await db.count(tenantId+":"+owner.id,"tasks"),countBefore);

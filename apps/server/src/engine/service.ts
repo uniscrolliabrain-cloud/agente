@@ -177,6 +177,7 @@ export class AgentService {
   private readonly sopExecutor: SOPExecutor;
   /** KERNEL_OPERATIONS_V1 - ejecuta las decisiones aceptadas por la puerta. */
   readonly operations: OperationExecutor;
+  slowProposalCurrent?: NonNullable<import("./authority/operations.ts").OperationDeps["slowProposalCurrent"]>;
   /** Ejecutores del runner; los paquetes C8 se instalan aqui (installCapabilityPackages). */
   readonly toolExecutors: Map<string, import("./execution/tool-executors.ts").ToolExecutor>;
   // CODE_RUN_GOVERNED_V1 - puerto hacia el bridge del Computer; lo monta app.ts
@@ -393,7 +394,8 @@ export class AgentService {
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
     this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);
-    this.operations = new OperationExecutor({ runner: capabilityRunner, store: db });
+    this.operations = new OperationExecutor({ runner: capabilityRunner, store: db,
+      slowProposalCurrent: async proposal => await this.slowProposalCurrent?.(proposal) === true });
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
       requireDurableScope:capabilityMode!=="legacy",
       settled: (owner, task) => this.publishOutcome(owner, task),
