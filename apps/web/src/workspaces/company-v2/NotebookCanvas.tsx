@@ -20,7 +20,7 @@ function TextBlock({block,onChange,onSelect,onKeyDown,register}:{block:NotebookP
   useLayoutEffect(()=>{const el=ref.current;if(!el)return;const fit=()=>{el.style.height="0px";el.style.height=Math.max(32,el.scrollHeight)+"px";};fit();let width=el.clientWidth;if(typeof ResizeObserver==="undefined"){window.addEventListener("resize",fit);return ()=>window.removeEventListener("resize",fit);}const observer=new ResizeObserver(()=>{if(el.clientWidth!==width){width=el.clientWidth;fit();}});observer.observe(el);return ()=>observer.disconnect();},[block.text,block.kind]);
   return <textarea ref={el=>{ref.current=el;register(el)}} rows={1} className={"nb-text nb-"+block.kind}
     aria-label={blockKinds.find(k=>k.id===block.kind)?.label??"Texto"}
-    placeholder={block.kind==="heading"?"Título":block.kind==="link"?"Pega un enlace":block.kind==="list"?"Escribe una lista…":"Escribe aquí…"}
+    placeholder={block.id.startsWith("guide-answer-")||block.id==="initial-text"?"Escribe o dicta tu respuesta aquí…":block.kind==="heading"?"Título":block.kind==="link"?"Pega un enlace":block.kind==="list"?"Escribe una lista…":"Escribe aquí…"}
     value={block.text} onChange={e=>{onChange(e.target.value);onSelect(e.currentTarget)}} onFocus={e=>onSelect(e.currentTarget)}
     onSelect={e=>onSelect(e.currentTarget)} onClick={e=>onSelect(e.currentTarget)} onKeyUp={e=>onSelect(e.currentTarget)} onKeyDown={onKeyDown}/>;
 }
@@ -64,12 +64,13 @@ export default function NotebookCanvas({pageId,page,onChange,onUndo,onRedo,canUn
     </div>
     {page.blocks.map((block,index)=>{
       const binding=order.bindRow(block.id,block.text.slice(0,60)||"Bloque");
-      return <div key={block.id} ref={el=>{binding.ref(el);if(el)rows.current.set(block.id,el);else rows.current.delete(block.id)}} className="nb-row" data-active={active===block.id} data-order-drop={binding["data-order-drop"]} data-notebook-block={block.id}>
+      return <div key={block.id} ref={el=>{binding.ref(el);if(el)rows.current.set(block.id,el);else rows.current.delete(block.id)}} className="nb-row" data-active={active===block.id} data-order-drop={binding["data-order-drop"]} data-notebook-block={block.id} data-guide-question={/^guide-question-\d+$/.test(block.id)} data-guide-answer={block.id.startsWith("guide-answer-")||block.id==="initial-text"}>
         <div className="nb-controls">
           <button type="button" aria-label="Añadir bloque después" onClick={()=>add("text",block.id)}><Plus size={15}/></button>
           <button type="button" className="nb-grip" aria-label="Arrastrar bloque; Alt y flechas para mover" onPointerDown={binding.onPointerDown} onPointerMove={binding.onPointerMove} onKeyDown={binding.onKeyDown}><GripVertical size={17}/></button>
           <button type="button" aria-label="Opciones de bloque" aria-expanded={menu===block.id} onClick={()=>{setActive(block.id);setAddMenu(false);setMenu(menu===block.id?null:block.id)}}><MoreHorizontal size={16}/></button>
         </div>
+        {/^guide-question-\d+$/.test(block.id)&&<span className="nb-question-number" aria-hidden="true">{String(Number(block.id.slice("guide-question-".length))+1).padStart(2,"0")}.</span>}
         <TextBlock block={block} register={el=>{if(el)fields.current.set(block.id,el);else fields.current.delete(block.id)}} onChange={text=>change(block.id,text)} onSelect={el=>select(block.id,el)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&block.kind!=="list"&&!e.nativeEvent.isComposing){e.preventDefault();add("text",block.id)}if(e.key==="Escape")setMenu(null)}}/>
         {menu===block.id&&<div className="nb-menu" role="group" aria-label="Opciones del bloque">
           {blockKinds.map(k=><button type="button" key={k.id} aria-pressed={block.kind===k.id} onClick={()=>{onChange({blocks:page.blocks.map(b=>b.id===block.id?{...b,kind:k.id}:b)});setMenu(null)}}>{k.label}</button>)}
