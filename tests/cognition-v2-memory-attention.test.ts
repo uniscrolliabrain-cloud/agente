@@ -15,9 +15,12 @@ test("C04 functional five-memory pipeline, TTL and C06 attention persistence/rev
     await installCognitionV2(db); const store = new CognitiveProjectionStore(db); await store.apply(record(), "1");
     let now = Date.now(); const context = new ContextServingFacade(store, { authorize: async () => true }, () => now);
     const sink = new DurableEventSink(db, db, new Set(["A"])); const projector = new CognitiveProjector(store);
-    await sink.write({ id: "runtime-event", tenantId: "A", owner: "alice", type: "sop.step_completed", schemaVersion: "1.0",
-      emittedAt: new Date(now).toISOString(), source: { kind: "sop", id: "approved-sop" }, payload: { sopId: "sop", stepId: "step" } });
+    const report = { id: "runtime-event", tenantId: "A", owner: "alice", type: "sop.step_completed" as const, schemaVersion: "1.0" as const,
+      emittedAt: new Date(now).toISOString(), source: { kind: "sop" as const, id: "approved-sop" } };
+    await sink.write({ ...report, id: "incomplete-report", payload: { sopId: "sop", stepId: "step" } });
+    await sink.write({ ...report, payload: { sopId: "sop", stepId: "step", index: 0, title: "Paso completado" } });
     const memories = new FiveMemories(context, sink, () => now);
+    await assert.rejects(memories.fromEvent(ctx, "incomplete-report", "episodic"), /SOURCE_NOT_A_RUNTIME_RECEIPT/);
     const episode = await memories.fromEvent(ctx, "runtime-event", "episodic");
     await memories.fromEvent(ctx, "runtime-event", "procedural");
     await memories.semanticFromCard(ctx, "card-1");
