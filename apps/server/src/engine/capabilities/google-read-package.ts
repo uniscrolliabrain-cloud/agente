@@ -33,12 +33,23 @@ export function createGoogleReadPackage(auth:GoogleReadAuthorization):Capability
         throw Error("GOOGLE_READ_SCOPE_MISMATCH");
       if (!await auth.current(ctx,scope,connection)) throw Error("GOOGLE_READ_DENIED");
       ctx.signal.throwIfAborted();
-      const output = id === "search_drive_files"
-        ? await connection.client.listDriveFiles((input as z.infer<typeof searchInput>).query,(input as z.infer<typeof searchInput>).pageSize)
-        : await connection.client.readDriveFile((input as z.infer<typeof fileInput>).fileId);
+      // AG7_READ_ERROR_BOUNDARY_V1: provider error bodies must not reach runtime logs.
+      let output: unknown;
+      try {
+        output = id === "search_drive_files"
+          ? await connection.client.listDriveFiles((input as z.infer<typeof searchInput>).query,(input as z.infer<typeof searchInput>).pageSize)
+          : await connection.client.readDriveFile((input as z.infer<typeof fileInput>).fileId);
+      } catch {
+        ctx.signal.throwIfAborted();
+        throw Error("GOOGLE_READ_PROVIDER_FAILED");
+      }
       ctx.signal.throwIfAborted();
       if (!await auth.current(ctx,scope,connection)) throw Error("GOOGLE_READ_REVOKED");
-      if (Buffer.byteLength(JSON.stringify(output),"utf8") > 512*1024) throw Error("GOOGLE_READ_OUTPUT_BUDGET");
+      let serialized: string | undefined;
+      try { serialized = JSON.stringify(output); }
+      catch { throw Error("GOOGLE_READ_OUTPUT_INVALID"); }
+      if (serialized === undefined) throw Error("GOOGLE_READ_OUTPUT_INVALID");
+      if (Buffer.byteLength(serialized,"utf8") > 512*1024) throw Error("GOOGLE_READ_OUTPUT_BUDGET");
       return {outcome:"confirmed",output};
     };
     return capabilityContractSchema.parse({id,version:"1.0.0",name:id,kind:"tool",
