@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { quoteSnapshotSchema } from "@agntia-ventas/sales";
@@ -37,7 +37,6 @@ export function createConfiguredSalesHost(raw: string | undefined, now=()=>Date.
  };
 }
 const sha=(data:Buffer|string)=>createHash("sha256").update(data).digest("hex");
-const require=createRequire(import.meta.url);
 /** Pin is measured from the immutable vendored bytes and installed executable files.
  * Runtime images must retain vendor artifacts when this package is enabled. */
 export function measureSalesArtifact():string {
@@ -52,7 +51,7 @@ export function measureSalesArtifact():string {
  }
  // The lockfile and frozen install bind the package graph to these exact tarballs.
  // Independently check the imported entry and critical CPQ implementations.
- const root=dirname(require.resolve("@agntia-ventas/sales"));
+ const root=dirname(fileURLToPath(import.meta.resolve("@agntia-ventas/sales")));
  const expectedFiles:Record<string,string>={
  "index.js":"bdaeccb304fdd9cc71235f1a6e627c3ad5488e707bb0544ba46c673331c551f8",
  "quote-sdk.js":"b8452d73dbde0b31ab89900387240f528f77843f7bfead42065cc6602b5a254c",
