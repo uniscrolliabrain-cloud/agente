@@ -6,6 +6,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../db.ts";
 import { TenantScopedStore } from "../db-tenant.ts";
 import { AppError } from "../errors.ts";
+import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import { backgroundFailure } from "../log.ts";
 import { embed } from "./embeddings.ts";
 
@@ -306,6 +307,17 @@ export class RagService {
     }
   }
 
+  private async sourceTransaction<T>(owner:string,sourceId:string,fn:()=>Promise<T>):Promise<T>{
+    const scoped=this.db instanceof TenantScopedStore;
+    const physical=scoped?await this.db.storageOwnerKey(owner):owner;
+    const tenant=scoped?physical.slice(0,physical.indexOf(":")):currentTenantScope()?.tenantId??owner;
+    const work=()=>this.db.transaction(async()=>{
+      await this.db.nextSequence(tenant,"rag-source:"+createHash("sha256").update(JSON.stringify([physical,sourceId])).digest("hex"));
+      return fn();
+    });
+    return scoped&&!currentTenantScope()?runInTenantScope({tenantId:tenant,actorId:owner},work):work();
+  }
+
   async ingestText(
     owner: string,
     sourceId: string,
@@ -343,8 +355,7 @@ export class RagService {
     const chunks = all.slice(0, maxChunks);
     const apiKey = await this.apiKeyFor(owner);
     const vectors = await embedTexts(chunks, undefined, apiKey);
-    return this.db.transaction(async () => {
-    await this.db.nextSequence(owner, "rag-source:" + source.sourceId);
+    return this.sourceTransaction(owner,source.sourceId,async () => {
     let embedded = 0;
     const now = new Date().toISOString();
     for (let i = 0; i < chunks.length; i += 1) {
@@ -360,14 +371,9 @@ export class RagService {
         createdAt: now,
       };
       await this.db.put(owner, "rag-chunks", chunk);
-      if (this.db.pgvectorReady && vec && vec.length === VECTOR_DIMENSIONS && vec.every(Number.isFinite)) { // FIX_12_11_VECTOR_DIM_V1
-        try {
-          await this.db.rawQuery(
-            "UPDATE records SET embedding = $1::vector WHERE owner = $2 AND kind = 'rag-chunks' AND id = $3",
-            [`[${vec.join(",")}]`, this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner, chunk.id],
-          );
-        } catch { /* si el update falla, el chunk queda sin embedding nativo */ }
-      }
+      // A SQL error inside a transaction poisons PostgreSQL even if caught.
+      // The JSON embedding is authoritative for searchVector; native mirror
+      // is maintained by its existing store path, not a best-effort SQL here.
     }
     // RAG_REINDEX_REPLACES_V1 - la revision nueva sustituye a la anterior: los
     // chunks sobrantes de una version mas larga no se quedan citandose.
@@ -409,8 +415,7 @@ export class RagService {
     source: RagSourceInput,
     error: string,
   ): Promise<RagSourceRecord> {
-    return this.db.transaction(async () => {
-    await this.db.nextSequence(owner, "rag-source:" + source.sourceId);
+    return this.sourceTransaction(owner,source.sourceId,async () => {
     const previous = await this.db.get<RagSourceRecord>(owner, "rag-sources", source.sourceId);
     const now = new Date().toISOString();
     const record: RagSourceRecord = {
@@ -449,8 +454,7 @@ export class RagService {
   }
 
   async removeSource(owner: string, sourceId: string) {
-    await this.db.transaction(async () => {
-      await this.db.nextSequence(owner, "rag-source:" + sourceId);
+    await this.sourceTransaction(owner,sourceId,async () => {
       await this.pruneChunks(owner, sourceId, 0);
       await this.db.remove(owner, "rag-sources", sourceId);
     });
