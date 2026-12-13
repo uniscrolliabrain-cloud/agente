@@ -293,6 +293,24 @@ export class TenantScopedStore {
     }));
   }
 
+  /** Status-filtered maintenance traversal with a total physical cursor.
+   * Keep the legacy two-component cursor for existing consumers until migrated.
+   */
+  async scanByStatusWithTenantCursor<T>(
+    kind: string, statuses: string[], limit: number,
+    cursorUpdatedAt?: string, cursorId?: string, cursorOwner?: string,
+  ): Promise<{ tenantId: string | null; owner: string; value: T; updatedAt: string; id: string; cursorOwner: string }[]> {
+    if (currentTenantScope()) throw Error("SCAN_WITH_TENANT_CURSOR_SYSTEM_ONLY");
+    const count = [cursorUpdatedAt, cursorId, cursorOwner].filter(v => v !== undefined).length;
+    if (count !== 0 && count !== 3) throw Error("INCOMPLETE_PHYSICAL_CURSOR");
+    const rows = this.store.recordsRls
+      ? await this.scanPartitions<T>(kind, limit, statuses, cursorUpdatedAt, cursorId, cursorOwner)
+      : await this.store.scanByStatusWithCursor<T>(kind, statuses, limit, cursorUpdatedAt, cursorId, undefined, cursorOwner);
+    return rows.map(row => ({
+      ...this.withPhysicalTenant(row), updatedAt: row.updatedAt, id: row.id, cursorOwner: row.owner,
+    }));
+  }
+
   private async scanPartitions<T>(
     kind: string, limit: number, statuses?: string[], updatedAt?: string, id?: string, owner?: string,
   ) {
@@ -301,7 +319,7 @@ export class TenantScopedStore {
     await this.store.forEachRecordsTenant(async tenantId => {
       const prefix = tenantPrefix(tenantId);
       const rows = statuses
-        ? await this.store.scanByStatusWithCursor<T>(kind, statuses, bounded, updatedAt, id, prefix)
+        ? await this.store.scanByStatusWithCursor<T>(kind, statuses, bounded, updatedAt, id, prefix, owner)
         : await this.store.scanWithCursor<T>(kind, bounded, updatedAt, id, owner, prefix);
       result = result.concat(rows).sort((a, b) =>
         a.updatedAt.localeCompare(b.updatedAt) || Buffer.compare(Buffer.from(a.id), Buffer.from(b.id))
