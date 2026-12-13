@@ -13,6 +13,7 @@ export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:st
     meanVector:{relevance:number;confidence:number;novelty:number;urgency:number;contradiction:number;score:number}|null;
     mostAttended:{id:string;kind:string;title:string|null;count:number;score:number}[]};journal:Counts;
   company:{recordsTouched:Counts;approvals:Counts};
+  operations:{decisionId:string;status:string;reason:string|null;target:string;risk:string|null;roleId:string|null;rules:string[];taskId:string|null;taskStatus:string|null;taskError:string|null;at:string}[];
   agents:{roles:{id:string;name:string;active:boolean;tone:string;objective:string;memories:number;memoryKinds:Counts;
     memoryPolicy:{read:boolean;write:boolean;maxRecall:number|null};sops:number;skills:number;allowedTools:number;permissions:number;personalityRevisions:number}[];
     personalityRevisions:Counts;storedIn:string}};

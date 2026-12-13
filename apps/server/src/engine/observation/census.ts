@@ -85,6 +85,12 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
     const approvals = await q(`SELECT data->>'status' AS status, count(*)::int AS count FROM records WHERE starts_with(owner, $1 || ':')
       AND kind='actions' AND updated_at >= $2::timestamptz AND updated_at < $3::timestamptz GROUP BY 1`, [period.from, period.until]);
 
+    // Operaciones del kernel: cada decision con su objetivo, motivo y la tarea que la ejecuto.
+    const operations = await q(`SELECT d.data AS decision, t.data->>'status' AS "taskStatus", t.data->>'error' AS "taskError", d.updated_at AS at
+      FROM records d LEFT JOIN records t ON t.kind='tasks' AND t.owner = $1 || ':' || (d.data->>'owner') AND t.id = d.data->>'taskId'
+      WHERE d.owner = $1 || ':kernel' AND d.kind='operation-decisions' AND d.updated_at >= $2::timestamptz AND d.updated_at < $3::timestamptz
+      ORDER BY d.updated_at DESC LIMIT 25`, [period.from, period.until]);
+
     // Empleados digitales: identidad, tono, objetivo y de que se alimenta su personalidad.
     const roles = await q(`SELECT data FROM records WHERE owner=$1 || ':' || $1 AND kind='agent-roles' ORDER BY id LIMIT 100`);
     const personaRevisions = await q(`SELECT coalesce(persona_id,'(sin persona)') AS persona, count(DISTINCT persona_digest)::int AS count
@@ -129,6 +135,13 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
         mostAttended: attended.map((r) => ({ id: String(r.id), kind: String(r.kind), title: r.title === null ? null : String(r.title), count: n(r.count), score: n(r.score) })) },
       journal: count(events, "type"),
       company: { recordsTouched: count(records, "kind"), approvals: count(approvals, "status") },
+      operations: operations.map((r) => {
+        const d = (r.decision ?? {}) as { id?: string; status?: string; reason?: string; target?: { kind?: string; id?: string; risk?: string }; roleId?: string; taskId?: string; ruleIds?: string[] };
+        return { decisionId: String(d.id ?? ""), status: String(d.status ?? ""), reason: d.reason ?? null,
+          target: `${d.target?.kind ?? "?"}:${d.target?.id ?? "?"}`, risk: d.target?.risk ?? null, roleId: d.roleId ?? null,
+          rules: d.ruleIds ?? [], taskId: d.taskId ?? null, taskStatus: r.taskStatus === null ? null : String(r.taskStatus),
+          taskError: r.taskError === null || r.taskError === undefined ? null : String(r.taskError).slice(0, 200), at: String(r.at) };
+      }),
       agents: { roles: agents, personalityRevisions: revisionsBy, storedIn: "records (kind=agent-roles)" },
     };
   });
@@ -153,8 +166,8 @@ export function publishCensusMetrics(c: CognitiveCensus): void {
   if (c.circuit.observedTurnRatio !== null) globalMetrics.set("agente_observation_observed_turn_ratio", c.circuit.observedTurnRatio, { tenant });
 }
 
-export type CensusLens = "circuit" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
-export const ALL_LENSES: readonly CensusLens[] = ["circuit", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
+export type CensusLens = "circuit" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["circuit", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
 const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
 
 /** Cada lente se escribe sola: un informe es una seleccion de lentes. */
@@ -167,6 +180,9 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
       `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
       `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
   },
+  operations: (c) => ["## Operaciones del kernel (más recientes)", c.operations.map((o) =>
+      `- ${o.status} · ${o.target}${o.risk ? ` (${o.risk})` : ""}${o.roleId ? ` · rol ${o.roleId}` : ""}${o.reason ? ` · motivo ${o.reason}` : ""}`
+      + (o.taskId ? ` · tarea ${o.taskStatus ?? "no encontrada"}${o.taskError ? ` (${o.taskError})` : ""}` : "")).join("\n") || "—"],
   agents: (c) => ["## Empleados digitales", c.agents.roles.map((a) => `- ${a.name || a.id}${a.active ? "" : " (inactivo)"}: tono ${a.tone || "—"}, `
       + `${a.memories} memoria(s) propias (${kv(a.memoryKinds)}), escribe memoria: ${a.memoryPolicy.write ? "sí" : "no"}, `
       + `${a.sops} SOP, ${a.allowedTools} herramientas, ${a.permissions} permisos, revisiones de personalidad en chat: ${a.personalityRevisions}`

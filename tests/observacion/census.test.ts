@@ -36,7 +36,15 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
     sops: ["s1"], allowedTools: ["read_workspace"], permissions: [], memories: [{ kind: "preference", text: "Prefiere respuestas breves" }],
     memoryPolicy: { read: true, write: true, maxRecall: 10 } });
   await h.db.rawQuery(`UPDATE cognition_v2_chat_runs SET persona_digest=id WHERE tenant=$1 AND persona_id='laia'`, [A]);
+  await h.db.put(`${A}:kernel`, "operation-decisions", { id: "d1", tenantId: A, owner: h.ownerId, status: "accepted",
+    target: { kind: "capability", id: "save_artifact", risk: "low" }, roleId: "ejecutor", ruleIds: ["default:human"], taskId: "t1" });
+  await h.db.put(`${A}:kernel`, "operation-decisions", { id: "d2", tenantId: A, owner: h.ownerId, status: "denied", reason: "POLICY_DENIED",
+    target: { kind: "sop", id: "s1" }, ruleIds: [] });
+  await h.db.put(`${A}:${h.ownerId}`, "tasks", { id: "t1", tenantId: A, kind: "operation", status: "succeeded", updatedAt: now });
   const census = await h.json<Record<string, any>>("a", "/api/observation/census");
+  const ops = Object.fromEntries(census.operations.map((o: any) => [o.decisionId, [o.status, o.target, o.taskStatus, o.reason]]));
+  assert.deepEqual(ops, { d1: ["accepted", "capability:save_artifact", "succeeded", null], d2: ["denied", "sop:s1", null, "POLICY_DENIED"] });
+  assert.deepEqual(census.circuit.kernel.decisions, { accepted: 1, denied: 1 });
   assert.deepEqual(census.agents.roles.map((r: any) => [r.id, r.memories, r.memoryKinds, r.memoryPolicy.write, r.sops, r.personalityRevisions]),
     [["laia", 1, { preference: 1 }, true, 1, 2]]);
   assert.equal(census.tenantId, A);
