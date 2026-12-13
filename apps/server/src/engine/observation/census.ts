@@ -5,6 +5,19 @@
 // personas y circuito Slow -> Kernel -> Runtime -> Fast).
 import type { Store } from "../../db.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
+import { globalMetrics } from "../../metrics/registry.ts";
+
+// OBSERVATION_METRICS_V1 - las cifras del ultimo censo de cada empresa, para Grafana.
+const GAUGES = {
+  agente_observation_fast_turns: "Turnos de Fast por estado (ultimo censo)",
+  agente_observation_slow_jobs: "Trabajos de Slow por estado (ultimo censo)",
+  agente_observation_kernel_decisions: "Decisiones del kernel por estado (ultimo censo)",
+  agente_observation_cards: "Tarjetas por certeza en el periodo (ultimo censo)",
+  agente_observation_memories: "Memorias por tipo en el periodo (ultimo censo)",
+  agente_observation_graph_edges: "Aristas del grafo por relacion (ultimo censo)",
+  agente_observation_observed_turn_ratio: "Fraccion de turnos completados observados por Slow",
+} as const;
+for (const [name, help] of Object.entries(GAUGES)) globalMetrics.gauge(name, help);
 
 export interface CensusPeriod { from: string; until: string }
 type Row = Record<string, unknown>;
@@ -87,6 +100,23 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
 }
 
 export type CognitiveCensus = Awaited<ReturnType<typeof cognitiveCensus>>;
+
+export function publishCensusMetrics(c: CognitiveCensus): void {
+  const tenant = c.tenantId;
+  for (const [state, v] of Object.entries(c.circuit.fast.turns)) globalMetrics.set("agente_observation_fast_turns", v, { tenant, state });
+  for (const [state, v] of Object.entries(c.circuit.slow.jobs)) globalMetrics.set("agente_observation_slow_jobs", v, { tenant, state });
+  for (const [status, v] of Object.entries(c.circuit.kernel.decisions)) globalMetrics.set("agente_observation_kernel_decisions", v, { tenant, status });
+  const byCertainty: Record<string, number> = {};
+  for (const x of c.cards.byCertainty) byCertainty[String(x.epistemic)] = (byCertainty[String(x.epistemic)] ?? 0) + x.count;
+  for (const [epistemic, v] of Object.entries(byCertainty)) globalMetrics.set("agente_observation_cards", v, { tenant, epistemic });
+  const byKind: Record<string, number> = {};
+  for (const x of c.memory.byKind) byKind[String(x.memoryKind)] = (byKind[String(x.memoryKind)] ?? 0) + x.count;
+  for (const [kind, v] of Object.entries(byKind)) globalMetrics.set("agente_observation_memories", v, { tenant, kind });
+  const byRelation: Record<string, number> = {};
+  for (const l of c.graph.layers) byRelation[String(l.relation)] = (byRelation[String(l.relation)] ?? 0) + l.count;
+  for (const [relation, v] of Object.entries(byRelation)) globalMetrics.set("agente_observation_graph_edges", v, { tenant, relation });
+  if (c.circuit.observedTurnRatio !== null) globalMetrics.set("agente_observation_observed_turn_ratio", c.circuit.observedTurnRatio, { tenant });
+}
 
 export type CensusLens = "circuit" | "personas" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
 export const ALL_LENSES: readonly CensusLens[] = ["circuit", "personas", "cards", "memory", "graph", "attention", "journal", "company"];

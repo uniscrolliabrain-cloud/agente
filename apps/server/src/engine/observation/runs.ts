@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import type { Store } from "../../db.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
-import { cognitiveCensus, renderLenses } from "./census.ts";
+import { cognitiveCensus, publishCensusMetrics, renderLenses } from "./census.ts";
 import type { ObservationReport } from "./catalog.ts";
 
 export const RUNS_KIND = "observation-reports";
@@ -17,6 +17,7 @@ export async function generateReportRun(db: Store, tenantId: string, report: Obs
   const until = opts.until ?? new Date().toISOString();
   const from = opts.from ?? new Date(Date.parse(until) - report.defaultDays * DAY).toISOString();
   const census = await cognitiveCensus(db, tenantId, { from, until });
+  publishCensusMetrics(census);
   const run: ReportRun = { id: opts.id ?? randomUUID(), reportId: report.id, tenantId, title: report.title, period: { from, until },
     generatedAt: new Date().toISOString(), generatedBy: opts.by, markdown: renderLenses(census, report.title, report.lenses) };
   const saved = await withCognitionTenant(db, tenantId, () => db.insertIfAbsent(runsOwner(tenantId), RUNS_KIND, run));

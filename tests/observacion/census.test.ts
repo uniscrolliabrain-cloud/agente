@@ -45,6 +45,10 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
 
   assert.ok(Object.keys(census.company.recordsTouched).length > 0, "registros de negocio de la empresa en el periodo");
   assert.equal(typeof census.company.approvals, "object");
+  const { globalMetrics } = await import("../../apps/server/src/metrics/registry.ts");
+  const exposition = globalMetrics.render();
+  assert.match(exposition, /agente_observation_fast_turns\{[^}]*tenant="empresa-a"[^}]*\} 2/);
+  assert.match(exposition, /agente_observation_observed_turn_ratio\{tenant="empresa-a"\} 0\.5/);
   const md = await (await h.pedir("a", "/api/observation/census?format=md")).text();
   assert.match(md, /Censo cognitivo · empresa-a/);
   assert.match(md, /card —supports→ memory: 1/);

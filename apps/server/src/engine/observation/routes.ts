@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { Store } from "../../db.ts";
 import type { TenantService } from "../tenant.ts";
 import { can, isTenantRole } from "../authz/tenant-permissions.ts";
-import { censusMarkdown, cognitiveCensus } from "./census.ts";
+import { censusMarkdown, cognitiveCensus, publishCensusMetrics } from "./census.ts";
 import { OBSERVATION_REPORTS, findReport } from "./catalog.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import { RUNS_KIND, generateReportRun, runsOwner, type ReportRun } from "./runs.ts";
@@ -37,6 +37,7 @@ export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService
     const until = q.until ?? new Date().toISOString();
     const from = q.from ?? new Date(Date.parse(until) - 30 * DAY).toISOString();
     const census = await cognitiveCensus(deps.db, c.get("ctx")!.tenantId, { from, until });
+    publishCensusMetrics(census);
     return q.format === "md" ? c.text(censusMarkdown(census)) : c.json(census);
   });
   // Catalogo de informes: cada uno es una pregunta y una seleccion de lentes.
