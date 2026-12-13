@@ -51,6 +51,9 @@ test("AG9 offline SDK -> C8 -> kernel -> worker -> durable receipt",{skip:proces
  assert.ok(receipt,"durable step receipt required");
  assert.equal(receipt.outcome,"confirmed");
  assert.deepEqual(receipt.value,expected);
- assert.equal((await h.json<{status:string}>("b","/api/operations",{method:"POST",body:{...body,idempotencyKey:"ag9-foreign-001"}})).status,"denied");
+ const foreign=await h.pedir("b","/api/operations",{method:"POST",body:{...body,idempotencyKey:"ag9-foreign-001"}});
+ if(foreign.status===200) assert.equal((await foreign.json() as {status:string}).status,"denied");
+ else assert.equal(foreign.status,422,"unavailable tenant target rejected at input validation");
+ assert.deepEqual(await h.db.list(`${EMPRESAS.b}:${h.ownerId}`,"tasks"),[],"foreign request must not enqueue a task");
  assert.equal(calls,1);
 });
