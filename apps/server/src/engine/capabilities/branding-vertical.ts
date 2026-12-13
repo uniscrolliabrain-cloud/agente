@@ -4,9 +4,10 @@ import { z } from "zod";
 import { createHash } from "node:crypto";
 import type { ExecutionContext, PlanStep } from "../../../../../packages/domain/src/index.ts";
 import type { CapabilityRunner, CapabilityStepReceipt } from "../execution/capability-runner.ts";
-import { digest } from "../cognition/v2/storage.ts";
+import { canonical, sha256 } from "../../../../../packages/domain/src/actors/compiler.ts";
 import { BRANDING_TOKEN_CAPABILITY, type BrandingTokenRequest } from "./branding-package.ts";
 
+const brandingDigest = (value: unknown) => sha256(canonical(value));
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const artifact = z.strictObject({ name:z.string().regex(/^[a-z][a-z0-9-]*\.tokens\.(css|json)$/),
   content:z.string(),sha256:hash,mediaType:z.enum(["text/css","application/json"]) });
@@ -30,15 +31,17 @@ export async function executeBrandingVertical(
       steps.compile.capabilityId!==BRANDING_TOKEN_CAPABILITY || steps.save.capabilityId!=="save_artifact")
     throw Error("BRANDING_VERTICAL_BINDING_INVALID");
   const check=async()=>{signal?.throwIfAborted();await assertCurrent();signal?.throwIfAborted();};
+  if (!steps.save.dependsOn.includes(steps.compile.id)) throw Error("BRANDING_STEP_DEPENDENCY_REQUIRED");
   await check();
   const read=await runner.readWithResult(ctx,{...steps.compile,inputs:{...request}},
     {expectedContractDigest:hash.parse(pins.compile),beforeDispatch:check,signal});
+  if(read.contractDigest!==pins.compile)throw Error("BRANDING_READ_CONTRACT_MISMATCH");
   const result=outputSchema.parse(read.value);
   const manifest=result.manifest;
   if(manifest.tenantId!==ctx.tenantId||manifest.sourceRef!==request.sourceRef||
      manifest.sourceDigest!==request.sourceDigest||manifest.revision!==request.revision)
     throw Error("BRANDING_OUTPUT_SCOPE_MISMATCH");
-  if(digest(manifest)!==result.manifestDigest || digest(manifest.artifacts)!==digest(result.artifacts.map(({content,...a})=>a)))
+  if(brandingDigest(manifest)!==result.manifestDigest || brandingDigest(manifest.artifacts)!==brandingDigest(result.artifacts.map(({content,...a})=>a)))
     throw Error("BRANDING_MANIFEST_INTEGRITY");
   for(const a of result.artifacts) {
     if(createHash("sha256").update(a.content,"utf8").digest("hex")!==a.sha256 ||
@@ -57,6 +60,6 @@ export async function executeBrandingVertical(
   const receipt=await runner.runWithResult(ctx,{...steps.save,inputs:data},
     {expectedContractDigest:hash.parse(pins.save),beforeDispatch:check,signal});
   if(receipt.tenantId!==ctx.tenantId||receipt.operationId!==ctx.taskId||receipt.stepId!==steps.save.id||
-     receipt.capabilityId!=="save_artifact"||receipt.outcome!=="confirmed")throw Error("BRANDING_RECEIPT_INVALID");
+     receipt.owner!==ctx.owner||receipt.contractDigest!==pins.save||receipt.capabilityId!=="save_artifact"||receipt.outcome!=="confirmed")throw Error("BRANDING_RECEIPT_INVALID");
   return {result,receipt};
 }
