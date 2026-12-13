@@ -42,3 +42,14 @@ test("C8 Drive connector rejects foreign identity, forged connection and revocat
   await assert.rejects(read({fileId:"file-a"},ctx),/GOOGLE_READ_REVOKED/);
   assert.equal(calls,2);
 });
+
+ test("Drive connector sanitizes provider failures and rejects nonserializable results", async () => {
+  const ctx:CapabilityExecutionContext = {tenantId:"a",actorId:"owner",idempotencyKey:"request",signal:new AbortController().signal};
+  const connection:GoogleReadConnection = {tenantId:"a",actorId:"owner",connectionId:"drive-a",revision:"1",client:{
+    async listDriveFiles(){throw new Error("provider response with confidential details");},
+    async readDriveFile(){return undefined as never;},
+  }};
+  const pkg=createGoogleReadPackage({async resolve(){return connection;},async current(){return true;}});
+  await assert.rejects(pkg.executors.search_drive_files({query:"x"},ctx),{message:"GOOGLE_READ_PROVIDER_FAILED"});
+  await assert.rejects(pkg.executors.read_drive_file({fileId:"a"},ctx),{message:"GOOGLE_READ_OUTPUT_INVALID"});
+});
