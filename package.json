@@ -82,6 +82,9 @@
   "dependencies": {
     "@ag-ui/client": "0.0.59",
     "@ag-ui/core": "0.0.59",
+    "@agntia-ventas/contracts": "file:vendor/agntia-ventas-contracts-0.1.0.tgz",
+    "@agntia-ventas/domain": "file:vendor/agntia-ventas-domain-0.1.0.tgz",
+    "@agntia-ventas/sales": "file:vendor/agntia-ventas-sales-0.1.0.tgz",
     "@agntia/ciberseguridad": "file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz",
     "@ai-sdk/anthropic": "^3.0.121",
     "@ai-sdk/google": "^3.0.126",
