@@ -45,8 +45,8 @@ export class MetaHintsStore {
 
   async consume(tenantId: string, id: string): Promise<void> {
     const existing = await this.db.get<PersistedMetaHint>(tenantId, "meta-hints", id);
-    if (!existing) return;
-    await this.db.put(tenantId, "meta-hints", { ...existing, consumedAt: new Date().toISOString() });
+    if (!existing || existing.tenantId !== tenantId) return;
+    await this.acknowledge(tenantId, existing.owner, existing.turnId, id);
   }
 
   /** Explicit consumer ACK; never acknowledge merely because a hint was read. */
@@ -64,11 +64,12 @@ export class MetaHintsStore {
   // KERNEL_META_HINT_INDEX_V1
   async byTurn(tenantId: string, turnId: string): Promise<PersistedMetaHint[]> {
     const all = await this.db.list<PersistedMetaHint>(tenantId, "meta-hints", { limit: 500 });
-    return all.filter((h) => h.turnId === turnId);
+    return all.filter((h) => h.tenantId === tenantId && h.turnId === turnId);
   }
 
   async purgeOlderThan(tenantId: string, maxAgeMs: number): Promise<number> {
     // META_HINTS_PURGE_CURSOR_V1 - keyset pagination para no cargar 5000 en memoria.
+    if (!tenantId || !Number.isFinite(maxAgeMs) || maxAgeMs < 0) throw Error("META_HINT_RETENTION_INVALID");
     const cutoff = Date.now() - maxAgeMs;
     let removed = 0;
     let cursorUpdatedAt: string | undefined;
@@ -81,7 +82,7 @@ export class MetaHintsStore {
       });
       if (page.length === 0) break;
       for (const { data: h } of page) {
-        if (Date.parse(h.persistedAt) < cutoff) {
+        if (h.tenantId === tenantId && h.consumedAt && Date.parse(h.consumedAt) < cutoff && Date.parse(h.persistedAt) < cutoff) {
           await this.db.remove(tenantId, "meta-hints", h.id);
           removed++;
         }
