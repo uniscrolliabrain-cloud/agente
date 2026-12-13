@@ -20,6 +20,7 @@ import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import { backgroundFailure } from "../log.ts";
 // WORKER_RETRY_V1
 import { defaultIsRetryable } from "./retry.ts";
+import { hasExplicitUncertainty } from "./execution/outcome.ts";
 import { DeadLetterQueue } from "./dead-letter.ts";
 import { globalMetrics } from "../metrics/registry.ts";
 import type { EventBus, SystemEventSource, SystemEventType } from "./events/index.ts";
@@ -657,7 +658,7 @@ export class TaskWorker {
       if (typeof task.state.entityId === "string") finishMeta.entityId = task.state.entityId;
       await this.db.put(owner, "runs", finishMeta);
     } catch (error) {
-      if (error instanceof LostLeaseError || controller.signal.aborted) {
+      if (!hasExplicitUncertainty(error) && (error instanceof LostLeaseError || controller.signal.aborted)) {
         // WORKER_ATTEMPT_CEILING_V1 - un lease perdido reencolaba la tarea sin
         // techo: si el intento moria siempre por timeout, la tarea volvia a la
         // cola indefinidamente y el coste lo pagaba el tenant. Ahora, agotado
@@ -713,6 +714,7 @@ export class TaskWorker {
           {
             status: "failed",
             error: detail,
+            ...(hasExplicitUncertainty(error) ? { state: { ...task.state, reconciliationRequired: true, reconciliationReason: detail.slice(0, 2000) } } : {}),
             leaseId: null,
             leaseUntil: null,
             updatedAt: new Date(this.now()).toISOString(),
