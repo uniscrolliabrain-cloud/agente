@@ -54,12 +54,23 @@ try {
      await page.screenshot({path:dir+"/"+id+".png",fullPage:true});
      report.push(id+" mounted");
    }
-   for(const [name,root,back] of [["Tu Empresa",".co-root",".co-back"],["Agntia Code",".agcode-shell","button:has-text(\"Volver a la app\")"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
+   for(const [name,root,back] of [["Tu Empresa",".cn-root",".cn-back"],["Agntia Code",".agcode-shell","button:has-text(\"Volver a la app\")"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
      await page.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
      await page.locator(".settings-menu").getByRole("button",{name}).click();
      await page.locator(root).waitFor();
      await page.screenshot({path:dir+"/meta-"+root.slice(1)+".png"});
      report.push(name+" mounted");
+     if (name === "Tu Empresa") {
+       const notebook=page.getByRole("dialog",{name:"Mi Empresa",exact:true});
+       await notebook.getByRole("heading",{name:"Fuentes",exact:true}).waitFor();
+       assert.equal(await notebook.getByRole("navigation",{name:"Categorías"}).getByRole("button").count(),8);
+       await notebook.locator('[data-notebook-page="informacion-01"]').waitFor();
+       await notebook.getByRole("button",{name:"Dictar en el bloque seleccionado"}).waitFor();
+       await notebook.getByRole("navigation",{name:"Categorías"}).getByRole("button",{name:"Identidad",exact:true}).click();
+       await notebook.getByRole("heading",{name:"One pager",exact:true}).waitFor();
+       await notebook.locator('[data-notebook-page="identidad-01"]').waitFor();
+       report.push("Mi Empresa demo: 8 categories, editable notebook and floating dictation, no real API");
+     }
      if (name === "Agntia Code") {
        const code = page.locator(root);
        await code.getByRole("textbox", { name: "Instrucción" }).waitFor();
@@ -115,12 +126,35 @@ try {
    await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
  }
  await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
- const companyStatus=lp.waitForResponse(r=>new URL(r.url()).pathname==="/api/company/compilation-status",{timeout:20000});
- await lp.locator(".settings-menu").getByRole("button",{name:"Tu Empresa"}).click();
- await lp.locator(".co-root").waitFor();
- await companyStatus; // Mi Empresa lee su estado de compilacion de la API real.
- await lp.locator(".co-root .co-back").click();
- await lp.locator(".co-root").waitFor({state:"detached"});
+ // Mi Empresa now loads tenant-scoped notebook pages, not compilation status.
+ const notebookPath="/api/company/notebook/informacion-01";
+ const companyStatus=lp.waitForResponse(r=>new URL(r.url()).pathname===notebookPath&&r.request().method()==="GET",{timeout:20000});
+ const [notebookResponse]=await Promise.all([
+   companyStatus,
+   lp.locator(".settings-menu").getByRole("button",{name:"Tu Empresa"}).click(),
+ ]);
+ const notebook=lp.getByRole("dialog",{name:"Mi Empresa",exact:true});
+ await notebook.waitFor();
+ await notebook.getByRole("heading",{name:"Fuentes",exact:true}).waitFor();
+ assert.equal(notebookResponse.status(),503);
+ await notebook.getByRole("button",{name:"Reintentar",exact:true}).waitFor();
+ assert.equal(await notebook.locator(".nb-canvas").count(),0,"Unavailable live notebook must not show a synthetic editable page");
+ assert(liveRequests.some(r=>r.path===notebookPath&&r.method==="GET"));
+ // A retry receives an authenticated tenant fixture; no writes when simply browsing.
+ await lp.route("**/api/company/notebook/informacion-01",async route=>{
+   const method=route.request().method();
+   liveRequests.push({path:notebookPath,method});
+   if(method!=="GET")return route.abort();
+   return route.fulfill({headers:{"X-Tenant-Id":user.tenantId},json:{tenantId:user.tenantId,id:"informacion-01",version:1,blocks:[{id:"qa-block",kind:"text",text:"Documento real de prueba QA"}]}});
+ });
+ await notebook.getByRole("button",{name:"Reintentar",exact:true}).click();
+ await notebook.locator('[data-notebook-page="informacion-01"]').waitFor();
+ assert.equal(await notebook.locator('[data-notebook-block="qa-block"] textarea').inputValue(),"Documento real de prueba QA");
+ await notebook.getByText("Guardado",{exact:true}).waitFor();
+ await lp.screenshot({path:dir+"/live-company-notebook.png",fullPage:true});
+ await notebook.getByRole("button",{name:"Volver a la app",exact:true}).click();
+ await notebook.waitFor({state:"detached"});
+ report.push("Mi Empresa live: authenticated notebook read, honest 503 recovery and no writes while browsing");
  if(pilot){await liveNav.locator('[data-nav-id="memory"]').click();await lp.locator(".kw").first().waitFor();await lp.getByRole("alert").first().waitFor();await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();await lp.locator(".settings-menu").getByRole("button",{name:"Observabilidad y Ciberseguridad"}).click();await lp.locator(".ob-root").waitFor();await lp.locator(".ob-root .ob-back").click();await lp.locator(".ob-root").waitFor({state:"detached"});}
  // Espacios conectados: WhatsApp de la empresa activa y Formacion (contenido comun).
  for(const [id,root] of [["whatsapp",'[data-whatsapp-mode="real-readonly"]'],["formation",".fv-root"]]){
