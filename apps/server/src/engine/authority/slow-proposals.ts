@@ -25,6 +25,32 @@ export interface SlowEvidenceBinding {
 }
 const jobSchema = z.strictObject({ tenantId: z.string().min(1).max(200), actorId: z.string().min(1).max(200), jobId: z.string().min(1).max(200), executorRoleId: z.string().min(1).max(200) });
 
+// Operator-owned binding, scoped to an exact company and human principal.
+export function readSlowExecutorBindings(raw: string | undefined) {
+  const id = z.string().min(1).max(100).refine(value => value === value.trim() && !value.includes(":"));
+  const bindings = z.array(z.strictObject({ tenantId: id, actorId: id, roleId: id })).max(100).parse(raw ? JSON.parse(raw) : []);
+  const roles = new Map<string, string>();
+  for (const { tenantId, actorId, roleId } of bindings) {
+    const key = digest([tenantId, actorId]);
+    if (roles.has(key)) throw Error("DUPLICATE_SLOW_EXECUTOR_BINDING");
+    roles.set(key, roleId);
+  }
+  return (tenantId: string, actorId: string) => roles.get(digest([tenantId, actorId]));
+}
+
+const draftKey = (tenantId: string, jobId: string, index: number, draft: OperationDraft) =>
+  digest([tenantId, jobId, index, draft.target]);
+
+export function matchesSlowDraft(proposal: z.infer<typeof operationProposalSchema>, drafts: readonly OperationDraft[]): boolean {
+  const { proposer, tenantId } = proposal;
+  if (proposer.kind !== "slow") return false;
+  return drafts.some((draft, index) => {
+    const key = draftKey(tenantId, proposer.jobId, index, draft);
+    return proposal.id === `slow:${key.slice(0, 32)}` && proposal.idempotencyKey === `slow:${key}` &&
+      digest(draft) === digest({ target: proposal.target, input: proposal.input, rationale: proposal.rationale, evidence: proposal.evidence });
+  });
+}
+
 export async function proposeFromSlow(gate: Pick<AuthorityPort, "authorize">, job: SlowJob, drafts: readonly unknown[], evidenceBinding?: SlowEvidenceBinding): Promise<AuthorityDecision[]> {
   if (drafts.length > 3) throw Error("SLOW_PROPOSALS_LIMIT");
   const binding = jobSchema.parse({ tenantId: job.tenantId, actorId: job.actorId, jobId: job.jobId, executorRoleId: job.executorRoleId });
@@ -42,7 +68,7 @@ export async function proposeFromSlow(gate: Pick<AuthorityPort, "authorize">, jo
     if (draft.evidence.some(ref => !authorized.has(digest(ref)))) throw Error("SLOW_EVIDENCE_NOT_BOUND");
     // Preserve the deployed key format for retries across upgrades. The gate
     // binds the complete request digest, including input and evidence.
-    const key = digest([binding.tenantId, binding.jobId, index, draft.target]);
+    const key = draftKey(binding.tenantId, binding.jobId, index, draft);
     const proposal = operationProposalSchema.parse({
       schemaVersion: 2, id: `slow:${key.slice(0, 32)}`, tenantId: binding.tenantId,
       proposer: { kind: "slow", actorId: binding.actorId, jobId: binding.jobId },

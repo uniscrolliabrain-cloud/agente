@@ -1,0 +1,45 @@
+{
+  "identityId": "generic-finanzas",
+  "documents": [
+    {
+      "kind": "identity",
+      "source": {
+        "path": "clientes/agntia/personas/generic-finanzas/editorial/identity/README.md",
+        "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+        "blob": "61df0c9d36aa6a8d243a1e7ed1fdce546fa5ae1a"
+      }
+    },
+    {
+      "kind": "professional",
+      "source": {
+        "path": "clientes/agntia/personas/generic-finanzas/editorial/professional/README.md",
+        "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+        "blob": "bf7667414a15614542e046d55c7739a5f574feb5"
+      }
+    },
+    {
+      "kind": "knowledge",
+      "source": {
+        "path": "clientes/agntia/personas/generic-finanzas/knowledge/DOMAINS.md",
+        "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+        "blob": "3f9bbb59d8837e178f2d2ce45276da03d0923466"
+      }
+    },
+    {
+      "kind": "knowledge",
+      "source": {
+        "path": "clientes/agntia/personas/generic-finanzas/knowledge/RAG-PROFILE.md",
+        "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+        "blob": "4dad3435482609718edbe3bf3a7892ef1157cb18"
+      }
+    },
+    {
+      "kind": "knowledge",
+      "source": {
+        "path": "clientes/agntia/personas/generic-finanzas/knowledge/UPDATE-POLICY.md",
+        "commit": "b4158e9a0bb85325267cbee5363b792944ca0ba8",
+        "blob": "6556cb62bae3c0603a5e4af4a4b489ed3bd6c774"
+      }
+    }
+  ]
+}

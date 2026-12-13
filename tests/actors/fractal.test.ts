@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compileFractalOrganization } from "../../packages/domain/src/actors/fractal.ts";
 import { canonical,sha256 } from "../../packages/domain/src/actors/compiler.ts";
-const fixture=()=>JSON.parse(readFileSync(new URL("../../docs/actors/fractal/organization-candidate.json",import.meta.url),"utf8"));
+const fixture=()=>JSON.parse(readFileSync(new URL("../../docs/resources/actors/fractal/organization-candidate.json",import.meta.url),"utf8"));
 const compile=(x:unknown)=>compileFractalOrganization(x,sha256(canonical(x)));
 test("actual editorial organization compiles to disabled plan",()=>{
  const x=fixture(); const p=compile(x);

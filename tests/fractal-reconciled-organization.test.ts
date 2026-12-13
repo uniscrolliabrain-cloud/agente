@@ -5,8 +5,8 @@ import { canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
 import { compileReconciledOrganization } from "../packages/domain/src/actors/reconciled-organization.ts";
 
 test("G05: complete FRACTAL organization preserves identity boundaries", async () => {
-  const catalog = JSON.parse(await readFile(new URL("../docs/agntes/fractal/identity-reconciliation.json", import.meta.url), "utf8"));
-  const org = JSON.parse(await readFile(new URL("../docs/agntes/fractal/organization-candidate.json", import.meta.url), "utf8"));
+  const catalog = JSON.parse(await readFile(new URL("../docs/resources/agntes/fractal/identity-reconciliation.json", import.meta.url), "utf8"));
+  const org = JSON.parse(await readFile(new URL("../docs/resources/agntes/fractal/organization-candidate.json", import.meta.url), "utf8"));
   const compile = (c: unknown, o: unknown) => compileReconciledOrganization(c, sha256(canonical(c)), o, sha256(canonical(o)));
   const plan = compile(catalog, org);
   assert.equal(plan.root, "agntia-laia");

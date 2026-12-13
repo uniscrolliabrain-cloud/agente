@@ -1,0 +1,154 @@
+{
+  "revision": "869d75c84fce4b5e7b2f4ee3b602f40c28610988",
+  "status": "partial",
+  "authority": "none",
+  "sources": [
+    {
+      "path": "apps/ui-lab/src/company-v2/company-data.ts",
+      "blob": "d8c521d3062bc600a28a69732edbdba6a9a5fbf0",
+      "kind": "presentation",
+      "screens": "Hoy, Perfil, Evolución",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/ui-lab/src/knowledge-v1/model.ts",
+      "blob": "5b2151bf42b57d1032eec07fc1332235f95d8658",
+      "kind": "presentation",
+      "screens": "Inteligencia",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/ui-lab/src/documents-explorer/model.ts",
+      "blob": "2038dd4db5934f084912cc9ffc9e5ce97fbef378",
+      "kind": "presentation",
+      "screens": "Inteligencia, Hoy",
+      "productionVerified": false
+    },
+    {
+      "path": "packages/domain/src/agent-persona.ts",
+      "blob": "28b7468e2447a214c259e6400a93645bbad6266a",
+      "kind": "schema",
+      "screens": "Perfil, Evolución",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/server/src/engine/agents/personas/types.ts",
+      "blob": "13f4961573ad030c8f5945ed58a085715897c8da",
+      "kind": "type",
+      "screens": "Perfil, Inteligencia",
+      "productionVerified": false
+    },
+    {
+      "path": "packages/domain/src/capability.ts",
+      "blob": "cc0069a323519a25da0490b41ae92d0ba24dd026",
+      "kind": "schema",
+      "screens": "Inteligencia, Programación",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/ui-lab/src/team-v1/TeamCard.tsx",
+      "blob": "60c75f546402965c37142700904aa7973a1e2fe3",
+      "kind": "consumer",
+      "screens": "Hoy, Perfil",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/ui-lab/docs/agntia-demo/03-compilacion-y-dataset/DATASET-SINTETICO.md",
+      "blob": "b169287f5c27f7f68ffd03e39317a0345368b8ec",
+      "kind": "design",
+      "screens": "all",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/ui-lab/docs/agntia-demo/03-compilacion-y-dataset/BLUEPRINT-ONTOLOGICO-OPERACIONAL.md",
+      "blob": "47f23d31700abe9110294512458e18e0d8d3c051",
+      "kind": "design",
+      "screens": "all",
+      "productionVerified": false
+    },
+    {
+      "path": "packages/domain/src/agent.ts",
+      "blob": "5f4ef414a2fafaee3268712218d9620b960d8549",
+      "kind": "task, goal, memory, role",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "packages/domain/src/index.ts",
+      "blob": "165d459e3f83538a838e54a13857547dc0b08f32",
+      "kind": "calendar, action proposal",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/server/src/engine/events/types.ts",
+      "blob": "52e57c6149f6934ceecc38befd05c9df9d55ba0f",
+      "kind": "event envelope",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/server/src/engine/events/schema-registry.ts",
+      "blob": "f0379f09273376494f63ec3bf126510242787ac8",
+      "kind": "event version registry",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/server/src/engine/events/index.ts",
+      "blob": "1f8d9120702b69e1970b9f91ce73b1b784d5c2f4",
+      "kind": "exports",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "packages/workspaces/06-google-calendar/src/domain/entities.ts",
+      "blob": "20d6c46eece309055af09f6afa29a0eaee4976e4",
+      "kind": "calendar entities",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/server/src/engine/memory.ts",
+      "blob": "28dcf52b5df55c16529091ad45768895e510e27e",
+      "kind": "recall excerpt",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/web/src/components/team/data.ts",
+      "blob": "9390efc1d49992221dcc81caf2ef989cfb9799c7",
+      "kind": "team projection",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/web/src/api/company.ts",
+      "blob": "542f75642765e586d08b2c13d147615361685184",
+      "kind": "company DTO",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/web/src/api/agents.ts",
+      "blob": "63e3e7708e843fec8928335413b56acdddb18f17",
+      "kind": "role DTO",
+      "revision": "68394f2b433d7ad0386cce781186f69efc75fdc8",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/server/src/engine/events/schemas.ts",
+      "blob": "412536c2cad3cbf7b59ca74ecadfebdd82110c8c",
+      "revision": "8793f7a94d60e2a2f682d874c35ca19d8c0229ab",
+      "kind": "payload excerpts",
+      "productionVerified": false
+    },
+    {
+      "path": "apps/web/src/demo/team.ts",
+      "blob": "c7685a60240ee6b2628a084509660dbc3d7dfc0e",
+      "revision": "8793f7a94d60e2a2f682d874c35ca19d8c0229ab",
+      "kind": "separate Interfaz demo",
+      "productionVerified": false
+    }
+  ]
+}

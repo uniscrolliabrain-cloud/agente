@@ -1,12 +1,9 @@
-// POLICIES_DEFAULT_V1 - traduce AgentRole a Policy con effect: allow.
-// Anade politicas por defecto con effect: deny donde el owner no debe ser root.
 import type { AgentRole } from "../../../../../packages/domain/src/agent.ts";
 import type { Policy, PolicyResource } from "../../../../../packages/domain/src/policy.ts";
 
-export function buildPoliciesFromAgentRole(tenantId: string, role: AgentRole): Policy[] {
-  // The Policy schema cannot bind a roleId or capabilityId. Never compile
-  // role-specific permissions into broad agent grants; PDP resolves the role live.
-  void tenantId; void role;
+export function buildPoliciesFromAgentRole(_tenantId: string, _role: AgentRole): Policy[] {
+  // Role-specific permissions are evaluated live by the PDP. The policy
+  // schema cannot express role or capability IDs without broadening the grant.
   return [];
 }
 

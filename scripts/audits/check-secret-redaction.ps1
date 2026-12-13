@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Continue"
 Set-Location "C:\Users\Alfonso\Desktop\git hub repos\agente"
 
-$out = "docs/audits/_prep/secret-redaction-check.txt"
+$out = "artifacts/audits/_prep/secret-redaction-check.txt"
 New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
 
 $patterns = @(
