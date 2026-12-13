@@ -36,3 +36,6 @@ Run 49115434107: frozen install, web y worker PASS; unit falla en pnpm typecheck
 
 ### CI #1485 — segundo intento
 SHA e4b6e5063884ffc8c82f13cedcb254db829b5a00, run 49115673559: frozen install, typecheck general, web y worker PASS; pnpm test en ejecución al consultar. Smoke, auditorías y suites específicas pendientes. No merge ni ejecución OAuth real acreditada.
+
+## Realineación con supervisor
+Leídos README, 00-PATRON-INSTALACION y handoff/AG07-integraciones. AG7 nativo, segundo tras AG1; piezas compartidas separadas de montaje, una entrada en capability-installations.ts, no app.ts/service.ts/index.ts propios. CI 1485 y CODE PMV 156 del SHA e4b6e506 completados success (no equivale a OAuth real). Commit 39c77274 elimina montaje privado app.ts; transitoriamente el arranque no instala Google hasta añadir entrada común. En main todavía no existe capability-installations.ts; en rama AG1 existe solo la interfaz CapabilityInstallation, aún sin fábrica de pins ni dependencias Google. Dependencia concreta: montaje común AG1, provisión de GoogleAuth y política self-read confiables al punto de composición, pin nativo con verificador acordado (sin tarball artificial). PR #75 queda pendiente de realinear y nuevo CI; no fusionar antes de AG1. Composio/MCP después de Google.
