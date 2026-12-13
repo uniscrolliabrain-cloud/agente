@@ -22,7 +22,9 @@ test("installed IAMotion compiles real bounded motion timeline", async () => {
   const first = await tool.run(ctx,IAMOTION_CAPABILITY,input);
   const second = await tool.run(ctx,IAMOTION_CAPABILITY,input);
   assert.deepEqual(first,second);
+  assert.ok(first && typeof first === "object" && "outcome" in first && "value" in first);
   assert.equal(first.outcome,"confirmed");
-  assert.equal((first.value as {durationMs:number}).durationMs,1000);
+  assert.ok(first.value && typeof first.value === "object" && "durationMs" in first.value);
+  assert.equal(first.value.durationMs,1000);
   await assert.rejects(tool.run({...ctx,tenantId:"tenant-b"},IAMOTION_CAPABILITY,input),/IAMOTION_ASSET_DENIED/);
 });
