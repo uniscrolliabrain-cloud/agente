@@ -2,7 +2,7 @@ name: B01 isolated PostgreSQL RLS
 on:
   workflow_dispatch:
   push:
-    branches: ["plano/ag[1-5]-*-*", "plano/b01-resto"]
+    branches: ["plano/ag[1-5]-*-*", "plano/b01-resto", "biopsia-33-convergencia"]
     paths:
       - tests/core-02/records-rls.test.ts
       - apps/server/src/db-rls.ts
