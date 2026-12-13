@@ -13,6 +13,7 @@
 
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../../db.ts";
+import { currentTenantScope } from "../../tenant-scope.ts";
 import { auditEntrySchema, type AuditEntry } from "./entry.ts";
 import type { AuditAppendInput, AuditStore } from "./store.ts";
 // AUDIT_STORE_TENANT_V1 | 2026-10-21 | applied
@@ -74,6 +75,20 @@ function computeHash(input: {
 export class StoreAuditStore implements AuditStore {
   constructor(private readonly db: Store) {}
 
+  private storageOwner(tenantId: string): string {
+    if (!tenantId || tenantId.includes(":")) throw Error("AUDIT_TENANT_INVALID");
+    const scope = currentTenantScope();
+    if (scope && scope.tenantId !== tenantId) throw Error("AUDIT_TENANT_SCOPE_MISMATCH");
+    // Legacy storage stays readable in non-RLS profiles; RLS requires an
+    // explicit tenant partition. Historical rows need a reviewed migration.
+    return this.db.recordsRls ? tenantId + ":" + tenantId : tenantId;
+  }
+
+  private scoped<T>(tenantId: string, fn: () => Promise<T>): Promise<T> {
+    this.storageOwner(tenantId);
+    return this.db.recordsRls ? this.db.withRecordsTenant(tenantId, fn) : fn();
+  }
+
   // AUDIT_APPEND_CAS_FIX_V1 - el `db.transaction()` original era decorativo:
   // lastHash usaba una conexion distinta del pool, asi que dos appends
   // concurrentes podian leer el mismo previousHash y romper la cadena.
@@ -86,20 +101,23 @@ export class StoreAuditStore implements AuditStore {
    */
   // KERNEL_AUDIT_VERIFY_BEFORE_APPEND_WIRE_V1
   async verifyAndAppend(input: AuditAppendInput): Promise<AuditEntry> {
-    const valid = await this.verify(input.tenantId);
-    if (!valid) {
-      throw new Error(
-        `Audit chain corrupto en tenant ${input.tenantId}; append bloqueado para evitar más daño`,
-      );
-    }
-    return this.append(input);
+    return this.scoped(input.tenantId, () => this.db.transaction(async () => {
+      // Lock the current anchor before verifying and keep the lock to commit.
+      // Empty / pre-anchor chains use the verified head CAS below.
+      const owner = this.storageOwner(input.tenantId);
+      await this.db.rawQuery("SELECT id FROM records WHERE owner=$1 AND kind=$2 AND id='__audit_anchor__' FOR UPDATE", [owner, KIND]);
+      const verified = await this.verifyStable(input.tenantId);
+      if (!verified.valid) throw Error("AUDIT_CHAIN_INVALID");
+      return this.appendAtomic(input, { head: verified.head });
+    }));
   }
 
   async append(input: AuditAppendInput): Promise<AuditEntry> {
-    return this.db.transaction(() => this.appendAtomic(input));
+    return this.scoped(input.tenantId, () => this.db.transaction(() => this.appendAtomic(input)));
   }
 
-  private async appendAtomic(input: AuditAppendInput): Promise<AuditEntry> {
+  private async appendAtomic(input: AuditAppendInput, verified?: { head: string | undefined }): Promise<AuditEntry> {
+    const storageOwner = this.storageOwner(input.tenantId);
     // AUDIT_APPEND_KERNEL_INDEX_V1
     // AUDIT_STORE_TENANT_V1
     if (process.env.MULTI_TENANT_SHARED === "true") {
@@ -118,6 +136,7 @@ export class StoreAuditStore implements AuditStore {
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
       const timestamp = new Date().toISOString();
       const previousHash = await this.lastHash(input.tenantId);
+      if (verified && previousHash !== verified.head) throw Error("AUDIT_CHAIN_CHANGED_RETRY");
       const id = randomUUID();
       const hash = computeHash({
         id,
@@ -144,16 +163,16 @@ export class StoreAuditStore implements AuditStore {
       // KERNEL_AUDIT_ANCHOR_ID_V1
       const anchorId = "__audit_anchor__";
       const anchor = await this.db
-        .get<{ hash: string }>(input.tenantId, KIND, anchorId);
+        .get<{ hash: string }>(storageOwner, KIND, anchorId);
       const anchorHash = anchor?.hash;
-      if (anchorHash !== previousHash) {
+      if (anchor && anchorHash !== previousHash) {
         lastError = new Error(`Audit chain advanced during append (attempt ${attempt + 1})`);
         await backoff(attempt);
         continue;
       }
       // CAS sobre el anchor. Si el anchor no existia, insertIfAbsent.
       if (anchor === null) {
-        const inserted = await this.db.insertIfAbsent(input.tenantId, KIND, {
+        const inserted = await this.db.insertIfAbsent(storageOwner, KIND, {
           id: anchorId,
           hash,
         } as { id: string } & Record<string, unknown>);
@@ -163,7 +182,7 @@ export class StoreAuditStore implements AuditStore {
         }
       } else {
         const updated = await this.db.compareAndSwap<{ hash: string }>(
-          input.tenantId,
+          storageOwner,
           KIND,
           anchorId,
           { hash: anchorHash },
@@ -174,7 +193,7 @@ export class StoreAuditStore implements AuditStore {
           continue;
         }
       }
-      await this.db.put(input.tenantId, KIND, entry);
+      await this.db.put(storageOwner, KIND, entry);
       return entry;
     }
     throw lastError ?? new Error("Audit append failed after retries");
@@ -185,10 +204,15 @@ export class StoreAuditStore implements AuditStore {
   // primero. Si no existe (cadena pre-fix), cae a la ultima entrada real.
   // KERNEL_AUDIT_APPEND_LASTHASH_ANCHOR_V1
   async lastHash(tenantId: string): Promise<string | undefined> {
+    return this.scoped(tenantId, () => this.lastHashScoped(tenantId));
+  }
+
+  private async lastHashScoped(tenantId: string): Promise<string | undefined> {
+    const owner = this.storageOwner(tenantId);
     const anchor = await this.db
-      .get<{ hash: string }>(tenantId, KIND, "__audit_anchor__");
+      .get<{ hash: string }>(owner, KIND, "__audit_anchor__");
     if (anchor?.hash) return anchor.hash;
-    const list = await this.db.list<AuditEntry>(tenantId, KIND, { limit: 1 });
+    const list = await this.db.list<AuditEntry>(owner, KIND, { limit: 1 });
     return list[0]?.hash;
   }
 
@@ -204,7 +228,7 @@ export class StoreAuditStore implements AuditStore {
   async list(tenantId: string, limit: number): Promise<AuditEntry[]> {
     const capped = Math.min(Math.max(1, limit), maxList());
     // Pedimos capped + 1 por si el anchor entra en la pagina.
-    const rows = await this.db.listPaged<AuditEntry>(tenantId, KIND, { limit: capped + 1 });
+    const rows = await this.scoped(tenantId, () => this.db.listPaged<AuditEntry>(this.storageOwner(tenantId), KIND, { limit: capped + 1 }));
     const entries = rows
       .map((row) => row.data)
       .filter((entry) => entry.id !== "__audit_anchor__")
@@ -221,42 +245,55 @@ export class StoreAuditStore implements AuditStore {
   // garantizar que la cadena entera este intacta.
   // KERNEL_AUDIT_VERIFY_INCOMPLETE_V1
   async verify(tenantId: string): Promise<boolean> {
+    return this.scoped(tenantId, async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const result = await this.verifyStable(tenantId);
+        if (!result.changed) return result.valid;
+      }
+      // Concurrent advancement is not evidence of a corrupt chain.
+      throw Error("AUDIT_CHAIN_CHANGED_RETRY");
+    });
+  }
+
+  private async verifyStable(tenantId: string): Promise<{ valid: boolean; changed?: boolean; head?: string }> {
+    const owner = this.storageOwner(tenantId);
+    const before = await this.db.get<{ hash: string }>(owner, KIND, "__audit_anchor__");
     const entries = new Map<string, AuditEntry>();
     let cursor = "";
+    let invalid = false;
     for (;;) {
-      // Immutable IDs provide a lossless cursor even when timestamps tie.
       const page = await this.db.rawQuery<{ data: AuditEntry }>(
         "SELECT data FROM records WHERE owner=$1 AND kind=$2 AND id>$3 AND id<>'__audit_anchor__' ORDER BY id LIMIT 1000",
-        [tenantId, KIND, cursor],
+        [owner, KIND, cursor],
       );
       for (const row of page) {
         const parsed = auditEntrySchema.safeParse(row.data);
-        if (!parsed.success || parsed.data.tenantId !== tenantId) return false;
+        if (!parsed.success || parsed.data.tenantId !== tenantId) { invalid = true; continue; }
         const entry = parsed.data;
-        if (computeHash(entry) !== entry.hash || entries.has(entry.hash)) return false;
+        if (computeHash(entry) !== entry.hash || entries.has(entry.hash)) invalid = true;
         entries.set(entry.hash, entry);
       }
       if (page.length < 1000) break;
       cursor = page[page.length - 1].data.id;
     }
-    const anchor = await this.db.get<{ hash: string }>(tenantId, KIND, "__audit_anchor__");
-    if (!entries.size) return !anchor;
+    const anchor = await this.db.get<{ hash: string }>(owner, KIND, "__audit_anchor__");
+    if (before?.hash !== anchor?.hash) return { valid: false, changed: true };
+    if (invalid) return { valid: false };
+    if (!entries.size) return { valid: !anchor };
     let head = anchor?.hash;
     if (!anchor) {
-      // Historical chains had no anchor. Their unique tail is authoritative.
-      const parents = new Set([...entries.values()].map((entry) => entry.previousHash));
-      const tails = [...entries.keys()].filter((hash) => !parents.has(hash));
-      if (tails.length !== 1) return false;
+      const parents = new Set([...entries.values()].map(entry => entry.previousHash));
+      const tails = [...entries.keys()].filter(hash => !parents.has(hash));
+      if (tails.length !== 1) return { valid: false };
       head = tails[0];
     }
-    let visited = 0;
+    const verifiedHead = head;
     while (head !== undefined) {
       const entry = entries.get(head);
-      if (!entry) return false;
+      if (!entry) return { valid: false };
       entries.delete(head);
-      visited += 1;
       head = entry.previousHash;
     }
-    return visited > 0 && entries.size === 0;
+    return { valid: entries.size === 0, head: verifiedHead };
   }
 }
