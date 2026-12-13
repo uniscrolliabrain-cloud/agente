@@ -3,7 +3,7 @@
 import type {
   Policy, PolicyAction, PolicyCondition, PolicyDecision, PolicyEffect, PolicyResource, PolicySubject,
 } from "../../../../../packages/domain/src/policy.ts";
-import { actorSchema, type Actor, type HumanActor, type ActorRole } from "../../../../../packages/domain/src/actor.ts";
+import { actorSchema, actorRolesSchema, type Actor, type HumanActor, type ActorRole } from "../../../../../packages/domain/src/actor.ts";
 import type { AgentRole } from "../../../../../packages/domain/src/agent.ts";
 
 export interface PolicyContext {
@@ -72,9 +72,13 @@ export class PolicyDecisionPoint {
     if (ctx.actor.kind === "human") {
       if (ctx.actor.id !== ctx.actor.userId) return null;
       if (!this.deps.resolveHumanRoles) return this.deps.requireFreshHuman ? null : ctx;
-      const roles = await this.deps.resolveHumanRoles(ctx.tenantId, ctx.actor);
-      if (!roles?.length) return null;
-      return { ...ctx, actor: { ...ctx.actor, roles: [...roles] } };
+      try {
+        const roles = actorRolesSchema.safeParse(await this.deps.resolveHumanRoles(ctx.tenantId, ctx.actor));
+        if (!roles.success || roles.data.includes("agent")) return null;
+        return { ...ctx, actor: { ...ctx.actor, roles: roles.data } };
+      } catch {
+        return null;
+      }
     }
     if (ctx.actor.id !== ctx.actor.runtimeId || !ctx.actor.roles.includes("agent")) return null;
     return ctx;
