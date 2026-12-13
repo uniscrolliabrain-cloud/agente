@@ -51,11 +51,12 @@ export class OperationExecutor {
     const actorId = task.assignedBy;
     if (!roleId || !actorId || !task.tenantId) throw Error("OPERATION_PRINCIPAL_REQUIRED");
     const assertDecision = async () => {
-      const decision = await this.deps.store.get<{ status: string; taskId?: string; tenantId: string; proposalId?: string; requestDigest?: string }>(
+      const decision = await this.deps.store.get<{ status: string; taskId?: string; tenantId: string; proposalId?: string; requestDigest?: string;
+        proposerKind?: OperationProposal["proposer"]["kind"] }>(
         KERNEL_OWNER, "operation-decisions", op.decisionId);
       if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId)
         throw Error("OPERATION_DECISION_REVOKED");
-      if (decision.proposalId?.startsWith("slow:")) {
+      if (decision.proposerKind === "slow") {
         const row = await this.deps.store.get<{ proposal: unknown }>(KERNEL_OWNER, "operation-proposals", op.decisionId);
         const parsed = operationProposalSchema.safeParse(row?.proposal);
         if (!parsed.success) throw Error("SLOW_PROVENANCE_DENIED");

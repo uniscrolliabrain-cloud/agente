@@ -67,6 +67,14 @@ const collect=(events:Observable<BaseEvent>)=>new Promise<BaseEvent[]>((resolve,
 test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effect)",{timeout:90000},async t=>{
   const directory=await mkdtemp(join(tmpdir(),"viva-c10-"));
   const old={...process.env};
+  const databaseUrl = old.C10_FIXTURE_POSTGRES_URL;
+  if (databaseUrl) {
+    const url = new URL(databaseUrl);
+    assert.equal(url.protocol, "postgresql:");
+    assert.equal(url.hostname, "127.0.0.1");
+    assert.equal(url.port, "55432");
+    assert.equal(url.pathname, "/agntia_runtime_test");
+  }
   t.after(async()=>{for(const key of Object.keys(process.env))delete process.env[key];Object.assign(process.env,old);await rm(directory,{recursive:true,force:true});});
   for(const key of Object.keys(process.env))if(!["PATH","HOME","TMPDIR","TMP","TEMP","SYSTEMROOT","WINDIR","LANG","LC_ALL","TZ"].includes(key))delete process.env[key];
   const tenantId="agencia-c10";
@@ -74,7 +82,8 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     VIVA_DOMAIN_PUBLICATION_REQUIRED:"true",CAPABILITY_RUNNER_PROFILE:"governed_v2",COGNITION_V2_TENANTS:tenantId,
     OBSERVER_LLM_ENABLED:"false",AGENTE_OTEL_ENABLED:"false",AGENTE_SENTRY_ENABLED:"false"});
   t.mock.method(globalThis,"fetch",async()=>{throw Error("VIVA_C10_NETWORK_DENIED");});
-  const db=await createStore({dataDir:join(directory,"db")});
+  const db=await createStore({dataDir:join(directory,"db"), ...(databaseUrl ? { databaseUrl } : {})});
+  assert.equal(db.backend, databaseUrl ? "postgres" : "pglite");
   let server:Awaited<ReturnType<typeof createApp>>|undefined;
   const config=testConfig({dataDir:directory});
   try{
@@ -153,7 +162,7 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
         assert.equal(capability.reviewRequired, true);
         const target = { kind: "capability", capabilityId: capability.id, contractDigest: capability.contractDigest };
         return { title:"Propuesta C10", body:"Preparar informe local", epistemic:"hypothesis", evidence:input.evidence,
-          proposals: ["Informe aprobado", "Informe revocado"].map(title => ({ target, rationale: title,
+          proposals: ["Informe aprobado", "Informe revocado", "Efecto revocado"].map(title => ({ target, rationale: title,
             input: { title, summary: "Resultado sintético", data: { fixture: true } }, evidence: input.evidence })) };
       },
     }});
@@ -223,9 +232,9 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
       assert.equal(response.status, expected);
     }
     const reviews = await http("/api/operations/reviews");
-    assert.equal(reviews.items.length, 2);
+    assert.equal(reviews.items.length, 3);
     assert.equal(await db.count(tenantId+":"+owner.id, "tasks"), 0);
-    const [approved, pendingSlowReview] = reviews.items;
+    const [approved, pendingSlowReview, queuedSlowReview] = reviews.items;
     const decideOperation = (review: { id: string; revision: string }) => http(
       `/api/operations/reviews/${review.id}/decide`, "POST", { revision: review.revision, decision: "approve" });
     const admitted = await decideOperation(approved);
@@ -269,6 +278,8 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.ok(changedTask);assert.notEqual(changedTask.status,"succeeded");
     assert.equal((await db.list<{taskId:string}>(tenantId+":"+owner.id,"agent-artifacts")).filter(a=>a.taskId===queued.id).length,0);
     await db.put(tenantId+":"+owner.id,"sops",sop);
+    const queuedBySlow = await decideOperation(queuedSlowReview);
+    assert.equal(queuedBySlow.status, "accepted");
     const disable={...activation,approvalId:"actor-activation:c10-revoke",enabled:false,owners:[],sopIds:[]};
     const disableRequest=await http("/api/actor-activation/requests","POST",{...disable,reason:"Synthetic C10 revocation"});
     await http("/api/actor-activation/decisions","POST",{owner:owner.id,approvalId:disable.approvalId,digest:disableRequest.payload.digest,decision:"approve"});
@@ -277,6 +288,10 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     const countBefore=await db.count(tenantId+":"+owner.id,"tasks");
     assert.equal((await http("/api/operations/reviews")).items.length, 0);
     assert.equal((await decideOperation(pendingSlowReview)).reason, "SLOW_PROVENANCE_DENIED");
+    await server.agent.worker.tick();
+    const revokedEffect = await db.get<AgentTask>(tenantId+":"+owner.id, "tasks", queuedBySlow.taskId);
+    assert.notEqual(revokedEffect?.status, "succeeded");
+    assert.equal((await db.list<{taskId:string}>(tenantId+":"+owner.id,"agent-artifacts")).filter(a=>a.taskId===queuedBySlow.taskId).length, 0);
     await assert.rejects(scope(()=>server!.agent.createTask(owner.id,{kind:"sop",prompt:"Revoked origin",roleId:role.id,input:{sopId}},undefined,false,origin)));
     assert.equal(await db.count(tenantId+":"+owner.id,"tasks"),countBefore);
   }finally{

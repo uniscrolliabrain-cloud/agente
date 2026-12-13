@@ -11,6 +11,7 @@ on:
       - apps/server/src/engine/cognition/v2/**
       - tests/cognition-v2-postgres.test.ts
       - tests/cognition-v2-rls*.test.ts
+      - tests/viva-c10-positive-slice.test.ts
       - .github/workflows/b01-rls-fixture.yml
   pull_request:
     paths:
@@ -21,6 +22,7 @@ on:
       - apps/server/src/engine/cognition/v2/**
       - tests/cognition-v2-postgres.test.ts
       - tests/cognition-v2-rls*.test.ts
+      - tests/viva-c10-positive-slice.test.ts
       - .github/workflows/b01-rls-fixture.yml
 permissions:
   contents: read
@@ -59,7 +61,9 @@ jobs:
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
           COGNITION_TEST_POSTGRES_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_cognition_test
+          C10_FIXTURE_POSTGRES_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_runtime_test
           ALLOW_NETWORK: '0'
         run: |
           docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_cognition_test
-          pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-concurrency=1 tests/cognition-v2-postgres.test.ts tests/cognition-v2-rls.test.ts tests/cognition-v2-rls-modules.test.ts
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_runtime_test
+          pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-concurrency=1 tests/cognition-v2-postgres.test.ts tests/cognition-v2-rls.test.ts tests/cognition-v2-rls-modules.test.ts tests/viva-c10-positive-slice.test.ts

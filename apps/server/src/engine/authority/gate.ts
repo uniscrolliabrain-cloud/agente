@@ -73,6 +73,7 @@ export interface GatePorts {
 
 interface DecisionRecord {
   id: string; tenantId: string; owner: string; requestDigest: string; proposalId: string;
+  proposerKind?: OperationProposal["proposer"]["kind"];
   target: ResolvedTarget; roleId?: string; status: AuthorityDecision["status"];
   reviewId?: string; revision?: string; taskId?: string; reason?: string; ruleIds: string[];
 }
@@ -231,7 +232,7 @@ export class AuthorityGate implements AuthorityPort {
     }
 
     const deny = async (reason: string, ruleIds: string[] = [], target?: ResolvedTarget) => {
-      const record: DecisionRecord = { id: decisionId, tenantId: proposal.tenantId, owner: "", requestDigest,
+      const record: DecisionRecord = { id: decisionId, tenantId: proposal.tenantId, owner: "", requestDigest, proposerKind: proposal.proposer.kind,
         proposalId: proposal.id, target: target ?? ({} as ResolvedTarget), status: "denied", reason, ruleIds };
       const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions", record);
       if (!saved) return rejected(reason);
@@ -290,7 +291,7 @@ export class AuthorityGate implements AuthorityPort {
     // Un contrato que exige aprobacion la exige siempre: ninguna regla la quita.
     const review = verdict.effect === "review" || target.requiresApproval;
 
-    const base = { id: decisionId, tenantId: proposal.tenantId, owner: principal, requestDigest,
+    const base = { id: decisionId, tenantId: proposal.tenantId, owner: principal, requestDigest, proposerKind: proposal.proposer.kind,
       proposalId: proposal.id, target, roleId: proposal.executorRoleId, ruleIds: verdict.ruleIds };
     if (review) {
       const revision = digest({ decisionId, target, input: proposal.input, roleId: proposal.executorRoleId });
