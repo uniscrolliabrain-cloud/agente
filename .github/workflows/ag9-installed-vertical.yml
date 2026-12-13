@@ -4,7 +4,7 @@ on:
     branches: [campaign/install-ag9-redes]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -18,11 +18,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: agente
-          persist-credentials: false
+          persist-credentials: true
+          ref: ${{ github.sha }}
       - uses: actions/checkout@v4
         with:
           repository: uniscrolliabrain-cloud/agntia-redes
-          ref: 946007a9540d9d579dbf7e1a3485cc008364c583
+          ref: 17447e89c31e370b359c229e3bd9e41b33cea863
           path: redes
           token: ${{ secrets.AG9_REDES_READ_TOKEN || github.token }}
           persist-credentials: false
@@ -36,18 +37,29 @@ jobs:
         working-directory: agente
       - name: Install existing SDK in isolated checkout
         working-directory: redes
-        run: node scripts/install-into-parent.mjs --parent ../agente --allow-other-ref --report ../install-report.json
+        run: |
+          if [ ! -f ../agente/vendor/agntia-redes-0.1.0.tgz ]; then
+            node scripts/install-into-parent.mjs --parent ../agente --allow-other-ref --no-mount --report ../install-report.json
+          fi
+      - name: Compile parent
+        working-directory: agente
+        run: pnpm run build:server
       - name: Governed capability tests
         working-directory: agente
         run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit apps/server/src/engine/capabilities/redes-package.test.ts tests/kernel/ag9-redes-vertical.test.ts
-      - name: Revert installation
-        if: always()
-        working-directory: redes
-        run: node scripts/install-into-parent.mjs --parent ../agente --allow-other-ref --revert --report ../revert-report.json
+      - name: Persist versioned dependency on campaign branch
+        if: github.ref == 'refs/heads/campaign/install-ag9-redes'
+        working-directory: agente
+        run: |
+          git add package.json pnpm-lock.yaml vendor/agntia-redes-0.1.0.tgz
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build(ag9): persist verified installed SDK and frozen lockfile"
+          git push origin HEAD:refs/heads/campaign/install-ag9-redes
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ag9-install-evidence
           path: |
             install-report.json
-            revert-report.json
