@@ -152,6 +152,7 @@ export class StoreQuery implements EventQuery {
       }
     ).select?.bind(this.db);
     if (typeof selectFn !== "function") return null;
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > HARD_LIMIT) throw Error("EVENT_REPLAY_LIMIT_INVALID");
     const params: unknown[] = [KIND, tenantId];
     let sql = "SELECT data FROM records WHERE kind = $1 AND data->>'tenantId' = $2";
     if (filter.sinceId) {
@@ -161,7 +162,7 @@ export class StoreQuery implements EventQuery {
       );
       const cursor = cursorRows[0]?.data;
       if (!cursor) throw new Error(`EVENT_CURSOR_NOT_FOUND: ${filter.sinceId}`);
-      if (typeof cursor.seq !== "number")
+      if (!Number.isSafeInteger(cursor.seq) || cursor.seq! < 1 || cursorRows.length !== 1 || cursor.tenantId !== tenantId || cursor.id !== filter.sinceId)
         throw new Error(`EVENT_CURSOR_NOT_ORDERED: ${filter.sinceId}`);
       params.push(cursor.seq);
       const seqParam = params.length;
@@ -194,7 +195,14 @@ export class StoreQuery implements EventQuery {
     params.push(limit);
     sql += ` ORDER BY (data->>'seq')::bigint ASC, id ASC LIMIT $${params.length}`;
     const rows = await selectFn<{ data: SystemEvent }>(sql, params);
-    return rows.map((row) => row.data);
+    const events = rows.map((row) => row.data);
+    let previous = 0;
+    for (const event of events) {
+      if (event.tenantId !== tenantId || !Number.isSafeInteger(event.seq) || event.seq! <= previous)
+        throw Error("EVENT_REPLAY_INVALID_SEQUENCE");
+      previous = event.seq!;
+    }
+    return events;
   }
 
   async aggregate(owner: string, hours: number): Promise<EventAggregate[]> {
