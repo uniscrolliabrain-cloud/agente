@@ -1,0 +1,4 @@
+# WebStudio C8 — MT01
+Source: https://github.com/uniscrolliabrain-cloud/agntia-webstudio/commit/4bcf892858a01b1869296e72fb65e529e2cdc08c
+Default disabled. Only tenant/published scope may enable it. Trusted deployment must set WEBSTUDIO_C8_ENABLED=true, WEBSTUDIO_C8_ARTIFACT_SHA256 (SHA-256 of exact vendored index.mjs bytes) and WEBSTUDIO_C8_MANIFEST_SHA256 (parent canonical digest of validated manifest). Missing/mismatched pins fail startup. Neither registration nor installation grants tenant permission. Rollback: disable flag and remove capability from any published bundles before restarting. No external effects. Source artifact is dependency-free; build emits it with server distribution.
+Tests pending execution: pnpm exec tsx --test tests/capacidades/webstudio-package.test.ts; pnpm verify:server-dist. MT02 HTML audit and MT03 governed receipt remain pending.

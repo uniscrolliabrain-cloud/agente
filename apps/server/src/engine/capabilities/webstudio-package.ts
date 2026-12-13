@@ -8,3 +8,23 @@ export async function installWebstudioPackage(target: Parameters<typeof installC
   if (!pin.artifactDigest) throw Error("WEBSTUDIO_ARTIFACT_PIN_REQUIRED");
   return installCapabilityPackages(target,[pin],[webstudioPackage],verifyArtifact);
 }
+
+/** Only trusted process configuration can opt in; legacy global grants are forbidden. */
+export async function mountWebstudioFromDeployment(target: Parameters<typeof installCapabilityPackages>[0],
+  mode: "published" | "tenant" | "legacy", env: Readonly<Record<string,string|undefined>> = process.env) {
+  const flag=env.WEBSTUDIO_C8_ENABLED;
+  if (flag===undefined || flag==="" || flag==="false") return [];
+  if (flag!=="true") throw Error("WEBSTUDIO_FLAG_INVALID");
+  if (mode==="legacy") throw Error("WEBSTUDIO_TENANT_SCOPE_REQUIRED");
+  const artifactDigest=env.WEBSTUDIO_C8_ARTIFACT_SHA256;
+  const manifestDigest=env.WEBSTUDIO_C8_MANIFEST_SHA256;
+  if (!artifactDigest || !manifestDigest || !/^[a-f0-9]{64}$/.test(artifactDigest) || !/^[a-f0-9]{64}$/.test(manifestDigest))
+    throw Error("WEBSTUDIO_DEPLOYMENT_PINS_REQUIRED");
+  const {createHash}=await import("node:crypto");
+  const {readFile}=await import("node:fs/promises");
+  const bytes=await readFile(new URL("../../../../../vendor/webstudio-capabilities/index.mjs",import.meta.url));
+  const measured=createHash("sha256").update(bytes).digest("hex");
+  return installWebstudioPackage(target,{packageName:webstudioPackage.manifest.packageName,
+    version:webstudioPackage.manifest.version,origin:webstudioPackage.manifest.origin,manifestDigest,artifactDigest},
+    pkg=>pkg===webstudioPackage?measured:undefined);
+}

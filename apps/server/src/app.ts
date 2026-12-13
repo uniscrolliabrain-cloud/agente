@@ -475,6 +475,9 @@ export async function createApp(
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
   }
+  // C8 optional WebStudio: install before any published bundle is resolved.
+  const { mountWebstudioFromDeployment } = await import("./engine/capabilities/webstudio-package.ts");
+  await mountWebstudioFromDeployment({registry:agent.capabilities,executors:agent.toolExecutors},compositionMode);
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
   if(agent.capabilityMode==="published"){
