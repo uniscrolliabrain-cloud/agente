@@ -33,6 +33,22 @@ export function defaultFieldPolicies(
   });
 }
 
+// Explicit display DTO allowlists for existing mounted consumers. Unknown fields
+// are not implicitly public. Keep storage aliases separate from PDP resources.
+const displayFields: Record<string, readonly string[]> = {
+  project: ["id","name","status","description","clientId","progressPct","checklistDone","checklistTotal","createdAt","updatedAt"],
+  file: ["id","name","mimeType","size","pageCount","source","createdAt"],
+  agentTask: ["id","title","kind","status","assignedTo","goalId","createdAt","updatedAt","nextRunAt","actionId","clientId","amountEur"],
+  task: ["id","title","kind","status","assignedTo","goalId","createdAt","updatedAt","nextRunAt","actionId","clientId","amountEur"],
+  sop: ["id","name","active","version"],
+  artifact: ["id","title","kind","summary","taskId","createdAt"],
+  action: ["id","title","kind","status","amountEur","executeAt","createdAt","updatedAt"],
+  notification: ["id","title","read","createdAt"],
+};
+const resourceAliases: Record<string,string> = { agentTask:"task", agentRole:"role", agentMemory:"memory" };
+const canonicalResource = (resource: string) => Object.hasOwn(resourceAliases, resource) ? resourceAliases[resource]! : resource;
+const own = (map: Record<string,unknown>, key: string) => Object.hasOwn(map,key);
+
 export class FieldFilter {
   constructor(
     private readonly pdp: PolicyDecisionPoint,
@@ -46,15 +62,17 @@ export class FieldFilter {
     record: T,
     target: PolicyTarget,
   ): Promise<T> {
-    const map = this.classification[resource];
-    if (!map) return record;
+    const canonical = canonicalResource(resource);
+    const classificationKey = resource === "task" ? "agentTask" : resource === "role" ? "agentRole" : resource === "memory" ? "agentMemory" : resource;
+    const map = own(this.classification, classificationKey) ? this.classification[classificationKey]! : {};
+    const display = own(displayFields, resource) ? displayFields[resource]! : [];
+    const policy = this.policies.find((p) => p.resource === classificationKey);
     const out: Record<string, unknown> = { ...record };
     const classified: ClassifiedRecord = classifyRecord(map);
-    const policy = this.policies.find((p) => p.resource === resource);
-    for (const { field, classification } of classified.fields) {
-      if (!(field in out)) continue;
-      if (classification === "public" || classification === "internal") continue;
-      if (policy && !policy.readable.includes(field)) {
+    const levels = new Map(classified.fields.map(({field,classification}) => [field,classification]));
+    for (const field of Object.keys(out)) {
+      const classification = levels.get(field) ?? (display.includes(field) ? "internal" : undefined);
+      if (!classification || classification === "secret" || (levels.has(field) && (!policy || !policy.readable.includes(field)))) {
         out[field] = "[REDACTED]";
         continue;
       }
@@ -62,7 +80,7 @@ export class FieldFilter {
       const decision = await this.pdp.can(
         ctx,
         action,
-        resource as never,
+        canonical as never,
         field,
         { ...target, classification },
       );
