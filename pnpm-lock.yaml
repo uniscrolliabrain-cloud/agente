@@ -4,6 +4,12 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@agntia-ventas/contracts': file:vendor/agntia-ventas-contracts-0.1.0.tgz
+  '@agntia-ventas/domain': file:vendor/agntia-ventas-domain-0.1.0.tgz
+  '@agntia-ventas/sales': file:vendor/agntia-ventas-sales-0.1.0.tgz
+  '@agntia/sdk>@agntia/contracts': file:vendor/agntia-contracts-0.1.0.tgz
+
 importers:
 
   .:
@@ -14,6 +20,24 @@ importers:
       '@ag-ui/core':
         specifier: 0.0.59
         version: 0.0.59
+      '@agntia-ventas/contracts':
+        specifier: file:vendor/agntia-ventas-contracts-0.1.0.tgz
+        version: file:vendor/agntia-ventas-contracts-0.1.0.tgz
+      '@agntia-ventas/domain':
+        specifier: file:vendor/agntia-ventas-domain-0.1.0.tgz
+        version: file:vendor/agntia-ventas-domain-0.1.0.tgz
+      '@agntia-ventas/sales':
+        specifier: file:vendor/agntia-ventas-sales-0.1.0.tgz
+        version: file:vendor/agntia-ventas-sales-0.1.0.tgz
+      '@agntia/contracts':
+        specifier: file:vendor/agntia-contracts-0.1.0.tgz
+        version: file:vendor/agntia-contracts-0.1.0.tgz
+      '@agntia/sdk':
+        specifier: file:vendor/agntia-sdk-0.1.0.tgz
+        version: file:vendor/agntia-sdk-0.1.0.tgz
+      agntia-redes:
+        specifier: file:vendor/agntia-redes-0.1.0.tgz
+        version: file:vendor/agntia-redes-0.1.0.tgz(hono@4.13.8)(zod@4.6.5)
       '@agntia/ciberseguridad':
         specifier: file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz
         version: file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz
@@ -173,6 +197,39 @@ importers:
         version: 5.9.3
 
 packages:
+
+  '@agntia-ventas/contracts@file:vendor/agntia-ventas-contracts-0.1.0.tgz':
+    resolution: {integrity: sha512-1R5n1oPa9cxPpjy7rvhMQWMfcmLvRZAKjZdYb679o8RUDTUHT34Gya2oGf7RXcPupPRbEyDuCOcLKiUrqRD5Ig==, tarball: file:vendor/agntia-ventas-contracts-0.1.0.tgz}
+    version: 0.1.0
+
+  '@agntia-ventas/domain@file:vendor/agntia-ventas-domain-0.1.0.tgz':
+    resolution: {integrity: sha512-yThd4AFvlbZCqyY8ORIZsYE12hmv46m7LSnQZ7pwR9I1h7y/q+S/ZWyO73fJZc1mXxoeazpm0FkQpna1vBTBmA==, tarball: file:vendor/agntia-ventas-domain-0.1.0.tgz}
+    version: 0.1.0
+
+  '@agntia-ventas/sales@file:vendor/agntia-ventas-sales-0.1.0.tgz':
+    resolution: {integrity: sha512-vsyWd4UdcZdu3aHTczt5NEftkSq2D3yWvaRrneAv5YDFKJF/hRCay3F7xmIxAEozBbA1CvPKcPgMLgCB77hIAA==, tarball: file:vendor/agntia-ventas-sales-0.1.0.tgz}
+    version: 0.1.0
+
+  decimal.js@10.6.0:
+    resolution: {integrity: sha512-YpgQiITW3JXGntzdUmyUR1V812Hn8T1YVXhCu+wO3OpS4eU9l4YdD3qjyiKdV6mvV29zapkMeD390UVEf2lkUg==}
+
+  '@agntia/contracts@file:vendor/agntia-contracts-0.1.0.tgz':
+    resolution: {integrity: sha512-lTASzh7pIU2dHMjAwtwpJ0zZNCs4w7ThJHMF9MerE/iv7GcqGSIVLmdoDrYj59qe92XWHikyp3894ULdu/KuFA==, tarball: file:vendor/agntia-contracts-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=20'}
+
+  '@agntia/sdk@file:vendor/agntia-sdk-0.1.0.tgz':
+    resolution: {integrity: sha512-0x6UQByQgGY0Hs/LjyxVucb0X/RM+wRjgQGMqPahMsdLDVg1eFUiOlxF8DcjIXycjmz8RIwMDxCXzu86ydGL5g==, tarball: file:vendor/agntia-sdk-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=20'}
+
+  agntia-redes@file:vendor/agntia-redes-0.1.0.tgz:
+    resolution: {integrity: sha512-3q10Nv9B0LElaBE7wATd9gRqf9913jGoStguqrUbTF9Q5JD9sXRoNhedESewT1nbGT8tLjrc2Szg+fyVo8MpHQ==, tarball: file:vendor/agntia-redes-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=22.6.0'}
+    peerDependencies:
+      hono: ^4.6.0
+      zod: ^3.23.8 || ^4.0.0
 
   '@ag-ui/a2ui-middleware@0.0.10':
     resolution: {integrity: sha512-2BQFUQ9vJzUAQSR0dNW/ijhyH8KpiRWISSLTP6mIe6ENyQ2cM1/XLG38/Dcb69olcs36gtZADZzAQWcno5H6fA==}
@@ -3119,6 +3176,39 @@ packages:
     resolution: {integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==}
 
 snapshots:
+
+  '@agntia-ventas/contracts@file:vendor/agntia-ventas-contracts-0.1.0.tgz':
+    dependencies:
+      zod: 4.6.5
+
+  '@agntia-ventas/domain@file:vendor/agntia-ventas-domain-0.1.0.tgz':
+    dependencies:
+      '@agntia-ventas/contracts': file:vendor/agntia-ventas-contracts-0.1.0.tgz
+      decimal.js: 10.6.0
+
+  '@agntia-ventas/sales@file:vendor/agntia-ventas-sales-0.1.0.tgz':
+    dependencies:
+      '@agntia-ventas/contracts': file:vendor/agntia-ventas-contracts-0.1.0.tgz
+      '@agntia-ventas/domain': file:vendor/agntia-ventas-domain-0.1.0.tgz
+      decimal.js: 10.6.0
+      zod: 4.6.5
+
+  decimal.js@10.6.0: {}
+
+  '@agntia/contracts@file:vendor/agntia-contracts-0.1.0.tgz':
+    dependencies:
+      zod: 3.25.76
+
+  '@agntia/sdk@file:vendor/agntia-sdk-0.1.0.tgz':
+    dependencies:
+      '@agntia/contracts': file:vendor/agntia-contracts-0.1.0.tgz
+      zod: 3.25.76
+
+  agntia-redes@file:vendor/agntia-redes-0.1.0.tgz(hono@4.13.8)(zod@4.6.5):
+    dependencies:
+      hono: 4.13.8
+      jose: 5.10.0
+      zod: 4.6.5
 
   '@ag-ui/a2ui-middleware@0.0.10(@ag-ui/client@0.0.59)(rxjs@7.8.1)':
     dependencies:
