@@ -15,6 +15,21 @@ La cognición organiza información, construye contexto y propone interpretacion
 
 En `apps/server/src/engine/cognition/v2` existen módulos para estos ámbitos, incluyendo `runtime.ts`, `slow.ts`, `attention.ts`, `memory.ts`, `rag.ts`, `graph.ts`, `longitudinal/` y `professional-prompt.ts`. La composición y las políticas determinan qué está habilitado.
 
+## Componentes y fronteras de implementación
+
+El [runtime cognitivo V2](../apps/server/src/engine/cognition/v2/runtime.ts) compone un sumidero durable de eventos, proyecciones, servicio de contexto, ledger de entrega, inferencia Fast, cola Slow, memorias y atención. RAG preparado y memoria longitudinal tienen condiciones de montaje propias. No debe inferirse su activación universal de la mera presencia de una clase.
+
+| Componente | Comportamiento del código |
+|---|---|
+| [SlowCognitionQueue](../apps/server/src/engine/cognition/v2/slow.ts) | Jobs durables; inferencia fuera de las transacciones de proyección; identidad y evidencia tipadas; comprobación del origen cuando se declara; propuestas operativas como borradores. |
+| [GlobalAttentionWorkspace](../apps/server/src/engine/cognition/v2/attention.ts) | Selección sobre snapshot autorizado, referencias revisadas y presupuesto. Global significa competencia dentro del ámbito del actor autorizado, no entre tenants. |
+| [FiveMemories](../apps/server/src/engine/cognition/v2/memory.ts) | Memorias sobre proyecciones versionadas y eventos; evidencia, revocación y conflicto de contenido comprobados. Los informes del runtime no equivalen a efectos externos verificados ni a SOPs ejecutables. |
+| [PreparedRagContext](../apps/server/src/engine/cognition/v2/rag.ts) | Recuperación preparada fuera de Fast, referencias vinculadas a la versión de la fuente y comprobación de vigencia. |
+| [CognitiveGraphQuery](../apps/server/src/engine/cognition/v2/graph.ts) | Proyección de lectura acotada; verifica procedencia de relaciones derivadas y ámbito de las referencias. No dispara operaciones empresariales. |
+| [Selector longitudinal](../apps/server/src/engine/cognition/v2/longitudinal/selector.ts) | Catálogo de skills versionadas, señales, coste y condiciones de parada; selección bajo presupuesto. |
+
+La evidencia cognitiva y su interpretación no son intercambiables: una puntuación de confianza no cambia por sí sola la categoría epistemológica. La selección de contexto, la elaboración de una hipótesis y la admisión de una operación son decisiones distintas. El catálogo de habilidades define contratos informativos; su presencia no demuestra eficacia cognitiva general ni ejecución autónoma.
+
 ## Conocimiento y aprendizaje
 
 La información declarada por una persona, un modelo o un proveedor debe mantener su clase epistemológica y referencias. Una afirmación no se promueve a hecho comprobado sin evidencia suficiente. La recuperación debe respetar identidad, permisos, revocación y versión de las fuentes.
