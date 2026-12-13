@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { buildCapabilityInstallations } from "../../apps/server/src/capability-installations.ts";
 import { test } from "node:test";
 import { CapabilityRegistry, TenantScopedCapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
 import { createGoogleReadPackage, type GoogleReadAuthorization } from "../../apps/server/src/engine/capabilities/google-read-package.ts";
@@ -72,4 +73,19 @@ test("installed Drive read passes the existing governed operation circuit, with 
   await assert.rejects(op.execute("alice",task,ctx),/EXTERNAL_READ_CHECKPOINT_REAUTH_REQUIRED/);
   assert.equal(calls,2,"resuming must not redispatch or expose previous read");
 
+});
+
+test("Google native package uses the common deployment pin map, without provider calls",async()=>{
+ const registry=new CapabilityRegistry(),executors=new Map<string,ToolExecutor>();
+ const auth:GoogleReadAuthorization={async resolve(){throw Error("unexpected");},async current(){return false;}};
+ const manifest=createGoogleReadPackage(auth).manifest;
+ const pins=JSON.stringify([{packageName:manifest.packageName,version:manifest.version,origin:manifest.origin,manifestDigest:digest(manifest)}]);
+ const [installation]=buildCapabilityInstallations(pins);
+ assert.equal(installation.packageName,manifest.packageName);
+ const target={registry,executors};
+ await assert.rejects(installation.install(target),/GOOGLE_READ_TRUSTED_CONTEXT_REQUIRED/);
+ assert.equal(executors.size,0);
+ const context={mode:"live" as const,capabilityMode:"tenant",google:{async connection(){throw Error("unexpected");},async accessToken(){throw Error("unexpected");}},authorizeWorkspaceRead:async()=>false};
+ assert.deepEqual(await installation.install(target,context),["read_drive_file","search_drive_files"]);
+ assert.equal(executors.size,2);
 });

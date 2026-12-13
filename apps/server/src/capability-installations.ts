@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { createGoogleReadAuthorization } from "./engine/capabilities/google-read-authorization.ts";
+import { installGoogleReadPackage } from "./engine/capabilities/google-read-install.ts";
 import type { GoogleAuth } from "./google-auth.ts";
 import type { WorkspaceReadPort } from "./engine/workspaces/dispatcher.ts";
 import type { Config } from "./config.ts";
@@ -32,7 +34,11 @@ const pinSchema = z.strictObject({
 
 // Each vertical registers a trusted, statically imported installer here.
 const installers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
-  // Add package entries here as their adapters are integrated.
+  ["@agntia/google-drive-read", {native:true, async install(target,pin,context) {
+    if(!context) throw Error("GOOGLE_READ_TRUSTED_CONTEXT_REQUIRED");
+    return installGoogleReadPackage(target,createGoogleReadAuthorization(context.google,context.authorizeWorkspaceRead),
+      {mode:context.mode,capabilityMode:context.capabilityMode,pin});
+  }}],
 ]);
 
 export function readCapabilityPackagePins(raw: string | undefined): CapabilityPackagePin[] {
