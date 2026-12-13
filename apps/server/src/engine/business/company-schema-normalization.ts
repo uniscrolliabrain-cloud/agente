@@ -4,12 +4,12 @@ import { AppError } from "../../errors.ts";
 import { businessSchemaV2Schema, fieldTypeSchema } from "../../../../../packages/domain/src/business-schema.ts";
 
 const record = z.record(z.string(),z.unknown());
-const sourceSchema = z.object({id:z.literal("default"),tenantId:z.string().min(1),version:z.string().optional(),createdAt:z.iso.datetime({offset:true}).optional(),updatedAt:z.iso.datetime({offset:true}).optional(),entities:z.array(record).max(200),relations:z.array(record).max(200).default([])}).passthrough();
+const sourceSchema = z.object({id:z.string(),tenantId:z.string().min(1),version:z.string().optional(),createdAt:z.iso.datetime({offset:true}).optional(),updatedAt:z.iso.datetime({offset:true}).optional(),entities:z.array(record).max(200),relations:z.array(record).max(200).default([])}).passthrough();
 const normalizedSchema = businessSchemaV2Schema.extend({createdAt:businessSchemaV2Schema.shape.createdAt.optional(),updatedAt:businessSchemaV2Schema.shape.updatedAt.optional()});
 function unique(values:string[],code:string){if(new Set(values).size!==values.length)throw Error(code);}
 export function normalizeCompanySchema(raw:unknown,tenantId:string){
  const source=sourceSchema.parse(raw);
- if(source.tenantId!==tenantId)throw Error("COMPANY_SCHEMA_ROW_SCOPE");
+ if(source.id!=="default"||source.tenantId!==tenantId)throw Error("COMPANY_SCHEMA_ROW_SCOPE");
  const entities=source.entities.map(e=>{
    // AG3_SCHEMA_TYPES_V1 (MT01 PS02) — preserve the graph's 422 before Zod parses V2.
    if (Array.isArray(e.fields)) {

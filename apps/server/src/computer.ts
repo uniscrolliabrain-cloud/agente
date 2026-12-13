@@ -16,6 +16,7 @@ import { currentTenantScope } from "./tenant-scope.ts";
 // COMPUTER_RETRY_V1 Ã¢â‚¬â€ retry solo en errores transitorios de Docker client.
 // NUNCA reintentamos un comando que pudo haber ejecutado.
 import { retryWithBackoff } from "./engine/retry.ts";
+import { DEFAULT_TENANT_ID } from "./engine/tenant.ts";
 // TAKE_FOR_TENANT_COMPUTER_V1 — RateLimiter compartido con chat/RAG/threads.
 import type { RateLimiter } from "./rate-limit.ts";
 
@@ -255,7 +256,7 @@ export class ComputerService {
         throw new AppError("Computer scope does not match the authenticated actor", 403);
       return scope.tenantId;
     }
-    if (!this.tenantService) return "default"; // Explicit single-tenant legacy composition only.
+    if (!this.tenantService) return DEFAULT_TENANT_ID; // Explicit single-tenant legacy composition only.
     let tenantId: string;
     try { tenantId = await this.tenantService.tenantIdFor(owner); }
     catch { throw new AppError("Computer tenant resolution unavailable", 503); }
