@@ -3,6 +3,7 @@ import { languageModelForProfile } from "../../language-model.ts";
 import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { EventType, type BaseEvent, type RunAgentInput } from "@ag-ui/core";
 import type { SlowInferenceInput, SlowProvider } from "./slow.ts";
+import { renderCognitiveSkillPrompt } from "./prompts.ts";
 import { PublicTextStream } from "./public-text-event.ts";
 import { emptyOntologyProposal } from "../chromatic/card-ontology.ts";
 export interface StreamingProvider {
@@ -81,7 +82,7 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
   }
   async infer(input: SlowInferenceInput, signal: AbortSignal): Promise<unknown> {
     const text = await this.stream({ threadId: `slow:${input.identity.actorId}`, runId: crypto.randomUUID(), state: {},
-      messages: [{ id: crypto.randomUUID(), role: "user", content: input.prompt }], context: [], tools: [], forwardedProps: {} },
+      messages: [{ id: crypto.randomUUID(), role: "user", content: renderCognitiveSkillPrompt(input) }], context: [], tools: [], forwardedProps: {} },
       `Produce JSON only: {title,body,epistemic,evidence,ontology}. epistemic must be hypothesis, inference or unknown.
       Never claim execution or verification. Evidence must be a subset of these authorized references: ${JSON.stringify(input.evidence)}.
       Ontology is a non-authoritative proposal. Use this shape: ${JSON.stringify(emptyOntologyProposal(input.evidence))}.

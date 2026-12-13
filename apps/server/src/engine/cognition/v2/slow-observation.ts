@@ -3,7 +3,7 @@ import type { ContextServingFacade } from "./context.ts";
 import type { SlowCognitionQueue, SlowInput } from "./slow.ts";
 import type { HumanTurnJournal } from "./human-turns.ts";
 import { digest } from "./storage.ts";
-import { selectJournalSkill, cognitiveSkillCatalogDigest } from "./longitudinal/selector.ts";
+import { selectJournalSkill, journalSkillGuidance, cognitiveSkillCatalogDigest } from "./longitudinal/selector.ts";
 
 /**
  * C06.P03: a narrow, auditable handoff from an authorized projected card/memory
@@ -38,7 +38,7 @@ export class SlowObservationBridge {
     const key = digest(["completed-turn-observation-v1", identity.tenantId, identity.actorId, origin, receipt.id]);
     const skill = selectJournalSkill(source.body);
     // Freeze selection in the durable job prompt; a retry cannot switch skills.
-    const guidance = skill ? ` Procedimiento cognitivo informativo: ${skill.id}@${skill.version}. Criterio de parada: ${skill.stop}. Catálogo: ${cognitiveSkillCatalogDigest}. Devuelve el esquema de card existente, no un delta longitudinal ni una acción.` : "";
+    const guidance = skill ? ` Procedimiento cognitivo informativo: ${skill.id}@${skill.version}. Método: ${journalSkillGuidance(skill)} Criterio de parada: ${skill.stop}. Catálogo: ${cognitiveSkillCatalogDigest}. Devuelve el esquema de card existente, no un delta longitudinal ni una acción.` : "";
     await this.context.assertAuthorized(identity);
     const current = await this.context.resolveInferenceEvidence?.(identity, evidence);
     if (!current || digest(current) !== digest(source) || !await verifyOrigin(identity, origin)) return null;
