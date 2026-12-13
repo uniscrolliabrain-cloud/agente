@@ -62,8 +62,12 @@ export async function withWrite<T extends Record<string, unknown>>(
     throw new AppError("Forbidden", 403);
   }
   const current = await deps.db.get<T>(owner, kind, id);
+  if (current && (current.id !== id || (current.tenantId !== undefined && current.tenantId !== ctx.tenantId)))
+    throw new AppError("Record binding mismatch",403);
   const before = current === null ? null : structuredClone(current);
   const next = await fn(current === null ? null : structuredClone(current));
+  if (!before && await deps.pdp.can(ctx,"create",kind as never,undefined,target) !== "allow")
+    throw new AppError("Create denied",403);
   if (next.id !== id || (next.tenantId !== undefined && next.tenantId !== ctx.tenantId))
     throw new AppError("Record binding mismatch", 403);
   if (before && Object.keys(before).some(key => !Object.hasOwn(next, key)))
@@ -76,14 +80,16 @@ export async function withWrite<T extends Record<string, unknown>>(
     if (field === "id" && !before) continue;
     const level: FieldClassification | undefined = Object.hasOwn(classifications,field) ? classifications[field] : mutableSystemFields.has(field) ? "internal" : undefined;
     if (level !== "public" && level !== "internal") throw new AppError("Field is not writable", 403);
-    if (await deps.pdp.can(ctx,"update",kind as never,field,{...target,classification:level}) !== "allow")
+    if (await deps.pdp.can(ctx,before ? "update" : "create",kind as never,field,{...target,classification:level}) !== "allow")
       throw new AppError("Field update denied",403);
   }
-  if (await deps.pdp.can(ctx,"update",kind as never,undefined,target) !== "allow") throw new AppError("Forbidden",403);
+  if (await deps.pdp.can(ctx,before ? "update" : "create",kind as never,undefined,target) !== "allow") throw new AppError("Forbidden",403);
   // No unconditional put: preserve the observed revision even for legacy callers.
   void useCompareAndSwap;
   if (before) {
-    const expected = typeof before.version === "number" ? {version:before.version} : before;
+    if (before.version !== undefined && (!Number.isSafeInteger(before.version) || Number(before.version) < 0 || Number(before.version) >= Number.MAX_SAFE_INTEGER))
+      throw new AppError("Invalid record revision",409);
+    const expected = before;
     const patch = typeof before.version === "number" ? {...next,version:before.version+1} : next;
     const updated = await deps.db.compareAndSwap<T>(owner,kind,id,expected,patch);
     if (!updated) throw new AppError("Conflict",409);
