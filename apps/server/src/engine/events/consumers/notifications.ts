@@ -9,6 +9,7 @@
 // roadmap §8 ("3 consumidores reales además de ReactionEngine").
 
 import { globalSubscribers } from "../subscriber.ts";
+import { backgroundFailure } from "../../../log.ts";
 import type { Store } from "../../../db.ts";
 import type { SystemEvent } from "../types.ts";
 
@@ -36,28 +37,31 @@ export function startNotificationsConsumer(
   owners: string[],
   db: Store,
 ): NotificationsConsumerHandle {
-  const handles = owners.map((owner) =>
-    globalSubscribers.subscribe(owner, (event: SystemEvent) => {
+  const allowedOwners = new Set(owners);
+  const handle = globalSubscribers.subscribeAll((event: SystemEvent) => {
+      if (!allowedOwners.has(event.owner)) return;
       // EVENTS_CONSUMERS_NOTIFY_SKIP_KERNEL_V1
       const builder = NOTIFY_TYPES[event.type];
       if (!builder) return;
       const content = builder(event);
       if (!content) return;
-      void db
-        .insertIfAbsent(event.owner, "notifications", {
+      const storageOwner = db.recordsRls ? `${event.tenantId}:${event.owner}` : event.owner;
+      const apply = async () => {
+        await db.insertIfAbsent(storageOwner, "notifications", {
           id: `bus-notif-${event.id}`,
           title: content.title.slice(0, 200),
           body: content.body.slice(0, 2000),
           createdAt: event.emittedAt,
           read: false,
-        })
-        .catch(() => {});
-    }),
-  );
+        });
+      };
+      void (db.recordsRls ? db.withRecordsTenant(event.tenantId, apply) : apply())
+        .catch(error => backgroundFailure("event.notification.projection", error));
+    });
 
   return {
     stop() {
-      for (const h of handles) h.unsubscribe();
+      handle.unsubscribe();
     },
   };
 }
