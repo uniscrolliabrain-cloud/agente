@@ -353,9 +353,15 @@ export class RagService {
       chunked.length > 0 ? chunked : normalized ? [normalized.slice(0, CHUNK_SIZE)] : [];
     if (all.length === 0) throw new AppError("La fuente no tiene texto indexable", 422);
     const chunks = all.slice(0, maxChunks);
+    const attempt=randomUUID();
+    await this.sourceTransaction(owner,source.sourceId,async()=>{
+      await this.db.put(owner,"rag-ingest-fences",{id:source.sourceId,attempt});
+    });
     const apiKey = await this.apiKeyFor(owner);
     const vectors = await embedTexts(chunks, undefined, apiKey);
     return this.sourceTransaction(owner,source.sourceId,async () => {
+    const fence=await this.db.get<{id:string;attempt:string}>(owner,"rag-ingest-fences",source.sourceId);
+    if(fence?.attempt!==attempt)throw Error("RAG_INGEST_SUPERSEDED");
     let embedded = 0;
     const now = new Date().toISOString();
     for (let i = 0; i < chunks.length; i += 1) {
@@ -416,6 +422,7 @@ export class RagService {
     error: string,
   ): Promise<RagSourceRecord> {
     return this.sourceTransaction(owner,source.sourceId,async () => {
+    await this.db.remove(owner,"rag-ingest-fences",source.sourceId);
     const previous = await this.db.get<RagSourceRecord>(owner, "rag-sources", source.sourceId);
     const now = new Date().toISOString();
     const record: RagSourceRecord = {
@@ -455,6 +462,7 @@ export class RagService {
 
   async removeSource(owner: string, sourceId: string) {
     await this.sourceTransaction(owner,sourceId,async () => {
+      await this.db.remove(owner,"rag-ingest-fences",sourceId);
       await this.pruneChunks(owner, sourceId, 0);
       await this.db.remove(owner, "rag-sources", sourceId);
     });
