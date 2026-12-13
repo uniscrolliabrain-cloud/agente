@@ -8,6 +8,7 @@ export class PatternDraftStore {
   constructor(private readonly db:Store,private readonly compiler:PatternCompiler,
     private readonly authorize:(tenantId:string,actorId:string)=>Promise<void>) {}
   async prepare(tenantId:string,actorId:string,input:unknown) {
+    if (!tenantId?.trim() || !actorId?.trim()) throw Error("PATTERN_DRAFT_SCOPE_REQUIRED");
     await this.authorize(tenantId,actorId);
     const draft = await this.compiler.compile(tenantId,input);
     return this.db.transaction(async tx=>{
