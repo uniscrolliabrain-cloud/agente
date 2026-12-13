@@ -13,3 +13,11 @@ La inteligencia se distribuye entre roles, conocimiento y mecanismos cognitivos,
 La plataforma aspira a aprender de la experiencia empresarial y mejorar la selección de métodos cognitivos y operativos. El aprendizaje no implica modificar automáticamente las políticas de autorización ni otorgar acceso adicional. La conciencia operativa se entiende como organización y regulación funcional del conocimiento, no como una afirmación de experiencia subjetiva.
 
 El producto debe poder usarse, evaluarse y mejorarse por incrementos. La disponibilidad comercial y las garantías se establecen mediante evidencia por circuito, no mediante la cantidad de código o documentación.
+
+## Diferenciación
+
+El valor de la plataforma no se reduce a generar texto: reside en combinar información de empresa, procedimientos, capacidades y evidencia en un sistema que mantiene continuidad. El conocimiento puede evolucionar sin modificar cada integración y la maquinaria puede ampliarse sin duplicar la organización de cada cliente.
+
+La dirección de producto incluye tres dimensiones complementarias: infraestructura operativa reutilizable, inteligencia distribuida orientada al contexto empresarial y experiencia conversacional. La calidad se mide por utilidad, corrección, seguridad, coste y capacidad de recuperación, no por una afirmación de autonomía ilimitada.
+
+Véase [Producto](02-PRODUCTO.md), [Arquitectura](03-ARQUITECTURA.md) y [Hoja de ruta](15-ROADMAP.md).

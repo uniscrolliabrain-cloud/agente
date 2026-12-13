@@ -24,3 +24,13 @@ El manifiesto raíz identifica el proyecto `agente`. pnpm organiza los workspace
 Para extender el software, localiza primero el contrato y el punto de composición, luego el ejecutor y sus consumidores. No deduzcas que una ruta está activa por su existencia. Los archivos empresariales, las skills consumidas por el runtime y los fixtures no se consideran manuales del repositorio.
 
 Las referencias históricas conservan el SHA y la estructura de origen. El archivo no debe usarse como catálogo de funciones vigentes.
+
+## Navegación para desarrolladores
+
+Empieza por el contrato de dominio y continúa por el punto de entrada, la composición del servicio, el almacenamiento o ejecutor y las pruebas. Las aplicaciones y paquetes contienen código y documentación local que puede tener función operativa. No trasladar automáticamente datos, manifiestos, skills ni archivos consumidos por CI.
+
+## Archivo documental
+
+La reorganización inicial conserva el árbol documental de origen en legacy, incluidos archivos auxiliares de la antigua carpeta docs. Los archivos auxiliares necesarios y ciertos documentos operativos conservan también su ubicación original. Los enlaces históricos pueden referirse a rutas o commits antiguos; no deben interpretarse como documentación activa ni como garantía de que todos los enlaces relativos históricos sigan navegables.
+
+Véase [Instalación](05-INSTALACION.md) y [Contribuir](../CONTRIBUTING.md).

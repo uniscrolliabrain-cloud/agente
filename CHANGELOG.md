@@ -14,3 +14,9 @@ Versión declarada en el manifiesto del monorepo al redactar esta edición. No s
 ## Convención
 
 En adelante, agrupar cambios publicados en Added, Changed, Fixed, Security, Deprecated y Removed. Indicar incompatibilidades, migraciones y requisitos operativos. Mantener separado el trabajo sin publicar. Una corrección de seguridad se documenta sin divulgar datos o detalles sensibles innecesarios.
+
+## Política de mantenimiento
+
+Cada entrada de una versión publicada debe corresponder a un cambio verificable e identificar las incompatibilidades relevantes. Los cambios experimentales y los planes se mantienen separados de las versiones publicadas. Una corrección de documentación no implica que haya cambiado el comportamiento del runtime.
+
+El historial conservado en legacy puede contener estados superados: no se incorpora automáticamente al registro de releases. Para conocer las capacidades y requisitos de una versión, consultar su código, manifiesto, documentación y pruebas correspondientes.

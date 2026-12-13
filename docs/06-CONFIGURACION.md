@@ -24,3 +24,11 @@ No asumir que una variable declarada habilita un recorrido certificado. Los flag
 Separar desarrollo, pruebas aisladas y producción. Utilizar credenciales de menor privilegio, configuración específica por servicio y rotación autorizada. Mantener secretos fuera de logs, prompts y artefactos. `pnpm secrets:check` y `pnpm infra:readiness` ayudan a comprobar el entorno; revisar sus contratos antes de usar sondas de red. `pnpm connections:probe` puede contactar proveedores: requiere autorización y cuenta adecuada.
 
 Una configuración válida no demuestra disponibilidad ni seguridad de un proveedor. Validar identidad, aislamiento, revocación, permisos y recuperación antes de habilitar efectos.
+
+## Separación de procesos y datos
+
+El modo de trabajo, el backend de agentes, la configuración de modelos y el ciclo de vida de workers son decisiones separadas. Un entorno de prueba debe utilizar su propio directorio y base de datos. No copiar una configuración live a una prueba local sin revisar las conexiones. Los permisos empresariales y flags de activación no se deducen de la disponibilidad de una clave de proveedor.
+
+Ante cambios de configuración, conservar el estado anterior, validar las variables exigidas y comprobar el arranque en un entorno autorizado. La retirada de una conexión debe contemplar operaciones en curso y evidencia persistida. No imprimir tokens, contraseñas ni cadenas de conexión.
+
+Véase [Instalación](05-INSTALACION.md), [Integraciones](12-INTEGRACIONES.md) y [Seguridad](../SECURITY.md).

@@ -17,3 +17,9 @@ Fija el SHA y la rama, identifica productores y consumidores, reproduce el probl
 Consulta `package.json` para comandos. Ejecuta `pnpm typecheck`, las pruebas focales y los gates pertinentes. No alteres contratos para silenciar una prueba sin comprobar la invariante. Mantén el documento canónico correspondiente cuando cambie el contrato. No escribas informes de campaña en la documentación canónica.
 
 Las autorizaciones de integración y el alcance de cada trabajo provienen de la instrucción vigente del responsable del repositorio; no de un informe antiguo.
+
+## Criterios de entrega
+
+Antes de entregar, identifica el cambio funcional, el contrato afectado, su consumidor, el comportamiento ante fallo y las pruebas efectivamente ejecutadas. Conserva los cambios concurrentes y comprueba la rama antes de publicar. Si una dependencia no está disponible, registra la limitación sin simular su resultado. Para cambios documentales, verifica enlaces y rutas consumidas por código o automatizaciones.
+
+Los cambios de autoridad, persistencia, configuración productiva y contratos compartidos requieren revisión del responsable correspondiente. Consulta [Contribuir](CONTRIBUTING.md) y [Seguridad](SECURITY.md).

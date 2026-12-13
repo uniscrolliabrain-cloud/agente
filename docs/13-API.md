@@ -26,3 +26,11 @@ El montaje de algunos grupos es condicional. La autenticación, alcance y permis
 `POST /api/operations` acepta una propuesta humana con schemaVersion, id, target, input, rationale, evidence, idempotencyKey, executorRoleId y surface. El servidor obtiene tenant y proponente desde sesión; el cuerpo no debe elegirlos. `POST /api/operations/reviews/:reviewId/decide` requiere revision exacta y decision approve o reject. Consultar `engine/authority/routes.ts` para campos y validación vigentes.
 
 Tratar denegación, revisión pendiente, admisión y efecto como conceptos distintos. No inventar endpoints GET ni deducir una API de un componente visual. Validar payload y respuesta, conservar correlación y respetar paginación y cancelación cuando estén definidos.
+
+## Consumo y compatibilidad
+
+Un cliente debe resolver la sesión vigente, tratar las respuestas como datos validados y cancelar lecturas obsoletas cuando cambia el contexto. Una lista parcial no equivale a un inventario completo. Los cursores y revisiones deben interpretarse según su esquema, sin reconstruirlos por suposición.
+
+La interfaz debe distinguir errores de autenticación, autorización, contrato, concurrencia, disponibilidad y resultado incierto. Los códigos HTTP y estructuras concretas se consultan en el módulo de rutas correspondiente; no todos los grupos comparten exactamente el mismo formato de error.
+
+Las operaciones con efectos no deben repetirse automáticamente al perder una respuesta. La compatibilidad de una versión debe verificarse tanto en el productor como en sus consumidores. Véase [Kernel](07-KERNEL.md) y [Runtime](08-RUNTIME.md).

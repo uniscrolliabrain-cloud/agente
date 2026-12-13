@@ -23,3 +23,19 @@ Utiliza `pnpm gate` y los gates adicionales según el ámbito. Consulta [Operaci
 ## Revisión
 
 El PR identifica base, alcance, contratos cambiados, riesgos, pruebas, limitaciones y estrategia de reversión. No incorpores secretos, datos de clientes ni archivos binarios sin procedencia. Los cambios de documentación siguen las mismas reglas de revisión; el histórico no sustituye al manual canónico. Toda publicación o despliegue requiere la autorización correspondiente.
+
+## Tipos de contribución
+
+| Tipo | Evidencia esperada |
+|---|---|
+| Corrección | Reproducción, arreglo y regresión |
+| Nueva capacidad | Contrato, integración con el ejecutor nativo y pruebas de aislamiento |
+| Cambio de esquema | Compatibilidad, migración y reversión |
+| Interfaz | Consumidor real, errores, accesibilidad y estados vacíos |
+| Documentación | Rutas, comandos, terminología y enlaces verificados |
+
+Mantén pequeños los cambios relacionados. No generes cambios de formato globales para resolver un defecto localizado. En una revisión, distingue pruebas ejecutadas de las que quedan pendientes.
+
+## Documentación
+
+Actualiza el manual correspondiente al contrato que cambia. Los informes de trabajo deben permanecer separados del manual. Si se mueve documentación histórica, conserva los originales y comprueba las rutas consumidas por tests, scripts, skills y aplicaciones.

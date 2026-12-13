@@ -15,3 +15,16 @@ Utiliza un canal privado autorizado por el mantenedor. Si GitHub habilita el rep
 Reproducir con datos sintéticos, limitar exposición, preservar evidencia, corregir y verificar regresiones antes de activar. Rotar credenciales mediante el operador autorizado si procede. No declarar plazos de respuesta ni versiones soportadas que no hayan sido acordados.
 
 Consulta [Kernel](docs/07-KERNEL.md), [Configuración](docs/06-CONFIGURACION.md) y [Operaciones](docs/14-OPERACIONES.md).
+
+## Superficies de riesgo
+
+| Frontera | Control esperado |
+|---|---|
+| Sesión y tenant | Identidad, pertenencia y revocación verificadas |
+| Propuesta y revisión | Contrato, revisión y política vinculados al contenido |
+| Ejecución y proveedor | Autorización, idempotencia y evidencia del resultado |
+| Datos y conocimiento | Minimización, alcance, procedencia y retención |
+| Paquetes y dependencias | Origen, versión, integridad y composición confiable |
+| Computer y navegador | Aislamiento, permisos y límites de ejecución |
+
+Los documentos recuperados y las respuestas externas se tratan como datos, no como instrucciones privilegiadas. La aprobación de una operación no concede permisos generales. Las pruebas deben incluir entradas inválidas y revocación, además del recorrido nominal. No presentar esta política como una certificación independiente.

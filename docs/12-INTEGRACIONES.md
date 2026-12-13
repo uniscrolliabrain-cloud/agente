@@ -15,3 +15,15 @@ Resolver cuenta autorizada → comprobar scopes y vigencia → validar entrada �
 Una lectura autorizada por OAuth no demuestra por sí sola el cumplimiento de una ACL empresarial más restrictiva. Las escrituras externas requieren su política y recibo; timeout o aceptación asíncrona no equivalen a éxito. No repetir efectos inciertos sin reconciliación.
 
 El inventario operativo de un despliegue se obtiene de su configuración y de pruebas de conexión autorizadas. Los tests con dobles, las sondas y el uso real son niveles de evidencia distintos.
+
+## Responsabilidades del adaptador
+
+Un adaptador traduce el contrato interno al contrato del proveedor y normaliza la respuesta. Debe conservar la identidad de operación, respetar cancelación y límites, y clasificar errores sin afirmar efectos que no puede verificar. Los identificadores externos se tratan como referencias, no como permisos.
+
+La conexión, la disponibilidad del contrato y la autorización del actor son condiciones independientes. Las capacidades de lectura, escritura y notificación tienen riesgos diferentes. Un proveedor puede aceptar trabajo asíncrono sin haberlo concluido.
+
+## Comprobaciones
+
+Antes de declarar un recorrido operativo, comprobar cuenta y tenant, scopes, errores de autenticación, revocación, timeout, límites, resultado y recuperación. Utilizar fixtures para regresiones repetibles y una cuenta de prueba autorizada para validar el contrato externo.
+
+Véase [Capacidades](11-CAPACIDADES.md), [Configuración](06-CONFIGURACION.md) y [Runtime](08-RUNTIME.md).

@@ -30,3 +30,9 @@ Para ejecutar el servidor compilado existe `pnpm start`. El worker dispone de `p
 Un paquete hijo requiere artefacto verificable, contrato compatible, pin confiable, composición del registry y ejecutores, bundle de empresa y autorización. Instalar una dependencia no habilita automáticamente su uso. Sigue [Capacidades](11-CAPACIDADES.md) y verifica el checkout limpio con lockfile congelado. Conserva una estrategia de retirada que no deje operaciones pendientes sin ejecutor.
 
 Los comandos anteriores se han contrastado con manifiestos, no ejecutado para esta edición. Las guías de producción requieren un entorno autorizado y validación específica.
+
+## Verificación y diagnóstico
+
+Si la instalación congelada falla, comprueba primero las versiones de Node y pnpm, la disponibilidad de los artefactos vendor y la coherencia del lockfile. No regenerar dependencias automáticamente para ocultar el error. Si el servidor no arranca, comprueba configuración, puerto y dependencias del modo elegido. Si la interfaz funciona en demo pero no en live, revisa identidad, conexión y montaje del backend antes de atribuirlo a un fallo visual.
+
+Para comprobar una instalación de desarrollo, registra el SHA, instalación congelada, typecheck y prueba focal pertinente. El arranque local no certifica el despliegue. Consulta [Operaciones](14-OPERACIONES.md) para gates adicionales.
