@@ -51,6 +51,9 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
   const db = service.db;
   const bundle = async (tenantId: string) => (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities;
   return {
+    async slowTargets(tenantId) {
+      return (await bundle(tenantId)).map(contract => ({ kind: "capability", id: contract.id, ...describe(contract) }));
+    },
     async resolveTarget(tenantId, owner, target: OperationTarget) {
       const contracts = await bundle(tenantId);
       if (target.kind === "capability") {

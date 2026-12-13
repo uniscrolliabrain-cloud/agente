@@ -482,6 +482,11 @@ export async function createApp(
   };
   const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
+  if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
+    const roleId = slowExecutorRole(tenantId, actorId);
+    if (!roleId) return [];
+    return runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId));
+  };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
   for (const cap of await workspaceCapabilityRegistry.list()) {

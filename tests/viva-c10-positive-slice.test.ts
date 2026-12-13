@@ -74,7 +74,13 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     VIVA_DOMAIN_PUBLICATION_REQUIRED:"true",CAPABILITY_RUNNER_PROFILE:"governed_v2",COGNITION_V2_TENANTS:tenantId,
     OBSERVER_LLM_ENABLED:"false",AGENTE_OTEL_ENABLED:"false",AGENTE_SENTRY_ENABLED:"false"});
   t.mock.method(globalThis,"fetch",async()=>{throw Error("VIVA_C10_NETWORK_DENIED");});
-  const db=await createStore({dataDir:join(directory,"db")});
+  const databaseUrl = old.COGNITION_TEST_POSTGRES_URL;
+  if (databaseUrl) {
+    const fixture = new URL(databaseUrl);
+    assert.ok(["127.0.0.1", "localhost"].includes(fixture.hostname) && fixture.pathname === "/agntia_cognition_test",
+      "Run this fixture only against the dedicated local PostgreSQL test database");
+  }
+  const db=await createStore({dataDir:join(directory,"db"),databaseUrl});
   let server:Awaited<ReturnType<typeof createApp>>|undefined;
   const config=testConfig({dataDir:directory});
   try{
@@ -150,6 +156,7 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
       infer:async(input,signal)=>{
         signal.throwIfAborted();
         slowCalls++;
+        assert.deepEqual(input.capabilities, [{id:"save_artifact",contractDigest:saveArtifactDigest}]);
         return {title:"Propuesta C10",body:"Preparar informe local",epistemic:"hypothesis",evidence:input.evidence,
           proposals: ["Aceptado", "Pendiente", "Revocado durante la espera"].map(title => ({
             target: {kind:"capability",capabilityId:"save_artifact",contractDigest:saveArtifactDigest},

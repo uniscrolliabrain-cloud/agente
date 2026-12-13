@@ -42,6 +42,7 @@ export interface GatePorts {
   member(tenantId: string, actorId: string): Promise<{ roles: string[]; canApprove: boolean } | null>;
   executorRole(tenantId: string, roleId: string, target: ResolvedTarget): Promise<boolean>;
   slowProposalCurrent?(proposal: OperationProposal): Promise<boolean>;
+  slowTargets?(tenantId: string): Promise<ResolvedTarget[]>;
   rules(tenantId: string): Promise<unknown[]>;
   /** Disparador activo que coincide con la propuesta; devuelve su principal. */
   trigger(tenantId: string, triggerId: string, target: OperationTarget): Promise<{ principal?: string } | null>;
@@ -81,6 +82,25 @@ function canonical(value: unknown): string {
 
 export class AuthorityGate implements AuthorityPort {
   constructor(private readonly ports: GatePorts) {}
+
+  async slowCatalog(tenantId: string, actorId: string, roleId: string) {
+    const p = this.ports;
+    const member = await p.member(tenantId, actorId);
+    if (!member || !p.slowTargets) return [];
+    const stored = await p.rules(tenantId);
+    const rules = stored.length ? stored : defaultAuthorityRules(tenantId);
+    const targets = await p.slowTargets(tenantId);
+    const catalog: { id: string; contractDigest: string }[] = [];
+    for (const target of targets) {
+      if (!await p.executorRole(tenantId, roleId, target)) continue;
+      const verdict = evaluateAuthority(rules, { tenantId, proposer: "slow", actorId, roles: member.roles,
+        target: { kind: target.kind, id: target.id, tags: target.tags, risk: target.risk, effects: target.effects } });
+      if (verdict.effect === "deny") continue;
+      catalog.push({ id: target.id, contractDigest: target.digest });
+      if (catalog.length === 20) break;
+    }
+    return catalog;
+  }
 
   async authorize(raw: OperationProposal, ctx: PolicyContext): Promise<AuthorityDecision> {
     const p = this.ports;

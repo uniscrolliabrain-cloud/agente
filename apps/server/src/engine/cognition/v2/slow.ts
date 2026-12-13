@@ -25,7 +25,7 @@ const jobInput = z.strictObject({ identity: cognitiveIdentitySchema, prompt: z.s
   evidence: z.array(cognitiveRefSchema).min(1).max(30) }).refine((j) => j.evidence.every((e) => e.tenantId === j.identity.tenantId), "cross-tenant evidence");
 const deliberationOutputSchema = slowOutputSchema.extend({ proposals: z.array(operationDraftSchema).max(3).optional() });
 export type SlowInput = z.infer<typeof jobInput>;
-export type SlowInferenceInput = SlowInput & { context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string };
+export type SlowInferenceInput = SlowInput & { capabilities?: { id: string; contractDigest: string }[]; context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string };
 export interface SlowProvider { infer(input: SlowInferenceInput, signal: AbortSignal): Promise<unknown> }
 export interface SemanticEvaluationContext {
   identity: CognitiveIdentity; evidence: SlowInput["evidence"]; contextDigest: string; operationId?: string;
@@ -46,6 +46,7 @@ export class RulesClassifier implements SemanticClassifier {
   }
 }
 export class SlowCognitionQueue {
+  operationCatalog?: (identity: CognitiveIdentity) => Promise<NonNullable<SlowInferenceInput["capabilities"]>>;
   capture?: (identity: CognitiveIdentity, input: { operationId: string; content: string; createdAt: string; epistemic: string; correlationId?: string }) => Promise<{ id: string }>;
   verifyOrigin?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) => Promise<boolean>;
   readonly lane: InferenceLane;
@@ -281,7 +282,10 @@ export class SlowCognitionQueue {
         for (const ref of job.data.evidence) if (!await this.context.resolveInferenceEvidence(job.data.identity, ref)) throw Error("EVIDENCE_REVOKED");
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         signal.throwIfAborted();
-        return this.provider.infer({ ...job.data, context: preparedContext, contextDigest }, signal);
+        const capabilities = await this.operationCatalog?.(job.data.identity);
+        signal.throwIfAborted();
+        return this.provider.infer({ ...job.data, context: preparedContext, contextDigest,
+          ...(capabilities?.length ? { capabilities } : {}) }, signal);
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
       const output = deliberationOutputSchema.parse(raw);
       if (Buffer.byteLength(JSON.stringify(raw), "utf8") > 32000) throw Error("SLOW_OUTPUT_BUDGET");
