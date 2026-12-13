@@ -34,7 +34,7 @@
 .cn-page h1{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:clamp(28px,5cqw,44px);line-height:1.12;letter-spacing:-.025em;margin:8px 0 20px}
 .cn-page small,.cn-page p{color:var(--v2-text-3)}
 .cn-page>small:first-child{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
-.cn-chat{width:clamp(300px,29vw,420px);display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--v2-border);background:var(--v2-bg-card)}
+.cn-chat{width:var(--desktop-chat-width,390px);flex:none;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--v2-border);background:var(--v2-bg-card)}
 .cn-chat .side-chat{height:100%;min-height:0}
 .cn-example{position:absolute;bottom:16px;right:16px;left:16px;max-width:400px;margin-left:auto;border:1px solid var(--v2-border);background:var(--v2-bg-card);padding:16px;border-radius:14px;box-shadow:var(--v2-shadow-soft)}
 .cn-example header{display:flex;align-items:center;justify-content:space-between}
@@ -44,3 +44,10 @@
 @media(max-width:900px){.cn-root .cn-mobile{display:flex}.cn-brand .cn-mobile{margin-left:auto}.cn-rail{position:absolute;inset:0 auto 0 0;width:min(280px,86vw);z-index:3;transform:translateX(-100%);transition:transform 250ms ease;box-shadow:12px 0 40px #00000026}.cn-rail.is-open{transform:none}.cn-scrim{display:block;position:absolute;inset:0;z-index:2;border:0;background:#0005}.cn-chat{display:none}.cn-root .mobile-chat-sheet{z-index:4}.cn-root[data-chat-open=true] .cn-scroll{padding-bottom:32vh}.cn-root[data-chat-open=true] .fd-logo:not([data-positioned=true]){bottom:calc(32vh + 22px)}.cn-root[data-chat-open=true] .fd-status{bottom:calc(32vh + 76px)}}
 @media(max-height:650px){.cn-rail{padding:8px}.cn-brand{padding:4px 8px 8px}.cn-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cn-categories .v2-nav-item{padding:7px;gap:6px;font-size:12px}.cn-back{margin-top:8px}.cn-lists{flex:1 0 180px}}
 @media(prefers-reduced-motion:reduce){.cn-rail,.cn-lists .meta-chat-row,.cn-lists .meta-chats-head svg{transition:none}}
+
+.cn-chat .desktop-chat-dock[data-side=right]{padding-right:0;padding-left:16px}
+.cn-chat .desktop-chat-grip{left:0;right:auto}
+.cn-root.desktop-chat-resizing{cursor:ew-resize;user-select:none}
+.cn-top .v2-search-pill[aria-expanded=true]{background:var(--v2-purple-soft);color:var(--v2-purple)}
+.cn-recovery{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cn-recovery button{border:1px solid var(--v2-border);background:var(--v2-bg-card);color:var(--v2-text);padding:7px 12px;border-radius:9px;font:inherit;font-size:12px;cursor:pointer}
