@@ -8,7 +8,7 @@ on:
       - 'apps/server/src/engine/capabilities/iamotion-package*'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   installation:
     runs-on: ubuntu-latest
@@ -43,6 +43,15 @@ jobs:
           fi
           node scripts/install-iamotion.mjs "${RUNNER_TEMP}/iamotion-release" "$digest" --apply
           pnpm exec tsx --test apps/server/src/engine/capabilities/iamotion-package.test.ts
+      - name: Persist verified dependency in campaign only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/campaign/install-ag2-iamotion'
+        run: |
+          cp "$RUNNER_TEMP/iamotion-release/iamotion-release.json" vendor/iamotion-release.json
+          git add package.json pnpm-lock.yaml vendor/agntia-motion-*.tgz vendor/iamotion-release.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='agntia-install-ci' -c user.email='agntia-install-ci@users.noreply.github.com' commit -m 'build(iamotion): persist verified SDK and lockfile'
+            git push origin HEAD:refs/heads/campaign/install-ag2-iamotion
+          fi
       - name: Preserve installation evidence
         uses: actions/upload-artifact@v4
         with:
