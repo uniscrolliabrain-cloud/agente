@@ -399,9 +399,13 @@ export class TenantScopedStore {
   }
 
   async purgeOlderThan(kind: string, days: number): Promise<number> {
-    if (!this.store.recordsRls || currentTenantScope()) return this.store.purgeOlderThan(kind, days);
+    const scope = currentTenantScope();
+    if (scope) return this.store.purgeOlderThan(kind, days, tenantPrefix(scope.tenantId));
+    if (!this.store.recordsRls) return this.store.purgeOlderThan(kind, days);
     let removed = 0;
-    await this.store.forEachRecordsTenant(async () => { removed += await this.store.purgeOlderThan(kind, days); });
+    await this.store.forEachRecordsTenant(async tenantId => {
+      removed += await this.store.purgeOlderThan(kind, days, tenantPrefix(tenantId));
+    });
     return removed;
   }
 
