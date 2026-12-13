@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState,type PointerEvent as ReactPointerEvent,type RefObject } from "react";
+import { useEffect,useRef,useState,type PointerEvent as ReactPointerEvent,type RefObject,type CSSProperties } from "react";
 import { BrandMark } from "./BrandMark";
 import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
 import "./floating-dictation.css";
@@ -123,6 +123,14 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
       setError(destination?"":"Coloca el logo sobre un bloque de texto.");
     }
   }
+  const panelStyle:CSSProperties|undefined=position?{
+    left:`clamp(8px, ${position.left}px, calc(100% - min(320px, calc(100% - 16px)) - 8px))`,
+    right:"auto",width:"min(320px, calc(100% - 16px))",
+    ...(position.top+48 <= (surface.current?.clientHeight??0)/2
+      ? {top:position.top+56,bottom:"auto"}
+      : {top:"auto",bottom:`calc(100% - ${position.top}px + 8px)`}),
+    maxHeight:"min(44%, 360px)",overflowY:"auto",
+  }:undefined;
   return <>
     <button type="button" className="fd-logo" style={position??undefined}
       data-positioned={Boolean(position)} data-listening={status==="listening"} data-dragging={dragging}
@@ -134,7 +142,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
       onKeyDown={e=>{if(e.key==="Escape"&&run.current){e.preventDefault();cancel()}}}>
       <BrandMark size={30}/>
     </button>
-    {(status!=="idle"||error||recovery||!supported)&&<div className="fd-status">
+    {(status!=="idle"||error||recovery||!supported)&&<div className="fd-status" style={panelStyle}>
       <span role="status">{status==="listening"?"Escuchando…":status==="stopping"?"Terminando…":error||(!supported?"Dictado no disponible en este navegador.":"")}</span>
       {status!=="idle"&&<><p>{preview}</p><button type="button" onClick={stop} disabled={status==="stopping"}>Terminar</button><button type="button" onClick={cancel}>Cancelar</button></>}
       {recovery&&<><textarea aria-label="Transcripción recuperada" value={recovery} onChange={e=>setRecovery(e.target.value)}/><button type="button" disabled={!target||!recovery.trim()} onClick={()=>{if(target&&latest.current.onInsert(target,recovery)){setRecovery("");setError("")}else setError("Selecciona un destino válido.")}}>Insertar aquí</button><button type="button" onClick={()=>{setRecovery("");setError("")}}>Descartar</button></>}
