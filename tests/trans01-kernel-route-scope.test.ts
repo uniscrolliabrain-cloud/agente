@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Hono } from "hono";
 import { kernelRoutes } from "../apps/server/src/kernel-routes.ts";
-import type { Kernel } from "../apps/server/src/kernel/index.ts";
+import { Kernel } from "../apps/server/src/kernel/index.ts";
+import { AppError } from "../apps/server/src/errors.ts";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { UserService } from "../apps/server/src/users.ts";
 import { globalMetrics } from "../apps/server/src/metrics/registry.ts";
 
@@ -14,8 +16,9 @@ function appFor(kernel: Partial<Kernel>, role = "admin") {
     await next();
   });
   const users = { getById: async () => ({ id: "owner", role }) } as unknown as UserService;
-  app.route("/kernel", kernelRoutes(kernel as Kernel, users));
-  app.onError((_error, c) => c.text("denied", 500));
+  const instance: Kernel = Object.assign(Object.create(Kernel.prototype), kernel);
+  app.route("/kernel", kernelRoutes(instance, users));
+  app.onError((error, c) => c.text("denied", error instanceof AppError ? error.status as ContentfulStatusCode : 500));
   return app;
 }
 
@@ -42,7 +45,7 @@ test("kernel read context keeps a user's actual role", async () => {
   let observed: unknown;
   const app = appFor(
     {
-      deps: { store: { getTurn: async () => ({ id: "turn-id", owner: "owner" }) } } as never,
+      deps: { store: { getTurn: async (tenantId: string) => ({ id: "turn-id", owner: "owner", tenantId }) } } as never,
       thoughtsOf: async (ctx) => {
         observed = ctx;
         return [];
@@ -60,13 +63,13 @@ test("a non-admin cannot read another owner's turn in the same tenant", async ()
   let lookedUp: unknown;
   const app = appFor(
     {
-      deps: { store: { getTurn: async (tenantId: string, turnId: string) => { lookedUp = [tenantId, turnId]; return { id: turnId, owner: "someone-else" }; } } } as never,
+      deps: { store: { getTurn: async (tenantId: string, turnId: string) => { lookedUp = [tenantId, turnId]; return { id: turnId, owner: "someone-else", tenantId }; } } } as never,
       thoughtsOf: async () => { read = true; return []; },
     },
     "user",
   );
   const response = await app.request("/kernel/turns/turn-of-b");
-  assert.notEqual(response.status, 200);
+  assert.equal(response.status, 404);
   assert.equal(read, false);
   assert.deepEqual(lookedUp, ["selected-tenant", "turn-of-b"]);
 });
