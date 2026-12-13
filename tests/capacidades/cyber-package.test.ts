@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createCyberCapabilityPackage } from "../../apps/server/src/engine/capabilities/cyber-package.ts";
+import { createCyberCapabilityPackage, installCyberCapabilityPackage } from "../../apps/server/src/engine/capabilities/cyber-package.ts";
 import { validateCapabilityPackage } from "../../packages/domain/src/capability-package.ts";
 import type { SecurityIdentity } from "../../apps/server/src/engine/security-v2/contracts.ts";
 import type { CapabilityExecutionContext } from "../../packages/domain/src/capability-package.ts";
@@ -31,4 +31,52 @@ test("C8 cyber retains closed input, tenant binding and delegation evidence", as
   assert.equal(calls,0);
   assert.equal((await execute({},ctx)).externalRef,"a".repeat(32));
   assert.equal(calls,1);
+});
+
+import { CapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
+import { digest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
+import type { ToolExecutor } from "../../apps/server/src/engine/execution/tool-executors.ts";
+
+test("AG1 installation verifies artifact before atomic publication", async () => {
+  const registry = new CapabilityRegistry();
+  const executors = new Map<string, ToolExecutor>();
+  const target = {registry, executors};
+  const bridge = {async read(): Promise<never> { throw Error("unexpected dispatch"); }};
+  const identity = async (): Promise<SecurityIdentity> => {
+    throw Error("installation must not resolve tenant identity");
+  };
+  const manifest = createCyberCapabilityPackage(bridge, identity).manifest;
+  const pin = {packageName:manifest.packageName, version:manifest.version,
+    origin:manifest.origin, manifestDigest:digest(manifest), artifactDigest:"a".repeat(64)};
+  await assert.rejects(installCyberCapabilityPackage(target, {...pin, artifactDigest:undefined},
+    bridge, identity, () => pin.artifactDigest), /CYBER_ARTIFACT_VERIFICATION_REQUIRED/);
+  await assert.rejects(installCyberCapabilityPackage(target, pin, bridge, identity,
+    () => "b".repeat(64)), /PACKAGE_ARTIFACT_UNVERIFIED/);
+  assert.equal((await registry.list()).length, 0);
+  assert.equal(executors.size, 0);
+  const expected = ["security.assets.read", "security.findings.read", "security.jobs.read"];
+  assert.deepEqual(await installCyberCapabilityPackage(target, pin, bridge, identity,
+    () => pin.artifactDigest), expected);
+  assert.deepEqual((await registry.list()).map(c => c.id).sort(), expected);
+  assert.deepEqual([...executors.keys()].sort(), expected);
+  await assert.rejects(installCyberCapabilityPackage(target, pin, bridge, identity,
+    () => pin.artifactDigest), /PACKAGE_EXECUTOR_COLLISION/);
+  assert.equal((await registry.list()).length, 3);
+  assert.equal(executors.size, 3);
+});
+
+test("AG1 installation leaves registry unchanged on a pre-existing contract collision", async () => {
+  const registry = new CapabilityRegistry();
+  const executors = new Map<string, ToolExecutor>();
+  const bridge = {async read(): Promise<never> { throw Error("unexpected dispatch"); }};
+  const identity = async (): Promise<SecurityIdentity> => { throw Error("unexpected identity"); };
+  const manifest = createCyberCapabilityPackage(bridge, identity).manifest;
+  registry.register(manifest.capabilities[1]);
+  const before = await registry.list();
+  const pin = {packageName:manifest.packageName, version:manifest.version,
+    origin:manifest.origin, manifestDigest:digest(manifest), artifactDigest:"a".repeat(64)};
+  await assert.rejects(installCyberCapabilityPackage({registry, executors}, pin, bridge, identity,
+    () => pin.artifactDigest), /PACKAGE_CAPABILITY_COLLISION/);
+  assert.deepEqual(await registry.list(), before);
+  assert.equal(executors.size, 0);
 });

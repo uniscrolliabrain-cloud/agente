@@ -1,5 +1,6 @@
 // R2_APPLIED
 import { createApp } from "./app.ts";
+import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { readConfig } from "./config.ts";
 import { createStore } from "./db.ts";
 
@@ -12,7 +13,7 @@ const db = await createStore({ databaseUrl: config.databaseUrl });
 // R2 â€” igual que en index.ts, antes de arrancar el worker, reconciliar acciones
 // que quedaron en "executing" por un crash previo.
 await db.recoverInterruptedActions();
-const { agent } = await createApp(db, config);
+const { agent } = await createApp(db, config, { capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS) });
 const { startProcessTelemetry } = await import("./engine/observability/lifecycle.ts");
 const telemetry = startProcessTelemetry("task-worker");
 // WORKER_ENTRY_RECOVER_V1 - recupera tareas huerfanas.
