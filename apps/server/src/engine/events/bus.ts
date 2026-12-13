@@ -31,7 +31,7 @@ import { currentServicePrincipal } from "./service-principal.ts";
 const KIND = "system-events";
 const DEDUPE_KIND = "dedupe-state";
 // EVENTBUS_DEDUPE_TTL_V1 - TTL configurable.
-const DEDUPE_TTL_MS = Number(process.env.EVENTBUS_DEDUPE_TTL_MS ?? "60000") || 60_000;
+const DEDUPE_TTL_MS = Math.max(1, Math.min(86_400_000, Number(process.env.EVENTBUS_DEDUPE_TTL_MS) || 60_000));
 // EVENTBUS_DEDUPE_LRU_V1 - LRU configurable.
 const DEDUPE_MAX_ENTRIES = Math.max(1, Math.min(4096, Math.floor(Number(process.env.EVENTBUS_DEDUPE_LRU) || 64)));
 
@@ -87,6 +87,7 @@ export interface EmitResult {
 
 interface DedupeState {
   id: string;
+  version: number;
   seen: { key: string; at: number }[];
 }
 
@@ -242,7 +243,6 @@ export class EventBus {
       proposedEvent = { id: durableEvent.id, tenantId };
       // Dedupe and journal append must commit or roll back together.
       // No process-local cache may suppress an event after a rolled-back reservation.
-      const wasInTransaction = this.db.inTransaction;
       const append = async () => {
         if (options.dedupeKey !== undefined) {
           if (this.sink.sharesTransactionWith?.(this.db) !== true)
@@ -255,8 +255,7 @@ export class EventBus {
       const appended = await emitInTenant(() => options.dedupeKey === undefined
         ? append()
         : this.db.transaction(append));
-      if (!appended) return { id: "", tenantId, persisted: false, delivered: 0, duplicate: true,
-        ...(wasInTransaction ? { pendingCommit: true } : {}) };
+      if (!appended) return { id: "", tenantId, persisted: false, delivered: 0, duplicate: true };
       const result: EmitResult = { id: event.id, tenantId, persisted: !this.db.inTransaction, delivered: 0,
         ...(this.db.inTransaction ? { pendingCommit: true } : {}) };
       committed = result;
@@ -456,7 +455,7 @@ export class EventBus {
       const now = Date.now();
       const seen = state.seen.filter(entry => now - entry.at < DEDUPE_TTL_MS);
       // CAS with an exact scalar revision, not JSONB array containment alone.
-      const version = (state as DedupeState & { version?: number }).version ?? 0;
+      const version = state.version;
       if (!Number.isSafeInteger(version) || version < 0 || version >= Number.MAX_SAFE_INTEGER)
         throw Error("EVENT_DEDUPE_VERSION_INVALID");
       if (seen.some(entry => entry.key === key)) return false;
