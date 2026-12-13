@@ -112,8 +112,8 @@ export function eventsRoutes(bus: EventBus) {
 
   app.get("/timeline", async (c) => {
     const query = z.object({ hours: z.coerce.number().int().min(1).max(720).default(24) }).parse(c.req.query());
-    const events = await bus.list(c.get("owner"), { limit: 200 });
     const since = Date.now() - query.hours * 3600000;
+    const events = await bus.list(c.get("owner"), { since: new Date(since).toISOString(), limit: 200 });
     const buckets = new Map<string, number>();
     for (const event of events) {
       const ts = Date.parse(event.emittedAt);
@@ -124,7 +124,7 @@ export function eventsRoutes(bus: EventBus) {
     const timeline = [...buckets]
       .map(([hour, count]) => ({ hour, count }))
       .sort((a, b) => a.hour.localeCompare(b.hour));
-    return c.json({ hours: query.hours, timeline });
+    return c.json({ hours: query.hours, timeline, coverage: "bounded", truncated: events.length >= 200, limit: 200 });
   });
 
   // EVENTS_REPLAY_V1 - replay de eventos por rango.
@@ -136,15 +136,15 @@ export function eventsRoutes(bus: EventBus) {
       limit: z.coerce.number().int().min(1).max(200).default(100),
     }).parse(c.req.query());
     const types = query.types
-      ? query.types.split(",").map((t) => t.trim()).filter(Boolean)
+      ? z.array(z.enum(SYSTEM_EVENT_TYPES)).min(1).max(100).parse(query.types.split(",").map((t) => t.trim()).filter(Boolean))
       : undefined;
     const events = await bus.list(c.get("owner"), {
       since: query.since,
       ...(query.until ? { until: query.until } : {}),
-      ...(types ? { type: types as never } : {}),
+      ...(types ? { type: types } : {}),
       limit: query.limit,
     });
-    return c.json({ count: events.length, events });
+    return c.json({ count: events.length, events, order: "emittedAt-desc", coverage: "bounded", truncated: events.length >= query.limit });
   });
 
   // EVENTS_SNAPSHOT_V1 - snapshot agregado del bus.
