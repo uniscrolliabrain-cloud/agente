@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: uniscrolliabrain-cloud/agntia-iamotion
-          ref: cb5bae902b6733498cc7ba53f1afeaea369c820f
+          ref: da26caaf07e93411ee5c6f4625522305fd6e9c4c
           path: .iamotion-source
           persist-credentials: false
       - uses: actions/setup-node@v4
