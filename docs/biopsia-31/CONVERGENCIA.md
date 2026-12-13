@@ -1,6 +1,5 @@
-# Cierre y convergencia (solo coordinador)
+# Revisión y convergencia — solo coordinador
 
-1. Verificar 20 reportes, SHAs y diffs contra base bd700a7e8e11d633ae3eaada9eca62ca020fcc6d; detectar archivos fuera de propiedad, cambios conflictivos, dependencias y trabajo no ejecutado. Revisar los 30 informes fuente y pendientes. No aceptar reporte como prueba de código.
-2. Crear rama de convergencia desde main vigente solo tras autorización del founder. Integrar commits seleccionados (no fusionar informes ni ramas a ciegas), revisar drift y dependencias. Orden sugerido AG5→AG1→AG2→AG3→AG4→AG6→AG8→AG9→AG7→AG10, adaptar por contratos y tests. Aplicar wiring central revisado, no duplicar puertos. No eliminar legacy.
-3. Ejecutar typecheck, tests focales, luego suites de kernel/autoridad/runtime/cognición/RLS y smoke según políticas reales. Confirmar no regresión, fail-closed, tenant isolation, receipts, unknown y replay. No desplegar ni merge main sin autorización posterior. Documentar fallos y residuales, sin porcentajes inventados.
-4. Aceptación: invariantes comprobables, cambios de código trazables, límites explícitos, integración compatible y CI verificable.
+1. Revisar 30 informes, commits y diffs contra bd700a7e8e11d633ae3eaada9eca62ca020fcc6d, comprobar scope, dependencias, candidatos recuperados y drift. Verificar informes arqueológicos y BIO-01–30, no aceptar reportes como evidencia suficiente. No contar 30 MT como 30 defectos cerrados.
+2. Tras autorización del founder crear rama de convergencia desde main vigente. Seleccionar commits y hunks funcionales, no fusionar documentación de campaña ni ramas antiguas completas. Orden orientativo AG5→AG1→AG2→AG3→AG4→AG6→AG8→AG9→AG7→AG10; ajustar por contratos y pruebas. Aplicar wiring central revisado, no duplicar puertos. No eliminar legacy.
+3. Ejecutar typecheck, pruebas focales, suites de kernel/autoridad/runtime/cognición/RLS y smoke según políticas reales; comprobar aislamiento, revocación, receipts, unknown, replay, compatibilidad y CI. Registrar fallos y residuales. Sin merge main ni despliegue hasta autorización posterior.

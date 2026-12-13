@@ -1,0 +1,5 @@
+# Adenda central — revisión 2
+
+Estado al preparar: 28/30 informes; pendientes BIO-22 y BIO-24. Informe arqueológico reciente aún no localizado. Consultar rama biopsia-30-v2 y biopsia-30 al inicio de cada MT; si se publica, leer y registrar SHA. No asumir que el informe de 11 dic es el nuevo. La propiedad y la instrucción de tres MT están vigentes. Cualquier futuro cambio de reparto será explícito aquí y no se aplicará retroactivamente a commits ya realizados.
+
+BIO-23: C8 estático, pins, loader, adapter y SDK cyber existentes; integración de cargador no localizada. No construir otro registry; priorizar garantías de instalación y outcome/cancelación en áreas asignadas. Cambios en engine/capabilities/** reservados a coordinador hasta BIO-22/24; agentes pueden entregar propuesta exacta sin tocarlo.

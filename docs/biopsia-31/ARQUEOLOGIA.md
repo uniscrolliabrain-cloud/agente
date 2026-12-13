@@ -1,0 +1,15 @@
+# Mapa de recuperación — evidencia previa, no orden de merge
+
+Fuentes del 11 dic: [reconciliación](https://github.com/uniscrolliabrain-cloud/agente/blob/biopsia-30-v2/docs/plano/informes/arqueologia/AG1-INFORME-RECONCILIACION.md), [anexo](https://github.com/uniscrolliabrain-cloud/agente/blob/biopsia-30-v2/docs/plano/informes/arqueologia/AG1-ANEXO-A-RAMAS.md), [plan](https://github.com/uniscrolliabrain-cloud/agente/blob/biopsia-30-v2/docs/plano/informes/arqueologia/AG1-AG2-MACROTURNOS-HASTA-CIERRE.md). Comparaciones GitHub realizadas contra main bd700a7e8e11d633ae3eaada9eca62ca020fcc6d. Conteos son ascendencia, no equivalencia semántica. Los candidatos 328bdf5e y 9523dbba tienen 0 commits exclusivos: ya ancestros; comprobar implementación actual por ruta, no reimportar. CORE11/12/13 tienen 11/15/20 exclusivos y son acumulativas; no tres merges. C04 tiene 11 exclusivos y 3374 detrás; C05 84 y 3374 detrás; founder-identities 5 exclusivos, 598 detrás. Antigüedad obliga adaptar, no restaurar archivos completos. campaign/c01-arqueologia tiene 0 exclusivos: no es evidencia del informe nuevo.
+
+| Dueño | Ref / SHA | Piezas a contrastar |
+|---|---|---|
+| AG7 | campaign/c04-conversacion-universal @ c8293e8b; 90aeeebd, cc788a93, 142805f8, 4bb86045, 4d411912 | append concurrente, tenant/hilo, persistencia servidor, historial Fast; conversation-history.ts / conversation-turn.ts, runtime.ts, conversation.ts, useChat. |
+| AG7, AG5, AG9 | feat/continuacion-c05-voz-cognition-v2 @ 54f7fbfe; 53b88115, 5f06827b, 1229e2bf, 4adf1ff3, 4f9fc99a, e8bc0dc0, 449b7efb | observación durable por recibo, cursor, cuotas, revocación/rollback; slow-observation*.ts, storage.ts, tests de atomicidad. AG7 productor, AG5 store, AG9 consumidor/hints. |
+| AG8, AG7 | campaign/core-11-rag-atencion @ eb89f0c5; 0e27eb7f, b363bc6b, 334b1182, d9e99635 | attention.ts, rag.ts, rag-routes.ts, prompts.ts (AG7). Comparar scope, límites, ranking y referencias longitudinales. |
+| AG10 | campaign/core-12-compilador @ 0fcc43fc; 2a9adee3 | scripts/lib/agency-bootstrap.ts y viva-owner-preflight.ts como referencia; preservar registry y pipeline; no importar scripts globales. |
+| AG10 | campaign/core-13-organizacion @ c67fb91b | personas activity/resolver/routes, assignments/service.ts; conservar fail-closed, no abrir mutación sin lifecycle. |
+| AG7/8/9/10 | campaign/founder-identities @ 21e10317 | slow.ts, turn-evidence.ts, context.ts, observer dossier/session, conversation-profile.ts. Sin importar corpus privado ni perfiles por defecto. |
+| AG4/3/8 | plano/b01-resto @ 328bdf5e; plano/ag2-a03-recibos-memoria @ 9523dbba | Ya ancestros. Verificar R12/S23, observación y recibos en main; no cherry-pick. |
+
+Método por candidato: comparar SHA/ruta con main, localizar consumidor actual y contrato, adaptar mínimo necesario, preservar controles recientes, añadir prueba focal, registrar procedencia. Si no compatible, continuar tarea independiente. No leer 215 ramas ni repetir arqueología. El nuevo informe del founder se incorporará en ADDENDUM.md cuando se localice.
