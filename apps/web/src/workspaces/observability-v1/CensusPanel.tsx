@@ -1,0 +1,52 @@
+import {useEffect,useRef,useState} from "react";
+import {captureSession,ApiError} from "../../api/client";
+import {readCensus,type CognitiveCensus} from "../../api/observation";
+
+// OBSERVATION_CENSUS_V1 - cada espacio muestra su lente del mismo censo real.
+export type CensusLens="panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus";
+const kv=(o:Record<string,number>)=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
+function Table({rows,empty="Sin datos en el periodo."}:{rows:[string,string|number][];empty?:string}){
+  if(!rows.length)return <p>{empty}</p>;
+  return <table className="ob-table"><tbody>{rows.map(([k,v],i)=><tr key={i}><td>{k}</td><td>{v}</td></tr>)}</tbody></table>;
+}
+function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
+  const f=c.circuit;
+  const circuit=<><h3>Circuito Slow → Kernel → Runtime → Fast</h3><Table rows={[
+    ["Turnos de Fast",f.fast.total],["Pendientes de observar por Slow",f.fast.pendingSlowObservation],
+    ["Turnos observados",f.observedTurnRatio===null?"—":`${Math.round(f.observedTurnRatio*100)} %`],
+    ...kv(f.slow.jobs).map(([k,v]):[string,number]=>[`Slow · ${k}`,v]),
+    ...kv(f.kernel.decisions).map(([k,v]):[string,number]=>[`Kernel · ${k}`,v]),
+    ...f.runtime.tasks.map((t):[string,number]=>[`Runtime · ${t.kind}/${t.status}`,t.count])]}/></>;
+  const cards=<><h3>Tarjetas · {c.cards.storedIn}</h3><Table rows={c.cards.byCertainty.map(x=>[`${x.epistemic} · ${x.lifecycle}`,x.count])}/>
+    <h4>Por familia</h4><Table rows={kv(c.cards.byFamily)}/>
+    <h4>Recientes</h4><Table rows={c.cards.recent.map(x=>[x.title,`${x.epistemic} · ${new Date(x.createdAt).toLocaleString()}`])}/></>;
+  const memory=<><h3>Memoria · {c.memory.storedIn}</h3><Table rows={c.memory.byKind.map(x=>[`${x.memoryKind} · ${x.epistemic}`,x.count])}/>
+    <h4>Alimentada por</h4><Table rows={kv(c.memory.fedBy)}/></>;
+  const graph=<><h3>Grafo multicapa · {c.graph.storedIn}</h3><Table rows={c.graph.layers.map(l=>[`${l.from} —${l.relation}→ ${l.to}`,l.count])}/>
+    <h4>Atención · {c.attention.storedIn}</h4><Table rows={c.attention.workspaces.map(a=>[a.actor,a.count])}/></>;
+  const fast=<><h3>Personas que han hablado</h3><Table rows={c.personas.map(p=>[p.persona,p.turns])}/>{circuit}</>;
+  const bus=<><h3>Diario de eventos</h3><Table rows={kv(c.journal)}/></>;
+  const company=<><h3>Empresa · registros tocados</h3><Table rows={kv(c.company.recordsTouched)}/><h4>Aprobaciones</h4><Table rows={kv(c.company.approvals)}/></>;
+  switch(lens){
+    case "tarjetas":return cards; case "memoria":return memory; case "grafo":return graph;
+    case "kernel":return circuit; case "fast":return fast; case "bus":return bus;
+    default:return <>{circuit}{company}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
+  }
+}
+export default function CensusPanel({lens}:{lens:CensusLens}){
+  const [days,setDays]=useState(30),[c,setC]=useState<CognitiveCensus|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+  const pending=useRef<AbortController|null>(null);
+  useEffect(()=>()=>pending.current?.abort(),[]);
+  const read=async()=>{pending.current?.abort();const s=captureSession(),ctl=new AbortController();pending.current=ctl;setBusy(true);setError("");
+    try{const r=await readCensus(days,ctl.signal);if(!ctl.signal.aborted&&s.isCurrent())setC(r);}
+    catch(e){if(!ctl.signal.aborted&&s.isCurrent())setError(e instanceof ApiError?(e.status===403?"Solo para administradores de la empresa":"Consulta fallida (HTTP "+e.status+")"):"Censo no verificable");}
+    finally{if(pending.current===ctl){pending.current=null;setBusy(false);}}};
+  useEffect(()=>{void read();},[days]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <section className="ob-panel"><h2>Censo cognitivo · lectura real</h2>
+    <p>Lo que el sistema ha registrado de verdad en esta empresa. Solo lectura; no acredita efectos externos.</p>
+    <label>Periodo <select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,30,90].map(d=><option key={d} value={d}>{d} días</option>)}</select></label>
+    <button className="ob-btn" disabled={busy} onClick={()=>void read()}>Actualizar</button>
+    {busy&&<p role="status">Consultando…</p>}{error&&<p role="alert">{error}</p>}
+    {c&&<><p>{c.tenantId} · {new Date(c.period.from).toLocaleDateString()} → {new Date(c.period.until).toLocaleDateString()}</p><Lens c={c} lens={lens}/></>}
+  </section>;
+}

@@ -19,6 +19,14 @@ const telemetry = startProcessTelemetry("task-worker");
 const recoveredCount = await agent.recoverInterruptedTasks().catch(() => 0);
 if (recoveredCount > 0) console.log(`[worker] ${recoveredCount} tareas recuperadas`);
 agent.start();
+// OBSERVATION_SCHEDULER_V1 - informes diarios (OBSERVATION_DAILY_REPORTS=dogfooding,circuito).
+if (process.env.OBSERVATION_DAILY_REPORTS) {
+  const { parseDailyReports, startObservationScheduler } = await import("./engine/observation/scheduler.ts");
+  startObservationScheduler(db, parseDailyReports(process.env.OBSERVATION_DAILY_REPORTS), async () => {
+    const rows = await db.list<{ tenantId: string }>("system", "tenant-membership").catch(() => []);
+    return Array.from(new Set(rows.map((r) => r.tenantId)));
+  });
+}
 console.log("Laia task worker running");
 let stopping = false;
 const stop = async () => {

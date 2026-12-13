@@ -1,0 +1,155 @@
+// OBSERVATION_CENSUS_V1 - primer informe de observacion: censo cognitivo y del
+// circuito de una empresa. Solo lee lo que el codigo ya deja registrado; no
+// escribe, no llama a modelos ni a proveedores. Cada seccion es una "lente" que
+// otros informes pueden reutilizar (grafo, atencion, tarjetas, memoria,
+// personas y circuito Slow -> Kernel -> Runtime -> Fast).
+import type { Store } from "../../db.ts";
+import { withCognitionTenant } from "../cognition/v2/rls.ts";
+import { globalMetrics } from "../../metrics/registry.ts";
+
+// OBSERVATION_METRICS_V1 - las cifras del ultimo censo de cada empresa, para Grafana.
+const GAUGES = {
+  agente_observation_fast_turns: "Turnos de Fast por estado (ultimo censo)",
+  agente_observation_slow_jobs: "Trabajos de Slow por estado (ultimo censo)",
+  agente_observation_kernel_decisions: "Decisiones del kernel por estado (ultimo censo)",
+  agente_observation_cards: "Tarjetas por certeza en el periodo (ultimo censo)",
+  agente_observation_memories: "Memorias por tipo en el periodo (ultimo censo)",
+  agente_observation_graph_edges: "Aristas del grafo por relacion (ultimo censo)",
+  agente_observation_observed_turn_ratio: "Fraccion de turnos completados observados por Slow",
+} as const;
+for (const [name, help] of Object.entries(GAUGES)) globalMetrics.gauge(name, help);
+
+export interface CensusPeriod { from: string; until: string }
+type Row = Record<string, unknown>;
+const n = (v: unknown) => Number(v ?? 0);
+const count = (rows: Row[], key: string) =>
+  Object.fromEntries(rows.map((r) => [String(r[key] ?? "unknown"), n(r.count)]));
+
+/** Ultima revision de cada objeto cognitivo de la empresa. */
+const LATEST = `SELECT DISTINCT ON(id) id,kind,data FROM cognition_v2_objects WHERE tenant=$1 ORDER BY id,revision DESC`;
+
+export async function cognitiveCensus(db: Store, tenantId: string, period: CensusPeriod) {
+  if (!(Date.parse(period.from) < Date.parse(period.until))) throw new RangeError("CENSUS_PERIOD_INVALID");
+  return withCognitionTenant(db, tenantId, async () => {
+    const q = <T extends Row>(sql: string, params: unknown[] = []) => db.rawQuery<T>(sql, [tenantId, ...params]);
+    const inPeriod = `data->>'createdAt' >= $2 AND data->>'createdAt' < $3`;
+
+    // Circuito: Fast (turnos) -> Slow (trabajos) -> Kernel (decisiones) -> Runtime (tareas).
+    const turns = await q(`SELECT state, count(*)::int AS count FROM cognition_v2_chat_runs WHERE tenant=$1 GROUP BY state`);
+    const pendingObservation = await q(`SELECT count(*)::int AS count FROM cognition_v2_chat_runs WHERE tenant=$1 AND state='completed' AND observation_pending`);
+    const personas = await q(`SELECT coalesce(persona_id,'(sin persona)') AS persona, count(*)::int AS count FROM cognition_v2_chat_runs WHERE tenant=$1 GROUP BY 1 ORDER BY 2 DESC LIMIT 20`);
+    const slow = await q(`SELECT state, count(*)::int AS count FROM cognition_v2_slow_jobs WHERE tenant=$1 GROUP BY state`);
+    const slowFailures = await q(`SELECT failure_code, count(*)::int AS count FROM cognition_v2_slow_jobs WHERE tenant=$1 AND failure_code IS NOT NULL GROUP BY failure_code ORDER BY 2 DESC LIMIT 10`);
+    const decisions = await q(`SELECT data->>'status' AS status, count(*)::int AS count FROM records WHERE owner=$1 || ':kernel' AND kind='operation-decisions' GROUP BY 1`);
+    const tasks = await q(`SELECT data->>'kind' AS kind, data->>'status' AS status, count(*)::int AS count FROM records
+      WHERE kind='tasks' AND data->>'tenantId'=$1 AND data->>'updatedAt' >= $2 AND data->>'updatedAt' < $3 GROUP BY 1,2`, [period.from, period.until]);
+
+    // Tarjetas y memoria: que se crea, con que certeza y de que se alimenta.
+    const cards = await q(`SELECT data->>'epistemic' AS epistemic, data->>'lifecycle' AS lifecycle, count(*)::int AS count
+      FROM (${LATEST}) o WHERE kind='card' AND ${inPeriod} GROUP BY 1,2`, [period.from, period.until]);
+    const cardFamilies = await q(`SELECT coalesce(data->'ontology'->>'family', data->'classification'->>'family', '(sin familia)') AS family, count(*)::int AS count
+      FROM (${LATEST}) o WHERE kind='card' AND ${inPeriod} GROUP BY 1 ORDER BY 2 DESC LIMIT 20`, [period.from, period.until]);
+    const recentCards = await q(`SELECT id, data->>'title' AS title, data->>'epistemic' AS epistemic, data->>'createdAt' AS "createdAt"
+      FROM (${LATEST}) o WHERE kind='card' AND ${inPeriod} ORDER BY data->>'createdAt' DESC LIMIT 10`, [period.from, period.until]);
+    const memories = await q(`SELECT data->>'memoryKind' AS "memoryKind", data->>'epistemic' AS epistemic, count(*)::int AS count
+      FROM (${LATEST}) o WHERE kind='memory' AND ${inPeriod} GROUP BY 1,2`, [period.from, period.until]);
+    const memorySources = await q(`SELECT ev->>'kind' AS source, count(*)::int AS count
+      FROM (${LATEST}) o, jsonb_array_elements(data->'evidence') ev WHERE kind='memory' AND ${inPeriod} GROUP BY 1 ORDER BY 2 DESC`, [period.from, period.until]);
+    const objectsByKind = await q(`SELECT kind, count(*)::int AS count FROM (${LATEST}) o GROUP BY kind`);
+
+    // Grafo multicapa: relaciones entre capas (tipo de origen -> tipo de destino).
+    const graph = await q(`SELECT data->>'relation' AS relation, data->'from'->>'kind' AS "from", data->'to'->>'kind' AS "to", count(*)::int AS count
+      FROM cognition_v2_edges WHERE tenant=$1 GROUP BY 1,2,3 ORDER BY 4 DESC LIMIT 50`);
+
+    // Atencion: cuantos espacios de atencion hay y de quien.
+    const attention = await q(`SELECT actor, count(*)::int AS count FROM cognition_v2_attention WHERE tenant=$1 GROUP BY actor ORDER BY 2 DESC LIMIT 20`);
+
+    // Diario: que tipos de eventos han pasado en el periodo.
+    const events = await q(`SELECT event->>'type' AS type, count(*)::int AS count FROM cognition_v2_events
+      WHERE tenant=$1 AND event->>'emittedAt' >= $2 AND event->>'emittedAt' < $3 GROUP BY 1 ORDER BY 2 DESC LIMIT 40`, [period.from, period.until]);
+
+    // Empresa (dogfooding): que datos de negocio genera y como van tareas y aprobaciones.
+    const records = await q(`SELECT kind, count(*)::int AS count FROM records WHERE starts_with(owner, $1 || ':')
+      AND updated_at >= $2::timestamptz AND updated_at < $3::timestamptz GROUP BY kind ORDER BY 2 DESC LIMIT 40`, [period.from, period.until]);
+    const approvals = await q(`SELECT data->>'status' AS status, count(*)::int AS count FROM records WHERE starts_with(owner, $1 || ':')
+      AND kind='actions' AND updated_at >= $2::timestamptz AND updated_at < $3::timestamptz GROUP BY 1`, [period.from, period.until]);
+
+    const turnsTotal = turns.reduce((s, r) => s + n(r.count), 0);
+    const completedTurns = n(turns.find((r) => r.state === "completed")?.count);
+    return {
+      kind: "cognitive-census" as const, schemaVersion: 1 as const, tenantId, period,
+      circuit: {
+        fast: { turns: count(turns, "state"), total: turnsTotal, pendingSlowObservation: n(pendingObservation[0]?.count) },
+        slow: { jobs: count(slow, "state"), failures: count(slowFailures, "failure_code") },
+        kernel: { decisions: count(decisions, "status") },
+        runtime: { tasks: tasks.map((r) => ({ kind: r.kind, status: r.status, count: n(r.count) })) },
+        observedTurnRatio: completedTurns ? 1 - n(pendingObservation[0]?.count) / completedTurns : null,
+      },
+      personas: personas.map((r) => ({ persona: r.persona, turns: n(r.count) })),
+      cards: { byCertainty: cards.map((r) => ({ epistemic: r.epistemic, lifecycle: r.lifecycle, count: n(r.count) })),
+        byFamily: count(cardFamilies, "family"), recent: recentCards, storedIn: "cognition_v2_objects (kind=card)" },
+      memory: { byKind: memories.map((r) => ({ memoryKind: r.memoryKind, epistemic: r.epistemic, count: n(r.count) })),
+        fedBy: count(memorySources, "source"), storedIn: "cognition_v2_objects (kind=memory)" },
+      objects: count(objectsByKind, "kind"),
+      graph: { layers: graph.map((r) => ({ relation: r.relation, from: r.from, to: r.to, count: n(r.count) })), storedIn: "cognition_v2_edges" },
+      attention: { workspaces: attention.map((r) => ({ actor: r.actor, count: n(r.count) })), storedIn: "cognition_v2_attention" },
+      journal: count(events, "type"),
+      company: { recordsTouched: count(records, "kind"), approvals: count(approvals, "status") },
+    };
+  });
+}
+
+export type CognitiveCensus = Awaited<ReturnType<typeof cognitiveCensus>>;
+
+export function publishCensusMetrics(c: CognitiveCensus): void {
+  const tenant = c.tenantId;
+  for (const [state, v] of Object.entries(c.circuit.fast.turns)) globalMetrics.set("agente_observation_fast_turns", v, { tenant, state });
+  for (const [state, v] of Object.entries(c.circuit.slow.jobs)) globalMetrics.set("agente_observation_slow_jobs", v, { tenant, state });
+  for (const [status, v] of Object.entries(c.circuit.kernel.decisions)) globalMetrics.set("agente_observation_kernel_decisions", v, { tenant, status });
+  const byCertainty: Record<string, number> = {};
+  for (const x of c.cards.byCertainty) byCertainty[String(x.epistemic)] = (byCertainty[String(x.epistemic)] ?? 0) + x.count;
+  for (const [epistemic, v] of Object.entries(byCertainty)) globalMetrics.set("agente_observation_cards", v, { tenant, epistemic });
+  const byKind: Record<string, number> = {};
+  for (const x of c.memory.byKind) byKind[String(x.memoryKind)] = (byKind[String(x.memoryKind)] ?? 0) + x.count;
+  for (const [kind, v] of Object.entries(byKind)) globalMetrics.set("agente_observation_memories", v, { tenant, kind });
+  const byRelation: Record<string, number> = {};
+  for (const l of c.graph.layers) byRelation[String(l.relation)] = (byRelation[String(l.relation)] ?? 0) + l.count;
+  for (const [relation, v] of Object.entries(byRelation)) globalMetrics.set("agente_observation_graph_edges", v, { tenant, relation });
+  if (c.circuit.observedTurnRatio !== null) globalMetrics.set("agente_observation_observed_turn_ratio", c.circuit.observedTurnRatio, { tenant });
+}
+
+export type CensusLens = "circuit" | "personas" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["circuit", "personas", "cards", "memory", "graph", "attention", "journal", "company"];
+const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
+
+/** Cada lente se escribe sola: un informe es una seleccion de lentes. */
+export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]> = {
+  circuit: (c) => {
+    const ratio = c.circuit.observedTurnRatio === null ? "—" : `${Math.round(c.circuit.observedTurnRatio * 100)} %`;
+    return ["## Circuito Slow → Kernel → Runtime → Fast",
+      `- Fast, turnos: ${kv(c.circuit.fast.turns)} (pendientes de observar por Slow: ${c.circuit.fast.pendingSlowObservation}; observados: ${ratio})`,
+      `- Slow, trabajos: ${kv(c.circuit.slow.jobs)}; fallos: ${kv(c.circuit.slow.failures)}`,
+      `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
+      `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
+  },
+  personas: (c) => ["## Personas (turnos)", c.personas.map((p) => `- ${p.persona}: ${p.turns}`).join("\n") || "—"],
+  cards: (c) => ["## Tarjetas", `- Por certeza: ${c.cards.byCertainty.map((x) => `${x.epistemic}/${x.lifecycle} ${x.count}`).join(" · ") || "—"}`,
+    `- Por familia: ${kv(c.cards.byFamily)}`, `- Guardadas en ${c.cards.storedIn}`,
+    ...c.cards.recent.slice(0, 5).map((r) => `- Reciente: ${r.title} (${r.epistemic})`)],
+  memory: (c) => ["## Memoria", `- Por tipo: ${c.memory.byKind.map((x) => `${x.memoryKind}/${x.epistemic} ${x.count}`).join(" · ") || "—"}`,
+    `- Alimentada por: ${kv(c.memory.fedBy)}`],
+  graph: (c) => ["## Grafo multicapa", c.graph.layers.map((l) => `- ${l.from} —${l.relation}→ ${l.to}: ${l.count}`).join("\n") || "—"],
+  attention: (c) => ["## Atención", c.attention.workspaces.map((a) => `- ${a.actor}: ${a.count}`).join("\n") || "—"],
+  journal: (c) => ["## Diario de eventos", kv(c.journal)],
+  company: (c) => ["## Empresa", `- Registros tocados: ${kv(c.company.recordsTouched)}`, `- Aprobaciones: ${kv(c.company.approvals)}`],
+};
+
+export function renderLenses(c: CognitiveCensus, title: string, lenses: readonly CensusLens[]): string {
+  return [`# ${title} · ${c.tenantId}`, `Periodo ${c.period.from} → ${c.period.until}`,
+    ...lenses.flatMap((l) => ["", ...LENS_MARKDOWN[l](c)])].join("\n");
+}
+
+/** El mismo censo en texto, para leerlo en la mega-app o por chat. */
+export function censusMarkdown(c: CognitiveCensus): string {
+  return renderLenses(c, "Censo cognitivo", ALL_LENSES);
+}
