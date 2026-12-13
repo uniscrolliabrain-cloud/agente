@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createMarketingCapabilityPackage } from "./marketing-package.ts";
-import { stageCapabilityPackages } from "./package-loader.ts";
-import { digest } from "../cognition/v2/storage.ts";
+import { createMarketingCapabilityPackage } from "../../apps/server/src/engine/capabilities/marketing-package.ts";
+import { stageCapabilityPackages } from "../../apps/server/src/engine/capabilities/package-loader.ts";
+import { digest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
 
 const id = "marketing_segment_audience";
 const input = {snapshotRef:"snapshot-1",criteriaRef:"criteria-1",revision:"rev-1"};

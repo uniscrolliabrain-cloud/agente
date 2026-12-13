@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { createStore } from "../apps/server/src/db.ts";
-import { CapabilityRegistry } from "../apps/server/src/engine/capabilities/registry.ts";
-import { installCapabilityPackages } from "../apps/server/src/engine/capabilities/package-tools.ts";
-import { createMarketingCapabilityPackage } from "../apps/server/src/engine/capabilities/marketing-package.ts";
-import { CapabilityRunner } from "../apps/server/src/engine/execution/capability-runner.ts";
-import { digest } from "../apps/server/src/engine/cognition/v2/storage.ts";
-import type { ExecutionContext, PlanStep } from "../packages/domain/src/index.ts";
-import type { ToolExecutor } from "../apps/server/src/engine/execution/tool-executors.ts";
+import { createStore } from "../../apps/server/src/db.ts";
+import { CapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
+import { installCapabilityPackages } from "../../apps/server/src/engine/capabilities/package-tools.ts";
+import { createMarketingCapabilityPackage } from "../../apps/server/src/engine/capabilities/marketing-package.ts";
+import { CapabilityRunner } from "../../apps/server/src/engine/execution/capability-runner.ts";
+import { digest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
+import type { ExecutionContext, PlanStep } from "../../packages/domain/src/index.ts";
+import type { ToolExecutor } from "../../apps/server/src/engine/execution/tool-executors.ts";
 
 const installedSdkEntry = process.env.AG8_MARKETING_SDK_ENTRY;
 for (const mode of ["synthetic", "installed"] as const) test(`AG8 C8 governed runner receipt: ${mode}`, {skip: mode === "installed" && !installedSdkEntry}, async () => {
