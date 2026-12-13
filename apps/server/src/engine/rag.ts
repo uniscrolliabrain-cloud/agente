@@ -28,6 +28,7 @@ export interface RagChunk {
   sourceId: string;
   sourceName: string;
   chunkIndex: number;
+  generation?: string;
   text: string;
   embedding: number[] | null;
   createdAt: string;
@@ -52,6 +53,7 @@ export interface RagSourceRecord {
   sourceId: string;
   sourceName: string;
   contentDigest?: string;
+  generation?: string;
   kind: "upload" | "drive";
   connectionId?: string;
   revision?: string;
@@ -292,6 +294,7 @@ export class RagService {
             AND (EXISTS (SELECT 1 FROM records s WHERE s.owner=c.owner AND s.kind='rag-sources'
               AND s.id=c.data->>'sourceId' AND s.data->>'status'='indexed'
               AND s.data->>'indexedAt'=c.data->>'createdAt'
+              AND (s.data->>'generation') IS NOT DISTINCT FROM (c.data->>'generation')
               AND (c.data->>'chunkIndex')::integer BETWEEN 0 AND (s.data->>'chunks')::integer-1)
               OR (c.data->>'sourceId' NOT LIKE 'drive:%' AND NOT EXISTS
                 (SELECT 1 FROM records s WHERE s.owner=c.owner AND s.kind='rag-sources' AND s.id=c.data->>'sourceId')))
@@ -372,6 +375,7 @@ export class RagService {
         sourceId: source.sourceId,
         sourceName: source.sourceName,
         chunkIndex: i,
+        generation: attempt,
         text: chunks[i],
         embedding: vec,
         createdAt: now,
@@ -397,6 +401,7 @@ export class RagService {
       embedded,
       attempts: (previous?.attempts ?? 0) + 1,
       indexedAt: now,
+      generation: attempt,
       contentDigest: createHash("sha256").update(normalized).digest("hex"),
       updatedAt: now,
     };
@@ -441,6 +446,7 @@ export class RagService {
       embedded: previous?.embedded ?? 0,
       attempts: (previous?.attempts ?? 0) + 1,
       ...(previous?.indexedAt ? { indexedAt: previous.indexedAt } : {}),
+      ...(previous?.generation ? {generation:previous.generation} : {}),
       updatedAt: now,
       error: error.slice(0, 500),
     };
@@ -478,7 +484,7 @@ export class RagService {
     const record = registry.get(chunk.sourceId);
     if (!record)
       return chunk.sourceId.startsWith("drive:") ? null : { verified: false as const };
-    return record.status === "indexed" && record.indexedAt === chunk.createdAt && chunk.chunkIndex >= 0 && chunk.chunkIndex < record.chunks
+    return record.status === "indexed" && record.indexedAt === chunk.createdAt && record.generation === chunk.generation && chunk.chunkIndex >= 0 && chunk.chunkIndex < record.chunks
       ? { verified: true as const, ...(record.revision ? { revision: record.revision } : {}) }
       : null;
   }
@@ -512,7 +518,7 @@ export class RagService {
       for(const hit of hits){
         const source=await this.source(owner,hit.sourceId);
         const live=await this.db.get<RagChunk>(owner,"rag-chunks",hit.id);
-        if(!live||live.sourceId!==hit.sourceId||live.createdAt!==hit.createdAt||live.text!==hit.text)continue;
+        if(!live||live.sourceId!==hit.sourceId||live.createdAt!==hit.createdAt||live.generation!==hit.generation||live.text!==hit.text)continue;
         const cite=this.citeable(live,new Map(source?[[source.id,source]]:[]));
         if(cite&&cite.verified===hit.verified&&(cite.revision??null)===(hit.revision??null))current.push(hit);
       }
