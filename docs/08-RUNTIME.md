@@ -1,6 +1,6 @@
 # Runtime determinista y procedimientos
 
-El runtime administra tareas durables. Un procedimiento se expresa mediante pasos tipados, sus dependencias, entradas y condiciones. Los mecanismos de ejecución deben preservar la identidad de la operación durante reintentos, cancelaciones y reinicios.
+El runtime administra tareas durables. Un procedimiento v2 se expresa como una lista ordenada de pasos tipados, entradas y condiciones; no presupone un DAG arbitrario. Los mecanismos de ejecución deben preservar la identidad de la operación durante reintentos, cancelaciones y reinicios.
 
 ## Ciclo operativo
 
@@ -15,7 +15,24 @@ La existencia de un checkpoint no sustituye al recibo de un efecto. Distinguir a
 
 ## Componentes
 
-`engine/service.ts`, `worker.ts`, `authority/operations.ts`, `authority/procedure.ts`, `execution/capability-runner.ts`, `sop-executor.ts`, `sop-triggers.ts`, `engine/events/` y `db.ts`.
+Rutas relativas a `apps/server/src/`, contrastadas con el código:
+
+| Componente | Responsabilidad |
+|---|---|
+| [`engine/authority/gate.ts`](../apps/server/src/engine/authority/gate.ts) | Admisión; encola trabajo, no ejecuta efectos. |
+| [`engine/authority/operations.ts`](../apps/server/src/engine/authority/operations.ts) | OperationExecutor; tarea durable de tipo operation, con digests y estado de pasos. |
+| [`engine/authority/procedure.ts`](../apps/server/src/engine/authority/procedure.ts) | Intérprete puro; delega ejecución y checkpoint. |
+| [`engine/execution/capability-runner.ts`](../apps/server/src/engine/execution/capability-runner.ts) | Runner gobernado, claims y autoridad. |
+| [`engine/worker.ts`](../apps/server/src/engine/worker.ts) | Worker de tareas, recuperación y reintentos. |
+| [`engine/capabilities/package-tools.ts`](../apps/server/src/engine/capabilities/package-tools.ts) | Adaptación de ejecutores de paquetes al runner común. |
+| [`engine/service.ts`](../apps/server/src/engine/service.ts) | Servicio de agentes y tareas. |
+| [`engine/sop-executor.ts`](../apps/server/src/engine/sop-executor.ts), [`engine/sop-triggers.ts`](../apps/server/src/engine/sop-triggers.ts) | SOPs y disparadores existentes. |
+
+## Procedimientos v2 y perfiles de ejecución
+
+El [contrato de dominio](../packages/domain/src/kernel-contracts.ts) define de uno a cincuenta pasos con identificadores únicos, `capabilityId`, entrada, condición opcional y carácter obligatorio. Las plantillas referencian datos de `input` o `steps`, nunca código ejecutable. Una capacidad individual puede representarse como un procedimiento de un solo paso. El intérprete no crea una cola adicional: OperationExecutor utiliza el TaskWorker existente.
+
+El runner distingue explícitamente `legacy_v1` y `governed_v2`. Los efectos externos y operaciones que requieren aprobación exigen principal, rol vigente, PDP y claims en ambos perfiles; el perfil gobernado extiende la exigencia a las lecturas. El adaptador de paquetes exige un claim para efectos y no convierte un resultado sin confirmación explícita en éxito confirmado. Estos son contratos y caminos de código inspeccionados, no una certificación de despliegue.
 
 Conviven rutas y procedimientos históricos; no afirmar equivalencia ni retirar un camino sin pruebas de consumidores. Los disparadores y automatizaciones deben utilizar autoridad, registro y persistencia nativos. La durabilidad, el aislamiento físico y la recuperación concurrente se validan en el entorno real, no únicamente en un fixture.
 
