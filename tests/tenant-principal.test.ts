@@ -47,7 +47,7 @@ test("la membership resuelve el tenant y sintetiza el actor", async () => {
 });
 
 test("el tenant del JWT manda y conserva su actor", async () => {
-  const actor = { kind: "human", id: "user-1", tenantId: "tenant-b", userId: "user-1", roles: ["owner"] } as Actor;
+  const actor = { kind: "human", id: "user-1", tenantId: "tenant-b", userId: "user-1", roles: ["owner"], profile: { name: "u", language: "es" }, active: true } as Actor;
   const principal = ok(
     await resolveTenantPrincipal(
       deps({ jwtActor: actor, membershipsFor: async () => [{ tenantId: "tenant-a" }, { tenantId: "tenant-b" }] }),
@@ -59,7 +59,7 @@ test("el tenant del JWT manda y conserva su actor", async () => {
 });
 
 test("un JWT con tenant ajeno no entra y no cae a default", async () => {
-  const actor = { kind: "human", id: "user-1", tenantId: "tenant-b", userId: "user-1", roles: ["owner"] } as Actor;
+  const actor = { kind: "human", id: "user-1", tenantId: "tenant-b", userId: "user-1", roles: ["owner"], profile: { name: "u", language: "es" }, active: true } as Actor;
   const resolution = fail(await resolveTenantPrincipal(deps({ jwtActor: actor })));
   assert.equal(resolution.code, "TENANT_MISMATCH");
   assert.equal(resolution.status, 403);
@@ -78,10 +78,11 @@ test("el tenant elegido en la sesión se usa si sigue siendo miembro", async () 
   assert.equal(principal.source, "session");
 });
 
-test("el tenant elegido en la sesión se ignora si le revocaron el acceso", async () => {
-  const principal = ok(await resolveTenantPrincipal(deps({ sessionTenant: async () => "tenant-c" })));
-  assert.equal(principal.tenantId, "tenant-a");
-  assert.equal(principal.source, "membership");
+// B31: una empresa elegida y revocada se deniega; no se cae en silencio a otra.
+test("el tenant elegido en la sesión con acceso revocado se deniega con 403", async () => {
+  const resolution = fail(await resolveTenantPrincipal(deps({ sessionTenant: async () => "tenant-c" })));
+  assert.equal(resolution.code, "NO_MEMBERSHIP");
+  assert.equal(resolution.status, 403);
 });
 
 test("sin membership con auth multitenant devuelve 403 y no escribe en default", async () => {
