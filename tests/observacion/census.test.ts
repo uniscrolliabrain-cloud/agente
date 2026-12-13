@@ -90,3 +90,26 @@ test("programador: informe diario por empresa, idempotente y con ids del catalog
   assert.deepEqual(runs.map((r) => r.id).sort(), ["daily-circuito-2026-12-12", "daily-dogfooding-2026-12-12"]);
   assert.equal(runs[0]!.period.from, "2026-12-12T00:00:00.000Z");
 });
+
+test("informe -> tarjeta privada de Cognition V2, enlazada a su documento en el grafo", async (t) => {
+  const prev = process.env.COGNITION_V2_TENANTS;
+  process.env.COGNITION_V2_TENANTS = EMPRESAS.a;
+  t.after(() => { if (prev === undefined) delete process.env.COGNITION_V2_TENANTS; else process.env.COGNITION_V2_TENANTS = prev; });
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  const run = await h.json<{ id: string; cardId: string | null }>("a", "/api/observation/reports/conocimiento/runs", { method: "POST" });
+  assert.equal(run.cardId, `report-${run.id}`);
+  const runtime = (h.server.agent as unknown as { cognitionV2?: { projector: { tick(t: string): Promise<unknown> } } }).cognitionV2;
+  const projector = runtime?.projector;
+  assert.ok(projector, "Cognition V2 montada para la empresa");
+  await projector!.tick(EMPRESAS.a);
+  const [card] = await h.db.rawQuery<{ data: { kind: string; visibility: { ownerActorId: string }; epistemic: string } }>(
+    `SELECT data FROM cognition_v2_objects WHERE tenant=$1 AND id=$2`, [EMPRESAS.a, run.cardId]);
+  assert.ok(card, "la tarjeta se proyecta");
+  assert.equal(card!.data.kind, "card");
+  assert.equal(card!.data.epistemic, "reported_fact");
+  assert.equal(card!.data.visibility.ownerActorId, h.ownerId);
+  const census = await h.json<{ cards: { recent: { id: string }[] }; graph: { layers: { from: string; to: string }[] } }>("a", "/api/observation/census");
+  assert.ok(census.cards.recent.some((c) => c.id === run.cardId));
+  assert.ok(census.graph.layers.some((l) => l.from === "card" && l.to === "document"), "arista tarjeta -> documento");
+});

@@ -1204,7 +1204,7 @@ app.post("/api/billing/customer", async (c) => {
   });
   // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
   // OBSERVATION_ROUTES_V1 - informes de observacion (solo lectura, empresa de la sesion).
-  app.route("/api/observation", observationRoutes({ db, tenants: tenantService }));
+  app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
   app.route("/api/operations", authorityRoutes(new AuthorityGate(createGatePorts({ service: agent, tenants: tenantService }))));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,

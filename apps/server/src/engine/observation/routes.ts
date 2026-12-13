@@ -11,6 +11,7 @@ import { censusMarkdown, cognitiveCensus } from "./census.ts";
 import { OBSERVATION_REPORTS, findReport } from "./catalog.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import { RUNS_KIND, generateReportRun, runsOwner, type ReportRun } from "./runs.ts";
+import { proposeReportCard, type ReportCardRuntime } from "./cards.ts";
 
 type Vars = { Variables: { owner: string; ctx?: { tenantId: string; actor: { id: string; kind: string } } } };
 const DAY = 86_400_000;
@@ -20,7 +21,7 @@ const query = z.object({
   format: z.enum(["json", "md"]).default("json"),
 });
 
-export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService, "findMembership"> }) {
+export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService, "findMembership">; cognition?: ReportCardRuntime }) {
   const app = new Hono<Vars>();
   app.use("*", async (c, next) => {
     if (!c.get("owner")) return c.json({ error: "UNAUTHENTICATED" }, 401);
@@ -46,7 +47,13 @@ export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService
     const ctx = c.get("ctx")!;
     const q = query.parse(c.req.query());
     const { run } = await generateReportRun(deps.db, ctx.tenantId, report, { by: ctx.actor.id, from: q.from, until: q.until });
-    return c.json(run, 201);
+    // Si la empresa tiene Cognition V2, el informe pasa a ser una tarjeta de quien lo pidio.
+    let cardId: string | null = null;
+    if (deps.cognition) cardId = await proposeReportCard(deps.cognition, run, ctx.actor.id).catch((error) => {
+      console.warn(`[observation] tarjeta del informe ${run.id}: ${error instanceof Error ? error.message : error}`);
+      return null;
+    });
+    return c.json({ ...run, cardId }, 201);
   });
   app.get("/reports/runs", async (c) => {
     const ctx = c.get("ctx")!;
