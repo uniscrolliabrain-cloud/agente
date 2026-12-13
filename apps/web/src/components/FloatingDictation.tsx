@@ -141,13 +141,14 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     maxHeight:"min(44%, 360px)",overflowY:"auto",
   }:undefined;
   return <>
+    {onSend&&position&&<span aria-hidden="true" style={{width:44,height:44,flex:"none"}}/>}
     <button type="button" className="fd-logo" data-composer={Boolean(onSend)} style={position??undefined}
       data-positioned={Boolean(position)} data-listening={status==="listening"} data-dragging={dragging}
       aria-label={status==="idle"?(onSend?"Enviar mensaje o arrastrar para dictar":"Dictar en el bloque seleccionado"):"Detener dictado"} aria-pressed={status!=="idle"}
       title={onSend?"Pulsa para enviar. Arrastra para dictar.":"Arrastra el logo a un bloque. Pulsa para dictar."} 
       onPointerDown={down} onPointerMove={move} onPointerUp={upEvent=>up(upEvent)}
       onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>up(e,true)}
-      onClick={e=>{if(e.detail&&suppress.current){suppress.current=false;return;}if(onSend&&!run.current){if(sendEnabled)onSend();}else toggle()}}
+      onClick={e=>{if(suppress.current){suppress.current=false;return;}if(onSend&&!run.current){if(sendEnabled)onSend();}else toggle()}}
       onKeyDown={e=>{if(e.key==="Escape"&&run.current){e.preventDefault();cancel()}}}>
       <BrandMark size={30}/>
     </button>
