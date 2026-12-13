@@ -1,31 +1,13 @@
 import { z } from "zod";
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
-import type { CapabilityPackage, CapabilityExecutionContext } from "../../../../../packages/domain/src/capability-package.ts";
+import type { CapabilityPackage } from "../../../../../packages/domain/src/capability-package.ts";
 
-/** The model supplies references only. The parent resolves the approved rule
- * and authorized snapshot, and rechecks authorization before returning output.
- * No HTTP service, credentials, CRM or delivery operation is exposed here. */
-const inputSchema = z.strictObject({
-  snapshotRef: z.string().min(1).max(200),
-  criteriaRef: z.string().min(1).max(200),
-  revision: z.string().min(1).max(128),
-});
-type Input = z.infer<typeof inputSchema>;
-export interface MarketingResolvedInput {
-  tenantId: string;
-  actorId: string;
-  snapshotRef: string;
-  criteriaRef: string;
-  revision: string;
-  payload: unknown;
-}
-export interface MarketingParentPort {
-  resolve(ctx: CapabilityExecutionContext, input: Input): Promise<MarketingResolvedInput>;
-  current(ctx: CapabilityExecutionContext, input: Input, resolved: MarketingResolvedInput): Promise<boolean>;
-}
-export interface MarketingSdkPort {
-  segmentAuthorizedSnapshot(payload: unknown): unknown;
-}
+import { marketingInputSchema as inputSchema, type MarketingParentPort, type MarketingSdkPort } from "../marketing-v2/contracts.ts";
+import { installCapabilityPackages } from "./package-tools.ts";
+import type { CapabilityPackagePin, PackageArtifactVerifier } from "./package-loader.ts";
+import type { CapabilityRegistry } from "./registry.ts";
+import type { ToolExecutor } from "../execution/tool-executors.ts";
+
 export function createMarketingCapabilityPackage(sdk: MarketingSdkPort, parent: MarketingParentPort): CapabilityPackage {
   const id = "marketing_segment_audience";
   const contract = capabilityContractSchema.parse({
@@ -59,4 +41,10 @@ export function createMarketingCapabilityPackage(sdk: MarketingSdkPort, parent: 
       return {outcome: "confirmed", output};
     }},
   };
+}
+
+/** Installation uses the shared C8 loader; no tenant activation or authority grant. */
+export async function installMarketingCapabilityPackage(target: {registry: CapabilityRegistry; executors: Map<string, ToolExecutor>}, pin: CapabilityPackagePin, sdk: MarketingSdkPort, parent: MarketingParentPort, verifyArtifact: PackageArtifactVerifier): Promise<string[]> {
+  if (!pin.artifactDigest) throw Error("MARKETING_ARTIFACT_PIN_REQUIRED");
+  return installCapabilityPackages(target, [pin], [createMarketingCapabilityPackage(sdk, parent)], verifyArtifact);
 }
