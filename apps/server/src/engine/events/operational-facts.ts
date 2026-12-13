@@ -32,6 +32,7 @@ export async function readOperationalFacts(db: TenantScopedStore, range: Operati
     `SELECT data->>'type' AS type, count(*)::int AS count
        FROM records
       WHERE kind = $1 AND starts_with(owner, $2)
+        AND data->>'tenantId' = split_part($2, ':', 1)
         AND data->>'emittedAt' >= $3 AND data->>'emittedAt' < $4
         AND data->>'type' IS NOT NULL
       GROUP BY data->>'type'
@@ -42,6 +43,8 @@ export async function readOperationalFacts(db: TenantScopedStore, range: Operati
   return {
     tenantId: scope.tenantId,
     source: "system-events" as const,
+    evidence: "retained-journal-reports" as const,
+    provesExternalEffect: false as const,
     period,
     // Denominator is the number of retained events in this period.
     denominator: counts.reduce((total, row) => total + row.count, 0),
@@ -95,6 +98,7 @@ export async function readExecutionFacts(
             max(data->>'emittedAt') AS "lastAt"
        FROM records
       WHERE kind = $1 AND starts_with(owner, $2)
+        AND data->>'tenantId' = split_part($2, ':', 1)
         AND data->>'emittedAt' >= $3 AND data->>'emittedAt' < $4
         AND coalesce(data->'payload'->>'taskId', data->'payload'->>'executionId', data->>'correlationId') IS NOT NULL
         AND ($5::text IS NULL OR coalesce(data->'payload'->>'taskId', data->'payload'->>'executionId', data->>'correlationId') = $5)
@@ -114,6 +118,8 @@ export async function readExecutionFacts(
     tenantId: scope.tenantId,
     source: "system-events" as const,
     period,
+    evidence: "retained-journal-reports" as const,
+    provesExternalEffect: false as const,
     executions: rows,
   };
 }
