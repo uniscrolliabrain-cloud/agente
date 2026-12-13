@@ -1,6 +1,6 @@
 # BIOPSIA-33 — recolección del 13 de diciembre de 2026
 
-Estado: candidato acumulativo de integración, NO CERTIFICADO. Rama única biopsia-33-convergencia. Base main bd700a7e8e11d633ae3eaada9eca62ca020fcc6d. Main observado intacto en a6f31cf9c24425402ed0c3ad452fb9d7cd98bef0. Sin despliegue, force, eliminación de ramas ni cambios de secretos.
+Estado: candidato acumulativo de integración, NO CERTIFICADO. Rama única biopsia-33-convergencia. Base main bd700a7e8e11d633ae3eaada9eca62ca020fcc6d. Durante la recolección main avanzó a a6f31cf9c24425402ed0c3ad452fb9d7cd98bef0 por trabajo externo; incorporado íntegramente (7 rutas sin solapamiento). Esta operación no escribió main. Sin despliegue, force, eliminación de ramas ni cambios de secretos.
 
 ## Alcance y prueba de recolección
 - Las 27 ramas de ejecución B31/B32 fijadas por SHA: 129 + 23 commits funcionales exclusivos, todos con fecha de committer 2026-12-13 UTC. Todos los 152 SHAs aparecen en la ascendencia de la rama acumulativa. Los seis B32 sin commits nuevos son ancestros de B31 ya preservados.
