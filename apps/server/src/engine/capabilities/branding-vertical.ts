@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createHash } from "node:crypto";
 import type { ExecutionContext, PlanStep } from "../../../../../packages/domain/src/index.ts";
 import type { CapabilityRunner, CapabilityStepReceipt } from "../execution/capability-runner.ts";
+import { digest } from "../cognition/v2/storage.ts";
 import { BRANDING_TOKEN_CAPABILITY, type BrandingTokenRequest } from "./branding-package.ts";
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -37,6 +38,8 @@ export async function executeBrandingVertical(
   if(manifest.tenantId!==ctx.tenantId||manifest.sourceRef!==request.sourceRef||
      manifest.sourceDigest!==request.sourceDigest||manifest.revision!==request.revision)
     throw Error("BRANDING_OUTPUT_SCOPE_MISMATCH");
+  if(digest(manifest)!==result.manifestDigest || digest(manifest.artifacts)!==digest(result.artifacts.map(({content,...a})=>a)))
+    throw Error("BRANDING_MANIFEST_INTEGRITY");
   for(const a of result.artifacts) {
     if(createHash("sha256").update(a.content,"utf8").digest("hex")!==a.sha256 ||
        a.mediaType!==(a.name.endsWith(".css")?"text/css":"application/json"))
