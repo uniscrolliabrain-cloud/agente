@@ -32,4 +32,7 @@ apps/server/src/engine/observer/**; apps/server/src/engine/feedback/**; apps/ser
 ## AG10
 apps/server/src/engine/build-applier.ts; apps/server/src/engine/business/**; apps/server/src/engine/business.ts; apps/server/src/engine/actors/**; apps/server/src/engine/agents/**; packages/domain/src/actors/**; packages/domain/src/company-definition.ts; packages/domain/src/organizational-primitives.ts; apps/server/src/maitreya-publication.ts
 
-Si dos agentes necesitan mismo contrato, conservar compatibilidad hacia atrás y documentar patch de convergencia. El coordinador resuelve conflictos tras revisar los 20 MT.
+Si dos agentes necesitan mismo contrato, conservar compatibilidad hacia atrás y documentar patch de convergencia. El coordinador resuelve conflictos tras revisar los 30 MT.
+
+## Adenda de arranque REV3
+AG3: apps/server/src/google-auth.ts (binding generación y autoridad fresca; no modificar auth.ts de AG1). AG4: apps/server/src/engine/capabilities/** y packages/domain/src/capability.ts; packages/domain/src/capability-package.ts; apps/server/src/billing-routes.ts (vínculo tenant/customer y outcome honesto; no tocar proveedores reales). AG7: apps/server/src/conversation-history.ts y apps/server/src/conversation-turn.ts si se recuperan de C04. Los nuevos límites prevalecen sobre la reserva anterior de capabilities en ADDENDUM. app.ts/service.ts y rutas compartidas siguen reservados. No ampliar conectores ni instalación dinámica fuera de los 30 MT.
