@@ -475,13 +475,6 @@ export async function createApp(
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
   }
-  // AG9: installed package composition; tenant bundle and kernel remain authoritative.
-  if(process.env.REDES_PREPARATION_ENABLED==="1"){
-    if(compositionMode==="legacy")throw Error("REDES_GOVERNED_COMPOSITION_REQUIRED");
-    const {mountRedesPreparation}=await import("./engine/capabilities/redes-bootstrap.ts");
-    await mountRedesPreparation({registry:agent.capabilities,executors:agent.toolExecutors},tdb,async ctx=>
-      Boolean(await tenantService.findMembership(ctx.actorId,ctx.tenantId))&&!(await tenantService.tenantState(ctx.tenantId)).suspended);
-  }
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
   if(agent.capabilityMode==="published"){
