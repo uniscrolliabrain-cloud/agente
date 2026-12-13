@@ -1,5 +1,6 @@
 import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
+import { currentTenantScope } from "../../../tenant-scope.ts";
 import type {
   EventAggregate,
   EventFilter,
@@ -44,6 +45,7 @@ export class StoreSink implements EventSink {
       // bajo el lock del contador por tenant. Contador y fila deben commitear
       // juntos: por eso el append sin transaccion propia abre una.
       const seq = await this.db.nextSequence(event.tenantId, KIND);
+      if (!Number.isSafeInteger(seq) || seq < 1) throw Error("EVENT_SEQUENCE_INVALID");
       event.seq = seq;
       if(!await this.db.insertIfAbsent(
         event.owner,
@@ -153,6 +155,9 @@ export class StoreQuery implements EventQuery {
     ).select?.bind(this.db);
     if (typeof selectFn !== "function") return null;
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > HARD_LIMIT) throw Error("EVENT_REPLAY_LIMIT_INVALID");
+    const scope = currentTenantScope();
+    if (scope && scope.tenantId !== tenantId) throw Error("EVENT_REPLAY_TENANT_MISMATCH");
+    let cursorSequence = 0;
     const params: unknown[] = [KIND, tenantId];
     let sql = "SELECT data FROM records WHERE kind = $1 AND data->>'tenantId' = $2";
     if (filter.sinceId) {
@@ -164,6 +169,7 @@ export class StoreQuery implements EventQuery {
       if (!cursor) throw new Error(`EVENT_CURSOR_NOT_FOUND: ${filter.sinceId}`);
       if (!Number.isSafeInteger(cursor.seq) || cursor.seq! < 1 || cursorRows.length !== 1 || cursor.tenantId !== tenantId || cursor.id !== filter.sinceId)
         throw new Error(`EVENT_CURSOR_NOT_ORDERED: ${filter.sinceId}`);
+      cursorSequence = cursor.seq!;
       params.push(cursor.seq);
       const seqParam = params.length;
       params.push(cursor.id);
@@ -196,7 +202,7 @@ export class StoreQuery implements EventQuery {
     sql += ` ORDER BY (data->>'seq')::bigint ASC, id ASC LIMIT $${params.length}`;
     const rows = await selectFn<{ data: SystemEvent }>(sql, params);
     const events = rows.map((row) => row.data);
-    let previous = 0;
+    let previous = cursorSequence;
     for (const event of events) {
       if (event.tenantId !== tenantId || !Number.isSafeInteger(event.seq) || event.seq! <= previous)
         throw Error("EVENT_REPLAY_INVALID_SEQUENCE");
