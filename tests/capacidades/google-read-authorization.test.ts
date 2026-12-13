@@ -6,7 +6,7 @@ import type { GoogleConnection } from "../../apps/server/src/google-auth.ts";
 import type { CapabilityExecutionContext } from "../../packages/domain/src/capability-package.ts";
 
 test("Google read binding denies missing scope, foreign tenant, revoked consent and generation drift",async()=>{
-  const ctx:CapabilityExecutionContext={tenantId:"a",actorId:"alice",idempotencyKey:"request",signal:new AbortController().signal};
+  const ctx:CapabilityExecutionContext={tenantId:"a",owner:"alice",actorId:"alice",idempotencyKey:"request",signal:new AbortController().signal};
   const scope={operation:"search_drive_files" as const,input:{query:"fixture"}};
   let allowed=true;
   let connection:GoogleConnection|null={id:"drive-a",tenantId:"a",provider:"google",account:"alice@example.test",
@@ -21,6 +21,7 @@ test("Google read binding denies missing scope, foreign tenant, revoked consent 
     await assert.rejects(auth.resolve(ctx,scope),/GOOGLE_READ_DENIED/);
   });
   await runInTenantScope({tenantId:"a",actorId:"alice"},async()=>{
+    await assert.rejects(auth.resolve({...ctx,owner:"bob"},scope),/GOOGLE_READ_DENIED/);
     const expected=await auth.resolve(ctx,scope);
     assert.equal(await auth.current(ctx,scope,expected),true);
     connection={...connection!,generation:"g2"};
