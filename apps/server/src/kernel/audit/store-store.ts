@@ -271,19 +271,21 @@ export class StoreAuditStore implements AuditStore {
     let cursor = "";
     let invalid = false;
     for (;;) {
-      const page = await this.db.rawQuery<{ data: AuditEntry }>(
-        "SELECT data FROM records WHERE owner=$1 AND kind=$2 AND id>$3 AND id<>'__audit_anchor__' ORDER BY id LIMIT 1000",
+      const page = await this.db.rawQuery<{ id: string; data: AuditEntry }>(
+        "SELECT id, data FROM records WHERE owner=$1 AND kind=$2 AND id>$3 AND id<>'__audit_anchor__' ORDER BY id LIMIT 1000",
         [owner, KIND, cursor],
       );
       for (const row of page) {
         const parsed = auditEntrySchema.safeParse(row.data);
-        if (!parsed.success || parsed.data.tenantId !== tenantId) { invalid = true; continue; }
+        if (!parsed.success || parsed.data.id !== row.id || parsed.data.tenantId !== tenantId) { invalid = true; continue; }
         const entry = parsed.data;
         if (computeHash(entry) !== entry.hash || entries.has(entry.hash)) invalid = true;
         entries.set(entry.hash, entry);
       }
       if (page.length < 1000) break;
-      cursor = page[page.length - 1].data.id;
+      const next = page[page.length - 1].id;
+      if (typeof next !== "string" || next <= cursor) throw Error("AUDIT_PAGE_CURSOR_INVALID");
+      cursor = next;
     }
     const anchor = await this.db.get<{ hash: string }>(owner, KIND, "__audit_anchor__");
     if (before?.hash !== anchor?.hash) return { valid: false, changed: true };
