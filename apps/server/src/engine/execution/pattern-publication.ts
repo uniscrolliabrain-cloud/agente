@@ -85,8 +85,13 @@ export async function activateApprovedPattern(db:Store,scope:Scope,input:unknown
       {tenantId:scope.tenantId,actorId:scope.actorId,actorKind:"human",correlationId:"pattern:"+draftDigest,causal:{kind:"root"}});
     if(!event.id || !event.pendingCommit || event.error || event.tenantId!==scope.tenantId)
       throw Error("PATTERN_ACTIVATION_EVENT_NOT_STAGED");
-    await tx.put(scope.owner,"sops",sop);
-    await tx.put(scope.tenantId,"pattern-publications",{...publication,state:"active",activationApprovalId:approvalId,activationDigest,activationEventId:event.id});
+    // Guard both records against concurrent writers outside the publication lock.
+    // The full expected SOP is checked, and the publication must still be staged.
+    const changedSop=await tx.compareAndSwap<typeof sop>(scope.owner,"sops",sop.id,stored,{active:true});
+    if(!changedSop || canonicalDigest(changedSop)!==canonicalDigest(sop)) throw Error("PATTERN_PROCEDURE_CONFLICT");
+    const changedPublication=await tx.compareAndSwap<Publication>(scope.tenantId,"pattern-publications",draftDigest,
+      publication,{state:"active",activationApprovalId:approvalId,activationDigest,activationEventId:event.id});
+    if(!changedPublication || changedPublication.state!=="active") throw Error("PATTERN_ACTIVATION_CONFLICT");
     if((await ports.compiler.compile(scope.tenantId,input)).digest!==draftDigest)throw Error("PATTERN_ACTIVATION_STALE");
     await ports.assertApproved(scope,activationDigest,approvalId);
     return {sop,activationDigest,activationEventId:event.id,authority:"none" as const};
