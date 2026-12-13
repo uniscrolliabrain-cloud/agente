@@ -18,6 +18,19 @@ Para operaciones con efectos, la ejecución vuelve a verificar autoridad y estad
 
 La implementación está repartida entre `apps/server/src/kernel`, `engine/authority`, `engine/authz`, `tenant-principal.ts` y `packages/domain/src/kernel-contracts.ts`. El montaje HTTP se realiza en `app.ts`. Los requisitos anteriores son invariantes de diseño; comprobar sus consumidores y pruebas exactas, incluidos casos adversos y dos tenants.
 
+## Fronteras de autoridad y contratos
+
+La [propuesta operativa](../packages/domain/src/operation-proposal.ts) distingue tres clases de proponente: humano, Slow y sistema. El disparador de sistema requiere la versión 2 del contrato. El objetivo es un SOP publicado fijado a su versión o una capacidad fijada al digest del contrato. El campo `authority` vale siempre `none`; el rol ejecutor es necesario para ejecutar aunque el esquema permita omitirlo al construir una propuesta.
+
+| Pieza | Contrato y responsabilidad |
+|---|---|
+| [AuthorityGate](../apps/server/src/engine/authority/gate.ts) | Resuelve objetivo, entrada, pertenencia, rol ejecutor, reglas y disparador mediante puertos; conserva decisión y puede encolar una tarea retenida. |
+| [Política de autoridad](../apps/server/src/engine/authority/policy.ts) | Evalúa reglas como datos; precedencia deny sobre review sobre allow; ausencia de coincidencia o reglas inválidas implica denegación. |
+| [PDP](../apps/server/src/engine/authz/pdp.ts) | Decisión de acceso ABAC con identidad y tenant, resolución de roles y opciones de comprobación vigente. |
+| [Contratos del kernel](../packages/domain/src/kernel-contracts.ts) | Esquemas de procedimientos, reglas y disparadores independientes del proveedor. |
+
+La revisión no es una autorización genérica: resuelve una incertidumbre concreta sobre una propuesta y su revisión. La puerta decide; el runtime ejecuta. La persistencia mediante inserción condicional y compare-and-swap forma parte de los puertos de la puerta, junto con encolado idempotente, liberación y auditoría. La existencia de dichos puertos no certifica por sí sola la atomicidad de todos sus montajes.
+
 ## Vocabulario de gobierno
 
 | Entidad | Significado |
