@@ -12,7 +12,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      AG9_REDES_VERTICAL: '1'
       REDES_ENABLED: '0'
       REDES_WRITES_ENABLED: '0'
       REDES_KILL_SWITCH: '1'
@@ -33,7 +32,7 @@ jobs:
         run: node --input-type=module -e "import('agntia-redes').then(m=>{if(typeof m.preparePublication!=='function')process.exit(1)})"
       - name: Compile parent
         working-directory: agente
-        run: pnpm run build:server
+        run: pnpm typecheck
       - name: Governed capability tests
         working-directory: agente
-        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit apps/server/src/engine/capabilities/redes-package.test.ts tests/kernel/ag9-redes-vertical.test.ts
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit tests/capacidades/redes-package.test.ts tests/capacidades/ag9-redes-vertical.test.ts
