@@ -22,8 +22,8 @@ function fakeGate() {
 
 test("Slow: el servidor completa la autoridad y la clave es estable para el mismo job", async () => {
   const a = fakeGate(), b = fakeGate();
-  await proposeFromSlow(a.gate, job, [draft]);
-  await proposeFromSlow(b.gate, job, [draft]);
+  await proposeFromSlow(a.gate, job, [draft], { authorizedEvidence: draft.evidence as never });
+  await proposeFromSlow(b.gate, job, [draft], { authorizedEvidence: draft.evidence as never });
   const { proposal, ctx } = a.seen[0]!;
   assert.deepEqual(proposal.proposer, { kind: "slow", actorId: "u1", jobId: "job-1" });
   assert.equal(proposal.tenantId, "empresa-a");
