@@ -23,3 +23,4 @@ jobs:
       - if: ${{ !cancelled() && (steps.typecheck.outcome == 'success' || steps.typecheck.outcome == 'failure') }}
         run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/capacidades/webstudio-package.test.ts tests/capacidades/webstudio-vertical.test.ts
       - run: pnpm verify:server-dist
+      - run: node scripts/verify-webstudio-dist.mjs

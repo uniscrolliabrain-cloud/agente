@@ -14,3 +14,5 @@ Parent focal CI 49114496867 at 939c91a: 5/5 PASS including real HTTP/kernel/work
 
 ## Synchronized convergence verification
 Merge 5932e30f8de201978352b6201d111615ec9676d0 incorporates convergence 253b17a. Focal CI https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49115607749 PASS: frozen dependency install, global TypeScript, 5/5 focal tests, compiled server smoke (default-disabled package). Full CI 49115611302 in progress at observation. PR #74 mergeable, not merged. Activated compiled boot with independently pinned package and durable knowledge projection outside task remain unverified. No DONE claim.
+
+Full CI 49115865112 and focal 49115857932 PASS at b74fd34. Added activated compiled smoke with source-derived pins and byte-exact release copy after TypeScript emission; new gate pending. No new child functionality.
