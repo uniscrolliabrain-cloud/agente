@@ -29,7 +29,8 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
   await obj(B, record(B, "cb", "card"));
   await h.db.rawQuery(`INSERT INTO cognition_v2_edges(tenant,id,data) VALUES($1,'g1',$2::jsonb)`,
     [A, JSON.stringify({ id: "g1", tenantId: A, from: { tenantId: A, kind: "card", id: "c1", revision: 1 }, to: { tenantId: A, kind: "memory", id: "m1", revision: 1 }, relation: "supports" })]);
-  await h.db.rawQuery(`INSERT INTO cognition_v2_attention(tenant,id,actor,data) VALUES($1,'a1','u','{}')`, [A]);
+  const sel = (id: string, relevance: number, score: number) => ({ id, revision: 1, signals: { relevance, confidence: 1, novelty: 0, urgency: 0, contradiction: 0 }, score, epistemic: "hypothesis" });
+  await h.db.rawQuery(`INSERT INTO cognition_v2_attention(tenant,id,actor,data) VALUES($1,'a1','u',$2::jsonb)`, [A, JSON.stringify({ selected: [sel("c1", 1, 0.8), sel("m1", 0.5, 0.4)] })]);
 
   await h.db.put(`${A}:${A}`, "agent-roles", { id: "laia", name: "LAIA", tone: "warm", objetivo: "Atender y coordinar", active: true,
     sops: ["s1"], allowedTools: ["read_workspace"], permissions: [], memories: [{ kind: "preference", text: "Prefiere respuestas breves" }],
@@ -48,6 +49,9 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
   assert.deepEqual(census.memory.fedBy, { receipt: 1 });
   assert.deepEqual(census.graph.layers, [{ relation: "supports", from: "card", to: "memory", count: 1 }]);
   assert.deepEqual(census.attention.workspaces, [{ actor: "u", count: 1 }]);
+  assert.equal(census.attention.selectedItems, 2);
+  assert.equal(census.attention.meanVector.relevance, 0.75);
+  assert.deepEqual(census.attention.mostAttended.map((m: any) => [m.id, m.title]).sort(), [["c1", "t-c1"], ["m1", "t-m1"]]);
 
   assert.ok(Object.keys(census.company.recordsTouched).length > 0, "registros de negocio de la empresa en el periodo");
   assert.equal(typeof census.company.approvals, "object");

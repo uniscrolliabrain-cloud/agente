@@ -23,7 +23,9 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
   const memory=<><h3>Memoria · {c.memory.storedIn}</h3><Table rows={c.memory.byKind.map(x=>[`${x.memoryKind} · ${x.epistemic}`,x.count])}/>
     <h4>Alimentada por</h4><Table rows={kv(c.memory.fedBy)}/></>;
   const graph=<><h3>Grafo multicapa · {c.graph.storedIn}</h3><Table rows={c.graph.layers.map(l=>[`${l.from} —${l.relation}→ ${l.to}`,l.count])}/>
-    <h4>Atención · {c.attention.storedIn}</h4><Table rows={c.attention.workspaces.map(a=>[a.actor,a.count])}/></>;
+    <h4>Atención · {c.attention.storedIn}</h4><Table rows={c.attention.workspaces.map(a=>[a.actor,a.count])}/>
+    <h4>Vector medio de atención ({c.attention.selectedItems} elementos)</h4>{c.attention.meanVector?<Table rows={Object.entries(c.attention.meanVector).map(([k,v])=>[k,v.toFixed(2)])}/>:<p>Sin selecciones.</p>}
+    <h4>Lo más atendido</h4><Table rows={c.attention.mostAttended.map(m=>[`${m.title??m.id} · ${m.kind}`,`×${m.count} · ${m.score.toFixed(2)}`])}/></>;
   const fast=<><h3>Personas que han hablado</h3><Table rows={c.personas.map(p=>[p.persona,p.turns])}/>{circuit}</>;
   const bus=<><h3>Diario de eventos</h3><Table rows={kv(c.journal)}/></>;
   const company=<><h3>Empresa · registros tocados</h3><Table rows={kv(c.company.recordsTouched)}/><h4>Aprobaciones</h4><Table rows={kv(c.company.approvals)}/></>;

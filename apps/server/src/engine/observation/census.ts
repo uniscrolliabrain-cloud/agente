@@ -64,6 +64,17 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
     // Atencion: cuantos espacios de atencion hay y de quien.
     const attention = await q(`SELECT actor, count(*)::int AS count FROM cognition_v2_attention WHERE tenant=$1 GROUP BY actor ORDER BY 2 DESC LIMIT 20`);
 
+    // Vectores de atencion: media de las senales de lo seleccionado y lo mas atendido.
+    const vector = await q(`SELECT count(*)::int AS items, avg((s->'signals'->>'relevance')::float) AS relevance, avg((s->'signals'->>'confidence')::float) AS confidence,
+      avg((s->'signals'->>'novelty')::float) AS novelty, avg((s->'signals'->>'urgency')::float) AS urgency,
+      avg((s->'signals'->>'contradiction')::float) AS contradiction, avg((s->>'score')::float) AS score
+      FROM cognition_v2_attention a, jsonb_array_elements(coalesce(a.data->'selected','[]'::jsonb)) s WHERE a.tenant=$1`);
+    const attended = await q(`SELECT g.id, g.kind, g.count, g.score,
+      (SELECT o.data->>'title' FROM cognition_v2_objects o WHERE o.tenant=$1 AND o.id=g.id ORDER BY o.revision DESC LIMIT 1) AS title
+      FROM (SELECT s->>'id' AS id, coalesce(s->>'kind','record') AS kind, count(*)::int AS count, avg((s->>'score')::float) AS score
+        FROM cognition_v2_attention a, jsonb_array_elements(coalesce(a.data->'selected','[]'::jsonb)) s WHERE a.tenant=$1
+        GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10) g`);
+
     // Diario: que tipos de eventos han pasado en el periodo.
     const events = await q(`SELECT event->>'type' AS type, count(*)::int AS count FROM cognition_v2_events
       WHERE tenant=$1 AND event->>'emittedAt' >= $2 AND event->>'emittedAt' < $3 GROUP BY 1 ORDER BY 2 DESC LIMIT 40`, [period.from, period.until]);
@@ -111,7 +122,11 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
         fedBy: count(memorySources, "source"), storedIn: "cognition_v2_objects (kind=memory)" },
       objects: count(objectsByKind, "kind"),
       graph: { layers: graph.map((r) => ({ relation: r.relation, from: r.from, to: r.to, count: n(r.count) })), storedIn: "cognition_v2_edges" },
-      attention: { workspaces: attention.map((r) => ({ actor: r.actor, count: n(r.count) })), storedIn: "cognition_v2_attention" },
+      attention: { workspaces: attention.map((r) => ({ actor: r.actor, count: n(r.count) })), storedIn: "cognition_v2_attention",
+        selectedItems: n(vector[0]?.items),
+        meanVector: n(vector[0]?.items) ? { relevance: n(vector[0]!.relevance), confidence: n(vector[0]!.confidence), novelty: n(vector[0]!.novelty),
+          urgency: n(vector[0]!.urgency), contradiction: n(vector[0]!.contradiction), score: n(vector[0]!.score) } : null,
+        mostAttended: attended.map((r) => ({ id: String(r.id), kind: String(r.kind), title: r.title === null ? null : String(r.title), count: n(r.count), score: n(r.score) })) },
       journal: count(events, "type"),
       company: { recordsTouched: count(records, "kind"), approvals: count(approvals, "status") },
       agents: { roles: agents, personalityRevisions: revisionsBy, storedIn: "records (kind=agent-roles)" },
@@ -163,7 +178,12 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
   memory: (c) => ["## Memoria", `- Por tipo: ${c.memory.byKind.map((x) => `${x.memoryKind}/${x.epistemic} ${x.count}`).join(" · ") || "—"}`,
     `- Alimentada por: ${kv(c.memory.fedBy)}`],
   graph: (c) => ["## Grafo multicapa", c.graph.layers.map((l) => `- ${l.from} —${l.relation}→ ${l.to}: ${l.count}`).join("\n") || "—"],
-  attention: (c) => ["## Atención", c.attention.workspaces.map((a) => `- ${a.actor}: ${a.count}`).join("\n") || "—"],
+  attention: (c) => {
+    const v = c.attention.meanVector, f = (x: number) => x.toFixed(2);
+    return ["## Atención", c.attention.workspaces.map((a) => `- ${a.actor}: ${a.count} vista(s)`).join("\n") || "—",
+      `- Vector medio de lo seleccionado (${c.attention.selectedItems} elementos): ${v ? `relevancia ${f(v.relevance)} · confianza ${f(v.confidence)} · novedad ${f(v.novelty)} · urgencia ${f(v.urgency)} · contradicción ${f(v.contradiction)} · puntuación ${f(v.score)}` : "—"}`,
+      ...c.attention.mostAttended.map((m) => `- Más atendido: ${m.title ?? m.id} (${m.kind}) ×${m.count}, puntuación ${f(m.score)}`)];
+  },
   journal: (c) => ["## Diario de eventos", kv(c.journal)],
   company: (c) => ["## Empresa", `- Registros tocados: ${kv(c.company.recordsTouched)}`, `- Aprobaciones: ${kv(c.company.approvals)}`],
 };

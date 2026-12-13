@@ -9,7 +9,9 @@ export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:st
   cards:{byCertainty:{epistemic:string;lifecycle:string;count:number}[];byFamily:Counts;recent:{id:string;title:string;epistemic:string;createdAt:string}[];storedIn:string};
   memory:{byKind:{memoryKind:string;epistemic:string;count:number}[];fedBy:Counts;storedIn:string};
   objects:Counts;graph:{layers:{relation:string;from:string;to:string;count:number}[];storedIn:string};
-  attention:{workspaces:{actor:string;count:number}[];storedIn:string};journal:Counts;
+  attention:{workspaces:{actor:string;count:number}[];storedIn:string;selectedItems:number;
+    meanVector:{relevance:number;confidence:number;novelty:number;urgency:number;contradiction:number;score:number}|null;
+    mostAttended:{id:string;kind:string;title:string|null;count:number;score:number}[]};journal:Counts;
   company:{recordsTouched:Counts;approvals:Counts};
   agents:{roles:{id:string;name:string;active:boolean;tone:string;objective:string;memories:number;memoryKinds:Counts;
     memoryPolicy:{read:boolean;write:boolean;maxRecall:number|null};sops:number;skills:number;allowedTools:number;permissions:number;personalityRevisions:number}[];
