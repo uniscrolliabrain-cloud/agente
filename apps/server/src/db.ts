@@ -396,9 +396,9 @@ export class Store {
       params.push(cursorUpdatedAt, cursorId);
       if (cursorOwner !== undefined) {
         params.push(cursorOwner);
-        sql += ` AND (updated_at, ${idOrder}, owner COLLATE "C") > (${params.length - 2}::timestamptz, ${params.length - 1}, ${params.length})`;
+        sql += ` AND (updated_at, ${idOrder}, owner COLLATE "C") > ($${params.length - 2}::timestamptz, $${params.length - 1}, $${params.length})`;
       } else {
-        sql += ` AND (updated_at, ${idOrder}) > (${params.length - 1}::timestamptz, ${params.length})`;
+        sql += ` AND (updated_at, ${idOrder}) > ($${params.length - 1}::timestamptz, $${params.length})`;
       }
     }
     sql += ` ORDER BY updated_at ASC, ${idOrder} ASC, owner COLLATE "C" ASC LIMIT $${params.length + 1}`;

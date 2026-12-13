@@ -15,6 +15,12 @@ function fakeDb(record: Record<string, unknown>) {
     put: async (_o: string, _k: string, data: Record<string, unknown>) => { store.set(String(data.id), data); },
     list: async () => [...store.values()],
     compareAndSwap: async () => null,
+    // CAS exacto: aplica el parche solo si el registro guardado es exactamente el esperado.
+    compareAndSwapExact: async (_o: string, _k: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>) => {
+      const current = store.get(id);
+      if (!current || JSON.stringify(current) !== JSON.stringify(expected)) return null;
+      const next = { ...current, ...patch }; store.set(id, next); return next;
+    },
     insertIfAbsent: async () => true,
     seed: (data: Record<string, unknown>) => { store.set(String(data.id), data); },
   };

@@ -4,7 +4,10 @@ import type { AgentRole } from "../../../../../packages/domain/src/agent.ts";
 import type { Policy, PolicyResource } from "../../../../../packages/domain/src/policy.ts";
 
 export function buildPoliciesFromAgentRole(tenantId: string, role: AgentRole): Policy[] {
-  // The Policy schema cannot bind a roleId or capabilityId. Never compile\n  // role-specific permissions into broad agent grants; PDP resolves the role live.\n  void tenantId; void role;\n  return [];
+  // The Policy schema cannot bind a roleId or capabilityId. Never compile
+  // role-specific permissions into broad agent grants; PDP resolves the role live.
+  void tenantId; void role;
+  return [];
 }
 
 // OWNER_SELF_READ_V1 (integracion conexion-20): el PDP es fail-closed y no
