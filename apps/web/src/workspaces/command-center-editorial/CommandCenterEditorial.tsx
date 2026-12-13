@@ -4,7 +4,7 @@
 // mismos callbacks que `apps/web/src/components/command-center/CommandCenterView`.
 // Lo que cambia es la composición, la tipografía, el ritmo y el movimiento.
 // No toca el shell, ni el workspace 35, ni ControlCenterView, ni el backend.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useEditorialEntrance } from "./editorial-motion";
 import type { CompanyOverview, CompanyTask } from "../../api/company";
 import AgentCreateModal from "../../components/AgentCreateModal";
@@ -51,7 +51,7 @@ export interface CommandCenterEditorialProps {
 }
 
 /** Estados que no esperan decisión ni se están ejecutando: alimentan el feed. */
-const FEED_STATUSES = new Set(["queued", "scheduled", "paused", "cancelled"]);
+const FEED_STATUSES = new Set(["queued", "scheduled", "paused", "cancelled", "skipped", "omitted"]);
 
 export function CommandCenterEditorial({
   overview,
@@ -77,21 +77,14 @@ export function CommandCenterEditorial({
   const [agentModal, setAgentModal] = useState(false);
   const [memberModal, setMemberModal] = useState(false);
 
-  const memberNames = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const member of overview?.members ?? []) map.set(member.userId, member.name);
-    return map;
-  }, [overview]);
-
-  const agentNames = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const agent of overview?.agents ?? []) map.set(agent.id, agent.name);
-    return map;
-  }, [overview]);
-
-  const whoFor = (task: CompanyTask) => task.assignedTo
-    ? agentNames.get(task.assignedTo) ?? memberNames.get(task.assignedTo) ?? "Responsable no resuelto"
-    : "Sin asignación registrada";
+  const whoFor = (task: CompanyTask) => {
+    if (!task.assignedTo) return "Sin asignación registrada";
+    const agents = (overview?.agents ?? []).filter(a=>a.id===task.assignedTo);
+    const members = (overview?.members ?? []).filter(m=>m.userId===task.assignedTo);
+    if(agents.length+members.length!==1)return "Responsable no resuelto";
+    if(agents.length===1)return agents[0]!.owner===task.owner?agents[0]!.name:"Responsable no resuelto";
+    return members[0]!.name;
+  };
 
   const recent = overview?.tasks.recent ?? [];
   const attention = recent.filter((task) => isAttention(task.status));
@@ -180,7 +173,7 @@ export function CommandCenterEditorial({
         <EditorialHero
           tenantName={overview?.tenant.name ?? "tu empresa"}
           role={overview?.role ?? null}
-          canManageMembers={overview?.canManageMembers ?? false}
+          canManageMembers={(demoSession||labNavigation)&&Boolean(overview?.canManageMembers)}
           updatedAt={updatedAt}
           updatedLabel={updatedLabel}
           refreshing={refreshing}
@@ -248,10 +241,10 @@ export function CommandCenterEditorial({
             {show.attention && (
               <EditorialAttention
                 tasks={attention}
-                totalAttention={overview.tasks.waiting + overview.tasks.failed}
+                totalAttention={Math.max(attention.length,overview.tasks.waiting + overview.tasks.failed)}
                 whoFor={whoFor}
                 onOpenTask={openTask}
-                onReviewTask={reviewTask}
+                onReviewTask={demoSession || labNavigation ? reviewTask : undefined}
               />
             )}
 
@@ -277,7 +270,7 @@ export function CommandCenterEditorial({
               agents={overview.agents}
               showTeam={show.team}
               showAgents={show.agents}
-              canManageMembers={overview.canManageMembers}
+              canManageMembers={(demoSession||labNavigation)&&overview.canManageMembers}
               onOpenTeam={action("Abrir equipo", onOpenTeamView)}
               onOpenAgents={action("Abrir agentes", onOpenAgentsView)}
               onAddAgent={() => setAgentModal(true)}
@@ -287,7 +280,7 @@ export function CommandCenterEditorial({
       </div>
       </PresentationChanges>
 
-      {agentModal && (
+      {(demoSession||labNavigation) && agentModal && (
         <AgentCreateModal
           onClose={() => setAgentModal(false)}
           onCreated={async (agent) => {
@@ -298,7 +291,7 @@ export function CommandCenterEditorial({
         />
       )}
 
-      {memberModal && (
+      {(demoSession||labNavigation) && memberModal && (
         <AddMemberModal
           isOwner={overview?.role === "owner"}
           onClose={() => setMemberModal(false)}

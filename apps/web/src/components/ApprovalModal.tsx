@@ -1,7 +1,9 @@
 // BUG05_APPROVAL_MODAL_V2 - usa ApprovalInbox para el flujo principal.
 // WIRE_APPROVAL_INBOX_V1 - ApprovalModal delega a ApprovalInbox cuando aplica.
 // C3_APPROVAL_MODAL_V2 - reemplazado por ApprovalInbox para el flujo principal.
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore, useRef } from "react";
+import {isSyntheticWorkspace,getSessionRevision,subscribeToSessionChanges,captureSession,ApiError} from "../api/client";
+import {listOperationReviews,type ReviewCursor} from "../api/operations";
 import { X } from "lucide-react";
 import { decideAction, reconcileAction, getWorkspace } from "../api/actions";
 import type { ActionProposal } from "../types/api";
@@ -12,7 +14,63 @@ interface Props {
   onChanged: () => void;
 }
 
-export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
+export default function ApprovalModal(props: Props) {
+  const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  if(!isSyntheticWorkspace())return <LiveReviewModal key={JSON.stringify([revision,props.taskId])} {...props}/>;
+  return <DemoApprovalModal key={revision} {...props}/>;
+}
+type ReviewPage=Awaited<ReturnType<typeof listOperationReviews>>;
+function LiveReviewModal({taskId,onClose}:Props){
+ const [session]=useState(captureSession);
+ const [page,setPage]=useState<ReviewPage|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
+ const [request,setRequest]=useState<{cursor:ReviewCursor|null;generation:number}>({cursor:null,generation:0});
+ const generation=useRef(0),seen=useRef(new Set<string>());
+ const key=(cursor:ReviewCursor)=>JSON.stringify([cursor.updatedAt,cursor.id]);
+ const refresh=()=>{
+  generation.current++;seen.current.clear();setPage(null);setError("");setLoading(true);
+  setRequest({cursor:null,generation:generation.current});
+ };
+ useEffect(()=>{
+  const ctrl=new AbortController();
+  const active=()=>session.isCurrent()&&!ctrl.signal.aborted&&generation.current===request.generation;
+  setPage(null);setLoading(true);setError("");
+  void listOperationReviews(request.cursor,ctrl.signal).then(result=>{
+   if(!active())return;
+   if(result.nextCursor&&seen.current.has(key(result.nextCursor)))throw Error("Cursor repetido");
+   if(result.nextCursor)seen.current.add(key(result.nextCursor));
+   setPage(result);setLoading(false);
+  }).catch(err=>{
+   if(!active())return;
+   setPage(null);setLoading(false);setError(err instanceof ApiError&&err.status===403?"Acceso a revisiones denegado":err instanceof ApiError&&[404,503].includes(err.status)?"Listado gobernado todavía no disponible en este servidor":"No se pudo verificar el listado de revisiones");
+  });
+  return ()=>ctrl.abort();
+ },[request,session]);
+ useEffect(()=>{
+  const timer=window.setTimeout(refresh,15000);
+  const visible=()=>{if(document.visibilityState==="visible")refresh();};
+  window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",visible);
+  return()=>{window.clearTimeout(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",visible);};
+ },[request]);
+ if(!session.isCurrent())return null;
+ const next=()=>{
+  if(loading||!page?.nextCursor)return;
+  generation.current++;setLoading(true);setPage(null);
+  setRequest({cursor:page.nextCursor,generation:generation.current});
+ };
+ const rows=page?.items.filter(row=>Date.parse(row.expiresAt)>Date.now())??[];
+ return <div className="modal-overlay" onClick={onClose}><div className="modal small" role="dialog" aria-modal="true" aria-label="Revisiones gobernadas" onClick={e=>e.stopPropagation()}>
+ <div className="modal-head"><div className="modal-title">Revisiones gobernadas</div><button className="ghost-icon-button" onClick={onClose} aria-label="Cerrar"><X size={17}/></button></div>
+ <div className="modal-body" aria-busy={loading}>
+ <p>Consulta de revisiones pendientes autorizadas de la empresa activa.</p>
+ <p>Tarea de origen: {taskId}. El listado no acredita que una revisión pertenezca a esta tarea.</p>
+ <button className="v2-pill" onClick={refresh}>Actualizar</button>
+ {loading&&<p role="status">Verificando revisiones…</p>}{error&&<p role="alert">{error}</p>}
+ {!loading&&!error&&page&&<>{rows.length===0&&<p>{page.nextCursor?"Sin revisiones visibles en esta página; hay más registros por consultar.":"Sin revisiones visibles en esta página."}</p>}
+ {rows.map(row=><section className="v2-suggestion-card" key={row.id}><div style={{minWidth:0,overflowWrap:"anywhere"}}><strong>{row.content.operation}</strong><p>Rol: {row.content.roleId}</p>{row.content.capabilityId&&<p>Capacidad: {row.content.capabilityId}</p>}<p>Propuesta: {row.proposalId}</p><p>Revisión: {row.revision}</p><p>Digest de entrada: {row.content.inputDigest}</p><p>Caduca: {new Date(row.expiresAt).toLocaleString("es-ES")}</p><button disabled className="v2-pill">Aprobación no disponible</button><p>El contenido exacto y el vínculo a la tarea no están verificados. No se enviará ninguna decisión.</p></div></section>)}
+ {page.nextCursor&&<button className="v2-pill" onClick={next}>Siguiente página</button>}</>}
+ </div></div></div>;
+}
+function DemoApprovalModal({ taskId, onClose, onChanged }: Props) {
   const [action, setAction] = useState<ActionProposal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +92,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
   }, [taskId]);
 
   const decide = async (decision: "approve" | "deny") => {
-    if (!action) return;
+    if (!action || !isSyntheticWorkspace() || busy || action.status!=="awaiting_review" || (action.expiresAt&&Date.parse(action.expiresAt)<=Date.now())) return;
     setBusy(true);
     try {
       await decideAction(action.id, action.hash, decision);

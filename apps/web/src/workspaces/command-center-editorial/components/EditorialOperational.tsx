@@ -54,9 +54,9 @@ export function EditorialOperational({
       id: "agentes",
       icon: <Bot size={16} aria-hidden="true" />,
       title: "Agentes",
-      desc: "Quién trabaja y quién está en pausa",
+      desc: "Registro de agentes activos",
       num: `${activeAgents} activos`,
-      detail: `${activeAgents} de ${overview.agents.length} agentes están activos en ${overview.tenant.name}. Los que están en pausa no reciben trabajo nuevo.`,
+      detail: `${activeAgents} de ${overview.agents.length} agentes están activos en ${overview.tenant.name}. La activación no acredita presencia ni permisos de ejecución.`,
       ...(onOpenAgents ? { action: { label: "Abrir agentes", run: onOpenAgents } } : {}),
     },
     {
@@ -76,7 +76,7 @@ export function EditorialOperational({
       num: waiting === 0 ? "Sin pendientes" : `${waiting} pendientes`,
       detail:
         waiting === 0
-          ? "No hay tareas esperando tu autorización."
+          ? "Sin espera registrada en la muestra consultada."
           : `${waiting} tareas esperan una decisión o información. Se revisan desde «Requiere tu atención» o desde Tareas.`,
       ...(onOpenTasks ? { action: { label: "Ver pendientes", run: onOpenTasks } } : {}),
     },
@@ -97,8 +97,8 @@ export function EditorialOperational({
       num: failed === 0 ? "Sin incidencias" : `${failed} con error`,
       detail:
         failed === 0
-          ? "Ninguna tarea ha fallado."
-          : `${failed} tareas han fallado. Ábrelas para ver el error y volver a lanzarlas.`,
+          ? "Sin fallos en la muestra consultada."
+          : `${failed} tareas han fallado. Ábrelas para consultar el error; reintento sujeto a autorización.`,
       ...(onOpenTasks ? { action: { label: "Revisar fallos", run: onOpenTasks } } : {}),
     },
     {
@@ -133,7 +133,7 @@ export function EditorialOperational({
       <SectionHeader
         id="cce-operational-title"
         title="Estado operativo de la empresa"
-        sub="Toda la empresa, no solo correo y calendario"
+        sub="Registros disponibles de la empresa"
       />
 
       <div className="cce-blocks">

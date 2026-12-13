@@ -1,5 +1,5 @@
 // COMPANY_API_V1 - datos del espacio "Hoy".
-import { apiFetch } from "./client";
+import { apiFetch, captureSession } from "./client";
 
 export type CompanyRole = "owner" | "admin" | "member";
 
@@ -46,7 +46,11 @@ export interface CompanyOverview {
 }
 
 export async function getCompanyOverview(signal?: AbortSignal): Promise<CompanyOverview> {
-  return apiFetch<CompanyOverview>("/api/company", { signal });
+  const pending=captureSession();
+  const overview=await apiFetch<CompanyOverview>("/api/company", { signal });
+  pending.assertCurrent();
+  if(!pending.session?.tenantId||overview?.tenant?.id!==pending.session.tenantId)throw Error("Empresa de la respuesta no coincide con la sesión");
+  return overview;
 }
 
 export interface InviteMemberInput {

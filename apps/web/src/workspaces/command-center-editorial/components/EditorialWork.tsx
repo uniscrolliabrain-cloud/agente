@@ -27,7 +27,7 @@ export function EditorialRunning({
       />
       {tasks.length === 0 ? (
         <div className="cce-empty">
-          <Clock size={16} aria-hidden="true" /> Ningún agente está ejecutando una tarea en este momento.
+          <Clock size={16} aria-hidden="true" /> No hay ejecuciones en la muestra reciente.
         </div>
       ) : (
         <div className="cce-grid">
@@ -70,8 +70,8 @@ export function EditorialDone({
       <SectionHeader
         id="cce-done-title"
         icon={<CheckCircle2 size={16} aria-hidden="true" />}
-        title="Qué hizo tu OS agéntico"
-        sub="Trazabilidad: quién hizo qué y con qué prueba"
+        title="Trabajo finalizado registrado"
+        sub="Estado de tarea; el efecto empresarial requiere recibo terminal."
       />
       {tasks.length === 0 ? (
         <div className="cce-empty">Todavía no hay trabajo cerrado que mostrar.</div>
@@ -92,7 +92,7 @@ export function EditorialDone({
                 </span>
                 {onOpenTask && (
                   <button type="button" className="cce-btn cce-btn--small" onClick={() => onOpenTask(task.id)}>
-                    Ver prueba <ArrowUpRight size={13} aria-hidden="true" />
+                    Ver registro <ArrowUpRight size={13} aria-hidden="true" />
                   </button>
                 )}
               </li>
