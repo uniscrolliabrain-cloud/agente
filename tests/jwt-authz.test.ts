@@ -85,17 +85,15 @@ after(async () => {
 
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-test("un JWT firmado con el secreto del proyecto entra y crea su membership", async () => {
-  const response = await server.app.request("/api/agent", {
-    headers: auth(signHs256({ sub: "supa-user-1", tenant: "agntia" })),
-  });
+// B33_IDENTITY_WIRING_V1: autenticar nunca crea membresia; el alta es explicita.
+test("un JWT valido sin membresia no entra; con la membresia dada de alta, entra en ese tenant", async () => {
+  const token = signHs256({ sub: "supa-user-1", tenant: "agntia" });
+  assert.equal((await server.app.request("/api/agent", { headers: auth(token) })).status, 403);
+  assert.deepEqual(await tenants.membershipsFor(userId), [], "autenticar no crea membresia");
+  await tenants.addMembership(userId, "agntia");
+  const response = await server.app.request("/api/agent", { headers: auth(token) });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-tenant-id"), "agntia");
-  const memberships = await tenants.membershipsFor(userId);
-  assert.deepEqual(
-    memberships.map((m) => m.tenantId),
-    ["agntia"],
-  );
 });
 
 test("un JWT con firma invalida es 401 aunque los claims sean perfectos", async () => {
@@ -197,7 +195,7 @@ test("RS256 con JWKS: entra si el kid coincide y rechaza con otra clave", async 
   // El middleware lee la config del proceso; para el test se inyecta el fetch
   // montando el mismo middleware en una app Hono con opciones explicitas.
   const { verifyJwtMiddleware } = await import("../apps/server/src/engine/auth/jwt.ts");
-  const { ActorService } = await import("../apps/server/src/engine/actors/service.ts");
+  const { JwtMembershipActorResolver } = await import("../apps/server/src/engine/auth/jwt-principal.ts");
   const { Hono } = await import("hono");
   const users = new UserService(db);
   const app = new Hono();
@@ -214,7 +212,7 @@ test("RS256 con JWKS: entra si el kid coincide y rechaza con otra clave", async 
   app.use(
     "/api/*",
     verifyJwtMiddleware({
-      actorService: new ActorService({ users, tenants }),
+      actorService: new JwtMembershipActorResolver({ users, tenants }),
       jwksUrl,
       audience: "authenticated",
       fetchImpl,
@@ -262,7 +260,7 @@ test("RS256 con JWKS: entra si el kid coincide y rechaza con otra clave", async 
   broken.use(
     "/api/*",
     verifyJwtMiddleware({
-      actorService: new ActorService({ users, tenants }),
+      actorService: new JwtMembershipActorResolver({ users, tenants }),
       jwksUrl: "https://project.supabase.co/auth/v1/.well-known/jwks.json",
       audience: "authenticated",
       fetchImpl: (async () => new Response("nope", { status: 500 })) as unknown as typeof fetch,

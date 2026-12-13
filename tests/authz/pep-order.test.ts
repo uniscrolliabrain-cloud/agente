@@ -7,7 +7,7 @@ import { authzMiddleware } from "../../apps/server/src/engine/authz/pep.ts";
 
 const pdp = new PolicyDecisionPoint([]);
 const isPublicPath = (path: string) => path === "/api/auth/login";
-const actor = { kind: "human", id: "u1", userId: "u1", tenantId: "t1", roles: ["employee"], active: true };
+const actor = { kind: "human", id: "u1", userId: "u1", tenantId: "t1", roles: ["employee"], profile: { name: "u1", language: "es" }, active: true };
 
 function app(withCtx: boolean) {
   const a = new Hono<{ Variables: Record<string, unknown> }>();

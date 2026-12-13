@@ -9,7 +9,8 @@ const human = {
   id: "u1",
   userId: "u1",
   tenantId: "t1",
-  roles: ["member"],
+  roles: ["employee"],
+  profile: { name: "u1", language: "es" },
   active: true,
 } as unknown as PolicyContext["actor"];
 const ctx: PolicyContext = { tenantId: "t1", actor: human };

@@ -1,10 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createStore } from "../apps/server/src/db.ts";
+import { installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import {
   installLongitudinal,
   LongitudinalMemory,
 } from "../apps/server/src/engine/cognition/v2/longitudinal/memory.ts";
+
+// La memoria longitudinal verifica que la fuente existe en el diario humano.
+// En estos tests el diario es un mapa: lo que se ingiere queda registrado como fuente.
+function journaledMemory(db: Parameters<typeof installLongitudinal>[0]) {
+  const journal = new Map<string, string>();
+  const key = (identity: { tenantId: string; actorId: string }, id: string) => JSON.stringify([identity.tenantId, identity.actorId, id]);
+  const memory = new LongitudinalMemory(db, async (identity, id) => journal.get(key(identity, id)) ?? null);
+  const ingest = memory.ingest.bind(memory);
+  memory.ingest = async (identity, source) => {
+    const k = key(identity, source.sourceEventId);
+    if (!journal.has(k)) journal.set(k, source.text); // el diario no se reescribe
+    return ingest(identity, source);
+  };
+  return memory;
+}
 
 const A = { tenantId: "tenant-a", actorId: "alice", owner: "alice" };
 const B = { tenantId: "tenant-b", actorId: "bob", owner: "bob" };
@@ -16,8 +32,9 @@ const TEXT =
 
 test("retencion y borrado por tenant: acotado a la identidad, con criterio obligatorio", async () => {
   const db = await createStore();
+  await installCognitionV2(db);
   await installLongitudinal(db);
-  const memory = new LongitudinalMemory(db);
+  const memory = journaledMemory(db);
 
   const a1 = await memory.ingest(A, { sourceEventId: "evt-a-1", text: TEXT });
   const a2 = await memory.ingest(A, { sourceEventId: "evt-a-2", text: TEXT });
@@ -78,8 +95,9 @@ test("retencion y borrado por tenant: acotado a la identidad, con criterio oblig
 test("private longitudinal memory isolates actors within the same company", async () => {
   const db = await createStore();
   try {
-    await installLongitudinal(db);
-    const memory = new LongitudinalMemory(db);
+    await installCognitionV2(db);
+  await installLongitudinal(db);
+    const memory = journaledMemory(db);
     const peer = { ...A, actorId: "carol", owner: "carol" };
     await memory.ingest(A, { sourceEventId: "shared-id", text: "private alice" });
     await memory.ingest(peer, { sourceEventId: "shared-id", text: "private carol" });

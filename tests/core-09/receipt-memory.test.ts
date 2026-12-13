@@ -14,7 +14,7 @@ test("C3 durable receipts produce private reported memories once and respect rev
   for(const tenant of ["A","B"]) await memberships.addMembership("alice",tenant,"member");
   await db.put("system","users",{id:"alice",data:{active:true}});
   const runtime=new CognitionV2Runtime(db,db,new Set(["A","B"]),memberships);
-  const event:SystemEvent={id:"receipt-step",tenantId:"A",owner:"alice",type:"sop.step_completed",schemaVersion:"1.0",emittedAt:new Date().toISOString(),source:{kind:"sop",id:"task"},payload:{sopId:"s",stepId:"step",index:0,title:"Paso"}};
+  const event:SystemEvent={id:"receipt-step",tenantId:"A",owner:"alice",type:"sop.step_completed",schemaVersion:"1.0",emittedAt:new Date().toISOString(),source:{kind:"sop",id:"task"},payload:{sopId:"s",stepId:"step",index:0,title:"Paso",taskId:"task"}};
   await runtime.sink.write(event);
   await runtime.projector.tick("A");
   await runtime.receiptMemories.tick("A");

@@ -480,7 +480,7 @@ export class RagService {
    * revocado no se devuelve. Los chunks heredados de subidas, que nunca
    * escribieron registro, se siguen citando (compatibilidad).
    */
-  private citeable(chunk: RagChunk, registry: Map<string, RagSourceRecord>) {
+  private citeable(chunk: RagChunk, registry: Map<string, RagSourceRecord>): { verified: false; revision?: undefined } | { verified: true; revision?: string } | null {
     const record = registry.get(chunk.sourceId);
     if (!record)
       return chunk.sourceId.startsWith("drive:") ? null : { verified: false as const };
