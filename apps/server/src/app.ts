@@ -484,7 +484,9 @@ export async function createApp(
   for (const installation of options.capabilityInstallations ?? []) {
     if (installationNames.has(installation.packageName)) throw Error("CHILD_INSTALLATION_DUPLICATE");
     installationNames.add(installation.packageName);
-    await installation.install({ registry: agent.capabilities, executors: agent.toolExecutors });
+    await installation.install({ registry: agent.capabilities, executors: agent.toolExecutors }, {
+      mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead,
+    });
   }
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");

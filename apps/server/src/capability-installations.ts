@@ -1,14 +1,24 @@
 import { z } from "zod";
+import type { GoogleAuth } from "./google-auth.ts";
+import type { WorkspaceReadPort } from "./engine/workspaces/dispatcher.ts";
+import type { Config } from "./config.ts";
+
+export interface CapabilityInstallationContext {
+  mode: Config["mode"];
+  capabilityMode: string;
+  google: Pick<GoogleAuth,"connection"|"accessToken">;
+  authorizeWorkspaceRead: WorkspaceReadPort;
+}
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
 import type { installCapabilityPackages } from "./engine/capabilities/package-tools.ts";
 
 export interface CapabilityInstallation {
   packageName: string;
-  install(target: Parameters<typeof installCapabilityPackages>[0]): Promise<string[]>;
+  install(target: Parameters<typeof installCapabilityPackages>[0], context?: CapabilityInstallationContext): Promise<string[]>;
 }
 
 interface CapabilityInstaller {
-  install(target: Parameters<CapabilityInstallation["install"]>[0], pin: CapabilityPackagePin): Promise<string[]>;
+  install(target: Parameters<CapabilityInstallation["install"]>[0], pin: CapabilityPackagePin, context?: CapabilityInstallationContext): Promise<string[]>;
   native?: true;
 }
 
@@ -43,6 +53,6 @@ export function buildCapabilityInstallations(
     const installer = trustedInstallers.get(pin.packageName);
     if (!installer) throw Error("CHILD_PACKAGE_UNSUPPORTED: " + pin.packageName);
     if (!installer.native && !pin.artifactDigest) throw Error("CHILD_ARTIFACT_DIGEST_REQUIRED");
-    return { packageName: pin.packageName, install: target => installer.install(target, pin) };
+    return { packageName: pin.packageName, install: (target, context) => installer.install(target, pin, context) };
   });
 }
