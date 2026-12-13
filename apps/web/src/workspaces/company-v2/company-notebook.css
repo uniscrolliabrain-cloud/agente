@@ -6,18 +6,19 @@
 .cn-brand-section{flex-basis:100%;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--v2-text-3)}
 .cn-categories{flex:none;padding:0 4px;gap:3px}
 .cn-categories .v2-nav-item{justify-content:flex-start;min-height:38px}
-.cn-categories .v2-nav-item.active{color:var(--v2-text);background:var(--v2-bg-card)}
 .cn-nav-label{flex:1;min-width:0;text-align:left}
 .cn-lists{display:flex;flex-direction:column;flex:1;min-height:180px;overflow:auto;overscroll-behavior:contain;padding:8px 4px}
-.cn-lists .meta-chats{--v2-bg-soft:var(--v2-bg-softer);--v2-border-strong:var(--v2-border);--v2-text-3:var(--text-3,#8a857e);border-color:var(--v2-border);flex-shrink:0;max-height:none!important;margin:4px 0}
+.cn-lists .meta-chats{--v2-bg-soft:var(--v2-bg-softer);--v2-border-strong:var(--v2-border);border-color:var(--v2-border);flex-shrink:0;max-height:none!important;margin:4px 0}
 .cn-lists .meta-chat-row{border-radius:9px;transition:background 150ms ease}
 .cn-lists .meta-chat-row:hover{background:var(--v2-bg-soft)}
-.cn-lists .meta-chat-row[data-active=true]{background:var(--v2-bg-card);box-shadow:inset 0 0 0 1px var(--v2-border)}
+.cn-lists .meta-chat-row[data-active=true]{background:var(--v2-purple-soft)}
 .cn-lists .meta-chat-select b{font-size:12.5px;font-weight:500;line-height:1.25;color:var(--v2-text)}
-.cn-lists .meta-chat-row[data-active=true] b{font-weight:600}
+.cn-lists .meta-chat-row[data-active=true] b{font-weight:600;color:var(--v2-purple)}
 .cn-lists .meta-chat-select small{font-size:10.5px;color:var(--v2-text-3)}
 .cn-lists .meta-chat-select small:empty{display:none}
 .cn-lists .meta-chats-head{width:100%;color:var(--v2-text-2)}
+.cn-lists .meta-chat-select{width:100%;color:var(--v2-text);font-family:inherit;min-height:32px}
+.cn-lists .meta-chat-select:focus-visible{outline-offset:-2px}
 .cn-lists .meta-chats-head svg:last-child{transition:transform 150ms ease}
 .cn-lists .meta-chats-head[aria-expanded=false] svg:last-child{transform:rotate(-90deg)}
 .cn-back,.cn-brand>button,.cn-example button,.cn-top .cn-mobile{border:0;background:transparent;border-radius:8px;color:var(--v2-text-2);padding:8px;cursor:pointer}
