@@ -59,6 +59,17 @@ export class OperationExecutor {
     // La aprobacion, si la hubo, es el registro de revision ligado a esta tarea.
     const approvalId = op.requiresApproval ? typeof task.state.approvalId === "string" ? task.state.approvalId : undefined : undefined;
     if (op.requiresApproval && !approvalId) throw Error("OPERATION_APPROVAL_REQUIRED");
+    // AG7_READ_CHECKPOINT_FENCE_V1: connector data cannot be replayed as
+    // fresh evidence after a restart. Until a fresh resource-level replay
+    // authorization port exists, fail closed instead of reusing or silently
+    // refreshing a completed external read (later effects may depend on it).
+    const externalReadIds = new Set(["search_drive_files","read_drive_file"]);
+    for (const step of op.procedure.steps.slice(0,op.step)) {
+      if (!externalReadIds.has(step.capabilityId)) continue;
+      const saved = op.results[step.id] as {skipped?:unknown;reason?:unknown} | undefined;
+      if (saved?.skipped === true && !Object.hasOwn(saved,"value")) continue;
+      throw Error("EXTERNAL_READ_CHECKPOINT_REAUTH_REQUIRED");
+    }
     let current = task;
     const results = await runProcedure(op.procedure, op.input, {
       start: op.step,
@@ -108,7 +119,9 @@ export class OperationExecutor {
       result: summary,
       evidence: [...current.evidence, ...Object.entries(results).map(([id, r]) => ({
         id: `${task.id}:${id}`, kind: "user" as const, title: `Recibo ${id}`,
-        excerpt: JSON.stringify(r).slice(0, 2000) }))],
+        excerpt: op.procedure.steps.some(step => step.id === id && externalReadIds.has(step.capabilityId))
+          ? "External read completed; access to content requires fresh authorization."
+          : JSON.stringify(r).slice(0, 2000) }))],
       plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const })),
     };
   }
