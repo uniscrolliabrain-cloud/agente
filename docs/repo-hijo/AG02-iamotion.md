@@ -10,3 +10,6 @@ Rama campaign/install-ag2-iamotion-main: 7d85db0 trasplanta SDK, lock y pruebas 
 Histórico completo: https://github.com/uniscrolliabrain-cloud/agntia-iamotion/blob/campaign/install-ag2-iamotion/docs/install-ag2/STATUS.md
 ## Bloqueos
 Main cc57ad8: 14 commits por delante de la base de AG2. capability-installations.ts aún ausente en main. Dependencia AG1/AG7 según patrón común. Pendientes puente fino con identidad y activo autorizado, entrada única en montaje común, actualización sobre main, CI y PR a main, bundle dogfooding y recibo nativo. No inventar efectos para capacidad pura.
+
+## Montaje común desbloqueado
+PR #79 integrado en main dab28981. Rama vigente campaign/install-ag2-iamotion-integrate: f650045 SDK trasplantado sobre main; cd6c727 puente; 155c9d3 catálogo explícito IAMOTION_ASSET_GRANTS ligado a tenant/actor; 78439b7 instalador comprueba SHA256 del tarball; dd66c33 entrada única en mapa común. Falta CI, prueba de circuito nativo, vinculación del catálogo con activos empresariales reales y disponibilidad del tarball en imagen de producción (Dockerfile actual no copia vendor). No declarar verificación de bytes instalados independiente de frozen lockfile. NO DONE.
