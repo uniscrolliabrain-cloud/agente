@@ -121,7 +121,7 @@ export function accepted<T>(value?: T): DeclaredOutcome<T> {
 export function classifyAdapterResult(result: unknown): AdapterOutcomeClass {
   if (result && typeof result === "object") {
     const declaration = declarationOf(result);
-    if (declaration?.outcomeUnknown === true || declaration?.code === "outcome_unknown") return "unknown";
+    if (declaration?.outcomeUnknown === true || declaration?.code === "outcome_unknown" || declaration?.code === "outcome_accepted") return "unknown";
     const declared = declaration?.outcome;
     if (declared === "accepted" || declared === "confirmed" || declared === "unknown") {
       return declared;
