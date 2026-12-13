@@ -46,7 +46,7 @@ test("AG9 offline SDK -> C8 -> kernel -> worker -> durable receipt",{skip:proces
  assert.equal(task?.evidence.length,1);
  assert.equal(calls,1);
  assert.equal(expected.published,false);
- const claims=await h.db.list<{capabilityId:string;structuredResult?:{value:unknown;outcome:string}}>(tenant,"idempotency-claims");
+ const claims=await h.db.list<{capabilityId:string;structuredResult?:{value:unknown;outcome:string}}>(`${tenant}:${tenant}`,"idempotency-claims");
  const receipt=claims.find(c=>c.capabilityId===id)?.structuredResult;
  assert.ok(receipt,"durable step receipt required");
  assert.equal(receipt.outcome,"confirmed");
