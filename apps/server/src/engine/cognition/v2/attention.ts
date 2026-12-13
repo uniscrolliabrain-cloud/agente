@@ -53,9 +53,9 @@ export class GlobalAttentionWorkspace {
     }
     return selected;
   }
-  async select(identity: CognitiveIdentity, query: string, maxTokens: number) {
+  async select(identity: CognitiveIdentity, query: string, maxTokens: number, maxRefs = 50) {
     const boundIdentity = cognitiveIdentitySchema.parse(identity);
-    const snapshot = await this.context.getSnapshot(boundIdentity, { query, maxTokens, maxRefs: 50 });
+    const snapshot = await this.context.getSnapshot(boundIdentity, { query, maxTokens, maxRefs });
     const selected = await this.derive(boundIdentity, snapshot, query);
     const data = {
       identity: boundIdentity,
