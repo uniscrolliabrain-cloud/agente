@@ -11,6 +11,8 @@
 //   - Jitter completo (no parcial): evita thundering herd cuando N tareas
 //     fallan por el mismo proveedor caído y reintentan a la vez.
 
+import { hasExplicitUncertainty } from "./execution/outcome.ts";
+
 export interface RetryOptions {
   maxAttempts: number;
   baseMs: number;
@@ -25,6 +27,7 @@ export interface RetryOptions {
 }
 
 export function defaultIsRetryable(error: unknown): boolean {
+  if (hasExplicitUncertainty(error)) return false;
   if (!(error instanceof Error)) return false;
   // Abortos explícitos: no reintentar.
   if (error.name === "AbortError") return false;
@@ -68,7 +71,8 @@ export async function retryWithBackoff<T>(
     } catch (error) {
       lastError = error;
       if (attempt === options.maxAttempts) break;
-      if (!isRetryable(error)) break;
+      // A caller-supplied predicate cannot override an uncertain effect.
+      if (hasExplicitUncertainty(error) || !isRetryable(error)) break;
 
       // Backoff exponencial: base * 2^(attempt-1), capado a maxMs.
       const expDelay = Math.min(options.maxMs, options.baseMs * 2 ** (attempt - 1));
