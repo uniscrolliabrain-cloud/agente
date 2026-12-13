@@ -497,7 +497,7 @@ export class ActionService {
           409,
         );
     }
-    if (Date.parse(proposal.expiresAt) <= this.now()) {
+    if (!Number.isFinite(Date.parse(proposal.expiresAt)) || Date.parse(proposal.expiresAt) <= this.now()) {
       const expiredStatus: ApprovalStatus = "expired";
       const expired = await this.db.compareAndSwap<ActionProposal>(
         owner,
@@ -588,7 +588,7 @@ export class ActionService {
         // una caida justo despues del commit dejaba la accion `executing` sin
         // rastro de la decision.
         await this.recordIn(tx, owner, winner, decision === "deny" ? "Declined; no changes made" : "Approved; execution started");
-        await this.auditIn(tx, owner, winner, decision, decision === "deny" ? "Declined by user" : "Approved by user");
+        await this.auditIn(tx, owner, winner, decision, decision === "deny" ? "Declined by user" : "Approved by user", userId ?? owner);
         if (decision === "approve") {
           await tx.put(owner, "action-dispatch", {
             id: winner.id,
@@ -626,7 +626,8 @@ export class ActionService {
       });
       return claimed;
     }
-    await this.bus?.emit(owner, "action.approved", { kind: "action", id: claimed.id }, {
+    // Publish final approval only after the deferred quorum is durable.
+    if (!this.options.deferred) await this.bus?.emit(owner, "action.approved", { kind: "action", id: claimed.id }, {
       actionId: claimed.id,
       title: claimed.title.slice(0, 300),
     });
@@ -642,31 +643,37 @@ export class ActionService {
           ? Number((claimed.data as { amount?: unknown }).amount) || undefined
           : undefined,
       );
-      if (deferredRecord.status === "scheduled") {
-        // Guardamos el estado scheduled en la ActionProposal.
-        await this.db.put(owner, "actions", {
-          ...claimed,
-          status: "scheduled",
-          signers: deferredRecord.signers,
-          needed: deferredRecord.needed,
-          executeAt: deferredRecord.executeAt
-            ? new Date(deferredRecord.executeAt).toISOString()
-            : null,
+      if (deferredRecord.status !== "scheduled" && deferredRecord.status !== "collecting")
+        throw new AppError("Unexpected deferred decision state", 409);
+      const nextStatus = deferredRecord.status === "scheduled" ? "scheduled" : "awaiting_review";
+      const released = await this.db.transaction(async (tx) => {
+        // Lock action before intent, as settlement and recovery do.
+        const moved = await this.db.compareAndSwap<ActionProposal>(
+          owner, "actions", claimed.id, { status: "executing", hash: claimed.hash },
+          { status: nextStatus, signers: deferredRecord.signers, needed: deferredRecord.needed,
+            executeAt: deferredRecord.executeAt === null ? null : new Date(deferredRecord.executeAt).toISOString() },
+        );
+        if (!moved) throw new AppError("Deferred action changed before release", 409);
+        const closed = await this.db.compareAndSwap<ActionDispatchIntent>(
+          owner, "action-dispatch", claimed.id,
+          { status: "pending", attemptId, workerId: this.workerId, hash: claimed.hash },
+          { status: "settled", actionStatus: nextStatus, settledAt: new Date(this.now()).toISOString() },
+        );
+        if (!closed) throw new AppError("Deferred dispatch attempt changed before release", 409);
+        await tx.put(owner, "approval-requests", {
+          ...approval,
+          status: nextStatus === "awaiting_review" ? "pending" : "approved",
+          payload: { data: moved.data, hash: moved.hash, decision,
+            revision: (moved as { revision?: string }).revision ?? null },
+          executionStatus: nextStatus,
         });
-        return (await this.db.get<ActionProposal>(owner, "actions", claimed.id)) ?? claimed;
-      }
-      // Si aÃƒÂºn no se alcanzÃƒÂ³ el nÃƒÂºmero de firmas, la propuesta vuelve a
-      // awaiting_review con los signers acumulados.
-      if (deferredRecord.status === "collecting") {
-        await this.db.put(owner, "actions", {
-          ...claimed,
-          status: "awaiting_review",
-          signers: deferredRecord.signers,
-          needed: deferredRecord.needed,
-          executeAt: null,
-        });
-        return (await this.db.get<ActionProposal>(owner, "actions", claimed.id)) ?? claimed;
-      }
+        await this.auditIn(tx, owner, moved, "deferred", nextStatus, userId ?? owner);
+        return moved;
+      });
+      if (nextStatus === "scheduled") await this.bus?.emit(owner, "action.approved", { kind: "action", id: released.id }, {
+        actionId: released.id, title: released.title.slice(0, 300),
+      });
+      return released;
     }
     return this.run(owner, claimed, attemptId, userId ?? owner);
   }
@@ -924,7 +931,8 @@ export class ActionService {
         // Keep the original human decision; only update its execution
         // projection, in the same transaction. Do not invent missing evidence.
         const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", observed.id);
-        if (approval) await this.db.put(owner, "approval-requests", {
+        if (approval && approval.capabilityId === `action:${saved.kind}` &&
+            approval.status === "approved" && approval.payload?.hash === saved.hash) await this.db.put(owner, "approval-requests", {
           ...approval, executionStatus: saved.status,
           result: saved.result ?? saved.error ?? null,
         });
@@ -992,6 +1000,9 @@ export class ActionService {
       return { executed: false, reason: "reconcile_previous_outcome" };
     if (proposal.status !== "scheduled")
       return { executed: false, reason: `invalid_state:${proposal.status}` };
+    const due = Date.parse((proposal as { executeAt?: string }).executeAt ?? "");
+    if (!Number.isFinite(due) || due > this.now())
+      return { executed: false, reason: "dispatch_not_due" };
     try {
       await this.assertFollowUpSendable(owner, proposal);
     } catch (error) {
@@ -1027,7 +1038,7 @@ export class ActionService {
     const claimed = await this.db.transaction(async (tx) => {
       const winner = await this.db.compareAndSwap<ActionProposal>(
         owner, "actions", actionId,
-        { status: "scheduled", hash: proposal.hash },
+        { status: "scheduled", hash: proposal.hash, executeAt: (proposal as { executeAt?: string }).executeAt },
         { status: "executing", executeAt: null },
       );
       if (winner) await tx.put(owner, "action-dispatch", {
@@ -1238,13 +1249,11 @@ export class ActionService {
           },
         );
         if (!updated) throw new AppError("Dispatch action changed during recovery", 409);
-        // Keep the durable review's execution projection consistent with recovery.
         const approval = await this.db.get<ApprovalRequest>(owner, "approval-requests", action.id);
         if (approval && approval.capabilityId === `action:${action.kind}` &&
-            approval.payload?.hash === action.hash) {
+            approval.status === "approved" && approval.payload?.hash === action.hash) {
           await this.db.put(owner, "approval-requests", {
-            ...approval, executionStatus: updated.status,
-            result: updated.error ?? null,
+            ...approval, executionStatus: updated.status, result: updated.error ?? null,
           });
         }
         return true;
@@ -1270,7 +1279,7 @@ export class ActionService {
     actorId?: string,
   ) {
     await store.put(owner, "action-audit", {
-      id: `audit-${action.id}-${Date.now()}`,
+      id: `audit-${action.id}-${randomUUID()}`,
       actionId: action.id,
       taskId: action.taskId ?? null,
       // ACTIONS_ACTOR_ID_V1 — actorId de quien ejecuta la transición.
