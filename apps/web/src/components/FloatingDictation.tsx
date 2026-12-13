@@ -148,7 +148,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
       title={onSend?"Pulsa para enviar. Arrastra para dictar.":"Arrastra el logo a un bloque. Pulsa para dictar."} 
       onPointerDown={down} onPointerMove={move} onPointerUp={upEvent=>up(upEvent)}
       onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>up(e,true)}
-      onClick={e=>{if(suppress.current){suppress.current=false;return;}if(onSend&&!run.current){if(sendEnabled)onSend();}else toggle()}}
+      onClick={()=>{if(suppress.current){suppress.current=false;return;}if(onSend&&!run.current){if(sendEnabled)onSend();}else toggle()}}
       onKeyDown={e=>{if(e.key==="Escape"&&run.current){e.preventDefault();cancel()}}}>
       <BrandMark size={30}/>
     </button>
