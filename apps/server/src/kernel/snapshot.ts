@@ -55,7 +55,9 @@ export async function exportKernelSnapshot(
   const capped = Math.min(Math.max(1, limit), KERNEL_SNAPSHOT_MAX_TURNS);
   // Se lee el tenant entero por el store, no por kernel.listTurns, que filtra
   // por el owner del contexto.
+  const read = async (): Promise<KernelSnapshot> => {
   const listed = await kernel.deps.store.listTurns(tenantId, capped + 1);
+  if (listed.some(turn => turn.tenantId !== tenantId)) throw new Error("KERNEL_SNAPSHOT_SCOPE_MISMATCH");
   // Orden canonico (por id): el orden de listado del store no es estable
   // entre bases de datos y el contentHash debe sobrevivir a un roundtrip.
   const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -63,7 +65,7 @@ export async function exportKernelSnapshot(
   const thoughts: Thought[] = [];
   for (const turn of turns) thoughts.push(...(await kernel.deps.store.thoughtsOf(tenantId, turn.id)));
   thoughts.sort(byId);
-  return {
+  const snapshot: KernelSnapshot = {
     version: KERNEL_SNAPSHOT_VERSION,
     tenantId,
     exportedAt: new Date().toISOString(),
@@ -72,6 +74,11 @@ export async function exportKernelSnapshot(
     turns,
     thoughts,
   };
+  if (thoughts.length > MAX_THOUGHTS) throw new Error("KERNEL_SNAPSHOT_THOUGHT_LIMIT");
+  validateSnapshotGraph(snapshot);
+  return snapshot;
+  };
+  return kernel.deps.transaction ? kernel.deps.transaction(read) : read();
 }
 
 export interface ImportResult extends SnapshotImportCounts {
