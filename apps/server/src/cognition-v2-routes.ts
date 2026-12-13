@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { contextRequestV2Schema, memoryKindSchema } from "../../../packages/domain/src/cognition-v2.ts";
 import type { CognitionV2Runtime } from "./engine/cognition/v2/runtime.ts";
@@ -108,6 +109,13 @@ export function cognitionV2Routes(runtime: CognitionV2Runtime) {
     const result=await new ActorScreenReader(runtime.context,runtime.personaRegistry,runtime.reconcilePersonaActivation)
       .read(actor,c.req.param("personaId"),c.req.param("screen"));
     return result?c.json(result):c.json({error:"No disponible"},404);
+  });
+  app.post("/graphql", bodyLimit({ maxSize: 8192 }), async (c) => {
+    const actor = await identity(c);
+    c.header("Cache-Control", "no-store");
+    const { executeGraphQuery } = await import("./engine/cognition/v2/graph-graphql.ts");
+    const result = await executeGraphQuery(runtime.context, actor, await c.req.json().catch(() => null));
+    return c.json(result.body, result.status);
   });
   app.get("/graph/:id", async (c) => {
     const { CognitiveGraphQuery } = await import("./engine/cognition/v2/graph.ts");

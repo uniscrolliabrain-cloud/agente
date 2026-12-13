@@ -191,6 +191,27 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.equal(slow.jobs.find(j=>j.id===job.id)?.state,"completed");
     assert.ok(slow.jobs.find(j=>j.id===job.id)?.capture,"kernel capture must be recorded");
     const graph=await http("/api/cognition-v2/graph/"+encodeURIComponent("slow:"+job.id));assert.ok(graph);
+    const graphQuery = {
+      query: "query Observe($id: ID!) { neighbors(id: $id) { nodes { id title } edges { from { id } to { id } } } }",
+      variables: { id: "slow:" + job.id }, operationName: "Observe",
+    };
+    const gql = await http("/api/cognition-v2/graphql", "POST", graphQuery);
+    assert.deepEqual(gql.data.neighbors.nodes[0], { id: graph.nodes[0].id, title: graph.nodes[0].title });
+    assert.ok(gql.data.neighbors.edges.some((edge:{to:{id:string}})=>edge.to.id===working.id));
+    assert.equal((await http("/api/cognition-v2/graphql", "POST", { ...graphQuery, variables: { id: "foreign-root" } })).data.neighbors, null);
+    for (const query of [
+      "mutation { neighbors(id: \"x\") { truncated } }",
+      "{ a: neighbors(id: \"x\") { truncated } b: neighbors(id: \"x\") { truncated } }",
+      "{ neighbors(id: \"x\", depth: 4) { truncated } }",
+      "{ neighbors(id: \"x\") { nodes { body } } }",
+    ]) await http("/api/cognition-v2/graphql", "POST", { query }, 400);
+    for (const [headers, expected] of [
+      [{}, 401], [{ Authorization: "Bearer " + token, "X-Tenant-Id": "foreign-tenant" }, 403],
+    ] as const) {
+      const response = await app.request("/api/cognition-v2/graphql", { method: "POST",
+        headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(graphQuery) });
+      assert.equal(response.status, expected);
+    }
     t.diagnostic("05 explicit human task request, real worker and local artifact effect");
     // This is a separate human admission, not automatic promotion of a Slow hypothesis.
     const task=await http("/api/agent/tasks","POST",{kind:"sop",prompt:"Execute approved local procedure",roleId:role.id,input:{sopId},origin},201);

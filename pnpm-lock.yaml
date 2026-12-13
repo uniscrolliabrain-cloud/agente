@@ -35,6 +35,9 @@ importers:
       '@hono/node-server':
         specifier: ^1.19.0
         version: 1.19.17(hono@4.13.8)
+      graphql:
+        specifier: 16.14.2
+        version: 16.14.2
       hono:
         specifier: ^4.11.4
         version: 4.13.8
