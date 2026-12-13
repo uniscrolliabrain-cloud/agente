@@ -58,7 +58,7 @@ test("kernel read context keeps a user's actual role", async () => {
 });
 
 // KERNEL_TURN_READ_OWNER_TEST_V1 - Campaign core-20, 01 PS-08.
-test("a non-admin cannot read another owner's turn in the same tenant", async () => {
+for (const role of ["user", "admin"]) test(role + " cannot read another owner's turn in the same tenant", async () => {
   let read = false;
   let lookedUp: unknown;
   const app = appFor(
@@ -66,7 +66,7 @@ test("a non-admin cannot read another owner's turn in the same tenant", async ()
       deps: { store: { getTurn: async (tenantId: string, turnId: string) => { lookedUp = [tenantId, turnId]; return { id: turnId, owner: "someone-else", tenantId }; } } } as never,
       thoughtsOf: async () => { read = true; return []; },
     },
-    "user",
+    role,
   );
   const response = await app.request("/kernel/turns/turn-of-b");
   assert.equal(response.status, 404);

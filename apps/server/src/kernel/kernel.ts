@@ -310,12 +310,17 @@ export class Kernel implements KernelWriterPort {
     return saved;
   }
 
-  async thoughtsOf(ctx: KernelContext, turnId: string): Promise<Thought[]> {
+  async readTurn(ctx: KernelContext, turnId: string): Promise<Turn | undefined> {
     const tenantId = await this.tenantOf(ctx);
     const turn = await this.deps.store.getTurn(tenantId, turnId);
-    if (!turn || turn.tenantId !== tenantId || turn.owner !== ctx.owner) return [];
-    return (await this.deps.store.thoughtsOf(tenantId, turnId)).filter(
-      (thought) => thought.tenantId === tenantId && thought.owner === ctx.owner && thought.turnId === turnId,
+    return turn?.tenantId === tenantId && turn.owner === ctx.owner ? turn : undefined;
+  }
+
+  async thoughtsOf(ctx: KernelContext, turnId: string): Promise<Thought[]> {
+    const turn = await this.readTurn(ctx, turnId);
+    if (!turn) return [];
+    return (await this.deps.store.thoughtsOf(turn.tenantId, turnId)).filter(
+      (thought) => thought.tenantId === turn.tenantId && thought.owner === turn.owner && thought.turnId === turnId,
     );
   }
 
