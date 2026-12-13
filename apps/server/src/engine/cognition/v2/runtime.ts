@@ -198,6 +198,21 @@ export class CognitionV2Runtime {
       return true;
     });
   }
+  /** Trusted worker-facing closure; Fast never invokes the authority gate. */
+  async readDeliberationClosure(identity: CognitiveIdentity, origin: Parameters<SlowCognitionQueue["readOperationDrafts"]>[1]) {
+    const key = digest([identity.tenantId,identity.actorId,origin.threadId,origin.runId]);
+    const [run] = await this.db.rawQuery<{state:string;observation_pending:boolean;receipt_id:string|null}>(
+      "SELECT state,observation_pending,receipt_id FROM cognition_v2_chat_runs WHERE tenant=$1 AND id=$2 AND actor=$3 AND input_event_id=$4",
+      [identity.tenantId,key,identity.actorId,origin.inputEventId]);
+    await this.context.assertAuthorized(identity);
+    if (!await this.verifyHumanOrigin(identity,origin)) throw Error("SLOW_ORIGIN_DENIED");
+    if (run?.state !== "completed" || run.observation_pending || !run.receipt_id) return {state:"pending" as const};
+    const closure = await this.slow.readOrigin(identity,origin);
+    if (closure.truncated || closure.jobs.some(job => job.state === "queued" || job.state === "running" || (job.state === "completed" && (!job.capture || !job.runtimeReceipt?.projected))))
+      return {state:"pending" as const};
+    const proposals = await this.slow.readOperationDrafts(identity,origin);
+    return {state:"closed" as const, receiptId:run.receipt_id, proposals, authority:"none" as const};
+  }
   async identity(tenantId: string, actorId: string, owner: string, purpose: CognitiveIdentity["purpose"]): Promise<CognitiveIdentity> {
     if (!this.tenants.has(tenantId) || actorId !== owner) throw Error("DENIED");
     const membership = await this.memberships.findMembership(actorId, tenantId);
