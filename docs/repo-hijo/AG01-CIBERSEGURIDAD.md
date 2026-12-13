@@ -33,3 +33,7 @@ Capacidades existentes: security.assets.read, security.findings.read, security.j
 
 ## Evidencia y límites
 Se verificaron los commits y la existencia del PR por GitHub. No se verificó un arranque, una llamada real desde runtime ni receipt/eventos nuevos. No hay certificación de CI, SDK alpha.3 ni producción. No declarar DONE.
+
+## Actualización: patrón único del supervisor
+PR #73 redirigido a main y listo para revisión. SDK alpha.2 conservado. Montaje genérico en createApp (4b0327e), catálogo de instalaciones y validación de pins (94e88c5), generador de pins (df782f9, 5a5900a), entrypoints API y worker (2374224, b001fde), regresiones de bootstrap (7958da9).
+CI [1516](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49132229298): frozen-lockfile, typecheck raíz, web y worker PASS; suite completa aún en ejecución en la consulta. PR fusionable, no fusionado. Sin pins se conserva el arranque existente. Con pin cyber pero sin proveedor de confianza se rechaza el arranque; falta conectar ese proveedor y verificar el artefacto importado. Los otros agentes deben añadir su entrada en capability-installations.ts, no tocar app.ts/index.ts/service.ts. No confundir montaje común con activación de la vertical.
