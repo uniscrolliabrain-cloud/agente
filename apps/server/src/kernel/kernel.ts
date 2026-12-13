@@ -92,6 +92,15 @@ export class Kernel implements KernelWriterPort {
     return ctx.tenantId;
   }
 
+  /** Tree ownership is independent of tenant membership. */
+  private async ownedTurn(ctx: KernelContext, tenantId: string, turnId: string): Promise<Turn> {
+    const turn = await this.deps.store.getTurn(tenantId, turnId);
+    if (!turn || turn.tenantId !== tenantId || turn.owner !== ctx.owner) {
+      throw new Error("KERNEL_TURN_NOT_ACCESSIBLE");
+    }
+    return turn;
+  }
+
   // KERNEL_ATTENTION_BY_PERSONA_V1
   // KERNEL_LIST_TURNS_FOR_OWNER_V1
   // KERNEL_ATTENTION_PAIRS_EXPORT_V1
@@ -189,6 +198,7 @@ export class Kernel implements KernelWriterPort {
   async openChildTurn(ctx: KernelContext, parentTurnId: string, trigger: string): Promise<Turn> {
     const tenantId = await this.tenantOf(ctx);
     return this.atomically(async () => {
+      await this.ownedTurn(ctx, tenantId, parentTurnId);
       const turn = await this.deps.store.openChildTurn(tenantId, ctx.owner, parentTurnId, trigger);
       await this.deps.audit.append({
         tenantId,
@@ -274,6 +284,7 @@ export class Kernel implements KernelWriterPort {
       },
     });
     const saved = await this.atomically(async () => {
+      await this.ownedTurn(ctx, tenantId, thought.turnId);
       const appended = await this.deps.store.append(thought);
       await this.deps.audit.append({
         tenantId,
@@ -297,7 +308,7 @@ export class Kernel implements KernelWriterPort {
   async thoughtsOf(ctx: KernelContext, turnId: string): Promise<Thought[]> {
     const tenantId = await this.tenantOf(ctx);
     const turn = await this.deps.store.getTurn(tenantId, turnId);
-    if (!turn) return [];
+    if (!turn || turn.tenantId !== tenantId || turn.owner !== ctx.owner) return [];
     return this.deps.store.thoughtsOf(tenantId, turnId);
   }
 
@@ -310,6 +321,7 @@ export class Kernel implements KernelWriterPort {
   ): Promise<Turn> {
     const tenantId = await this.tenantOf(ctx);
     return this.atomically(async () => {
+    await this.ownedTurn(ctx, tenantId, turnId);
     const turn = await this.deps.store.closeTurn(tenantId, turnId, reason, closedBy);
     // KERNEL_CLOSE_CHILDREN_V1 - si el store soporta cierre recursivo, lo usamos.
     // Cierra #198: los turnos hijos abiertos quedaban huerfanos.
