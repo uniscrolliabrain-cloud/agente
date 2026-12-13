@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { calculate } from "@agntia-ventas/sales";
+import { installCapabilityPackages } from "./package-tools.ts";
+import type { CapabilityPackagePin, PackageArtifactVerifier } from "./package-loader.ts";
+import type { CapabilityRegistry } from "./registry.ts";
+import type { ToolExecutor } from "../execution/tool-executors.ts";
 import { digest } from "../cognition/v2/storage.ts";
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 import type { CapabilityPackage, CapabilityExecutionContext } from "../../../../../packages/domain/src/capability-package.ts";
@@ -55,4 +60,16 @@ export function createSalesCapabilityPackage(host: SalesQuoteHostPort, sdk: Sale
       },
     },
   };
+}
+
+/** Install the vendored SDK, never a caller-selected substitute. Activation remains with tenant publication. */
+export async function installSalesCapabilityPackage(
+  target: { registry: CapabilityRegistry; executors: Map<string, ToolExecutor> },
+  pin: CapabilityPackagePin,
+  host: SalesQuoteHostPort,
+  verifyArtifact: PackageArtifactVerifier,
+): Promise<string[]> {
+  if (!pin.artifactDigest) throw Error("SALES_ARTIFACT_PIN_REQUIRED");
+  const pkg = createSalesCapabilityPackage(host, { calculate });
+  return installCapabilityPackages(target, [pin], [pkg], verifyArtifact);
 }
