@@ -27,6 +27,7 @@ export function openRouterJevFactory(
     );
     return {
       classify: (body, signal, scope) => {
+        if (signal.aborted) return Promise.reject(Error("JEV_CANCELLED"));
         const classifier = scope && classifiers.get(scope.identity.tenantId);
         if (!classifier) return Promise.reject(Error("JEV_EGRESS_DENIED"));
         return classifier.classify(body, signal, scope);
