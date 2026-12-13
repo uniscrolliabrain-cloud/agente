@@ -49,6 +49,7 @@ export function eventsRoutes(bus: EventBus) {
     // EVENT_SSE_SCOPE_CLEANUP_V1 (core-08 PS-03, B57): capture scope and close bounded live subscription.
     const tenantId = currentTenantScope()?.tenantId;
     if (!tenantId) return c.json({ error: "Empresa no resuelta" }, 403);
+    if (globalSubscribers.countScopedOwner(tenantId, owner) >= 8) return c.json({ error: "EVENT_STREAM_LIMIT" }, 429);
     c.header("Content-Type", "text/event-stream");
     c.header("Cache-Control", "no-cache");
     c.header("Connection", "keep-alive");
@@ -76,7 +77,7 @@ export function eventsRoutes(bus: EventBus) {
           try { controller.enqueue(encoder.encode(text)); } catch { cleanup(); }
         };
         send(`event: ready\ndata: ${JSON.stringify({ ok: true, at: new Date().toISOString() })}\n\n`);
-        handle = globalSubscribers.subscribe(owner, event => {
+        handle = globalSubscribers.subscribeScopedOwner(tenantId, owner, event => {
           if (event.tenantId !== tenantId) return;
           send(`event: event\ndata: ${JSON.stringify(event)}\n\n`);
         }, types ? { types } : {});
@@ -159,7 +160,8 @@ export function eventsRoutes(bus: EventBus) {
       generatedAt: new Date().toISOString(),
       aggregatesLast24h: aggregates,
       recentCount: recent.length,
-      subscribers: globalSubscribers.count(owner),
+      subscribers: currentTenantScope()?.tenantId ? globalSubscribers.countScopedOwner(currentTenantScope()!.tenantId, owner) : 0,
+      subscriberCoverage: "local-owner-streams",
     });
   });
 
