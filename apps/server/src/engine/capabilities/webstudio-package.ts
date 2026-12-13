@@ -22,8 +22,13 @@ export async function mountWebstudioFromDeployment(target: Parameters<typeof ins
     throw Error("WEBSTUDIO_DEPLOYMENT_PINS_REQUIRED");
   const {createHash}=await import("node:crypto");
   const {readFile}=await import("node:fs/promises");
-  const bytes=await readFile(new URL("../../../../../vendor/webstudio-capabilities/index.mjs",import.meta.url));
-  const measured=createHash("sha256").update(bytes).digest("hex");
+  const artifactFiles=["audit-html.mjs","index.mjs"];
+  const artifactHash=createHash("sha256");
+  for (const name of artifactFiles) {
+    const bytes=await readFile(new URL("../../../../../vendor/webstudio-capabilities/"+name,import.meta.url));
+    artifactHash.update(name+"\0"+bytes.length+"\0").update(bytes);
+  }
+  const measured=artifactHash.digest("hex");
   return installWebstudioPackage(target,{packageName:webstudioPackage.manifest.packageName,
     version:webstudioPackage.manifest.version,origin:webstudioPackage.manifest.origin,manifestDigest,artifactDigest},
     pkg=>pkg===webstudioPackage?measured:undefined);

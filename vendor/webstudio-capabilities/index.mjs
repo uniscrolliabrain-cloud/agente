@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
+import { auditHtml } from './audit-html.mjs';
 const declaration = {
   "packageName": "@agntia/webstudio-capabilities",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "contractVersion": 1,
   "origin": "agntia-webstudio",
   "capabilities": [
@@ -42,11 +43,63 @@ const declaration = {
         "webstudio",
         "read"
       ]
+    },
+    {
+      "id": "webstudio.audit.html",
+      "version": "1.0.0",
+      "name": "Static HTML technical audit",
+      "description": "Reproducible bounded static checks of authorized HTML, without fetching or executing it.",
+      "kind": "tool",
+      "inputs": {
+        "html": {
+          "type": "string",
+          "maxLength": 32768
+        },
+        "artifactRef": {
+          "type": "string"
+        },
+        "expectedSha256": {
+          "type": "string"
+        }
+      },
+      "outputs": {
+        "auditDigest": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array"
+        },
+        "coverage": {
+          "type": "object"
+        }
+      },
+      "preconditions": [
+        "Host has authorized the supplied artifact"
+      ],
+      "sideEffects": [],
+      "permissions": [
+        "webstudio:read"
+      ],
+      "risk": "low",
+      "cost": {},
+      "idempotency": "idempotent",
+      "retryable": false,
+      "compensatable": false,
+      "requiresApproval": false,
+      "tags": [
+        "webstudio",
+        "read"
+      ]
     }
   ]
 };
 export const manifest = Object.freeze(declaration);
 export const executors = Object.freeze({
+  'webstudio.audit.html': async (input, ctx) => {
+    if (!ctx?.tenantId || !ctx?.actorId || !ctx?.idempotencyKey || !ctx?.signal) throw new TypeError('HOST_CONTEXT_REQUIRED');
+    ctx.signal.throwIfAborted();
+    return {outcome:'confirmed',output:auditHtml(input)};
+  },
   'webstudio.artifact.inspect': async (input, ctx) => {
     if (!ctx?.tenantId || !ctx?.actorId || !ctx?.idempotencyKey || !ctx?.signal) throw new TypeError('HOST_CONTEXT_REQUIRED');
     ctx.signal.throwIfAborted();

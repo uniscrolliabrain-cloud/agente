@@ -11,7 +11,8 @@
   "include": [
     "apps/server/**/*.ts",
     "packages/**/*.ts",
-    "vendor/webstudio-capabilities/index.mjs"
+    "vendor/webstudio-capabilities/index.mjs",
+    "vendor/webstudio-capabilities/audit-html.mjs"
   ],
   "exclude": [
     "node_modules",

@@ -11,7 +11,7 @@ test("WebStudio C8 installation requires trusted evidence and does not grant ten
  const registry=new CapabilityRegistry(),executors=new Map<string,ToolExecutor>();
  await assert.rejects(installWebstudioPackage({registry,executors},pin,()=>undefined),/PACKAGE_ARTIFACT_UNVERIFIED/);
  assert.equal(executors.size,0);assert.deepEqual(await registry.list(),[]);
- assert.deepEqual(await installWebstudioPackage({registry,executors},pin,()=>fixtureDigest),[id]);
+ assert.deepEqual(await installWebstudioPackage({registry,executors},pin,()=>fixtureDigest),[id,"webstudio.audit.html"]);
  assert.ok(await registry.get(id));assert.ok(executors.has(id));
  const scoped=new TenantScopedCapabilityRegistry({async resolve(){return {version:1,capabilities:[]};}});
  assert.equal(await scoped.get("tenant-b",id),undefined);
@@ -28,10 +28,11 @@ test("deployment flag is off by default and rejects legacy or missing pins",asyn
 test("deployment measures actual vendor bytes before registration",async()=>{
  const {createHash}=await import("node:crypto");
  const {readFile}=await import("node:fs/promises");
- const bytes=await readFile(new URL("../../vendor/webstudio-capabilities/index.mjs",import.meta.url));
+ const artifactHash=createHash("sha256");
+ for(const name of ["audit-html.mjs","index.mjs"]){const bytes=await readFile(new URL("../../vendor/webstudio-capabilities/"+name,import.meta.url));artifactHash.update(name+"\0"+bytes.length+"\0").update(bytes);}
  const registry=new CapabilityRegistry(),executors=new Map<string,ToolExecutor>(),target={registry,executors};
  const env={WEBSTUDIO_C8_ENABLED:"true",WEBSTUDIO_C8_MANIFEST_SHA256:pin.manifestDigest,WEBSTUDIO_C8_ARTIFACT_SHA256:"0".repeat(64)};
  await assert.rejects(mountWebstudioFromDeployment(target,"tenant",env),/ARTIFACT_UNVERIFIED/);
  assert.equal(executors.size,0);
- assert.deepEqual(await mountWebstudioFromDeployment(target,"tenant",{...env,WEBSTUDIO_C8_ARTIFACT_SHA256:createHash("sha256").update(bytes).digest("hex")}),[id]);
+ assert.deepEqual(await mountWebstudioFromDeployment(target,"tenant",{...env,WEBSTUDIO_C8_ARTIFACT_SHA256:artifactHash.digest("hex")}),[id,"webstudio.audit.html"]);
 });
