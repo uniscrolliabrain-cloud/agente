@@ -80,7 +80,7 @@ export function createVmSkillPackage(resolve:(ctx:CapabilityExecutionContext)=>P
         throw Object.assign(Error("VM_SKILL_OUTCOME_UNKNOWN"),{outcome:"unknown",receiptId:receipt.id});
       const output = def.output.parse(JSON.parse(receipt.stdout));
       if (def.writes && (output as {path?:string}).path !== path) throw Error("VM_SKILL_OUTPUT_PATH_MISMATCH");
-      return {output:{result:output,receiptId:receipt.id,reviewRequired:true},externalRef:receipt.id};
+      return {outcome:"confirmed",output:{result:output,receiptId:receipt.id,reviewRequired:true},externalRef:receipt.id};
     };
     return capabilityContractSchema.parse({id,version:"1.0.0",name:id,kind:"skill",risk:def.writes?"medium":"low",
       description:"Offline historical VM skill; output requires review, never publishes or sends.",

@@ -25,7 +25,7 @@ export function createCyberCapabilityPackage(
         throw Error("SECURITY_IDENTITY_MISMATCH");
       ctx.signal.throwIfAborted();
       const output = await bridge.read(identity, { capability: spec.child });
-      return { output, externalRef: output.delegationId };
+      return { outcome:"confirmed", output, externalRef: output.delegationId };
     };
     return capabilityContractSchema.parse({
       id: spec.id, version: spec.version, name: spec.id,

@@ -83,15 +83,22 @@ const progressSchema = z.object({
   message: z.string(), timestamp: z.string(),
 });
 
-export function deriveCodeRunStatus(runId: string, events: unknown[]): CodeRunStatus {
+export function deriveCodeRunStatus(runId: string, events: unknown[], sessionId?: string): CodeRunStatus {
   const mine = events.map(e => progressSchema.safeParse(e)).filter(r => r.success).map(r => r.data!)
-    .filter(e => e.eventId.startsWith(runId + ":"));
+    .filter(e => e.eventId.startsWith(runId + ":") && (sessionId === undefined || e.sessionId === sessionId));
   const progress = mine.map(e => ({ eventId: e.eventId, kind: e.kind, message: e.message.slice(0, 300), timestamp: e.timestamp }));
   // Solo el cierre que escribe el propio bridge al terminar el proceso es terminal.
   const cancelled = mine.find(e => e.eventId === runId + ":bridge_cancelled");
-  if (cancelled) return { state: "cancelled", progress };
   const exit = mine.find(e => e.eventId === runId + ":bridge_exit");
-  if (exit) return { state: exit.kind === "failed" ? "failed" : "succeeded", progress };
+  if (cancelled && exit) throw Error("CODE_BRIDGE_TERMINAL_CONFLICT");
+  if (cancelled) {
+    if (cancelled.kind !== "progress") throw Error("CODE_BRIDGE_TERMINAL_INVALID");
+    return { state: "cancelled", progress };
+  }
+  if (exit) {
+    if (exit.kind !== "failed" && exit.kind !== "progress") throw Error("CODE_BRIDGE_TERMINAL_INVALID");
+    return { state: exit.kind === "failed" ? "failed" : "succeeded", progress };
+  }
   return { state: "running", progress };
 }
 
@@ -118,11 +125,20 @@ export class HttpCodeBridge implements CodeBridgePort {
       // conciliacion y el replay con el mismo requestId lo resolvera.
       throw Object.assign(new Error("CODE_BRIDGE_UNREACHABLE"), { cause: error });
     }
-    const body = await response.json().catch(() => ({})) as { runId?: string; sessionId?: string; replayed?: boolean; error?: string };
-    // 4xx/5xx del bridge son rechazos antes de lanzar el proceso (busy, politica,
-    // checkout no autorizado, clave ausente): no hubo efecto.
-    if (response.status !== 202) codeRunNotDispatched("CODE_BRIDGE_REJECTED:" + String(body.error ?? response.status).slice(0, 80));
-    if (typeof body.runId !== "string" || body.runId.toLowerCase() !== input.requestId.toLowerCase())
+    const raw: unknown = await response.json().catch(() => null);
+    const body = raw && typeof raw === "object" ? raw as { accepted?: boolean; runId?: string; sessionId?: string; replayed?: boolean; error?: string } : {};
+    // Only explicit pre-launch branches of the bridge establish no effect.
+    // Generic 4xx/5xx, request conflicts and malformed replies may follow admission.
+    if (response.status !== 202) {
+      const reason = typeof body.error === "string" ? body.error : "";
+      const preLaunch = response.status === 409 && ["busy", "terminal_open", "writer_lease_held"].includes(reason)
+        || response.status === 400 && reason === "invalid_request"
+        || response.status === 403 && ["checkout_not_authorized", "operation_disabled", "openhands_explicit_enable_required", "model_not_allowed"].includes(reason)
+        || response.status === 503 && reason === "provider_key_missing";
+      if (preLaunch) codeRunNotDispatched("CODE_BRIDGE_REJECTED:" + reason);
+      throw Object.assign(new Error("CODE_BRIDGE_OUTCOME_UNKNOWN:" + response.status), { outcomeUnknown: true, code: "outcome_unknown" });
+    }
+    if (body.accepted !== true || body.sessionId !== input.sessionId || typeof body.runId !== "string" || body.runId.toLowerCase() !== input.requestId.toLowerCase())
       throw Error("CODE_BRIDGE_RUN_MISMATCH");
     return { runId: body.runId.toLowerCase(), sessionId: input.sessionId, replayed: body.replayed === true };
   }
@@ -131,7 +147,7 @@ export class HttpCodeBridge implements CodeBridgePort {
     if (!response.ok) throw Error("CODE_BRIDGE_STATUS_" + response.status);
     const events = await response.json();
     if (!Array.isArray(events)) throw Error("CODE_BRIDGE_STATUS_INVALID");
-    return deriveCodeRunStatus(runId, events);
+    return deriveCodeRunStatus(runId, events, sessionId);
   }
   async pendingApprovals(sessionId: string) {
     const response = await this.call("/tools", { method: "GET" });
@@ -144,13 +160,16 @@ export class HttpCodeBridge implements CodeBridgePort {
   }
   async decide(requestId: string, approve: boolean) {
     const response = await this.call("/tools/decision", { method: "POST", body: { id: requestId, approve } });
-    if (response.ok) return "decided" as const;
-    // TOOL_NOT_PENDING: caducada (el coder deja de esperar a los 10 min) o ya decidida.
-    if (response.status >= 400 && response.status < 500 || response.status === 500) return "not_pending" as const;
-    throw Error("CODE_BRIDGE_DECISION_" + response.status);
+    const body = await response.json().catch(() => null) as { id?: unknown; status?: unknown; error?: unknown } | null;
+    if (response.ok && body?.id === requestId && ["completed", "failed", "denied"].includes(String(body.status))) return "decided" as const;
+    if (response.status === 409 && body?.error === "TOOL_NOT_PENDING") return "not_pending" as const;
+    throw Object.assign(new Error("CODE_BRIDGE_DECISION_UNKNOWN:" + response.status), { outcomeUnknown: true, code: "outcome_unknown" });
   }
   async cancel(sessionId: string, runId: string) {
-    await this.call("/sessions/" + encodeURIComponent(sessionId) + "/cancel", { method: "POST", body: { runId } }).catch(() => undefined);
+    const response = await this.call("/sessions/" + encodeURIComponent(sessionId) + "/cancel", { method: "POST", body: { runId } });
+    const body = await response.json().catch(() => null) as { requested?: unknown } | null;
+    if (!response.ok || body?.requested !== true)
+      throw Object.assign(new Error("CODE_BRIDGE_CANCEL_UNKNOWN:" + response.status), { outcomeUnknown: true, code: "outcome_unknown" });
   }
 }
 

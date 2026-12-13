@@ -92,6 +92,15 @@ export class Kernel implements KernelWriterPort {
     return ctx.tenantId;
   }
 
+  /** Tree ownership is independent of tenant membership. */
+  private async ownedTurn(ctx: KernelContext, tenantId: string, turnId: string): Promise<Turn> {
+    const turn = await this.deps.store.getTurn(tenantId, turnId);
+    if (!turn || turn.tenantId !== tenantId || turn.owner !== ctx.owner) {
+      throw new Error("KERNEL_TURN_NOT_ACCESSIBLE");
+    }
+    return turn;
+  }
+
   // KERNEL_ATTENTION_BY_PERSONA_V1
   // KERNEL_LIST_TURNS_FOR_OWNER_V1
   // KERNEL_ATTENTION_PAIRS_EXPORT_V1
@@ -148,8 +157,10 @@ export class Kernel implements KernelWriterPort {
     const store = this.deps.store as TurnStore & {
       listOpenTurnsForThread?: (tenantId: string, owner: string) => Promise<Turn[]>;
     };
-    if (typeof store.listOpenTurnsForThread !== "function") return this.openTurn(ctx, trigger);
+    if (typeof store.listOpenTurnsForThread !== "function") throw new Error("KERNEL_RESERVATION_UNSUPPORTED");
     const listOpen = store.listOpenTurnsForThread.bind(store);
+    // Never advertise durable idempotency without a transactional lock.
+    if (!this.deps.transaction || !this.deps.lock) throw new Error("KERNEL_RESERVATION_LOCK_REQUIRED");
     // KERNEL_TURN_RESERVATION_V1 - busqueda y apertura dentro de una misma
     // transaccion y bajo un bloqueo por (owner, persona, trigger): dos mensajes
     // simultaneos comparten un turno en vez de abrir dos.
@@ -163,7 +174,8 @@ export class Kernel implements KernelWriterPort {
       const matching = open.find(
         (turn) =>
           turn.triggers.includes(trigger) &&
-          (!ctx.personaId || turn.personaId === ctx.personaId),
+          (turn.personaId ?? null) === (ctx.personaId ?? null) &&
+          turn.owner === ctx.owner && turn.tenantId === tenantId && turn.status === "open",
       );
       if (!matching) return { turn: await this.recordOpenedTurn(ctx, tenantId, trigger), created: true };
       await this.deps.audit.append({
@@ -180,8 +192,10 @@ export class Kernel implements KernelWriterPort {
       });
       return { turn: matching, created: false };
     });
-    // KERNEL_FIRE_OPEN_HOOK_V1 - el hook se dispara tambien al reusar, tras commit.
-    try { this.deps.onTurnOpened?.(reserved.turn); } catch { /* nonfatal */ }
+    // Emit creation hook only for a newly committed reservation, never on reuse.
+    if (reserved.created) {
+      try { this.deps.onTurnOpened?.(reserved.turn); } catch { /* nonfatal */ }
+    }
     if (reserved.created) globalMetrics.inc("agente_kernel_turns_opened_total", {});
     return reserved.turn;
   }
@@ -189,6 +203,7 @@ export class Kernel implements KernelWriterPort {
   async openChildTurn(ctx: KernelContext, parentTurnId: string, trigger: string): Promise<Turn> {
     const tenantId = await this.tenantOf(ctx);
     return this.atomically(async () => {
+      await this.ownedTurn(ctx, tenantId, parentTurnId);
       const turn = await this.deps.store.openChildTurn(tenantId, ctx.owner, parentTurnId, trigger);
       await this.deps.audit.append({
         tenantId,
@@ -274,6 +289,7 @@ export class Kernel implements KernelWriterPort {
       },
     });
     const saved = await this.atomically(async () => {
+      await this.ownedTurn(ctx, tenantId, thought.turnId);
       const appended = await this.deps.store.append(thought);
       await this.deps.audit.append({
         tenantId,
@@ -297,8 +313,10 @@ export class Kernel implements KernelWriterPort {
   async thoughtsOf(ctx: KernelContext, turnId: string): Promise<Thought[]> {
     const tenantId = await this.tenantOf(ctx);
     const turn = await this.deps.store.getTurn(tenantId, turnId);
-    if (!turn) return [];
-    return this.deps.store.thoughtsOf(tenantId, turnId);
+    if (!turn || turn.tenantId !== tenantId || turn.owner !== ctx.owner) return [];
+    return (await this.deps.store.thoughtsOf(tenantId, turnId)).filter(
+      (thought) => thought.tenantId === tenantId && thought.owner === ctx.owner && thought.turnId === turnId,
+    );
   }
 
   // KERNEL_CLOSE_EMITS_BUS_V1
@@ -310,6 +328,7 @@ export class Kernel implements KernelWriterPort {
   ): Promise<Turn> {
     const tenantId = await this.tenantOf(ctx);
     return this.atomically(async () => {
+    await this.ownedTurn(ctx, tenantId, turnId);
     const turn = await this.deps.store.closeTurn(tenantId, turnId, reason, closedBy);
     // KERNEL_CLOSE_CHILDREN_V1 - si el store soporta cierre recursivo, lo usamos.
     // Cierra #198: los turnos hijos abiertos quedaban huerfanos.
@@ -359,7 +378,7 @@ export class Kernel implements KernelWriterPort {
     const all = await store.listTurns(tenantId, fetch);
     // KERNEL_LIST_TURNS_PERSONA_V1 - si el ctx trae personaId, filtra por el.
     return all
-      .filter((turn) => turn.owner === ctx.owner)
+      .filter((turn) => turn.tenantId === tenantId && turn.owner === ctx.owner)
       .filter((turn) => !ctx.personaId || turn.personaId === ctx.personaId)
       .slice(0, limit);
   }
@@ -424,11 +443,12 @@ export class Kernel implements KernelWriterPort {
       listTurnsForOwner?: (tenantId: string, owner: string, limit: number) => Promise<Turn[]>;
     };
     if (typeof store.listTurnsForOwner === "function") {
-      return store.listTurnsForOwner(tenantId, ctx.owner, limit);
+      return (await store.listTurnsForOwner(tenantId, ctx.owner, limit))
+        .filter((turn) => turn.tenantId === tenantId && turn.owner === ctx.owner).slice(0, limit);
     }
     // Fallback si el store no implementa el metodo nuevo.
     const all = await this.deps.store.listTurns(tenantId, limit * 5);
-    return all.filter((turn) => turn.owner === ctx.owner).slice(0, limit);
+    return all.filter((turn) => turn.tenantId === tenantId && turn.owner === ctx.owner).slice(0, limit);
   }
 
   /**
@@ -443,7 +463,9 @@ export class Kernel implements KernelWriterPort {
       listOpenTurnsForThread?: (tenantId: string, owner: string) => Promise<Turn[]>;
     };
     if (!store.listOpenTurnsForThread) return [];
-    return store.listOpenTurnsForThread(tenantId, ctx.owner);
+    return (await store.listOpenTurnsForThread(tenantId, ctx.owner)).filter(
+      (turn) => turn.tenantId === tenantId && turn.owner === ctx.owner && turn.status === "open",
+    );
   }
 
   /** KERNEL_GRAPH_RESOLVE_V1 - resuelve una referencia contra el grafo real. */
@@ -518,6 +540,7 @@ export class Kernel implements KernelWriterPort {
     // KERNEL_FIND_OPEN_TURN_PERSONA_V1 - si el ctx trae personaId, filtra por el.
     return open.find(
       (turn) =>
+        turn.tenantId === tenantId && turn.owner === ctx.owner && turn.status === "open" &&
         turn.triggers.some((t) => t.includes(ctx.threadId as string)) &&
         (!ctx.personaId || turn.personaId === ctx.personaId),
     );

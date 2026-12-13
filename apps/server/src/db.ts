@@ -241,6 +241,25 @@ export class Store {
     );
     return (result.rows[0]?.data as T | undefined) ?? null;
   }
+  /** Exact snapshot CAS, distinct from the existing partial JSON containment CAS.
+   * Callers must supply the complete previously read record; no empty predicate.
+   * Physical identity is immutable in both the expected snapshot and patch.
+   */
+  async compareAndSwapExact<T>(
+    owner: string, kind: string, id: string,
+    expected: Record<string, unknown>, patch: Record<string, unknown>,
+  ): Promise<T | null> {
+    if (expected.id !== id || (Object.hasOwn(patch, "id") && patch.id !== id))
+      throw Error("CAS_RECORD_ID_MISMATCH");
+    if (Object.hasOwn(patch, "tenantId") && patch.tenantId !== expected.tenantId)
+      throw Error("CAS_TENANT_IMMUTABLE");
+    const result = await this.db.query(
+      "UPDATE records SET data=data || $5::jsonb,updated_at=now() WHERE owner=$1 AND kind=$2 AND id=$3 AND data = $4::jsonb RETURNING data",
+      [owner, kind, id, JSON.stringify(expected), JSON.stringify(patch)],
+    );
+    return (result.rows[0]?.data as T | undefined) ?? null;
+  }
+
   async insertIfAbsent<T extends { id: string }>(
     owner: string,
     kind: string,
@@ -280,7 +299,7 @@ export class Store {
     );
     const raw = (result.rows[0] as unknown as { value?: unknown } | undefined)?.value;
     const value = Number(raw);
-    if (!Number.isFinite(value) || value < 1) throw new Error(`SEQUENCE_UNAVAILABLE: ${kind}`);
+    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`SEQUENCE_UNAVAILABLE: ${kind}`);
     return value;
   }
 
@@ -360,14 +379,13 @@ export class Store {
     cursorUpdatedAt?: string,
     cursorId?: string,
     ownerPrefix?:string,
+    cursorOwner?: string,
   ): Promise<{ owner: string; value: T; updatedAt: string; id: string }[]> {
     if (!statuses.length) return [];
     const params: unknown[] = [kind, ...statuses];
     const placeholders = statuses.map((_, i) => `$${i + 2}`).join(",");
-    const cursorTime = this.recordsRls
-      ? `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`
-      : "updated_at";
-    const idOrder = this.recordsRls ? 'id COLLATE "C"' : "id";
+    const cursorTime = `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`;
+    const idOrder = 'id COLLATE "C"';
     let sql = `SELECT jsonb_build_object('owner',owner,'value',data) AS data, ${cursorTime}, id FROM records WHERE kind=$1 AND data->>'status' IN (${placeholders})`;
     if(ownerPrefix!==undefined){
       if(!ownerPrefix||!ownerPrefix.endsWith(":"))throw Error("Invalid owner prefix");
@@ -376,7 +394,12 @@ export class Store {
     }
     if (cursorUpdatedAt && cursorId) {
       params.push(cursorUpdatedAt, cursorId);
-      sql += ` AND (updated_at, ${idOrder}) > ($${params.length - 1}::timestamptz, $${params.length})`;
+      if (cursorOwner !== undefined) {
+        params.push(cursorOwner);
+        sql += ` AND (updated_at, ${idOrder}, owner COLLATE "C") > (${params.length - 2}::timestamptz, ${params.length - 1}, ${params.length})`;
+      } else {
+        sql += ` AND (updated_at, ${idOrder}) > (${params.length - 1}::timestamptz, ${params.length})`;
+      }
     }
     sql += ` ORDER BY updated_at ASC, ${idOrder} ASC, owner COLLATE "C" ASC LIMIT $${params.length + 1}`;
     params.push(limit);
@@ -449,15 +472,25 @@ export class Store {
    * Returns the number of deleted rows.
    */
   // DB_RECORDS_PURGE_RETENTION_V1
-  async purgeOlderThan(kind: string, days: number): Promise<number> {
+  async purgeOlderThan(kind: string, days: number, ownerPrefix?: string): Promise<number> {
+    if (!Number.isSafeInteger(days) || days < 0) throw Error("INVALID_RETENTION_DAYS");
+    const scope = currentTenantScope()?.tenantId ?? this.recordsTenant.getStore();
+    if (scope !== undefined) {
+      if (!scope || /[:\u0000-\u0020\u007f]/.test(scope)) throw Error("INVALID_RETENTION_SCOPE");
+      const expected = scope + ":";
+      if (ownerPrefix !== undefined && ownerPrefix !== expected) throw Error("TENANT_STORAGE_SCOPE_MISMATCH");
+      ownerPrefix = expected;
+    }
+    if (ownerPrefix !== undefined && !/^[^:\u0000-\u0020\u007f]+:$/.test(ownerPrefix)) throw Error("INVALID_RETENTION_PREFIX");
     // VIVA_C07_RETENTION_HOLD_V1: no automatic deletion from the primary
     // event journal before a verified compaction/checkpoint contract exists.
     // It carries causal evidence and may have an exact V2 journal counterpart.
     // Explicit, governed erasure/export is a separate operation, not this TTL.
     if (kind === "system-events") return 0;
     const result = await this.db.query(
-      "DELETE FROM records WHERE kind=$1 AND updated_at < now() - ($2 || ' days')::interval RETURNING id",
-      [kind, String(days)],
+      "DELETE FROM records WHERE kind=$1 AND updated_at < now() - ($2 || ' days')::interval" +
+        (ownerPrefix === undefined ? "" : " AND left(owner,length($3::text))=$3::text") + " RETURNING id",
+      ownerPrefix === undefined ? [kind, String(days)] : [kind, String(days), ownerPrefix],
     );
     return result.rows.length;
   }

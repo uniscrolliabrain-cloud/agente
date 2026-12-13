@@ -55,7 +55,9 @@ export async function exportKernelSnapshot(
   const capped = Math.min(Math.max(1, limit), KERNEL_SNAPSHOT_MAX_TURNS);
   // Se lee el tenant entero por el store, no por kernel.listTurns, que filtra
   // por el owner del contexto.
+  const read = async (): Promise<KernelSnapshot> => {
   const listed = await kernel.deps.store.listTurns(tenantId, capped + 1);
+  if (listed.some(turn => turn.tenantId !== tenantId)) throw new Error("KERNEL_SNAPSHOT_SCOPE_MISMATCH");
   // Orden canonico (por id): el orden de listado del store no es estable
   // entre bases de datos y el contentHash debe sobrevivir a un roundtrip.
   const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -63,7 +65,7 @@ export async function exportKernelSnapshot(
   const thoughts: Thought[] = [];
   for (const turn of turns) thoughts.push(...(await kernel.deps.store.thoughtsOf(tenantId, turn.id)));
   thoughts.sort(byId);
-  return {
+  const snapshot: KernelSnapshot = {
     version: KERNEL_SNAPSHOT_VERSION,
     tenantId,
     exportedAt: new Date().toISOString(),
@@ -72,6 +74,11 @@ export async function exportKernelSnapshot(
     turns,
     thoughts,
   };
+  if (thoughts.length > MAX_THOUGHTS) throw new Error("KERNEL_SNAPSHOT_THOUGHT_LIMIT");
+  validateSnapshotGraph(snapshot);
+  return snapshot;
+  };
+  return kernel.deps.transaction ? kernel.deps.transaction(read) : read();
 }
 
 export interface ImportResult extends SnapshotImportCounts {
@@ -80,6 +87,54 @@ export interface ImportResult extends SnapshotImportCounts {
 
 export class SnapshotImportError extends Error {
   constructor(readonly code: string, readonly status: 400 | 409 | 501) { super(code); }
+}
+
+/** Validate the closed structural graph before any store mutation.
+ * Truncated exports may omit other turns, but cannot omit thoughts of included turns.
+ */
+export function validateSnapshotGraph(snapshot: KernelSnapshot): void {
+  const { tenantId, turns, thoughts, truncated } = snapshot;
+  const byTurn = new Map(turns.map(t => [t.id, t]));
+  const byThought = new Map(thoughts.map(t => [t.id, t]));
+  const fail = () => { throw new SnapshotImportError("SNAPSHOT_GRAPH_INVALID", 409); };
+  if (byTurn.size !== turns.length || byThought.size !== thoughts.length) fail();
+  for (const turn of turns) {
+    if (turn.tenantId !== tenantId ||
+        new Set(turn.thoughtIds).size !== turn.thoughtIds.length ||
+        new Set(turn.childTurnIds).size !== turn.childTurnIds.length) fail();
+    for (const id of turn.thoughtIds) {
+      const thought = byThought.get(id);
+      if (!thought || thought.turnId !== turn.id || thought.owner !== turn.owner) fail();
+    }
+    for (const id of turn.childTurnIds) {
+      const child = byTurn.get(id);
+      if (id === turn.id || (!child && !truncated) ||
+          (child && (child.parentTurnId !== turn.id || child.owner !== turn.owner))) fail();
+    }
+    if (turn.parentTurnId !== undefined) {
+      const parent = byTurn.get(turn.parentTurnId);
+      if ((!parent && !truncated) ||
+          (parent && (parent.owner !== turn.owner || !parent.childTurnIds.includes(turn.id)))) fail();
+    }
+    const seen = new Set<string>();
+    let cursor: Turn | undefined = turn;
+    while (cursor) {
+      if (seen.has(cursor.id)) fail();
+      seen.add(cursor.id);
+      cursor = cursor.parentTurnId === undefined ? undefined : byTurn.get(cursor.parentTurnId);
+    }
+  }
+  for (const thought of thoughts) {
+    const turn = byTurn.get(thought.turnId);
+    if (thought.tenantId !== tenantId || !turn || turn.owner !== thought.owner ||
+        !turn.thoughtIds.includes(thought.id) ||
+        (thought.attention.thoughtId !== undefined && thought.attention.thoughtId !== thought.id)) fail();
+    const refs = [...thought.edges.map(e => e.toThoughtId), ...thought.context.priorThoughts];
+    for (const id of refs) {
+      const target = byThought.get(id);
+      if (target && target.owner !== thought.owner) fail();
+    }
+  }
 }
 
 /** Importa en `targetTenantId`, que debe ser el tenant de la peticion autenticada. */
@@ -97,6 +152,9 @@ export async function importKernelSnapshot(
   if (snapshot.tenantId !== targetTenantId) throw new SnapshotImportError("SNAPSHOT_TENANT_MISMATCH", 409);
   if (snapshotContentHash(snapshot.tenantId, snapshot.turns, snapshot.thoughts) !== snapshot.contentHash)
     throw new SnapshotImportError("SNAPSHOT_HASH_MISMATCH", 409);
+  validateSnapshotGraph(snapshot);
+  // Partial exports are diagnostic only: omitted nodes cannot be safely restored.
+  if (snapshot.truncated) throw new SnapshotImportError("SNAPSHOT_TRUNCATED", 409);
   const store = kernel.deps.store;
   if (!store.importSnapshot) throw new SnapshotImportError("SNAPSHOT_IMPORT_UNSUPPORTED", 501);
   const counts = await store.importSnapshot(snapshot.tenantId, snapshot.turns, snapshot.thoughts);

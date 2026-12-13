@@ -43,6 +43,8 @@ export class InMemoryTurnStore implements TurnStore {
     if (!parent) throw new Error(`Parent turn not found: ${parentTurnId}`);
     if (parent.tenantId !== tenantId)
       throw new Error(`Tenant mismatch: ${tenantId} != ${parent.tenantId}`);
+    if (parent.owner !== owner) throw new Error("Parent turn not accessible");
+    if (parent.childTurnIds.length >= 100) throw new Error("Child turn limit reached");
     const child = turnSchema.parse({
       id: randomUUID(),
       tenantId,

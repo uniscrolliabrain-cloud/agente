@@ -14,6 +14,20 @@ function canonical(value: unknown): unknown {
 export const canonicalJson = (value: unknown): string => JSON.stringify(canonical(value));
 export const digest = (value: unknown) => createHash("sha256").update(canonicalJson(value)).digest("hex");
 export type SqlStore = Pick<Store, "rawQuery" | "transaction">;
+/** Runtime entry point: shared Postgres must use a separately migrated
+ * schema and restricted-role verification, never bootstrap DDL.
+ * Composition remains responsible for authorization and scoped workers.
+ */
+export async function prepareCognitionStorage(db: Store, modules: import("./rls.ts").CognitionRlsModules = {}): Promise<void> {
+  if (db.recordsRls) {
+    const { assertCognitionRls } = await import("./rls.ts");
+    await assertCognitionRls(db, modules);
+    return;
+  }
+  if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_RLS_REQUIRES_SHARED_POSTGRES");
+  await installCognitionV2(db);
+}
+
 export async function installCognitionV2(db: Store): Promise<void> {
   // No destructive changes; event source records and legacy readers remain intact.
   for (const sql of [

@@ -22,8 +22,6 @@ export async function withRead<T extends Record<string, unknown>>(
 ): Promise<T> {
   // owner del store se resuelve con ctx.tenantId + actor.id, no se sustituye.
   const owner = `${ctx.tenantId}:${ctx.actor.id}`;
-  const record = await deps.db.get<T>(owner, kind, id);
-  if (!record) throw new AppError("Not found", 404);
   const target: PolicyTarget = { ownerId: ctx.actor.id };
   const decision = await deps.pdp.can(ctx, "read", kind as never, undefined, target);
   if (decision === "deny") {
@@ -48,6 +46,11 @@ export async function withRead<T extends Record<string, unknown>>(
     // aqui solo se audita la denegacion del PDP.
     throw new AppError("Forbidden", 403);
   }
+  const record = await deps.db.get<T>(owner, kind, id);
+  if (!record) throw new AppError("Not found", 404);
+  if (record.id !== id || (record.tenantId !== undefined && record.tenantId !== ctx.tenantId))
+    throw new AppError("Record binding mismatch", 403);
   const filtered = await deps.fieldFilter.filter(ctx, kind, record, target);
+  if (await deps.pdp.can(ctx,"read",kind as never,undefined,target) !== "allow") throw new AppError("Forbidden",403);
   return fn(filtered as T);
 }

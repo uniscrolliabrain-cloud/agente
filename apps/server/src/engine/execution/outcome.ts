@@ -54,11 +54,18 @@ function declarationOf(error: unknown): AdapterOutcomeDeclaration | undefined {
  * adaptador lo declara; por si solo, un `status` numerico no basta: un timeout
  * tambien puede llevar un status. Por eso `status` no se usa como evidencia.
  */
+export function hasExplicitUncertainty(error: unknown): boolean {
+  const d = declarationOf(error);
+  return d?.outcomeUnknown === true || d?.code === "outcome_unknown" ||
+    d?.code === "outcome_accepted" || d?.outcome === "accepted" || d?.outcome === "unknown" ||
+    (error instanceof RuntimeStepFailure && error.disposition === "reconcile");
+}
+
 export function classifyAdapterFailure(error: unknown): AdapterFailureClassification {
   const declared = declarationOf(error);
   const outcome = declared?.outcome;
   // Contradictory uncertainty markers dominate positive declarations.
-  if (declared?.outcomeUnknown === true || declared?.code === "outcome_unknown") {
+  if (declared?.outcomeUnknown === true || declared?.code === "outcome_unknown" || declared?.code === "outcome_accepted" || (error instanceof RuntimeStepFailure && error.disposition === "reconcile")) {
     return { outcome: "unknown", retrySafe: false, reason: "adapter declared unknown outcome" };
   }
   if (outcome && POSITIVE_NO_EFFECT.has(outcome)) {
@@ -114,7 +121,7 @@ export function accepted<T>(value?: T): DeclaredOutcome<T> {
 export function classifyAdapterResult(result: unknown): AdapterOutcomeClass {
   if (result && typeof result === "object") {
     const declaration = declarationOf(result);
-    if (declaration?.outcomeUnknown === true || declaration?.code === "outcome_unknown") return "unknown";
+    if (declaration?.outcomeUnknown === true || declaration?.code === "outcome_unknown" || declaration?.code === "outcome_accepted") return "unknown";
     const declared = declaration?.outcome;
     if (declared === "accepted" || declared === "confirmed" || declared === "unknown") {
       return declared;
@@ -132,10 +139,14 @@ export function requiresReconciliation(status: string | undefined): boolean {
 /** Only the runtime can promote an adapter declaration to a safe retry,
  * after the durable claim transition succeeds. Unclassified failures stop. */
 export class RuntimeStepFailure extends Error {
+  readonly code: "outcome_unknown" | "runtime_retry_safe";
+  readonly outcomeUnknown: boolean;
   constructor(message:string,readonly disposition:"retry_safe"|"reconcile",options?:ErrorOptions){
     super(message,options);this.name="RuntimeStepFailure";
+    this.outcomeUnknown=disposition==="reconcile";
+    this.code=this.outcomeUnknown?"outcome_unknown":"runtime_retry_safe";
   }
 }
 export function runtimeFailureDisposition(error:unknown):"retry_safe"|"reconcile" {
-  return error instanceof RuntimeStepFailure?error.disposition:"reconcile";
+  return error instanceof RuntimeStepFailure && !hasExplicitUncertainty(error) ? error.disposition : "reconcile";
 }

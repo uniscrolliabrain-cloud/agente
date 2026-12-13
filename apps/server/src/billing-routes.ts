@@ -5,7 +5,20 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Store } from "./db.ts";
 import { AppError } from "./errors.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
 import { backgroundFailure } from "./log.ts";
+
+export const stripeCustomerBindingSchema = z.strictObject({
+  id: z.string().regex(/^cus_[A-Za-z0-9]+$/), tenantId: z.string().min(1), owner: z.string().min(1),
+});
+export async function assertStripeCustomerBinding(db: Pick<Store, "get">, owner: string, customerId: string) {
+  const scope = currentTenantScope();
+  if (!scope || scope.actorId !== owner || !/^cus_[A-Za-z0-9]+$/.test(customerId)) throw new AppError("BILLING_CUSTOMER_SCOPE_DENIED", 403);
+  const binding = stripeCustomerBindingSchema.safeParse(await db.get("system", "stripe-customer-bindings", customerId));
+  if (!binding.success || binding.data.id !== customerId || binding.data.tenantId !== scope.tenantId || binding.data.owner !== owner)
+    throw new AppError("BILLING_CUSTOMER_SCOPE_DENIED", 403);
+  return binding.data;
+}
 
 const stripeEventSchema = z.object({
   id: z.string().min(1),
@@ -26,17 +39,18 @@ export function billingRoutes(db: Store) {
 
     const raw = await c.req.text();
     // Verificacion simplificada: el header contiene t=...,v1=...
-    const parts = Object.fromEntries(signature.split(",").map((p) => p.split("=") as [string, string]));
-    const timestamp = parts.t;
-    const provided = parts.v1;
-    if (!timestamp || !provided) throw new AppError("Malformed signature", 401);
+    const parts = signature.split(",").map(p => p.trim().split("="));
+    const timestamps = parts.filter(p => p[0] === "t").map(p => p[1]);
+    const signatures = parts.filter(p => p[0] === "v1").map(p => p[1]);
+    const timestamp = timestamps[0];
+    if (timestamps.length !== 1 || !timestamp || !/^\\d+$/.test(timestamp) || !signatures.length)
+      throw new AppError("Malformed signature", 401);
+    if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) throw new AppError("Stripe signature expired", 401);
 
     const payload = `${timestamp}.${raw}`;
     const expected = createHmac("sha256", secret).update(payload).digest("hex");
-    if (
-      expected.length !== provided.length ||
-      !timingSafeEqual(Buffer.from(expected), Buffer.from(provided))
-    ) {
+    if (!signatures.some(provided => typeof provided === "string" && /^[a-f0-9]{64}$/.test(provided) &&
+      timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(provided, "hex")))) {
       throw new AppError("Signature mismatch", 403);
     }
 
@@ -48,26 +62,23 @@ export function billingRoutes(db: Store) {
     }
 
     // Dedupe por event.id.
-    const existing = await db.get<{ id: string }>("system", "stripe-events", parsed.id);
-    if (existing) return c.json({ ok: true, deduped: true });
-
-    await db.put("system", "stripe-events", {
+    const inserted = await db.insertIfAbsent("system", "stripe-events", {
       id: parsed.id,
       type: parsed.type,
       receivedAt: new Date().toISOString(),
       data: parsed.data.object,
     });
 
-    return c.json({ ok: true });
+    return c.json({ ok: true, deduped: !inserted });
   });
 
   // GET /api/billing/invoices?customerId=cus_...
   app.get("/invoices", async (c) => {
     const customerId = c.req.query("customerId");
     if (!customerId) throw new AppError("customerId required", 422);
+    await assertStripeCustomerBinding(db, c.get("owner"), customerId);
     const events = await db
-      .list<{ type: string; data: Record<string, unknown> }>("system", "stripe-events")
-      .catch(() => []);
+      .list<{ type: string; data: Record<string, unknown> }>("system", "stripe-events");
     const invoices = events
       .filter((e) => e.type === "invoice.paid" || e.type === "invoice.payment_failed")
       .map((e) => e.data)

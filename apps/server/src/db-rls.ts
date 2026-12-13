@@ -125,11 +125,15 @@ export async function assertRecordsRls(store: Store): Promise<void> {
       AND EXISTS (
         SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid
         AND t.tgname = 'agntia_records_fill_tenant' AND t.tgenabled IN ('O', 'A')
+        AND NOT t.tgisinternal AND t.tgtype = 7
+        AND t.tgfoid = to_regprocedure('agntia_records_fill_tenant()')
+        AND t.tgqual IS NULL AND t.tgnargs = 0
       )
       AND (
         SELECT count(*) = 2 AND bool_and(
-          (polname = 'agntia_records_tenant_isolation' AND polcmd = '*' AND polqual IS NOT NULL AND polwithcheck IS NOT NULL)
-          OR (polname = 'agntia_records_control_read' AND polcmd = 'r' AND polqual IS NOT NULL AND polwithcheck IS NULL))
+          polpermissive AND polroles = ARRAY[0::oid] AND (
+          (polname = 'agntia_records_tenant_isolation' AND polcmd = '*' AND polqual IS NOT NULL AND polwithcheck IS NOT NULL AND pg_get_expr(polqual, polrelid) = pg_get_expr(polwithcheck, polrelid))
+          OR (polname = 'agntia_records_control_read' AND polcmd = 'r' AND polqual IS NOT NULL AND polwithcheck IS NULL)))
         FROM pg_policy WHERE polrelid = c.oid
       ) AS ready
     FROM pg_class c WHERE c.oid = to_regclass('records')

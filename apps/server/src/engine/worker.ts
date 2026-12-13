@@ -20,9 +20,20 @@ import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import { backgroundFailure } from "../log.ts";
 // WORKER_RETRY_V1
 import { defaultIsRetryable } from "./retry.ts";
+import { hasExplicitUncertainty } from "./execution/outcome.ts";
 import { DeadLetterQueue } from "./dead-letter.ts";
 import { globalMetrics } from "../metrics/registry.ts";
 import type { EventBus, SystemEventSource, SystemEventType } from "./events/index.ts";
+
+/** Recovery failures are not normal scheduled polls or human interactions. */
+export function workerRecoveryBudget(state: Record<string, unknown>, raw = process.env.TASK_MAX_ATTEMPTS): { failures: number; limit: number } {
+  const count = state.workerRecoveryFailures;
+  const parsed = Number(raw ?? "5");
+  return {
+    failures: typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : 0,
+    limit: Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 5,
+  };
+}
 
 export class LostLeaseError extends Error {
   constructor() {
@@ -366,7 +377,26 @@ export class TaskWorker {
       leaseId: previous.leaseId ?? null,
       ...(currentTenantScope()?{tenantId:previous.tenantId,...(previous.assignedBy?{assignedBy:previous.assignedBy}:{}),...(previous.assignedTo?{assignedTo:previous.assignedTo}:{})}:{}),
     };
+    expected.attempts = previous.attempts;
     if (previous.status === "running") expected.leaseUntil = previous.leaseUntil;
+    if (previous.status === "scheduled") expected.nextRunAt = previous.nextRunAt;
+    expected.updatedAt = previous.updatedAt;
+    const recovery = workerRecoveryBudget(previous.state);
+    const recoveryFailures = recovery.failures + (previous.status === "running" ? 1 : 0);
+    // Expired leases consume a recovery attempt even when the previous process
+    // died without running its catch block. Do not invoke the handler at ceiling.
+    if (recoveryFailures >= recovery.limit || previous.state.reconciliationRequired === true) {
+      const reason = previous.state.reconciliationRequired === true
+        ? "TASK_RECONCILIATION_REQUIRED" : "TASK_RECOVERY_BUDGET_EXHAUSTED";
+      const stopped = await this.db.compareAndSwap<AgentTask>(owner, "tasks", previous.id, expected, {
+        status: "failed", error: reason, leaseId: null, leaseUntil: null,
+        state: { ...previous.state, workerRecoveryFailures: recoveryFailures,
+          ...{ reconciliationRequired: true, reconciliationReason: reason } },
+        updatedAt: new Date(this.now()).toISOString(),
+      });
+      if (stopped) await new DeadLetterQueue(this.db).enqueue(stopped, reason, owner).catch(error => backgroundFailure("dead-letter recovery ceiling", error));
+      return;
+    }
 
     const swapped = await this.db.compareAndSwap<AgentTask>(owner, "tasks", previous.id, expected, {
       status: "running",
@@ -374,6 +404,7 @@ export class TaskWorker {
       leaseUntil: new Date(this.now() + leaseMs).toISOString(),
       updatedAt: new Date(this.now()).toISOString(),
       attempts: previous.attempts + 1,
+      state: { ...previous.state, workerRecoveryFailures: recoveryFailures },
     });
     if (!swapped) return;
     // WORKER_TASK_NONNULL_V1 - task se declara ya no-nulo: es `let` porque
@@ -443,6 +474,7 @@ export class TaskWorker {
         authzCacheAt = now;
         authzAllowed = await stillAuthorized(latest);
       }
+      if (controller.signal.aborted || (fresh && Date.parse(currentLeaseUntil ?? "") <= this.now())) throw new LostLeaseError();
       if (!authzAllowed) {
         // Abortar antes de lanzar deja la tarea en `queued` (no `failed`): parar
         // por suspension no es un fallo del trabajo ni agota reintentos.
@@ -459,10 +491,11 @@ export class TaskWorker {
     };
     const checkpoint = async (patch: Partial<AgentTask>) => {
       if (controller.signal.aborted) throw new LostLeaseError();
+      await guard(true);
       if(this.options.requireDurableScope){
         if(binding({...task,...patch})!==admittedBinding)throw Error("WORKER_DELEGATION_BINDING_CHANGED");
-        await guard(true);
       }
+      if (patch.state) patch = { ...patch, state: { ...patch.state, workerRecoveryFailures: patch.leaseId === null ? 0 : recoveryFailures } };
       const next = await this.db.compareAndSwap<AgentTask>(
         owner,
         "tasks",
@@ -573,8 +606,10 @@ export class TaskWorker {
       }
       throw error;
     }
+    let renewingLease = false;
     const heartbeat = setInterval(
       () => {
+        if (controller.signal.aborted || renewingLease) return;
         // WORKER_GUARD_INVALIDATE_V1 - el heartbeat toca DB: invalidamos cache
         // para que el proximo guard lea estado fresco y detecte robos de lease.
         // HEARTBEAT_ALWAYS_INVALIDATE_V1
@@ -592,6 +627,7 @@ export class TaskWorker {
           return;
         }
         const renewed = new Date(this.now() + leaseMs).toISOString();
+        renewingLease = true;
         void this.db
           .compareAndSwap(
             owner,
@@ -604,7 +640,8 @@ export class TaskWorker {
             if (value) currentLeaseUntil = renewed;
             else { abortCause ??= "lease"; controller.abort(); }
           })
-          .catch(() => { abortCause ??= "lease"; controller.abort(); });
+          .catch(() => { abortCause ??= "lease"; controller.abort(); })
+          .finally(() => { renewingLease = false; });
       },
       Math.max(10, Math.floor(leaseMs / 3)),
     );
@@ -642,6 +679,7 @@ export class TaskWorker {
         state: {
           ...((result.state as Record<string, unknown> | undefined) ?? task.state ?? {}),
           lastRunDurationMs: durationMs,
+          workerRecoveryFailures: 0,
         },
       });
       const finishMeta: { id: string } & Record<string, unknown> = {
@@ -657,17 +695,19 @@ export class TaskWorker {
       if (typeof task.state.entityId === "string") finishMeta.entityId = task.state.entityId;
       await this.db.put(owner, "runs", finishMeta);
     } catch (error) {
-      if (error instanceof LostLeaseError || controller.signal.aborted) {
+      if (!hasExplicitUncertainty(error) && (error instanceof LostLeaseError || controller.signal.aborted)) {
         // WORKER_ATTEMPT_CEILING_V1 - un lease perdido reencolaba la tarea sin
         // techo: si el intento moria siempre por timeout, la tarea volvia a la
         // cola indefinidamente y el coste lo pagaba el tenant. Ahora, agotado
         // el presupuesto, termina en `failed` y va al dead-letter. Un apagado
         // ordenado (aborted) no consume presupuesto: se reencola igual.
-        const maxAttempts = Number(process.env.TASK_MAX_ATTEMPTS ?? "5") || 5;
+        const maxAttempts = recovery.limit;
         // WORKER_ABORT_CAUSE_V1 - antes `!aborted`: un timeout (que aborta) nunca
         // agotaba el presupuesto y la tarea se reencolaba sin fin.
         const consumesBudget = !this.stopping && abortCause !== "suspension";
-        const exhausted = consumesBudget && task.attempts >= maxAttempts;
+        const failures = recoveryFailures + (consumesBudget ? 1 : 0);
+        const exhausted = consumesBudget && failures >= maxAttempts;
+        const recoveryState = { ...task.state, workerRecoveryFailures: failures };
         const settledRow = await this.db.compareAndSwap(
           owner,
           "tasks",
@@ -676,16 +716,17 @@ export class TaskWorker {
           exhausted
             ? {
                 status: "failed",
-                error: `Reintentos agotados (${task.attempts}/${maxAttempts})`,
+                error: `Reintentos agotados (${failures}/${maxAttempts})`,
+                state: { ...recoveryState, reconciliationRequired: true, reconciliationReason: "TASK_RECOVERY_BUDGET_EXHAUSTED" },
                 leaseId: null,
                 leaseUntil: null,
                 updatedAt: new Date(this.now()).toISOString(),
               }
-            : { status: "queued", leaseId: null, leaseUntil: null },
+            : { status: "queued", leaseId: null, leaseUntil: null, state: recoveryState },
         );
         if (exhausted && settledRow) {
           try {
-            await event("error", "Task needs attention", `Reintentos agotados (${task.attempts}/${maxAttempts})`);
+            await event("error", "Task needs attention", `Reintentos agotados (${failures}/${maxAttempts})`);
           } catch (eventError) {
             backgroundFailure("record exhausted task", eventError);
           }
@@ -713,6 +754,7 @@ export class TaskWorker {
           {
             status: "failed",
             error: detail,
+            ...(hasExplicitUncertainty(error) ? { state: { ...task.state, reconciliationRequired: true, reconciliationReason: detail.slice(0, 2000) } } : {}),
             leaseId: null,
             leaseUntil: null,
             updatedAt: new Date(this.now()).toISOString(),
@@ -742,7 +784,7 @@ export class TaskWorker {
         leaseId,
         { status: "running" },
         {
-          status: controller.signal.aborted ? "paused" : "failed",
+          status: controller.signal.aborted && !hasExplicitUncertainty(error) ? "paused" : "failed",
           finishedAt: new Date(this.now()).toISOString(),
         },
       );

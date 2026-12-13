@@ -84,6 +84,7 @@ export type CapabilityStepReceipt = {
 export type CapabilityResultOptions = {
   expectedContractDigest:string;
   beforeDispatch:()=>Promise<void>;
+  signal?: AbortSignal;
 };
 export class CapabilityRunner implements StepRunner {
   constructor(
@@ -114,20 +115,27 @@ export class CapabilityRunner implements StepRunner {
 
   /** Only the existing claim path can return a durable effect receipt. */
   async runWithResult(ctx:ExecutionContext,step:PlanStep,options:CapabilityResultOptions):Promise<CapabilityStepReceipt> {
-    const result=await this.executeStep(ctx,step,options);
-    if(!result)throw Error("CAPABILITY_RESULT_RECEIPT_REQUIRED");
-    return result;
+    try {
+      const result=await this.executeStep(ctx,step,options);
+      if(!result)throw Error("CAPABILITY_RESULT_RECEIPT_REQUIRED");
+      return result;
+    } catch (error) {
+      // A receipt caller may have optional steps. Only a fenced, positively
+      // proven no-effect failure may be treated as skippable/retryable.
+      if (error instanceof RuntimeStepFailure) throw error;
+      throw new RuntimeStepFailure(error instanceof Error ? error.message : "CAPABILITY_RESULT_RECONCILE", "reconcile", { cause: error });
+    }
   }
   /** READ_RESULT_V1 - lectura pura (sin efectos ni aprobacion): mismo principal,
    * PDP y revalidacion del contrato, sin claim; devuelve el valor, no un recibo de efecto. */
-  async readWithResult(ctx:ExecutionContext,step:PlanStep,options:{expectedContractDigest:string}):Promise<{value:unknown;contractDigest:string}> {
+  async readWithResult(ctx:ExecutionContext,step:PlanStep,options:{expectedContractDigest:string;signal?:AbortSignal;beforeDispatch?:()=>Promise<void>}):Promise<{value:unknown;contractDigest:string}> {
     const box:{value?:unknown;contractDigest?:string}={};
-    await this.executeStep(ctx,step,undefined,{expectedContractDigest:options.expectedContractDigest,box});
+    await this.executeStep(ctx,step,undefined,{expectedContractDigest:options.expectedContractDigest,box,signal:options.signal,beforeDispatch:options.beforeDispatch});
     if(!("value" in box)||!box.contractDigest)throw Error("CAPABILITY_READ_RESULT_REQUIRED");
     return {value:box.value,contractDigest:box.contractDigest};
   }
   private async executeStep(ctx:ExecutionContext,step:PlanStep,options?:CapabilityResultOptions,
-    read?:{expectedContractDigest:string;box:{value?:unknown;contractDigest?:string}}):Promise<CapabilityStepReceipt|undefined> {
+    read?:{expectedContractDigest:string;box:{value?:unknown;contractDigest?:string};signal?:AbortSignal;beforeDispatch?:()=>Promise<void>}):Promise<CapabilityStepReceipt|undefined> {
     ctx = { ...ctx };
     step = { ...step, inputs: structuredClone(step.inputs) };
     const startedAt = Date.now();
@@ -431,7 +439,7 @@ export class CapabilityRunner implements StepRunner {
       }
       let result: unknown;
       try {
-        result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
+        result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey, options?.signal);
       } catch (error) {
         // CAPABILITY_RUNNER_ERROR_KIND_V1 - solo una declaracion positiva de
         // ausencia de efecto permite reintentar. Un error generico posterior
@@ -565,7 +573,11 @@ export class CapabilityRunner implements StepRunner {
     // Ruta sin claim (lectura pura: sin efectos declarados ni aprobacion).
     if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
     await assertCapabilityCurrent();
-    const readResult = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
+    await read?.beforeDispatch?.();
+    read?.signal?.throwIfAborted();
+    const readResult = await exec.run(ctx, capability.id, step.inputs, idempotencyKey, read?.signal);
+    read?.signal?.throwIfAborted();
+    if (read) { if (requiresAuthority) await this.authorize(ctx, capability, startedAt); await assertCapabilityCurrent(); await read.beforeDispatch?.(); }
     if (read) {
       if (classifyAdapterResult(readResult) !== "confirmed") throw Error("CAPABILITY_READ_UNCONFIRMED");
       read.box.value = structuredClone((readResult as { value?: unknown }).value);

@@ -126,7 +126,7 @@ async function loadJwks(url: string, options: VerifyJwtOptions): Promise<Jwk[]> 
       503,
     );
   }
-  const keys = (body as { keys?: unknown }).keys;
+  const keys = body && typeof body === "object" ? (body as { keys?: unknown }).keys : undefined;
   if (!Array.isArray(keys) || keys.length === 0) {
     throw new AppError("JWT verification unavailable: empty JWKS", 503);
   }
@@ -151,7 +151,7 @@ async function verifyAsymmetric(
   const keys = await loadJwks(options.jwksUrl, options);
   const kid = decoded.header.kid;
   const candidates = kid ? keys.filter((k) => k.kid === kid) : keys;
-  const jwk = candidates.find((k) => !k.alg || k.alg === alg) ?? candidates[0];
+  const jwk = candidates.find((k) => (!k.alg || k.alg === alg) && (alg.startsWith("RS") ? k.kty === "RSA" : k.kty === "EC") && (k.use === undefined || k.use === "sig"));
   if (!jwk) throw new AppError("JWT signing key not found", 401);
   let key;
   try {
@@ -197,12 +197,12 @@ function audienceMatches(aud: unknown, expected: string): boolean {
 export async function verifyJwtToken(token: string, options: VerifyJwtOptions): Promise<JwtPayload> {
   const decoded = decodeJwt(token);
   const alg = decoded.header.alg as Alg;
-  if (alg in HMAC) {
+  if (Object.prototype.hasOwnProperty.call(HMAC, alg)) {
     if (!options.secret) {
       throw new AppError("JWT verification is not configured (secret)", 503);
     }
     verifyHmac(decoded, alg as HmacAlg, options.secret);
-  } else if (alg in ASYM) {
+  } else if (Object.prototype.hasOwnProperty.call(ASYM, alg)) {
     await verifyAsymmetric(decoded, alg as AsymAlg, options);
   } else {
     // alg=none y cualquier algoritmo no listado: rechazo explicito.
@@ -215,7 +215,7 @@ export async function verifyJwtToken(token: string, options: VerifyJwtOptions): 
 
   const nowSeconds = Math.floor((options.now ?? Date.now)() / 1000);
   const skew = options.clockSkewSeconds ?? 30;
-  if (nowSeconds > claims.exp + skew) throw new AppError("JWT expired", 401);
+  if (nowSeconds >= claims.exp + skew) throw new AppError("JWT expired", 401);
   if (typeof claims.nbf === "number" && nowSeconds + skew < claims.nbf) {
     throw new AppError("JWT not yet valid", 401);
   }

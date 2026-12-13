@@ -45,6 +45,19 @@ export class CapabilityRegistry {
     this.capabilities.set(parsed.id, parsed);
   }
 
+  /** Validate and clone the whole new batch before publishing any contract.
+   * Synchronous composition boundary: no observer can see a half batch. */
+  registerNewBatch(batch: readonly CapabilityContract[]): void {
+    const staged = new Map<string, CapabilityContract>();
+    for (const raw of batch) {
+      const parsed = capabilityContractSchema.parse(raw);
+      if (this.capabilities.has(parsed.id) || staged.has(parsed.id))
+        throw Error("PACKAGE_CAPABILITY_COLLISION: " + parsed.id);
+      staged.set(parsed.id, structuredClone(parsed));
+    }
+    for (const [id, contract] of staged) this.capabilities.set(id, contract);
+  }
+
   async get(id: string): Promise<CapabilityContract | undefined> {
     const contract = this.capabilities.get(id);
     // CAPABILITY_REGISTRY_INTEGRITY_V1 (AG3 MT01 PS1): discovery must not mutate authority metadata.
