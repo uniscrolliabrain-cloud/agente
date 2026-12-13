@@ -81,7 +81,7 @@ export class ContextServingFacade {
     private readonly countTokens = (text: string) => Buffer.byteLength(text, "utf8"),
     // LONGITUDINAL_CONTEXT_V1 - memoria longitudinal montada. Opcional: sin ella
     // la atencion no inventa contexto narrativo, falla cerrado.
-    private readonly longitudinal?: Pick<LongitudinalMemory, "context"> & Partial<Pick<LongitudinalMemory,"resolveSegment">>) {}
+    private readonly longitudinal?: Pick<LongitudinalMemory, "context"> & Partial<Pick<LongitudinalMemory,"resolveSegment"|"resolveSource">>) {}
   /** A journal-bound projection is not evidence if its source was lost.
    * Legacy/direct imports without a projection event remain descriptive;
    * their separate provenance contracts are not upgraded by this check. */
@@ -193,14 +193,9 @@ export class ContextServingFacade {
       return {id:ref.id,body:text,epistemic:"untrusted_journal_excerpt"};
     }
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
-    const chunks:string[]=[];
-    for(let i=0;i<16;i++){
-      const segment=await this.longitudinal.resolveSegment(identity,ref.id+"#"+i);
-      if(!segment){if(i===0)return null;break;}
-      if(segment.sourceEventId!==ref.id)return null;
-      chunks.push(segment.text);
-    }
-    // A missing later segment must not silently change the inference binding.
+    // Never infer source completeness from the first missing segment.
+    const chunks=await this.longitudinal.resolveSource?.(identity,ref.id,16);
+    if(!chunks?.length)return null;
     const body=JSON.stringify(chunks);
     if(Buffer.byteLength(body,"utf8")>16000)return null;
     await this.assertAuthorized(identity);
@@ -244,19 +239,21 @@ export class ContextServingFacade {
     // to preserve prompt ordering. Reserve only the capacity actually used.
     const narrative: {ref:ContextSnapshotV2["refs"][number];segment:ContextSnapshotV2["segments"][number]}[]=[];
     let narrativeTokens=0;
+    let narrativeTruncated=false;
     if(this.longitudinal?.resolveSegment){
       const budget=Math.floor(options.maxTokens/4);
       if(budget>0){
         const pack=await this.longitudinalContext(identity,{query:options.query.slice(0,500),budget,limit:40});
+        narrativeTruncated=pack.degraded;
         for(const item of pack.items){
-          if(narrative.length>=Math.max(1,Math.floor(options.maxRefs/4)))break;
+          if(narrative.length>=Math.max(1,Math.floor(options.maxRefs/4))){narrativeTruncated=true;break;}
           const id="longitudinal:"+item.ref.id;
           if(id.length>200||narrative.some(x=>x.ref.id===id)||eligible.some(x=>x.id===id))continue;
           const bound=await this.longitudinal.resolveSegment(identity,item.ref.id);
           if(!bound||bound.text!==item.text)throw Error("CONTEXT_CHANGED_RETRY");
           const text=canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId});
           const tokens=this.countTokens(text);
-          if(narrativeTokens+tokens>budget)continue;
+          if(narrativeTokens+tokens>budget){narrativeTruncated=true;continue;}
           narrative.push({ref:{id,revision:1,sourceEventId:bound.sourceEventId,kind:"longitudinal"},segment:{refId:id,text,trust:"untrusted_data",tokens}});
           narrativeTokens+=tokens;
         }
@@ -286,7 +283,7 @@ export class ContextServingFacade {
     const content = { sourceGeneration, ...(Object.keys(weights).length ? {feedbackWeights:weights}:{}), maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
-      digest: digest(content), truncated: records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
+      digest: digest(content), truncated: narrativeTruncated || records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
     await this.projections.db.rawQuery(`INSERT INTO cognition_v2_snapshots(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb)`, [identity.tenantId, snapshot.id, identity.actorId, JSON.stringify(snapshot)]);
     return snapshot;
   }
