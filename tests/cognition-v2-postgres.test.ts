@@ -4,6 +4,9 @@ import { randomUUID } from "node:crypto";
 import { createStore } from "../apps/server/src/db.ts";
 import { installCognitionV2, DurableEventSink, DurableProjector } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import { persistentKernel } from "./fixtures/cognition-v2/kernel.ts";
+import { PersonaRegistry } from "../apps/server/src/engine/agents/personas/registry.ts";
+import { EventBus } from "../apps/server/src/engine/events/bus.ts";
+import { createPersonaActivationReconciler } from "../apps/server/src/kernel/personas-bootstrap.ts";
 const url = process.env.COGNITION_TEST_POSTGRES_URL;
 test("C02 real Postgres: pinned connections, concurrent rollback, atomic event ordering and kernel capture", { skip: !url ? "Requires explicit local synthetic COGNITION_TEST_POSTGRES_URL" : false }, async () => {
   const db = await createStore({ databaseUrl: url }); const db2 = await createStore({ databaseUrl: url });
@@ -33,4 +36,33 @@ test("C02 real Postgres: pinned connections, concurrent rollback, atomic event o
     const [first, second] = await Promise.all([kernel.captureAsyncResult(ctx, capture), kernel.captureAsyncResult(ctx, capture)]);
     assert.equal(first.id, second.id); assert.equal((await kernel.deps.store.listTurns(tenant, 100)).length, 1);
   } finally { await db.close(); await db2.close(); }
+});
+
+test("Postgres: a second profile check in the same transaction cannot wait behind its own SQL lock", { skip: !url }, async () => {
+  const db = await createStore({ databaseUrl: url });
+  const reconcile = createPersonaActivationReconciler(new PersonaRegistry(), db, new EventBus(db));
+  const tenant = `profiles-${randomUUID()}`;
+  const locked = Promise.withResolvers<void>();
+  const queued = Promise.withResolvers<void>();
+  const otherRequest = locked.promise.then(() => {
+    const pending = reconcile(tenant);
+    queued.resolve();
+    return pending;
+  });
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await db.transaction(async () => {
+      await reconcile(tenant);
+      locked.resolve();
+      await queued.promise;
+      await Promise.race([reconcile(tenant), new Promise<never>((_, reject) => {
+        deadline = setTimeout(() => reject(Error("PROFILE_RECONCILIATION_LOCK_INVERSION")), 3000);
+      })]);
+    });
+  } finally {
+    clearTimeout(deadline);
+    locked.resolve();
+    await otherRequest;
+    await db.close();
+  }
 });

@@ -205,7 +205,11 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     t.diagnostic("04 Slow proposal, kernel capture, graph");
     const snapshot=await scope(()=>runtime.context.getSnapshot(identity,{query:"Synthetic authorized context",maxTokens:4000,maxRefs:10}));
     const job=await http("/api/cognition-v2/slow","POST",{prompt:"Preparar propuesta",snapshotId:snapshot.id,key:"c10-slow",origin},202);
-    assert.equal(await runtime.slow.tick(tenantId),true);assert.equal(slowCalls,1);await drain();
+    assert.equal(await runtime.slow.tick(tenantId),true);
+    const [persistedSlow] = await db.rawQuery<{state:string;failure_code:string|null}>(
+      "SELECT state,failure_code FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2", [tenantId, job.id]);
+    assert.equal(persistedSlow?.state, "completed", persistedSlow?.failure_code ?? "Slow job did not complete");
+    assert.equal(slowCalls,1);await drain();
     const slow=await scope(()=>runtime.slow.readOrigin(identity,origin));
     assert.equal(slow.jobs.find(j=>j.id===job.id)?.state,"completed");
     assert.ok(slow.jobs.find(j=>j.id===job.id)?.capture,"kernel capture must be recorded");
