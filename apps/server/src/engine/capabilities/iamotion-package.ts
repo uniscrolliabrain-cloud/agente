@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { installCapabilityPackages } from "./package-tools.ts";
+import type { CapabilityPackagePin, PackageArtifactVerifier } from "./package-loader.ts";
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 import type { CapabilityPackage, CapabilityExecutionContext } from "../../../../../packages/domain/src/capability-package.ts";
 
@@ -60,8 +62,20 @@ export function createIAMotionCapabilityPackage(
         if (!result || typeof result !== "object" || !("ok" in result) || result.ok !== true || !("timeline" in result))
           throw Error("IAMOTION_COMPILATION_REJECTED");
         ctx.signal.throwIfAborted();
-        return { output: result.timeline };
+        return { outcome: "confirmed", output: result.timeline };
       },
     },
   };
+}
+
+/** Host composition entry; trusted pins are supplied by common bootstrap. */
+export function installIamotionCapabilityPackage(
+  target: Parameters<typeof installCapabilityPackages>[0],
+  pin: CapabilityPackagePin,
+  compiler: MotionCompiler,
+  resolveAsset: Parameters<typeof createIAMotionCapabilityPackage>[1],
+  verifyArtifact: PackageArtifactVerifier,
+): Promise<string[]> {
+  if (!pin.artifactDigest) throw Error("IAMOTION_ARTIFACT_PIN_REQUIRED");
+  return installCapabilityPackages(target, [pin], [createIAMotionCapabilityPackage(compiler, resolveAsset)], verifyArtifact);
 }
