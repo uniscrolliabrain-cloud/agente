@@ -477,6 +477,14 @@ export async function createApp(
   }
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
+  // AG7_GOOGLE_READ_INSTALL_V1: explicit deployment pin, no tenant auto-grant.
+  if(process.env.GOOGLE_READ_MANIFEST_DIGEST){
+    const { installGoogleReadPackage } = await import("./engine/capabilities/google-read-install.ts");
+    const { createGoogleReadAuthorization } = await import("./engine/capabilities/google-read-authorization.ts");
+    await installGoogleReadPackage({registry:agent.capabilities,executors:agent.toolExecutors},
+      createGoogleReadAuthorization(google,authorizeWorkspaceRead),
+      {mode:config.mode,capabilityMode:agent.capabilityMode,manifestDigest:process.env.GOOGLE_READ_MANIFEST_DIGEST});
+  }
   if(agent.capabilityMode==="published"){
     if(!cognitionV2||!cognitionV2Tenants.size)throw Error("VIVA_REQUIRED_COGNITION_TENANTS");
     if(!bus.usesTransactionStore(db))throw Error("VIVA_REQUIRED_SHARED_TRANSACTION_STORE");
