@@ -744,7 +744,7 @@ export class TaskWorker {
         leaseId,
         { status: "running" },
         {
-          status: controller.signal.aborted ? "paused" : "failed",
+          status: controller.signal.aborted && !hasExplicitUncertainty(error) ? "paused" : "failed",
           finishedAt: new Date(this.now()).toISOString(),
         },
       );
