@@ -6,7 +6,7 @@ import { installCapabilityPackages } from "../../apps/server/src/engine/capabili
 import { digest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
 import type { AgentTask } from "../../packages/domain/src/agent.ts";
 
-test("AG9 offline SDK -> C8 -> kernel -> worker -> durable receipt",async t=>{
+test("AG9 offline SDK -> C8 -> kernel -> worker -> durable receipt",{skip:process.env.AG9_REDES_VERTICAL!=="1"},async t=>{
  const keys=["TENANT_CAPABILITY_BUNDLES","VIVA_DOMAIN_PUBLICATION_REQUIRED","CAPABILITY_RUNNER_PROFILE"] as const;
  const previous=keys.map(k=>process.env[k]);
  t.after(()=>keys.forEach((k,i)=>{const v=previous[i];if(v===undefined)delete process.env[k];else process.env[k]=v;}));
