@@ -9,7 +9,7 @@ import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
-import { currentTenantScope } from "./tenant-scope.ts";
+import { currentTenantScope, runInTenantScope } from "./tenant-scope.ts";
 import { chunkText, embedTexts, RAG_MAX_CHUNKS_PER_SOURCE } from "./engine/rag.ts";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -141,6 +141,9 @@ export class Files {
   async reconcileImport(owner: string, id: string, tenantId = "default"): Promise<Artifact | null> {
     fileSegment(id);
     const tenant = await this.storageTenant(owner, tenantId);
+    if (!currentTenantScope() && this.db instanceof TenantScopedStore)
+      return runInTenantScope({tenantId: tenant, actorId: owner}, () => this.reconcileImport(owner, id, tenant));
+    if (this.db.inTransaction) throw new AppError("File recovery requires independent commit", 409);
     const intent = await this.db.get<FileImportIntent>(owner, "file-import-intents", id);
     if (!intent) return this.db.get<Artifact>(owner, "files", id);
     if (intent.id !== id || intent.owner !== owner || intent.tenantId !== tenant ||
@@ -185,6 +188,10 @@ export class Files {
     tenantId: string,
     parentId?: string,
   ): Promise<Artifact> {
+    if (!currentTenantScope() && this.db instanceof TenantScopedStore) {
+      const tenant = await this.storageTenant(owner, tenantId);
+      return runInTenantScope({tenantId: tenant, actorId: owner}, () => this.import(owner, name, bytes, source, tenant, parentId));
+    }
     if (bytes.length === 0) throw new AppError("Empty file", 422);
     if (bytes.length > MAX_BYTES) throw new AppError("Files must be 10 MB or smaller", 413);
     // PARENT_OWNED — si hay parentId, debe existir y ser del mismo owner.
@@ -288,6 +295,10 @@ export class Files {
 
   /** Reads the stored bytes. Tries .bin first (current format), falls back to .pdf (legacy). */
   async bytes(owner: string, id: string, tenantId: string = "default") {
+    if (!currentTenantScope() && this.db instanceof TenantScopedStore) {
+      const tenant = await this.storageTenant(owner, tenantId);
+      return runInTenantScope({tenantId: tenant, actorId: owner}, () => this.bytes(owner, id, tenant));
+    }
     await this.get(owner, id);
     // FILES_TENANT_SCOPE_V1 - evita leer del directorio legacy default cuando
     // la petición ya resolvió un tenant autenticado.
