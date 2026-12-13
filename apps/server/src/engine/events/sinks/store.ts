@@ -226,7 +226,8 @@ export class StoreQuery implements EventQuery {
     } catch {
       // Fallback al comportamiento previo si select falla (p. ej. PGlite sin
       // soporte para GROUP BY sobre jsonb). Mantiene la funcionalidad.
-      const rows = await this.db.list<SystemEvent>(owner, KIND, { limit: 5000 });
+      const rows = await this.db.list<SystemEvent>(owner, KIND, { limit: 5001 });
+      if (rows.length >= 5000) throw Error("EVENT_AGGREGATE_COVERAGE_UNKNOWN");
       const counts = new Map<SystemEventType, number>();
       for (const event of rows) {
         if (event.emittedAt < since) continue;
