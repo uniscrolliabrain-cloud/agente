@@ -221,6 +221,8 @@ export function authRoutes(
   };
   app.post("/switch-tenant", async (c) => {
     const owner = c.get("owner");
+    const account = await users.getById(owner);
+    if (!account || account.active !== true || account.id !== owner) throw new AppError("Usuario no disponible", 403);
     const body = z.object({ tenantId: z.string().min(1).max(100) }).parse(await c.req.json());
     if (options.previewTenantSwitch) {
       if (!/^[a-z0-9-]{1,64}$/.test(body.tenantId)) throw new AppError("tenantId invalido", 422);
@@ -229,6 +231,7 @@ export function authRoutes(
       if (decision.principal.tenantId !== body.tenantId) throw new AppError("tenant mismatch", 403, { code: "TENANT_MISMATCH" });
       return c.json({ ok: true, tenantId: body.tenantId, token: await issueTenantSession(owner, body.tenantId) });
     }
+    if (options.config?.mode === "live") throw new AppError("Tenant switch authority unavailable", 503);
     // Composicion sin resolver (routers aislados): comportamiento previo.
     // Resolver el tenantId activo actual del owner.
     const currentTenantId = await db
@@ -287,7 +290,7 @@ export function authRoutes(
   // PATCH /api/auth/me -> cambiar nombre y/o contrasena del propio usuario
   app.patch("/me", async (c) => {
     const me = await users.getById(c.get("owner"));
-    if (!me) throw new AppError("Usuario no encontrado", 404);
+    if (!me || me.active !== true) throw new AppError("Usuario no disponible", 403);
     const body = z
       .object({
         name: z
@@ -332,7 +335,7 @@ export function authRoutes(
   // GET /api/auth/users -> solo admin
   app.get("/users", async (c) => {
     const me = await users.getById(c.get("owner"));
-    if (!me || me.role !== "admin") throw new AppError("Solo admin", 403);
+    if (!me || me.active !== true || me.role !== "admin") throw new AppError("Solo admin", 403);
     const all: User[] = await users.list();
     return c.json(
       all.map((u) => ({
@@ -350,7 +353,7 @@ export function authRoutes(
   // POST /api/auth/users -> crear usuario (solo admin)
   app.post("/users", async (c) => {
     const me = await users.getById(c.get("owner"));
-    if (!me || me.role !== "admin") throw new AppError("Solo admin", 403);
+    if (!me || me.active !== true || me.role !== "admin") throw new AppError("Solo admin", 403);
     const body = createUserSchema.parse(await c.req.json());
     const user = await users.create(body);
     return c.json(
@@ -369,7 +372,7 @@ export function authRoutes(
   // PATCH /api/auth/users/:id -> editar usuario (solo admin)
   app.patch("/users/:id", async (c) => {
     const me = await users.getById(c.get("owner"));
-    if (!me || me.role !== "admin") throw new AppError("Solo admin", 403);
+    if (!me || me.active !== true || me.role !== "admin") throw new AppError("Solo admin", 403);
     const id = c.req.param("id");
     const raw = await c.req.json<{ role?: string; active?: boolean }>();
     if (id === me.id && raw.role === "user")
@@ -391,7 +394,7 @@ export function authRoutes(
   // DELETE /api/auth/users/:id (solo admin)
   app.delete("/users/:id", async (c) => {
     const me = await users.getById(c.get("owner"));
-    if (!me || me.role !== "admin") throw new AppError("Solo admin", 403);
+    if (!me || me.active !== true || me.role !== "admin") throw new AppError("Solo admin", 403);
     if (c.req.param("id") === me.id) throw new AppError("No puedes borrarte a ti mismo", 409);
     await users.remove(c.req.param("id"));
     return c.json({ ok: true });
@@ -400,7 +403,7 @@ export function authRoutes(
   // GET /api/auth/users/:id/tasks -> ultimas tareas del usuario (solo admin)
   app.get("/users/:id/tasks", async (c) => {
     const me = await users.getById(c.get("owner"));
-    if (!me || me.role !== "admin") throw new AppError("Solo admin", 403);
+    if (!me || me.active !== true || me.role !== "admin") throw new AppError("Solo admin", 403);
     const target = await users.getById(c.req.param("id"));
     if (!target) throw new AppError("Usuario no encontrado", 404);
     const limit = Math.min(Number(c.req.query("limit") ?? "20") || 20, 100);
