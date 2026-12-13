@@ -84,6 +84,7 @@ export type CapabilityStepReceipt = {
 export type CapabilityResultOptions = {
   expectedContractDigest:string;
   beforeDispatch:()=>Promise<void>;
+  signal?: AbortSignal;
 };
 export class CapabilityRunner implements StepRunner {
   constructor(
@@ -438,7 +439,7 @@ export class CapabilityRunner implements StepRunner {
       }
       let result: unknown;
       try {
-        result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
+        result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey, options?.signal);
       } catch (error) {
         // CAPABILITY_RUNNER_ERROR_KIND_V1 - solo una declaracion positiva de
         // ausencia de efecto permite reintentar. Un error generico posterior
@@ -572,7 +573,7 @@ export class CapabilityRunner implements StepRunner {
     // Ruta sin claim (lectura pura: sin efectos declarados ni aprobacion).
     if (requiresAuthority) await this.authorize(ctx, capability, startedAt);
     await assertCapabilityCurrent();
-    const readResult = await exec.run(ctx, capability.id, step.inputs, idempotencyKey);
+    const readResult = await exec.run(ctx, capability.id, step.inputs, idempotencyKey, options?.signal);
     if (read) {
       if (classifyAdapterResult(readResult) !== "confirmed") throw Error("CAPABILITY_READ_UNCONFIRMED");
       read.box.value = structuredClone((readResult as { value?: unknown }).value);
