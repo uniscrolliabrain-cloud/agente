@@ -108,7 +108,7 @@ export class DurableJevEgressGate implements JevEgressGate {
   async reconcileExpired(limit = 100): Promise<number> {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw Error("JEV_RECOVERY_LIMIT");
     return this.db.transaction(async () => {
-      const rows = await this.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_egress_receipts WHERE tenant=$1 AND state='reserved' AND expires_at<=$2 ORDER BY id LIMIT $3 FOR UPDATE SKIP LOCKED`, [this.tenant, new Date(this.clock()).toISOString(), limit]);
+      const rows = await this.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_egress_receipts WHERE tenant=$1 AND state='reserved' AND expires_at<=$2 ORDER BY expires_at,id LIMIT $3 FOR UPDATE SKIP LOCKED`, [this.tenant, new Date(this.clock()).toISOString(), limit]);
       for (const row of rows) await this.db.rawQuery(`UPDATE cognition_v2_egress_receipts SET state='uncertain',finished_at=$3 WHERE tenant=$1 AND id=$2`, [this.tenant, row.id, new Date(this.clock()).toISOString()]);
       // No quota refund: network timeout is not proof of zero provider billing.
       return rows.length;

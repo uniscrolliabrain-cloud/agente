@@ -42,7 +42,10 @@ export interface SemanticEvaluationContext {
   origin?: SlowInput["origin"];
   ontologyId: "agntiapro.cards"; ontologyVersion: "1.0.0";
 }
-export interface SemanticClassifier { classify(body: string, signal: AbortSignal, context?: SemanticEvaluationContext): Promise<unknown> }
+export interface SemanticClassifier {
+  classify(body: string, signal: AbortSignal, context?: SemanticEvaluationContext): Promise<unknown>;
+  reconcileEgress?(tenant: string): Promise<number>;
+}
 export class RulesClassifier implements SemanticClassifier {
   async classify(body: string) {
     const labels: ("risk" | "question" | "summary" | "uncertain")[] = [];
