@@ -353,11 +353,11 @@ export class ContextServingFacade {
       if(ref.kind==="longitudinal")continue;
       const record=await this.resolve(identity,ref.id,ref.revision);
       if(!record||(record.kind!=="card"&&record.kind!=="memory"))continue;
-      const refs=await graph.evidencePulse(identity,record.id,record.revision);
+      const {refs,truncated}=await graph.evidencePulseReport(identity,record.id,record.revision);
       if(!await this.readSnapshot(identity,snapshotId))return null;
-      return {snapshotId,root:{id:record.id,revision:record.revision},refs,authority:"none" as const};
+      return {snapshotId,root:{id:record.id,revision:record.revision},refs,truncated,authority:"none" as const};
     }
-    return {snapshotId,root:null,refs:[],authority:"none" as const};
+    return {snapshotId,root:null,refs:[],truncated:snapshot.truncated,authority:"none" as const};
   }
   async getDelta(identity: CognitiveIdentity, baseId: string, nextId: string) {
     const base = await this.readSnapshot(identity, baseId), next = await this.readSnapshot(identity, nextId);
