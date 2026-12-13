@@ -37,7 +37,7 @@ export function createGoogleReadAuthorization(
       if(!connection || !connection.generation) throw Error("GOOGLE_READ_DENIED");
       const expected:GoogleReadConnection={
         tenantId:ctx.tenantId,actorId:ctx.actorId,connectionId:connection.id,revision:connection.generation,
-        client:new GoogleClient({getAccessToken:async()=>{
+        client:new GoogleClient({signal:ctx.signal,getAccessToken:async()=>{
           ctx.signal.throwIfAborted();
           if(!await current(ctx,expected)) throw Error("GOOGLE_READ_REVOKED");
           const token=await auth.accessToken(ctx.actorId,expected.connectionId,expected.revision);
