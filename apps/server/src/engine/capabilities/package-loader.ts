@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { digest } from "../cognition/v2/storage.ts";
 import { validateCapabilityPackage, type CapabilityExecutor, type CapabilityPackage } from "../../../../../packages/domain/src/capability-package.ts";
+import type { CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import type { CapabilityRegistry } from "./registry.ts";
 
 const pinSchema = z.strictObject({
@@ -19,17 +20,15 @@ export type CapabilityPackagePin = z.infer<typeof pinSchema>;
  * separately verify the immutable build artifact before importing its code.
  * The returned executor map is for runner composition only, not a dispatch API.
  */
-export async function loadCapabilityPackages(
-  registry: CapabilityRegistry,
+export function stageCapabilityPackages(
   rawPins: readonly CapabilityPackagePin[],
   packages: readonly CapabilityPackage[],
-): Promise<ReadonlyMap<string, CapabilityExecutor>> {
+): { contracts: CapabilityContract[]; executors: Map<string, CapabilityExecutor> } {
   const pins = z.array(pinSchema).parse(rawPins);
   const byName = new Map(pins.map(pin => [pin.packageName, pin]));
   if (byName.size !== pins.length) throw Error("PACKAGE_PIN_DUPLICATE");
-  const existing = new Set((await registry.list()).map(contract => contract.id));
   const seen = new Set<string>();
-  const contracts = [];
+  const contracts: CapabilityContract[] = [];
   const executors = new Map<string, CapabilityExecutor>();
   for (const pkg of packages) {
     const validated = validateCapabilityPackage(pkg);
@@ -42,7 +41,7 @@ export async function loadCapabilityPackages(
       throw Error("PACKAGE_PIN_MISMATCH");
     if (pin.manifestDigest !== digest(manifest)) throw Error("PACKAGE_DIGEST_MISMATCH");
     for (const contract of validated.capabilities) {
-      if (existing.has(contract.id) || executors.has(contract.id)) throw Error("PACKAGE_CAPABILITY_COLLISION");
+      if (executors.has(contract.id)) throw Error("PACKAGE_CAPABILITY_COLLISION");
       const descriptor = Object.getOwnPropertyDescriptor(pkg.executors, contract.id);
       if (!descriptor || typeof descriptor.value !== "function" || !descriptor.enumerable)
         throw Error("PACKAGE_EXECUTOR_INVALID");
@@ -51,7 +50,12 @@ export async function loadCapabilityPackages(
     }
   }
   if (seen.size !== pins.length) throw Error("PACKAGE_PIN_MISSING");
-  // No await after validation: commit the prevalidated batch synchronously.
-  for (const contract of contracts) registry.register(contract);
-  return executors;
+  return { contracts, executors };
+}
+
+/** Compatibility entry point: composition only, no dynamic installation. */
+export async function loadCapabilityPackages(registry: CapabilityRegistry, rawPins: readonly CapabilityPackagePin[], packages: readonly CapabilityPackage[]): Promise<ReadonlyMap<string, CapabilityExecutor>> {
+  const staged = stageCapabilityPackages(rawPins, packages);
+  registry.registerNewBatch(staged.contracts);
+  return staged.executors;
 }
