@@ -15,13 +15,13 @@ GOOGLE_READ_MANIFEST_DIGEST debe contener digest del manifiesto normalizado de l
 ## Gates pendientes
 Ejecutar en checkout del SHA exacto:
 - npx tsc --noEmit -p .
-- npx tsx --import ./tests/setup.ts --test --test-timeout=120000 --test-force-exit tests/capacidades/google-read-package.test.ts tests/capacidades/google-read-authorization.test.ts tests/capacidades/google-read-vertical.test.ts
+- npx tsx --import ./tests/setup.ts --test --test-timeout=120000 --test-force-exit tests/capacidades/google-read-package.test.ts tests/capacidades/google-read-authorization.test.ts tests/capacidades/google-read-vertical.test.ts tests/capacidades/google-read-cancellation.test.ts
 - suite y gates de BIOPSIA-33.
 No ejecutados: acceso por API GitHub, no checkout con dependencias ni credencial sandbox verificada.
 
 ## Residuales de seguridad y convergencia
 - Probar lectura real con cuenta de prueba autorizada, dos tenants, revocación y cancelación. El scope OAuth de Drive concede acceso a los archivos visibles a esa cuenta; no se certifica una ACL empresarial más estrecha. Self-read únicamente; sin delegación.
 - El runtime de lectura no genera claim de efecto; devuelve valor y digest, persiste en checkpoint y proyecta evidencia/evento. No confundir con receipt de escritura. Falta certificar revocación al reanudar checkpoint y al consultar evidencia histórica; no exponer resultados antiguos por defecto. Revisar minimización de contenido en evidencia y logs, y retención.
-- El cliente HTTP tiene timeout propio; la cancelación del contexto se comprueba antes/después, pero falta propagar abort a la petición en vuelo. No declarar cancelación inmediata.
+- Cancelación HTTP implementada en 722e45e8 y 0b001a2f; regresión 34cb98dd. Combina la señal del runtime y timeout de 30 segundos; no certificada. La renovación OAuth interna conserva su timeout propio.
 - Gate de admisión, persistencia real, publicación de bundles, pins de artefacto y rutas compartidas siguen sujetos a certificación de convergencia. No autoactivar ni ampliar scopes.
 - Composio/MCP: no se acredita cierre de registro universal ni adaptador live; mantener como trabajo posterior sobre C8 sin autoexposición al LLM.
