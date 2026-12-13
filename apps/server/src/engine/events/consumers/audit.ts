@@ -10,6 +10,7 @@
 import { globalSubscribers } from "../subscriber.ts";
 import type { Store } from "../../../db.ts";
 import type { SystemEvent } from "../types.ts";
+import { backgroundFailure } from "../../../log.ts";
 
   // AUDIT_CONSUMER_EXCLUDES_KERNEL_V1
 const AUDITED_TYPES = new Set([
@@ -22,6 +23,31 @@ const AUDITED_TYPES = new Set([
   "system.error",
 ]);
 
+// A journal observation is not a cryptographically chained kernel audit entry.
+// Keep the original journal identity and never fabricate a hash or actor.
+export async function projectBusAuditObservation(db: Store, event: SystemEvent): Promise<void> {
+  if (!AUDITED_TYPES.has(event.type)) return;
+  const owner = db.recordsRls ? event.tenantId + ":" + event.tenantId : event.tenantId;
+  const apply = async () => {
+    await db.insertIfAbsent(owner, "bus-audit-observations", {
+      id: "bus-audit-" + event.id,
+      tenantId: event.tenantId,
+      owner: event.owner,
+      sourceEventId: event.id,
+      type: event.type,
+      source: event.source,
+      actorId: event.actorId ?? null,
+      actorKind: event.actorKind ?? null,
+      payload: event.payload,
+      emittedAt: event.emittedAt,
+      correlationId: event.correlationId ?? null,
+      evidence: "journal-observation",
+    });
+  };
+  if (db.recordsRls) await db.withRecordsTenant(event.tenantId, apply);
+  else await apply();
+}
+
 export interface AuditConsumerHandle {
   stop(): void;
 }
@@ -30,29 +56,11 @@ export function startAuditConsumer(
   owners: string[],
   db: Store,
 ): AuditConsumerHandle {
-  const handles = owners.map((owner) =>
-    globalSubscribers.subscribe(owner, (event: SystemEvent) => {
-      // EVENTS_CONSUMERS_AUDIT_SKIP_KERNEL_V1
-      if (!AUDITED_TYPES.has(event.type)) return;
-      // Escritura best-effort: no bloquea el bus.
-      void db
-        .put(event.tenantId, "audit-entries", {
-          id: `bus-audit-${event.id}`,
-          tenantId: event.tenantId,
-          owner: event.owner,
-          action: event.type,
-          actor: { kind: event.source.kind, id: event.source.id },
-          payload: event.payload,
-          hash: "bus-consumer",
-          timestamp: event.emittedAt,
-        })
-        .catch(() => {});
-    }),
-  );
-
-  return {
-    stop() {
-      for (const h of handles) h.unsubscribe();
-    },
-  };
+  const allowedOwners = new Set(owners);
+  const handle = globalSubscribers.subscribeAll(async event => {
+    if (!allowedOwners.has(event.owner)) return;
+    try { await projectBusAuditObservation(db, event); }
+    catch (error) { backgroundFailure("event.audit.observation", error); }
+  }, { types: [...AUDITED_TYPES] });
+  return { stop() { handle.unsubscribe(); } };
 }
