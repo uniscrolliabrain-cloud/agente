@@ -123,13 +123,32 @@ export class LongitudinalMemory {
   constructor(private readonly db: Store,
     private readonly verifySource?: (identity: LongitudinalIdentity, eventId: string) => Promise<string | null>) {}
 
+  // A local suppression marker is intentionally distinct from revoking the
+  // human journal itself. Reuse the existing tenant-scoped revocation store.
+  private suppressionKey(identity: LongitudinalIdentity, sourceEventId: string): string {
+    return "longitudinal-suppressed:" + sha256(JSON.stringify([identity.actorId, identity.owner, sourceEventId]));
+  }
+  private async suppressed(identity: LongitudinalIdentity, sourceEventId: string): Promise<boolean> {
+    return (await this.db.rawQuery(
+      "SELECT source FROM cognition_v2_revocations WHERE tenant=$1 AND source IN ($2,$3)",
+      [identity.tenantId, sourceEventId, this.suppressionKey(identity,sourceEventId)]
+    )).length > 0;
+  }
+  private async lock(identity: LongitudinalIdentity): Promise<void> {
+    await this.db.nextSequence(identity.tenantId, "longitudinal-suppression:" + sha256(JSON.stringify([identity.actorId,identity.owner])));
+  }
+  private async suppress(identity: LongitudinalIdentity, sourceEventId: string): Promise<void> {
+    await this.db.rawQuery("INSERT INTO cognition_v2_revocations(tenant,source) VALUES($1,$2) ON CONFLICT DO NOTHING",
+      [identity.tenantId,this.suppressionKey(identity,sourceEventId)]);
+  }
+
   /** Escribe los segmentos de una fuente; reprocesar no duplica. */
   async ingest(identity: LongitudinalIdentity, source: LongitudinalSource): Promise<LongitudinalIngestResult> {
     assertIdentity(identity);
     if (typeof source?.sourceEventId !== "string" || source.sourceEventId.length === 0 || source.sourceEventId.length > 200)
       throw Error("LONGITUDINAL_SOURCE_INVALID");
     if (typeof source.text !== "string" || source.text.length === 0) throw Error("LONGITUDINAL_SOURCE_INVALID");
-    if (this.verifySource && await this.verifySource(identity, source.sourceEventId) !== source.text)
+    if (!this.verifySource || await this.verifySource(identity, source.sourceEventId) !== source.text)
       throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     const sourceDigest = sha256(source.text);
     if (source.sourceDigest !== undefined && source.sourceDigest !== sourceDigest)
@@ -137,6 +156,11 @@ export class LongitudinalMemory {
     const segments: ProvenanceSegment[] = segmentText(source.text);
     const now = new Date().toISOString();
     return this.db.transaction(async () => {
+    await this.lock(identity);
+    if (await this.suppressed(identity,source.sourceEventId))
+      return {segments:0,created:0,sourceDigest};
+    if (!this.verifySource || await this.verifySource(identity,source.sourceEventId)!==source.text)
+      throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     let created = 0;
     for (let index = 0; index < segments.length; index++) {
       const segment = segments[index];
@@ -161,6 +185,8 @@ export class LongitudinalMemory {
       if (!existing || existing.digest !== segment.digest || existing.source_digest !== sourceDigest)
         throw Error("LONGITUDINAL_SEGMENT_CONFLICT");
     }
+    if (await this.suppressed(identity,source.sourceEventId) || !this.verifySource || await this.verifySource(identity,source.sourceEventId)!==source.text)
+      throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     return { segments: segments.length, created, sourceDigest };
     });
   }
@@ -180,46 +206,37 @@ export class LongitudinalMemory {
     ].filter(Boolean).length;
     if (selected !== 1) throw Error("LONGITUDINAL_PURGE_INVALID");
 
-    if (criteria.olderThanDays !== undefined) {
-      const days = criteria.olderThanDays;
-      if (!Number.isSafeInteger(days) || days < 1 || days > 36_500) throw Error("LONGITUDINAL_PURGE_INVALID");
-      const cutoff = new Date(Date.now() - days * 86_400_000).toISOString();
-      const removed = await this.db.rawQuery<{ segment_index: number }>(
-        `DELETE FROM cognition_v2_longitudinal_segments
-         WHERE tenant=$1 AND created_at < $2::timestamptz AND actor=$3 AND owner=$4
-         RETURNING segment_index`,
-        [identity.tenantId, cutoff, identity.actorId, identity.owner],
-      );
-      return { deleted: removed.length, scope: "older_than", cutoff };
-    }
-
-    if (criteria.sourceEventId !== undefined) {
-      if (
-        typeof criteria.sourceEventId !== "string" ||
-        criteria.sourceEventId.length === 0 ||
-        criteria.sourceEventId.length > 200
-      )
-        throw Error("LONGITUDINAL_PURGE_INVALID");
-      const removed = await this.db.rawQuery<{ segment_index: number }>(
-        `DELETE FROM cognition_v2_longitudinal_segments
-         WHERE tenant=$1 AND source_event_id=$2 AND actor=$3 AND owner=$4
-         RETURNING segment_index`,
-        [identity.tenantId, criteria.sourceEventId, identity.actorId, identity.owner],
-      );
-      return { deleted: removed.length, scope: "source_event" };
-    }
-
-    if (criteria.everything !== true) throw Error("LONGITUDINAL_PURGE_INVALID");
-    const removed = await this.db.rawQuery<{ segment_index: number }>(
-      `DELETE FROM cognition_v2_longitudinal_segments WHERE tenant=$1 AND actor=$2 AND owner=$3 RETURNING segment_index`,
-      [identity.tenantId, identity.actorId, identity.owner],
-    );
-    return { deleted: removed.length, scope: "actor" };
+    const days=criteria.olderThanDays, eventId=criteria.sourceEventId;
+    if(days!==undefined&&(!Number.isSafeInteger(days)||days<1||days>36_500))throw Error("LONGITUDINAL_PURGE_INVALID");
+    if(eventId!==undefined&&(typeof eventId!=="string"||!eventId.length||eventId.length>200))throw Error("LONGITUDINAL_PURGE_INVALID");
+    if(days===undefined&&eventId===undefined&&criteria.everything!==true)throw Error("LONGITUDINAL_PURGE_INVALID");
+    const cutoff=days===undefined?null:new Date(Date.now()-days*86_400_000).toISOString();
+    return this.db.transaction(async()=>{
+      await this.lock(identity);
+      // Select whole sources, not individual chunks; retention cannot leave a
+      // partial source that a later ingest could reconstruct.
+      const rows=await this.db.rawQuery<{source_event_id:string}>(
+        `SELECT DISTINCT source_event_id FROM cognition_v2_longitudinal_segments
+         WHERE tenant=$1 AND actor=$2 AND owner=$3
+         AND ($4::text IS NULL OR source_event_id=$4)
+         AND ($5::timestamptz IS NULL OR created_at<$5::timestamptz)`,
+        [identity.tenantId,identity.actorId,identity.owner,eventId??null,cutoff]);
+      const ids=new Set(rows.map(r=>r.source_event_id));
+      if(eventId!==undefined)ids.add(eventId); // suppress replay even if no rows exist
+      for(const source of ids)await this.suppress(identity,source);
+      const removed=ids.size?await this.db.rawQuery<{segment_index:number}>(
+        `DELETE FROM cognition_v2_longitudinal_segments WHERE tenant=$1 AND actor=$2 AND owner=$3
+         AND source_event_id=ANY($4::text[]) RETURNING segment_index`,
+        [identity.tenantId,identity.actorId,identity.owner,[...ids]]):[];
+      const scope:LongitudinalPurgeResult["scope"]=cutoff?"older_than":eventId!==undefined?"source_event":"actor";
+      return {deleted:removed.length,scope,...(cutoff?{cutoff}:{})};
+    });
   }
 
   /** Segmentos del tenant, del mas reciente al mas antiguo, filtrados por consulta. */
   async segments(identity: LongitudinalIdentity, query: LongitudinalQuery = {}): Promise<ContextPackItem[]> {
     assertIdentity(identity);
+    if (!this.verifySource) throw Error("LONGITUDINAL_SOURCE_UNAVAILABLE");
     const limit = query.limit ?? 200;
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw Error("LONGITUDINAL_QUERY_INVALID");
     const needle = (query.query ?? "").trim().toLocaleLowerCase();
@@ -244,6 +261,7 @@ export class LongitudinalMemory {
     const seen = new Set<string>();
     const items: ContextPackItem[] = [];
     for (const row of rows) {
+      if (await this.suppressed(identity,row.source_event_id)) continue;
       if (provenanceSegmentDigest(row.start_offset,row.end_offset,row.text) !== row.digest) continue;
       if (this.verifySource) {
         const source = await this.verifySource(identity, row.source_event_id);
@@ -258,6 +276,7 @@ export class LongitudinalMemory {
         id: `${row.source_event_id}#${row.segment_index}`,
         revision: 1,
       });
+      if (await this.suppressed(identity,row.source_event_id)) continue;
       const key = JSON.stringify(ref);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -277,11 +296,12 @@ export class LongitudinalMemory {
       `SELECT text,digest,source_digest,start_offset,end_offset FROM cognition_v2_longitudinal_segments
         WHERE tenant=$1 AND actor=$2 AND owner=$3 AND source_event_id=$4 AND segment_index=$5`,
       [identity.tenantId,identity.actorId,identity.owner,sourceEventId,index]);
-    if(!row)return null;
+    if(!row||await this.suppressed(identity,sourceEventId))return null;
     const source=await this.verifySource(identity,sourceEventId);
     if(source===null||sha256(source)!==row.source_digest)return null;
     const segment=segmentText(source)[index];
     if(!segment||segment.digest!==row.digest||segment.text!==row.text||segment.start!==row.start_offset||segment.end!==row.end_offset)return null;
+    if(await this.suppressed(identity,sourceEventId))return null;
     return {sourceEventId,text:row.text};
   }
 
