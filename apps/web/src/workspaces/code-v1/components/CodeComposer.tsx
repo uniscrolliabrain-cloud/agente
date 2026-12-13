@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check } from "lucide-react";
 import { useAttachments, type AttachmentItem } from "../../../shared/attachments/useAttachments";
 import type { ChatAttachment } from "../../../types/api";
@@ -38,8 +38,8 @@ function AttachmentChip({item,remove,busy}:{item:AttachmentItem;remove:()=>void;
   <button type="button" className="agcode-icon" disabled={busy} onClick={remove} aria-label={"Quitar "+item.file.name}><X size={16}/></button>
  </div>;
 }
-export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false,attachmentsExecutable=true}:{
- draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:(attachments:readonly ChatAttachment[])=>void;onStop:()=>void;upload?:(file:File)=>Promise<ChatAttachment>;multipleAttachments?:boolean;attachmentsExecutable?:boolean;
+export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,upload,multipleAttachments=false,attachmentsExecutable=true,renderSend}:{
+ draft:string;onDraft:(value:string)=>void;state:CodeRunState;canSend:boolean;canStop:boolean;onSend:(attachments:readonly ChatAttachment[])=>void;onStop:()=>void;upload?:(file:File)=>Promise<ChatAttachment>;multipleAttachments?:boolean;attachmentsExecutable?:boolean;renderSend?:(send:()=>void,enabled:boolean)=>ReactNode;
 }){
  const field=useRef<HTMLTextAreaElement>(null);
  const fileRef=useRef<HTMLInputElement>(null);
@@ -83,7 +83,7 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
      send();
     }
    }}/>
-  {busy?<button type="button" className="agcode-icon agcode-send" disabled={!canStop}
+  {renderSend?renderSend(send,!busy&&canSend&&!blocked&&items.length<=limit&&Boolean(draft.trim()||ready.length)&&(!items.length||!!upload&&attachmentsExecutable)):busy?<button type="button" className="agcode-icon agcode-send" disabled={!canStop}
    aria-label={state==="continuing"?"Detener continuación automática":"Cancelar ejecución"} onClick={onStop}>
    <Square size={15} fill="currentColor"/>
   </button>:<button type="submit" className="agcode-icon agcode-send" disabled={!canSend||blocked||items.length>limit||(!draft.trim()&&!ready.length)||(items.length>0&&(!upload||!attachmentsExecutable))} aria-label="Enviar instrucción">
