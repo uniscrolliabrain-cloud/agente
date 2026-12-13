@@ -40,3 +40,19 @@ test("startup rejects unknown and duplicate pins", () => {
   assert.throws(() => buildCapabilityInstallations(JSON.stringify([pin])), /CHILD_PACKAGE_UNSUPPORTED/);
   assert.throws(() => buildCapabilityInstallations(JSON.stringify([pin, pin])), /CHILD_PIN_DUPLICATE/);
 });
+
+test("conditional child installers reject missing trusted composition without modifying registry", async () => {
+  const cases = [
+    ["@agntia/ciberseguridad","CYBER"], ["@agntia/video","VIDEO"],
+    ["@agntia/domain","BRANDING"], ["agntia-clientes","CLIENTES"],
+    ["agntia-redes","REDES"], ["@agntia/sdk","MARKETING"],
+  ] as const;
+  const target = {registry:new CapabilityRegistry(),executors:new Map()};
+  for (const [packageName,error] of cases) {
+    const [installation]=buildCapabilityInstallations(JSON.stringify([{...pin,packageName}]));
+    assert.ok(installation);
+    await assert.rejects(installation.install(target),new RegExp(error+"_TRUSTED_HOST_PORTS_REQUIRED"));
+    assert.equal(target.executors.size,0);
+    assert.equal((await target.registry.list()).length,0);
+  }
+});

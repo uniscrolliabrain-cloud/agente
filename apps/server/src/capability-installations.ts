@@ -17,10 +17,20 @@ export interface CapabilityInstallationContext {
   authorizeWorkspaceRead: WorkspaceReadPort;
 }
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
-import type { installCapabilityPackages } from "./engine/capabilities/package-tools.ts";
+import { installCyberCapabilityPackage } from "./engine/capabilities/cyber-package.ts";
+import { installVideoCapabilityPackage } from "./engine/capabilities/video-package.ts";
+import { createBrandingCapabilityPackage, installBrandingPackage, type BrandingCompilerPort } from "./engine/capabilities/branding-package.ts";
+import { createClientesCapabilityPackage, type ClientesReadPort } from "./engine/capabilities/clientes-package.ts";
+import { installCapabilityPackages } from "./engine/capabilities/package-tools.ts";
+import type { PackageArtifactVerifier } from "./engine/capabilities/package-loader.ts";
+
 
 /** Explicit in-process composition; never from an HTTP body, tenant pin or model. */
 export interface ChildCapabilityPorts {
+  cyber?: { bridge: Parameters<typeof installCyberCapabilityPackage>[2]; resolveIdentity: Parameters<typeof installCyberCapabilityPackage>[3]; verifyArtifact: PackageArtifactVerifier };
+  video?: { bridge: Parameters<typeof installVideoCapabilityPackage>[2]; resolveIdentity: Parameters<typeof installVideoCapabilityPackage>[3]; verifyArtifact: PackageArtifactVerifier };
+  branding?: { compiler: BrandingCompilerPort; version: string; verifyArtifact: PackageArtifactVerifier };
+  clientes?: { read: ClientesReadPort; verifyArtifact: PackageArtifactVerifier };
   redes?: RedesInstallationPorts;
   marketing?: MarketingInstallationPorts;
 }
@@ -46,6 +56,26 @@ const pinSchema = z.strictObject({
 
 // Each vertical registers a trusted, statically imported installer here.
 const installers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
+  ["@agntia/ciberseguridad", { async install(target,pin) {
+    const ports=target.cyber;
+    if(!ports) throw Error("CYBER_TRUSTED_HOST_PORTS_REQUIRED");
+    return installCyberCapabilityPackage(target,pin,ports.bridge,ports.resolveIdentity,ports.verifyArtifact);
+  }}],
+  ["@agntia/video", { async install(target,pin) {
+    const ports=target.video;
+    if(!ports) throw Error("VIDEO_TRUSTED_HOST_PORTS_REQUIRED");
+    return installVideoCapabilityPackage(target,pin,ports.bridge,ports.resolveIdentity,ports.verifyArtifact);
+  }}],
+  ["@agntia/domain", { async install(target,pin) {
+    const ports=target.branding;
+    if(!ports) throw Error("BRANDING_TRUSTED_HOST_PORTS_REQUIRED");
+    return installBrandingPackage(target,createBrandingCapabilityPackage(ports.compiler,ports.version),pin,ports.verifyArtifact);
+  }}],
+  ["agntia-clientes", { async install(target,pin) {
+    const ports=target.clientes;
+    if(!ports) throw Error("CLIENTES_TRUSTED_HOST_PORTS_REQUIRED");
+    return installCapabilityPackages(target,[pin],[createClientesCapabilityPackage(ports.read)],ports.verifyArtifact);
+  }}],
   ["agntia-redes", { install: installRedesFromHost }],
   ["@agntia/sdk", { install: installMarketingFromHost }],
   ["@agntia-ventas/sales", { install: installConfiguredSales }],
