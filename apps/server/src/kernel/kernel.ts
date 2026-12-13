@@ -190,8 +190,10 @@ export class Kernel implements KernelWriterPort {
       });
       return { turn: matching, created: false };
     });
-    // KERNEL_FIRE_OPEN_HOOK_V1 - el hook se dispara tambien al reusar, tras commit.
-    try { this.deps.onTurnOpened?.(reserved.turn); } catch { /* nonfatal */ }
+    // Emit creation hook only for a newly committed reservation, never on reuse.
+    if (reserved.created) {
+      try { this.deps.onTurnOpened?.(reserved.turn); } catch { /* nonfatal */ }
+    }
     if (reserved.created) globalMetrics.inc("agente_kernel_turns_opened_total", {});
     return reserved.turn;
   }
@@ -310,7 +312,9 @@ export class Kernel implements KernelWriterPort {
     const tenantId = await this.tenantOf(ctx);
     const turn = await this.deps.store.getTurn(tenantId, turnId);
     if (!turn || turn.tenantId !== tenantId || turn.owner !== ctx.owner) return [];
-    return this.deps.store.thoughtsOf(tenantId, turnId);
+    return (await this.deps.store.thoughtsOf(tenantId, turnId)).filter(
+      (thought) => thought.tenantId === tenantId && thought.owner === ctx.owner && thought.turnId === turnId,
+    );
   }
 
   // KERNEL_CLOSE_EMITS_BUS_V1
@@ -372,7 +376,7 @@ export class Kernel implements KernelWriterPort {
     const all = await store.listTurns(tenantId, fetch);
     // KERNEL_LIST_TURNS_PERSONA_V1 - si el ctx trae personaId, filtra por el.
     return all
-      .filter((turn) => turn.owner === ctx.owner)
+      .filter((turn) => turn.tenantId === tenantId && turn.owner === ctx.owner)
       .filter((turn) => !ctx.personaId || turn.personaId === ctx.personaId)
       .slice(0, limit);
   }
@@ -437,7 +441,8 @@ export class Kernel implements KernelWriterPort {
       listTurnsForOwner?: (tenantId: string, owner: string, limit: number) => Promise<Turn[]>;
     };
     if (typeof store.listTurnsForOwner === "function") {
-      return store.listTurnsForOwner(tenantId, ctx.owner, limit);
+      return (await store.listTurnsForOwner(tenantId, ctx.owner, limit))
+        .filter((turn) => turn.tenantId === tenantId && turn.owner === ctx.owner).slice(0, limit);
     }
     // Fallback si el store no implementa el metodo nuevo.
     const all = await this.deps.store.listTurns(tenantId, limit * 5);
