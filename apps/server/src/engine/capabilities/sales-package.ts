@@ -37,16 +37,18 @@ export function createSalesCapabilityPackage(host: SalesQuoteHostPort, sdk: Sale
         const { requestRef, revision, snapshotDigest } = inputSchema.parse(raw);
         ctx.signal.throwIfAborted();
         if (!ctx.idempotencyKey.trim()) throw Error("SALES_CLAIM_REQUIRED");
-        const scope = scopeSchema.parse(await host.resolve(ctx, requestRef));
+        const scope = scopeSchema.parse(structuredClone(await host.resolve(ctx, requestRef)));
         if (scope.tenantId !== ctx.tenantId || scope.actorId !== ctx.actorId || scope.requestRef !== requestRef || scope.snapshot == null || scope.revision !== revision || digest(scope.snapshot) !== snapshotDigest)
           throw Error("SALES_SCOPE_MISMATCH");
         const snapshot = z.object({tenantId:z.string()}).passthrough().parse(scope.snapshot);
         if (snapshot.tenantId !== ctx.tenantId) throw Error("SALES_SNAPSHOT_TENANT_MISMATCH");
         if (!await host.current(ctx, scope)) throw Error("SALES_SCOPE_DENIED");
         ctx.signal.throwIfAborted();
+        if (digest(scope.snapshot) !== snapshotDigest) throw Error("SALES_SNAPSHOT_CHANGED");
         const output = await sdk.calculate(structuredClone(scope.snapshot));
         ctx.signal.throwIfAborted();
         if (!await host.current(ctx, scope)) throw Error("SALES_SCOPE_REVOKED");
+        if (digest(scope.snapshot) !== snapshotDigest) throw Error("SALES_SNAPSHOT_CHANGED");
         if (output == null) throw Error("SALES_OUTPUT_MISSING");
         if (Buffer.byteLength(JSON.stringify(output), "utf8") > 512 * 1024) throw Error("SALES_OUTPUT_BUDGET");
         return { outcome: "confirmed", output };
