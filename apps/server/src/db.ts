@@ -241,6 +241,25 @@ export class Store {
     );
     return (result.rows[0]?.data as T | undefined) ?? null;
   }
+  /** Exact snapshot CAS, distinct from the existing partial JSON containment CAS.
+   * Callers must supply the complete previously read record; no empty predicate.
+   * Physical identity is immutable in both the expected snapshot and patch.
+   */
+  async compareAndSwapExact<T>(
+    owner: string, kind: string, id: string,
+    expected: Record<string, unknown>, patch: Record<string, unknown>,
+  ): Promise<T | null> {
+    if (expected.id !== id || (Object.hasOwn(patch, "id") && patch.id !== id))
+      throw Error("CAS_RECORD_ID_MISMATCH");
+    if (Object.hasOwn(patch, "tenantId") && patch.tenantId !== expected.tenantId)
+      throw Error("CAS_TENANT_IMMUTABLE");
+    const result = await this.db.query(
+      "UPDATE records SET data=data || $5::jsonb,updated_at=now() WHERE owner=$1 AND kind=$2 AND id=$3 AND data = $4::jsonb RETURNING data",
+      [owner, kind, id, JSON.stringify(expected), JSON.stringify(patch)],
+    );
+    return (result.rows[0]?.data as T | undefined) ?? null;
+  }
+
   async insertIfAbsent<T extends { id: string }>(
     owner: string,
     kind: string,
@@ -280,7 +299,7 @@ export class Store {
     );
     const raw = (result.rows[0] as unknown as { value?: unknown } | undefined)?.value;
     const value = Number(raw);
-    if (!Number.isFinite(value) || value < 1) throw new Error(`SEQUENCE_UNAVAILABLE: ${kind}`);
+    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`SEQUENCE_UNAVAILABLE: ${kind}`);
     return value;
   }
 
