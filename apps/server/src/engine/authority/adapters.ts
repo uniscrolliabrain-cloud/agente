@@ -135,9 +135,24 @@ export function createGatePorts({ service, tenants }: AuthorityAdapterDeps): Gat
     },
     async release(owner, taskId, approvalId) {
       const task = await db.get<AgentTask>(owner, "tasks", taskId);
-      if (task?.kind === "operation") return service.releaseOperation(owner, taskId, approvalId);
-      if (task?.status === "paused")
+      const review = await db.get<{ tenantId: string; status: string; taskId?: string; operationDecisionId: string; principal: string }>(owner, "actions", approvalId);
+      const decision = review && await db.get<{ status: string; owner: string; tenantId: string; taskId?: string; reviewId?: string }>(KERNEL_OWNER, "operation-decisions", review.operationDecisionId);
+      if (!task || !review || !decision || decision.status !== "accepted" || decision.owner !== owner ||
+          review.principal !== owner || decision.tenantId !== task.tenantId || review.tenantId !== task.tenantId ||
+          decision.taskId !== taskId || review.taskId !== taskId || decision.reviewId !== approvalId ||
+          (review.status !== "executing" && review.status !== "succeeded"))
+        throw Error("OPERATION_RELEASE_BINDING_INVALID");
+      if (task.kind === "operation") {
+        if (task.status !== "paused" && task.state.approvalId !== approvalId) throw Error("OPERATION_RELEASE_CONFLICT");
+        if (task.status === "paused" && review.status !== "executing") throw Error("OPERATION_RELEASE_REVIEW_CLOSED");
+        await service.releaseOperation(owner, taskId, approvalId);
+      } else if (task.kind === "sop" && task.status === "paused" && review.status === "executing") {
         await db.compareAndSwap<AgentTask>(owner, "tasks", taskId, { status: "paused" }, { status: "queued" });
+      }
+      const released = await db.get<AgentTask>(owner, "tasks", taskId);
+      if (!released || released.status === "paused" ||
+          (released.kind === "operation" && released.state.approvalId !== approvalId))
+        throw Error("OPERATION_RELEASE_NOT_CONFIRMED");
     },
     async audit(tenantId, event, data) {
       const pick = (k: string) => typeof data[k] === "string" ? { [k]: data[k] as string } : {};
