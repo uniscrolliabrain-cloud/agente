@@ -71,3 +71,25 @@ describe("AG1 JWT authority", () => {
     await assert.rejects(() => deleted.resolve(claims), /inactive or unbound/);
   });
 });
+
+describe("AG1 tenant switching and revocation", () => {
+  it("accepts only the requested durable tenant, including after last membership revocation", async () => {
+    const rows = new Map<string, TenantMembership>([
+      ["company-a", member],
+      ["company-b", { ...member, id: "company-b", tenantId: "company-b", role: "admin" }],
+    ]);
+    const resolver = new JwtMembershipActorResolver({
+      users: { getByAuthProviderId: async () => user, getById: async () => user },
+      tenants: { findMembership: async (_id, tenantId) => rows.get(tenantId) ?? null,
+        tenantState: async () => ({ suspended: false }) },
+    });
+    const claimsB = { ...claims, app_metadata: { tenant_id: "company-b" } };
+    assert.deepEqual((await resolver.resolve(claimsB)).roles, ["manager"]);
+    assert.equal((await resolver.resolve(claims)).tenantId, "company-a");
+    rows.delete("company-b");
+    await assert.rejects(() => resolver.resolve(claimsB), /not a member/);
+    rows.delete("company-a");
+    await assert.rejects(() => resolver.resolve(claims), /not a member/);
+    assert.equal(rows.size, 0);
+  });
+});
