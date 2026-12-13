@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { validateRepresentationInventory, type PinnedSourceReader, type RepresentationInventory } from "../scripts/lib/viva-representation-inventory.ts";
 
 async function fixture():Promise<RepresentationInventory>{
-  return JSON.parse(await readFile(new URL("../docs/viva/consolidation/C08-REPRESENTATION-INVENTORY.json",import.meta.url),"utf8"));
+  return JSON.parse(await readFile(new URL("../docs/resources/viva/consolidation/C08-REPRESENTATION-INVENTORY.json",import.meta.url),"utf8"));
 }
 const git=(...args:string[])=>execFileSync("git",["--no-replace-objects","--literal-pathspecs",...args],{
   env:{...process.env,GIT_NO_LAZY_FETCH:"1",GIT_TERMINAL_PROMPT:"0"},encoding:"utf8",timeout:10000,maxBuffer:2*1024*1024,

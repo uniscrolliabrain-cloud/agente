@@ -4,7 +4,7 @@
 $ErrorActionPreference = "Continue"
 Set-Location "C:\Users\Alfonso\Desktop\git hub repos\agente"
 
-$out = "docs/audits/_prep/log-samples.txt"
+$out = "artifacts/audits/_prep/log-samples.txt"
 $correlation = "audit-corr-$(Get-Random -Maximum 99999)"
 
 Write-Host "Arrancando API en background..." -ForegroundColor Cyan

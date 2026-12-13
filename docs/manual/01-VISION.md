@@ -1,0 +1,27 @@
+# Visión
+
+AgntiaPro pretende ofrecer una infraestructura común que permita representar empresas como sistemas de información, organización, objetivos y procedimientos operables. El lenguaje natural es una interfaz, no el mecanismo de autorización ni la única forma de ejecutar trabajo.
+
+## Principios de producto
+
+Una empresa mantiene su conocimiento, identidad, organización y políticas. Las capacidades especializadas son maquinaria reutilizable, independiente del contenido particular de la empresa. El software compila esa configuración en contratos y contextos operativos, de manera que añadir una empresa no obliga a reescribir el núcleo.
+
+La inteligencia se distribuye entre roles, conocimiento y mecanismos cognitivos, bajo una autoridad compartida. Los profesionales digitales no equivalen a procesos autónomos con poderes ilimitados. La continuidad del trabajo requiere estados durables, resultados verificables y posibilidad de intervención humana.
+
+## Evolución
+
+La plataforma aspira a aprender de la experiencia empresarial y mejorar la selección de métodos cognitivos y operativos. El aprendizaje no implica modificar automáticamente las políticas de autorización ni otorgar acceso adicional. La conciencia operativa se entiende como organización y regulación funcional del conocimiento, no como una afirmación de experiencia subjetiva.
+
+El producto debe poder usarse, evaluarse y mejorarse por incrementos. La disponibilidad comercial y las garantías se establecen mediante evidencia por circuito, no mediante la cantidad de código o documentación.
+
+## Diferenciación
+
+El valor de la plataforma no se reduce a generar texto: reside en combinar información de empresa, procedimientos, capacidades y evidencia en un sistema que mantiene continuidad. El conocimiento puede evolucionar sin modificar cada integración y la maquinaria puede ampliarse sin duplicar la organización de cada cliente.
+
+La dirección de producto incluye tres dimensiones complementarias: infraestructura operativa reutilizable, inteligencia distribuida orientada al contexto empresarial y experiencia conversacional. La calidad se mide por utilidad, corrección, seguridad, coste y capacidad de recuperación, no por una afirmación de autonomía ilimitada.
+
+Véase [Producto](02-PRODUCTO.md), [Arquitectura](03-ARQUITECTURA.md) y [Hoja de ruta](15-ROADMAP.md).
+
+## Una arquitectura finita para una realidad abierta
+
+El producto no pretende programar de antemano todas las empresas posibles. Define una gramática delimitada de entidades, relaciones, estados, acontecimientos, capacidades y procedimientos con la que representar realidades abiertas. El núcleo, sus invariantes y sus mecanismos de composición pueden estabilizarse; las empresas, el conocimiento y las combinaciones de patrones siguen siendo extensibles. Ampliar el repertorio no exige modificar las primitivas en cada ocasión.

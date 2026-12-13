@@ -5,18 +5,9 @@
     "rewriteRelativeImportExtensions": true,
     "outDir": "dist",
     "rootDir": ".",
-    "sourceMap": true,
-    "allowJs": true
+    "sourceMap": true
   },
-  "include": [
-    "apps/server/**/*.ts",
-    "packages/**/*.ts",
-    "vendor/webstudio-capabilities/index.mjs",
-    "vendor/webstudio-capabilities/audit-html.mjs"
-  ],
-  "exclude": [
-    "node_modules",
-    "tests",
-    "apps/worker"
-  ]
+  "include": ["apps/server/**/*.ts", "packages/**/*.ts"],
+  "exclude": ["node_modules", "tests", "apps/worker"]
 }
+

@@ -1,12 +1,12 @@
 # FIND_HANGING_BEFORE_V1 — localiza los tests cuyo `before` se cuelga.
 # Ejecuta cada archivo de tests por separado con timeout de 10s.
 # Los que salen por timeout son candidatos.
-# Salida: docs/audits/_prep/hanging-before.txt
+# Salida: artifacts/audits/_prep/hanging-before.txt
 
 $ErrorActionPreference = "Continue"
 Set-Location "C:\Users\Alfonso\Desktop\git hub repos\agente"
 
-$out = "docs/audits/_prep/hanging-before.txt"
+$out = "artifacts/audits/_prep/hanging-before.txt"
 New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
 
 $files = Get-ChildItem tests -Filter "*.test.ts" -File

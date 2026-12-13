@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-rrhh",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Elena",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/rrhh/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "34e349d2ff0aec79a6026937f6adae9d1abb713b"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "db442beddb1dfe92f6c020b14f1ba60813a3bb819f2a9a9feeb9dfb8011fd475"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "0d98dae8d56beee58fd178c8c668ac13888c49c39e3b65fa51addba6049f6654"
+    }
+  }
+}

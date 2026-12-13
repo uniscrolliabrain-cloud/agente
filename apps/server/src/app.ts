@@ -60,6 +60,7 @@ import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry, bridgeWorkspaceCapabilities, WorkspaceDispatcher } from "./engine/workspaces/index.ts";
 import { personasRoutes } from "./engine/agents/personas/routes.ts";
 import { authorityRoutes } from "./engine/authority/routes.ts";
+import { observationRoutes } from "./engine/observation/routes.ts";
 import { AuthorityGate } from "./engine/authority/gate.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
 import {
@@ -105,6 +106,7 @@ export async function createApp(
     // Trusted bootstrap policy; never populated from an HTTP body or model.
     jevEgressPolicies?: ReadonlyMap<string, import("./engine/cognition/v2/jev-egress.ts").JevEgressPolicy>;
     jevTransport?: typeof fetch;
+    capabilityInstallations?: readonly import("./capability-installations.ts").CapabilityInstallation[];
     // Trusted in-process provider injection for deterministic integration tests.
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
@@ -112,6 +114,9 @@ export async function createApp(
   // Validate strict profile before creating providers or bootstrapping stores.
   const compositionMode=capabilityScopeMode();
   const runnerProfile = capabilityRunnerProfile(compositionMode);
+  if (options.capabilityInstallations?.length && compositionMode === "legacy") {
+    throw Error("CHILD_TENANT_CAPABILITY_SCOPE_REQUIRED");
+  }
   const configuredTenants=(process.env.COGNITION_V2_TENANTS??"").split(",").map(t=>t.trim()).filter(Boolean);
   if(configuredTenants.length>100||new Set(configuredTenants).size!==configuredTenants.length||
      configuredTenants.some(t=>t.length>100||t.includes(":")||/[\u0000-\u001f\u007f]/.test(t)))throw Error("VIVA_TENANT_CONFIG_INVALID");
@@ -475,9 +480,12 @@ export async function createApp(
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
   }
-  // C8 optional WebStudio: install before any published bundle is resolved.
-  const { mountWebstudioFromDeployment } = await import("./engine/capabilities/webstudio-package.ts");
-  await mountWebstudioFromDeployment({registry:agent.capabilities,executors:agent.toolExecutors},compositionMode,process.env,tdb);
+  const installationNames = new Set<string>();
+  for (const installation of options.capabilityInstallations ?? []) {
+    if (installationNames.has(installation.packageName)) throw Error("CHILD_INSTALLATION_DUPLICATE");
+    installationNames.add(installation.packageName);
+    await installation.install({ registry: agent.capabilities, executors: agent.toolExecutors });
+  }
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
   if(agent.capabilityMode==="published"){
@@ -1205,6 +1213,8 @@ app.post("/api/billing/customer", async (c) => {
     await next();
   });
   // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
+  // OBSERVATION_ROUTES_V1 - informes de observacion (solo lectura, empresa de la sesion).
+  app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
   app.route("/api/operations", authorityRoutes(new AuthorityGate(createGatePorts({ service: agent, tenants: tenantService }))));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,

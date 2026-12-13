@@ -1,0 +1,71 @@
+{
+  "sourceCommit": "f1a037858cc21e918d99a4c633d567c4ad525208",
+  "sourcePath": "apps/web/src/components/agents/types.ts",
+  "sourceBlob": "32ae28a2af5c466e3fb4c6bfe0da485074ec0a04",
+  "status": "historical-mock",
+  "actors": [
+    {
+      "nativeId": "openmuse",
+      "name": "OpenMuse",
+      "archetype": "orchestrator",
+      "role": "Agente principal",
+      "parentCandidate": null,
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "nativeId": "laia",
+      "name": "LAIA",
+      "archetype": "assistant",
+      "role": "Supervisora",
+      "parentCandidate": null,
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "nativeId": "lorenzo",
+      "name": "Lorenzo",
+      "archetype": "guardian",
+      "role": "Portero / Ciberseg",
+      "parentCandidate": "pedro",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "nativeId": "juan",
+      "name": "Juan",
+      "archetype": "hunter",
+      "role": "Finanzas",
+      "parentCandidate": "antonio",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "nativeId": "manu",
+      "name": "Manu",
+      "archetype": "architect",
+      "role": "Operaciones",
+      "parentCandidate": "marcos",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "nativeId": "marta",
+      "name": "Marta",
+      "archetype": "strategist",
+      "role": "RRHH",
+      "parentCandidate": "ana",
+      "authority": "none",
+      "activation": false
+    },
+    {
+      "nativeId": "ana",
+      "name": "Ana",
+      "archetype": "hunter",
+      "role": "Ventas",
+      "parentCandidate": "laia",
+      "authority": "none",
+      "activation": false
+    }
+  ]
+}
