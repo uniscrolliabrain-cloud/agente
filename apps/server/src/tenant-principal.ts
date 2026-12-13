@@ -89,6 +89,10 @@ export function syntheticHumanActor(owner: string, tenantId: string): Actor {
 export async function resolveTenantPrincipal(
   deps: TenantPrincipalDeps,
 ): Promise<PrincipalResolution> {
+  if (deps.jwtActor && (deps.jwtActor.kind !== "human" || deps.jwtActor.active !== true ||
+      deps.jwtActor.id !== deps.owner || deps.jwtActor.userId !== deps.owner)) {
+    return { ok: false, status: 403, code: "TENANT_MISMATCH", message: "Identidad del principal no coincide" };
+  }
   let membership: TenantResolution;
   try {
     membership = await deps.membershipTenant(deps.owner);
@@ -120,7 +124,7 @@ export async function resolveTenantPrincipal(
     }else{
       const chosen=await deps.sessionTenant();
       if(chosen&&member(chosen)){tenantId=chosen;source=chosen===membership.tenantId?"membership":"session";}
-      else if(chosen&&await durable(chosen)){
+      else if(chosen&&(!deps.legacyFallbackAllowed||await durable(chosen))){
         return {ok:false,status:403,code:"NO_MEMBERSHIP",message:"La sesión ya no tiene acceso a la empresa elegida"};
       }else if(membership.source==="database"&&(!deps.legacyFallbackAllowed||await durable(tenantId))&&!member(tenantId)){
         return {ok:false,status:403,code:"NO_MEMBERSHIP",message:"La membresía primaria ya no está vigente"};
