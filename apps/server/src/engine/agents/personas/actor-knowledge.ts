@@ -76,8 +76,8 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
   if(rows.length>1)throw Error("ACTOR_CONTEXT_SOURCE_AMBIGUOUS");
   const row=rows[0];
   if(!governed&&!row) return null;
-  const originalDigest=digest(row);
   if(!governed||!row) throw Error("ACTOR_CONTEXT_SOURCE_REQUIRED");
+  const originalDigest=digest(row);
   const binding=bindingSchema.parse(row.context);
   const pub=publicationSchema.parse(row.publication);
   const instance=z.object({id,tenantId:id,personaId:id,persona:agentPersonaSchema,activation:activationSchema}).parse(row.instance);
