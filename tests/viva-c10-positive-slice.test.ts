@@ -246,7 +246,7 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     assert.equal(admitted.status,"accepted");
     await server.agent.worker.tick();
     const slowTask = await db.get<AgentTask>(tenantId+":"+owner.id,"tasks",admitted.taskId);
-    assert.equal(slowTask?.status,"succeeded",slowTask?.error);
+    assert.equal(slowTask?.status,"succeeded",slowTask?.error ?? undefined);
     assert.equal((await db.get<{status:string}>(tenantId+":"+owner.id,"actions",approvedReview.reviewId))?.status,"succeeded");
     t.diagnostic("05 explicit human task request, real worker and local artifact effect");
     // This is a separate human admission, not automatic promotion of a Slow hypothesis.

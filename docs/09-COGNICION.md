@@ -21,7 +21,9 @@ La información declarada por una persona, un modelo o un proveedor debe mantene
 
 La evolución prevista contempla patrones cognitivos componibles y evaluables, ejemplos, contraejemplos y selección contextual. Las habilidades informativas no equivalen a algoritmos certificados ni a capacidades de efecto. Los futuros datasets de entrenamiento deberán distinguir datos autorizados, intervención humana, resultados sintéticos y operativos, con minimización y evaluación independiente.
 
-Las propuestas Slow requieren admisión confiable del kernel. No debe inferirse ejecución a partir de una deliberación ni de una tarjeta.
+Slow recibe un catálogo filtrado por Kernel cuando existe un vínculo explícito entre empresa, actor y rol ejecutor. Un humano puede remitir a revisión los borradores de un trabajo completado cuyo recibo y evidencia siguen vigentes. La misma puerta valida la revisión y el runtime vuelve a comprobarla antes del efecto.
+
+JEV necesita política explícita por empresa. Al evaluar evidencia del journal exige el recibo del turno exacto. El worker reconcilia las reservas expiradas como inciertas sin repetir la llamada al proveedor.
 
 ## Organización del conocimiento
 

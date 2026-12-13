@@ -172,8 +172,9 @@ export class AuthorityGate implements AuthorityPort {
     if (proposal.proposer.kind === "slow" && target.kind === "sop" && !target.procedure)
       return deny("SLOW_GOVERNED_PROCEDURE_REQUIRED", [], target);
     if (!await p.validateInput(proposal.tenantId, target, proposal.input)) return deny("INPUT_INVALID", [], target);
-    if (!proposal.executorRoleId) return deny("EXECUTOR_ROLE_REQUIRED", [], target);
-    if (!await p.executorRole(proposal.tenantId, proposal.executorRoleId, target)) return deny("EXECUTOR_ROLE_DENIED", [], target);
+    const roleId = proposal.executorRoleId;
+    if (!roleId) return deny("EXECUTOR_ROLE_REQUIRED", [], target);
+    if (!await p.executorRole(proposal.tenantId, roleId, target)) return deny("EXECUTOR_ROLE_DENIED", [], target);
 
     const stored = await p.rules(proposal.tenantId);
     const verdict = evaluateAuthority(stored.length ? stored : defaultAuthorityRules(proposal.tenantId), {
@@ -186,9 +187,9 @@ export class AuthorityGate implements AuthorityPort {
     const review = verdict.effect === "review" || target.requiresApproval || proposal.proposer.kind === "slow";
 
     const base = { id: decisionId, tenantId: proposal.tenantId, owner: principal, requestDigest,
-      proposalId: proposal.id, proposerKind: proposal.proposer.kind, target, roleId: proposal.executorRoleId, ruleIds: verdict.ruleIds };
+      proposalId: proposal.id, proposerKind: proposal.proposer.kind, target, roleId, ruleIds: verdict.ruleIds };
     if (review) return p.store.transaction(async () => {
-      const revision = digest({ decisionId, requestDigest, principal, target, input: proposal.input, roleId: proposal.executorRoleId });
+      const revision = digest({ decisionId, requestDigest, principal, target, input: proposal.input, roleId });
       const reviewId = digest([decisionId, "review"]);
       const record: ReviewRecord = {
         id: reviewId, tenantId: proposal.tenantId, status: "awaiting_review", kind: target.operation,
@@ -207,7 +208,7 @@ export class AuthorityGate implements AuthorityPort {
     // The worker must only observe the task after the accepted decision is durable.
     return p.store.transaction(async () => {
       const task = await p.enqueue({ key: decisionId, tenantId: proposal.tenantId, owner: principal,
-        roleId: proposal.executorRoleId, target, proposal, held: false });
+        roleId, target, proposal, held: false });
       const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
         { ...base, status: "accepted", taskId: task.taskId } satisfies DecisionRecord);
       if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
