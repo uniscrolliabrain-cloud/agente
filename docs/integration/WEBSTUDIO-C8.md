@@ -11,3 +11,6 @@ Second CI 49113895709: no WebStudio TypeScript diagnostics; four shared diagnost
 
 ## Rectified mandate — integration
 Parent focal CI 49114496867 at 939c91a: 5/5 PASS including real HTTP/kernel/worker/PGlite vertical; global typecheck still blocked by four shared diagnostics (policies.ts:6, rag.ts:523, files.ts:297/300). Child CI 49113649736 PASS. Current convergence 253b17a, campaign ahead 7 / behind 4. Submit PR to convergence, preserve concurrent core fixes; do not merge until gates pass. Remaining: clean compiled boot with actual deployment pins, production company source policy and durable projection beyond task, native event/receipt correlation validation. No DONE claim.
+
+## Synchronized convergence verification
+Merge 5932e30f8de201978352b6201d111615ec9676d0 incorporates convergence 253b17a. Focal CI https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49115607749 PASS: frozen dependency install, global TypeScript, 5/5 focal tests, compiled server smoke (default-disabled package). Full CI 49115611302 in progress at observation. PR #74 mergeable, not merged. Activated compiled boot with independently pinned package and durable knowledge projection outside task remain unverified. No DONE claim.
