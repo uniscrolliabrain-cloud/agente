@@ -1,11 +1,41 @@
-# Contributing
+# Contribuir
 
-The project is currently focused on the Enterprise beta runtime.
+AgntiaPro es un monorepo TypeScript/Python. Las contribuciones deben mantener el aislamiento empresarial y la separación entre cognición, autoridad y ejecución.
 
-1. Install dependencies with `corepack pnpm install`.
-2. Run `pnpm typecheck` and `pnpm test`.
-3. Start the sample API with `pnpm dev`.
-4. Run `pnpm beta:smoke`.
-5. If Docker is available, build `apps/computer` and run `pnpm beta:vertical`.
+## Desarrollo
 
-Changes to the execution engine should preserve durable checkpoints, lease ownership, idempotency and explicit approval boundaries.
+Instala dependencias congeladas siguiendo [Instalación](docs/manual/05-INSTALACION.md). Trabaja desde una rama actualizada y conserva los cambios de terceros. Antes de programar identifica el contrato de dominio en `packages/domain/src`, el consumidor real y las pruebas relacionadas.
+
+Para cambios de comportamiento, documenta problema reproducible, solución y evidencia. Añade pruebas positivas y negativas; para concurrencia, revocación y efectos, añade regresiones adversas. No mezcles refactorización extensa con una corrección de seguridad.
+
+## Validación mínima
+
+```sh
+pnpm typecheck
+pnpm --filter @agente/web typecheck
+pnpm test:capacidades
+pnpm test:arquitectura
+pnpm test
+```
+
+Utiliza `pnpm gate` y los gates adicionales según el ámbito. Consulta [Operaciones](docs/manual/14-OPERACIONES.md). No ejecutes proveedores ni migraciones de producción para probar un cambio.
+
+## Revisión
+
+El PR identifica base, alcance, contratos cambiados, riesgos, pruebas, limitaciones y estrategia de reversión. No incorpores secretos, datos de clientes ni archivos binarios sin procedencia. Los cambios de documentación siguen las mismas reglas de revisión; el histórico no sustituye al manual canónico. Toda publicación o despliegue requiere la autorización correspondiente.
+
+## Tipos de contribución
+
+| Tipo | Evidencia esperada |
+|---|---|
+| Corrección | Reproducción, arreglo y regresión |
+| Nueva capacidad | Contrato, integración con el ejecutor nativo y pruebas de aislamiento |
+| Cambio de esquema | Compatibilidad, migración y reversión |
+| Interfaz | Consumidor real, errores, accesibilidad y estados vacíos |
+| Documentación | Rutas, comandos, terminología y enlaces verificados |
+
+Mantén pequeños los cambios relacionados. No generes cambios de formato globales para resolver un defecto localizado. En una revisión, distingue pruebas ejecutadas de las que quedan pendientes.
+
+## Documentación
+
+Actualiza el manual correspondiente al contrato que cambia. Los informes de trabajo deben permanecer separados del manual. Si se mueve documentación histórica, conserva los originales y comprueba las rutas consumidas por tests, scripts, skills y aplicaciones.

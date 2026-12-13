@@ -34,7 +34,7 @@ export function socialRoutes(service: AgentService) {
     const owner = c.get("owner");
     const conn = await service.db.get<{ connected: boolean }>(owner, "social-connections", network);
     if (!conn?.connected) throw new AppError(`${network} no conectado`, 409);
-    return c.json({ ok: false, reason: `${network} publish requiere verificacion con la red; ver docs/DEPLOY-CLIENTE.md` }, 501);
+    return c.json({ ok: false, reason: `${network} publish requiere verificacion con la red; ver docs/manual/12-INTEGRACIONES.md` }, 501);
   });
 
   return app;

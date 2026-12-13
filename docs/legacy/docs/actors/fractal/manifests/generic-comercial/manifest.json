@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-comercial",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Leo",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/comercial/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "f33d4b8d72b289694794711e4050a9c4eb453fc3"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "90c94398a1ca9da61be309f7c0640120296b9ce1ae1ebf25637fa6485d67d5dc"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "14e78795c5d5c65ed20417d9bf84e5e5903fee0af3b053668c847c8e2c248643"
+    }
+  }
+}

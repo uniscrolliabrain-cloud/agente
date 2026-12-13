@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-finanzas",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Victor",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/finanzas/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "05e2469638fdfee37ffed562f5a8753c0134065d"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "eb125351895790ae4febe6bb9f68886e7aa2b836b4bd7737345cc5aa320da15f"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "d5b8644dcd10251d42235ace96b81f0f9c542843f1afaca38a059bc3e95f0047"
+    }
+  }
+}

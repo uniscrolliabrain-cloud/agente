@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-atencion",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Sofia",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/atencion/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "06e8ef8e7f6157ce768554868f6c66dedeb719e0"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "ecec0db1ad710e88939293cf5a765c54789618df66c38bc65ae4da968488528b"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "a0462ef007e886661273b207d6965ac3ed4c1f24378d5bd9e94c73d374432d0e"
+    }
+  }
+}

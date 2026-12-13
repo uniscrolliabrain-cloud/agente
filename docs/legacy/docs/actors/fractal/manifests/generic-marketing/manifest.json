@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "identityId": "generic-marketing",
+  "revision": 1,
+  "family": "generic",
+  "status": "draft",
+  "displayName": "Bruno",
+  "aliases": [],
+  "provenance": [
+    {
+      "path": "clientes/default/personas/marketing/persona.json",
+      "commit": "81d2a2741d043063a677b754a8f405e9d198f5fe",
+      "blob": "385d898fd01fb29c20ca6ee33c59142aaefb2d6a"
+    }
+  ],
+  "components": {
+    "identity": {
+      "path": "identity.json",
+      "sha256": "45ca65b91861a365845bf55277a279884c530e38fcf89912ee66be2e267b328b"
+    },
+    "professional": {
+      "path": "professional.json",
+      "sha256": "d110ab79a5e5042dc541c5bc7df412be8fc3f8b0959a949506b892cc8588c449"
+    }
+  }
+}

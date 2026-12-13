@@ -1,28 +1,22 @@
 # Changelog
 
-## [0.2.0-beta.2] 2026-05-13 d9d5066
-Added 27 kernel files
-- thought V2 AttentionVector Zod completo
-- turn V2 parent quiescent closedBy childIds
-- store V2 tenantId openChildTurn listTurns
-- attention scoring topMatched divergence
-- rules 5 explicit + promote decisions
-- consolidate duplicateGroups contradictions
-- progress 4 kinds + views readView computeView
-- meta 4 rules slow_ready slow_long slow_failed nothing
-- store-store tenantId cognitive-turns thoughts
-- tenancy database-resolver + config database-resolver
-- tenant-config V2 capabilities + env-resolver V2
-- authors V2 fast slow user + presenter PRIORITY
-- kernel V2 openChildTurn closedBy
-Changed app.ts kernel init + service kernel optional
-Changed conversation.ts TURN_OPEN CLOSE tap
-Changed model.ts TASK_OPEN CLOSE
-Changed env.example CAPABILITIES LATENCY QUIESCENCE
+Registro de cambios de producto, no de actividad de agentes. La versión declarada se obtiene de `package.json`; una entrada no constituye una publicación ni una certificación.
 
-## [0.2.0-beta.1] Enterprise base
-- Durable SOP leases CAS allowedTools cycle depth
-- Computer isolated 512MB none tmpfs
-- Skill bootstrap 8 skills
-- Business HTTP PG sample + Learning
-- Smoke vertical
+## Unreleased
+
+- Consolidación del manual canónico y archivo histórico sin cambios intencionales en el código funcional.
+- Contratos de autoridad, runtime durable, paquetes de capacidades y contexto cognitivo en desarrollo. Ver los documentos temáticos para las garantías y límites de cada subsistema.
+
+## 0.2.0-beta.1
+
+Versión declarada en el manifiesto del monorepo al redactar esta edición. No se asigna retrospectivamente una fecha de release ni se afirma que todas las superficies estén disponibles. El historial anterior se conserva en [legacy/CHANGELOG.md](docs/legacy/CHANGELOG.md) y en los commits/tags de Git.
+
+## Convención
+
+En adelante, agrupar cambios publicados en Added, Changed, Fixed, Security, Deprecated y Removed. Indicar incompatibilidades, migraciones y requisitos operativos. Mantener separado el trabajo sin publicar. Una corrección de seguridad se documenta sin divulgar datos o detalles sensibles innecesarios.
+
+## Política de mantenimiento
+
+Cada entrada de una versión publicada debe corresponder a un cambio verificable e identificar las incompatibilidades relevantes. Los cambios experimentales y los planes se mantienen separados de las versiones publicadas. Una corrección de documentación no implica que haya cambiado el comportamiento del runtime.
+
+El historial conservado en legacy puede contener estados superados: no se incorpora automáticamente al registro de releases. Para conocer las capacidades y requisitos de una versión, consultar su código, manifiesto, documentación y pruebas correspondientes.

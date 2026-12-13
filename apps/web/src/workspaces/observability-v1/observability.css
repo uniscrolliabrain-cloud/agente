@@ -750,3 +750,10 @@
     display: none;
   }
 }
+
+/* OBSERVATION_CENSUS_V1 */
+.ob-table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; font-size: 13px; }
+.ob-table td { padding: 4px 8px; border-bottom: 1px solid rgba(127,127,127,.2); }
+.ob-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.ob-report { margin-top: 12px; border: 1px solid rgba(127,127,127,.3); border-radius: 8px; padding: 10px; }
+.ob-report pre { white-space: pre-wrap; font-size: 13px; line-height: 1.45; margin: 8px 0 0; }
