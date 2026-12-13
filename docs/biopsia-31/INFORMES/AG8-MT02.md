@@ -1,3 +1,25 @@
-# AG8 / MT02
+# AG8 / MT02 — RAG, atención y grafo de procedencia
+2026-12-13 · Base bd700a7e8e11d633ae3eaada9eca62ca020fcc6d · Código biopsia-31-ag8 · Implementación parcial con commits verificados, no certificación.
 
-PENDIENTE — plantilla, sin ejecución. Sustituir conforme a PLANTILLA-INFORME.md. Solo AG8 puede escribir aquí.
+## Fuentes y recuperación
+Adenda REV3 y misión central releídas. BIO-22 continúa plantilla; informe arqueológico reciente no localizado en mapa central. Se mantiene la revisión focal de los 29 informes de MT01, no se afirma lectura íntegra. Contraste directo de CORE11: 334b1182 y d9e99635 YA_PRESENTE (chunkText validación de progreso, clave física tenant y filtro fuente antes de LIMIT, límite entero HTTP, reingesta UTF8/MIME). 0e27eb7f INCOMPATIBLE como hunk literal: omitía refs longitudinales de vista record-only, código actual attention-v2.3 las conserva con representación explícita y prueba de snapshot; conservar. b363bc6b reservado AG7; no editar prompts. No cherry-pick ni merge. BIO-10-001/003, BIO-12-009 y hallazgos de vigencia/registro BIO-11 contrastados en código.
+
+## Commits
+- [455296f8](https://github.com/uniscrolliabrain-cloud/agente/commit/455296f833fd5a35009eb15f73951e7a2d60220e): ingesta, prune, registro y eliminación transaccionales; source status y generación indexada filtran antes de LIMIT vectorial, comprobación JS de registro puntual y relectura de chunk/registro antes de retorno. Legacy upload sin registro sigue accesible pero verified:false; no elevarlo a evidencia preparada. Prune por clave física y fuente, elimina tope previo de 20k.
+- [aef6130b](https://github.com/uniscrolliabrain-cloud/agente/commit/aef6130bbc4afbd9779cf654bd2e7576c804968c): atención acepta maxRefs opcional, conserva default 50 y delega validación a getSnapshot.
+- [e3fcb717](https://github.com/uniscrolliabrain-cloud/agente/commit/e3fcb717f14e4d045739cf115e5f3644df62ebf5): assembly V1 aplica cinco presupuestos por sección contando encabezados/separadores, omite cláusulas completas que no caben, evita truncar JSON; estimación de tokens existente, no tokenización exacta del modelo.
+- [4ccc9e0b](https://github.com/uniscrolliabrain-cloud/agente/commit/4ccc9e0b41da6c41b5577a9c0778eba6ece85fa2): PreparedRagContext revalida identidad, referencia revocada, generación, pin y policy antes/después de emitir propuesta; contabiliza fuentes excluidas como degraded. No concede permisos ni certifica hechos.
+- [4024a035](https://github.com/uniscrolliabrain-cloud/agente/commit/4024a0352d0de28ab78305f83ff01f9bb7368717): ajuste sourceTransaction para lock por tenant real + digest owner físico/fuente; preserva scope explícito y monta scope para store scoped sin contexto; elimina UPDATE nativo best-effort dentro de transacción que podría dejar PostgreSQL abortado. JSON embedding sigue siendo leído por searchVector. Confirmar mantenimiento del espejo nativo en Store y compatibilidad con otros consumidores en convergencia.
+- [cffacc57](https://github.com/uniscrolliabrain-cloud/agente/commit/cffacc57bb3023282d1ef40c0a1a054d96379c52): graph.evidencePulseReport expone truncated, conserva wrapper evidencePulse con shape anterior; no fusiona grafos.
+- [56ae02cf](https://github.com/uniscrolliabrain-cloud/agente/commit/56ae02cfefc53a232cd3c5c5bf11ecbdc94d29a7): graphPulse propaga cobertura parcial al consumidor de vista relacionada.
+
+## Wiring reservado
+Coordinador, apps/server/src/cognition-v2-routes.ts, POST /attention, sustituir:
+```diff
+- return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens));
++ return c.json(await runtime.attention.select(await identity(c), input.query, input.maxTokens, input.maxRefs));
+```
+Aplicar después de aef6130b, prueba HTTP maxRefs=1 con varias fuentes. Sin ese hunk el límite HTTP sigue ignorado. No se toca ruta reservada. Revisar con AG5 transacciones, RLS y locks de Store/tdb, en particular acceso raw SQL de prune y secuencia. No tocar sus archivos.
+
+## Verificación y límites
+Lectura remota de seis archivos finales: rag.ts 54610544, assembly b2df16f3, v2/rag 24a187dc, attention d8ee3f32, graph 8ff27b0b, context fb89e385. No terminal ni ejecución de typecheck/tests/CI. Pruebas focales pendientes: rollback al fallar put de chunk, ingesta concurrente misma fuente, remove con >20k chunks ajenos, aislamiento scope/RLS, fuentes fallidas o antiguas antes de topK, legacy sin verified, revocación a mitad de prepare, maxRefs 1, presupuestos 0 y propiedades enormes, graph truncated. Quedan fencing de ingesta iniciada antes de borrado (embeddings calculados antes de lock), orden de intentos concurrentes/failure, revocación de conexiones Drive y autoridad externa, garantía de generación única frente a timestamps coincidentes, alcance de registro legacy, degradación por límites de corpus y memoria del fallback, consulta Unicode coherente con storage AG5, integración de todas las rutas de ingesta. No afirmar eliminación integral, cierre de RAG ni pruebas pasadas. MT03: históricos, coherencia, no resurrección y garantías pendientes. Sin merge ni despliegue.
