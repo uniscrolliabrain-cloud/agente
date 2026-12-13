@@ -33,7 +33,7 @@ const DEDUPE_KIND = "dedupe-state";
 // EVENTBUS_DEDUPE_TTL_V1 - TTL configurable.
 const DEDUPE_TTL_MS = Number(process.env.EVENTBUS_DEDUPE_TTL_MS ?? "60000") || 60_000;
 // EVENTBUS_DEDUPE_LRU_V1 - LRU configurable.
-const DEDUPE_MAX_ENTRIES = Number(process.env.EVENTBUS_DEDUPE_LRU ?? "64") || 64;
+const DEDUPE_MAX_ENTRIES = Math.max(1, Math.min(4096, Math.floor(Number(process.env.EVENTBUS_DEDUPE_LRU) || 64)));
 
 /** EVENTS_CAUSAL_ENVELOPE_V1 - vinculo causal explicito del productor gobernado. */
 export type CausalLink = { kind: "root" } | { kind: "derived"; causationId: string };
@@ -91,7 +91,6 @@ interface DedupeState {
 }
 
 export class EventBus {
-  private readonly inMemory = new Map<string, number>();
   constructor(
     private readonly db: Store | TenantScopedStore,
     private readonly sink: EventSink = new StoreSink(db),
@@ -214,18 +213,6 @@ export class EventBus {
             turn.identity.owner !== owner || scopedActor !== owner)
           throw new Error("HUMAN_TURN_ENVELOPE_DENIED");
       }
-      // EVENTBUS_DEDUPE_KEY_V1 - solo deduplicamos si el emisor lo pide.
-      // Sin dedupeKey explicita, cada emision es un hecho nuevo.
-      // EVENTBUS_DEDUPE_OWNER_FIX_V1 - antes pasabamos `${owner}:${dedupeKey}`
-      // como owner a isDuplicate, lo cual creaba una fila por cada dedupeKey
-      // distinta y rompia el LRU compartido entre procesos. Ahora pasamos
-      // el owner real y la key por separado.
-      if (options.dedupeKey !== undefined) {
-        // EVENTBUS_DEDUPE_METRIC_V1
-        if (await emitInTenant(() => this.isDuplicate(tenantId, owner, options.dedupeKey!))) {
-          return { id: "", tenantId, persisted: false, delivered: 0, duplicate: true };
-        }
-      }
       // EVENTBUS_CTX_FALLBACK_V1 - hereda correlationId/causationId si no vienen.
       const logCtx = (await import("../../log.ts")).logContext.getStore();
       const finalCorrelationId = options.correlationId ?? logCtx?.correlationId;
@@ -253,7 +240,23 @@ export class EventBus {
       if(Buffer.byteLength(serialized,"utf8")>1048576)throw Error("EVENT_SIZE_LIMIT");
       const durableEvent=eventEnvelopeSchema.parse(JSON.parse(serialized)) as SystemEvent<T>;
       proposedEvent = { id: durableEvent.id, tenantId };
-      await emitInTenant(() => this.sink.write(durableEvent));
+      // Dedupe and journal append must commit or roll back together.
+      // No process-local cache may suppress an event after a rolled-back reservation.
+      const wasInTransaction = this.db.inTransaction;
+      const append = async () => {
+        if (options.dedupeKey !== undefined) {
+          if (this.sink.sharesTransactionWith?.(this.db) !== true)
+            throw Error("EVENT_DEDUPE_TRANSACTION_MISMATCH");
+          if (!await this.reserveDedupe(tenantId, owner, options.dedupeKey)) return false;
+        }
+        await this.sink.write(durableEvent);
+        return true;
+      };
+      const appended = await emitInTenant(() => options.dedupeKey === undefined
+        ? append()
+        : this.db.transaction(append));
+      if (!appended) return { id: "", tenantId, persisted: false, delivered: 0, duplicate: true,
+        ...(wasInTransaction ? { pendingCommit: true } : {}) };
       const result: EmitResult = { id: event.id, tenantId, persisted: !this.db.inTransaction, delivered: 0,
         ...(this.db.inTransaction ? { pendingCommit: true } : {}) };
       committed = result;
@@ -273,11 +276,6 @@ export class EventBus {
       // EVENTBUS_PUBLISH_SUBSCRIBERS_V1
       const delivered = globalSubscribers.publish(durableEvent);
       result.delivered = delivered;
-      // EVENTBUS_DEDUPE_KEY_V1 - solo registramos la clave si se paso explicitamente.
-      if (options.dedupeKey !== undefined) {
-        // EVENTBUS_DEDUPE_OWNER_FIX_V1 - mismo fix: owner real, key separada.
-        await emitInTenant(() => this.recordDedupe(tenantId, owner, options.dedupeKey!));
-      }
       if (options.notify) {
         // BUS_NOTIFY_PREFS_V1 - antes el bus escribia siempre en
         // notifications, ignorando las preferencias del usuario en
@@ -328,6 +326,9 @@ export class EventBus {
       await notifyCommitted();
       return result;
     } catch (error) {
+      // A joined transaction cannot independently roll back a reservation.
+      // Let the owning transaction fail instead of returning a soft error.
+      if (options.dedupeKey !== undefined && this.db.inTransaction && !committed) throw error;
       // EVENTBUS_ERROR_METRIC_V1 - contador de errores.
       import("../../metrics/registry.ts")
         .then(({ globalMetrics }) => { globalMetrics.inc("event_bus_errors_total", { type }); })
@@ -439,69 +440,31 @@ export class EventBus {
     return this.db.purgeOlderThan(KIND, days);
   }
 
-  // EVENTBUS_DEDUPE_CACHE_V1 - cache negativa en memoria, TTL corto.
-  private readonly negativeCache = new Map<string, number>();
-
-  private async isDuplicate(tenantId: string, owner: string, key: string): Promise<boolean> {
-    const now = Date.now();
-    const scopedKey = `${tenantId}:${owner}:${key}`;
-    const negKey = scopedKey;
-    const negAt = this.negativeCache.get(negKey);
-    if (negAt && now - negAt < 5000) return false;
-    // DEDUPE_DB_FIRST Ã¢â‚¬â€ consultamos la DB ANTES que el Map en memoria para que
-    // multiples procesos compartan el dedupe. El Map es solo cache de lectura.
-    const state = await this.db.get<DedupeState>(owner, DEDUPE_KIND, "lru");
-    if (state) {
-      const hit = state.seen.find((entry) => entry.key === key && now - entry.at < DEDUPE_TTL_MS);
-      if (hit) {
-        this.inMemory.set(scopedKey, now);
-        return true;
-      }
+  /**
+   * Durable bounded dedupe for explicitly opted-in noise events. A write to
+   * the common LRU row serializes reservations across processes. Its update
+   * and the journal append share the caller's transaction.
+   */
+  private async reserveDedupe(tenantId: string, owner: string, key: string): Promise<boolean> {
+    if (!key.trim() || key.length > 1024) throw Error("EVENT_DEDUPE_KEY_INVALID");
+    // Include tenant even when a legacy unscoped Store is injected.
+    const id = "lru:" + createHash("sha256").update(JSON.stringify([tenantId, owner])).digest("hex");
+    await this.db.insertIfAbsent(owner, DEDUPE_KIND, { id, version: 0, seen: [] });
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const state = await this.db.get<DedupeState>(owner, DEDUPE_KIND, id);
+      if (!state || !Array.isArray(state.seen)) throw Error("EVENT_DEDUPE_STATE_INVALID");
+      const now = Date.now();
+      const seen = state.seen.filter(entry => now - entry.at < DEDUPE_TTL_MS);
+      // CAS with an exact scalar revision, not JSONB array containment alone.
+      const version = (state as DedupeState & { version?: number }).version ?? 0;
+      if (!Number.isSafeInteger(version) || version < 0 || version >= Number.MAX_SAFE_INTEGER)
+        throw Error("EVENT_DEDUPE_VERSION_INVALID");
+      if (seen.some(entry => entry.key === key)) return false;
+      const updated = await this.db.compareAndSwap<DedupeState>(owner, DEDUPE_KIND, id,
+        { id, version, seen: state.seen },
+        { version: version + 1, seen: [...seen, { key, at: now }].slice(-DEDUPE_MAX_ENTRIES) });
+      if (updated) return true;
     }
-    // EVENTBUS_DEDUPE_TENANT_KEY_V1 - la cache en memoria tambien se indexa
-    // por owner: antes solo por key y dos empresas con la misma clave se
-    // suprimian entre si.
-    const cached = this.inMemory.get(scopedKey);
-    return Boolean(cached && now - cached < DEDUPE_TTL_MS);
-  }
-
-  private async recordDedupe(tenantId: string, owner: string, key: string): Promise<void> {
-    const now = Date.now();
-    this.inMemory.set(`${tenantId}:${owner}:${key}`, now);
-    if (this.inMemory.size > DEDUPE_MAX_ENTRIES) {
-      const oldest = [...this.inMemory.entries()].sort((a, b) => a[1] - b[1])[0];
-      if (oldest) this.inMemory.delete(oldest[0]);
-    }
-    // EVENTBUS_DEDUPE_CAS_FIX_V1 - antes leiamos + modificabamos + escribiamos
-    // sin CAS. Dos emisiones concurrentes con la misma key se pisaban. Ahora
-    // reintentamos con CAS sobre el `seen` actual hasta 3 veces.
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const state = await this.db.get<DedupeState>(owner, DEDUPE_KIND, "lru");
-      const seen = state?.seen ?? [];
-      const filtered = seen.filter((entry) => now - entry.at < DEDUPE_TTL_MS);
-      if (filtered.some((entry) => entry.key === key)) return;
-      filtered.push({ key, at: now });
-      const trimmed = filtered.slice(-DEDUPE_MAX_ENTRIES);
-      if (!state) {
-        const inserted = await this.db.insertIfAbsent(owner, DEDUPE_KIND, {
-          id: "lru",
-          seen: trimmed,
-        } as { id: string } & Record<string, unknown>);
-        if (inserted) return;
-        continue;
-      }
-      const updated = await this.db.compareAndSwap<DedupeState>(
-        owner,
-        DEDUPE_KIND,
-        "lru",
-        { id: "lru", seen: state.seen },
-        { seen: trimmed },
-      );
-      if (updated) return;
-    }
-    backgroundFailure(
-      `eventbus dedupe ${owner}/${key}`,
-      new Error("No se pudo registrar la clave de deduplicacion tras 3 intentos"),
-    );
+    throw Error("EVENT_DEDUPE_RESERVATION_CONFLICT");
   }
 }
