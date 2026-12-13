@@ -19,7 +19,7 @@ export function createGoogleReadAuthorization(
 ): GoogleReadAuthorization {
   async function binding(ctx:CapabilityExecutionContext):Promise<GoogleConnection|null> {
     const scope=currentTenantScope();
-    if(!scope || scope.tenantId!==ctx.tenantId || scope.actorId!==ctx.actorId) return null;
+    if(!scope || ctx.owner!==ctx.actorId || scope.tenantId!==ctx.tenantId || scope.actorId!==ctx.actorId) return null;
     if(!await authorizeSelfRead({tenantId:ctx.tenantId,owner:ctx.actorId,actorId:ctx.actorId})) return null;
     const connection=await auth.connection(ctx.actorId);
     if(!connection || connection.tenantId!==ctx.tenantId || !connection.id.trim() ||
