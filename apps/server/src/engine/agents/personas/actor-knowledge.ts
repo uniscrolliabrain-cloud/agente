@@ -74,6 +74,7 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
        WHERE c.owner=$1 AND c.kind='actor-professional-contexts' AND c.id=$2`,[scope.tenantId,personaId]);
   if(!governed&&!row) return null;
   if(!governed||!row) throw Error("ACTOR_CONTEXT_SOURCE_REQUIRED");
+  const originalDigest=digest(row);
   const binding=bindingSchema.parse(row.context);
   const pub=publicationSchema.parse(row.publication);
   const instance=z.object({id,tenantId:id,personaId:id,persona:agentPersonaSchema,activation:activationSchema}).parse(row.instance);
