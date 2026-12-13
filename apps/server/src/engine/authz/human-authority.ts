@@ -16,11 +16,18 @@ export function createHumanRoleResolver(deps: {
         (user && (user.id !== actor.userId || user.active !== true))) return null;
     if ((await deps.tenants.tenantState(tenantId)).suspended) return null;
     const membership = await deps.tenants.findMembership(actor.userId,tenantId);
+    // Recheck identity after membership I/O, including deactivation or deletion.
+    const current = await deps.users.getById(actor.userId);
+    if ((!current && !(deps.legacyFallbackAllowed && actor.userId === "local-user" && !user)) ||
+        (current && (current.id !== actor.userId || current.active !== true))) return null;
     if (membership) {
-      if (!user || membership.id !== tenantId || membership.tenantId !== tenantId || membership.userId !== actor.userId) return null;
-      if (membership.role === "owner") return ["owner"];
-      if (membership.role === "admin") return ["manager"];
-      return membership.role === "member" ? ["employee"] : null;
+      if (!current || membership.id !== tenantId || membership.tenantId !== tenantId || membership.userId !== actor.userId) return null;
+      const latest = await deps.tenants.findMembership(actor.userId,tenantId);
+      if (!latest || latest.id !== tenantId || latest.tenantId !== tenantId || latest.userId !== actor.userId ||
+          latest.role !== membership.role || (await deps.tenants.tenantState(tenantId)).suspended) return null;
+      if (latest.role === "owner") return ["owner"];
+      if (latest.role === "admin") return ["manager"];
+      return latest.role === "member" ? ["employee"] : null;
     }
     if (!deps.legacyFallbackAllowed || await deps.tenants.hasDurableMemberships(tenantId)) return null;
     return ["employee"];
