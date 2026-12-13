@@ -62,18 +62,28 @@ const REDACTED = "[REDACTED]";
  * Recorre el objeto y sustituye valores de claves sensibles por [REDACTED].
  * Profundidad mÃƒÆ’Ã‚Â¡xima 8 para evitar ciclos.
  */
+// Best-effort textual redaction for common credential formats; arbitrary
+// unstructured strings cannot be certified secret-free.
+function redactText(value: string): string {
+  return value
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=-]+/gi, "$1 [REDACTED]")
+    .replace(/\b(authorization|api[-_]?key|password|secret|access[-_]?token|refresh[-_]?token|token|cookie)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;&]+)/gi, "$1=[REDACTED]")
+    .replace(/(https?:\/\/)[^\s/@:]+:[^\s/@]+@/gi, "$1[REDACTED]@");
+}
 export function redact(value: unknown, depth = 0): unknown {
-  if (depth > 8) return value;
+  if (depth > 8) return "[TRUNCATED]";
+  if (typeof value === "string") return redactText(value);
+  if (typeof value === "bigint") return value.toString();
   if (value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map((v) => redact(v, depth + 1));
-  const out: Record<string, unknown> = {};
+  if (Array.isArray(value)) return value.map(v => redact(v, depth + 1));
+  const out: Record<string, unknown> = Object.create(null);
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    if (SENSITIVE_KEYS.has(k.toLowerCase()) || SENSITIVE_KEYS.has(k)) {
+    const normalized = k.toLowerCase().replace(/[-_]/g, "");
+    if (SENSITIVE_KEYS.has(k.toLowerCase()) ||
+        ["apikey","accesstoken","refreshtoken","clientsecret","privatekey","setcookie","xaccesskey","agenteaccesskey"].includes(normalized)) {
       out[k] = REDACTED;
-    } else if (typeof v === "object") {
-      out[k] = redact(v, depth + 1);
     } else {
-      out[k] = v;
+      out[k] = redact(v, depth + 1);
     }
   }
   return out;
@@ -101,15 +111,15 @@ function emit(level: Level, event: string, fields: Record<string, unknown>): voi
   }
   const ctx = logContext.getStore();
   const line = JSON.stringify({
+    ...(redact(fields) as Record<string, unknown>),
     ts: new Date().toISOString(),
     level,
-    event,
+    event: redactText(event),
     ...(ctx?.correlationId ? { correlationId: ctx.correlationId } : {}),
     ...(ctx?.owner ? { owner: ctx.owner } : {}),
     ...(ctx?.tenantId ? { tenantId: ctx.tenantId } : {}),
     ...(ctx?.taskId ? { taskId: ctx.taskId } : {}),
     ...(ctx?.requestId ? { requestId: ctx.requestId } : {}),
-    ...(redact(fields) as Record<string, unknown>),
   });
   if (level === "error") console.error(line);
   else if (level === "warn") console.warn(line);
