@@ -2,11 +2,36 @@ import { digest as canonicalDigest } from "../cognition/v2/storage.ts";
 import type { Store } from "../../db.ts";
 import type { PatternCompiler } from "./pattern-compiler.ts";
 
+import type { ProceduralLearning } from "../../../../../packages/domain/src/learning.ts";
+
 type Draft = Awaited<ReturnType<PatternCompiler["compile"]>>;
 type DraftRecord = {id:string;tenantId:string;actorId:string;draft:Draft};
 export class PatternDraftStore {
   constructor(private readonly db:Store,private readonly compiler:PatternCompiler,
     private readonly authorize:(tenantId:string,actorId:string)=>Promise<void>) {}
+  /** Explicit human-authored spec; a learned signature never becomes a procedure by itself. */
+  async prepareFromCandidate(tenantId:string,actorId:string,candidateId:string,input:unknown) {
+    if (!tenantId?.trim() || !actorId?.trim() || !candidateId?.trim()) throw Error("PATTERN_CANDIDATE_SCOPE_REQUIRED");
+    await this.authorize(tenantId,actorId);
+    return this.db.transaction(async tx => {
+      const candidate = await tx.get<ProceduralLearning>(tenantId,"procedural-learning",candidateId);
+      if (!candidate || candidate.tenantId !== tenantId || candidate.id !== candidateId ||
+          candidate.status !== "proposed" || candidate.proposedSop.owner !== actorId ||
+          candidate.proposedSop.authority !== "none" || candidate.proposedSop.status !== "design-only")
+        throw Error("PATTERN_CANDIDATE_DENIED");
+      const prepared = await this.prepare(tenantId,actorId,input);
+      const candidateDigest = canonicalDigest(candidate);
+      const link = {id:canonicalDigest([tenantId,actorId,candidateId,prepared.id]),tenantId,actorId,
+        candidateId,candidateDigest,draftDigest:prepared.id,authority:"none" as const};
+      const saved = await tx.insertIfAbsent(tenantId,"pattern-candidate-links",link) ??
+        await tx.get<typeof link>(tenantId,"pattern-candidate-links",link.id);
+      if (!saved || canonicalDigest(saved) !== canonicalDigest(link)) throw Error("PATTERN_CANDIDATE_LINK_CONFLICT");
+      const current = await tx.get<ProceduralLearning>(tenantId,"procedural-learning",candidateId);
+      if (!current || canonicalDigest(current) !== candidateDigest) throw Error("PATTERN_CANDIDATE_CHANGED");
+      await this.authorize(tenantId,actorId);
+      return {...prepared,link};
+    });
+  }
   async prepare(tenantId:string,actorId:string,input:unknown) {
     if (!tenantId?.trim() || !actorId?.trim()) throw Error("PATTERN_DRAFT_SCOPE_REQUIRED");
     await this.authorize(tenantId,actorId);
