@@ -134,6 +134,7 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     const role=agentRoleSchema.parse({id:"c10-report-role",name:"Report role",active:true,sops:[sopId],
       allowedTools:["save_artifact"],permissions:[{resource:"action",actions:["execute"]}]});
     await db.put(tenantId+":"+tenantId,"agent-roles",role);
+    process.env.COGNITION_V2_SLOW_EXECUTORS = JSON.stringify([{ tenantId, actorId: owner.id, roleId: role.id }]);
     const storedSop=await db.get(tenantId+":"+owner.id,"sops",sopId);
     assert.ok(storedSop,"installer must persist the actual SOP");
     let fastCalls=0,slowCalls=0;
@@ -145,7 +146,16 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
         emit({type:EventType.TEXT_MESSAGE_END,messageId:"c10-response"});
         return "Informe pendiente de ejecución autorizada.";
       },
-      infer:async(input,signal)=>{signal.throwIfAborted();slowCalls++;return {title:"Propuesta C10",body:"Preparar informe local",epistemic:"hypothesis",evidence:input.evidence};},
+      infer:async(input,signal)=>{
+        signal.throwIfAborted();slowCalls++;
+        const [capability] = input.capabilities ?? [];
+        assert.equal(capability?.id, "save_artifact");
+        assert.equal(capability.reviewRequired, true);
+        const target = { kind: "capability", capabilityId: capability.id, contractDigest: capability.contractDigest };
+        return { title:"Propuesta C10", body:"Preparar informe local", epistemic:"hypothesis", evidence:input.evidence,
+          proposals: ["Informe aprobado", "Informe revocado"].map(title => ({ target, rationale: title,
+            input: { title, summary: "Resultado sintético", data: { fixture: true } }, evidence: input.evidence })) };
+      },
     }});
     const runtime=server.agent.cognitionV2;assert.ok(runtime);
     const app=server.app;
@@ -212,6 +222,19 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
         headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(graphQuery) });
       assert.equal(response.status, expected);
     }
+    const reviews = await http("/api/operations/reviews");
+    assert.equal(reviews.items.length, 2);
+    assert.equal(await db.count(tenantId+":"+owner.id, "tasks"), 0);
+    const [approved, pendingSlowReview] = reviews.items;
+    const decideOperation = (review: { id: string; revision: string }) => http(
+      `/api/operations/reviews/${review.id}/decide`, "POST", { revision: review.revision, decision: "approve" });
+    const admitted = await decideOperation(approved);
+    assert.equal(admitted.status, "accepted");
+    await server.agent.worker.tick();
+    const slowTask = await db.get<AgentTask>(tenantId+":"+owner.id, "tasks", admitted.taskId);
+    assert.equal(slowTask?.status, "succeeded", slowTask?.error ?? "missing task");
+    assert.equal((await db.get<{status:string}>(tenantId+":"+owner.id,"actions",approved.id))?.status, "succeeded");
+    assert.equal((await http(`/api/operations/tasks/${admitted.taskId}/receipts/run`)).status, "confirmed");
     t.diagnostic("05 explicit human task request, real worker and local artifact effect");
     // This is a separate human admission, not automatic promotion of a Slow hypothesis.
     const task=await http("/api/agent/tasks","POST",{kind:"sop",prompt:"Execute approved local procedure",roleId:role.id,input:{sopId},origin},201);
@@ -252,6 +275,8 @@ test("VIVA C10 owner-to-dossier positive slice (synthetic, isolated, local effec
     await http("/api/actor-activation/apply","POST",disable);
     assert.equal(await scope(()=>runtime.verifyHumanOrigin(identity,origin)),false);
     const countBefore=await db.count(tenantId+":"+owner.id,"tasks");
+    assert.equal((await http("/api/operations/reviews")).items.length, 0);
+    assert.equal((await decideOperation(pendingSlowReview)).reason, "SLOW_PROVENANCE_DENIED");
     await assert.rejects(scope(()=>server!.agent.createTask(owner.id,{kind:"sop",prompt:"Revoked origin",roleId:role.id,input:{sopId}},undefined,false,origin)));
     assert.equal(await db.count(tenantId+":"+owner.id,"tasks"),countBefore);
   }finally{

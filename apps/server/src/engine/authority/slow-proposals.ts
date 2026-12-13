@@ -19,12 +19,35 @@ export type OperationDraft = z.infer<typeof operationDraftSchema>;
 
 export interface SlowJob { tenantId: string; actorId: string; jobId: string; executorRoleId: string }
 
+const bindingSchema = z.strictObject({ tenantId: z.string().min(1).max(200), actorId: z.string().min(1).max(200), roleId: z.string().min(1).max(200) });
+export function readSlowExecutorBindings(raw: string | undefined) {
+  const bindings = z.array(bindingSchema).max(100).parse(raw ? JSON.parse(raw) : []);
+  const roles = new Map<string, string>();
+  for (const { tenantId, actorId, roleId } of bindings) {
+    const key = digest([tenantId, actorId]);
+    if (roles.has(key)) throw Error("DUPLICATE_SLOW_EXECUTOR_BINDING");
+    roles.set(key, roleId);
+  }
+  return (tenantId: string, actorId: string) => roles.get(digest([tenantId, actorId]));
+}
+
+const draftKey = (tenantId: string, jobId: string, index: number, draft: OperationDraft) => digest([tenantId, jobId, index, draft.target]);
+export function matchesSlowDraft(proposal: z.infer<typeof operationProposalSchema>, drafts: OperationDraft[]): boolean {
+  const { proposer, tenantId } = proposal;
+  if (proposer.kind !== "slow") return false;
+  return drafts.some((draft, index) => {
+    const key = draftKey(tenantId, proposer.jobId, index, draft);
+    return proposal.id === `slow:${key.slice(0, 32)}` && proposal.idempotencyKey === `slow:${key}` &&
+      digest(draft) === digest({ target: proposal.target, input: proposal.input, rationale: proposal.rationale, evidence: proposal.evidence });
+  });
+}
+
 export async function proposeFromSlow(gate: Pick<AuthorityGate, "authorize">, job: SlowJob, drafts: readonly unknown[]): Promise<AuthorityDecision[]> {
   if (drafts.length > 3) throw Error("SLOW_PROPOSALS_LIMIT");
   const decisions: AuthorityDecision[] = [];
   for (const [index, raw] of drafts.entries()) {
     const draft = operationDraftSchema.parse(raw);
-    const key = digest([job.tenantId, job.jobId, index, draft.target]);
+    const key = draftKey(job.tenantId, job.jobId, index, draft);
     const proposal = operationProposalSchema.parse({
       schemaVersion: 2, id: `slow:${key.slice(0, 32)}`, tenantId: job.tenantId,
       proposer: { kind: "slow", actorId: job.actorId, jobId: job.jobId },

@@ -5,10 +5,11 @@
 import { z } from "zod";
 import { procedureSchema, type Procedure } from "../../../../../packages/domain/src/kernel-contracts.ts";
 import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
+import { operationProposalSchema, type OperationProposal } from "../../../../../packages/domain/src/operation-proposal.ts";
 import type { CapabilityRunner } from "../execution/capability-runner.ts";
 import type { TaskContext } from "../worker.ts";
 import { runProcedure } from "./procedure.ts";
-import { KERNEL_OWNER } from "./gate.ts";
+import { digest as authorityDigest, KERNEL_OWNER } from "./gate.ts";
 
 export const operationStateSchema = z.strictObject({
   decisionId: z.string().min(1),
@@ -28,6 +29,7 @@ export type OperationState = z.infer<typeof operationStateSchema>;
 
 export interface OperationDeps {
   runner: Pick<CapabilityRunner, "runWithResult" | "readWithResult">;
+  slowProposalCurrent?(proposal: OperationProposal): Promise<boolean>;
   store: {
     get<T>(owner: string, kind: string, id: string): Promise<T | null>;
     compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
@@ -49,14 +51,23 @@ export class OperationExecutor {
     const actorId = task.assignedBy;
     if (!roleId || !actorId || !task.tenantId) throw Error("OPERATION_PRINCIPAL_REQUIRED");
     const assertDecision = async () => {
-      const decision = await this.deps.store.get<{ status: string; taskId?: string; tenantId: string }>(
+      const decision = await this.deps.store.get<{ status: string; taskId?: string; tenantId: string; proposalId?: string; requestDigest?: string }>(
         KERNEL_OWNER, "operation-decisions", op.decisionId);
       if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId)
         throw Error("OPERATION_DECISION_REVOKED");
+      if (decision.proposalId?.startsWith("slow:")) {
+        const row = await this.deps.store.get<{ proposal: unknown }>(KERNEL_OWNER, "operation-proposals", op.decisionId);
+        const parsed = operationProposalSchema.safeParse(row?.proposal);
+        if (!parsed.success) throw Error("SLOW_PROVENANCE_DENIED");
+        const { createdAt: _createdAt, ...request } = parsed.data;
+        if (request.id !== decision.proposalId || request.tenantId !== task.tenantId ||
+            request.proposer.kind !== "slow" || request.proposer.actorId !== actorId || request.executorRoleId !== roleId ||
+            authorityDigest(request) !== decision.requestDigest || !await this.deps.slowProposalCurrent?.(parsed.data)) throw Error("SLOW_PROVENANCE_DENIED");
+      }
     };
     await assertDecision();
     // La aprobacion, si la hubo, es el registro de revision ligado a esta tarea.
-    const approvalId = op.requiresApproval ? typeof task.state.approvalId === "string" ? task.state.approvalId : undefined : undefined;
+    const approvalId = typeof task.state.approvalId === "string" ? task.state.approvalId : undefined;
     if (op.requiresApproval && !approvalId) throw Error("OPERATION_APPROVAL_REQUIRED");
     let current = task;
     const results = await runProcedure(op.procedure, op.input, {
@@ -79,7 +90,7 @@ export class OperationExecutor {
         }
         const receipt = await this.deps.runner.runWithResult(
           { tenantId: task.tenantId!, owner, actorId, roleId, role: "agent", requestId: task.id, taskId: task.id,
-            ...(approvalId ? { approvalId } : {}) },
+            ...(op.requiresApproval && approvalId ? { approvalId } : {}) },
           { id: step.id, title: step.title ?? step.capabilityId, capabilityId: step.capabilityId, dependsOn: [], status: "pending",
             inputs: (op.requiresApproval ? { kind: op.operation, data } : data) as Record<string, unknown> },
           { expectedContractDigest: digest, signal:ctx.signal, beforeDispatch: async () => {

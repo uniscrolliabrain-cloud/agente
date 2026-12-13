@@ -80,10 +80,14 @@ export class CopilotInferenceProvider implements StreamingProvider, SlowProvider
     });
   }
   async infer(input: SlowInferenceInput, signal: AbortSignal): Promise<unknown> {
+    const proposals = input.capabilities?.length ? `
+      You may add proposals (up to 3) only when the evidence supports an operation with a known input.
+      Use {target:{kind:"capability",capabilityId,contractDigest},input,rationale,evidence} and exact IDs and digests from this catalog:
+      ${JSON.stringify(input.capabilities)}. Proposals are requests for authorization. Omit proposals when in doubt.` : "";
     const text = await this.stream({ threadId: `slow:${input.identity.actorId}`, runId: crypto.randomUUID(), state: {},
       messages: [{ id: crypto.randomUUID(), role: "user", content: input.prompt }], context: [], tools: [], forwardedProps: {} },
       `Produce JSON only: {title,body,epistemic,evidence,ontology}. epistemic must be hypothesis, inference or unknown.
-      Never claim execution or verification. Evidence must be a subset of these authorized references: ${JSON.stringify(input.evidence)}.
+      Never claim execution or verification. Evidence must be a subset of these authorized references: ${JSON.stringify(input.evidence)}.${proposals}
       Ontology is a non-authoritative proposal. Use this shape: ${JSON.stringify(emptyOntologyProposal(input.evidence))}.
       family may be observation, hypothesis, risk, opportunity, procedure, decision, knowledge_gap or null.
       Never classify inferred text as an authoritative outcome. Decision means proposal, never approval.

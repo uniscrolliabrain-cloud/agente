@@ -138,6 +138,7 @@ import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
 import {sopCapabilityFence} from "./execution/sop-fence.ts";
 import {digest as canonicalDigest} from "./cognition/v2/storage.ts";
 import { OperationExecutor } from "./authority/operations.ts";
+import type { OperationProposal } from "../../../../packages/domain/src/operation-proposal.ts";
 
 // EVENTBUS_TASK_EMIT_V1
 // EVENTBUS_MONITOR_EMIT_V1
@@ -206,6 +207,7 @@ export class AgentService {
   readonly kernel?: Kernel;
   // COGNITION_CARD_PUBLIC_V1 - el chat consume tarjetas del slow.
   cognitionV2?: import("./cognition/v2/runtime.ts").CognitionV2Runtime;
+  slowProposalCurrent?: (proposal: OperationProposal) => Promise<boolean>;
   readonly cards?: CognitionCardStore;
   // ENGINE_TENANT_V1 - punto unico de resolucion de tenant.
   readonly tenantService?: TenantService;
@@ -393,7 +395,8 @@ export class AgentService {
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
     this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);
-    this.operations = new OperationExecutor({ runner: capabilityRunner, store: db });
+    this.operations = new OperationExecutor({ runner: capabilityRunner, store: db,
+      slowProposalCurrent: async proposal => Boolean(await this.slowProposalCurrent?.(proposal)) });
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
       requireDurableScope:capabilityMode!=="legacy",
       settled: (owner, task) => this.publishOutcome(owner, task),

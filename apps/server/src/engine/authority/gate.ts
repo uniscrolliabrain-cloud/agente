@@ -52,6 +52,7 @@ export interface GatePorts {
   /** Miembro activo de la empresa y sus roles; null si no lo es. */
   member(tenantId: string, actorId: string): Promise<{ roles: string[]; canApprove: boolean } | null>;
   executorRole(tenantId: string, roleId: string, target: ResolvedTarget): Promise<boolean>;
+  slowProposalCurrent?(proposal: OperationProposal, submitting?: boolean): Promise<boolean>;
   rules(tenantId: string): Promise<unknown[]>;
   /** Disparador activo que coincide con la propuesta; devuelve su principal. */
   trigger(tenantId: string, triggerId: string, target: OperationTarget): Promise<{ principal?: string } | null>;
@@ -93,9 +94,10 @@ export class AuthorityGate implements AuthorityPort {
   constructor(private readonly ports: GatePorts) {}
 
   /** D06: discovery is a fresh, role-filtered projection, never execution authority. */
-  async effectiveCatalog(ctx:PolicyContext, roleId:string) {
+  async effectiveCatalog(ctx:PolicyContext, roleId:string, proposer:"human"|"slow"="human") {
     const p=this.ports;
-    if(ctx.actor.kind!=="human" || !ctx.actor.active || ctx.actor.tenantId!==ctx.tenantId)
+    const principal = proposer === "human" ? ctx.actor.kind === "human" : ctx.actor.kind === "agent" && ctx.actor.roleId === roleId;
+    if(!principal || !ctx.actor.active || ctx.actor.tenantId!==ctx.tenantId)
       throw new AppError("CATALOG_SCOPE_DENIED",403);
     if(!p.catalog)throw new AppError("CATALOG_UNAVAILABLE",503);
     const member=await p.member(ctx.tenantId,ctx.actor.id);
@@ -106,7 +108,7 @@ export class AuthorityGate implements AuthorityPort {
     for(const target of snapshot.targets){
       if(!await p.executorRole(ctx.tenantId,roleId,target))continue;
       const verdict=evaluateAuthority(rules.length?rules:defaultAuthorityRules(ctx.tenantId),{
-        tenantId:ctx.tenantId,proposer:"human",actorId:ctx.actor.id,roles:member.roles,
+        tenantId:ctx.tenantId,proposer,actorId:ctx.actor.id,roles:member.roles,
         target:{kind:target.kind,id:target.id,tags:target.tags,risk:target.risk,effects:target.effects}
       });
       if(verdict.effect==="deny")continue;
@@ -151,6 +153,7 @@ export class AuthorityGate implements AuthorityPort {
       const {createdAt:_created,...request}=parsed.data;
       if(digest(request)!==decision.requestDigest||digest(review.data)!==digest(parsed.data.input)||
         digest({decisionId:decision.id,target:decision.target,input:parsed.data.input,roleId:decision.roleId})!==review.revision)continue;
+      if(parsed.data.proposer.kind==="slow"&&!await p.slowProposalCurrent?.(parsed.data))continue;
       const target=await p.resolveTarget(ctx.tenantId,decision.owner,parsed.data.target);
       if(!target||digest(target)!==digest(decision.target)||!await p.member(ctx.tenantId,decision.owner)||
         !await p.executorRole(ctx.tenantId,decision.roleId,target))continue;
@@ -222,7 +225,10 @@ export class AuthorityGate implements AuthorityPort {
     if (ctx.actor.active !== true) return rejected("PRINCIPAL_NOT_MEMBER");
     if (proposal.proposer.kind === "human" &&
         (ctx.actor.kind !== "human" || ctx.actor.id !== proposal.proposer.actorId)) return rejected("PROPOSER_MISMATCH");
-    if (proposal.proposer.kind === "slow" && ctx.actor.id !== proposal.proposer.actorId) return rejected("PROPOSER_MISMATCH");
+    if (proposal.proposer.kind === "slow") {
+      if (ctx.actor.kind !== "agent" || ctx.actor.id !== proposal.proposer.actorId || ctx.actor.roleId !== proposal.executorRoleId) return rejected("PROPOSER_MISMATCH");
+      if (!await p.slowProposalCurrent?.(proposal, true)) return rejected("SLOW_PROVENANCE_DENIED");
+    }
 
     const deny = async (reason: string, ruleIds: string[] = [], target?: ResolvedTarget) => {
       const record: DecisionRecord = { id: decisionId, tenantId: proposal.tenantId, owner: "", requestDigest,
@@ -262,6 +268,7 @@ export class AuthorityGate implements AuthorityPort {
 
     const target = await p.resolveTarget(proposal.tenantId, principal, proposal.target);
     if (!target) return deny("TARGET_NOT_INSTALLED");
+    if (proposal.proposer.kind === "slow" && target.kind === "sop" && !target.procedure) return deny("SLOW_GOVERNED_PROCEDURE_REQUIRED", [], target);
     if (!await p.validateInput(proposal.tenantId, target, proposal.input)) return deny("INPUT_INVALID", [], target);
     if (!proposal.executorRoleId) return deny("EXECUTOR_ROLE_REQUIRED", [], target);
     if (!await p.executorRole(proposal.tenantId, proposal.executorRoleId, target)) return deny("EXECUTOR_ROLE_DENIED", [], target);
@@ -353,6 +360,10 @@ export class AuthorityGate implements AuthorityPort {
     if (!proposal) throw new AppError("PROPOSAL_MISSING", 409);
     const {createdAt: _storedAt, ...storedRequest} = operationProposalSchema.parse(proposal);
     if (digest(storedRequest) !== record.requestDigest || digest(review.data) !== digest(proposal.input)) throw new AppError("REVIEW_BINDING_MISMATCH",409);
+    if (proposal.proposer.kind === "slow" && !await p.slowProposalCurrent?.(proposal)) {
+      if (record.status === "accepted") throw new AppError("SLOW_PROVENANCE_DENIED",409);
+      return close("denied", "SLOW_PROVENANCE_DENIED");
+    }
     const target = await p.resolveTarget(record.tenantId, record.owner, proposal.target);
     if (!target || target.digest !== record.target.digest) return close("denied", "TARGET_CHANGED");
     const member = await p.member(record.tenantId, record.owner);

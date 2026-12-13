@@ -14,7 +14,8 @@ import { InferenceLane } from "./inference.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { cognitiveSkillCatalog, cognitiveSkillCatalogDigest } from "./longitudinal/selector.ts";
 import { candidateDeltaFromCard } from "./longitudinal/proposal.ts";
-import { operationDraftSchema } from "../../authority/slow-proposals.ts";
+import { matchesSlowDraft, operationDraftSchema, type OperationDraft } from "../../authority/slow-proposals.ts";
+import type { OperationProposal } from "../../../../../../packages/domain/src/operation-proposal.ts";
 
 // C4 drafts are informational until AG1 mounts the trusted role/admission port.
 const workerOutputSchema=slowOutputSchema.extend({proposals:z.array(operationDraftSchema).max(3).optional()});
@@ -33,7 +34,8 @@ const jobInput = z.strictObject({ identity: cognitiveIdentitySchema, prompt: z.s
   skill: z.strictObject({id:z.string().min(1).max(40),version:z.literal("1.0.0"),catalogDigest:z.string().regex(/^[a-f0-9]{64}$/)}).optional(),
   evidence: z.array(cognitiveRefSchema).min(1).max(30) }).refine((j) => j.evidence.every((e) => e.tenantId === j.identity.tenantId), "cross-tenant evidence");
 export type SlowInput = z.infer<typeof jobInput>;
-export type SlowInferenceInput = SlowInput & { context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string };
+export type SlowInferenceInput = SlowInput & { context?: { id: string; body: string; epistemic: string }[]; contextDigest?: string;
+  capabilities?: { id: string; contractDigest: string; reviewRequired: boolean }[] };
 export interface SlowProvider { infer(input: SlowInferenceInput, signal: AbortSignal): Promise<unknown> }
 export interface SemanticEvaluationContext {
   identity: CognitiveIdentity; evidence: SlowInput["evidence"]; contextDigest: string; operationId?: string;
@@ -53,6 +55,10 @@ export class RulesClassifier implements SemanticClassifier {
 export class SlowCognitionQueue {
   capture?: (identity: CognitiveIdentity, input: { operationId: string; content: string; createdAt: string; epistemic: string; correlationId?: string }) => Promise<{ id: string }>;
   verifyOrigin?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) => Promise<boolean>;
+  authority?: {
+    catalog(identity: CognitiveIdentity): Promise<SlowInferenceInput["capabilities"]>;
+    submit(identity: CognitiveIdentity, jobId: string, drafts: OperationDraft[]): Promise<void>;
+  };
   readonly lane: InferenceLane;
   readonly ontology: CardOntologyService;
   constructor(readonly db: Store, readonly sink: DurableEventSink, readonly context: ContextServingFacade,
@@ -115,7 +121,7 @@ export class SlowCognitionQueue {
       }
       if (!available) { incomplete=true; continue; }
       const output = row.state === "completed" && row.output_digest && digest(row.output) === row.output_digest &&
-        row.output_context_digest===boundSlowContextDigest(parsed.data,context) ? slowOutputSchema.safeParse(row.output) : null;
+        row.output_context_digest===boundSlowContextDigest(parsed.data,context) ? workerOutputSchema.safeParse(row.output) : null;
       const eventId = digest([row.id, "record"]);
       const [published] = await this.db.rawQuery<{ event: SystemEvent }>(
         `SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2
@@ -187,6 +193,32 @@ export class SlowCognitionQueue {
     await this.context.assertAuthorized(identity);
     return { jobs, truncated: rows.length > 20 || incomplete, kernelEvents, kernelEventsTruncated: auditRows.length > 100 || kernelIncomplete };
   }
+  async verifiesProposal(proposal: OperationProposal, submitting = false): Promise<boolean> {
+    const { proposer, tenantId } = proposal;
+    if (proposer.kind !== "slow" || !proposal.executorRoleId) return false;
+    const [row] = await this.db.rawQuery<{ data: unknown; output: unknown; output_digest: string; output_context_digest: string; state: string; lease_current: boolean }>(
+      `SELECT data,output,output_digest,output_context_digest,state,lease_until>$4 AS lease_current
+         FROM cognition_v2_slow_jobs WHERE tenant=$1 AND id=$2 AND actor=$3`,
+      [tenantId, proposer.jobId, proposer.actorId, new Date(this.clock()).toISOString()]);
+    if (!row || (submitting ? row.state !== "running" || !row.lease_current : row.state !== "completed") ||
+        !row.output_digest || digest(row.output) !== row.output_digest) return false;
+    const parsed = jobInput.safeParse(row.data);
+    if (!parsed.success) return false;
+    const { identity, origin, evidence } = parsed.data;
+    if (identity.tenantId !== tenantId || identity.actorId !== proposer.actorId) return false;
+    try {
+      await this.context.assertAuthorized(identity);
+      if (origin && !await this.verifyOrigin?.(identity, origin)) return false;
+      const context: NonNullable<SlowInferenceInput["context"]> = [];
+      for (const ref of evidence) {
+        const source = await this.context.resolveInferenceEvidence(identity, ref);
+        if (!source) return false;
+        context.push(source);
+      }
+      return row.output_context_digest === boundSlowContextDigest(parsed.data, context) &&
+        matchesSlowDraft(proposal, parseBoundSlowOutput(row.output, parsed.data).proposals ?? []);
+    } catch { return false; }
+  }
   async cancel(identity: CognitiveIdentity, id: string): Promise<boolean> {
     await this.context.assertAuthorized(identity);
     return this.db.transaction(async () => {
@@ -249,7 +281,9 @@ export class SlowCognitionQueue {
         for (const ref of job.data.evidence) if (!await this.context.resolveInferenceEvidence(job.data.identity, ref)) throw Error("EVIDENCE_REVOKED");
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         signal.throwIfAborted();
-        return this.provider.infer({ ...job.data, context: preparedContext, contextDigest }, signal);
+        const capabilities = await this.authority?.catalog(job.data.identity);
+        signal.throwIfAborted();
+        return this.provider.infer({ ...job.data, context: preparedContext, contextDigest, ...(capabilities?.length ? { capabilities } : {}) }, signal);
       }, AbortSignal.any([cancellation.signal, ...(shutdown ? [shutdown] : [])]));
       const output = parseBoundSlowOutput(raw,job.data);
       if (Buffer.byteLength(JSON.stringify(raw), "utf8") > 32000) throw Error("SLOW_OUTPUT_BUDGET");
@@ -265,7 +299,7 @@ export class SlowCognitionQueue {
         [tenant, job.id, job.fence, JSON.stringify(output), new Date(this.clock()).toISOString(),contextDigest,outputDigest]);
       if (!saved.length) throw Error("STALE_SLOW_FENCE");
       // Preserve exact bound drafts for diagnosis, but never admit without D01/D06.
-      if(output.proposals?.length)throw Error("SLOW_AUTHORITY_PORT_UNAVAILABLE");
+      if(output.proposals?.length&&!this.authority)throw Error("SLOW_AUTHORITY_PORT_UNAVAILABLE");
       // Classification is optional and bounded; it never promotes factuality.
       let classification = await new RulesClassifier().classify(output.body);
       try {
@@ -331,6 +365,11 @@ export class SlowCognitionQueue {
             type:"cognition.v2.record.proposed",emittedAt:candidate.createdAt,source:{kind:"system",id:"longitudinal-proposal-v1"},
             correlationId:job.data.origin.inputEventId,payload:{record:candidate}});
           }
+        }
+        if (output.proposals?.length) {
+          cancellation.signal.throwIfAborted();
+          shutdown?.throwIfAborted();
+          await this.authority!.submit(job.data.identity, job.id, output.proposals);
         }
         await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET state='completed',output=$3::jsonb,classification=$4::jsonb WHERE tenant=$1 AND id=$2`, [tenant, job.id, JSON.stringify(output), JSON.stringify(classification)]);
         await this.emit(job.data, job.id, "completed", "completed");
