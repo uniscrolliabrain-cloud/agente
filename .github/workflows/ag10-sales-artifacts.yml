@@ -1,0 +1,38 @@
+name: AG10 sales artifacts
+on:
+  workflow_dispatch:
+  push:
+    branches: [campaign/install-ag10-ventas]
+    paths:
+      - '.github/workflows/ag10-sales-artifacts.yml'
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: uniscrolliabrain-cloud/agntia-ventas
+          ref: e9fe793e8b1e9025489129cc89dad150677e26dc
+          path: sales
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: sales/package.json
+      - name: Build exact child release
+        working-directory: sales
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run check
+          node integration/agente-module/pack-service.mjs "$RUNNER_TEMP/sales-bundles"
+          cd "$RUNNER_TEMP/sales-bundles"
+          sha256sum *.tgz > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ag10-sales-e9fe793e
+          path: ${{ runner.temp }}/sales-bundles/
+          if-no-files-found: error
