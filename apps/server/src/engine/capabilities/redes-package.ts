@@ -1,3 +1,6 @@
+import { installCapabilityPackages } from "./package-tools.ts";
+import type { CapabilityPackagePin, PackageArtifactVerifier } from "./package-loader.ts";
+import { digest } from "../cognition/v2/storage.ts";
 import { z } from "zod";
 import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 import type { CapabilityPackage, CapabilityExecutionContext } from "../../../../../packages/domain/src/capability-package.ts";
@@ -81,7 +84,7 @@ export function createRedesPreparationPackage(auth:RedesPreparationAuthorization
   risk:"medium",sideEffects:[{kind:"write",target:"runtime-preparation-receipt",reversible:false}],
   idempotency:"idempotent",retryable:false,requiresApproval:false,tags:["social","child-repository","preparation-only"],
  });
- return {manifest:{packageName:"agntia-redes-preparation",version:"0.1.0",contractVersion:1,origin:"agntia-redes",capabilities:[contract]},
+ return {manifest:{packageName:"agntia-redes",version:"0.1.0",contractVersion:1,origin:"agntia-redes",capabilities:[contract]},
  executors:{[id]:async(raw,ctx)=>{
   const input=prepareInput.parse(raw);
   ctx.signal.throwIfAborted();
@@ -97,4 +100,53 @@ export function createRedesPreparationPackage(auth:RedesPreparationAuthorization
   ctx.signal.throwIfAborted();
   return {outcome:"confirmed",output};
  }}};
+}
+
+
+
+
+
+
+
+
+
+const recordSchema=z.strictObject({id:z.string(),tenantId:z.string(),revision:z.string().min(1),snapshot:z.unknown(),account:z.unknown()});
+type Store={get<T>(owner:string,kind:string,id:string):Promise<T|null>};
+
+type Input={contentRef:string;companyRevision:string;accountBindingId:string};
+/** Internal projection populated by the trusted company compiler, never HTTP/model.
+ * Missing projection or authorization fails closed. No synthetic data at startup. */
+export async function createRedesPreparationAuthorization(db:Store,member:(ctx:CapabilityExecutionContext)=>Promise<boolean>):Promise<RedesPreparationAuthorization>{
+ const moduleName="agntia-redes";
+ const sdk=await import(moduleName);
+ if(typeof sdk.preparePublication!=="function"||typeof sdk.AccountRegistry!=="function")throw Error("REDES_SDK_INVALID");
+ async function read(ctx:CapabilityExecutionContext,input:Input){
+  if(!await member(ctx))throw Error("REDES_MEMBERSHIP_DENIED");
+  const raw=await db.get(ctx.tenantId,"redes-approved-projections",input.contentRef);
+  const rec=recordSchema.parse(raw);
+  if(rec.id!==input.contentRef||rec.tenantId!==ctx.tenantId)throw Error("REDES_PROJECTION_SCOPE");
+  const snapshot=sdk.PreparationSnapshotSchema.parse(rec.snapshot);
+  if(snapshot.tenantId!==ctx.tenantId||snapshot.contentRef!==input.contentRef||snapshot.companyRevision!==input.companyRevision||snapshot.accountBindingId!==input.accountBindingId)throw Error("REDES_PROJECTION_BINDING");
+  const account=z.object({tenantId:z.string(),accountBindingId:z.string(),brandRef:z.string(),provider:z.string(),remoteAccountId:z.string(),remoteWorkspaceId:z.string().nullable(),credentialRef:z.string(),revision:z.number().int().positive(),state:z.enum(["connected","degraded","revoked"]),lastVerifiedAt:z.string()}).strict().parse(rec.account);
+  if(account.tenantId!==ctx.tenantId||account.accountBindingId!==input.accountBindingId)throw Error("REDES_ACCOUNT_SCOPE");
+  return {rec,snapshot,account};
+ }
+ return {
+  resolve:async(ctx,input)=>{
+   const data=await read(ctx,input);
+   const registry=new sdk.AccountRegistry();registry.register(data.account);
+   return {tenantId:ctx.tenantId,actorId:ctx.actorId,revision:digest(data.rec),prepare:()=>sdk.preparePublication(registry,ctx.tenantId,{...data.snapshot,evaluatedAt:new Date().toISOString()})};
+  },
+  current:async(ctx,input,scope)=>{try{return digest((await read(ctx,input)).rec)===scope.revision;}catch{return false;}},
+ };
+}
+
+export async function installRedesCapabilityPackage(
+ target:Parameters<typeof installCapabilityPackages>[0],
+ pin:CapabilityPackagePin,
+ auth:RedesPreparationAuthorization,
+ verifyArtifact:PackageArtifactVerifier,
+):Promise<string[]>{
+ if(!pin.artifactDigest||typeof verifyArtifact!=="function")throw Error("REDES_ARTIFACT_VERIFICATION_REQUIRED");
+ return installCapabilityPackages(target,[pin],[createRedesPreparationPackage(auth)],verifyArtifact);
 }
