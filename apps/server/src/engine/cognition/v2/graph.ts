@@ -93,10 +93,10 @@ export class CognitiveGraphQuery {
   }
   /** Small informational pulse from an authorized selected record. Reuses the
    * proven graph, never treats organization relations as execution authority. */
-  async evidencePulse(identity:CognitiveIdentity,id:string,revision:number,limit=3){
+  async evidencePulseReport(identity:CognitiveIdentity,id:string,revision:number,limit=3){
     if(!Number.isSafeInteger(limit)||limit<1||limit>5)throw Error("GRAPH_PULSE_LIMIT");
     const graph=await this.neighbors(identity,id,1);
-    if(!graph||graph.nodes[0]?.revision!==revision)return [];
+    if(!graph||graph.nodes[0]?.revision!==revision)return {refs:[],truncated:true};
     const refs=[];
     for(const node of graph.nodes.slice(1)){
       if(node.kind!=="card"&&node.kind!=="memory")continue;
@@ -104,10 +104,13 @@ export class CognitiveGraphQuery {
       const current=await this.context.resolve(identity,node.id,node.revision);
       if(!current||digest(current)!==digest(node))throw Error("GRAPH_CHANGED_RETRY");
       refs.push({tenantId:identity.tenantId,kind:node.kind,id:node.id,revision:node.revision});
-      if(refs.length>=limit)break;
+      if(refs.length>limit)break;
     }
     await this.context.assertAuthorized(identity);
-    return refs;
+    return {refs:refs.slice(0,limit),truncated:graph.truncated||refs.length>limit};
+  }
+  async evidencePulse(identity:CognitiveIdentity,id:string,revision:number,limit=3){
+    return (await this.evidencePulseReport(identity,id,revision,limit)).refs;
   }
   /** Read-only semantic layer; never materializes cognitive facts or grants actions. */
   async representations(identity: CognitiveIdentity, target: unknown) {
