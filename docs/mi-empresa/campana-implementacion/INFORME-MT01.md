@@ -1,0 +1,10 @@
+# Informe MT01 — Navegación
+2026-12-12. Implementado en rama mi-empresa, verificación estática realizada; compilación y prueba de interacción pendientes.
+Antes de cambios: compare main...mi-empresa ahead 17, behind 0.
+- company-exercises.ts: 8 categorías con 8 pasos, IDs estables; contenido final MT04.
+- CompanyNotebook.tsx y company-notebook.css: una página común provisional, menú, dos paneles MetaChats con namespaces separados por tenant/actor/categoría (sample separado), ejemplos de conversación sin invocación real, chat transversal SidebarChat y MobileChatSheet del mismo useChat de App. Móvil inicia con chat cerrado. Seleccionar ejemplo no cambia hilo real ni contenido de ejercicio.
+- MetaChats.tsx: label y readOnlyItems opcionales; consumidores anteriores mantienen defaults; reutiliza resize, colapso, useOrderedList, OrderGhost y teclado. No permite renombrar ni asignar ejercicios/ejemplos.
+- visual-composition.tsx y App.tsx: entrada Mi Empresa apunta al cuaderno; gate live anterior intacto, chat compartido, evita montar chat subyacente a la vez. Settings y chat completo salen del cuaderno. Legacy CompanyApp se conserva sin ser entrada.
+Commits: b46ca1d4, 72270869, 4c6dcdaf, 86677d31, 72dead4a, 5d7e5fab, d379e710, 72c81bea.
+Verificación ejecutada mediante lectura remota y JS: 8 categorías, cada una 8 entradas, 64 IDs únicos, 2 usos MetaChats, presencia de SidebarChat/MobileChatSheet y cableado de composition/App; comprobación del menú contextual oculto. No equivale a test de navegador ni TypeScript. CI push no incluye mi-empresa; consulta de runs push del commit 5d7e5fab devolvió vacío. No hay checkout ni ejecución pnpm del repositorio en esta sesión; no se certifica build, resize, arrastre, accesibilidad ni móvil. No despliegue. El gate de live se mantiene y puede impedir acceso según configuración. No backend, kernel ni otras áreas modificadas.
+Pendiente: MT02 canvas editable, MT03 puntero, MT04 contenido, MT05 persistencia y pruebas integrales. Revalidar cambio de sesión, foco, paneles y efectos al cerrar chat; no confundir demo con operación.

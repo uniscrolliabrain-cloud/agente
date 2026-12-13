@@ -1,0 +1,11 @@
+# MT04 — Los 64 ejercicios
+Leer literalmente 06, docs 02–04 y auditorías; preservar diseño nuevo sobre ejemplos antiguos. Un catálogo de contenido, no pantallas diferentes. Propuesta inicial de ocho pasos por categoría, ajustar títulos sin perder alcance:
+Información: 01 Fuentes; 02 Aplicaciones; 03 Documentos; 04 Entrevistas; 05 Vídeos y escaneados; 06 Historia; 07 Decisiones y aprendizajes; 08 Conocimiento pendiente.
+Identidad: 01 One pager; 02 Misión; 03 Visión; 04 Valores; 05 Cultura; 06 Marca y manual; 07 Web y presencia digital; 08 Puesta a punto.
+Objetivos: 01 Ideas y dirección; 02 Plan de negocio; 03 Semana; 04 Mes; 05 Tres meses y trimestres; 06 Año; 07 Cinco años; 08 Diez años.
+Relaciones: 01 Clientes; 02 Clientes potenciales y antiguos; 03 Proveedores; 04 Socios y accionistas; 05 Colaboradores y distribuidores; 06 Competencia; 07 Instituciones y comunidad; 08 Historial y compromisos.
+Equipo: 01 Personas; 02 Organigrama; 03 Puestos; 04 Responsabilidades; 05 Agentes; 06 Incorporación; 07 Formación en herramientas y SOPs; 08 Formación en KPIs.
+Procesos: 01 Cómo trabajamos; 02 Captación; 03 Marketing; 04 Ventas y scripts; 05 Atención; 06 Producción y servicios; 07 Administración; 08 SOPs, calidad y seguridad.
+Recursos: 01 Productos; 02 Servicios; 03 Finanzas; 04 Inventario y materiales; 05 Instalaciones; 06 Tecnología y cuentas; 07 Legal y contratos; 08 Presupuesto y mantenimiento.
+Resultados: 01 Indicadores; 02 Ventas; 03 Marketing; 04 Finanzas; 05 Operaciones y calidad; 06 Clientes; 07 Equipo; 08 Revisión y mejora.
+Cada ejercicio explica en lenguaje normal qué hacer, incluye preguntas útiles y ejemplo opcional claramente identificado; dejar espacio editable, no generar hechos ficticios. Cubrir objetivos, formación, entrevistas, Loom, fotos, escaneados, memoria, business plan, brand guide/manual, SOP tradicional, scripts, relaciones, recursos y KPIs. Puesta a punto cubre directorios, web, reseñas, redes, identidad coherente y mantenimiento dos informes/semana y sesión humana preparada. Usar chat común para ingesta, no crear formularios o flujos por ejercicio. Aceptación: catálogo 64 IDs únicos, ocho por categoría, todos abren canvas, edición independiente y guía clara. Los nombres son propuesta editorial, no nuevos dominios de runtime.
