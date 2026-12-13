@@ -7,6 +7,7 @@ import { findReport } from "./catalog.ts";
 import { generateReportRun } from "./runs.ts";
 
 const DAY = 86_400_000;
+const RESERVED = new Set(["system", "default"]); // FALLBACK_TENANT_V1
 
 export function parseDailyReports(raw: string | undefined): string[] {
   const ids = (raw ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -40,7 +41,8 @@ export function startObservationScheduler(db: Store, reportIds: readonly string[
     if (running) return;
     running = true;
     try {
-      const tenants = (await listTenants()).filter((t) => t && t !== "default" && t !== "system" && !t.includes(":"));
+      // FALLBACK_TENANT_V1 - "system" y "default" son reservados: no son empresas reales.
+      const tenants = (await listTenants()).filter((t) => t && !RESERVED.has(t) && !t.includes(":"));
       const result = await generateDailyReports(db, tenants, reportIds);
       if (result.created) console.log(`[observation] ${result.created} informe(s) diarios del ${result.date}`);
     } catch (error) {
