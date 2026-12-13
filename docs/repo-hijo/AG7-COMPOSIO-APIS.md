@@ -33,3 +33,6 @@ AG7 no tiene hijo separado: instalación nativa dentro del padre. Main y biopsia
 
 ### CI PR #75 — primera ejecución
 Run 49115434107: frozen install, web y worker PASS; unit falla en pnpm typecheck por TS2305/TS2724 importando AgentRole y AgentTask desde index.ts en google-read-vertical.test.ts. Corregido en e4b6e5063884ffc8c82f13cedcb254db829b5a00 mediante importación directa agent.ts. Suite y smoke no ejecutados en ese run. No merge ni certificación; nuevo CI pendiente.
+
+### CI #1485 — segundo intento
+SHA e4b6e5063884ffc8c82f13cedcb254db829b5a00, run 49115673559: frozen install, typecheck general, web y worker PASS; pnpm test en ejecución al consultar. Smoke, auditorías y suites específicas pendientes. No merge ni ejecución OAuth real acreditada.
