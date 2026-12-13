@@ -16,7 +16,7 @@ test("C04 functional five-memory pipeline, TTL and C06 attention persistence/rev
     let now = Date.now(); const context = new ContextServingFacade(store, { authorize: async () => true }, () => now);
     const sink = new DurableEventSink(db, db, new Set(["A"])); const projector = new CognitiveProjector(store);
     await sink.write({ id: "runtime-event", tenantId: "A", owner: "alice", type: "sop.step_completed", schemaVersion: "1.0",
-      emittedAt: new Date(now).toISOString(), source: { kind: "sop", id: "approved-sop" }, payload: { sopId: "sop", stepId: "step" } });
+      emittedAt: new Date(now).toISOString(), source: { kind: "sop", id: "approved-sop" }, payload: { sopId: "sop", stepId: "step", index: 0, title: "Paso" } });
     const memories = new FiveMemories(context, sink, () => now);
     const episode = await memories.fromEvent(ctx, "runtime-event", "episodic");
     await memories.fromEvent(ctx, "runtime-event", "procedural");
