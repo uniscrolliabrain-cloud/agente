@@ -73,7 +73,7 @@ export interface ContextSnapshotV2 {
 }
 export class ContextServingFacade {
   /** Journal adapter supplied by the runtime; completed receipts only. */
-  completedHumanEvidence?: (identity: CognitiveIdentity, eventId: string) => Promise<string | null>;
+  completedHumanEvidence?: (identity: CognitiveIdentity, eventId: string, expected?: { threadId: string; runId: string }) => Promise<string | null>;
   constructor(readonly projections: CognitiveProjectionStore, readonly policy: CognitivePolicy,
     private readonly clock = () => Date.now(),
     // UTF-8 bytes is an intentionally conservative byte-level upper bound for
@@ -177,7 +177,8 @@ export class ContextServingFacade {
 
   /** Slow evidence is either an authorized projection or a bound, private human journal event.
    * Event content must be reconstructed from the verified longitudinal store. */
-  async resolveInferenceEvidence(identity:CognitiveIdentity,ref:{tenantId:string;kind:string;id:string;revision:number}):Promise<{id:string;body:string;epistemic:string}|null>{
+  async resolveInferenceEvidence(identity:CognitiveIdentity,ref:{tenantId:string;kind:string;id:string;revision:number},
+    completedTurn?: { threadId: string; runId: string }):Promise<{id:string;body:string;epistemic:string}|null>{
     await this.assertAuthorized(identity);
     if(ref.tenantId!==identity.tenantId)return null;
     if(ref.kind==="card"||ref.kind==="memory"){
@@ -186,12 +187,13 @@ export class ContextServingFacade {
     }
     if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:"))return null;
     if(!this.longitudinal?.resolveSegment){
-      const text=await this.completedHumanEvidence?.(identity,ref.id);
+      const text=await this.completedHumanEvidence?.(identity,ref.id,completedTurn);
       if(!text?.trim()||Buffer.byteLength(text,"utf8")>16000)return null;
       await this.assertAuthorized(identity);
       if(await this.projections.revoked(identity.tenantId,ref.id))return null;
       return {id:ref.id,body:text,epistemic:"untrusted_journal_excerpt"};
     }
+    if(completedTurn&&!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
     const chunks:string[]=[];
     for(let i=0;i<16;i++){

@@ -45,7 +45,11 @@ export class DurableJevEgressGate implements JevEgressGate {
     if (!jevTargetSchema.safeParse({provider:target.provider,model:target.model}).success || target.ontologyId !== "agntiapro.cards" || target.ontologyVersion !== "1.0.0") throw Error("JEV_EGRESS_DENIED");
     await this.context.assertAuthorized(scope.identity);
     for (const ref of scope.evidence) {
-      if (ref.tenantId !== this.tenant || !["card", "memory"].includes(ref.kind) || !await this.context.resolveInferenceEvidence(scope.identity, ref)) throw Error("JEV_EGRESS_DENIED");
+      if (ref.tenantId !== this.tenant) throw Error("JEV_EGRESS_DENIED");
+      // Journal evidence needs the exact completed Fast receipt in addition to
+      // the normal source and revocation checks.
+      if (ref.kind === "event" && scope.origin?.inputEventId !== ref.id) throw Error("JEV_EGRESS_DENIED");
+      if (!await this.context.resolveInferenceEvidence(scope.identity, ref, ref.kind === "event" ? scope.origin : undefined)) throw Error("JEV_EGRESS_DENIED");
     }
     const decision = decisionSchema.parse(await abortable(this.policy.authorize(scope, target, signal), signal));
     signal.throwIfAborted();
