@@ -14,7 +14,7 @@ export async function installGoogleReadPackage(
   if(options.mode!=="live" || !["published","tenant"].includes(options.capabilityMode))
     throw Error("GOOGLE_READ_GOVERNED_LIVE_REQUIRED");
   return installCapabilityPackages(target,[{
-    packageName:"@agntia/google-drive-read",version:"1.0.0",
+    packageName:"@agntia/google-drive-read",version:"2.0.0",
     origin:"connector:google-workspace",manifestDigest:options.manifestDigest,
   }],[createGoogleReadPackage(auth)]);
 }
