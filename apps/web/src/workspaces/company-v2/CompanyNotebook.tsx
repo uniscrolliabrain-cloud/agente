@@ -47,6 +47,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const demo=isDemoSession();
   const mobile=useMediaQuery("(max-width: 900px)");
   const [categoryId,setCategoryId]=useState(companyCategories[0].id);
+  const categoryTap=useRef<{pointer:number; x:number; y:number; id:typeof categoryId}|null>(null);
   const [selection,setSelection]=useState<Record<string,string>>({});
   // Demo remains session-only; live pages require a verified remote revision.
   const [pages,setPages]=useState<Record<string,PageHistory>>({});
@@ -168,6 +169,10 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     return ()=>window.removeEventListener("keydown",escape);
   },[rail,exampleId]);
   if(!session.isCurrent()||(!demo&&(!session.session?.tenantId||!actorId)))return null;
+  const selectCategory=(id:typeof categoryId)=>{
+    setCategoryId(id);
+    setExampleId(null);
+  };
   const selectExercise=(id:string)=>{
     if(!category.exercises.some(e=>e.id===id))return;
     setSelection(previous=>({...previous,[category.id]:id}));
@@ -181,13 +186,30 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   return <div className="cn-root" data-chat-open={chatOpen} role="dialog" aria-modal="true" aria-label="Mi Empresa">
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}
     <aside ref={railRef} hidden={mobile&&!rail} className={"cn-rail"+(rail?" is-open":"")} aria-label="Navegación de Mi Empresa">
-      <header className="cn-brand"><BrandLockup/><span className="cn-brand-section">Mi Empresa</span><button className="cn-mobile" type="button" onClick={closeRail} aria-label="Cerrar menú"><X size={18}/></button></header>
+      <header className="cn-brand"><BrandLockup/><button className="cn-mobile" type="button" onClick={closeRail} aria-label="Cerrar menú"><X size={18}/></button><span className="cn-brand-section">Mi Empresa</span></header>
       <NotebookDrawers drawers={[
-        { id: "exercises", label: category.label, content: <MetaChats insideDrawer key={category.id} namespace={namespace+"_exercises_"+category.id} label={category.label} readOnlyItems items={category.exercises.map(e=>({id:e.id,title:String(e.number).padStart(2,"0")+". "+e.title}))} active={exercise.id} onSelect={selectExercise} onRename={()=>{}}/> },
+        { id: "exercises", label: category.label, initialRise: .36, content: <MetaChats insideDrawer key={category.id} namespace={namespace+"_exercises_"+category.id} label={category.label} readOnlyItems items={category.exercises.map(e=>({id:e.id,title:String(e.number).padStart(2,"0")+". "+e.title}))} active={exercise.id} onSelect={selectExercise} onRename={()=>{}}/> },
         { id: "examples", label: "Chats · ejemplos", content: <MetaChats insideDrawer namespace={namespace+"_examples"} label="Chats · ejemplos" readOnlyItems items={examples} active={exampleId} onSelect={id=>{setExampleId(id);if(mobile)closeRail()}} onRename={()=>{}}/> },
       ]}>
         <nav className="cn-categories v2-sidebar-nav" aria-label="Categorías">
-          {companyCategories.map(c=>{const Icon=categoryIcons[c.id];return <button type="button" key={c.id} className={"v2-nav-item"+(c.id===category.id?" active":"")} aria-current={c.id===category.id?"page":undefined} onClick={()=>{setCategoryId(c.id);setExampleId(null)}}><Icon className="v2-nav-icon" size={18}/><span className="cn-nav-label">{c.label}</span></button>})}
+          {companyCategories.map(c=>{
+            const Icon=categoryIcons[c.id];
+            return <button type="button" key={c.id} className={"v2-nav-item"+(c.id===category.id?" active":"")} aria-current={c.id===category.id?"page":undefined}
+              onClick={()=>selectCategory(c.id)}
+              onPointerDown={event=>{
+                if(event.pointerType==="touch"&&event.isPrimary)categoryTap.current={pointer:event.pointerId,x:event.clientX,y:event.clientY,id:c.id};
+              }}
+              onPointerCancel={event=>{if(categoryTap.current?.pointer===event.pointerId)categoryTap.current=null;}}
+              onPointerUp={event=>{
+                const tap=categoryTap.current;
+                if(!tap||tap.pointer!==event.pointerId)return;
+                categoryTap.current=null;
+                // Scrolling cancels the pointer, while a stationary tap can finish without a click.
+                if(tap.id===c.id&&Math.hypot(event.clientX-tap.x,event.clientY-tap.y)<5)selectCategory(c.id);
+              }}>
+              <Icon className="v2-nav-icon" size={18}/><span className="cn-nav-label">{c.label}</span>
+            </button>;
+          })}
         </nav>
       </NotebookDrawers>
       <button className="cn-back" type="button" onClick={()=>leave(onClose)}><ArrowLeft size={16}/> Volver a la app</button>

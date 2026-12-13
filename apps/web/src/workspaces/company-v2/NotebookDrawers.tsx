@@ -1,37 +1,41 @@
-import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, GripHorizontal } from "lucide-react";
 
-type Drawer = { id: string; label: string; content: ReactNode };
-type Drag = { id: string; pointer: number; y: number; range: number; size: number; previous: number; front: string | null; moved: boolean };
-const initialSize = .34;
-const clamp = (size: number) => Math.min(1, Math.max(0, size));
+type Drawer = { id: string; label: string; content: ReactNode; initialRise?: number };
+type Drag = { pointer: number; x: number; y: number; range: number; rise: number; moved: boolean };
 
-/** Fixed tabs stay reachable at the foot of the rail while a drawer covers it. */
-export default function NotebookDrawers({ children, drawers }: { children: ReactNode; drawers: readonly Drawer[] }) {
-  const instance = useId();
-  const stage = useRef<HTMLDivElement>(null);
+const clamp = (rise: number) => Math.min(1, Math.max(0, rise));
+
+function NotebookDrawer({ drawer, above, hasDrawerAbove }: { drawer: Drawer; above: ReactNode; hasDrawerAbove: boolean }) {
+  const contentId = useId();
+  const panel = useRef<HTMLElement>(null);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
-  const [front, setFront] = useState<string | null>(drawers[0]?.id ?? null);
-  const [sizes, setSizes] = useState<Record<string, number>>({});
-  const [dragging, setDragging] = useState(false);
-  const shown = drawers.find(drawer => drawer.id === front)?.id;
-  const sizeOf = (id: string) => sizes[id] ?? initialSize;
-  const rise = shown ? sizeOf(shown) : 0;
-  const moveTo = (id: string, value: number) => setSizes(previous => ({ ...previous, [id]: clamp(value) }));
+  const tapTimer = useRef<number>();
+  const lastOpen = useRef(drawer.initialRise || 1);
+  const [rise, setRise] = useState(drawer.initialRise ?? 0);
 
-  function toggle(id: string) {
-    setFront(shown === id ? null : id);
+  function settle(next: number) {
+    if (next > 0) lastOpen.current = next;
+    setRise(next);
   }
 
-  function down(event: PointerEvent<HTMLButtonElement>, id: string) {
+  function toggle() {
+    settle(rise > 0 ? 0 : lastOpen.current);
+  }
+
+  function cancelTap() {
+    window.clearTimeout(tapTimer.current);
+  }
+  useEffect(() => () => window.clearTimeout(tapTimer.current), []);
+
+  function down(event: PointerEvent<HTMLButtonElement>) {
+    cancelTap();
     suppressClick.current = false;
-    if (event.button !== 0 || !event.isPrimary || drag.current || !stage.current) return;
-    const tabHeight = Number.parseFloat(getComputedStyle(stage.current).getPropertyValue("--cn-tab-height"));
-    const height = stage.current.clientHeight - tabHeight * drawers.length;
-    const previous = sizeOf(id);
-    drag.current = { id, pointer: event.pointerId, y: event.clientY, range: Math.max(1, height),
-      size: id === shown ? previous : 0, previous, front, moved: false };
+    if (event.button !== 0 || !event.isPrimary || drag.current || !panel.current) return;
+    const range = panel.current.clientHeight - event.currentTarget.offsetHeight;
+    if (range <= 0) return;
+    drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, range, rise, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -42,68 +46,62 @@ export default function NotebookDrawers({ children, drawers }: { children: React
     if (!gesture.moved && Math.abs(delta) < 5) return;
     gesture.moved = true;
     suppressClick.current = true;
-    setDragging(true);
-    setFront(gesture.id);
-    moveTo(gesture.id, gesture.size + delta / gesture.range);
+    setRise(clamp(gesture.rise + delta / gesture.range));
   }
 
   function end(event: PointerEvent<HTMLButtonElement>, cancelled = false) {
     const gesture = drag.current;
     if (!gesture || gesture.pointer !== event.pointerId) return;
     drag.current = null;
-    setDragging(false);
-    if (!gesture.moved) {
-      // A quick tap after a swipe can end without a synthesized click.
-      if (!cancelled && event.pointerType === "touch") {
-        suppressClick.current = true;
-        toggle(gesture.id);
-      }
+    if (cancelled) {
+      setRise(gesture.rise);
       return;
     }
-    if (cancelled || gesture.size + (gesture.y - event.clientY) / gesture.range <= .015) {
-      moveTo(gesture.id, gesture.previous || initialSize);
-      setFront(cancelled ? gesture.front : null);
-    } else moveTo(gesture.id, gesture.size + (gesture.y - event.clientY) / gesture.range);
+    if (gesture.moved) {
+      const pixels = gesture.rise * gesture.range + gesture.y - event.clientY;
+      settle(pixels <= 2 ? 0 : pixels >= gesture.range - 2 ? 1 : clamp(pixels / gesture.range));
+    } else if (event.pointerType === "touch" && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 5) {
+      // Let the click hit this divider before moving it. Some taps after a swipe have no click.
+      tapTimer.current = window.setTimeout(toggle, 130);
+    }
   }
 
-  let parked = drawers.length - (shown ? 1 : 0);
   return (
-    <div ref={stage} className="cn-drawers" data-dragging={dragging}
-      style={{ "--cn-drawer-count": drawers.length, "--cn-drawer-rise": rise } as CSSProperties}>
-      <div className="cn-drawer-base" hidden={rise === 1}>{children}</div>
-      {drawers.map(drawer => {
-        const foreground = shown === drawer.id;
-        const expanded = foreground && rise > 0;
-        const offset = foreground ? drawers.length - 1 : --parked;
-        const contentId = `${instance}-${drawer.id}`;
-        return (
-          <section key={drawer.id} className="cn-drawer" data-notebook-drawer={drawer.id} data-foreground={foreground}
-            style={{ "--cn-drawer-offset": offset } as CSSProperties}>
-            <button type="button" className="cn-drawer-tab" aria-expanded={expanded} aria-controls={contentId}
-              title="Arrastra para ajustar la altura. También puedes usar las flechas, Inicio y Fin."
-              onPointerDown={event => down(event, drawer.id)} onPointerMove={move}
-              onPointerUp={event => end(event)} onPointerCancel={event => end(event, true)} onLostPointerCapture={event => end(event, true)}
-              onClick={event => {
-                if (event.detail && suppressClick.current) { suppressClick.current = false; return; }
-                toggle(drawer.id);
-              }}
-              onKeyDown={event => {
-                if (!["Home", "End", "ArrowUp", "ArrowDown"].includes(event.key)) return;
-                event.preventDefault();
-                const current = foreground ? rise : 0;
-                const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : clamp(current + (event.key === "ArrowUp" ? .1 : -.1));
-                if (!next) { setFront(null); return; }
-                moveTo(drawer.id, next);
-                setFront(drawer.id);
-              }}>
-              <GripHorizontal size={16} aria-hidden="true"/>
-              <span>{drawer.label}</span>
-              {expanded ? <ChevronDown size={15} aria-hidden="true"/> : <ChevronUp size={15} aria-hidden="true"/>}
-            </button>
-            <div className="cn-drawer-content" id={contentId} hidden={!expanded}>{drawer.content}</div>
-          </section>
-        );
-      })}
-    </div>
+    <section ref={panel} className="cn-drawer" data-notebook-drawer={drawer.id} data-rise={rise}
+      style={{ "--cn-drawer-rise": rise } as CSSProperties}>
+      <div className="cn-drawer-above" hidden={rise === 1}>
+        <div className="cn-drawer-stack" data-has-drawer={hasDrawerAbove}>{above}</div>
+      </div>
+      <button type="button" className="cn-drawer-tab" aria-expanded={rise > 0} aria-controls={contentId}
+        title="Arrastra para ajustar la altura. También puedes usar las flechas, Inicio y Fin."
+        onPointerDown={down} onPointerMove={move}
+        onPointerUp={event => end(event)} onPointerCancel={event => end(event, true)} onLostPointerCapture={event => end(event, true)}
+        onClick={event => {
+          cancelTap();
+          if (event.detail && suppressClick.current) { suppressClick.current = false; return; }
+          toggle();
+        }}
+        onKeyDown={event => {
+          if (!["Home", "End", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+          event.preventDefault();
+          cancelTap();
+          const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : clamp(Math.round(rise * 10 + (event.key === "ArrowUp" ? 1 : -1)) / 10);
+          settle(next);
+        }}>
+        <GripHorizontal size={16} aria-hidden="true"/>
+        <span>{drawer.label}</span>
+        {rise > 0 ? <ChevronDown size={15} aria-hidden="true"/> : <ChevronUp size={15} aria-hidden="true"/>}
+      </button>
+      <div className="cn-drawer-content" id={contentId} hidden={rise === 0}>{drawer.content}</div>
+    </section>
   );
+}
+
+export default function NotebookDrawers({ children, drawers }: { children: ReactNode; drawers: readonly Drawer[] }) {
+  // A lower drawer takes space from the stack above while keeping each drawer's chosen fraction.
+  const stack = drawers.reduce<ReactNode>((above, drawer, index) =>
+    <NotebookDrawer key={drawer.id} drawer={drawer} above={above} hasDrawerAbove={index > 0}/>,
+  <div className="cn-drawer-base">{children}</div>);
+
+  return <div className="cn-drawers">{stack}</div>;
 }
