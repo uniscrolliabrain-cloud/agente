@@ -18,6 +18,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         raise SystemExit("VIDEO_ARCHIVE_CONTENT_INVALID")
     pathlib.Path(sys.argv[2]).write_bytes(z.read(names[0]))
 PY
+[[ "$(sha256sum "$tmp/agntia-video-0.4.0.tgz" | cut -d' ' -f1)" == "8313a2fc114e8aa0919870f167a63fc5bf3a2efc1f204d7b6d71719b5fd93820" ]] || { echo VIDEO_TARBALL_DIGEST_MISMATCH >&2; exit 1; }
 cd "$root"
 mkdir -p vendor
 cp "$tmp/agntia-video-0.4.0.tgz" vendor/
