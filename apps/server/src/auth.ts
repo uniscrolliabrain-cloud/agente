@@ -45,9 +45,20 @@ export class Auth {
       "sessions",
       digest(authorization.slice(7)).toString("hex"),
     );
-    if (!session || session.expiresAt < Date.now())
+    if (!session || typeof session.owner !== "string" || !session.owner ||
+        !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now())
       throw new AppError("Session expired. Sign in again.", 401);
+    await this.assertActiveAccount(session.owner);
     return session.owner;
+  }
+
+  /** Revalidate account existence on every opaque session or signed-link admission.
+   * The access-key single-user compatibility session has no mandatory User row. */
+  async assertActiveAccount(owner: string): Promise<void> {
+    const record = await this.db.get<{ id: string; data: { id: string; active: boolean } }>("system", "users", owner);
+    if (!record && owner === "local-user" && this.config.authProvider === "session") return;
+    if (!record || record.id !== owner || record.data?.id !== owner || record.data.active !== true)
+      throw new AppError("Account is inactive or no longer exists", 403);
   }
 
   // SESSION_TENANT_READ_V1 - el tenant que el usuario eligio en
@@ -56,12 +67,13 @@ export class Auth {
   // decorativo (la cabecera X-Tenant-Id no cambiaba nunca).
   async sessionTenant(authorization?: string): Promise<string | undefined> {
     if (!authorization?.startsWith("Bearer ")) return undefined;
-    const session = await this.db.get<{ tenantId?: string }>(
+    const session = await this.db.get<{ tenantId?: string; expiresAt: number }>(
       "system",
       "sessions",
       digest(authorization.slice(7)).toString("hex"),
     );
-    return typeof session?.tenantId === "string" && session.tenantId.length > 0
+    return session && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() &&
+      typeof session.tenantId === "string" && session.tenantId.length > 0
       ? session.tenantId
       : undefined;
   }
@@ -95,8 +107,9 @@ export class Auth {
     if (
       !owner ||
       !/^\d+$/.test(expires) ||
-      Number(expires) < Date.now() ||
-      !/^\w{64}$/.test(signature) ||
+      !Number.isSafeInteger(Number(expires)) ||
+      Number(expires) <= Date.now() ||
+      !/^[a-f0-9]{64}$/.test(signature) ||
       (tenantId !== undefined && !/^[a-z0-9-]{1,64}$/.test(tenantId))
     )
       throw new AppError("Document link expired; refresh the workspace", 401);
