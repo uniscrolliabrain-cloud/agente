@@ -114,9 +114,16 @@ export class CapabilityRunner implements StepRunner {
 
   /** Only the existing claim path can return a durable effect receipt. */
   async runWithResult(ctx:ExecutionContext,step:PlanStep,options:CapabilityResultOptions):Promise<CapabilityStepReceipt> {
-    const result=await this.executeStep(ctx,step,options);
-    if(!result)throw Error("CAPABILITY_RESULT_RECEIPT_REQUIRED");
-    return result;
+    try {
+      const result=await this.executeStep(ctx,step,options);
+      if(!result)throw Error("CAPABILITY_RESULT_RECEIPT_REQUIRED");
+      return result;
+    } catch (error) {
+      // A receipt caller may have optional steps. Only a fenced, positively
+      // proven no-effect failure may be treated as skippable/retryable.
+      if (error instanceof RuntimeStepFailure) throw error;
+      throw new RuntimeStepFailure(error instanceof Error ? error.message : "CAPABILITY_RESULT_RECONCILE", "reconcile", { cause: error });
+    }
   }
   /** READ_RESULT_V1 - lectura pura (sin efectos ni aprobacion): mismo principal,
    * PDP y revalidacion del contrato, sin claim; devuelve el valor, no un recibo de efecto. */
