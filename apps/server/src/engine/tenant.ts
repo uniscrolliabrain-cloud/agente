@@ -226,6 +226,20 @@ export class TenantService {
     return false;
   }
 
+  /** BIO-02: claim the first legacy roster once. A durable roster always
+   * requires provisioned membership, even after its last member is revoked. */
+  async bootstrapTrustedMembership(userId: string, tenantId: string, role: TenantMembership["role"]): Promise<TenantMembership | null> {
+    return this.db.transaction(async () => {
+      const current = await this.findMembership(userId, tenantId);
+      if (current) return current;
+      if ((await this.membershipsFor(userId)).length || await this.hasDurableMemberships(tenantId) ||
+          (await this.tenantState(tenantId)).suspended) return null;
+      const roster = await this.db.insertIfAbsent("system", "tenant-membership-mode", { id: tenantId, durable: true });
+      if (!roster) return this.findMembership(userId, tenantId);
+      return this.addMembership(userId, tenantId, role);
+    });
+  }
+
   /** Todos los tenants a los que pertenece un usuario. */
   /**
    * USER_COMPANIES_V1 - empresas a las que el usuario puede entrar ahora:
@@ -272,9 +286,11 @@ export class TenantService {
       role,
       createdAt: new Date().toISOString(),
     };
-    await this.db.put(userId, MEMBERSHIPS_KIND, membership);
+    const saved = await this.db.insertIfAbsent(userId, MEMBERSHIPS_KIND, membership);
     this.invalidate(userId);
-    return membership;
+    const valid = saved ?? await this.findMembership(userId, tenantId);
+    if (!valid) throw Error("TENANT_MEMBERSHIP_INVALID");
+    return valid;
   }
 
   /**

@@ -6,8 +6,8 @@
 // V1 resolvia el tenant con la membership unica del owner, asi que el claim del
 // token se ignoraba: un usuario con acceso a dos empresas escribia siempre en la
 // primera. Ahora el tenant sale del token y la membership (`user-tenants`) es la
-// que autoriza. Primer login de un usuario sin ninguna fila: se materializa la
-// membership del claim (lo firma el proveedor de auth, no el cliente).
+// que autoriza. El primer acceso legacy requiere un claim de confianza y un
+// tenant que todavía no haya materializado su matriz de membresías.
 import type {
   ActorKind,
   ActorProfile,
@@ -45,25 +45,17 @@ export class ActorService {
       throw new AppError("JWT without tenant claim", 401);
     }
 
-    const memberships = await this.deps.tenants.membershipsFor(user.id);
-    let membership = memberships.find((row) => row.tenantId === claimedTenant);
+    let membership = await this.deps.tenants.findMembership(user.id, claimedTenant);
     if (!membership) {
-      if (memberships.length > 0) {
-        throw new AppError("Actor is not a member of the claimed tenant", 403);
-      }
-      // Primer acceso: el claim viene firmado por el proveedor de auth.
-      membership = await this.deps.tenants.addMembership(
-        user.id,
-        claimedTenant,
-        user.role === "admin" ? "owner" : "member",
-      );
+      const trustedTenant = jwtPayload.tenant_id ?? jwtPayload.app_metadata?.tenant_id;
+      if (trustedTenant === claimedTenant) membership = await this.deps.tenants.bootstrapTrustedMembership(
+        user.id, claimedTenant, user.role === "admin" ? "owner" : "member");
+      if (!membership) throw new AppError("Actor is not a member of the claimed tenant", 403);
     }
 
     const kind: ActorKind = "human";
     const roles: ActorRole[] = [
-      membership.role === "owner" || membership.role === "admin" || user.role === "admin"
-        ? "owner"
-        : "employee",
+      membership.role === "owner" ? "owner" : membership.role === "admin" ? "manager" : "employee",
     ];
     const profile: ActorProfile = {
       name: user.name,

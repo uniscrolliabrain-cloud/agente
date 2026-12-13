@@ -438,7 +438,7 @@ export async function createApp(
     authorize: async (context) => {
       const membership = await tenantService.findMembership(context.actorId, context.tenantId);
       const user = await users.getById(context.actorId).catch(() => null);
-      return Boolean(membership) && (user as { active?: boolean } | null)?.active !== false &&
+      return Boolean(membership) && user?.active === true &&
         tenantAccess({ membership, state: await tenantService.tenantState(context.tenantId), permission: "actions.approve" }).ok;
     },
     execute: async () => ({ status: "rejected", reason: "WORKSPACE_COMMAND_RUNTIME_ADAPTER_PENDING" }),
@@ -474,7 +474,7 @@ export async function createApp(
       slowExecutorRole(tenantId, proposer.actorId) === executorRoleId &&
       await cognitionV2.slow.verifiesProposal(proposal, submitting));
   };
-  const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService }), slowProposalCurrent });
+  const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
   if (cognitionV2) cognitionV2.slow.authority = {
     async catalog(identity) {

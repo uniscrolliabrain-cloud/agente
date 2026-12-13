@@ -6,7 +6,7 @@ import { z } from "zod";
 // JWT_TENANT_CLAIM_V1 - el tenant viaja en el token.
 // `app_metadata` solo lo escribe el service role (hook de access token), asi
 // que es la fuente fiable; `user_metadata` es editable por el usuario y solo se
-// usa como ultimo recurso para no romper proyectos existentes.
+// usa solo para seleccionar una membresía ya provisionada.
 const jwtMetadataSchema = z
   .object({
     tenant_id: z.string().min(1).max(100).optional(),

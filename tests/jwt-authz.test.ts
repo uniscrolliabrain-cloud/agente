@@ -31,6 +31,7 @@ function b64url(input: Buffer | string): string {
 interface Claims {
   sub: string;
   tenant?: string;
+  userMetadataTenant?: string;
   audience?: string;
   expOffsetSeconds?: number;
 }
@@ -45,6 +46,7 @@ function signHs256(claims: Claims, secret = SECRET): string {
       iat: Math.floor(Date.now() / 1000),
       sub: claims.sub,
       ...(claims.tenant ? { app_metadata: { tenant_id: claims.tenant } } : {}),
+      ...(claims.userMetadataTenant ? { user_metadata: { tenant_id: claims.userMetadataTenant } } : {}),
     }),
   );
   const signature = b64url(createHmac("sha256", secret).update(`${header}.${payload}`).digest());
@@ -96,6 +98,23 @@ test("un JWT firmado con el secreto del proyecto entra y crea su membership", as
     memberships.map((m) => m.tenantId),
     ["agntia"],
   );
+});
+
+test("Supabase conserva la revocación y solo permite el bootstrap con una asignación de confianza", async () => {
+  const user = await new UserService(db).create({ email: "jwt-revocation@fixture.test", name: "Fixture",
+    password: "fixture-password-long", role: "user", authProviderId: "fixture-revocation" });
+  const tenant = "jwt-revocation-fixture";
+  const request = (claims: Omit<Claims,"sub">) => server.app.request("/api/agent", {
+    headers: auth(signHs256({ sub: "fixture-revocation", ...claims })),
+  });
+  assert.equal((await request({ userMetadataTenant: tenant })).status, 403);
+  assert.equal(await tenants.findMembership(user.id, tenant), null);
+  assert.equal((await request({ tenant })).status, 200);
+  assert.equal(await tenants.removeMembership(user.id, tenant), true);
+  assert.equal((await request({ tenant })).status, 403);
+  assert.equal(await tenants.findMembership(user.id, tenant), null);
+  await tenants.addMembership(user.id, tenant);
+  assert.equal((await request({ tenant })).status, 200);
 });
 
 test("un JWT con firma invalida es 401 aunque los claims sean perfectos", async () => {
