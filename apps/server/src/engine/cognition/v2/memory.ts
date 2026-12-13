@@ -6,13 +6,34 @@ import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cog
 import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 import type { SystemEvent } from "../../events/types.ts";
+import { payloadSchemas } from "../../events/schemas.ts";
 import { repeatedReportedProcedures, type ProceduralReport } from "./experience.ts";
+/** C3: runtime reports are not verified external effects or executable SOPs. */
+export function receiptMemoryKinds(event: SystemEvent): ("episodic" | "procedural")[] {
+  const p = event.payload;
+  const id = (v: unknown) => typeof v === "string" && v.trim().length > 0 && v.length <= 200;
+  switch (event.type) {
+    case "sop.step_completed":
+      return (event.source.kind === "sop" || (event.source.kind === "task" && p.taskId === event.source.id)) && id(event.source.id) && id(p.sopId) && id(p.stepId) &&
+        payloadSchemas[event.type].safeParse(p).success ? ["episodic","procedural"] : [];
+    case "action.executed":
+      return event.source.kind === "action" && id(event.source.id) &&
+        payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
+    case "task.completed":
+    case "task.failed":
+      return event.source.kind === "task" && id(event.source.id) &&
+        payloadSchemas[event.type].safeParse(p).success ? ["episodic"] : [];
+    default: return [];
+  }
+}
 export class FiveMemories {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, private readonly clock = () => Date.now()) {}
   private async propose(identity: CognitiveIdentity, memoryKind: NonNullable<CognitiveRecord["memoryKind"]>,
     id: string, body: string, evidence: CognitiveRecord["evidence"], createdAt: string, expiresAt?: string, epistemic: CognitiveRecord["epistemic"] = "reported_fact") {
     await this.context.assertAuthorized(identity);
     if (evidence.some((ref) => ref.tenantId !== identity.tenantId)) throw Error("EVIDENCE_TENANT_MISMATCH");
+    if (await this.context.projections.revoked(identity.tenantId,id)) throw Error("MEMORY_SOURCE_REVOKED");
+    for (const ref of evidence) if (await this.context.projections.revoked(identity.tenantId,ref.id)) throw Error("MEMORY_SOURCE_REVOKED");
     const [existing] = await this.context.projections.db.rawQuery<{event: SystemEvent}>(
       "SELECT event FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2",
       [identity.tenantId,digest([identity.tenantId,id])]);
@@ -40,12 +61,12 @@ export class FiveMemories {
     await this.context.assertAuthorized(identity);
     const [source] = await this.context.projections.db.rawQuery<{ event: SystemEvent }>(`SELECT event FROM cognition_v2_events
       WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3`, [identity.tenantId, eventId, identity.actorId]);
-    if (!source || source.event.id !== eventId || source.event.tenantId !== identity.tenantId || source.event.owner !== identity.actorId || (kind === "procedural" && source.event.type !== "sop.step_completed")) throw Error("SOURCE_NOT_A_RUNTIME_RECEIPT");
+    if (!source || source.event.id !== eventId || source.event.tenantId !== identity.tenantId || source.event.owner !== identity.actorId || !receiptMemoryKinds(source.event).includes(kind)) throw Error("SOURCE_NOT_A_RUNTIME_RECEIPT");
     // MEMORY_SOURCE_REVOCATION_V1 (core-09 PS-03, M15): reject already revoked source.
     if (await this.context.projections.revoked(identity.tenantId, eventId)) throw Error("MEMORY_SOURCE_REVOKED");
     const event = source.event;
     const body = JSON.stringify({ eventType: event.type, at: event.emittedAt, source: event.source, effectConfirmation: "not_established",
-      ...(kind === "procedural" ? { sopId: event.payload.sopId, stepId: event.payload.stepId } : {}) });
+      ...(event.type === "sop.step_completed" ? { sopId: event.payload.sopId, stepId: event.payload.stepId, taskId: event.payload.taskId } : {}) });
     return this.propose(identity, kind, digest([eventId, kind]), body,
       [{ tenantId: identity.tenantId, kind: "event", id: eventId, revision: 1 }], event.emittedAt);
   }
@@ -136,7 +157,7 @@ export class FiveMemories {
   }
   async recall(identity: CognitiveIdentity, kind: NonNullable<CognitiveRecord["memoryKind"]>) {
     await this.context.assertAuthorized(identity);
-    const rows = await this.context.projections.latest(identity.tenantId, 2000, identity.actorId, {memoryKind:kind,policyRevision:identity.policyRevision,now:new Date(this.clock()).toISOString()});
+    const rows = await this.context.projections.latest(identity.tenantId, 2000, identity.actorId, {memoryKind:kind,policyRevision:identity.policyRevision,now:new Date(this.clock()).toISOString(),publicOnly:true});
     const hits = [];
     for (const row of rows) {
       if (row.kind !== "memory" || row.memoryKind !== kind) continue;
