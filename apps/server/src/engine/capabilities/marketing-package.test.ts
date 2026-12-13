@@ -5,9 +5,9 @@ import { stageCapabilityPackages } from "./package-loader.ts";
 import { digest } from "../cognition/v2/storage.ts";
 
 const id = "marketing_segment_audience";
-const input = {snapshotRef:"snapshot-1",criteriaRef:"criteria-1"};
+const input = {snapshotRef:"snapshot-1",criteriaRef:"criteria-1",revision:"rev-1"};
 const ctx = {tenantId:"tenant-1",actorId:"actor-1",idempotencyKey:"claim-1",signal:new AbortController().signal};
-const resolved = {...input,tenantId:ctx.tenantId,actorId:ctx.actorId,revision:"rev-1",payload:{opaque:true}};
+const resolved = {...input,tenantId:ctx.tenantId,actorId:ctx.actorId,revision:"rev-1",payload:{...input,opaque:true}};
 test("marketing C8 stages only pinned reference-only capacity", async () => {
   const pkg = createMarketingCapabilityPackage({segmentAuthorizedSnapshot: p => p}, {
     resolve:async()=>resolved,current:async()=>true,
@@ -17,7 +17,7 @@ test("marketing C8 stages only pinned reference-only capacity", async () => {
   const staged = stageCapabilityPackages([pin],[pkg]);
   assert.deepEqual(staged.contracts.map(c=>c.id),[id]);
   assert.equal(staged.contracts[0]?.requiresApproval,true);
-  assert.deepEqual(await staged.executors.get(id)!(input,ctx),{outcome:"confirmed",output:{opaque:true}});
+  assert.deepEqual(await staged.executors.get(id)!(input,ctx),{outcome:"confirmed",output:{...input,opaque:true}});
 });
 test("rejects foreign tenant, untrusted input and missing claim before SDK invocation", async()=>{
   let calls=0;
