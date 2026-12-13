@@ -14,3 +14,10 @@ Leídos README, ADDENDUM, ARQUEOLOGIA, PROMPT, MT01, PROPIEDAD, CONTEXTO, PROTOC
 
 ## Siguiente paso
 Contrastar informes BIO-01/02/12/30 y fuentes de reglas y stores, completar residuales y pruebas focales antes de certificar.
+
+## Ampliación MT01 — commits adicionales
+- dce775c20dde6ac7ef23861997b6d8cfbcee6c13: rules.ts excluye confirmation/correction de regla genérica y aplica descarte explícito antes de heurísticas si incumplen su regla específica.
+- e23106089017423f8402502a5af207cd612f231d: store-store.ts admite hijos tardíos sin reabrir padre, comprueba owner y límite de hijos, usa lock del padre cuando disponible.
+- 75309d97385dc98fdcc896040d62025c4c0dbec0: in-memory-store.ts alinea owner y límite de hijos.
+- a32b0fcded5b8daab439285368ab66baddc6c0f4: kernel.ts alinea predicado de reserva con identidad exacta de persona, owner, tenant y estado abierto.
+Contraste focal BIO-01; BIO-02/12/30 recuperados con salida truncada, no completada lectura de los treinta. Se preserva implementación previa, sin recuperación histórica adicional. Solo API, pruebas/typecheck no ejecutados. writeReady sigue diagnóstico; falta política por tenant y coordinación AG5/6. Revisar concurrencia cierre/hijos, herencia persona, hooks y semántica de fases cognitivas (no acreditan efectos). MT02: snapshot, referencias inversas, reserva y grafo. Sin merge ni archivos ajenos.
