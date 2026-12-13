@@ -456,7 +456,9 @@ export class Kernel implements KernelWriterPort {
       listOpenTurnsForThread?: (tenantId: string, owner: string) => Promise<Turn[]>;
     };
     if (!store.listOpenTurnsForThread) return [];
-    return store.listOpenTurnsForThread(tenantId, ctx.owner);
+    return (await store.listOpenTurnsForThread(tenantId, ctx.owner)).filter(
+      (turn) => turn.tenantId === tenantId && turn.owner === ctx.owner && turn.status === "open",
+    );
   }
 
   /** KERNEL_GRAPH_RESOLVE_V1 - resuelve una referencia contra el grafo real. */
@@ -531,6 +533,7 @@ export class Kernel implements KernelWriterPort {
     // KERNEL_FIND_OPEN_TURN_PERSONA_V1 - si el ctx trae personaId, filtra por el.
     return open.find(
       (turn) =>
+        turn.tenantId === tenantId && turn.owner === ctx.owner && turn.status === "open" &&
         turn.triggers.some((t) => t.includes(ctx.threadId as string)) &&
         (!ctx.personaId || turn.personaId === ctx.personaId),
     );
