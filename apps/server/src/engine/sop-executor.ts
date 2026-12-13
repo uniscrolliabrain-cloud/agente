@@ -25,7 +25,7 @@ import type { KernelContext, KernelTurn } from "../../../../packages/domain/src/
 import { agentActor } from "../../../../packages/domain/src/actor.ts";
 import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
 import { parseCodeDecision } from "./execution/code-run.ts";
-import { hasExplicitUncertainty, runtimeFailureDisposition } from "./execution/outcome.ts";
+import { hasExplicitUncertainty, runtimeFailureDisposition, RuntimeStepFailure } from "./execution/outcome.ts";
 import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
@@ -699,10 +699,13 @@ export class SOPExecutor {
     if (!launched.success) throw new AppError("CODE_AWAIT_RUN_MISSING", 409);
     const bridge = this.service.codeBridge;
     if (!bridge) throw new AppError("CODE_BRIDGE_UNCONFIGURED", 503);
-    const previous = z.object({ runId: z.string(), startedAt: z.string(), seen: z.number().int().nonnegative(),
+    const previous = z.object({ runId: z.string(), startedAt: z.iso.datetime({ offset: true }), seen: z.number().int().nonnegative(),
       failures: z.number().int().nonnegative() }).safeParse(task.state.codeAwait);
-    const tracking = previous.success && previous.data.runId === launched.data.runId
+    if (task.state.codeAwait !== undefined && (!previous.success || previous.data.runId !== launched.data.runId))
+      throw new RuntimeStepFailure("CODE_AWAIT_TRACKING_MISMATCH", "reconcile");
+    const tracking = previous.success
       ? previous.data : { runId: launched.data.runId, startedAt: new Date().toISOString(), seen: 0, failures: 0 };
+    if (!previous.success) task = await ctx.checkpoint({ state: { ...task.state, codeAwait: tracking } });
     // CODE_RUN_DECIDE_V1 - la respuesta humana a una aprobacion pendiente vuelve
     // al bridge ligada a ESA peticion; despues se sigue esperando el run.
     if (task.state.pendingInputStepId === step.id) {
@@ -716,7 +719,16 @@ export class SOPExecutor {
         return { kind: "pending", patch: this.codeApprovalPatch(task, cleared, index, results, tracking, pending.data,
           `No he entendido la respuesta. ${this.codeApprovalQuestion(pending.data.operation)}`) };
       }
-      const result = await bridge.decide(pending.data.requestId, decision);
+      // A decision may dispatch a tool; bind it to a fresh task lease and
+      // current pending request. Never repeat an ambiguous decision.
+      await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+      const pendingNow = await bridge.pendingApprovals(launched.data.sessionId);
+      if (!pendingNow.some(p => p.id === pending.data.requestId && p.operation === pending.data.operation))
+        throw new RuntimeStepFailure("CODE_APPROVAL_NO_LONGER_VERIFIABLE", "reconcile");
+      await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+      let result: Awaited<ReturnType<typeof bridge.decide>>;
+      try { result = await bridge.decide(pending.data.requestId, decision); }
+      catch (error) { throw new RuntimeStepFailure("CODE_APPROVAL_OUTCOME_UNKNOWN", "reconcile", { cause: error }); }
       await ctx.event("step", decision ? `Approved coding tool ${pending.data.operation}` : `Denied coding tool ${pending.data.operation}`,
         result === "decided" ? "Decision delivered to the coding agent" : "The request was no longer pending (expired or already decided)");
       task = await ctx.checkpoint({ state: cleared });
@@ -726,10 +738,11 @@ export class SOPExecutor {
       status = await bridge.status(launched.data.sessionId, launched.data.runId);
     } catch (error) {
       // Un fallo de consulta no es un fallo del run: se reintenta, con tope.
-      if (tracking.failures + 1 >= 5) throw new AppError("CODE_BRIDGE_STATUS_UNAVAILABLE", 503);
+      if (tracking.failures + 1 >= 5) throw new RuntimeStepFailure("CODE_BRIDGE_STATUS_UNAVAILABLE", "reconcile", { cause: error });
       return { kind: "pending", patch: this.codeAwaitPatch(task, index, results, { ...tracking, failures: tracking.failures + 1 },
         params.data.pollSeconds, `sin noticias del coder: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`) };
     }
+    if (status.progress.length < tracking.seen) throw new RuntimeStepFailure("CODE_BRIDGE_JOURNAL_REGRESSED", "reconcile");
     const fresh = status.progress.slice(tracking.seen);
     for (const event of fresh.slice(-10))
       await ctx.event("step", `Coder: ${event.message.slice(0, 120)}`, `${event.kind} at ${event.timestamp}`);
@@ -739,8 +752,11 @@ export class SOPExecutor {
     const next = { ...tracking, seen: status.progress.length, failures: 0 };
     if (status.state === "running") {
       if (Date.now() - Date.parse(tracking.startedAt) >= params.data.maxMinutes * 60_000) {
-        await bridge.cancel(launched.data.sessionId, launched.data.runId);
-        throw new AppError("CODE_RUN_TIMEOUT", 409);
+        await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+        try { await bridge.cancel(launched.data.sessionId, launched.data.runId); }
+        catch (error) { throw new RuntimeStepFailure("CODE_RUN_CANCEL_UNKNOWN", "reconcile", { cause: error }); }
+        // A cancellation request is not a terminal journal receipt.
+        throw new RuntimeStepFailure("CODE_RUN_TIMEOUT_CANCEL_REQUESTED", "reconcile");
       }
       // CODE_RUN_DECIDE_V1 - si el coder espera una aprobacion, la tarea pasa a
       // waiting_input: la pregunta llega al humano (y al Fast) como cualquier
