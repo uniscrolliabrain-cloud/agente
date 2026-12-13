@@ -105,14 +105,14 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
   }
   function down(event:ReactPointerEvent<HTMLButtonElement>){
     suppress.current=false;
-    if(!event.isPrimary||event.button!==0||run.current)return;
+    if(!event.isPrimary||event.button!==0||(run.current&&event.pointerType!=="touch"))return;
     const host=surface.current;if(!host)return;
     const rect=event.currentTarget.getBoundingClientRect(),base=host.getBoundingClientRect();
     gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left-base.left,top:rect.top-base.top,moved:false};
     event.currentTarget.setPointerCapture(event.pointerId);
   }
   function move(event:ReactPointerEvent<HTMLButtonElement>){
-    const g=gesture.current,host=surface.current;if(!g||g.id!==event.pointerId||!host)return;
+    const g=gesture.current,host=surface.current;if(!g||g.id!==event.pointerId||!host||run.current)return;
     const dx=event.clientX-g.x,dy=event.clientY-g.y;
     if(!g.moved&&Math.hypot(dx,dy)<6)return;
     g.moved=true;suppress.current=true;setDragging(true);
@@ -131,6 +131,10 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
       if(destination)onTarget(destination);
       setPosition(destination?next:null);
       setError(destination?"":"Coloca el botón sobre un párrafo.");
+    } else if(event.pointerType==="touch"&&Math.hypot(event.clientX-g.x,event.clientY-g.y)<6){
+      // A quick tap after dragging can end without a synthesized click.
+      suppress.current=true;
+      toggle();
     }
   }
   const panelStyle:CSSProperties|undefined=position?{
