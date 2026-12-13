@@ -50,10 +50,13 @@ export function ruleMatches(rule: AuthorityRule, req: AuthorityRequest): boolean
 
 /** Reglas invalidas no se ignoran en silencio: invalidan la decision (deny). */
 export function evaluateAuthority(rawRules: readonly unknown[], req: AuthorityRequest): AuthorityVerdict {
+  if (!Object.prototype.hasOwnProperty.call(RISK, req.target.risk))
+    return { effect: "deny", ruleIds: ["invalid-target-risk"] };
   const rules: AuthorityRule[] = [];
   for (const raw of rawRules) {
     const parsed = authorityRuleSchema.safeParse(raw);
     if (!parsed.success) return { effect: "deny", ruleIds: ["invalid-rule"] };
+    if (parsed.data.tenantId !== req.tenantId) return { effect: "deny", ruleIds: ["foreign-tenant-rule"] };
     rules.push(parsed.data);
   }
   const matched = rules.filter((r) => ruleMatches(r, req));

@@ -49,10 +49,11 @@ export class OperationExecutor {
     const actorId = task.assignedBy;
     if (!roleId || !actorId || !task.tenantId) throw Error("OPERATION_PRINCIPAL_REQUIRED");
     const assertDecision = async () => {
-      const decision = await this.deps.store.get<{ status: string; taskId?: string; tenantId: string }>(
+      const decision = await this.deps.store.get<{ status: string; taskId?: string; tenantId: string; owner: string; roleId?: string; reviewId?: string }>(
         KERNEL_OWNER, "operation-decisions", op.decisionId);
-      if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId)
+      if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId || decision.owner !== owner || decision.owner !== actorId || decision.roleId !== roleId)
         throw Error("OPERATION_DECISION_REVOKED");
+      if (decision.reviewId && task.state.approvalId !== decision.reviewId) throw Error("OPERATION_REVIEW_BINDING_MISMATCH");
     };
     await assertDecision();
     // La aprobacion, si la hubo, es el registro de revision ligado a esta tarea.
@@ -63,6 +64,8 @@ export class OperationExecutor {
       start: op.step,
       results: op.results,
       runStep: async (step, raw) => {
+        await ctx.guard();
+        await assertDecision();
         const data = Object.keys(raw).length === 1 && "*" in raw ? raw["*"] : raw;
         const digest = op.digests[step.capabilityId];
         if (!digest) throw Error("OPERATION_CONTRACT_NOT_PINNED");
@@ -89,6 +92,8 @@ export class OperationExecutor {
         current = await ctx.checkpoint({ state: { ...current.state, operation: { ...op, step: next, results: partial } } });
       },
     });
+    await ctx.guard();
+    await assertDecision();
     if (approvalId)
       await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
         { status: "succeeded", completedAt: new Date().toISOString() });
