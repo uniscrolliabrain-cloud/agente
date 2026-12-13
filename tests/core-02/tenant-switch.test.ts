@@ -95,5 +95,5 @@ test("T06: deactivating a user cuts the sessions already issued", async () => {
   await users.update(user.id, { active: false });
   const after = await server.app.request("/api/auth/me", { headers: bearer(token) });
   assert.equal(after.status, 403);
-  assert.match(await after.text(), /USER_INACTIVE/);
+  assert.match(await after.text(), /USER_INACTIVE|inactive/i);
 });

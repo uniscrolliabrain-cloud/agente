@@ -96,7 +96,7 @@ test("circuito con revision: un paquete instalado con aprobacion queda pendiente
     manifest: { packageName: "@demo/notas", version: "1.0.0", contractVersion: 1, origin: "test",
       capabilities: [capabilityContractSchema.parse({ id, name: id, kind: "tool", risk: "low", requiresApproval: true,
         idempotency: "idempotent", sideEffects: [{ kind: "write", target: "notes", reversible: true }] })] },
-    executors: { [id]: async (input, ctx) => { calls.push({ input, tenantId: ctx.tenantId }); return { output: { saved: true }, externalRef: "nota-1" }; } },
+    executors: { [id]: async (input, ctx) => { calls.push({ input, tenantId: ctx.tenantId }); return { output: { saved: true }, externalRef: "nota-1", outcome: "confirmed" as const }; } },
   };
   const installed = await installCapabilityPackages({ registry: h.server.agent.capabilities, executors: h.server.agent.toolExecutors },
     [{ packageName: "@demo/notas", version: "1.0.0", origin: "test", manifestDigest: contractDigest(pkg.manifest) }], [pkg]);
@@ -146,7 +146,7 @@ test("proceso como datos: un procedimiento v2 guardado encadena dos capacidades 
       capabilities: [contract(up, []), contract(keep, [{ kind: "write", target: "notes", reversible: true }])] },
     executors: {
       [up]: async (input) => ({ output: { texto: String((input as { texto: string }).texto).toUpperCase() } }),
-      [keep]: async (input) => { saved.push(input); return { output: { ok: true } }; },
+      [keep]: async (input) => { saved.push(input); return { output: { ok: true }, outcome: "confirmed" as const }; },
     },
   };
   await installCapabilityPackages({ registry: h.server.agent.capabilities, executors: h.server.agent.toolExecutors },

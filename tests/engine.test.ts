@@ -90,7 +90,10 @@ test("expired leases recover saved checkpoints after the database restarts", asy
         return { status: "succeeded", result: "Recovered" };
       });
       await worker.tick();
-      assert.deepEqual(observed, { completedStep: "imported", fileId: "persisted-file" });
+      // B31: el worker cuenta la recuperacion del lease caducado; el checkpoint se conserva intacto.
+      const { workerRecoveryFailures, ...checkpoint } = observed as Record<string, unknown>;
+      assert.deepEqual(checkpoint, { completedStep: "imported", fileId: "persisted-file" });
+      assert.equal(workerRecoveryFailures, 1);
       assert.equal((await db.get<AgentTask>("owner", "tasks", "task1"))?.status, "succeeded");
     } finally {
       await db.close();
