@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {arrancar,EMPRESAS} from "./harness.ts";
+import {bindWebstudioCompanySource,installWebstudioPackage} from "../../apps/server/src/engine/capabilities/webstudio-package.ts";
+import {TenantScopedStore} from "../../apps/server/src/db-tenant.ts";
+import {digest} from "../../apps/server/src/engine/cognition/v2/storage.ts";
+import type {AgentTask} from "../../packages/domain/src/agent.ts";
+
+test("WebStudio company audit travels through the existing operation worker and persists report evidence",async t=>{
+ const keys=["TENANT_CAPABILITY_BUNDLES","VIVA_DOMAIN_PUBLICATION_REQUIRED","CAPABILITY_RUNNER_PROFILE","WEBSTUDIO_C8_ENABLED"] as const;
+ const old=keys.map(k=>process.env[k]);t.after(()=>keys.forEach((k,i)=>{if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i];}));
+ Object.assign(process.env,{TENANT_CAPABILITY_BUNDLES:"required",VIVA_DOMAIN_PUBLICATION_REQUIRED:"false",CAPABILITY_RUNNER_PROFILE:"governed_v2",WEBSTUDIO_C8_ENABLED:"false"});
+ const h=await arrancar();t.after(()=>h.cerrar());
+ const id="webstudio.audit.html",role="web-auditor",html="<!doctype html><html><head><title>Fixture</title></head><body><img src=x></body></html>",sha=createHash("sha256").update(html).digest("hex");
+ const owner=h.ownerId;
+ // Synthetic company graph record, never a production grant.
+ await h.db.put(EMPRESAS.a+":"+owner,"business-entities",{id:"homepage",type:"web_artifact",name:"Homepage",status:"approved",version:1,properties:{html,sha256:sha},provenance:{source:"fixture",actor:owner,updatedAt:new Date().toISOString()}});
+ const db=new TenantScopedStore(h.db,async()=>EMPRESAS.a);
+ const pkg=bindWebstudioCompanySource(db),artifactDigest="a".repeat(64);
+ await installWebstudioPackage({registry:h.server.agent.capabilities,executors:h.server.agent.toolExecutors},{packageName:pkg.manifest.packageName,version:pkg.manifest.version,origin:pkg.manifest.origin,manifestDigest:digest(pkg.manifest),artifactDigest},()=>artifactDigest,pkg);
+ await h.db.put(EMPRESAS.a+":"+EMPRESAS.a,"capability-bundles",{id:"active",tenantId:EMPRESAS.a,version:1,capabilityIds:[id]});
+ await h.db.put(EMPRESAS.a+":"+EMPRESAS.a,"agent-roles",{id:role,name:"Auditor",sops:[],active:true,allowedTools:[id],permissions:[{resource:"action",actions:["execute"]}],memories:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+ const contract=await h.server.agent.capabilities.get(id);assert.ok(contract);
+ const body={schemaVersion:2,id:"web-audit",surface:"webstudio",rationale:"Audit approved company artifact",target:{kind:"capability",capabilityId:id,contractDigest:digest(contract)},input:{artifactRef:"homepage",expectedSha256:sha,version:1},evidence:[],idempotencyKey:"webstudio-vertical-0001",executorRoleId:role};
+ const result=await h.json<{status:string;taskId:string}>("a","/api/operations",{method:"POST",body});assert.equal(result.status,"accepted");
+ assert.equal((await h.json<{taskId:string}>("a","/api/operations",{method:"POST",body})).taskId,result.taskId);
+ for(let i=0;i<6;i++){await h.server.agent.worker.tick();const task=await h.db.get<AgentTask>(EMPRESAS.a+":"+owner,"tasks",result.taskId);if(task?.status==="succeeded"||task?.status==="failed")break;}
+ const task=await h.db.get<AgentTask>(EMPRESAS.a+":"+owner,"tasks",result.taskId);assert.equal(task?.status,"succeeded",task?.error??"");assert.equal(task?.evidence.length,1);assert.match(JSON.stringify(task?.state),/img.alt/);assert.match(JSON.stringify(task?.state),/auditDigest/);
+});
