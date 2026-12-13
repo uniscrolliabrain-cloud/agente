@@ -20,6 +20,7 @@ export interface ToolExecutor {
     capabilityId: string,
     inputs: Record<string, unknown>,
     idempotencyKey?: import("../idempotency.ts").IdempotencyKey,
+    signal?: AbortSignal,
   ): Promise<unknown>;
 }
 
