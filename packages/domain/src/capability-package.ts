@@ -27,6 +27,8 @@ export type CapabilityPackageManifest = z.infer<typeof capabilityPackageManifest
 /** Contexto que el runner pasa al ejecutor; nunca incluye credenciales de usuario. */
 export interface CapabilityExecutionContext {
   tenantId: string;
+  /** Owner resolved by the governed runner; never supplied by tool input. */
+  owner?: string;
   actorId: string;
   /** Clave de idempotencia del claim: el ejecutor debe respetarla con el proveedor. */
   idempotencyKey: string;
