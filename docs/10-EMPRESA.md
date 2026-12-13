@@ -15,3 +15,19 @@ Los roles determinan el trabajo y permisos disponibles; las personas y perfiles 
 ## Ciclo de vida
 
 Definir → validar → revisar → publicar configuración autorizada → resolver catálogo y roles → operar → observar → proponer cambios. No confundir borrador, vista previa, publicación ni ejecución. El tenant y la versión de configuración deben acompañar el trabajo. Las actualizaciones requieren control de concurrencia, reversión y verificación de consumidores. Las migraciones de datos productivos exigen una decisión explícita.
+
+## Entidades y límites
+
+| Entidad | Responsabilidad |
+|---|---|
+| Empresa | Identidad organizativa y configuración de negocio |
+| Tenant | Frontera de aislamiento y gobierno |
+| Profesional | Representación de una función y su contexto |
+| Rol | Responsabilidad y permisos efectivos |
+| Asignación | Relación entre trabajo y participantes |
+| Objetivo | Resultado buscado con criterios verificables |
+| Procedimiento | Secuencia o composición de trabajo gobernado |
+
+Una definición empresarial y su materialización operativa son entidades distintas. La publicación debe conservar procedencia y versión; una modificación editorial no puede ampliar automáticamente permisos. Un equipo presentado en la interfaz debe derivarse de identidades y relaciones autorizadas, no de nombres coincidentes o perfiles ficticios.
+
+Véase [Producto](02-PRODUCTO.md), [Kernel](07-KERNEL.md) y [Capacidades](11-CAPACIDADES.md).

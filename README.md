@@ -46,3 +46,9 @@ Slow propone → Kernel valida y autoriza → Runtime ejecuta → Fast comunica.
 [Contribuir](CONTRIBUTING.md) · [Instrucciones para agentes de código](AGENTS.md) · [Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md) · [Archivo histórico](legacy/docs/).
 
 La licencia del repositorio se encuentra en [LICENSE](LICENSE). El archivo histórico no es documentación vigente ni un indicador de funcionalidades activas.
+
+## Cómo leer el manual
+
+Los documentos de arquitectura describen responsabilidades e invariantes; los de instalación y operaciones describen procedimientos de trabajo; los de producto explican las superficies y la dirección funcional. Los borradores no constituyen una certificación. Los contratos y comandos deben contrastarse con el código de la versión utilizada.
+
+El archivo histórico conserva los originales y su estructura; los datos auxiliares, fixtures, skills y contenido empresarial que necesitan rutas operativas permanecen disponibles en el árbol de trabajo. No usar informes históricos como mandato vigente.

@@ -17,3 +17,21 @@ Para operaciones con efectos, la ejecución vuelve a verificar autoridad y estad
 - Cancelación, reconciliación y auditoría sin falsificar estados terminales.
 
 La implementación está repartida entre `apps/server/src/kernel`, `engine/authority`, `engine/authz`, `tenant-principal.ts` y `packages/domain/src/kernel-contracts.ts`. El montaje HTTP se realiza en `app.ts`. Los requisitos anteriores son invariantes de diseño; comprobar sus consumidores y pruebas exactas, incluidos casos adversos y dos tenants.
+
+## Vocabulario de gobierno
+
+| Entidad | Significado |
+|---|---|
+| Principal | Identidad comprobada en una frontera de confianza |
+| Actor | Participante identificado en una operación |
+| Rol | Conjunto de responsabilidades y permisos aplicables |
+| Propuesta | Solicitud estructurada que todavía carece de autoridad de ejecución |
+| Decisión | Resultado de evaluar una propuesta contra contrato y política |
+| Revisión | Intervención autorizada sobre contenido y versión determinados |
+| Recibo | Evidencia vinculada a un resultado, no permiso general |
+
+## Comportamiento ante fallos
+
+Un conflicto de versión requiere revalidación; una revocación obliga a reconsiderar la acción; una identidad ajena al tenant se rechaza; una ejecución incierta requiere reconciliación. El diseño no presupone que una comprobación anterior siga siendo válida. La evidencia de auditoría debe preservar correlación sin ampliar permisos de lectura.
+
+Véase [API](13-API.md), [Runtime](08-RUNTIME.md) y [Seguridad](../SECURITY.md).

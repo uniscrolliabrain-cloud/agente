@@ -34,3 +34,19 @@ Los límites deben mantenerse incluso si los componentes comparten un proceso. L
 ## Contratos de evolución
 
 Un cambio debe ser trazable desde el productor hasta el consumidor. Se prefieren versiones explícitas, inputs validados, idempotencia, reconciliación y fallo cerrado. Los módulos históricos se conservan hasta demostrar sustitución; el manual no sustituye a la evidencia del código y las pruebas.
+
+## Fronteras de composición
+
+| Frontera | Entrada | Salida |
+|---|---|---|
+| Interacción | Solicitud e identidad autenticada | Contexto conversacional |
+| Cognición | Contexto, conocimiento y evidencia | Interpretación o propuesta |
+| Autoridad | Propuesta y política vigente | Decisión vinculada al contrato |
+| Ejecución | Operación admitida | Estado, resultado y evidencia |
+| Representación | Datos autorizados y resultados | Vista o respuesta contextual |
+
+Una frontera no debe asumir las garantías de otra. Una vista no sustituye al estado durable, una inferencia no sustituye a la autorización y un adaptador no sustituye al runtime. Las dependencias deben permitir comprobar cada frontera aisladamente y luego el circuito completo.
+
+## Lectura recomendada
+
+[Kernel](07-KERNEL.md) · [Runtime](08-RUNTIME.md) · [Cognición](09-COGNICION.md) · [Empresa](10-EMPRESA.md) · [Capacidades](11-CAPACIDADES.md)
