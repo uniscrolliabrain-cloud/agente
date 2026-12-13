@@ -3,9 +3,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { EventType } from "@ag-ui/core";
 import { createStore } from "../apps/server/src/db.ts";
 import { createApp } from "../apps/server/src/app.ts";
 import { TenantService } from "../apps/server/src/engine/tenant.ts";
+import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { testConfig } from "./helpers/config.ts";
 import { record } from "./fixtures/cognition-v2/record.ts";
 
@@ -40,6 +42,8 @@ test("createApp mounts supplied JEV tenant policy into the existing Slow pipelin
         assert.equal(String(url), "https://openrouter.ai/api/alpha/decisions");
         assert.equal(new Headers(options?.headers).get("authorization"), "Bearer synthetic-jev-key");
         const request = JSON.parse(String(options?.body));
+        assert.match(JSON.stringify(request), /MINIMIZED SYNTHETIC CANDIDATE/);
+        assert.doesNotMatch(JSON.stringify(request), /PRIVATE JOURNAL FIXTURE|Possible risk/);
         return Response.json({
           model: request.model,
           answers: Object.fromEntries(
@@ -93,6 +97,27 @@ test("createApp mounts supplied JEV tenant policy into the existing Slow pipelin
     assert.equal(calls, 1);
     assert.equal(card?.classification?.providerEvidence?.provider, "openrouter");
     assert.equal(card?.epistemic, "hypothesis");
+
+    runtime.provider.stream = async (_request, _prompt, _lane, _signal, emit) => {
+      emit({ type: EventType.TEXT_MESSAGE_CONTENT, messageId: "reply", delta: "Entendido" });
+      return "Entendido";
+    };
+    await new Promise<void>((resolve, reject) => runInTenantScope({ tenantId: "A", actorId: user.id },
+      () => runtime.chat(user.id, { threadId: "jev-thread", runId: "jev-turn", state: {}, context: [], tools: [],
+        forwardedProps: {}, messages: [{ id: "human-message", role: "user", content: "PRIVATE JOURNAL FIXTURE" }] }))
+      .subscribe({ error: reject, complete: resolve }));
+    assert.equal(calls, 1, "Fast must not call JEV");
+    assert.equal(await runtime.observeCompletedTurn("A", 60), true);
+    await runtime.slow.tick("A");
+    await runtime.projector.tick("A");
+    const [journalJob] = await db.rawQuery<{ id: string; state: string }>(
+      "SELECT id,state FROM cognition_v2_slow_jobs WHERE tenant=$1 AND data->'origin'->>'runId'=$2", ["A", "jev-turn"]);
+    assert.equal(journalJob?.state, "completed");
+    assert.equal(calls, 2);
+    assert.equal((await runtime.context.resolve(identity, `slow:${journalJob.id}`))?.classification?.providerEvidence?.provider, "openrouter");
+    assert.equal(await runtime.observeCompletedTurn("A", 60), false);
+    assert.equal(await runtime.slow.tick("A"), false);
+    assert.equal(calls, 2);
   } finally {
     await server?.agent.stop();
     await db.close();
