@@ -1,3 +1,5 @@
-# AG9 / MT01
-
-PENDIENTE — plantilla, sin ejecución. Sustituir conforme a PLANTILLA-INFORME.md. Solo AG9 puede escribir aquí.
+# AG9 MT01 — parcial
+Commits en biopsia-31-ag9: e0bb14cf9a1c440940adb38e1375ef6506008dc6, 5361f642274a7f98dd9a93a105d077b5a056e8ef.
+MetaHintsStore: identidad determinista tenant/owner/turn/contenido, inserción idempotente, schema, lectura paginada antes de limitar por owner, acknowledge(tenantId,owner,turnId,id) transaccional. FeedbackCollector: scope/rating, UUID, filtro tenant. Observer diagnóstico intacto.
+AG7: en conversation.ts reemplazar lectura vacía por await metaHintsStore.pendingForOwner(tenantId,owner,3); conservar IDs y turnId de los hints efectivamente incluidos y, solo tras confirmación durable del consumidor, llamar acknowledge(tenantId,owner,hint.turnId,hint.id). No ACK al leer ni ante fallo. Legacy consume pendiente de migración. No garantía exactly-once.
+Leídos mandato, adenda, contexto, protocolo, propiedad, mapa arqueológico y convergencia; BIO13/14/21 consultados parcialmente, BIO22 plantilla. Lectura completa de 30 no realizada por límite de llamadas. C05/founder-identities NO_EVALUADO en código histórico. Pendientes replan simétrico, señales, vínculo causal feedback, wiring y pruebas. Typecheck y tests no ejecutados (solo API). Sin merge ni despliegue. MT02: publicación de patrones y aprendizaje procedimental.
