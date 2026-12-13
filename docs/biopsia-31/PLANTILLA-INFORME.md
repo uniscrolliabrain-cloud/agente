@@ -1,0 +1,2 @@
+# AGn / MT0m
+Estado: IMPLEMENTADO / PARCIAL / BLOQUEADO. Base, rama de código, SHA final, enlaces a commits. Biopsias leídas 01–30 y ref, pendientes y revisadas. Objetivo y hallazgos BIO vinculados. Cambios concretos (ruta/símbolo, antes/después). Garantías e invariantes. Pruebas (comando y resultado real, o no ejecutado y motivo). Contratos y dependencias. Solicitudes de integración (ruta/símbolo/diff/criterio de aceptación). Residuales y riesgos. Confirmación cero cambios fuera de propiedad, sin merge ni despliegue.

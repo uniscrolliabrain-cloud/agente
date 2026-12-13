@@ -1,0 +1,7 @@
+# Síntesis estratégica
+
+La biopsia encontró anatomía real, no un conjunto de stubs: kernel cognitivo, autoridad operativa separada, runtime durable, bus/journal y proyectores, Fast y Slow, cinco memorias, trece IDs cognitivos, RAG, tres grafos, Observer, Pattern Factory, C9 y actores. El patrón transversal es discontinuidad de contratos y wiring; no rediseñar. Slow propone → Kernel autoriza → Runtime ejecuta → Fast comunica; el kernel de pensamiento y la autoridad de efectos no son idénticos. accepted no equivale a confirmed; unknown exige reconciliación. V1 y V2 pueden ser complementarios. No confundir código futuro parcial con regresión. Prioridades: revocación JWT/PDP (P0 condicionados BIO-02), atomicidad admisión, invariantes, outcome/fencing, RLS, bus causal, continuidad, aprendizaje y publicación gobernada. Todos deben conocer el conjunto para preservar fronteras.
+
+A la preparación: 27 informes entregados, todos parciales; BIO-22/23/24 pendientes. BIO-21 confirma dos motores SOP coexistentes; no sustituir v1 a ciegas. Los informes pueden evolucionar; registrar ref exacta de lectura y reconsultar pendientes. No certificar producción por lectura estática.
+
+No se priorizan ahora agenda/planner completo, workspaces, interfaces generativas, Code/Computer y voz/avatar como nuevas features; registrar dependencias relevantes y preservar caminos existentes.
