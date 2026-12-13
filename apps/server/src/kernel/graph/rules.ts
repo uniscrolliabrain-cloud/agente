@@ -26,8 +26,6 @@ const SURVIVOR_ROLES: ReadonlySet<ThoughtRole> = new Set([
   "action",
   "response",
   "reflection",
-  "confirmation",
-  "correction",
   "critic",
   "verifier",
 ]);
@@ -36,7 +34,7 @@ export const RULES: readonly PromotionRule[] = [
   {
     id: "survive_actionable_role_with_content",
     description:
-      "Sobrevive si el Thought tiene rol accionable (observation, action, response, reflection, confirmation, correction, critic, verifier) y contenido no vacio.",
+      "Sobrevive si el Thought tiene rol accionable (observation, action, response, reflection, critic, verifier) y contenido no vacio.",
     matches: (t) => hasContent(t) && SURVIVOR_ROLES.has(t.role),
   },
   // RULES_CONFIRM_CORRECTION_V1 — confirmation y correction requieren que
@@ -60,6 +58,11 @@ export const RULES: readonly PromotionRule[] = [
       t.role === "correction" &&
       hasContent(t) &&
       t.attention.matched.length > 0,
+  },
+  {
+    id: "discard_confirmation_correction_without_target",
+    description: "Confirmation y correction requieren contenido y un nodo matched; ninguna regla genérica puede eludirlo.",
+    matches: (t) => t.role === "confirmation" || t.role === "correction",
   },
   {
     id: "survive_high_confidence_primary",
