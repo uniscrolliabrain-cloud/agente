@@ -2,61 +2,32 @@ name: IAMotion installation certification
 on:
   push:
     branches: [campaign/install-ag2-iamotion]
+  pull_request:
+    branches: [biopsia-33-convergencia, main]
     paths:
+      - 'vendor/iamotion-release.json'
+      - 'vendor/agntia-motion-*.tgz'
+      - 'apps/server/src/engine/capabilities/iamotion-*'
       - '.github/workflows/iamotion-install-cert.yml'
-      - 'scripts/install-iamotion.mjs'
-      - 'apps/server/src/engine/capabilities/iamotion-package*'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   installation:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: uniscrolliabrain-cloud/agntia-iamotion
-          ref: ac22f7a041f8bcb0e65f424794497de623f87f0e
-          path: .iamotion-source
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Enable pnpm
-        run: corepack enable
-      - name: Isolate child workspace
-        run: mv .iamotion-source "$RUNNER_TEMP/iamotion-source"
-      - name: Build and verify child archive
-        working-directory: ${{ runner.temp }}/iamotion-source
+      - run: corepack enable
+      - name: Verify committed vendor bytes
         run: |
-          pnpm install --frozen-lockfile
-          node scripts/pack-parent.mjs "${RUNNER_TEMP}/iamotion-release"
-      - name: Install parent dependencies and verify package
-        run: |
-          pnpm install --frozen-lockfile
-          digest="$(node -p "require(process.env.RUNNER_TEMP+'/iamotion-release/iamotion-release.json').sha256")"
-          node scripts/install-iamotion.mjs "${RUNNER_TEMP}/iamotion-release" "$digest"
-          if node scripts/install-iamotion.mjs "${RUNNER_TEMP}/iamotion-release" "$(printf '%064d' 0)"; then
-            echo "Tampered digest accepted"; exit 1
-          fi
-          node scripts/install-iamotion.mjs "${RUNNER_TEMP}/iamotion-release" "$digest" --apply
-          pnpm exec tsx --test apps/server/src/engine/capabilities/iamotion-package.test.ts
-      - name: Persist verified dependency in campaign only
-        if: github.event_name == 'push' && github.ref == 'refs/heads/campaign/install-ag2-iamotion'
-        run: |
-          cp "$RUNNER_TEMP/iamotion-release/iamotion-release.json" vendor/iamotion-release.json
-          git add package.json pnpm-lock.yaml vendor/agntia-motion-*.tgz vendor/iamotion-release.json
-          if ! git diff --cached --quiet; then
-            git -c user.name='agntia-install-ci' -c user.email='agntia-install-ci@users.noreply.github.com' commit -m 'build(iamotion): persist verified SDK and lockfile'
-            git push origin HEAD:refs/heads/campaign/install-ag2-iamotion
-          fi
-      - name: Preserve installation evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: iamotion-installation-evidence
-          path: |
-            ${{ runner.temp }}/iamotion-release/
-            package.json
-            pnpm-lock.yaml
+          node --input-type=module -e "import fs from 'node:fs'; import {createHash} from 'node:crypto'; const m=JSON.parse(fs.readFileSync('vendor/iamotion-release.json')); if(m.sha256!=='fe5814cf62ae64e03f18042eb5d55617d545d04f2abf017b6dd7202e9420e764'||m.artifact!=='agntia-motion-0.0.1-alpha.0.tgz'||createHash('sha256').update(fs.readFileSync('vendor/'+m.artifact)).digest('hex')!==m.sha256)throw Error('IAMOTION_ARTIFACT_MISMATCH')"
+      - name: Install from committed lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Exercise installed SDK and package contracts
+        run: pnpm exec tsx --test apps/server/src/engine/capabilities/iamotion-package.test.ts apps/server/src/engine/capabilities/iamotion-real.test.ts
+      - name: Compile parent
+        run: pnpm build:server
