@@ -1,0 +1,55 @@
+name: AG10 vendor sales
+on:
+  push:
+    branches: [campaign/install-ag10-ventas]
+    paths: ['.github/workflows/ag10-sales-install.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: campaign/install-ag10-ventas
+      - uses: actions/download-artifact@v4
+        with:
+          name: ag10-sales-e9fe793e
+          run-id: 49115804370
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/sales
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+      - name: Verify and vendor exact artifacts
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/sales"
+          echo '40abd6f71c1427ae97dac67160ec0df4b5e713266f496232dbcf0cf6462d8ec2  agntia-ventas-contracts-0.1.0.tgz' | sha256sum -c
+          echo '20731fe8f46592415ea2538c7b675b56ef763d315fec3aee2063d2136eb431a8  agntia-ventas-domain-0.1.0.tgz' | sha256sum -c
+          echo 'ac4c05271317deab0253f3f24e23cfd98f875a6155d5af8c65a683e9d5fd10a5  agntia-ventas-sales-0.1.0.tgz' | sha256sum -c
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p vendor
+          cp "$RUNNER_TEMP"/sales/*.tgz vendor/
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          const deps=Object.fromEntries(['contracts','domain','sales'].map(n=>['@agntia-ventas/'+n,'file:vendor/agntia-ventas-'+n+'-0.1.0.tgz']));
+          Object.assign(p.dependencies,deps);
+          p.dependencies=Object.fromEntries(Object.entries(p.dependencies).sort(([a],[b])=>a.localeCompare(b)));
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          const file='pnpm-workspace.yaml';
+          const yaml=fs.readFileSync(file,'utf8');
+          if (/^overrides:/m.test(yaml)) throw Error('Review existing overrides before installation');
+          fs.writeFileSync(file,yaml.trimEnd()+'\noverrides:\n'+Object.entries(deps).map(([k,v])=>'  "'+k+'": "'+v+'"').join('\n')+'\n');
+          JS
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+          node --input-type=module -e "import {calculate} from '@agntia-ventas/sales'; if(typeof calculate!=='function') process.exit(1)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add vendor/agntia-ventas-*.tgz package.json pnpm-lock.yaml pnpm-workspace.yaml
+          git commit -m 'AG10: install verified sales SDK and frozen dependency graph'
+          git push origin HEAD:refs/heads/campaign/install-ag10-ventas
