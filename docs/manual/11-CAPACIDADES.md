@@ -30,3 +30,6 @@ Estos niveles no son equivalentes. Un paquete puede estar instalado y no disponi
 Para desarrollar una extensión, declarar el contrato y sus efectos, fijar origen y versión, construir un ejecutor tipado, probar el adaptador nativo y la composición con el registro, y verificar aislamiento y resultados. No añadir una ruta de despacho alternativa para evitar controles.
 
 Véase [Instalación](05-INSTALACION.md), [Runtime](08-RUNTIME.md) e [Integraciones](12-INTEGRACIONES.md).
+
+
+API, worker de tareas y worker cognitivo resuelven `CAPABILITY_PACKAGE_PINS` con los mismos instaladores registrados. Cada vínculo fija nombre, versión, origen y digest de manifiesto. Un paquete externo también exige digest del artefacto. El arranque rechaza instaladores desconocidos y exige un perfil con ámbito por empresa.
