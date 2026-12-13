@@ -26,14 +26,15 @@ jobs:
           node-version: '24'
       - name: Enable pnpm
         run: corepack enable
+      - name: Isolate child workspace
+        run: mv .iamotion-source "$RUNNER_TEMP/iamotion-source"
       - name: Build and verify child archive
-        working-directory: .iamotion-source
+        working-directory: ${{ runner.temp }}/iamotion-source
         run: |
           pnpm install --frozen-lockfile
           node scripts/pack-parent.mjs "${RUNNER_TEMP}/iamotion-release"
       - name: Install parent dependencies and verify package
         run: |
-          rm -rf .iamotion-source
           pnpm install --frozen-lockfile
           digest="$(node -p "require(process.env.RUNNER_TEMP+'/iamotion-release/iamotion-release.json').sha256")"
           node scripts/install-iamotion.mjs "${RUNNER_TEMP}/iamotion-release" "$digest"
