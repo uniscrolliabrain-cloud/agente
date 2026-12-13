@@ -1,0 +1,53 @@
+name: AG9 installed SDK vertical
+on:
+  push:
+    branches: [campaign/install-ag9-redes]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      AG9_REDES_VERTICAL: '1'
+      REDES_ENABLED: '0'
+      REDES_WRITES_ENABLED: '0'
+      REDES_KILL_SWITCH: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: agente
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: uniscrolliabrain-cloud/agntia-redes
+          ref: 946007a9540d9d579dbf7e1a3485cc008364c583
+          path: redes
+          token: ${{ secrets.AG9_REDES_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.19.0
+      - run: npm ci
+        working-directory: redes
+      - run: pnpm install --frozen-lockfile
+        working-directory: agente
+      - name: Install existing SDK in isolated checkout
+        working-directory: redes
+        run: node scripts/install-into-parent.mjs --parent ../agente --allow-other-ref --report ../install-report.json
+      - name: Governed capability tests
+        working-directory: agente
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit apps/server/src/engine/capabilities/redes-package.test.ts tests/kernel/ag9-redes-vertical.test.ts
+      - name: Revert installation
+        if: always()
+        working-directory: redes
+        run: node scripts/install-into-parent.mjs --parent ../agente --allow-other-ref --revert --report ../revert-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ag9-install-evidence
+          path: |
+            install-report.json
+            revert-report.json
