@@ -5,7 +5,7 @@ import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cog
 import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 export type PreparedRagPort = Pick<RagService, "source" | "searchReport">;
-const sourceVersion = (source: RagSourceRecord) => digest([source.id, source.revision ?? null, source.contentDigest ?? null, source.indexedAt ?? null, source.updatedAt, source.status]);
+const sourceVersion = (source: RagSourceRecord) => digest([source.id, source.revision ?? null, source.contentDigest ?? null, source.indexedAt ?? null, source.updatedAt, source.status, ...(source.generation ? [source.generation] : [])]);
 export interface ProfessionalRagPin {
   sourceId: string;
   sourceVersion: string;
@@ -59,7 +59,7 @@ export class PreparedRagContext {
       const source = await this.rag.source(identity.owner, hit.sourceId);
       if (!source || source.status !== "indexed" || !hit.verified || source.id !== hit.sourceId) { excludedStale++; continue; }
       if (pins && !matchesProfessionalRagPin(source, pins)) { excludedStale++; continue; }
-      if (!source.indexedAt || hit.createdAt !== source.indexedAt || (hit.revision ?? null) !== (source.revision ?? null)) {
+      if (!source.indexedAt || hit.createdAt !== source.indexedAt || hit.generation !== source.generation || (hit.revision ?? null) !== (source.revision ?? null)) {
         excludedStale++; continue;
       }
       const version = sourceVersion(source), referenceId = digest([identity.tenantId, identity.actorId, source.id, version]);
