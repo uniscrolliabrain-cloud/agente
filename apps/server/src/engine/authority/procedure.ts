@@ -49,7 +49,12 @@ export interface ProcedureRun {
 }
 
 /** Un fallo incierto (el efecto pudo ocurrir) nunca se convierte en "omitido". */
-const uncertain = (error: unknown) => (error as { code?: unknown } | null)?.code === "outcome_unknown";
+const uncertain = (error: unknown) => {
+  const value = error as { code?: unknown; status?: unknown; outcome?: { status?: unknown } } | null;
+  return value?.code === "outcome_unknown" || value?.code === "outcome_accepted" ||
+    value?.status === "unknown" || value?.status === "accepted" ||
+    value?.outcome?.status === "unknown" || value?.outcome?.status === "accepted";
+};
 
 export async function runProcedure(procedure: Procedure, input: Record<string, unknown>, run: ProcedureRun) {
   if (!Number.isSafeInteger(run.start) || run.start < 0 || run.start > procedure.steps.length)
