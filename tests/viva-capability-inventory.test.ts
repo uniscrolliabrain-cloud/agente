@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { ALL_WORKSPACES } from "../packages/workspaces/src/index.ts";
 import { reconcileCapabilityInventory } from "../apps/server/src/engine/execution/capability-inventory.ts";
-const root=new URL("../docs/actors/capabilities/",import.meta.url);
+const root=new URL("../docs/resources/actors/capabilities/",import.meta.url);
 const inventory=JSON.parse(readFileSync(new URL("workspace-capabilities.json",root),"utf8"));
 const candidates=JSON.parse(readFileSync(new URL("sop-candidates.json",root),"utf8"));
 const empty={schemaVersion:"1.0",revision:1,bindings:[]};

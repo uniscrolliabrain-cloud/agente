@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { canonical, sha256 } from "../packages/domain/src/actors/compiler.ts";
 import { compileProfessionalCorpus } from "../packages/domain/src/actors/professional-corpus.ts";
 test("G14 shared corpus references one verified source without granting access", async()=>{
-  const catalog=JSON.parse(await readFile(new URL("../docs/agntes/fractal/identity-reconciliation.json",import.meta.url),"utf8"));
+  const catalog=JSON.parse(await readFile(new URL("../docs/resources/agntes/fractal/identity-reconciliation.json",import.meta.url),"utf8"));
   const bytes=Buffer.from("fixture professional manual");
   const blob=createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
   const doc={id:"manual",source:{path:"docs/manual.md",commit:"a".repeat(40),blob},classification:"professional",domainRefs:["finanzas"],identityRefs:[]};

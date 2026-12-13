@@ -29,7 +29,7 @@ export function gmbRoutes(service: AgentService) {
     if (!apiKey) throw new AppError("GMB_API_KEY no configurado", 503);
     // En una version completa, se llama a la API real de GMB.
     // Por ahora, se registra la intencion y se devuelve un resultado honesto.
-    return c.json({ ok: false, reason: "GMB publish requiere verificacion de aplicacion con Google; ver docs/DEPLOY-CLIENTE.md" }, 501);
+    return c.json({ ok: false, reason: "GMB publish requiere verificacion de aplicacion con Google; ver docs/manual/12-INTEGRACIONES.md" }, 501);
   });
 
   return app;

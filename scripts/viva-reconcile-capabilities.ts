@@ -6,7 +6,7 @@ import { PatternCatalog } from "../apps/server/src/engine/execution/pattern-cata
 
 // Offline, descriptive global registry inspection only. No DB or provider
 // connection. Empty lexicon by design: no implicit ID/name equivalence.
-const root=new URL("../docs/actors/capabilities/",import.meta.url);
+const root=new URL("../docs/resources/actors/capabilities/",import.meta.url);
 const read=async(name:string)=>JSON.parse(await readFile(new URL(name,root),"utf8")) as unknown;
 const registry=new CapabilityRegistry();
 bootstrapCapabilities(registry);

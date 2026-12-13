@@ -1,6 +1,6 @@
 # Instrucciones para colaboradores automatizados
 
-Lee primero [README](README.md), [Arquitectura](docs/03-ARQUITECTURA.md), [Kernel](docs/07-KERNEL.md), [Runtime](docs/08-RUNTIME.md) y el documento del ámbito encargado. Las rutas y esquemas del código prevalecen frente a textos desactualizados. El archivo `legacy/` conserva evidencia histórica, no instrucciones activas.
+Lee primero [README](README.md), [Arquitectura](docs/manual/03-ARQUITECTURA.md), [Kernel](docs/manual/07-KERNEL.md), [Runtime](docs/manual/08-RUNTIME.md) y el documento del ámbito encargado. Las rutas y esquemas del código prevalecen frente a textos desactualizados. El archivo `docs/legacy/` conserva evidencia histórica, no instrucciones activas.
 
 ## Invariantes
 
@@ -26,4 +26,4 @@ Los cambios de autoridad, persistencia, configuración productiva y contratos co
 
 ## Continuidad de trabajos extensos
 
-Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe identificar tarea concreta, entregable persistente, criterio de aceptación y transición al siguiente nodo. Los documentos permiten relevar modelos y preservar contexto, pero no se autoejecutan ni otorgan autoridad. Mantener separados manual estable, instrucciones temporales e informes. La metodología histórica se conserva en [legacy/SOP_CODE_AGENTS.md](legacy/SOP_CODE_AGENTS.md); no constituye un mandato activo.
+Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe identificar tarea concreta, entregable persistente, criterio de aceptación y transición al siguiente nodo. Los documentos permiten relevar modelos y preservar contexto, pero no se autoejecutan ni otorgan autoridad. Mantener separados manual estable, instrucciones temporales e informes. La metodología histórica se conserva en [legacy/SOP_CODE_AGENTS.md](docs/legacy/SOP_CODE_AGENTS.md); no constituye un mandato activo.

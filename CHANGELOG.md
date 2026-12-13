@@ -9,7 +9,7 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 ## 0.2.0-beta.1
 
-Versión declarada en el manifiesto del monorepo al redactar esta edición. No se asigna retrospectivamente una fecha de release ni se afirma que todas las superficies estén disponibles. El historial anterior se conserva en [legacy/CHANGELOG.md](legacy/CHANGELOG.md) y en los commits/tags de Git.
+Versión declarada en el manifiesto del monorepo al redactar esta edición. No se asigna retrospectivamente una fecha de release ni se afirma que todas las superficies estén disponibles. El historial anterior se conserva en [legacy/CHANGELOG.md](docs/legacy/CHANGELOG.md) y en los commits/tags de Git.
 
 ## Convención
 
