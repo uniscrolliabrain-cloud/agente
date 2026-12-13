@@ -360,14 +360,13 @@ export class Store {
     cursorUpdatedAt?: string,
     cursorId?: string,
     ownerPrefix?:string,
+    cursorOwner?: string,
   ): Promise<{ owner: string; value: T; updatedAt: string; id: string }[]> {
     if (!statuses.length) return [];
     const params: unknown[] = [kind, ...statuses];
     const placeholders = statuses.map((_, i) => `$${i + 2}`).join(",");
-    const cursorTime = this.recordsRls
-      ? `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`
-      : "updated_at";
-    const idOrder = this.recordsRls ? 'id COLLATE "C"' : "id";
+    const cursorTime = `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`;
+    const idOrder = 'id COLLATE "C"';
     let sql = `SELECT jsonb_build_object('owner',owner,'value',data) AS data, ${cursorTime}, id FROM records WHERE kind=$1 AND data->>'status' IN (${placeholders})`;
     if(ownerPrefix!==undefined){
       if(!ownerPrefix||!ownerPrefix.endsWith(":"))throw Error("Invalid owner prefix");
@@ -376,7 +375,12 @@ export class Store {
     }
     if (cursorUpdatedAt && cursorId) {
       params.push(cursorUpdatedAt, cursorId);
-      sql += ` AND (updated_at, ${idOrder}) > ($${params.length - 1}::timestamptz, $${params.length})`;
+      if (cursorOwner !== undefined) {
+        params.push(cursorOwner);
+        sql += ` AND (updated_at, ${idOrder}, owner COLLATE "C") > (${params.length - 2}::timestamptz, ${params.length - 1}, ${params.length})`;
+      } else {
+        sql += ` AND (updated_at, ${idOrder}) > (${params.length - 1}::timestamptz, ${params.length})`;
+      }
     }
     sql += ` ORDER BY updated_at ASC, ${idOrder} ASC, owner COLLATE "C" ASC LIMIT $${params.length + 1}`;
     params.push(limit);
