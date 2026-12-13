@@ -145,6 +145,42 @@ export class HumanTurnJournal {
     return (await this.readCompletedResponse(identity, threadId, runId, eventId))?.receipt ?? null;
   }
 
+  /** C04 continuity: newest completed, authorized turns from the existing journal.
+   * Never trust prior messages supplied by the client or replay incomplete runs.
+   * Stop at the byte budget; retain complete user/assistant pairs. */
+  async recentCompleted(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, limit = 9) {
+    await this.context.assertAuthorized(identity);
+    const rows = await this.db.rawQuery<{ event_id: string; event: SystemEvent }>(
+      `SELECT e.event_id,e.event FROM cognition_v2_events e
+       JOIN cognition_v2_chat_runs r ON r.tenant=e.tenant AND r.input_event_id=e.event_id
+       WHERE e.tenant=$1 AND e.event->>'type'='cognition.v2.turn.admitted'
+       AND e.event->>'owner'=$2 AND e.event->>'actorId'=$3
+       AND e.event->'payload'->>'threadId'=$4 AND r.actor=$3 AND r.state='completed'
+       AND r.persona_id IS NOT DISTINCT FROM $5
+       AND NOT EXISTS (SELECT 1 FROM cognition_v2_revocations v WHERE v.tenant=e.tenant AND (v.source=e.event_id OR v.source=r.receipt_id))
+       ORDER BY e.sequence DESC LIMIT $6`,
+      [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, limit]);
+    const pairs: { id: string; role: "user" | "assistant"; content: string }[][] = [];
+    let bytes = 2;
+    for (const row of rows) {
+      const human = await this.resolve(identity, threadId, row.event_id);
+      if (!human) throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
+      if (human.payload.messageId === beforeMessageId) throw Error("HUMAN_TURN_ALREADY_COMPLETED");
+      const completed = await this.readCompletedResponse(identity, threadId, human.payload.runId, row.event_id);
+      if (!completed) throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
+      const pair = [
+        { id: human.payload.messageId, role: "user" as const, content: human.payload.text },
+        { id: completed.receipt.id, role: "assistant" as const, content: completed.response },
+      ];
+      const size = Buffer.byteLength(JSON.stringify(pair), "utf8") + 1;
+      if (bytes + size > 16000) break;
+      bytes += size;
+      pairs.push(pair);
+    }
+    await this.context.assertAuthorized(identity);
+    return pairs.reverse().flat();
+  }
+
   /** Bounded keyset read, scoped to the currently authorized actor and exact thread. */
   async thread(
     identity: CognitiveIdentity,
