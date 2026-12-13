@@ -8,3 +8,6 @@ Padre: f7a3a88 adaptador, 64ad730 pruebas, e323b12 apertura, aaaa301 pruebas; re
 
 ## Bloqueos actuales
 El archivo apps/server/src/capability-installations.ts aún devuelve 404 en main. No competir por app.ts/service.ts/index.ts; esperar montaje común AG1/AG7. Solo existe tarball de ciberseguridad en vendor. SDK existente agntia-clientes/sdk necesita delegación firmada por empresa, validada por el servicio; no inventar credenciales ni trasladar la DB al padre. CI no verificado. No DONE.
+
+## Actualización: desbloqueo PR #79
+Verificado capability-installations.ts en main y leído PROMPTS-INSTALACION.md AG04. CI del hijo en SHA 373cd30429f858f3274914e35a85c928fe8b4b5b: run 49128934164, docs/database/verify success. https://github.com/uniscrolliabrain-cloud/agntia-clientes/actions/runs/49128934164. Desaparece bloqueo de AG1. Pendiente SDK firmado vendorizado, entrada del instalador, CI padre y receipt real de dogfooding.
