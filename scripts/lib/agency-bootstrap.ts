@@ -15,6 +15,7 @@
 //     login con Supabase). Sin owner no hay donde escribir.
 
 import type { Store } from "../../apps/server/src/db.ts";
+import { normalizeCompanySchema } from "../../apps/server/src/engine/business/company-schema-normalization.ts";
 import { readCompanySchema } from "../../apps/server/src/engine/business/company-schema-store.ts";
 import { withTenantRls } from "../../apps/server/src/db-rls.ts";
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
@@ -252,6 +253,8 @@ async function bootstrapAgencyLocked(db: Store, config: Config, owner: string, p
 
   // A20 PS3: never silently adopt or overwrite an existing legacy schema.
   const currentSchema = await readCompanySchema(db, tenantId);
+  // COMPANY_SCHEMA_BOOTSTRAP_NORMALIZATION_V1: validate before materializing any records.
+  const proposedSchema = currentSchema ? normalizeCompanySchema(currentSchema, tenantId) : normalizeCompanySchema(companySchema(profile), tenantId);
   if (!currentSchema) {
     const legacyOwner = await scoped.get(owner, "business-schemas", "default");
     const legacyTenant = await withTenantRls(db, tenantId, () => db.get(tenantId, "business-schemas", "default"));
@@ -336,7 +339,7 @@ async function bootstrapAgencyLocked(db: Store, config: Config, owner: string, p
 
   // 4) A20 PS3: one company-wide schema; rebootstrap preserves reviewed data.
   const insertedSchema = currentSchema ? null : await withTenantRls(db, tenantId, () =>
-    db.insertIfAbsent(tenantId + ":" + tenantId, "business-schemas", companySchema(profile)));
+    db.insertIfAbsent(tenantId + ":" + tenantId, "business-schemas", proposedSchema));
   actions.push({ kind: "business-schema", id: "default", action: insertedSchema ? "created" : "skipped" });
 
   // 5) Pipeline real, solo si el perfil lo trae (vacio en fase 1).

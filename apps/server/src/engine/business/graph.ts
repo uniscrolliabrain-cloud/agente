@@ -10,7 +10,7 @@ import {
 } from "../../../../../packages/domain/src/business.ts";
 import {
   fieldTypeSchema,
-  type BusinessSchemaV2,
+  
   type EntityDefinition,
   type FieldDefinition,
   type FieldType,
@@ -23,7 +23,8 @@ import type {
   ConflictVersion,
 } from "../../../../../packages/domain/src/conflict.ts";
 import type { Store } from "../../db.ts";
-import { readSchemaForActor } from "./company-schema-store.ts";
+import { readNormalizedSchemaForActor } from "./company-schema-store.ts";
+import type { NormalizedCompanySchema } from "./company-schema-normalization.ts";
 import { AppError } from "../../errors.ts";
 import type { EventBus } from "../events/index.ts";
 import type { StateMachineRegistry } from "../state-machines.ts";
@@ -239,8 +240,8 @@ export class BusinessGraph {
 
   // BUSINESS_SCHEMA_WIRE_V2 - valida el payload contra el schema del tenant.
   // Si no hay schema registrado o no hay definicion para ese type, deja pasar.
-  private async loadSchema(owner: string): Promise<BusinessSchemaV2 | null> {
-    return readSchemaForActor<BusinessSchemaV2>(this.db, owner);
+  private async loadSchema(owner: string): Promise<NormalizedCompanySchema | null> {
+    return readNormalizedSchemaForActor(this.db, owner);
   }
 
   private async validateAgainstSchema(
@@ -370,7 +371,7 @@ export class BusinessGraph {
   }
 
   private relationDefinition(
-    schema: BusinessSchemaV2 | null,
+    schema: NormalizedCompanySchema | null,
     type: string,
   ): RelationDefinition | null {
     const relations: readonly RelationDefinition[] = schema?.relations ?? [];

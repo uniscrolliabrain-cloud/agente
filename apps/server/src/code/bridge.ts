@@ -26,7 +26,9 @@ import { codeAttachmentMetadata } from "./attachment-metadata.ts";
 import { stageCodeAttachment, inspectCodeAttachment, inspectCodeAttachments } from "./attachment-store.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
+import { planInput, planText } from "./plan.ts";
 const request = z.strictObject({
+  afterRunId: z.string().uuid().optional(),
   requestId: z.string().uuid().optional(),
   sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
   prompt: z.string().min(1).max(32000),
@@ -178,11 +180,28 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   app.get("/models", c => c.json({ provider: "openrouter", configured: Boolean(process.env.OPENROUTER_API_KEY), defaults, models: allowed }));
   // Continuity evidence without exposing anything but engine session identifiers.
   app.get("/sessions/:id/native", async c => c.json({ native: await readSessionNative(state, id.parse(c.req.param("id"))) ?? null }));
+  let planning=false;
+  app.post("/plan", async c=>{
+    const parsed=planInput.safeParse(await c.req.json().catch(()=>null));
+    if(!parsed.success)return c.json({error:"invalid_plan"},400);
+    const x=parsed.data;
+    const model=codeModelCatalog(process.env,allowed).find(m=>m.id===x.model);
+    const key=process.env.OPENROUTER_API_KEY;
+    if(!key||!model?.configured||model.provider!=="openrouter"||!model.engines.some(e=>e===x.engine))
+      return c.json({error:"plan_model_unavailable"},403);
+    if(planning)return c.json({error:"plan_busy"},409);
+    planning=true;
+    try{
+      return c.json({text:await planText(x,key,c.req.raw.signal)});
+    }catch{return c.json({error:"plan_unavailable"},503);}
+    finally{planning=false;}
+  });
   app.post("/runs", async c => {
     const requestAcceptedAt = Date.now();
     const input = request.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return c.json({ error: "invalid_request" }, 400);
     const x = input.data;
+    if(x.afterRunId&&(!x.requestId||x.sprint||x.loop||x.attachments))return c.json({error:"invalid_chain_step"},400);
     if((x.attachments?.length??0)>1 && process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
     if(x.attachments?.length && (process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1" || process.env.CODE_SANDBOX_REQUIRED!=="1" || !process.env.CODE_SANDBOX_LAUNCHER || !x.requestId || x.loop || x.sprint))return c.json({error:"code_attachments_unavailable"},409);
     const requestId = x.requestId?.toLowerCase();
@@ -231,6 +250,18 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const invocation=x.engine==="openhands"?openHandsInvocation({provider,model,prompt:"",contributorConsent:x.contributorConsent===true},process.env):null;
       const args=invocation?invocation.args.slice(0,-1):x.engine==="openhands"?[]:openRouterArguments(x.engine,model);
       const history=await chatTurns(state,x.sessionId);
+      // Recheck the predecessor under the same launch reservation as a normal run.
+      // A receipt replay above remains valid even when history has advanced.
+      if(x.afterRunId){
+        const prior=x.afterRunId;
+        if(history.at(-1)?.id!==prior)return c.json({error:"chain_predecessor_changed"},409);
+        const events=await journal.eventsFor(x.sessionId);
+        if(!events.some(e=>e.eventId===prior+":chain_ready"&&e.kind==="progress")||
+           !events.some(e=>e.eventId===prior+":bridge_exit"&&e.kind==="progress")||
+           events.some(e=>e.eventId===prior+":bridge_cancelled"||e.eventId===prior+":exit"&&e.kind==="failed")||
+           (await tools.view()).requests.some(r=>r.sessionId===x.sessionId&&r.status==="pending"))
+          return c.json({error:"chain_not_confirmed"},409);
+      }
       if(history.some(t=>t.engine!==x.engine||t.checkout!==x.checkout||t.provider!==provider||t.model!==model))return c.json({error:"chat_binding_mismatch"},409);
       if (history.length > 0) {
         const native = await readSessionNative(state, x.sessionId);
@@ -310,6 +341,12 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
           },timestamp).catch(()=>console.warn(JSON.stringify({event:"code_journal_write_failed",runId})));
           let pendingApproval=false;
           try{pendingApproval=(await tools.view()).requests.some(r=>r.sessionId===x.sessionId&&r.status==="pending");await tools.cancelSession(x.sessionId);}catch{code=null;}
+          // Never advance on admission, an interrupted child or a pending approval.
+          if(!x.loop&&!plan&&requestId&&code===0&&!stopped&&!pendingApproval&&!child.killed){
+            await journal.append({sessionId:x.sessionId,eventId:runId+":chain_ready",engine:x.engine,
+              timestamp,kind:"progress",message:"CLI exited and tool requests settled"},timestamp)
+              .catch(()=>console.warn(JSON.stringify({event:"code_chain_receipt_missing",runId})));
+          }
           if(x.loop&&loop){
             const current=loop;
             try{

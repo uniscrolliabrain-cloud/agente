@@ -160,3 +160,51 @@ test("AG5 A15: cancellation during output drain suppresses queued voice chunks",
   await new Promise<void>(resolve => setImmediate(resolve));
   assert.deepEqual(delivered,["first"]);
 });
+
+test("P02 late cancellation never completes a durable voice turn",async()=>{
+ const db=await createStore();
+ try{
+  await installCognitionV2(db);await installVoiceV2(db);
+  const context=new ContextServingFacade(new CognitiveProjectionStore(db),{authorize:async()=>true});
+  const controller=new AbortController();
+  const provider:SharedFastVoicePort={stream:async(_i,_input,_signal,emit)=>{
+   await emit("texto");controller.abort(Error("late cancellation"));return {receiptId:"late",text:"texto"};
+  }};
+  const coordinator=new VoiceTurnCoordinator(db,context,authority,provider);
+  const snapshot=await context.getSnapshot(identity,{query:"",maxTokens:1000,maxRefs:5});
+  const consent=await coordinator.grantConsent(identity,{transcript:true,recording:false,purpose:"conversation"});
+  const session=await coordinator.create(identity,{agentId:"laia",roleId:"employee",threadId:"thread",consentReceiptId:consent.id,contextSnapshotId:snapshot.id});
+  const turn=(await coordinator.acceptTranscript(identity,session.sessionId,{utteranceId:"u",revision:1,status:"final",text:"hola"}))!;
+  await assert.rejects(coordinator.renderTurn(identity,session.sessionId,turn.turnId,"hola",controller.signal,async()=>{}),/late cancellation/);
+  const [stored]=await db.rawQuery<{data:{state:string;receiptId?:string}}>("SELECT data FROM cognition_v2_voice_turns WHERE tenant=$1 AND id=$2",["A",turn.turnId]);
+  assert.notEqual(stored.data.state,"completed");assert.equal(stored.data.receiptId,undefined);
+ }finally{await db.close();}
+});
+
+test("P03 voice revocation during callback prevents completion and preserves interrupted receipt",async()=>{
+ const db=await createStore();
+ try{
+  await installCognitionV2(db);await installVoiceV2(db);
+  const context=new ContextServingFacade(new CognitiveProjectionStore(db),{authorize:async()=>true});
+  const coordinator=new VoiceTurnCoordinator(db,context,authority,fast);
+  const snapshot=await context.getSnapshot(identity,{query:"",maxTokens:1000,maxRefs:5});
+  const consent=await coordinator.grantConsent(identity,{transcript:true,recording:false,purpose:"conversation"});
+  const session=await coordinator.create(identity,{agentId:"laia",roleId:"employee",threadId:"thread",consentReceiptId:consent.id,contextSnapshotId:snapshot.id});
+  const turn=(await coordinator.acceptTranscript(identity,session.sessionId,{utteranceId:"u",revision:1,status:"final",text:"hola"}))!;
+  await assert.rejects(coordinator.renderTurn(identity,session.sessionId,turn.turnId,"hola",new AbortController().signal,async()=>{
+    await coordinator.revokeConsent(identity,consent.id);
+  }),/VOICE_STALE_EPOCH/);
+  const [stored]=await db.rawQuery<{data:{state:string;receiptId?:string}}>("SELECT data FROM cognition_v2_voice_turns WHERE tenant=$1 AND id=$2",["A",turn.turnId]);
+  assert.equal(stored.data.state,"interrupted");assert.equal(stored.data.receiptId,undefined);
+ }finally{await db.close();}
+});
+test("P03 Fast output budget rejects oversized chunk before consumer delivery",async()=>{
+ const {Observable}=await import("rxjs");
+ const {EventType}=await import("@ag-ui/core");
+ const {CognitionFastVoiceAdapter}=await import("../apps/server/src/engine/voice-v2/fast-adapter.ts");
+ const runtime={context:{readSnapshot:async()=>({id:"snapshot"})},chat:()=>new Observable<import("@ag-ui/core").BaseEvent>(s=>{
+   s.next({type:EventType.TEXT_MESSAGE_CONTENT,delta:"x".repeat(16001)});
+   s.complete();
+ })} as unknown as import("../apps/server/src/engine/cognition/v2/runtime.ts").CognitionV2Runtime;
+ await assert.rejects(new CognitionFastVoiceAdapter(runtime).stream(identity,{threadId:"thread",turnId:"turn",text:"hola",contextSnapshotId:"snapshot"},new AbortController().signal,async()=>assert.fail("oversized output delivered")),/VOICE_OUTPUT_TOO_LARGE/);
+});

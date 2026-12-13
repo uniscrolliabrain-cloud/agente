@@ -17,11 +17,15 @@ export function matchesProfessionalRagPin(source: RagSourceRecord, pins: readonl
 export class PreparedRagContext {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, readonly rag: PreparedRagPort) {}
   async valid(identity: CognitiveIdentity, referenceId: string): Promise<boolean> {
+    await this.context.assertAuthorized(identity);
     const [ref] = await this.context.projections.db.rawQuery<{ source_id: string; source_version: string }>(
       `SELECT source_id,source_version FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, referenceId, identity.actorId]);
-    if (!ref) return false;
+    if (!ref || await this.context.projections.revoked(identity.tenantId,referenceId)) return false;
     const source = await this.rag.source(identity.owner, ref.source_id);
-    return Boolean(source && source.status === "indexed" && sourceVersion(source) === ref.source_version);
+    await this.context.assertAuthorized(identity);
+    if(!source || source.status!=="indexed" || sourceVersion(source)!==ref.source_version)return false;
+    const [current]=await this.context.projections.db.rawQuery<{source_id:string;source_version:string}>(`SELECT source_id,source_version FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$2 AND actor=$3`,[identity.tenantId,referenceId,identity.actorId]);
+    return Boolean(current&&current.source_id===ref.source_id&&current.source_version===ref.source_version&&!await this.context.projections.revoked(identity.tenantId,referenceId));
   }
   async prepare(identity: CognitiveIdentity, query: string, professional?: {
     pins: readonly ProfessionalRagPin[];
@@ -49,6 +53,7 @@ export class PreparedRagContext {
     }
     const result = eligiblePins ? await this.rag.searchReport(identity.owner,query,5,{sourceIds:eligiblePins}) : await this.rag.searchReport(identity.owner, query, 5);
     const ids: string[] = [];
+    const references=new Map<string,string>();
     let excludedStale = stalePins;
     for (const hit of result.hits.slice(0, 5)) {
       if (eligiblePins && !eligiblePins.includes(hit.sourceId)) continue;
@@ -79,13 +84,25 @@ export class PreparedRagContext {
           [identity.tenantId, identity.actorId, referenceId]);
         for (const row of legacy) await this.context.projections.revoke(identity.tenantId, row.id);
         await professional?.assertAuthorized();
+        await this.context.assertAuthorized(identity);
+        if (!await this.valid(identity, referenceId)) throw Error("RAG_REVISION_CHANGED");
         await this.sink.write({ id: digest([id, "prepared"]), tenantId: identity.tenantId, owner: identity.actorId,
           schemaVersion: "1.0", type: "cognition.v2.record.proposed", emittedAt: record.createdAt,
           source: { kind: "system", id: "prepared-rag-v2" }, payload: { record } });
+        await professional?.assertAuthorized();
+        if(!await this.valid(identity,referenceId))throw Error("RAG_REVISION_CHANGED");
       });
-      ids.push(id);
+      ids.push(id);references.set(id,referenceId);
     }
     await professional?.assertAuthorized();
-    return { ids, degraded: result.degraded || excludedStale > 0, status: ids.length ? "ok" as const : "no_match" as const, prepared: ids.length, excludedStale };
+    await this.context.assertAuthorized(identity);
+    const verified:string[]=[];
+    for(const id of ids){
+      if(await this.valid(identity,references.get(id)!))verified.push(id);
+      else excludedStale++;
+    }
+    await professional?.assertAuthorized();
+    await this.context.assertAuthorized(identity);
+    return { ids:verified, degraded: result.degraded || excludedStale > 0, status: verified.length ? "ok" as const : "no_match" as const, prepared: verified.length, excludedStale };
   }
 }

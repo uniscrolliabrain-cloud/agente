@@ -5,6 +5,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../db.ts";
 import { TenantScopedStore } from "../db-tenant.ts";
+import { currentTenantScope } from "../tenant-scope.ts";
 import { AppError } from "../errors.ts";
 import { backgroundFailure } from "../log.ts";
 import { embed } from "./embeddings.ts";
@@ -122,7 +123,7 @@ function cosine(a: number[], b: number[]): number {
  */
 function bm25Score(queryWords: string[], text: string): number {
   if (!queryWords.length) return 0;
-  const words = text.toLowerCase().split(/\W+/).filter(Boolean);
+  const words = (text.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]);
   if (!words.length) return 0;
   const tf = new Map<string, number>();
   for (const w of words) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -145,7 +146,7 @@ export function computeIdf(queryWords: string[], docs: string[]): Map<string, nu
   for (const q of queryWords) {
     let df = 0;
     for (const doc of docs) {
-      const words = doc.toLowerCase().split(/\W+/).filter(Boolean);
+      const words: string[] = (doc.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]);
       if (words.includes(q)) df += 1;
     }
     // IDF suavizado: log((N + 1) / (df + 1)) + 1
@@ -160,7 +161,7 @@ export function bm25WithIdf(
   idf: Map<string, number>,
 ): number {
   if (!queryWords.length) return 0;
-  const words = text.toLowerCase().split(/\W+/).filter(Boolean);
+  const words = (text.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]);
   if (!words.length) return 0;
   const tf = new Map<string, number>();
   for (const w of words) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -272,11 +273,13 @@ export class RagService {
     queryVec: number[],
     limit: number,
     sourceId?: string,
+    sourceIds?: readonly string[],
   ): Promise<RagHit[] | null> {
     // Cast a vector(768) fallaria con otra dimension: mejor caer al bucle que a un error.
-    if (queryVec.length !== VECTOR_DIMENSIONS) return null;
+    if (queryVec.length !== VECTOR_DIMENSIONS || !queryVec.every(Number.isFinite)||!queryVec.some(v=>v!==0)) return null;
     // RAG_VECTOR_SCOPE_V1 (core-11 PS-02, A24/A25): same key as CRUD, before LIMIT.
     const storageOwner = this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner;
+    if(this.db.recordsRls && !currentTenantScope())throw Error("RAG_SCOPE_REQUIRED");
     try {
       const rows = await this.db.select<{ data: RagChunk; distance: number }>(
         `SELECT data, (data->'embedding')::vector <=> $2::vector AS distance
@@ -288,9 +291,15 @@ export class RagService {
             -- dimension (p.ej. 512 de otro modelo). Filtramos por cardinalidad antes.
             AND jsonb_array_length(data->'embedding') = $4 -- FIX_12_11_VECTOR_DIM_V1
             AND ($5::text IS NULL OR data->>'sourceId' = $5::text)
-          ORDER BY (data->'embedding')::vector <=> $2::vector
+            AND ($6::text[] IS NULL OR data->>'sourceId' = ANY($6::text[]))
+            AND EXISTS (SELECT 1 FROM records src
+              WHERE src.owner=$1 AND src.kind='rag-sources'
+                AND src.id=records.data->>'sourceId'
+                AND src.data->>'status'='indexed'
+                AND src.data->>'indexedAt'=records.data->>'createdAt')
+          ORDER BY (data->'embedding')::vector <=> $2::vector, id
           LIMIT $3`,
-        [storageOwner, JSON.stringify(queryVec), limit, VECTOR_DIMENSIONS, sourceId ?? null], // FIX_12_11_VECTOR_DIM_V1
+        [storageOwner, JSON.stringify(queryVec), limit, VECTOR_DIMENSIONS, sourceId ?? null, sourceIds ?? null], // FIX_12_11_VECTOR_DIM_V1
       );
       // pgvector devuelve distancia coseno (0 = identico, 2 = opuesto).
       return rows.map((row) => ({ ...row.data, score: 1 - row.distance }));
@@ -300,6 +309,21 @@ export class RagService {
     }
   }
 
+  /** Use existing per-owner records CAS under the physical tenant partition. A durable
+   * generation token survives deletion and prevents a slow embedding result from resurrecting a source. */
+  private async beginMutation(owner:string,sourceId:string):Promise<string>{
+    if(this.db.recordsRls && this.db instanceof TenantScopedStore && !currentTenantScope())throw Error("RAG_SCOPE_REQUIRED");
+    const token=randomUUID();
+    await this.db.put(owner,"rag-mutations",{id:sourceId,token});
+    return token;
+  }
+  private async assertMutation(owner:string,sourceId:string,token:string){
+    const current=await this.db.get<{token:string}>(owner,"rag-mutations",sourceId);
+    if(current?.token!==token)throw Error("RAG_SOURCE_CHANGED_RETRY");
+    // CAS locks the row until the surrounding transaction commits, including
+    // when a competing remove/reindex is waiting in another process.
+    if(!await this.db.compareAndSwap(owner,"rag-mutations",sourceId,{token},{token}))throw Error("RAG_SOURCE_CHANGED_RETRY");
+  }
   async ingestText(
     owner: string,
     sourceId: string,
@@ -335,12 +359,18 @@ export class RagService {
       chunked.length > 0 ? chunked : normalized ? [normalized.slice(0, CHUNK_SIZE)] : [];
     if (all.length === 0) throw new AppError("La fuente no tiene texto indexable", 422);
     const chunks = all.slice(0, maxChunks);
+    const token=await this.beginMutation(owner,source.sourceId);
     const apiKey = await this.apiKeyFor(owner);
     const vectors = await embedTexts(chunks, undefined, apiKey);
+    return this.db.transaction(async () => {
+    await this.assertMutation(owner,source.sourceId,token);
     let embedded = 0;
-    const now = new Date().toISOString();
+    const previous = await this.db.get<RagSourceRecord>(owner, "rag-sources", source.sourceId);
+    // Distinct generation timestamp even when reindexing in the same millisecond.
+    const now = new Date(Math.max(Date.now(), previous?.indexedAt ? Date.parse(previous.indexedAt)+1 : 0)).toISOString();
     for (let i = 0; i < chunks.length; i += 1) {
-      const vec = vectors[i];
+      const raw = vectors[i];
+      const vec = Array.isArray(raw)&&raw.length>0&&raw.every(Number.isFinite)&&raw.some(v=>v!==0)?raw:null;
       if (vec) embedded += 1;
       const chunk: RagChunk = {
         id: `${source.sourceId}-${i}`,
@@ -352,19 +382,16 @@ export class RagService {
         createdAt: now,
       };
       await this.db.put(owner, "rag-chunks", chunk);
-      if (this.db.pgvectorReady && vec && vec.length === VECTOR_DIMENSIONS && vec.every(Number.isFinite)) { // FIX_12_11_VECTOR_DIM_V1
-        try {
-          await this.db.rawQuery(
+      if (this.db.pgvectorReady) { // FIX_12_11_VECTOR_DIM_V1
+        await this.db.rawQuery(
             "UPDATE records SET embedding = $1::vector WHERE owner = $2 AND kind = 'rag-chunks' AND id = $3",
-            [`[${vec.join(",")}]`, this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner, chunk.id],
+            [vec&&vec.length===VECTOR_DIMENSIONS?`[${vec.join(",")}]`:null, this.db instanceof TenantScopedStore ? await this.db.storageOwnerKey(owner) : owner, chunk.id],
           );
-        } catch { /* si el update falla, el chunk queda sin embedding nativo */ }
       }
     }
     // RAG_REINDEX_REPLACES_V1 - la revision nueva sustituye a la anterior: los
     // chunks sobrantes de una version mas larga no se quedan citandose.
     await this.pruneChunks(owner, source.sourceId, chunks.length);
-    const previous = await this.db.get<RagSourceRecord>(owner, "rag-sources", source.sourceId);
     const record: RagSourceRecord = {
       id: source.sourceId,
       sourceId: source.sourceId,
@@ -382,15 +409,13 @@ export class RagService {
     };
     await this.db.put(owner, "rag-sources", record);
     return record;
+    });
   }
 
   /** Quita los chunks de la revision anterior que la nueva ya no tiene. */
   private async pruneChunks(owner: string, sourceId: string, keep: number) {
-    const all = await this.db.list<RagChunk>(owner, "rag-chunks", { limit: 20000 });
-    for (const chunk of all) {
-      if (chunk.sourceId === sourceId && chunk.chunkIndex >= keep)
-        await this.db.remove(owner, "rag-chunks", chunk.id);
-    }
+    const storageOwner=this.db instanceof TenantScopedStore?await this.db.storageOwnerKey(owner):owner;
+    await this.db.rawQuery(`DELETE FROM records WHERE owner=$1 AND kind='rag-chunks' AND data->>'sourceId'=$2 AND (data->>'chunkIndex')::int >= $3`,[storageOwner,sourceId,keep]);
   }
 
   /**
@@ -403,7 +428,11 @@ export class RagService {
     source: RagSourceInput,
     error: string,
   ): Promise<RagSourceRecord> {
+    return this.db.transaction(async()=>{
     const previous = await this.db.get<RagSourceRecord>(owner, "rag-sources", source.sourceId);
+    // Do not let a delayed failure for another revision invalidate a current document.
+    if(previous?.status==="indexed" && source.revision!==undefined && previous.revision!==source.revision)return previous;
+    await this.beginMutation(owner,source.sourceId);
     const now = new Date().toISOString();
     const record: RagSourceRecord = {
       id: source.sourceId,
@@ -426,6 +455,7 @@ export class RagService {
     };
     await this.db.put(owner, "rag-sources", record);
     return record;
+    });
   }
 
   /** Registro de una fuente indexada, si existe. */
@@ -440,17 +470,15 @@ export class RagService {
   }
 
   async removeSource(owner: string, sourceId: string) {
+    return this.db.transaction(async () => {
+    await this.beginMutation(owner,sourceId);
     // R4d ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â tope 20000; una sola fuente no deberia superar esto. Antes cargaba
     // todos los chunks de todas las fuentes en memoria para borrar unos pocos.
-    const all = await this.db.list<RagChunk>(owner, "rag-chunks", { limit: 20000 });
-    for (const chunk of all) {
-      if (chunk.sourceId === sourceId) {
-        await this.db.remove(owner, "rag-chunks", chunk.id);
-      }
-    }
+    await this.pruneChunks(owner,sourceId,0);
     // RAG_SOURCE_REMOVE_V1 - borrar la fuente borra tambien su registro: una
     // cita verificada nunca apunta a algo que el usuario ya retiro.
     await this.db.remove(owner, "rag-sources", sourceId);
+    });
   }
 
   /**
@@ -462,8 +490,8 @@ export class RagService {
   private citeable(chunk: RagChunk, registry: Map<string, RagSourceRecord>) {
     const record = registry.get(chunk.sourceId);
     if (!record)
-      return chunk.sourceId.startsWith("drive:") ? null : { verified: true as const };
-    return record.status === "indexed"
+      return chunk.sourceId.startsWith("drive:") ? null : { verified: false as const };
+    return record.status === "indexed" && record.indexedAt === chunk.createdAt
       ? { verified: true as const, ...(record.revision ? { revision: record.revision } : {}) }
       : null;
   }
@@ -474,37 +502,40 @@ export class RagService {
     limit: number,
     options: { sourceId?: string; sourceIds?: readonly string[] },
   ): Promise<{ hits: RagHit[]; degraded: boolean }> {
-    if (!Number.isSafeInteger(limit) || limit < 1) throw Error("RAG_SEARCH_LIMIT_INVALID");
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw Error("RAG_SEARCH_LIMIT_INVALID");
+    if(typeof query!=="string"||Buffer.byteLength(query,"utf8")>16000)throw Error("RAG_QUERY_BUDGET");
     if(options.sourceIds && (options.sourceIds.length>100 || options.sourceIds.some(id=>!id||id.length>200)))throw Error("RAG_SOURCE_FILTER_INVALID");
     if(options.sourceIds?.length===0)return {hits:[],degraded:false};
     const apiKey = await this.apiKeyFor(owner);
-    const queryVec = await embed(query, apiKey);
-    const degraded = !queryVec;
+    const rawVector = await embed(query, apiKey);
+    const queryVec=Array.isArray(rawVector)&&rawVector.length>0&&rawVector.every(Number.isFinite)&&rawVector.some(v=>v!==0)?rawVector:null;
+    let degraded = !queryVec;
     const registry = new Map(
       (await this.db.list<RagSourceRecord>(owner, "rag-sources", { limit: 20000 })).map((entry) => [
         entry.id,
         entry,
       ]),
     );
-    const queryWords = query
-      .toLowerCase()
-      .split(/\W+/)
-      .filter((w) => w.length > 2);
+    const queryWords = [...new Set((query.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]).filter(w=>w.length>2))];
     if (!queryVec && !queryWords.length) return { hits: [], degraded };
     // Postgres con pgvector resuelve la busqueda en SQL; si no, el recorrido de abajo.
     // Multi-source restrictions use the existing bounded-page hybrid path
     // until the vector query supports a source-set predicate.
-    if (queryVec && !options.sourceIds && (await this.canUseVector())) {
-      const rows = await this.searchVector(owner, queryVec, limit, options.sourceId);
+    if (queryVec && (await this.canUseVector())) {
+      const rows = await this.searchVector(owner, queryVec, limit, options.sourceId, options.sourceIds);
       if (rows) {
         const hits: RagHit[] = [];
         for (const row of rows) {
-          const cite = this.citeable(row, registry);
-          if (cite) hits.push({ ...row, ...cite });
+          const current = await this.source(owner,row.sourceId);
+          const original = registry.get(row.sourceId);
+          if (!current || !original || current.indexedAt !== original.indexedAt || current.contentDigest !== original.contentDigest) continue;
+          const cite = this.citeable(row,new Map([[current.id,current]]));
+          if (cite && Number.isFinite(row.score) && row.score > 0) hits.push({ ...row, ...cite });
           if (hits.length === limit) break;
         }
         return { hits, degraded };
       }
+      degraded=true; // SQL vector path failed; hybrid fallback is not native vector success.
     }
     // Fallback (PGlite o Postgres sin pgvector): coseno + BM25 recorriendo por keyset.
     const top: RagHit[] = [];
@@ -527,11 +558,11 @@ export class RagService {
         const cite = this.citeable(chunk, registry);
         if (!cite) continue;
         const cosineScore =
-          queryVec && Array.isArray(chunk.embedding) && chunk.embedding.length === queryVec.length
+          queryVec && Array.isArray(chunk.embedding) && chunk.embedding.length === queryVec.length && chunk.embedding.every(Number.isFinite)
             ? cosine(queryVec, chunk.embedding)
             : 0;
         const bm25 = queryWords.length ? bm25Score(queryWords, chunk.text) : 0;
-        if (cosineScore <= 0 && bm25 <= 0) continue;
+        if (!Number.isFinite(cosineScore) || (cosineScore <= 0 && bm25 <= 0)) continue;
         if (bm25 > maxBm25) maxBm25 = bm25;
         candidates.push({ hit: { ...chunk, score: 0, ...cite }, cosineScore, bm25 });
       }
@@ -553,7 +584,16 @@ export class RagService {
       const hybrid = 0.7 * c.cosineScore + 0.3 * bm25Norm;
       keepTop(top, { ...c.hit, score: hybrid }, limit);
     }
-    return { hits: top, degraded };
+    const hits: RagHit[] = [];
+    for (const hit of top) {
+      const current = await this.source(owner,hit.sourceId);
+      const original = registry.get(hit.sourceId);
+      if (original && (!current || current.indexedAt !== original.indexedAt || current.contentDigest !== original.contentDigest)) continue;
+      if (!original && current) continue;
+      const cite = this.citeable(hit,current ? new Map([[current.id,current]]) : new Map());
+      if (cite) hits.push({...hit,...cite});
+    }
+    return { hits, degraded };
   }
 
   /** Compatibilidad: los llamadores que solo quieren los hits. */

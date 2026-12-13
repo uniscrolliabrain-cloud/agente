@@ -45,6 +45,18 @@ export class CapabilityRegistry {
     this.capabilities.set(parsed.id, parsed);
   }
 
+  /** Validate the entire batch before making any contract visible. No await. */
+  registerBatch(contracts: readonly CapabilityContract[]): void {
+    const staged = contracts.map(contract => capabilityContractSchema.parse(contract));
+    const seen = new Set<string>();
+    for (const contract of staged) {
+      if (seen.has(contract.id) || this.capabilities.has(contract.id))
+        throw Error("PACKAGE_CAPABILITY_COLLISION");
+      seen.add(contract.id);
+    }
+    for (const contract of staged) this.capabilities.set(contract.id, contract);
+  }
+
   async get(id: string): Promise<CapabilityContract | undefined> {
     const contract = this.capabilities.get(id);
     // CAPABILITY_REGISTRY_INTEGRITY_V1 (AG3 MT01 PS1): discovery must not mutate authority metadata.

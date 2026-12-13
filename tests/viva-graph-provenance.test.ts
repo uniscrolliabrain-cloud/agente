@@ -52,3 +52,24 @@ test("graph uses exact proposal provenance and hides revoked dependencies",async
   assert.deepEqual(await graph.evidencePulse(identity,"parent",1),[]);
  }finally{await db.close();}
 });
+
+
+test("graph pulse rejects a revoked edge between initial traversal and final delivery",async()=>{
+ const db=await createStore();
+ try{
+  await installCognitionV2(db);const store=new CognitiveProjectionStore(db),projector=new CognitiveProjector(store);
+  const sink=new DurableEventSink(db,db,new Set(["A"]));
+  await store.apply(record("A","alice","parent"),"1");
+  const child={...record("A","alice","child"),evidence:[ref("parent")]};
+  await sink.write({id:"pulse-proposal",schemaVersion:"1.0",tenantId:"A",owner:"alice",type:"cognition.v2.record.proposed",emittedAt:child.createdAt,source:{kind:"system",id:"test"},payload:{record:child}});
+  await projector.tick("A");
+  const graph=new CognitiveGraphQuery(new ContextServingFacade(store,{authorize:async()=>true}));
+  const original=graph.neighbors.bind(graph);let calls=0;
+  graph.neighbors=async(...args:Parameters<typeof original>)=>{
+   const result=await original(...args);
+   if(++calls===1&&result?.edges.length)await store.revoke("A",String((result.edges[0] as {id:string}).id));
+   return result;
+  };
+  await assert.rejects(graph.evidencePulse(identity,"parent",1),/GRAPH_CHANGED_RETRY/);
+ }finally{await db.close();}
+});

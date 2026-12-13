@@ -17,11 +17,13 @@ test("matchesTrigger respeta eventType y filter", () => {
 });
 
 test("parsePlannerResponse devuelve un Plan del dominio", () => {
-  const raw = '```json\n[{"title":"Leer","capabilityId":"read_mail_thread"}]\n```';
+  const raw = '```json\n[{"id":"read","title":"Leer","capabilityId":"read_mail_thread"}]\n```';
   const plan = parsePlannerResponse(raw, "plan-1", "t1", "owner", "goal-1");
   assert.ok(plan);
   assert.equal(plan.status, "draft");
   assert.equal(plan.steps[0]?.status, "pending");
+  assert.equal(plan.steps[0]?.id, "read");
+  assert.equal(parsePlannerResponse(JSON.stringify([{title:"missing ID",capabilityId:"read_mail_thread"}]),"p","t1","owner","g"),null);
 });
 
 test("EntityResolver devuelve EntityMatch con MatchReason", async () => {

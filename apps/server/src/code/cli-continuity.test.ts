@@ -73,6 +73,16 @@ describe("native continuity through the real CLI", () => {
       await assert.rejects(stat(join(state, "writer.lock")), /ENOENT/, "the lease is released when the run ends");
       const runs = await readdir(join(state, "output", "s1"));
       assert.equal(runs.filter(file => file.endsWith(".jsonl")).length, 2, "each run keeps its own output file");
+      const path = join(state, "sessions", "s1", "native.json");
+      const log = await readFile(env.CODE_TEST_ARGS, "utf8");
+      for (const invalid of ["{", JSON.stringify({...binding,sessionId:"other"}), JSON.stringify({...binding,checkout:"/other"})]) {
+        await writeFile(path,invalid);
+        const denied = await execute("pi", args, env);
+        assert.notEqual(denied.code,0);
+        assert.equal(await readFile(env.CODE_TEST_ARGS,"utf8"),log);
+        assert.equal(await readFile(path,"utf8"),invalid);
+        await assert.rejects(stat(join(state,"writer.lock")), /ENOENT/);
+      }
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 

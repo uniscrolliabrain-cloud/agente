@@ -133,6 +133,17 @@ it("recovers accepted turns and stops automatic continuation at its turn limit",
  const output=await (await restarted.request("/sessions/session/output/"+input.requestId,{headers:auth})).json();
  assert.ok(output.records.length>0);
 
+ const linked={...input,requestId:randomUUID(),afterRunId:input.requestId,prompt:"second"};
+ assert.equal((await send(restarted,linked)).status,202);
+ for(let i=0;i<100;i++){
+  if(!(await (await restarted.request("/health",{headers:auth})).json()).activeSession)break;
+  await delay(50);
+ }
+ assert.equal((await send(restarted,linked)).status,202);
+ const stale={...linked,requestId:randomUUID()};
+ assert.equal((await send(restarted,stale)).status,409);
+ const chainTurns=await (await restarted.request("/sessions/session/messages",{headers:auth})).json();
+ assert.deepEqual(chainTurns.map((t:{id:string})=>t.id),[input.requestId,linked.requestId]);
  const bounded={...input,sessionId:"bounded",requestId:randomUUID(),loop:true};
  assert.equal((await send(restarted,bounded)).status,202);
  let loop;
@@ -184,6 +195,41 @@ it("CODE_RUN_WATCHDOG_V1: a silent engine is stopped as a failure with its cause
  const exit=events.find((event:{eventId:string})=>event.eventId===input.requestId+":bridge_exit");
  assert.ok(exit,"a watchdog stop is an exit, not a human cancellation");
  assert.equal(exit.kind,"failed");
+ const denied=await app.request("/runs",{method:"POST",headers:auth,body:JSON.stringify({...input,requestId:randomUUID(),afterRunId:input.requestId})});
+ assert.equal(denied.status,409);
+ assert.equal((await denied.json()).error,"chain_not_confirmed");
  assert.match(exit.message,/no output for 2 s|no output for 1 s/);
  assert.ok(!events.some((event:{eventId:string})=>event.eventId===input.requestId+":bridge_cancelled"));
+});
+
+it("Plan is a text-only inference with a validated model, never a run",async t=>{
+ const root=await mkdtemp(join(tmpdir(),"code-plan-"));
+ const prior={CODE_STATE_ROOT:process.env.CODE_STATE_ROOT,OPENROUTER_API_KEY:process.env.OPENROUTER_API_KEY};
+ t.after(async()=>{
+  for(const [key,value] of Object.entries(prior)) if(value===undefined)delete process.env[key];else process.env[key]=value;
+  await rm(root,{recursive:true,force:true});
+ });
+ process.env.CODE_STATE_ROOT=root;
+ process.env.OPENROUTER_API_KEY="fixture";
+ const model="qwen/qwen3-coder-next";
+ const app=createCodeBridge(token,models,[model]);
+ const plan={engine:"pi",model,prompt:"Revisa el cambio"};
+ const post=(body:unknown)=>app.request("/plan",{method:"POST",headers:auth,body:JSON.stringify(body)});
+ const calls:string[]=[];
+ t.mock.method(globalThis,"fetch",async (_url:unknown,init:RequestInit)=>{
+  calls.push(String(init.body));
+  return Response.json({id:"test",model,created:1,object:"chat.completion",choices:[{index:0,finish_reason:"stop",message:{role:"assistant",content:"Propuesta"}}]});
+ });
+ assert.equal((await post({...plan,loop:true})).status,400);
+ assert.equal((await post({...plan,attachments:[]})).status,400);
+ assert.equal((await post({...plan,model:"unlisted"})).status,403);
+ assert.equal(calls.length,0);
+ const response=await post(plan);
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),{text:"Propuesta"});
+ assert.equal(calls.length,1);
+ assert.equal(JSON.parse(calls[0]!).tools,undefined);
+ assert.equal(JSON.parse(calls[0]!).messages[1].content,plan.prompt);
+ assert.deepEqual(await (await app.request("/chats",{headers:auth})).json(),[]);
+ assert.equal((await (await app.request("/health",{headers:auth})).json()).activeSession,null);
 });

@@ -108,3 +108,23 @@ test("verified longitudinal reference fails closed after source revocation or pu
   assert.equal(await memory.resolveSegment(A,"evt#0"),null);
  }finally{await db.close();}
 });
+
+
+test("longitudinal replay rejects altered stored offsets and purge during source verification",async()=>{
+ const db=await createStore();
+ try{
+  await installLongitudinal(db);
+  let purge=false;
+  const text="private journal text";
+  const memory=new LongitudinalMemory(db,async()=>{
+   if(purge){purge=false;await memory.purge(A,{sourceEventId:"evt-race"});}
+   return text;
+  });
+  await memory.ingest(A,{sourceEventId:"evt-race",text});
+  await db.rawQuery("UPDATE cognition_v2_longitudinal_segments SET end_offset=end_offset+1 WHERE tenant=$1 AND source_event_id=$2",[A.tenantId,"evt-race"]);
+  await assert.rejects(memory.ingest(A,{sourceEventId:"evt-race",text}),/LONGITUDINAL_SEGMENT_CONFLICT/);
+  await memory.purge(A,{sourceEventId:"evt-race"});
+  await memory.ingest(A,{sourceEventId:"evt-race",text});purge=true;
+  assert.equal(await memory.resolveSegment(A,"evt-race#0"),null);
+ }finally{await db.close();}
+});

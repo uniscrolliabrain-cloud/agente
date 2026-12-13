@@ -80,7 +80,7 @@ describe("native engine continuity", () => {
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 
-  it("starts fresh instead of trusting a corrupt binding", async () => {
+  it("preserves a corrupt binding for recovery", async () => {
     const root = await mkdtemp(join(tmpdir(), "code-native-"));
     try {
       const directory = join(root, "sessions", "s1");
@@ -88,10 +88,55 @@ describe("native engine continuity", () => {
       await writeFile(join(directory, "native.json"), "{not json");
       const identity = { sessionId: "s1", engine: "opencode" as const, checkout: "/r/a" };
       assert.equal(await readNativeBinding(root, identity), undefined);
-      await writeNativeBinding(root, { ...identity, nativeId: opencodeId });
-      const stored = JSON.parse(await readFile(join(directory, "native.json"), "utf8"));
-      assert.equal(stored.nativeId, opencodeId);
-      assert.equal(stored.engine, "opencode");
+      await assert.rejects(writeNativeBinding(root, { ...identity, nativeId: opencodeId }), /UNAVAILABLE/);
+      assert.equal(await readFile(join(directory, "native.json"), "utf8"), "{not json");
     } finally { await rm(root, { recursive: true, force: true }); }
   });
+});
+
+it("rejects foreign native binding even when copied into another session directory", async () => {
+ const root=await mkdtemp(join(tmpdir(),"code-native-scope-"));
+ try {
+  await writeNativeBinding(root,{sessionId:"alpha",engine:"pi",checkout:"/r/a",nativeId:piId});
+  await mkdir(join(root,"sessions","beta"),{recursive:true});
+  await writeFile(join(root,"sessions","beta","native.json"),await readFile(join(root,"sessions","alpha","native.json")));
+  assert.equal(await readSessionNative(root,"beta"),undefined);
+  assert.equal(await readSessionNative(root,"../alpha"),undefined);
+ } finally {await rm(root,{recursive:true,force:true});}
+});
+it("never replaces a previously bound native conversation with a different id",async()=>{
+ const root=await mkdtemp(join(tmpdir(),"code-native-immutable-"));
+ try {
+  const identity={sessionId:"s1",engine:"pi" as const,checkout:"/r/a"};
+  await writeNativeBinding(root,{...identity,nativeId:piId});
+  await assert.rejects(()=>writeNativeBinding(root,{...identity,nativeId:"d7b072dd-b783-4378-ba4b-fdfadbeb7ae3"}),/CODE_NATIVE_SESSION_CHANGED/);
+  assert.equal((await readNativeBinding(root,identity))?.nativeId,piId);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+
+it("recovers final native session event without trailing newline", () => {
+ const seen:string[]=[];
+ const scanner=new NativeSessionScanner("pi",id=>seen.push(id));
+ scanner.push(Buffer.from(JSON.stringify({type:"session",id:piId})));
+ scanner.finish(true);
+ assert.deepEqual(seen,[piId]);
+ scanner.finish(true);
+ assert.deepEqual(seen,[piId]);
+});
+it("recovers OpenHands native session from final unterminated hint", () => {
+ const seen:string[]=[];
+ const id="d7b072dd-b783-4378-ba4b-fdfadbeb7ae3";
+ const scanner=new NativeSessionScanner("openhands",value=>seen.push(value));
+ scanner.push("Conversation ID: "+id.replaceAll("-","")+"\nHint: run openhands --resume "+id+" to resume this");
+ scanner.finish(true);
+ assert.deepEqual(seen,[id]);
+});
+it("never parses suffix of an oversized discarded JSONL line as a session event", () => {
+ const seen:string[]=[];
+ const scanner=new NativeSessionScanner("pi",id=>seen.push(id));
+ scanner.push("x".repeat(1_000_001));
+ scanner.push(JSON.stringify({type:"session",id:piId})+"\n");
+ assert.deepEqual(seen,[]);
+ scanner.push(JSON.stringify({type:"session",id:piId})+"\n");
+ assert.deepEqual(seen,[piId]);
 });

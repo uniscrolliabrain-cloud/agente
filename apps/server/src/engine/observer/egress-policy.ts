@@ -51,6 +51,12 @@ export function createObserverEgressPolicy(db:Store,authorize:(request:Scope)=>P
           {state:"admitted",payloadDigest:request.payloadDigest,consentDigest:request.consentDigest},
           {state,finishedAt:new Date().toISOString()});
         if(!saved&&state==="provider_completed")throw Error("OBSERVER_ADMISSION_NOT_ACTIVE");
+        // Completion of inference does not imply authorization to release it.
+        // If a later fence fails, downgrade only our exact completed admission.
+        if(!saved&&state==="response_withheld")
+          await db.compareAndSwap(request.tenantId,"observer-egress-admission",id,
+            {state:"provider_completed",payloadDigest:request.payloadDigest,consentDigest:request.consentDigest},
+            {state:"response_withheld",finishedAt:new Date().toISOString()});
       };
     },
   };

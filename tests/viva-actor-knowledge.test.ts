@@ -115,3 +115,17 @@ test("actor screen does not use a stale cached persona if durable publication ch
   const identity={...f.scope,owner:f.scope.actorId,purpose:"chat" as const,policyRevision:"policy-1"};
   await assert.rejects(runInTenantScope(f.scope,()=>reader.read(identity,f.personaId,"perfil")),/ACTOR_CONTEXT_ACTIVATION_DRIFT|ACTOR_SCREEN_CHANGED_RETRY/);
 });
+
+
+test("professional context rejects registry revocation during durable read",async()=>{
+ const f=fixture();let calls=0;
+ const registry={get:(tenant:string,persona:string)=>++calls===1?f.registry.get(tenant,persona):undefined};
+ await assert.rejects(readPublishedActorProfessionalContext(f.db,registry,f.scope,f.personaId),/ACTOR_CONTEXT_PUBLICATION_DRIFT/);
+});
+
+
+test("professional context rejects durable activation drift between reads even with unchanged cache",async()=>{
+ const f=fixture();let calls=0;
+ const db={select:async()=>{if(++calls===2)f.row.head.revision=2;return [f.row];}} as unknown as Pick<Store,"select">;
+ await assert.rejects(readPublishedActorProfessionalContext(db,f.registry,f.scope,f.personaId),/ACTOR_CONTEXT_PUBLICATION_DRIFT/);
+});

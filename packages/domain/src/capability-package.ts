@@ -35,6 +35,8 @@ export interface CapabilityExecutionContext {
 
 export interface CapabilityExecutionResult {
   output: unknown;
+  /** Explicit nonterminal outcome. Omitted retains the C8 v1 confirmed-return convention. */
+  outcome?: "confirmed" | "accepted" | "unknown";
   /** Referencia del efecto en el sistema externo (id del registro creado...). */
   externalRef?: string;
 }

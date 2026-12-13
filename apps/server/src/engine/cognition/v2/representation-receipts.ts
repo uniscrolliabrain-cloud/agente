@@ -87,6 +87,7 @@ export async function readRepresentationReceipts(db:Store,rawIdentity:CognitiveI
     [identity.tenantId,identity.actorId,origin.threadId,origin.runId,origin.inputEventId]);
   const active=rows.length?await readActiveRepresentation(db,identity.tenantId):null;
   const receipts:ReceiptSummary[]=[];
+  const accepted:Receipt[]=[];
   let incomplete=rows.length>20;
   for(const {id:physicalId,data} of rows.slice(0,20)){
     if(data.schemaVersion===undefined){
@@ -105,6 +106,7 @@ export async function readRepresentationReceipts(db:Store,rawIdentity:CognitiveI
     const current=await db.get(identity.tenantId,"representation-receipts",record.id);
     if(!current||digest(current)!==digest(data))throw Error("REPRESENTATION_RECEIPT_CHANGED_RETRY");
     if(await receiptRevoked(db,record)||!await publicationFor(db,record)){incomplete=true;continue;}
+    accepted.push(record);
     receipts.push({id:record.id,decisionDigest:record.decisionDigest,kind:"selection",
       publicationState:active?.eventId===proof.publication.eventId?"current-revision":"historical-revision",
       authorization:"not-revalidated"});
@@ -112,6 +114,11 @@ export async function readRepresentationReceipts(db:Store,rawIdentity:CognitiveI
   if(rows.length&&digest(await readActiveRepresentation(db,identity.tenantId))!==digest(active))
     throw Error("REPRESENTATION_RECEIPT_CHANGED_RETRY");
   if(digest(await resolveOrigin(journal,identity,origin))!==originDigest)throw Error("REPRESENTATION_ORIGIN_CHANGED_RETRY");
+  for(const record of accepted){
+    const stored=await db.get(identity.tenantId,"representation-receipts",record.id);
+    if(!stored||digest(stored)!==digest(record)||await receiptRevoked(db,record)||!await publicationFor(db,record))
+      throw Error("REPRESENTATION_RECEIPT_CHANGED_RETRY");
+  }
   return {receipts,truncated:incomplete};
 }
 export class RepresentationReceipts {

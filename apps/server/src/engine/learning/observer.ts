@@ -32,6 +32,8 @@ export class LearningObserver {
         (input.plan.tenantId && input.plan.tenantId !== tenantId) ||
         (input.plan.goalId && input.plan.goalId !== input.goal.id))
       throw Error("LEARNING_OBSERVATION_SCOPE_MISMATCH");
+    if (!tenantId || !input.goal.id || !input.plan.id || input.plan.steps.length>100 || input.outcome.evidence.length>100 ||
+        input.outcome.evidence.some(e=>typeof e.id!=="string"||!e.id.trim()||e.id.length>200))throw Error("LEARNING_OBSERVATION_BUDGET");
     // Serialize updates for this tenant using the existing durable sequence
     // lock. Admission and all derived records commit or roll back together.
     const observationId = createHash("sha256").update(JSON.stringify([
@@ -63,7 +65,7 @@ export class LearningObserver {
         text: `Goal "${input.goal.title}" logrado con plan ${input.plan.id}`,
         source: `goal:${input.goal.id}`,
         confidence: 0.9,
-        evidenceIds: input.outcome.evidence.map(e => e.id),
+        evidenceIds: [...new Set(input.outcome.evidence.map(e => e.id))].sort(),
         timesUsed: 0,
         successRate: 1,
         createdAt: now,
@@ -101,7 +103,7 @@ export class LearningObserver {
 
     // LEARNING_OBSERVER_V2 - fallo: acumula ocurrencias.
     if (input.outcome.status === "failed" || input.outcome.status === "blocked") {
-      const sig = input.outcome.summary.slice(0, 200);
+      const sig = createHash("sha256").update(input.outcome.summary.slice(0,200)).digest("hex");
       const lessonId = `lesson-${sig}`;
       const existing = await this.db.get<FailureLesson>(tenantId, "failure-lessons", lessonId);
       if (existing) {
@@ -119,7 +121,7 @@ export class LearningObserver {
           id: lessonId,
           tenantId,
           errorSignature: sig,
-          cause: input.outcome.summary,
+          cause: "unknown",
           correction: "",
           occurrences: 1,
           createdAt: now,

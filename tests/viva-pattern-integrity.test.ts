@@ -48,7 +48,7 @@ test("staging replay is idempotent, inactive, and changed contract blocks activa
     assert.equal(staged.sop.active,false);
     assert.deepEqual(await stageApprovedPattern(db,scope,f.input,draft.id,"approval-1",ports),staged);
     let events=0;
-    const bus={emit:async()=>{events++;throw Error("unexpected");}} as never;
+    const bus={usesTransactionStore:()=>true,emit:async()=>{events++;throw Error("unexpected");}} as never;
     await assert.rejects(activateApprovedPattern(db,scope,f.input,draft.id,"approval-1",{...ports,bus}),/PATTERN_ACTIVATION_DENIED/);
     f.changeContract();
     await assert.rejects(activateApprovedPattern(db,scope,f.input,draft.id,"approval-2",{...ports,bus}),/PATTERN_ACTIVATION_STALE/);

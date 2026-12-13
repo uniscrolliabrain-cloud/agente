@@ -40,3 +40,28 @@ test("C8 rejects unknown, altered, inherited and colliding executors before regi
   registry.register(pkg.manifest.capabilities[0]);
   await assert.rejects(loadCapabilityPackages(registry, [pin(pkg)], [pkg]), /PACKAGE_CAPABILITY_COLLISION/);
 });
+
+import { installCapabilityPackages, packageExecutorTool } from "../../apps/server/src/engine/capabilities/package-tools.ts";
+import type { ToolExecutor } from "../../apps/server/src/engine/execution/tool-executors.ts";
+const ctx={tenantId:"a",actorId:"alice",owner:"alice",role:"agent" as const,requestId:"req"};
+test("P03 C8 concurrent publication has a single winner and no partial registry",async()=>{
+  const pkg=fixture();const registry=new CapabilityRegistry();const executors=new Map<string,ToolExecutor>();
+  const target={registry,executors};const result=await Promise.allSettled([installCapabilityPackages(target,[pin(pkg)],[pkg]),installCapabilityPackages(target,[pin(pkg)],[pkg])]);
+  assert.equal(result.filter(x=>x.status==="fulfilled").length,1);assert.deepEqual((await registry.list()).map(x=>x.id),[...executors.keys()]);
+});
+test("P03 C8 adapter collision rolls back entire batch",async()=>{
+  const pkg=fixture();const other=fixture("second");other.manifest.packageName="@agntia/second";
+  const registry=new CapabilityRegistry();const executors=new Map<string,ToolExecutor>([["second",{run:async()=>null}]]);
+  await assert.rejects(installCapabilityPackages({registry,executors},[pin(pkg),pin(other)],[pkg,other]),/PACKAGE_EXECUTOR_COLLISION/);
+  assert.deepEqual(await registry.list(),[]);assert.deepEqual([...executors.keys()],["second"]);
+});
+test("P03 C8 worker cancellation propagates; no dispatch after prior cancellation",async()=>{
+  const controller=new AbortController();let calls=0;
+  const tool=packageExecutorTool(async(_input,context)=>{calls++;assert.equal(context.signal,controller.signal);controller.abort();return {output:"late"};},{id:"cap",requiresApproval:false});
+  assert.deepEqual(await tool.run(ctx,"cap",{},undefined,controller.signal),{outcome:"unknown",value:"late"});
+  await assert.rejects(tool.run(ctx,"cap",{},undefined,controller.signal),/PACKAGE_CANCELLED_BEFORE_DISPATCH/);assert.equal(calls,1);
+});
+test("P03 C8 accepted is not confirmed",async()=>{
+  const tool=packageExecutorTool(async()=>({outcome:"accepted",output:"pending"}),{id:"cap",requiresApproval:false});
+  assert.deepEqual(await tool.run(ctx,"cap",{}),{outcome:"accepted",value:"pending"});
+});

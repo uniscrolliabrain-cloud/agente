@@ -113,3 +113,25 @@ test("AG5 convergence: abort during final authority read closes opened media", a
   await assert.rejects(new VoiceMediaLifecycle(coordinator, f.port).open(identity, session.sessionId, controller.signal), /cancelled during revalidation/);
   assert.equal(f.port.inspect(session.sessionId)?.closed, true);
 });
+
+test("P02 rejects foreign actor even when coordinator returns a session", async () => {
+  const f=fixture();
+  await assert.rejects(f.lifecycle.open({...identity,actorId:"mallory"},session.sessionId,new AbortController().signal),/VOICE_SESSION_DENIED/);
+  assert.equal(f.port.inspect(session.sessionId),undefined);
+});
+test("P02 rejects changed agent or consent during media open", async () => {
+  for(const changed of [{agentId:"other"},{consentReceiptId:"other"},{contextSnapshotId:"other"}]){
+    const f=fixture();
+    let reads=0;
+    const coordinator={...f.coordinator,async inspect(){return ++reads===1?session:{...session,...changed};}};
+    await assert.rejects(new VoiceMediaLifecycle(coordinator,f.port).open(identity,session.sessionId,new AbortController().signal),/VOICE_STALE_EPOCH/);
+    assert.equal(f.port.inspect(session.sessionId)?.closed,true);
+  }
+});
+test("P02 interrupt failure tears down potentially stale media",async()=>{
+  const f=fixture(), signal=new AbortController().signal;
+  await f.lifecycle.open(identity,session.sessionId,signal);
+  const transport={open:f.port.open.bind(f.port),close:f.port.close.bind(f.port),interrupt:async()=>{throw Error("transport unavailable");}};
+  await assert.rejects(new VoiceMediaLifecycle(f.coordinator,transport).interrupt(identity,session.sessionId,signal),/transport unavailable/);
+  assert.equal(f.port.inspect(session.sessionId)?.closed,true);
+});

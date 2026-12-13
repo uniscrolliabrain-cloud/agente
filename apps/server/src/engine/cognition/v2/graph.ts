@@ -10,12 +10,20 @@ import { readActiveRepresentation } from "./representation-publication.ts";
 /** Bounded read projection. Relations never trigger business execution. */
 export class CognitiveGraphQuery {
   constructor(readonly context: ContextServingFacade) {}
+  private async generation(tenant:string){
+    const [row]=await this.context.projections.db.rawQuery<{version:string}>(`SELECT
+      (SELECT count(*) FROM cognition_v2_objects WHERE tenant=$1)::text || ':' ||
+      (SELECT count(*) FROM cognition_v2_edges WHERE tenant=$1)::text || ':' ||
+      (SELECT count(*) FROM cognition_v2_revocations WHERE tenant=$1)::text AS version`,[tenant]);
+    return row?.version;
+  }
   private async verifyEdge(identity:CognitiveIdentity,id:string,from:CognitiveRecord){
     const db=this.context.projections.db;
     const [row]=await db.rawQuery<{data:unknown;source_event_id:string|null;source_sequence:string|null;edge_digest:string|null}>(
       "SELECT data,source_event_id,source_sequence,edge_digest FROM cognition_v2_edges WHERE tenant=$1 AND id=$2",[identity.tenantId,id]);
     if(!row||!row.source_event_id||!row.source_sequence||!row.edge_digest)return null;
     const edge=cognitiveEdgeSchema.parse(row.data);
+    if(edge.from.tenantId!==identity.tenantId||edge.to.tenantId!==identity.tenantId)throw Error("GRAPH_EDGE_SCOPE_INVALID");
     if(edge.id!==id||edge.tenantId!==identity.tenantId||edge.relation!=="derived_from"||
       edge.from.id!==from.id||edge.from.revision!==from.revision||edge.from.kind!==from.kind||
       id!==digest([from.id,from.revision,edge.to])||!([...from.evidence,...(from.inferenceDependencies??[])]).some(e=>digest(e)===digest(edge.to))||
@@ -27,11 +35,13 @@ export class CognitiveGraphQuery {
     if(proof.sequence!==row.source_sequence||proof.event.id!==row.source_event_id||proof.event.tenantId!==identity.tenantId||
       proof.event.type!=="cognition.v2.record.proposed"||digest(cognitiveRecordSchema.parse(proof.event.payload.record))!==digest(from))
       throw Error("GRAPH_EDGE_PROVENANCE_INVALID");
+    if(await this.context.projections.revoked(identity.tenantId,id)||await this.context.projections.revoked(identity.tenantId,row.source_event_id))return null;
     return {edge,proofDigest:row.edge_digest};
   }
   async neighbors(identity: CognitiveIdentity, id: string, depth = 1) {
     if (!Number.isInteger(depth) || depth < 0 || depth > 3) throw Error("GRAPH_DEPTH_INVALID");
     await this.context.assertAuthorized(identity);
+    const generation=await this.generation(identity.tenantId);
     const root = await this.context.resolve(identity, id);
     if (!root) return null;
     const visited = new Set<string>([id]), nodes = [root], edges: unknown[] = [];
@@ -89,6 +99,9 @@ export class CognitiveGraphQuery {
       if(!currentProof||digest(currentProof.edge)!==digest(data)||currentProof.proofDigest!==proofs.get(data.id))throw Error("GRAPH_CHANGED_RETRY");
     }
     await this.context.assertAuthorized(identity);
+    if(generation!==await this.generation(identity.tenantId))throw Error("GRAPH_CHANGED_RETRY");
+    await this.context.assertAuthorized(identity);
+    if(nodes.some(node=>node.expiresAt&&Date.parse(node.expiresAt)<=Date.now()))throw Error("GRAPH_CHANGED_RETRY");
     return { nodes, edges, truncated: truncated || nodes.length >= 50, authority:"none" as const };
   }
   /** Small informational pulse from an authorized selected record. Reuses the
@@ -106,6 +119,9 @@ export class CognitiveGraphQuery {
       refs.push({tenantId:identity.tenantId,kind:node.kind,id:node.id,revision:node.revision});
       if(refs.length>=limit)break;
     }
+    // Recheck the root and exact selected edges after all candidate reads.
+    const currentGraph=await this.neighbors(identity,id,1);
+    if(!currentGraph || digest(currentGraph)!==digest(graph))throw Error("GRAPH_CHANGED_RETRY");
     await this.context.assertAuthorized(identity);
     return refs;
   }
@@ -150,12 +166,14 @@ export class CognitiveGraphQuery {
         event.payload.revision!==record.revision || event.payload.approvalId!==record.approvalId ||
         await this.context.projections.revoked(identity.tenantId,record.eventId))throw Error("ORGANIZATION_PUBLICATION_UNVERIFIED");
       const keys=new Set(record.organization.nodes.map(n=>n.key));
-      if(keys.size!==record.organization.nodes.length || record.organization.relations.some(e=>!keys.has(e.from.key)||!keys.has(e.to.key)||e.from.key===e.to.key))throw Error("ORGANIZATION_RELATION_INVALID");
+      const exactNodes=new Map(record.organization.nodes.map(n=>[n.key,digest(n)]));
+      if(keys.size!==record.organization.nodes.length || record.organization.relations.some(e=>!keys.has(e.from.key)||!keys.has(e.to.key)||e.from.key===e.to.key||exactNodes.get(e.from.key)!==digest(e.from)||exactNodes.get(e.to.key)!==digest(e.to)))throw Error("ORGANIZATION_RELATION_INVALID");
       return record;
     };
     const active=await load();
     if(!active){await this.context.assertAuthorized(identity);return null;}
-    const relations=active.organization.relations.filter(e=>e.from.key===actor.key||e.to.key===actor.key);
+    if(!active.organization.nodes.some(node=>digest(node)===digest(actor)))return null;
+    const relations=active.organization.relations.filter(e=>digest(e.from)===digest(actor)||digest(e.to)===digest(actor));
     const current=await load();
     if(!current || digest(current)!==digest(active))throw Error("ORGANIZATION_CHANGED_RETRY");
     await this.context.assertAuthorized(identity);
@@ -164,6 +182,8 @@ export class CognitiveGraphQuery {
       truncated:relations.length>50,authority:"none" as const};
   }
   async evidence(identity: CognitiveIdentity, id: string) {
+    await this.context.assertAuthorized(identity);
+    const generation=await this.generation(identity.tenantId);
     const record = await this.context.resolve(identity, id);
     if (!record) return null;
     const refs = [];
@@ -177,17 +197,29 @@ export class CognitiveGraphQuery {
         if (thought?.data.tenantId === identity.tenantId && thought.data.owner === identity.owner) refs.push({ ...ref, available: true });
       } else if (ref.kind === "event") {
         const found = await this.context.projections.db.rawQuery(`SELECT event_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3`, [identity.tenantId, ref.id, identity.actorId]);
-        if (found.length) refs.push({ ...ref, available: true });
+        if (ref.revision===1 && found.length===1) refs.push({ ...ref, available: true });
       } else if (ref.kind === "receipt" && record.runtimeOutcome && await new RuntimeOutcomeProjector(this.context.projections.db).validates(record)) {
         refs.push({ ...ref, available: true });
       }
     }
     await this.context.assertAuthorized(identity);
-    if (!await this.context.resolve(identity, record.id, record.revision)) throw Error("GRAPH_CHANGED_RETRY");
+    const currentRecord=await this.context.resolve(identity, record.id, record.revision);
+    if (!currentRecord || digest(currentRecord)!==digest(record)) throw Error("GRAPH_CHANGED_RETRY");
     for (const ref of refs) {
       if (await this.context.projections.revoked(identity.tenantId, ref.id)) throw Error("GRAPH_CHANGED_RETRY");
       if ((ref.kind === "memory" || ref.kind === "card") && !await this.context.resolve(identity, ref.id, ref.revision)) throw Error("GRAPH_CHANGED_RETRY");
+      if(ref.kind==="event"){
+        const found=await this.context.projections.db.rawQuery(`SELECT event_id FROM cognition_v2_events WHERE tenant=$1 AND event_id=$2 AND event->>'owner'=$3`,[identity.tenantId,ref.id,identity.actorId]);
+        if(found.length!==1)throw Error("GRAPH_CHANGED_RETRY");
+      }
+      if(ref.kind==="thought"){
+        const [thought]=await this.context.projections.db.rawQuery<{data:{owner:string;tenantId:string}}>(`SELECT data FROM records WHERE owner=$1 AND kind='cognitive-thoughts' AND id=$2`,[identity.tenantId,ref.id]);
+        if(!thought||thought.data.owner!==identity.owner||thought.data.tenantId!==identity.tenantId)throw Error("GRAPH_CHANGED_RETRY");
+      }
+      if(ref.kind==="receipt"&&!await new RuntimeOutcomeProjector(this.context.projections.db).validates(record))throw Error("GRAPH_CHANGED_RETRY");
     }
+    await this.context.assertAuthorized(identity);
+    if(generation!==await this.generation(identity.tenantId))throw Error("GRAPH_CHANGED_RETRY");
     await this.context.assertAuthorized(identity);
     return { refs, complete: refs.length === record.evidence.length };
   }
