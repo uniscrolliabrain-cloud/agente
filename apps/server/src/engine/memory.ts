@@ -444,8 +444,11 @@ export class MemoryService {
     let removed = 0;
     for (const m of all) {
       if (m.expiresAt && Date.parse(m.expiresAt) < now) {
-        await this.db.remove(owner, "memories", m.id);
-        removed += 1;
+        // Preserve a minimal tombstone: deleting the deterministic ID permits replay resurrection.
+        if (m.text !== "" || (m.tags?.length ?? 0) > 0) {
+          await this.db.put(owner, "memories", { ...m, text: "", tags: [] });
+          removed += 1;
+        }
       }
     }
     return removed;
@@ -482,6 +485,7 @@ export class MemoryService {
     const seen = new Map<string, AgentMemory>();
     let removed = 0;
     for (const m of all.sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+      if (m.expiresAt) continue; // Never delete retention tombstones during deduplication.
       const key = m.text.trim().toLowerCase().replace(/\s+/g, " ");
       if (seen.has(key)) {
         await this.db.remove(owner, "memories", m.id);
