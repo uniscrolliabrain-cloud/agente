@@ -47,6 +47,7 @@ export interface GatePorts {
   /** Disparador activo que coincide con la propuesta; devuelve su principal. */
   trigger(tenantId: string, triggerId: string, target: OperationTarget): Promise<{ principal?: string } | null>;
   store: {
+    transaction<T>(work: () => Promise<T>): Promise<T>;
     get<T>(owner: string, kind: string, id: string): Promise<T | null>;
     insertIfAbsent<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T | null>;
     compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
@@ -186,7 +187,7 @@ export class AuthorityGate implements AuthorityPort {
 
     const base = { id: decisionId, tenantId: proposal.tenantId, owner: principal, requestDigest,
       proposalId: proposal.id, proposerKind: proposal.proposer.kind, target, roleId: proposal.executorRoleId, ruleIds: verdict.ruleIds };
-    if (review) {
+    if (review) return p.store.transaction(async () => {
       const revision = digest({ decisionId, requestDigest, principal, target, input: proposal.input, roleId: proposal.executorRoleId });
       const reviewId = digest([decisionId, "review"]);
       const record: ReviewRecord = {
@@ -202,14 +203,17 @@ export class AuthorityGate implements AuthorityPort {
       if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
       await p.audit(proposal.tenantId, "kernel.operation.review_opened", { decisionId, reviewId });
       return { status: "pending_approval", proposalId: proposal.id, reviewId, revision };
-    }
-    const task = await p.enqueue({ key: decisionId, tenantId: proposal.tenantId, owner: principal,
-      roleId: proposal.executorRoleId, target, proposal, held: false });
-    const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
-      { ...base, status: "accepted", taskId: task.taskId } satisfies DecisionRecord);
-    if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
-    await p.audit(proposal.tenantId, "kernel.operation.accepted", { decisionId, taskId: task.taskId });
-    return { status: "accepted", proposalId: proposal.id, receiptId: decisionId, taskId: task.taskId };
+    });
+    // The worker must only observe the task after the accepted decision is durable.
+    return p.store.transaction(async () => {
+      const task = await p.enqueue({ key: decisionId, tenantId: proposal.tenantId, owner: principal,
+        roleId: proposal.executorRoleId, target, proposal, held: false });
+      const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
+        { ...base, status: "accepted", taskId: task.taskId } satisfies DecisionRecord);
+      if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
+      await p.audit(proposal.tenantId, "kernel.operation.accepted", { decisionId, taskId: task.taskId });
+      return { status: "accepted", proposalId: proposal.id, receiptId: decisionId, taskId: task.taskId };
+    });
   }
 
   async decide(reviewId: string, revision: string, decision: "approve" | "reject", ctx: PolicyContext): Promise<AuthorityDecision> {

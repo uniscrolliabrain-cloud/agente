@@ -78,6 +78,7 @@ function memoryPorts(over: Partial<GatePorts> = {}) {
     rules: async () => [],
     trigger: async () => null,
     store: {
+      transaction: async work => work(),
       get: async <V>(o: string, kind: string, id: string) => (rows.get(k(o, kind, id)) as V) ?? null,
       insertIfAbsent: async <V extends { id: string }>(o: string, kind: string, v: V) => {
         if (rows.has(k(o, kind, v.id))) return null; rows.set(k(o, kind, v.id), structuredClone(v) as never); return v;

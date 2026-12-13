@@ -69,6 +69,29 @@ test("circuito: un humano propone, la puerta acepta, el worker ejecuta con el ru
   assert.deepEqual(artefactos.map((a) => a.title), ["Resumen"]);
 });
 
+test("una decisión directa fallida no deja trabajo visible al worker", async (t) => {
+  modoGobernado(t);
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await preparar(h, ["save_artifact"]);
+  const agentDb = h.server.agent.db;
+  const insert = agentDb.insertIfAbsent.bind(agentDb);
+  let interrupted = false;
+  t.mock.method(agentDb, "insertIfAbsent", async <T extends {id:string}>(owner:string, kind:string, record:T) => {
+    if (!interrupted && kind === "operation-decisions") {
+      interrupted = true;
+      throw Error("synthetic interruption before decision commit");
+    }
+    return insert(owner, kind, record);
+  });
+  const body = propuesta(await digestDe(h, "save_artifact"));
+  assert.equal((await h.pedir("a", "/api/operations", {method:"POST",body})).status,502);
+  assert.deepEqual(await h.db.list(`${EMPRESAS.a}:${h.ownerId}`, "tasks"), []);
+  const replay = await h.json<{status:string;taskId:string}>("a", "/api/operations", {method:"POST",body});
+  assert.equal(replay.status,"accepted");
+  assert.ok(await h.db.get(`${EMPRESAS.a}:${h.ownerId}`, "tasks", replay.taskId));
+});
+
 test("circuito: digest viejo, rol sin la capacidad y otra empresa se deniegan sin crear tareas", async (t) => {
   modoGobernado(t);
   const h = await arrancar();
