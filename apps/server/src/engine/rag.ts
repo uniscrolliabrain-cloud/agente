@@ -520,7 +520,8 @@ export class RagService {
         const live=await this.db.get<RagChunk>(owner,"rag-chunks",hit.id);
         if(!live||live.sourceId!==hit.sourceId||live.createdAt!==hit.createdAt||live.generation!==hit.generation||live.text!==hit.text)continue;
         const cite=this.citeable(live,new Map(source?[[source.id,source]]:[]));
-        if(cite&&cite.verified===hit.verified&&(cite.revision??null)===(hit.revision??null))current.push(hit);
+        const revision = cite?.verified ? cite.revision : undefined;
+        if (cite && cite.verified === hit.verified && revision === hit.revision) current.push(hit);
       }
       return current;
     };
