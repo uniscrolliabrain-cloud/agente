@@ -11,3 +11,7 @@ Handoff anterior: https://github.com/uniscrolliabrain-cloud/agente/blob/campaign
 ## Evidencia nueva
 PR hijo https://github.com/uniscrolliabrain-cloud/agntia-branding/pull/3 abierto como borrador para activar CI existente. No merge. No evidencia aún de CI ni instalación.
 Bootstrap real localizado en apps/server/src/engine/service.ts: bootstrapCapabilities, buildToolExecutors y CapabilityRunner comparten registry y mapa. La instalación debe incorporarse allí sin alterar autorización. La dependencia binaria y lockfile aún no están materializados. El lector tipado de identidad aprobada no está montado. No DONE.
+
+## Alineación con patrón común
+Leídos 00-PATRON-INSTALACION y handoff/AG05-marca. Tests incorporados al gate canónico: 7ea8330c y befeaf4b. No tocar app.ts, service.ts ni index.ts. Pendiente montaje común AG1.
+CI hijo verde: https://github.com/uniscrolliabrain-cloud/agntia-branding/actions/runs/49115883669 . Artefacto 16676389993, ZIP 79475 bytes, SHA256 9acb797b1011696bbe3431316f8248c22fa6fa9108069e00ac4caa73b44c60f7, contrastado con bytes descargados. Siete tarballs y manifest presentes. No se ha transferido a vendor ni generado lockfile. No instalación efectiva. El entorno local no tiene pnpm; el conector requiere transferir blobs base64 y no acepta referencias de archivo directamente. No DONE.
