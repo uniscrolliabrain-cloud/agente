@@ -7,7 +7,7 @@
 import type { Context, Next } from "hono";
 import type { Actor } from "../../../../../packages/domain/src/actor.ts";
 import type { ActorService } from "../actors/service.ts";
-import { trustedJwtTenant } from "./jwt-principal.ts";
+import { JwtMembershipActorResolver, trustedJwtTenant } from "./jwt-principal.ts";
 import { verifyJwtToken } from "./jwt-verify.ts";
 
 export interface VerifyJwtDeps {
@@ -47,6 +47,9 @@ export function verifyJwtMiddleware(deps: VerifyJwtDeps) {
     const tenantId = trustedJwtTenant(jwtPayload);
     // Never pass editable user metadata to an identity resolver as a tenant claim.
     const { user_metadata: _untrusted, ...issuerClaims } = jwtPayload;
+    if (!(deps.actorService instanceof JwtMembershipActorResolver)) {
+      return c.json({ error: "Read-only JWT membership resolver required", code: "JWT_RESOLVER_NOT_WIRED" }, 503);
+    }
     const actor: Actor = await deps.actorService.resolve({ ...issuerClaims, tenant_id: tenantId });
     if (actor.kind !== "human" || actor.active !== true || actor.tenantId !== tenantId || actor.id !== actor.userId)
       return c.json({ error: "JWT principal binding denied" }, 403);
