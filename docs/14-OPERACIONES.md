@@ -15,6 +15,10 @@ pnpm verify:server-dist
 
 Según alcance, revisar `pnpm test:code-pmv`, `pnpm test:computer`, `pnpm test:browser` y `pnpm verify:slice`. Confirmar requisitos de cada comando antes de ejecutarlo. La CI se define en `.github/workflows`. Registrar SHA, entorno, comandos, resultados, omisiones y errores. PostgreSQL con RLS, proveedores reales y navegador requieren pruebas separadas y autorizadas.
 
+## Evidencia reproducible del gate
+
+El [script gate-report.ts](../scripts/gate-report.ts) genera artifacts/gate/report.json, summary.txt, logs por paso e informes de auditoría. Admite selección explícita de pasos, por ejemplo `pnpm gate --only=audit:contracts`. Un subconjunto no equivale al gate completo. La evidencia incluye comandos, códigos de salida, duración y vínculo al entorno y lockfile; preservar los artefactos asociados al SHA probado. No publicar logs con datos sensibles.
+
 ## Observabilidad
 
 Correlacionar intención, contexto, decisión de autoridad, operación, paso, claim, resultado y acontecimiento. Registrar tiempos, estado, versión y clase de error sin exponer secretos ni contenidos innecesarios. Los módulos `engine/observability`, `engine/events`, `engine/observer`, `metrics` y `log.ts` son puntos de referencia. Los resultados inciertos deben permanecer visibles hasta reconciliación; una observación no debe producir efectos.
@@ -39,8 +43,6 @@ No sumar pruebas de versiones distintas como certificación. Registrar fallos y 
 
 Véase [Configuración](06-CONFIGURACION.md), [Seguridad](../SECURITY.md) y [Contribuir](../CONTRIBUTING.md).
 
-## Subsistema de informes y métricas
+## Extensiones de observación
 
-El código de observación se organiza en `apps/server/src/engine/observation/`: censo, catálogo de preguntas y lentes, ejecuciones persistidas, tarjetas y programación. Las rutas administrativas de la empresa activa incluyen censo e informes; ver [API](13-API.md). Los informes pueden proponer una tarjeta privada cuando está disponible Cognition V2; no se garantiza que toda generación produzca una tarjeta. La programación de informes utiliza `OBSERVATION_DAILY_REPORTS` en el worker.
-
-La infraestructura documenta tres capas: informes de observación, métricas Prometheus/OTLP y errores Sentry. El dashboard Grafana está en `infra/observability/grafana/agntia-observabilidad.json`. Los exportadores opcionales requieren configuración autorizada (`AGENTE_OTEL_ENABLED`, `AGENTE_SENTRY_ENABLED`, endpoints y credenciales correspondientes). El workflow `observe-code.yml` ofrece informes de desarrollo del código. La presencia de estos componentes no demuestra que los exportadores estén activos en un despliegue. Véase [guía operativa de observabilidad](../infra/observability/README.md).
+La telemetría y los informes administrativos deben documentarse según los módulos presentes en la revisión utilizada. Los detalles de exportadores, dashboards y programación dependen de la composición del despliegue. Esta edición no ha localizado el módulo de rutas de informes ni la guía de infraestructura en sus rutas originalmente citadas; no se consideran requisitos de instalación ni funcionalidades verificadas de esta rama.
