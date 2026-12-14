@@ -36,6 +36,9 @@ export async function publishTenantDomain(db:Store,input:unknown,approvedDigest:
       }
     } else if (active !== null) throw Error("VIVA_DOMAIN_EXISTING_BUNDLE_UNMANAGED");
     const revision:Published = {id:String(version),tenantId:tenant,version,digest:plan.digest,plan};
+    // Validate the exact candidate using the same contract as runtime discovery,
+    // before any durable publication is written.
+    validateDomainPublication({...revision,id:"active"},plan.capabilityBundle,revision,tenant);
     if (!await tx.insertIfAbsent(tenant,"domain-revisions",revision)) throw Error("VIVA_DOMAIN_REVISION_EXISTS");
     await tx.put(tenant,"domain-publications",{...revision,id:"active"});
     await tx.put(tenant,"capability-bundles",plan.capabilityBundle);
