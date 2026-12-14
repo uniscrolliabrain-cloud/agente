@@ -12,13 +12,14 @@ const ACTIVE_KEY = "agente_active_thread";
 
 export function useThreads(enabled: boolean) {
   const [threads, setThreads] = useState<Thread[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(() => {
+  const [rememberedId] = useState<string | null>(() => {
     try {
       return localStorage.getItem(ACTIVE_KEY);
     } catch {
       return null;
     }
   });
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // THREADS_LOADED_V1 - la lista se ha leido bien al menos una vez. Una lista
@@ -33,6 +34,9 @@ export function useThreads(enabled: boolean) {
       const list = await listThreads();
       if (!mountedRef.current) return;
       setThreads(list);
+      // A stored ID is only useful after the current company's list confirms it.
+      const restoredId = list.some(thread => thread.id === rememberedId) ? rememberedId : null;
+      setActiveId(current => current ?? restoredId);
       setLoaded(true);
       setError(null);
     } catch (err) {
@@ -41,7 +45,7 @@ export function useThreads(enabled: boolean) {
     } finally {
       if (mountedRef.current) setLoading(false);
     }
-  }, [enabled]);
+  }, [enabled, rememberedId]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -56,13 +60,14 @@ export function useThreads(enabled: boolean) {
   }, [enabled, refresh]);
 
   useEffect(() => {
+    if (!loaded && !activeId) return;
     try {
       if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
       else localStorage.removeItem(ACTIVE_KEY);
     } catch {
       /* localStorage puede fallar en modo privado */
     }
-  }, [activeId]);
+  }, [activeId, loaded]);
 
   const createNew = useCallback(
     async (title?: string): Promise<Thread | null> => {
