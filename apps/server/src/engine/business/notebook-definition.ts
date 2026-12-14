@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { digest } from "../cognition/v2/storage.ts";
-import { companyDefinitionSchema } from "../../../../../packages/domain/src/company-definition.ts";
+import { resolveCompanyDefinition, companyDefinitionSchema } from "../../../../../packages/domain/src/company-definition.ts";
 
 export const definitionExerciseId = z.string().regex(/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/);
 const block = z.strictObject({
@@ -48,4 +48,40 @@ export function inspectDefinitionInput(raw: unknown, tenantId: string) {
   if (parsed.data.tenantId !== tenantId) throw Error("C9_TENANT_MISMATCH");
   return {state:"structurally_valid", definition:parsed.data,
     authority:"none", installable:false} as const;
+}
+
+type PublishedReference = {id:string;revision:number;digest:string};
+type PreviewInputs = {
+  source: ReturnType<typeof inspectDefinitionSource>;
+  tenantId: string;
+  definition: unknown;
+  // This port is supplied by the server, never by HTTP input.
+  verifiedCatalog: readonly unknown[];
+  effectiveDomain: PublishedReference | null;
+};
+export function previewNotebookDefinition(input: PreviewInputs) {
+  const {source, tenantId, effectiveDomain} = input;
+  if (source.state !== "saved_editorial" || !("source" in source))
+    return {state:"source_unavailable",authority:"none",installable:false} as const;
+  if (source.source.tenantId !== tenantId) throw Error("C9_NOTEBOOK_SCOPE_MISMATCH");
+  const structural = inspectDefinitionInput(input.definition,tenantId);
+  const binding = {documentId:source.source.documentId,revision:source.source.revision,sourceDigest:source.sourceDigest};
+  const base = {tenantId,source:binding,effectiveDomain,authority:"none",installable:false} as const;
+  if (structural.state === "incomplete") {
+    const result = {...base,state:"incomplete",issues:structural.issues} as const;
+    return {...result,digest:digest(result)};
+  }
+  let resolved;
+  try {
+    resolved = resolveCompanyDefinition(structural.definition,tenantId,input.verifiedCatalog);
+  } catch (error) {
+    const code = error instanceof Error && /^C9_[A-Z_]+$/.test(error.message) ? error.message : "C9_CATALOG_INVALID";
+    const result = {...base,state:"unresolved",issues:[{code}],definitionDigest:digest(structural.definition)} as const;
+    return {...result,digest:digest(result)};
+  }
+  const candidate = resolved.enterpriseDomain;
+  const domainChange = !effectiveDomain ? "unknown" :
+    candidate.id===effectiveDomain.id && candidate.revision===effectiveDomain.revision && candidate.digest===effectiveDomain.digest ? "unchanged" : "different";
+  const result = {...base,state:"resolved_preview",definition:resolved,definitionDigest:digest(resolved),domainChange} as const;
+  return {...result,digest:digest(result)};
 }
