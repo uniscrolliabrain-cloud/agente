@@ -27,6 +27,8 @@ jobs:
       - run: corepack enable
       - name: Frozen install
         run: corepack pnpm install --frozen-lockfile
+      - name: Pin inventory
+        run: pnpm exec tsx scripts/capability-pins.ts --all-vendored
       - name: Typecheck
         run: pnpm typecheck
       - name: Capability tests
