@@ -12,8 +12,7 @@ import MetaChats from "../smart-ux/MetaChats";
 import { companyCategories } from "./company-exercises";
 import { exerciseGuides } from "./company-exercise-guides";
 import NotebookCanvas from "./NotebookCanvas";
-import { loadNotebookPage,saveNotebookPage } from "../../api/company-notebook";
-import { ApiError } from "../../api/client";
+import { loadNotebookPage,saveNotebookPage,NotebookVersionConflict } from "../../api/company-notebook";
 import FloatingDictation from "../../components/FloatingDictation";
 import { resolveNotebookDrop } from "./notebook-dictation-target";
 import { createHistory,commitPage,undoPage,redoPage,insertDictation,type PageHistory,type NotebookPage,type DictationTarget } from "./notebook-model";
@@ -91,7 +90,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   },[id,demo,retry,session,saved]);
   const save=async(pageId:string)=>{
     const base=saved[pageId],page=pages[pageId]?.present;
-    if(demo||!base||!page||inflight.current.has(pageId)||!session.isCurrent())return;
+    if(demo||!base||!page||conflicts[pageId]||inflight.current.has(pageId)||!session.isCurrent())return;
     const signature=JSON.stringify(page);
     if(signature===base.signature)return;
     inflight.current.add(pageId);setBusy(p=>({...p,[pageId]:true}));setErrors(p=>({...p,[pageId]:""}));
@@ -99,8 +98,9 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       const result=await saveNotebookPage(pageId,base.version,page);
       if(!session.isCurrent())return;
       setSaved(p=>({...p,[pageId]:{version:result.version,signature}}));
+      setConflicts(p=>({...p,[pageId]:false}));
     }catch(e){if(session.isCurrent()){
-      const conflict=e instanceof ApiError&&e.status===409;
+      const conflict=e instanceof NotebookVersionConflict;
       setConflicts(p=>({...p,[pageId]:conflict}));
       setErrors(p=>({...p,[pageId]:conflict?"Otra sesión guardó una versión diferente. Tu borrador sigue aquí.":e instanceof Error?e.message:"No se pudo guardar"}));
     }}
@@ -128,11 +128,11 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   };
   useEffect(()=>{
     if(demo)return;
-    const pending=Object.keys(pages).filter(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature&&!busy[k]&&!errors[k]);
+    const pending=Object.keys(pages).filter(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature&&!busy[k]&&!errors[k]&&!conflicts[k]);
     if(!pending.length)return;
     const timer=window.setTimeout(()=>{pending.forEach(k=>void save(k));},700);
     return ()=>window.clearTimeout(timer);
-  },[pages,saved,busy,errors,demo]);
+  },[pages,saved,busy,errors,conflicts,demo]);
   const unsaved=demo?Object.values(pages).some(h=>h.past.length||h.future.length):Object.keys(pages).some(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature)||Object.values(busy).some(Boolean);
   useEffect(()=>{
     if(!unsaved)return;
