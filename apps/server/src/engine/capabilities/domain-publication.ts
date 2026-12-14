@@ -24,6 +24,8 @@ const planSchema = z.strictObject({
 const publicationSchema = z.strictObject({id:z.literal("active"),tenantId:id,version,digest:hash,plan:planSchema});
 
 export function validateDomainPublication(raw:unknown, active:unknown, history:unknown, tenantId:string) {
+  if (!tenantId || tenantId === "system" || tenantId.includes(":") || tenantId.trim() !== tenantId || /[\u0000-\u001f\u007f]/.test(tenantId))
+    throw Error("VIVA_DOMAIN_TENANT_SCOPE_INVALID");
   const record = publicationSchema.parse(raw);
   const {digest: stored, ...plan} = record.plan;
   const bundle = tenantCapabilityBundleSchema.parse(active);
