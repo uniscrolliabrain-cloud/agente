@@ -125,6 +125,18 @@ export class ConfirmedMethodStore {
       if (!await this.ports.authorizeFounder(actor,key.purpose)) throw Error("METHOD_CONFIRMATION_REVOKED");
     }));
   }
+  /** Metadata only, for the explicit confirmation UI. A withdrawn or stale
+   * method still has a revision; do not treat readCurrent(null) as revision 0. */
+  async readHead(identity: CognitiveIdentity, raw: MethodKey) {
+    const actor = this.scope(identity), key = keySchema.parse(raw);
+    return withTenantRls(this.db,actor.tenantId,async ()=>{
+      if (!await this.ports.authorizeFounder(actor,key.purpose)) throw Error("METHOD_CONFIRMATION_DENIED");
+      const head = await this.head(actor,key);
+      if (!await this.ports.authorizeFounder(actor,key.purpose)) throw Error("METHOD_CONFIRMATION_DENIED");
+      return { revision:head?.revision ?? 0, state:head?.state ?? "absent" };
+    });
+  }
+
   /** LAIA read-only: current revision, authorized source, no fallback to history. */
   async readCurrent(identity: CognitiveIdentity, raw: MethodKey): Promise<ConfirmedMethod | null> {
     const actor = this.scope(identity), key = keySchema.parse(raw);
