@@ -97,5 +97,19 @@ export function portfolioRoutes(db:TenantScopedStore,authz:AuthzDeps,authorizeRe
   await guard();
   return c.json({tenantId:ctx.tenantId,receipt:{id:saved.id,projectId:saved.projectId,authorActorId:saved.authorActorId,source:saved.source,recordedAt:saved.recordedAt,method:saved.method}});
  });
+ app.get("/projects/:id/manual-results/:resultId",async c=>{
+  c.header("Cache-Control","no-store");
+  const ctx=c.get("ctx"),owner=c.get("owner"),scope=currentTenantScope();
+  if(!ctx||ctx.actor.kind!=="human"||ctx.actor.id!==owner||!scope||scope.actorId!==owner||scope.tenantId!==ctx.tenantId)throw new AppError("Portfolio scope denied",403);
+  const target={ownerId:owner};
+  const guard=async()=>{if(!await authorizeRead({tenantId:ctx.tenantId,actorId:owner,owner})||await authz.pdp.can(ctx,"read","project",undefined,target)!=="allow"||await authz.pdp.can(ctx,"read","project","manualResults",{...target,classification:"internal"})!=="allow")throw new AppError("Manual result access denied",403);};
+  const projectId=refId.parse(c.req.param("id")),id=z.string().uuid().parse(c.req.param("resultId")).toLowerCase();
+  await guard();
+  const project=await db.get<Project>(owner,"projects",projectId);
+  const row=await db.get<ManualResult>(owner,manualKind,id);
+  if(!project||project.id!==projectId||!row||row.id!==id||row.projectId!==projectId||row.tenantId!==ctx.tenantId||row.authorActorId!==owner||row.source!=="human_reported")throw new AppError("Manual result not found",404);
+  await guard();
+  return c.json({tenantId:ctx.tenantId,receipt:{id:row.id,projectId,authorActorId:row.authorActorId,source:row.source,recordedAt:row.recordedAt,method:row.method,result:row.result}});
+ });
  return app;
 }
