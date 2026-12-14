@@ -74,6 +74,10 @@ interface ApprovalRecord {
   connectionGeneration?: string;
   capabilityId?: string;
   approvedBy?: string;
+  operationDecisionId?: string;
+  reviewBinding?: import("../authority/gate.ts").ReviewBindingV1;
+  connectionProvider?: string;
+  connectionAccount?: string;
 }
 
 export type CapabilityStepReceipt = {
@@ -109,6 +113,7 @@ export class CapabilityRunner implements StepRunner {
       ) => Promise<string | null>;
     },
     private readonly tenantRegistry?: CapabilityProvider,
+    private readonly assertReleasedReview?: (request: import("../authority/gate.ts").ReleasedReviewRequest) => Promise<import("../authority/gate.ts").ReviewConnection | null>,
   ) {}
 
   async run(ctx: ExecutionContext, step: PlanStep): Promise<void> { await this.executeStep(ctx,step); }
@@ -175,6 +180,8 @@ export class CapabilityRunner implements StepRunner {
         throw new Error("TENANT_CAPABILITY_CHANGED");
     };
     const isExternalWrite = capability.sideEffects.some((s) => s.kind === "external_write");
+    if (isExternalWrite && !capability.requiresApproval)
+      throw Error("EXTERNAL_APPROVAL_CONTRACT_REQUIRED");
     // KERNEL_AUTHORITY_MATRIX_V1 - una operacion con efecto o con aprobacion
     // obligatoria siempre atraviesa la frontera de autoridad, sea cual sea el
     // perfil. La ausencia de rol, PDP o store no equivale a autorizacion.
@@ -254,12 +261,19 @@ export class CapabilityRunner implements StepRunner {
 
     // CAPABILITY_RUNNER_APPROVAL_REAL_V1 - la aprobacion autoriza un contenido,
     // una tarea, un tenant, un principal y una conexion concretos.
+    let reviewedConnection: import("../authority/gate.ts").ReviewConnection | null = null;
     if (capability.requiresApproval) {
-      await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, idempotencyKey?.key);
+      reviewedConnection = await this.assertApprovalBinding(ctx, step, capability, isExternalWrite, idempotencyKey?.key);
     }
 
     const exec = this.executors.get(capability.id);
     if (!exec) throw new Error(`No executor for capability ${capability.id}`);
+    // New reviewed external operations must dispatch through an executor that
+    // accepts the exact host-resolved identity. Ordinary run cannot silently
+    // select a default account. Historical fixture-only paths retain their
+    // generation verifier; the production composition requires V1 binding.
+    if (reviewedConnection && !exec.runReviewed)
+      throw Error("REVIEWED_EXTERNAL_EXECUTOR_REQUIRED");
 
     // CAPABILITY_RUNNER_B10_V1 - claim con status + recuperacion de resultado.
     if (idempotencyKey && needsClaim && this.db) {
@@ -421,7 +435,8 @@ export class CapabilityRunner implements StepRunner {
       // remains uncertain; only this live attempt can attest no adapter call.
       try {
         if(requiresAuthority)await this.authorize(ctx,capability,startedAt);
-        if(capability.requiresApproval)await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId);
+        if(capability.requiresApproval)
+          reviewedConnection=await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId);
         if(options)await options.beforeDispatch();
         await assertCapabilityCurrent();
         const current=await this.db.get(ctx.tenantId,"idempotency-claims",claimId) as ClaimRecord|null;
@@ -439,7 +454,9 @@ export class CapabilityRunner implements StepRunner {
       }
       let result: unknown;
       try {
-        result = await exec.run(ctx, capability.id, step.inputs, idempotencyKey, options?.signal);
+        result = reviewedConnection
+          ? await exec.runReviewed!(ctx, capability.id, step.inputs, reviewedConnection, idempotencyKey, options?.signal)
+          : await exec.run(ctx, capability.id, step.inputs, idempotencyKey, options?.signal);
       } catch (error) {
         // CAPABILITY_RUNNER_ERROR_KIND_V1 - solo una declaracion positiva de
         // ausencia de efecto permite reintentar. Un error generico posterior
@@ -646,7 +663,7 @@ export class CapabilityRunner implements StepRunner {
     capability: { id: string; actionType?: string },
     isExternalWrite: boolean,
     claimId?: string,
-  ): Promise<void> {
+  ): Promise<import("../authority/gate.ts").ReviewConnection | null> {
     // KERNEL_APPROVAL_ID_REQUIRED_V1 - una sesion no es una aprobacion. Antes
     // se aceptaba `ctx.sessionId` como fallback, de modo que un id de
     // conversacion hacia de autorizacion. Solo `approvalId` nombra la decision
@@ -704,6 +721,22 @@ export class CapabilityRunner implements StepRunner {
     if (stableStringify(inputs.data) !== stableStringify(approval.data))
       throw new Error(`approval content mismatch: ${approvalId}`);
 
+    let connection: import("../authority/gate.ts").ReviewConnection | null = null;
+    if (approval.operationDecisionId || approval.reviewBinding) {
+      if (!approval.operationDecisionId || !ctx.taskId || !ctx.roleId || !this.assertReleasedReview)
+        throw Error("OPERATION_REVIEW_VERIFIER_REQUIRED");
+      connection = await this.assertReleasedReview({tenantId:ctx.tenantId,principal:ctx.owner,
+        roleId:ctx.roleId,taskId:ctx.taskId,reviewId:approval.id,decisionId:approval.operationDecisionId,input:inputs.data});
+      if (isExternalWrite && (!connection || connection.provider !== approval.connectionProvider ||
+          connection.account !== approval.connectionAccount || connection.connectionId !== approval.connectionId ||
+          connection.connectionGeneration !== approval.connectionGeneration))
+        throw Error("REVIEW_CONNECTION_CHANGED");
+    } else if (isExternalWrite && this.assertReleasedReview) {
+      // Production host has the kernel review verifier; old unversioned
+      // external records must be renewed, never upgraded in place.
+      throw Error("EXTERNAL_REVIEW_RENEWAL_REQUIRED");
+    }
+
     // APPROVAL_CONNECTION_GENERATION_V1 - un efecto externo exige conexion y
     // generacion aprobadas, y ademas que esa generacion sea la VIGENTE. Nombrar
     // una generacion no prueba que siga activa: la credencial pudo rotar entre
@@ -713,8 +746,8 @@ export class CapabilityRunner implements StepRunner {
         throw new Error(`approval has no bound connection: ${approvalId}`);
       if (!approval.connectionGeneration)
         throw new Error(`approval has no bound connection generation: ${approvalId}`);
-      if (!this.connections) throw new Error("CONNECTION_VERIFIER_REQUIRED");
-      const generation = await this.connections.generationFor(ctx, {
+      if (!connection && !this.connections) throw new Error("CONNECTION_VERIFIER_REQUIRED");
+      const generation = connection?.connectionGeneration ?? await this.connections!.generationFor(ctx, {
         id: approval.id,
         connectionId: approval.connectionId,
       });
@@ -727,6 +760,7 @@ export class CapabilityRunner implements StepRunner {
     const current=await this.db.get(ctx.owner,"actions",approvalId);
     if(digest(current)!==digest(approval)||Date.parse(approval.expiresAt!)<=Date.now())
       throw Error("APPROVAL_CHANGED_BEFORE_DISPATCH");
+    return connection;
   }
 
   /**
