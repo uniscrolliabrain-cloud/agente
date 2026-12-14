@@ -1,4 +1,8 @@
-# Protocolo común
+# Protocolo común R2 — vigente
+
+Leer [PLAN-R2](PLAN-R2.md) y [CONTRATOS-R2](CONTRATOS-R2.md). Cada S autoriza implementación y commit funcional en rama propia. MT01 se conserva como evidencia; quien no lo haya entregado, termina una auditoría acotada y comienza código en el mismo turno autorizado. Mantener invariantes, pruebas existentes y concurrencia. No ejecutar suites, typecheck, E2E, proveedores ni certificaciones en MT de agente; consignar NOT_RUN y casos de regresión propuestos. No tocar producción, cuentas, secretos, permisos ni main. Resolver dependencias de interfaz antes de modificar contratos compartidos; no esperar las doce auditorías para trabajo independiente. Dejar ficha handoff por MT y abrir PR final a campaign/core12-entrega; solo orquestador fusiona, prueba, certifica y lleva a main con autorización. No cherry-pick masivo ni sobrescribir MISSION.md.
+
+## Protocolo histórico MT01 (preservado; instrucciones posteriores sustituidas por R2)
 1. Identificarse y abrir rama propia. Confirmar main actual y SHA de auditoría; preservar divergencias. Sin force-push, reset destructivo, merge main ni despliegue. Leer AGENTS.md y manual 03,07,08,09,10,11,12,14.
 2. MT01 transversal arqueológico: solo lectura de código/configuración y pruebas de diagnóstico no destructivas si disponibles. Recorrer productores→contratos→consumidores, persistencia, fallos, recuperación, roles y fronteras. Comparar histórico por ancestry/diff/patch-id y equivalencia semántica. Cada hallazgo tiene SHA, path/línea, evidencia, severidad, prueba mínima, propietario y dependencia.
 3. Clasificar IMPLEMENTADO_CONECTADO, IMPLEMENTADO_NO_CONECTADO, PARCIAL, AUSENTE, OBSOLETO, NO_VERIFICADO. Distinguir prueba estática, fixture, proveedor real. Reportar PASS/FAIL/SKIP/TODO/NOT_RUN con comando y SHA. Nunca afirmar ejecución sin evidencia.
