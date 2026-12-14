@@ -3,6 +3,7 @@
 // cada paso en `runStep` (el runner gobernado) y cada avance en `checkpoint`.
 // Las plantillas solo citan datos (`{{input.x}}`, `{{steps.id.x}}`): nunca codigo.
 import type { Procedure, ProcedureStep } from "../../../../../packages/domain/src/kernel-contracts.ts";
+import { runtimeFailureDisposition } from "../execution/outcome.ts";
 
 export interface TemplateScope { input: Record<string, unknown>; steps: Record<string, unknown> }
 const WHOLE = /^\{\{\s*([\w.-]+)\s*\}\}$/;
@@ -48,17 +49,27 @@ export interface ProcedureRun {
   checkpoint(next: number, results: Record<string, unknown>): Promise<void>;
 }
 
-/** Un fallo incierto (el efecto pudo ocurrir) nunca se convierte en "omitido". */
-const uncertain = (error: unknown) => {
-  const value = error as { code?: unknown; status?: unknown; outcome?: { status?: unknown } } | null;
-  return value?.code === "outcome_unknown" || value?.code === "outcome_accepted" ||
-    value?.status === "unknown" || value?.status === "accepted" ||
-    value?.outcome?.status === "unknown" || value?.outcome?.status === "accepted";
-};
-
+/** Only the runtime can attest a positively established no-effect failure.
+ * Generic errors (including policy, lease and checkpoint failures) stop. */
+export function canSkipOptionalProcedureFailure(error: unknown): boolean {
+  return runtimeFailureDisposition(error)==="retry_safe";
+}
+export function summarizeProcedureResults(stepIds:readonly string[],results:Record<string,unknown>) {
+  const skippedStepIds=stepIds.filter(id=>Object.hasOwn(results,id)&&
+    (results[id] as {skipped?:unknown}|null)?.skipped===true);
+  const completedStepIds=stepIds.filter(id=>Object.hasOwn(results,id)&&!skippedStepIds.includes(id));
+  return {kind:completedStepIds.length===0?"no_op" as const:skippedStepIds.length?"partial" as const:"completed" as const,
+    executed:completedStepIds.length,skipped:skippedStepIds.length,skippedStepIds,completedStepIds};
+}
 export async function runProcedure(procedure: Procedure, input: Record<string, unknown>, run: ProcedureRun) {
   if (!Number.isSafeInteger(run.start) || run.start < 0 || run.start > procedure.steps.length)
     throw Error("PROCEDURE_CHECKPOINT_INVALID");
+  const ids=procedure.steps.map(step=>step.id);
+  if(ids.some(id=>["__proto__","constructor","prototype"].includes(id))||new Set(ids).size!==ids.length)
+    throw Error("PROCEDURE_STEP_ID_INVALID");
+  const prefix=ids.slice(0,run.start);
+  if(Object.keys(run.results).length!==prefix.length||prefix.some(id=>!Object.hasOwn(run.results,id)||run.results[id]===undefined))
+    throw Error("PROCEDURE_CHECKPOINT_RESULTS_MISMATCH");
   const results = { ...run.results };
   for (let index = run.start; index < procedure.steps.length; index++) {
     const step = procedure.steps[index]!;
@@ -69,13 +80,15 @@ export async function runProcedure(procedure: Procedure, input: Record<string, u
       const resolved = resolveTemplate(step.input, scope);
       if (!resolved || typeof resolved !== "object" || Array.isArray(resolved)) throw Error("PROCEDURE_STEP_INPUT_INVALID");
       try {
-        results[step.id] = await run.runStep(step, resolved as Record<string, unknown>);
+        const result=await run.runStep(step, resolved as Record<string, unknown>);
+        if(result===undefined)throw Error("PROCEDURE_STEP_RESULT_REQUIRED");
+        results[step.id] = result;
       } catch (error) {
-        if (step.required || uncertain(error)) throw error;
+        if (step.required || !canSkipOptionalProcedureFailure(error)) throw error;
         results[step.id] = { skipped: true, reason: "optional step failed" };
       }
     }
-    await run.checkpoint(index + 1, results);
+    await run.checkpoint(index + 1, structuredClone(results));
   }
   return results;
 }

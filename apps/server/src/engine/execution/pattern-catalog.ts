@@ -10,7 +10,7 @@ import type { WorkspaceModule } from "../../../../../packages/workspaces/src/con
 
 /** A discovery projection, never an execution grant or a registration API. */
 export class PatternCatalog {
-  constructor(private readonly provider: CapabilityProvider) {}
+  constructor(private readonly provider: CapabilityProvider, private readonly hasExecutor:(id:string)=>boolean=()=>false) {}
   async reconcileInventory(tenantId:string, inventory:unknown, candidates:unknown, workspaces:readonly WorkspaceModule[], lexicon:unknown) {
     const report=reconcileCapabilityInventory(inventory,candidates,workspaces,await this.list(tenantId),lexicon);
     return {tenantId,report,authority:"none" as const};
@@ -48,6 +48,7 @@ export class PatternCatalog {
     }
     const entries = contracts.sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(contract => ({
       capabilityId: contract.id, version: contract.version, name: contract.name, contractDigest:digest(contract),
+      executorInstalled: this.hasExecutor(contract.id),
       kind: contract.kind, inputs: structuredClone(contract.inputs), outputs: structuredClone(contract.outputs),
       risk: contract.risk, sideEffects: structuredClone(contract.sideEffects),
       permissions: [...contract.permissions], requiresApproval: contract.requiresApproval,
@@ -57,7 +58,8 @@ export class PatternCatalog {
       sopCompatible: sopStepSchema.shape.tool.safeParse(contract.id).success,
       // SOP_GOVERNED_PATH_V1 - camino real en el executor gobernado; null = se deniega.
       sopGovernedPath: governedSopPath({ capabilityId: contract.id, requiresApproval: contract.requiresApproval,
-        idempotency: contract.idempotency, sideEffects: contract.sideEffects }),
+        idempotency: contract.idempotency, sideEffects: contract.sideEffects, kind:contract.kind, risk:contract.risk,
+        executorInstalled:this.hasExecutor(contract.id) }),
       authority: "none" as const,
     }));
     return {entries,bundleRevision:bundle?.version??null,publicationDigest:bundle?.publicationDigest??null};

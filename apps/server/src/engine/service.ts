@@ -308,7 +308,7 @@ export class AgentService {
       },
     };
     this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, capabilityMode !== "legacy" ? 0 : undefined);
-    this.patternCatalog = new PatternCatalog(this.tenantCapabilities);
+    this.patternCatalog = new PatternCatalog(this.tenantCapabilities,id=>this.capabilityMode!=="legacy"&&this.toolExecutors?.has(id)===true);
     this.patternCompiler = new PatternCompiler(this.patternCatalog);
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.
     // PLANNER_VERIFIER_TYPES_FIX_V1 - sin cast. Los tipos declarados ya son

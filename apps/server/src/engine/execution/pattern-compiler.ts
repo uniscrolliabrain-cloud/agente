@@ -1,7 +1,7 @@
 import { digest as canonicalDigest } from "../cognition/v2/storage.ts";
 import { semanticIdentitySchema } from "../../../../../packages/domain/src/semantic-lexicon.ts";
 import { z } from "zod";
-import { sopSchema, sopStepSchema, type SOPStep } from "../../../../../packages/domain/src/sop.ts";
+import { sopSchema, sopStepSchema, extensionSopToolSchema, type SOPStep } from "../../../../../packages/domain/src/sop.ts";
 import { PatternCatalog } from "./pattern-catalog.ts";
 
 const id = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/);
@@ -80,20 +80,22 @@ function assertStepReferences(step:SOPStep,previous:readonly SOPStep[]) {
   if(step.stateMachine!==undefined&&step.tool!=="transition_entity")throw Error("PATTERN_STATE_MACHINE_INVALID");
   const available=new Set(["input","state",...previous.map(s=>s.id)]);
   let visited=0;
-  const check=(value:unknown,depth=0):void=>{
+  const extension=extensionSopToolSchema.safeParse(step.tool).success;
+  const check=(value:unknown,depth=0,typed=false):void=>{
     if(++visited>10000||depth>20)throw Error("PATTERN_PARAMETER_BUDGET");
     if(typeof value==="string"){
       for(const match of value.matchAll(/\{\{\s*([^}]+)\s*\}\}/g)){
         const path=match[1]!.trim().split(".");
-        if(!available.has(path[0]!)||path.some(p=>!p||["__proto__","constructor","prototype"].includes(p)))
+        const validRoot=typed?(path[0]==="input"||(path[0]==="steps"&&path.length>1&&previous.some(s=>s.id===path[1]))):available.has(path[0]!);
+        if(!validRoot||path.some(p=>!p||["__proto__","constructor","prototype"].includes(p)))
           throw Error("PATTERN_REFERENCE_UNAVAILABLE");
       }
       if(value.replace(/\{\{\s*([^}]+)\s*\}\}/g,"").includes("{{"))throw Error("PATTERN_TEMPLATE_INVALID");
-    }else if(Array.isArray(value)){for(const v of value)check(v,depth+1);}
+    }else if(Array.isArray(value)){for(const v of value)check(v,depth+1,typed);}
     else if(value!==null&&typeof value==="object"){for(const [k,v] of Object.entries(value)){
       if(["__proto__","constructor","prototype"].includes(k))throw Error("PATTERN_PARAMETER_KEY_INVALID");
-      check(v,depth+1);
+      check(v,depth+1,typed);
     }}
   };
-  check(step.params);check(step.prompt);check(step.when);
+  check(step.params,0,extension);check(step.prompt);check(step.when);
 }
