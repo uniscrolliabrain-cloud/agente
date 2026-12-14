@@ -94,7 +94,7 @@ export function createGatePorts({ service, tenants, users, resolveExternalReview
         const list = used as CapabilityContract[];
         // Una revision liga un solo contenido: un proceso con pasos que exigen
         // aprobacion propia aun no se admite (fail-closed).
-        if (list.some((c) => c.requiresApproval)) return null;
+        if (list.some((c) => c.requiresApproval || c.sideEffects.some(e => e.kind === "external_write"))) return null;
         return { kind: "sop", id: p.id, digest: contractDigest(p), tags: unique(list.flatMap((c) => c.tags)),
           risk: RISK[Math.max(...list.map((c) => RISK.indexOf(c.risk)))]!,
           effects: unique(list.flatMap((c) => c.sideEffects.map((e) => e.kind))), requiresApproval: false,
