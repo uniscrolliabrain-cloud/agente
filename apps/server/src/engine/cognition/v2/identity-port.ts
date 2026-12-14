@@ -1,5 +1,6 @@
 import type { Store } from "../../../db.ts";
-import { currentTenantScope } from "../../../tenant-scope.ts";
+import { cognitionIdentityMatchesScope } from "./worker-scope.ts";
+import { digest } from "./storage.ts";
 import type { TenantMembership, TenantService } from "../../tenant.ts";
 import { assertCognitionRuntimeUnshared } from "./rls.ts";
 
@@ -24,14 +25,19 @@ export function createIsolatedCognitionIdentityPort(
   return {
     async readActiveMembership(tenantId, actorId) {
       assertCognitionRuntimeUnshared(db);
-      const scope = currentTenantScope();
-      if (!tenantId || !actorId || (scope && scope.tenantId !== tenantId)) return null;
+      if (!tenantId || !actorId || !cognitionIdentityMatchesScope(tenantId, actorId)) return null;
       const membership = await memberships.findMembership(actorId, tenantId);
       if (!membership || membership.tenantId !== tenantId || membership.userId !== actorId ||
           membership.id !== tenantId || !["owner", "admin", "member"].includes(membership.role)) return null;
       if ((await memberships.tenantState(tenantId)).suspended) return null;
       const user = await db.get<{ data: { active: boolean } }>("system", "users", actorId);
-      return user?.data?.active === true ? membership : null;
+      if (user?.data?.active !== true) return null;
+      // Do not hand out an earlier membership revision if it changed while
+      // checking the user or company. The caller must retry under fresh policy.
+      const current = await memberships.findMembership(actorId, tenantId);
+      if (!current || digest(current) !== digest(membership) ||
+          (await memberships.tenantState(tenantId)).suspended) return null;
+      return current;
     },
   };
 }
