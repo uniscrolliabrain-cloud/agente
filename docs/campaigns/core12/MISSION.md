@@ -1,3 +1,17 @@
+# ORDEN VIGENTE R2 — Implementación, no certificación
+Esta actualización del fundador prevalece sobre la planificación MT02+ original. MT01 permanece histórico. Leer íntegramente [PLAN-R2](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/core12-convergencia/docs/campaigns/core12/PLAN-R2.md) y [CONTRATOS-R2](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/core12-convergencia/docs/campaigns/core12/CONTRATOS-R2.md) antes de cada S. S autoriza un MT de implementación con commits de código; si MT01 falta, terminar informe breve y avanzar a código en ese turno. No ejecutar suites/typecheck/E2E ni proveedores, no certificar: orquestador lo hará después. Preservar invariantes y pruebas existentes. Entrega por PR hacia campaign/core12-entrega, sin merge por agente. No modificar main, producción ni cuentas.
+
+## Tu plan vinculante
+Rama: campaign/core12-ag12-certificacion-e2e
+Si falta MT01, terminarlo de forma acotada. MT02: implementar código de ensamblaje/composición transversal que falte fuera de ownership, p. ej. verificación de identidad de perfiles API/worker y wiring de contratos compartidos, únicamente si se constata hueco y dueños delegan. Preparar entrypoint/harness reutilizable para ejecución posterior, sin ejecutar tests ni certificaciones. MT03: implementar adaptadores de integración residuales explícitamente delegados; elaborar mapa de commits y casos adversos para orquestador. No convertir este carril en una segunda integración ni tocar contratos ajenos. Si no hay hueco de producción, entregar tooling ejecutable de ensamblaje/fixtures como código, no un informe solamente.
+Dependencias: Participación continua: revisar fichas de contratos y dependencias, sin bloquear trabajos independientes; orquestador conserva merge, tests y certificación. No inventar cambios por cumplir cuota.
+
+## Entrega por MT
+Commit funcional y ficha docs/campaigns/core12/handoff/AG12/MTxx.md con SHA, archivos, contratos, consumidores, dependencias, riesgos y casos de prueba pendientes NOT_RUN. Al completar, abrir PR hacia campaign/core12-entrega, no main; orquestador fusiona. 
+
+---
+
+# Contexto histórico inicial (la planificación posterior a MT01 queda sustituida por R2)
 # Campaña CORE12 · 14 diciembre 2026
 Base común congelada: `7103b8f54f5cb3a1b1f6f529dd03688f36525504`. Antes de cada MT comprobar main y rama propia, conservar concurrencia. No rebase/force push/merge a main/deploy sin autorización. Solo rama asignada. 
 ## Lectura obligatoria
