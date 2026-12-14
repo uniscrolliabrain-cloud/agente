@@ -5,6 +5,7 @@ import { validateOntologyInstances } from "../../../../../packages/domain/src/on
 import { semanticLexiconSchema } from "../../../../../packages/domain/src/semantic-lexicon.ts";
 import { tenantCapabilityBundleSchema, capabilityContractSchema, resolveTenantCapabilityBundle, type CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import type { Store } from "../../db.ts";
+import { currentTenantScope } from "../../tenant-scope.ts";
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const id = z.string().min(1).max(200);
@@ -23,9 +24,25 @@ const planSchema = z.strictObject({
 });
 const publicationSchema = z.strictObject({id:z.literal("active"),tenantId:id,version,digest:hash,plan:planSchema});
 
-export function validateDomainPublication(raw:unknown, active:unknown, history:unknown, tenantId:string) {
+function assertDomainTenant(tenantId:string) {
   if (!tenantId || tenantId === "system" || tenantId.includes(":") || tenantId.trim() !== tenantId || /[\u0000-\u001f\u007f]/.test(tenantId))
     throw Error("VIVA_DOMAIN_TENANT_SCOPE_INVALID");
+}
+
+// The current publication records use a flat tenant owner key. Shared records
+// RLS does not recognize this partition. Never reinterpret it as tenant:tenant
+// or fall back to another owner until the migration is explicitly authorized.
+export function assertDomainPublicationScope(db:Partial<Pick<Store,"recordsRls">>,tenantId:string) {
+  assertDomainTenant(tenantId);
+  const scope = currentTenantScope();
+  if (scope && scope.tenantId !== tenantId) throw Error("VIVA_DOMAIN_TENANT_SCOPE_MISMATCH");
+  if (db.recordsRls) throw Error("VIVA_DOMAIN_SHARED_STORAGE_NOT_CERTIFIED");
+}
+
+type PublicationReader = Pick<Store,"select"> & Partial<Pick<Store,"recordsRls">>;
+
+export function validateDomainPublication(raw:unknown, active:unknown, history:unknown, tenantId:string) {
+  assertDomainTenant(tenantId);
   const record = publicationSchema.parse(raw);
   const {digest: stored, ...plan} = record.plan;
   const bundle = tenantCapabilityBundleSchema.parse(active);
@@ -55,7 +72,8 @@ export function validateDomainPublication(raw:unknown, active:unknown, history:u
 }
 
 /** Descriptive integrity only; use resolvePublishedDomainCapabilities for execution. */
-export async function readPublishedDomain(db:Pick<Store,"select">,tenantId:string) {
+export async function readPublishedDomain(db:PublicationReader,tenantId:string) {
+  assertDomainPublicationScope(db,tenantId);
   // One SQL statement means one MVCC snapshot (also for read-committed).
   // The joins are tenant-bound; missing history/bundle is never repaired here.
   const [row] = await db.select<{publication:unknown;active:unknown;historical:unknown}>(
@@ -68,7 +86,7 @@ export async function readPublishedDomain(db:Pick<Store,"select">,tenantId:strin
   return validateDomainPublication(row.publication,row.active,row.historical,tenantId);
 }
 
-export async function resolvePublishedDomainCapabilities(db:Pick<Store,"select">,tenantId:string,registered:readonly CapabilityContract[]) {
+export async function resolvePublishedDomainCapabilities(db:PublicationReader,tenantId:string,registered:readonly CapabilityContract[]) {
   const record = await readPublishedDomain(db,tenantId);
   const resolved = resolveTenantCapabilityBundle(record.plan.capabilityBundle,tenantId,registered.map(c=>capabilityContractSchema.parse(c)));
   if (!record.plan.capabilityDigests) throw Error("VIVA_DOMAIN_CONTRACT_DIGEST_REQUIRED");
