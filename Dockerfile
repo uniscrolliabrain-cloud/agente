@@ -29,6 +29,8 @@ COPY --from=build /app/dist ./dist
 # app.ts resuelve ../apps/web/dist desde dist/apps/server/src.
 COPY --from=build /app/apps/web/dist ./dist/apps/web/dist
 COPY --from=build /app/package.json ./package.json
+# C8 pins verify vendored SDK bytes at startup; retain archives in runtime.
+COPY --from=build /app/vendor ./vendor
 COPY --from=build /app/prod-ca-2021.crt ./prod-ca-2021.crt
 # PERSONAS_TEMPLATE_IN_IMAGE_V1 (campana 09) - el alta compila las personas de
 # la plantilla; sin ella en la imagen no hay Laia/Marcos que instalar.
@@ -41,7 +43,10 @@ ENV DATA_DIR=/data
 USER node
 # Verify the startup certificate and signup assets with the runtime permissions.
 RUN test -r /app/prod-ca-2021.crt \
-    && test -r /app/dist/clientes/maitreya/personas/laia/actor/identity.json
+    && test -r /app/dist/clientes/maitreya/personas/laia/actor/identity.json \
+    && test -r /app/vendor/agntia-motion-0.0.1-alpha.0.tgz \
+    && test -r /app/vendor/agntia-ventas-sales-0.1.0.tgz \
+    && test -r /app/dist/vendor/agntia-webstudio-capabilities-0.2.0.tgz
 EXPOSE 8787
 ENTRYPOINT ["/usr/bin/tini","--"]
 CMD ["node","dist/apps/server/src/index.js"]
