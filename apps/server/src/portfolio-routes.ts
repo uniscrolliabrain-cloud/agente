@@ -26,5 +26,20 @@ export function portfolioRoutes(db:TenantScopedStore,authz:AuthzDeps,authorizeRe
   const last=rows[49];
   return c.json({tenantId:ctx.tenantId,items,nextCursor:rows.length>50&&last?{cursorUpdatedAt:last.updatedAt,cursorId:last.data.id}:null});
  });
+ // Read the native project, not a synthetic portfolio chapter. No writes or dispatch.
+ app.get("/projects/:id",async c=>{
+  c.header("Cache-Control","no-store");
+  const ctx=c.get("ctx"),owner=c.get("owner"),scope=currentTenantScope();
+  if(!ctx||ctx.actor.kind!=="human"||ctx.actor.id!==owner||!scope||scope.actorId!==owner||scope.tenantId!==ctx.tenantId)throw new AppError("Portfolio scope denied",403);
+  const target={ownerId:owner};
+  const guard=async()=>{if(!await authorizeRead({tenantId:ctx.tenantId,actorId:owner,owner})||await authz.pdp.can(ctx,"read","project",undefined,target)!=="allow")throw new AppError("Portfolio access denied",403);};
+  const id=z.string().min(1).max(200).parse(c.req.param("id"));
+  await guard();
+  const project=await db.get<Project>(owner,"projects",id);
+  if(!project||project.id!==id)throw new AppError("Project not found",404);
+  const item=await authz.fieldFilter.filter(ctx,"project",{id:project.id,name:project.name,status:project.status,description:project.description,blocks:project.blocks,updatedAt:project.updatedAt},target);
+  await guard();
+  return c.json({tenantId:ctx.tenantId,item});
+ });
  return app;
 }
