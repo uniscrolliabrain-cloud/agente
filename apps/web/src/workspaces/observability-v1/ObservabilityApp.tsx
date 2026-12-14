@@ -62,6 +62,7 @@ export type ObservabilitySectionId =
   | "procedimientos"
   | "consumo"
   | "codigo"
+  | "integraciones"
   | "trazas"
   | "thoughts"
   | "contexto"
@@ -113,6 +114,7 @@ const SECTIONS: Section[] = [
   { id: "grafo", label: "Grafo", icon: Network, group: "Cognición", title: "Aristas y su procedencia", lead: "Temporibus autem quibusdam et aut officiis. Vecinos, profundidad, revisiones enlazadas y aristas rechazadas por cambio." },
   { id: "memoria", label: "Memoria longitudinal", icon: Brain, group: "Cognición", title: "Segmentos, retención y borrado", lead: "Itaque earum rerum hic tenetur. Segmentos por evento, contexto narrativo empaquetado y ejecuciones de purga por antigüedad." },
   { id: "codigo", label: "Código", icon: Route, group: "Plataforma", title: "Desarrollo del código", lead: "Informe diario de main y de las ramas activas, generado por GitHub Actions." },
+  { id: "integraciones", label: "Fábrica de integraciones", icon: Layers, group: "Plataforma", title: "Del proveedor a la capacidad", lead: "Almacén de lo que llega de APIs, SDK, Composio, MCP y webhooks, y su embudo hasta capacidad publicada." },
   { id: "kernel", label: "Kernel", icon: Cpu, group: "Plataforma", title: "Turnos, hijos y cierre", lead: "Quis autem vel eum iure reprehenderit. Árbol de turnos, quién abrió y cerró, con qué motivo y qué auditoría dejó cada paso." },
   { id: "bus", label: "Bus de eventos", icon: Radio, group: "Plataforma", title: "Log durable y cursores", lead: "Nemo enim ipsam voluptatem. Secuencia por tenant, causalidad, deduplicación y retraso de cada consumidor." },
   { id: "metricas", label: "Métricas y SLO", icon: Activity, group: "Plataforma", title: "Series, cuantiles y huecos", lead: "Neque porro quisquam est. Latencia por etapa, saturación de carriles y la diferencia entre «cero medido» y «no disparó»." },
