@@ -23,6 +23,12 @@ Texto, formularios, dictado, voz y representaciones visuales son modalidades de 
 
 Código de referencia: `apps/web/src`, `apps/server/src/company-routes.ts`, `apps/server/src/document-read-routes.ts` y `apps/server/src/engine/views`. El laboratorio `apps/ui-lab` no acredita el montaje de una función en la aplicación principal.
 
+## Composición de la experiencia
+
+La [aplicación web](../../apps/web/src/App.tsx) combina navegación, panel contextual, chat, selección de empresa, revisiones y resolución de vistas. El [registro de espacios conectados](../../apps/web/src/lib/connected-spaces.ts) distingue superficies habilitadas para sesiones reales, demostraciones y pilotos explícitos. Una superficie sin conexión debe comunicar esa condición en lugar de mostrar fixtures como datos empresariales. El registro es una declaración de composición, no una certificación independiente de cada escritura.
+
+El [contrato RuntimeViewSpec](../../packages/domain/src/views.ts) define estructuras de presentación; [ViewEnvelope](../../packages/domain/src/view-envelope.ts) incorpora identidad del tenant, procedencia, frescura, fuente y permisos. Una vista sin permiso de lectura no puede declarar acciones habilitadas; una vista legible requiere procedencia. Las acciones necesitan validación en su frontera operativa, aunque aparezcan en una vista.
+
 ## Recorridos de usuario
 
 Un propietario puede definir la empresa y consultar su actividad; un colaborador puede acceder a trabajo y conocimiento según su rol; una persona autorizada puede revisar una operación que requiere decisión. El sistema debe comunicar qué está disponible, qué está bloqueado y qué evidencia existe, sin atribuir logros no confirmados.

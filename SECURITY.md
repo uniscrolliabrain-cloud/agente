@@ -10,6 +10,10 @@ Las garantías de aislamiento, revocación, persistencia y recuperación deben v
 
 Utiliza un canal privado autorizado por el mantenedor. Si GitHub habilita el reporte privado de vulnerabilidades, puede usarse ese mecanismo; no se presume que esté habilitado. Evita publicar secretos, datos personales o pruebas destructivas en issues. Indica versión/SHA, componente, impacto, pasos mínimos de reproducción en entorno aislado y mitigaciones sugeridas.
 
+## Límites de las pruebas
+
+Las comprobaciones de seguridad se realizan únicamente en sistemas y cuentas autorizados, preferentemente con datos sintéticos. No probar aislamiento con información de clientes reales ni provocar efectos externos sin permiso. Una credencial revocada, una referencia caducada o una respuesta incierta requieren tratamiento explícito; no deben convertirse en permisos implícitos. Si se detecta exposición de secretos, comunicarla por el canal privado y coordinar su revocación con el responsable.
+
 ## Respuesta y corrección
 
 Reproducir con datos sintéticos, limitar exposición, preservar evidencia, corregir y verificar regresiones antes de activar. Rotar credenciales mediante el operador autorizado si procede. No declarar plazos de respuesta ni versiones soportadas que no hayan sido acordados.

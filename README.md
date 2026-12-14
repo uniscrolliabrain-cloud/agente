@@ -14,6 +14,7 @@ Requisitos: Node.js >=22.6, pnpm 11.19.0 (según package.json). Desde la raíz:
 corepack enable
 pnpm install --frozen-lockfile
 pnpm typecheck
+pnpm --filter @agente/web typecheck
 pnpm dev:all
 ```
 
@@ -46,6 +47,12 @@ Slow propone → Kernel valida y autoriza → Runtime ejecuta → Fast comunica.
 [Contribuir](CONTRIBUTING.md) · [Instrucciones para agentes de código](AGENTS.md) · [Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md) · [Archivo histórico](docs/legacy/docs).
 
 La licencia del repositorio se encuentra en [LICENSE](LICENSE). El archivo histórico no es documentación vigente ni un indicador de funcionalidades activas.
+
+## Alcance del software
+
+El repositorio contiene la API, el runtime de tareas, la arquitectura cognitiva, la aplicación web y los servicios auxiliares de navegador y Computer. Los paquetes especializados amplían el repertorio de capacidades sin sustituir el núcleo. El catálogo instalado, la publicación empresarial y la autorización efectiva son condiciones distintas.
+
+La web del proyecto es [agntiapro.com](https://agntiapro.com). La licencia del código se consulta en LICENSE; el acceso al repositorio y la disponibilidad de servicios se gestionan por separado.
 
 ## Cómo leer el manual
 
