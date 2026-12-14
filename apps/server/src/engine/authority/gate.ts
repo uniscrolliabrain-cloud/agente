@@ -76,6 +76,10 @@ export interface PendingReviewView {
   };
 }
 export interface ReviewCursor { updatedAt: string; id: string }
+export interface ReleasedReviewRequest {
+  tenantId: string; principal: string; roleId: string; taskId: string; reviewId: string;
+  decisionId: string; input?: unknown;
+}
 export interface GateTask { taskId: string }
 export interface GatePorts {
   /** Host-side resolver must select the exact provider/account for this scoped operation.
@@ -250,6 +254,72 @@ export class AuthorityGate implements AuthorityPort {
     await this.requireReviewReader(ctx);
     const last = rows[Math.min(limit,rows.length)-1];
     return {items,nextCursor:rows.length>limit&&last?{updatedAt:last.updatedAt,id:last.data.id}:null};
+  }
+
+  /** Shared release/dispatch guard. Re-read all durable evidence and live
+   * authority; a released task is not a permanent grant. No effect here. */
+  async assertReleasedReview(req: ReleasedReviewRequest): Promise<ReviewConnection | null> {
+    const p = this.ports;
+    const record = await p.store.get<DecisionRecord>(KERNEL_OWNER,"operation-decisions",req.decisionId);
+    const review = await p.store.get<ReviewRecord>(req.principal,"actions",req.reviewId);
+    const pointer = await p.store.get<{id:string;decisionId:string;owner:string}>(KERNEL_OWNER,"operation-reviews",req.reviewId);
+    if (!record || !review || !pointer || pointer.id !== req.reviewId ||
+        pointer.decisionId !== req.decisionId || pointer.owner !== req.principal ||
+        record.id !== req.decisionId || record.status !== "accepted" || record.taskId !== req.taskId ||
+        record.tenantId !== req.tenantId || record.owner !== req.principal || record.roleId !== req.roleId ||
+        record.reviewId !== req.reviewId || review.taskId !== req.taskId ||
+        !["executing","succeeded"].includes(review.status))
+      throw new AppError("OPERATION_REVIEW_BINDING_MISMATCH",409);
+    const row = await p.store.get<{proposal:unknown}>(KERNEL_OWNER,"operation-proposals",record.id);
+    const parsed = operationProposalSchema.safeParse(row?.proposal);
+    if (!parsed.success) throw new AppError("PROPOSAL_MISSING",409);
+    const proposal = parsed.data;
+    const {createdAt:_created,...request} = proposal;
+    const target = await p.resolveTarget(req.tenantId,req.principal,proposal.target);
+    if (!target || digest(target) !== digest(record.target) || proposal.id !== record.proposalId ||
+        proposal.tenantId !== req.tenantId || proposal.executorRoleId !== req.roleId ||
+        digest(request) !== record.requestDigest || !reviewMatches(record,review,target,proposal) ||
+        (req.input !== undefined && digest(req.input) !== digest(proposal.input)))
+      throw new AppError("APPROVAL_BINDING_CHANGED",409);
+    const now = p.now().getTime();
+    const expires = Date.parse(review.expiresAt), decided = Date.parse(review.decidedAt ?? "");
+    if (!Number.isFinite(expires) || !Number.isFinite(decided) || decided >= expires ||
+        decided > now || expires <= now)
+      throw new AppError("REVIEW_EXPIRED",409);
+    if (!review.approvedBy || !(await p.member(req.tenantId,review.approvedBy))?.canApprove)
+      throw new AppError("REVIEW_APPROVER_DENIED",403);
+    const member = await p.member(req.tenantId,req.principal);
+    if (!member || !await p.executorRole(req.tenantId,req.roleId,target) ||
+        !await p.validateInput(req.tenantId,target,proposal.input))
+      throw new AppError("OPERATION_AUTHORITY_REVOKED",403);
+    if (proposal.proposer.kind === "system") {
+      const trigger = await p.trigger(req.tenantId,proposal.proposer.triggerId,proposal.target);
+      if (trigger?.principal !== req.principal) throw new AppError("TRIGGER_CHANGED",409);
+    } else {
+      if (proposal.proposer.actorId !== req.principal) throw new AppError("PROPOSER_MISMATCH",409);
+      if (proposal.proposer.kind === "slow" && !await p.slowProposalCurrent?.(proposal))
+        throw new AppError("SLOW_PROVENANCE_DENIED",409);
+    }
+    const rules = await p.rules(req.tenantId);
+    const verdict = evaluateAuthority(rules.length ? rules : defaultAuthorityRules(req.tenantId),{
+      tenantId:req.tenantId,proposer:proposal.proposer.kind,actorId:req.principal,roles:member.roles,
+      triggerId:proposal.proposer.kind === "system" ? proposal.proposer.triggerId : undefined,
+      target:{kind:target.kind,id:target.id,tags:target.tags,risk:target.risk,effects:target.effects}
+    });
+    if (verdict.effect === "deny") throw new AppError("POLICY_DENIED",403);
+    let connection: ReviewConnection | null = null;
+    if (needsConnection(target)) {
+      const current = await p.resolveReviewConnection?.({tenantId:req.tenantId,principal:req.principal,target,input:proposal.input});
+      if (!validConnection(current) || digest(current) !== digest(record.reviewBinding?.connection))
+        throw new AppError("REVIEW_CONNECTION_CHANGED",409);
+      connection = current;
+    }
+    // Reject concurrent changes during asynchronous verification.
+    if (digest(await p.store.get(KERNEL_OWNER,"operation-decisions",record.id)) !== digest(record) ||
+        digest(await p.store.get(req.principal,"actions",review.id)) !== digest(review) ||
+        p.now().getTime() >= expires)
+      throw new AppError("APPROVAL_CHANGED_BEFORE_DISPATCH",409);
+    return connection;
   }
 
   async slowCatalog(tenantId: string, actorId: string, roleId: string) {
@@ -517,6 +587,8 @@ export class AuthorityGate implements AuthorityPort {
       throw new AppError("SLOW_PROVENANCE_DENIED", 409);
     if (!bound.approvedBy || !(await p.member(ctx.tenantId, bound.approvedBy))?.canApprove ||
         !await p.member(ctx.tenantId, record.owner)) throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    await this.assertReleasedReview({tenantId:record.tenantId,principal:record.owner,
+      roleId:record.roleId!,taskId,reviewId,decisionId:record.id,input:proposal.input});
     await p.release(record.owner, taskId, reviewId);
     // Older accepted rows may not have a release marker. The release port is
     // idempotent on the same bound task, and the next retry will see the marker.
