@@ -25,7 +25,7 @@ const DEFINITION_FIELDS = ["steps", "trigger", "allowedTools", "skillId"] as con
 export function sopRoutes(
   db: SopStore,
   agent: Pick<AgentService, "tenantService" | "patternCompiler" | "createTask"> &
-    Partial<Pick<AgentService, "sopPatternPublications">>,
+    Partial<Pick<AgentService, "sopPatternPublications" | "patternDrafts">>,
   authz?: AuthzDeps,
 ) {
   const app = new Hono<{ Variables: { owner: string } }>();
@@ -52,6 +52,37 @@ export function sopRoutes(
         throw new AppError("Solicitud de compilación inválida", 422);
       throw error;
     }
+  });
+  // Explicit human preparation; compilation stays a non-persisting preview.
+  // Neither route stages, activates, assigns a role, or executes a SOP.
+  const preparePattern = async (input: unknown, candidateId?: string) => {
+    const scope = currentTenantScope();
+    if (!scope) throw new AppError("Acceso denegado", 403);
+    if (!agent.patternDrafts) throw new AppError("PATTERN_PREPARATION_UNAVAILABLE", 503);
+    try {
+      return candidateId === undefined
+        ? await agent.patternDrafts.prepare(scope.tenantId, scope.actorId, input)
+        : await agent.patternDrafts.prepareFromCandidate(scope.tenantId, scope.actorId, candidateId, input);
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      if (error instanceof ZodError || (error instanceof Error && /^PATTERN_[A-Z_]+$/.test(error.message)))
+        throw new AppError("Solicitud de preparación inválida", 422);
+      throw error;
+    }
+  };
+  app.post("/patterns/prepare", bodyLimit({ maxSize: 128_000 }), async (c) => {
+    let input: unknown;
+    try { input = await c.req.json(); }
+    catch { throw new AppError("Solicitud de preparación inválida", 400); }
+    return c.json(await preparePattern(input));
+  });
+  app.post("/patterns/candidates/:candidateId/prepare", bodyLimit({ maxSize: 128_000 }), async (c) => {
+    const candidateId = c.req.param("candidateId");
+    if (!candidateId || candidateId.length > 200) throw new AppError("Candidato inválido", 422);
+    let input: unknown;
+    try { input = await c.req.json(); }
+    catch { throw new AppError("Solicitud de preparación inválida", 400); }
+    return c.json(await preparePattern(input,candidateId));
   });
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => c.json(await db.list(c.get("owner"), "sops")));

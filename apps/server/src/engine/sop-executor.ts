@@ -29,6 +29,7 @@ import { hasExplicitUncertainty, runtimeFailureDisposition, RuntimeStepFailure }
 import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
+import { PatternPersistence } from "./execution/pattern-persistence.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const interpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>) => {
@@ -268,9 +269,7 @@ export class SOPExecutor {
     const tenantId=task.tenantId;
     const actorId=task.assignedBy??owner;
     const roleId=typeof task.state.roleId==="string"?task.state.roleId:undefined;
-    const readPublications=async()=>this.service.db.select<{data:unknown}>(
-      `SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
-       AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[tenantId,owner,sop.id]);
+    const readPublications=()=>new PatternPersistence(this.service.db, tenantId).listPublications(owner,sop.id);
     // Production mounts the catalog; minimal historical unit fixtures do not.
     const publications=this.service.patternCatalog?await readPublications():[];
     if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
