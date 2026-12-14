@@ -83,7 +83,7 @@ export function CodeComposer({draft,onDraft,state,canSend,canStop,onSend,onStop,
      send();
     }
    }}/>
-  {!busy&&renderSend?renderSend(send,canSend&&!blocked&&items.length<=limit&&Boolean(draft.trim()||ready.length)&&(!items.length||!!upload&&attachmentsExecutable)):busy?<button type="button" className="agcode-icon agcode-send" disabled={!canStop}
+  {renderSend?renderSend(send,!busy&&canSend&&!blocked&&items.length<=limit&&Boolean(draft.trim()||ready.length)&&(!items.length||!!upload&&attachmentsExecutable)):busy?<button type="button" className="agcode-icon agcode-send" disabled={!canStop}
    aria-label={state==="continuing"?"Detener continuación automática":"Cancelar ejecución"} onClick={onStop}>
    <Square size={15} fill="currentColor"/>
   </button>:<button type="submit" className="agcode-icon agcode-send" disabled={!canSend||blocked||items.length>limit||(!draft.trim()&&!ready.length)||(items.length>0&&(!upload||!attachmentsExecutable))} aria-label="Enviar instrucción">
