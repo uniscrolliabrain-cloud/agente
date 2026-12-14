@@ -13,7 +13,7 @@
 import { Hono } from "hono";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
-import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition } from "./engine/business/notebook-definition.ts";
+import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition, editorialSelectionsSchema, resolveEditorialDecision } from "./engine/business/notebook-definition.ts";
 import type { AgentRole } from "../../../packages/domain/src/agent.ts";
 import {
   resolveTenantCapabilityBundle,
@@ -191,6 +191,7 @@ export function companyRoutes(
       revision:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
       sourceDigest:z.string().regex(/^[a-f0-9]{64}$/),
       definition:z.unknown(),
+      selections:editorialSelectionsSchema.default([]),
     }).parse(await c.req.json());
     const exerciseId = notebookId.parse(c.req.param("id"));
     const readSource = async () => {
@@ -216,25 +217,48 @@ export function companyRoutes(
     };
     const source = await readSource();
     const effectiveDomain = await readDomain();
-    // Only the effective native domain publication is currently verified.
-    // It is not the editorial enterprise-domain pin: do not equate the two.
-    // Other catalog adapters are not yet available; C9 must fail closed.
-    const verifiedCatalog:readonly unknown[] = [];
+    const readCatalog = async () => {
+      const decisions = [];
+      for(const selection of input.selections){
+        const row = await withTenantRls(global,ctx.tenantId,()=>global.get<NotebookRecord>(
+          notebookKey(ctx.tenantId),notebookKind,selection.exerciseId));
+        try { decisions.push(resolveEditorialDecision(row,ctx.tenantId,selection)); }
+        catch { throw new AppError("Una decisión seleccionada no está disponible o ha cambiado",409); }
+      }
+      return decisions;
+    };
+    const decisions = await readCatalog();
+    const verifiedCatalog = decisions.map(d=>d.entry);
+    // These are editorial decisions only. Native installation is not inferred.
+    // Fill only the four explicitly selected singleton pins; never infer processes.
+    const raw = input.definition;
+    const candidate = raw && typeof raw==="object" && !Array.isArray(raw)
+      ? {...raw} as Record<string,unknown> : raw;
+    if(candidate && typeof candidate==="object" && !Array.isArray(candidate)){
+      const fields=candidate as Record<string,unknown>;
+      for(const kind of ["profile","businessSchema","enterpriseDomain","organization"] as const){
+        const matches=decisions.filter(d=>d.entry.kind===kind);
+        if(matches.length===1 && fields[kind]===undefined)fields[kind]=matches[0]!.pin;
+      }
+    }
     let preview;
     try {
       preview = previewNotebookDefinition({source,tenantId:ctx.tenantId,
-        definition:input.definition,verifiedCatalog,effectiveDomain});
+        definition:candidate,verifiedCatalog,effectiveDomain});
     } catch {
       throw new AppError("Definición fuera de ámbito o inválida",422);
     }
     await notebookAccess(ctx,owner);
     await readSource();
     const latestDomain = await readDomain();
+    const latestDecisions = await readCatalog();
     await notebookAccess(ctx,owner);
+    if(JSON.stringify(decisions)!==JSON.stringify(latestDecisions))
+      throw new AppError("Las decisiones cambiaron durante la revisión",409);
     if(JSON.stringify(effectiveDomain)!==JSON.stringify(latestDomain))
       throw new AppError("La publicación efectiva cambió durante la revisión",409);
     return c.json({tenantId:ctx.tenantId,preview,
-      catalogCoverage:"not-wired",publicationChanged:false});
+      catalogCoverage:"editorial-selected-only",decisions,publicationChanged:false});
   });
 
   app.put("/capability-bundle", async (c) => {
