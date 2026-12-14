@@ -1,12 +1,12 @@
 import {useRef,useState,useEffect} from "react";
 import {apiFetch,ApiError,captureSession} from "../../api/client";
 import type {PortfolioProject} from "./live-portfolio-model";
-export type ConfirmedMethodRef={methodId:string;revision:number;documentId:string;sourceRevision:number;blockId:string;sourceDigest:string};
+export type ConfirmedMethodRef={methodId:string;purpose:string;revision:number;documentId:string;sourceRevision:number;blockId:string;sourceDigest:string};
 type Receipt={id:string;projectId:string;authorActorId:string;source:"human_reported";recordedAt:string;method:ConfirmedMethodRef;result?:string};
 type Response={tenantId:string;receipt:Receipt};
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const validMethod=(m:ConfirmedMethodRef)=>!!m&&[m.methodId,m.documentId,m.blockId].every(v=>typeof v==="string"&&v.length>0&&v.length<=200)&&[m.revision,m.sourceRevision].every(v=>Number.isSafeInteger(v)&&v>0)&&/^[a-f0-9]{64}$/.test(m.sourceDigest);
-const sameMethod=(a:ConfirmedMethodRef,b:ConfirmedMethodRef)=>a.methodId===b.methodId&&a.revision===b.revision&&a.documentId===b.documentId&&a.sourceRevision===b.sourceRevision&&a.blockId===b.blockId&&a.sourceDigest===b.sourceDigest;
+const validMethod=(m:ConfirmedMethodRef)=>!!m&&[m.methodId,m.purpose,m.documentId,m.blockId].every(v=>typeof v==="string"&&v.length>0&&v.length<=200)&&[m.revision,m.sourceRevision].every(v=>Number.isSafeInteger(v)&&v>0)&&/^[a-f0-9]{64}$/.test(m.sourceDigest);
+const sameMethod=(a:ConfirmedMethodRef,b:ConfirmedMethodRef)=>a.methodId===b.methodId&&a.purpose===b.purpose&&a.revision===b.revision&&a.documentId===b.documentId&&a.sourceRevision===b.sourceRevision&&a.blockId===b.blockId&&a.sourceDigest===b.sourceDigest;
 export default function ManualProjectWork({project,session,method}:{project:PortfolioProject;session:ReturnType<typeof captureSession>;method?:ConfirmedMethodRef}){
  const [result,setResult]=useState(""),[lookup,setLookup]=useState(""),[receipt,setReceipt]=useState<Receipt|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[pendingId,setPendingId]=useState("");
  const active=useRef(false),mounted=useRef(true);
