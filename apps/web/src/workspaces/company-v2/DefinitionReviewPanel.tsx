@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { reviewNotebookDefinition, type DefinitionReview } from "../../api/company-notebook";
+import { reviewNotebookDefinition, type DefinitionReview, type EditorialSelection } from "../../api/company-notebook";
 export default function DefinitionReviewPanel({exerciseId,revision}:{exerciseId:string;revision:number}){
   const [open,setOpen]=useState(false);
   const [proposal,setProposal]=useState("");
+  const [selections,setSelections]=useState<EditorialSelection[]>([]);
   const [busy,setBusy]=useState(false);
   const [review,setReview]=useState<DefinitionReview|null>(null);
   const [error,setError]=useState("");
@@ -11,7 +12,7 @@ export default function DefinitionReviewPanel({exerciseId,revision}:{exerciseId:
     setBusy(true);setError("");setReview(null);
     try{
       const input:unknown=proposal.trim()?JSON.parse(proposal):{};
-      setReview(await reviewNotebookDefinition(exerciseId,revision,input));
+      setReview(await reviewNotebookDefinition(exerciseId,revision,input,selections));
     }catch(e){setError(e instanceof Error?e.message:"No se pudo revisar");}
     finally{setBusy(false);}
   }
@@ -20,6 +21,19 @@ export default function DefinitionReviewPanel({exerciseId,revision}:{exerciseId:
     <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Revisar definición empresarial</button>
     {open&&<div>
       <p>Revisión guardada {revision}. Revisa la propuesta sin publicar ni activar cambios.</p>
+      <details><summary>Referencias de decisiones guardadas</summary>
+        <p>Selecciona los bloques de texto estructurados que describen el perfil, esquema, dominio y organización. Cada bloque debe contener una decisión JSON con kind y description; organización incluye positionIds. No se convierte texto libre automáticamente.</p>
+        {selections.map((ref,i)=><div key={i}>
+          <select aria-label={"Tipo de decisión "+(i+1)} value={ref.kind} disabled={busy} onChange={e=>{setSelections(v=>v.map((x,j)=>j===i?{...x,kind:e.target.value as EditorialSelection["kind"]}:x));setReview(null);}}>
+            {(["profile","businessSchema","enterpriseDomain","organization","sop","trigger","schedule"] as const).map(kind=><option key={kind}>{kind}</option>)}
+          </select>
+          <input aria-label={"Ejercicio "+(i+1)} value={ref.exerciseId} disabled={busy} onChange={e=>{setSelections(v=>v.map((x,j)=>j===i?{...x,exerciseId:e.target.value}:x));setReview(null);}}/>
+          <input aria-label={"Revisión "+(i+1)} type="number" min={1} value={ref.revision} disabled={busy} onChange={e=>{setSelections(v=>v.map((x,j)=>j===i?{...x,revision:Number(e.target.value)}:x));setReview(null);}}/>
+          <input aria-label={"ID del bloque "+(i+1)} value={ref.blockId} disabled={busy} onChange={e=>{setSelections(v=>v.map((x,j)=>j===i?{...x,blockId:e.target.value}:x));setReview(null);}}/>
+          <button type="button" disabled={busy} onClick={()=>{setSelections(v=>v.filter((_,j)=>j!==i));setReview(null);}}>Quitar</button>
+        </div>)}
+        <button type="button" disabled={busy||selections.length>=200} onClick={()=>{setSelections(v=>[...v,{kind:"profile",exerciseId,revision,blockId:""}]);setReview(null);}}>Añadir referencia</button>
+      </details>
       <details><summary>Propuesta estructurada (avanzado)</summary>
         <textarea aria-label="Propuesta C9 en JSON" value={proposal} disabled={busy} onChange={e=>{setProposal(e.target.value);setReview(null);setError("");}} rows={5}/>
       </details>
