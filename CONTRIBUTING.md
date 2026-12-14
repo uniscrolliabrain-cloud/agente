@@ -36,6 +36,10 @@ El PR identifica base, alcance, contratos cambiados, riesgos, pruebas, limitacio
 
 Mantén pequeños los cambios relacionados. No generes cambios de formato globales para resolver un defecto localizado. En una revisión, distingue pruebas ejecutadas de las que quedan pendientes.
 
+## Evidencia de integración
+
+Para cada revisión, identificar el commit exacto probado y el entorno. El gate produce evidencia en artifacts/gate; un subconjunto de pasos no acredita el conjunto. Una prueba de contrato no sustituye a la integración con persistencia real o proveedor autorizado. Los cambios exclusivamente editoriales requieren comprobación de enlaces y consumidores de documentación; indicar expresamente los gates no ejecutados.
+
 ## Documentación
 
 Actualiza el manual correspondiente al contrato que cambia. Los informes de trabajo deben permanecer separados del manual. Si se mueve documentación histórica, conserva los originales y comprueba las rutas consumidas por tests, scripts, skills y aplicaciones.
