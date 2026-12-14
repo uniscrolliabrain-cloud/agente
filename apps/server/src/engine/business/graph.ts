@@ -24,6 +24,8 @@ import type {
 } from "../../../../../packages/domain/src/conflict.ts";
 import type { Store } from "../../db.ts";
 import { readSchemaForActor } from "./company-schema-store.ts";
+import { normalizeCompanySchema, type NormalizedCompanySchema } from "./company-schema-normalization.ts";
+import { currentTenantScope } from "../../tenant-scope.ts";
 import { AppError } from "../../errors.ts";
 import type { EventBus } from "../events/index.ts";
 import type { StateMachineRegistry } from "../state-machines.ts";
@@ -239,8 +241,12 @@ export class BusinessGraph {
 
   // BUSINESS_SCHEMA_WIRE_V2 - valida el payload contra el schema del tenant.
   // Si no hay schema registrado o no hay definicion para ese type, deja pasar.
-  private async loadSchema(owner: string): Promise<BusinessSchemaV2 | null> {
-    return readSchemaForActor<BusinessSchemaV2>(this.db, owner);
+  private async loadSchema(owner: string): Promise<NormalizedCompanySchema | null> {
+    const scope = currentTenantScope();
+    const raw = await readSchemaForActor<BusinessSchemaV2>(this.db, owner);
+    if (!raw) return null;
+    // Legacy owner fixtures remain on their explicit compatibility path.
+    return scope ? normalizeCompanySchema(raw, scope.tenantId) : raw;
   }
 
   private async validateAgainstSchema(
@@ -370,7 +376,7 @@ export class BusinessGraph {
   }
 
   private relationDefinition(
-    schema: BusinessSchemaV2 | null,
+    schema: NormalizedCompanySchema | null,
     type: string,
   ): RelationDefinition | null {
     const relations: readonly RelationDefinition[] = schema?.relations ?? [];
