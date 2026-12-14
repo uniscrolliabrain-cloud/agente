@@ -116,3 +116,35 @@ export async function inspectCapabilityCatalog(ports:CatalogReadPorts,ctx:Policy
   return {mode:"inspection" as const,authority:"none" as const,bundleVersion:snapshot.version,
     publicationDigest:snapshot.publicationDigest??null,items,truncated:selected.length>200};
 }
+
+/** Display only contract metadata from an exact current selection. The caller
+ * must authorize the reference and filter the resulting DTO before disclosure.
+ * No raw input values, connection identities or provider configuration. */
+export async function describeInspectionCapability(ports:CatalogReadPorts,ctx:PolicyContext,
+  reference:{capabilityId:string;contractDigest:string}) {
+  inspectionPrincipal(ctx);
+  const snapshot=await ports.bundle(ctx.tenantId);
+  if(ports.mode==="published"&&!snapshot.publicationDigest)throw Error("INSPECTION_PUBLICATION_REQUIRED");
+  const matches=snapshot.capabilities.map(c=>capabilityContractSchema.parse(c)).filter(c=>c.id===reference.capabilityId);
+  if(matches.length!==1 || contractDigest(matches[0])!==reference.contractDigest)return null;
+  const c=matches[0]!;
+  const installed=(await ports.installed()).map(row=>capabilityContractSchema.parse(row)).filter(row=>row.id===c.id);
+  if(installed.length!==1||contractDigest(installed[0])!==reference.contractDigest)return null;
+  const fresh=await ports.bundle(ctx.tenantId);
+  if(fresh.version!==snapshot.version||fresh.publicationDigest!==snapshot.publicationDigest||
+      fresh.capabilities.filter(row=>capabilityContractSchema.safeParse(row).success &&
+        capabilityContractSchema.parse(row).id===c.id &&
+        contractDigest(capabilityContractSchema.parse(row))===reference.contractDigest).length!==1)return null;
+  // Only field names and types, never schema defaults/examples/enum values.
+  const schema=typeof c.inputs.schema==="object"&&c.inputs.schema!==null?c.inputs.schema:c.inputs;
+  const shape=z.object({properties:z.record(z.string(),z.unknown()).optional(),required:z.array(z.string()).optional()}).safeParse(schema);
+  const fields=shape.success?Object.entries(shape.data.properties??{}).slice(0,100).map(([name,value])=>{
+    const v=z.object({type:z.enum(["string","number","integer","boolean","array","object","null"]).optional()}).safeParse(value);
+    return {name,type:v.success?v.data.type??"unspecified":"unspecified",required:shape.data.required?.includes(name)??false};
+  }):[];
+  return {id:c.id,name:c.name,version:c.version,contractDigest:reference.contractDigest,
+    inputFields:fields,inputSchemaDescribed:shape.success&&shape.data.properties!==undefined,
+    risk:c.risk,requiresApproval:c.requiresApproval,permissions:c.permissions,
+    preconditions:c.preconditions,effects:c.sideEffects.map(e=>({kind:e.kind,reversible:e.reversible})),
+    executorRegistered:ports.hasExecutor(c.id)};
+}
