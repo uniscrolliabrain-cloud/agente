@@ -127,3 +127,20 @@ export function resolveEditorialDecision(raw:unknown,tenantId:string,selection:E
   return {pin,entry,source:{exerciseId:ref.exerciseId,blockId:ref.blockId,revision:ref.revision},
     description:parsed.data.description,authority:"none",installable:false} as const;
 }
+
+/** Assemble only explicit editorial selections. Metadata is server-derived;
+ * missing decisions (including processes) remain missing. */
+export function assembleEditorialDefinition(raw:unknown,tenantId:string,decisions:readonly ReturnType<typeof resolveEditorialDecision>[]){
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return raw;
+  const fields={...raw} as Record<string,unknown>;
+  if(fields.tenantId!==undefined&&fields.tenantId!==tenantId)throw Error("C9_TENANT_MISMATCH");
+  fields.tenantId=tenantId;
+  if(fields.schemaVersion===undefined)fields.schemaVersion="1.0";
+  if(fields.authority===undefined)fields.authority="none";
+  for(const kind of ["profile","businessSchema","enterpriseDomain","organization"] as const){
+    const matches=decisions.filter(d=>d.entry.kind===kind);
+    if(matches.length>1)throw Error("C9_AMBIGUOUS_REFERENCE");
+    if(matches.length===1 && fields[kind]===undefined)fields[kind]=matches[0]!.pin;
+  }
+  return fields;
+}
