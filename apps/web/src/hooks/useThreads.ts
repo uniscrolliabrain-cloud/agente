@@ -65,6 +65,7 @@ export function useThreads(enabled: boolean) {
     setLoading(false);
     setError(null);
     setStateRevision(revision);
+    const previousRemembered = rememberedId.current;
     rememberedId.current = null;
     // Legacy selection is only restored on the first enabled session, never
     // carried across a session change (even when tenant thread IDs coincide).
@@ -72,6 +73,8 @@ export function useThreads(enabled: boolean) {
     if (!initialized.current) {
       initialized.current = true;
       try { rememberedId.current = localStorage.getItem(ACTIVE_KEY); } catch {}
+    } else if (stateRevision === revision) {
+      rememberedId.current = previousRemembered;
     }
     void refresh();
     return () => { ++requestVersion.current; };
@@ -148,7 +151,7 @@ export function useThreads(enabled: boolean) {
         return null;
       }
     },
-    [],
+    [enabled, stateRevision, revision],
   );
 
   const remove = useCallback(
@@ -160,9 +163,7 @@ export function useThreads(enabled: boolean) {
         if (!mountedRef.current || !session.isCurrent()) return undefined;
         setThreads((current) => {
           const next = current.filter((t) => t.id !== id);
-          if (id === activeId) {
-            setActiveId(next.length > 0 ? next[0].id : null);
-          }
+          setActiveId(selected => selected === id ? next[0]?.id ?? null : selected);
           return next;
         });
         setError(null);
@@ -171,7 +172,7 @@ export function useThreads(enabled: boolean) {
         setError(err instanceof Error ? err.message : "Error borrando");
       }
     },
-    [activeId, enabled, stateRevision, revision],
+    [enabled, stateRevision, revision],
   );
 
   const select = useCallback((id: string | null) => {
