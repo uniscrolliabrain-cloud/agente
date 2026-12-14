@@ -33,7 +33,7 @@ function ScopedKnowledge({onNavigationContext}:NavigationProps){
  },[selected,session,tenant,detailTick]);
  useEffect(()=>{
   if(!selected)return;
-  const timer=window.setInterval(()=>{if(!validRef(selected,tenant??"")){setSelected(null);setDetail(null);}else{setDetailTick(n=>n+1);}},15000);
+  const timer=window.setInterval(()=>{if(!validRef(selected,tenant??"")){setSelected(null);setDetail(null);}else{setDetail(null);setDetailTick(n=>n+1);}},15000);
   return ()=>window.clearInterval(timer);
  },[selected,tenant]);
  const navigation=knowledgeNavigationContext(tenant??"",selected,detail,session.isCurrent());
