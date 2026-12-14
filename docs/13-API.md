@@ -27,6 +27,20 @@ El montaje de algunos grupos es condicional. La autenticación, alcance y permis
 
 Tratar denegación, revisión pendiente, admisión y efecto como conceptos distintos. No inventar endpoints GET ni deducir una API de un componente visual. Validar payload y respuesta, conservar correlación y respetar paginación y cancelación cuando estén definidos.
 
+## Contrato de decisión operativa
+
+La [implementación HTTP](../apps/server/src/engine/authority/routes.ts) emplea objetos estrictos. Sin propietario autenticado responde 401; sin contexto de tenant y actor responde 403. El servidor añade tenant, proponente humano, fecha y autoridad none. La versión 2 es necesaria cuando se declara executorRoleId. El objetivo admite un SOP con identificador y versión, o una capacidad con identificador y digest de contrato.
+
+El [contrato C5](../packages/domain/src/operation-proposal.ts) distingue:
+
+| status | Campos específicos |
+|---|---|
+| accepted | receiptId y taskId opcional |
+| pending_approval | reviewId y revision |
+| denied | reason |
+
+Las tres variantes incluyen proposalId. Accepted es admisión, no confirmación del efecto externo. La decisión de revisión recibe un hash hexadecimal de 64 caracteres y approve o reject. No se debe fabricar un hash de revisión ni reutilizarlo para contenido distinto.
+
 ## Consumo y compatibilidad
 
 Un cliente debe resolver la sesión vigente, tratar las respuestas como datos validados y cancelar lecturas obsoletas cuando cambia el contexto. Una lista parcial no equivale a un inventario completo. Los cursores y revisiones deben interpretarse según su esquema, sin reconstruirlos por suposición.
@@ -35,6 +49,6 @@ La interfaz debe distinguir errores de autenticación, autorización, contrato, 
 
 Las operaciones con efectos no deben repetirse automáticamente al perder una respuesta. La compatibilidad de una versión debe verificarse tanto en el productor como en sus consumidores. Véase [Kernel](07-KERNEL.md) y [Runtime](08-RUNTIME.md).
 
-## Observación administrativa
+## Observación administrativa (módulo separado; montaje no verificado en esta revisión)
 
-El módulo `engine/observation/routes.ts` contempla `GET /api/observation/census` (from, until, format json o md), `GET /api/observation/reports`, `POST /api/observation/reports/:id/runs`, `GET /api/observation/reports/runs` y `GET /api/observation/reports/runs/:runId`. La sesión fija la empresa; el middleware exige actor humano con membership y permiso `tenant.admin`. El censo utiliza por defecto un intervalo de treinta días. El listado de ejecuciones está limitado a 100 registros en el código consultado; no debe interpretarse como histórico exhaustivo. La generación puede persistir un informe y proponer una tarjeta; no equivale a una mera lectura. Revisar [Operaciones](14-OPERACIONES.md) para contexto de despliegue.
+La documentación previa identifica un módulo `engine/observation/routes.ts` que contempla `GET /api/observation/census` (from, until, format json o md), `GET /api/observation/reports`, `POST /api/observation/reports/:id/runs`, `GET /api/observation/reports/runs` y `GET /api/observation/reports/runs/:runId`. La sesión fija la empresa; el middleware exige actor humano con membership y permiso `tenant.admin`. El censo utiliza por defecto un intervalo de treinta días. El listado de ejecuciones está limitado a 100 registros en el código consultado; no debe interpretarse como histórico exhaustivo. La generación puede persistir un informe y proponer una tarjeta; no equivale a una mera lectura. Revisar [Operaciones](14-OPERACIONES.md) para contexto de despliegue.
