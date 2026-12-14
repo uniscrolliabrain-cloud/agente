@@ -11,6 +11,10 @@
 // fija su empresa de entrada para que no tenga que hacer `switch-tenant`.
 
 import { Hono } from "hono";
+import type { ConfirmedMethodStore } from "./engine/cognition/v2/longitudinal/method-store.ts";
+import { methodSourceDigest } from "./engine/cognition/v2/longitudinal/confirmed-method.ts";
+import { notebookMethodKey } from "./engine/cognition/v2/longitudinal/notebook-method-key.ts";
+import type { CognitiveIdentity } from "../../../packages/domain/src/cognition-v2.ts";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
 import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition, editorialSelectionsSchema, resolveEditorialDecision, assembleEditorialDefinition } from "./engine/business/notebook-definition.ts";
@@ -72,6 +76,7 @@ export function companyRoutes(
   users: UserService,
   global: Store,
   config: Config,
+  methods?: {store:ConfirmedMethodStore;identity:(tenantId:string,actorId:string)=>Promise<CognitiveIdentity>},
 ) {
   const app = new Hono<{ Variables: { owner: string; ctx: CompanyCtx } }>();
 
@@ -154,6 +159,48 @@ export function companyRoutes(
     });
     if(!saved)throw new AppError("El documento cambió en otra sesión. Conserva tu borrador y revisa la versión guardada.",409);
     return c.json({tenantId:ctx.tenantId,id,version:saved.version,blocks:saved.blocks});
+  });
+
+  // Explicit human-only method actions; no chat/tool mutation path.
+  const methodContext=async(ctx:CompanyCtx,owner:string,id:string)=>{
+    const actor=await notebookAccess(ctx,owner);
+    if(!methods)throw new AppError("Confirmación de método no disponible",503);
+    return {store:methods.store,identity:await methods.identity(ctx.tenantId,actor),key:notebookMethodKey(id)};
+  };
+  app.get("/notebook/:id/method",async c=>{
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"),owner=c.get("owner"),id=notebookId.parse(c.req.param("id"));
+    const {store,identity,key}=await methodContext(ctx,owner,id);
+    const head=await store.readHead(identity,key);
+    const current=await store.readCurrent(identity,key);
+    await notebookAccess(ctx,owner);
+    return c.json({tenantId:ctx.tenantId,id,head,current:current?{source:current.source,revision:current.revision}:null});
+  });
+  app.post("/notebook/:id/method",async c=>{
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"),owner=c.get("owner"),id=notebookId.parse(c.req.param("id"));
+    const {store,identity,key}=await methodContext(ctx,owner,id);
+    const input=z.discriminatedUnion("action",[
+      z.strictObject({action:z.literal("confirm_method"),expectedRevision:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER-1),
+        sourceRevision:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),blockId:notebookBlock.shape.id,text:z.string().min(1).max(20000)}),
+      z.strictObject({action:z.literal("withdraw_method"),expectedRevision:z.number().int().positive().max(Number.MAX_SAFE_INTEGER-1)}),
+    ]).parse(await c.req.json());
+    try{
+      if(input.action==="withdraw_method")await store.withdraw(identity,{...key,...input});
+      else {
+        const {text,sourceRevision,blockId,expectedRevision}=input;
+        // The digest binds the literal reviewed UI text; Store independently
+        // resolves the persisted block and rejects any mismatch.
+        await store.confirm(identity,{...key,action:"confirm_method",documentId:id,sourceRevision,blockId,expectedRevision,
+          sourceDigest:methodSourceDigest({tenantId:ctx.tenantId,documentId:id,revision:sourceRevision,blockId,text})});
+      }
+    }catch(error){
+      if(error instanceof Error && /^METHOD_/.test(error.message))
+        throw new AppError("El método, sus permisos o su fuente cambiaron; vuelve a leer antes de confirmar",409);
+      throw error;
+    }
+    await notebookAccess(ctx,owner);
+    return c.json({tenantId:ctx.tenantId,id,head:await store.readHead(identity,key)});
   });
 
   // Read-only editorial evidence for a specific saved revision. No publication.
