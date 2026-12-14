@@ -51,13 +51,15 @@ export function inspectDefinitionInput(raw: unknown, tenantId: string) {
 }
 
 type PublishedReference = {id:string;revision:number;digest:string};
+// A native publication is not an editorial enterprise-domain baseline.
+export type DefinitionBaseline = PublishedReference & {kind:"native_domain"|"editorial_enterprise_domain"};
 type PreviewInputs = {
   source: ReturnType<typeof inspectDefinitionSource>;
   tenantId: string;
   definition: unknown;
   // This port is supplied by the server, never by HTTP input.
   verifiedCatalog: readonly unknown[];
-  effectiveDomain: PublishedReference | null;
+  effectiveDomain: DefinitionBaseline | null;
 };
 export function previewNotebookDefinition(input: PreviewInputs) {
   const {source, tenantId, effectiveDomain} = input;
@@ -80,7 +82,7 @@ export function previewNotebookDefinition(input: PreviewInputs) {
     return {...result,digest:digest(result)};
   }
   const candidate = resolved.enterpriseDomain;
-  const domainChange = !effectiveDomain ? "unknown" :
+  const domainChange = effectiveDomain?.kind !== "editorial_enterprise_domain" ? "unknown" :
     candidate.id===effectiveDomain.id && candidate.revision===effectiveDomain.revision && candidate.digest===effectiveDomain.digest ? "unchanged" : "different";
   const result = {...base,state:"resolved_preview",definition:resolved,definitionDigest:digest(resolved),domainChange} as const;
   return {...result,digest:digest(result)};
