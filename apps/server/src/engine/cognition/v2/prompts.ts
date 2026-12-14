@@ -88,6 +88,9 @@ export const promptEnvelopeV2Schema = z.strictObject({
   expiresAt: z.iso.datetime({ offset: true }),
 });
 export type PromptEnvelopeV2 = z.infer<typeof promptEnvelopeV2Schema>;
+function promptContentDigest(input: Pick<PromptEnvelopeV2,"text"|"messages"|"turnContext">):string {
+  return digest({text:input.text,messages:input.messages,...(input.turnContext?{turnContext:input.turnContext}:{})});
+}
 function validTurnContextEvidence(envelope:PromptEnvelopeV2):boolean {
   return envelope.turnContext === undefined ? envelope.turnContextDigest === undefined : envelope.turnContextDigest === digest(envelope.turnContext);
 }
@@ -156,7 +159,7 @@ export class PromptRegistry {
       watermark: input.snapshot.watermark,
       text: input.text,
       messages: input.messages,
-      digest: digest({ text: input.text, messages: input.messages }),
+      digest: promptContentDigest(input),
       tokens: Buffer.byteLength(input.text, "utf8"),
       messageTokens: Buffer.byteLength(JSON.stringify(input.messages), "utf8"),
       segments,
@@ -227,7 +230,7 @@ export class PromptRegistry {
     if (Date.parse(envelope.expiresAt) <= this.clock()) return null;
     // El digest publicado tiene que cuadrar con el texto servido: un sobre
     // manipulado en la base no se puede presentar como el prompt que corrio.
-    if (envelope.digest !== digest({ text: envelope.text, messages: envelope.messages }) || !validTurnContextEvidence(envelope)) return null;
+    if (envelope.digest !== promptContentDigest(envelope) || !validTurnContextEvidence(envelope)) return null;
     await this.context.assertAuthorized(identity);
     return envelope;
   }
@@ -278,7 +281,7 @@ export class PromptRegistry {
          e.tenantId!==identity.tenantId||e.actorId!==identity.actorId||e.runKey!==runKey||
          e.identity.tenantId!==identity.tenantId||e.identity.actorId!==identity.actorId||e.identity.owner!==identity.owner||
          e.identity.policyRevision!==identity.policyRevision||Date.parse(e.expiresAt)<=this.clock()||
-         e.digest!==digest({text:e.text,messages:e.messages})||!validTurnContextEvidence(e)){incomplete=true;continue;}
+         e.digest!==promptContentDigest(e)||!validTurnContextEvidence(e)){incomplete=true;continue;}
       envelopes.push(e);
     }
     await this.context.assertAuthorized(identity);
