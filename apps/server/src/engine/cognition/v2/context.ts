@@ -6,6 +6,7 @@ import { CognitiveProjectionStore, digest, canonicalJson } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { FeedbackScoring } from "../../feedback/scoring.ts";
+import { cognitionIdentityMatchesScope } from "./worker-scope.ts";
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
 export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind">>) => number {
   const words = [...new Set(query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
@@ -133,6 +134,7 @@ export class ContextServingFacade {
   }
   async assertAuthorized(identity: CognitiveIdentity, record?: CognitiveRecord, seen = new Set<string>(), visiting = new Set<string>()): Promise<void> {
     cognitiveIdentitySchema.parse(identity);
+    if (!cognitionIdentityMatchesScope(identity.tenantId, identity.actorId)) throw Error("DENIED");
     if(record)record=cognitiveRecordSchema.parse(record);
     if (record && (record.tenantId !== identity.tenantId || record.visibility.tenantId !== identity.tenantId)) throw Error("DENIED");
     if (!(await this.policy.authorize(identity, record))) throw Error("DENIED");
@@ -287,6 +289,8 @@ export class ContextServingFacade {
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
       digest: digest(content), truncated: narrativeTruncated || records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
     await this.projections.db.rawQuery(`INSERT INTO cognition_v2_snapshots(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb)`, [identity.tenantId, snapshot.id, identity.actorId, JSON.stringify(snapshot)]);
+    // Do not serve a snapshot if revocation or a policy change occurred while persisting it.
+    if (!await this.readSnapshot(identity, snapshot.id)) throw Error("CONTEXT_CHANGED_RETRY");
     return snapshot;
   }
   async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10): Promise<ContextSnapshotV2> {
