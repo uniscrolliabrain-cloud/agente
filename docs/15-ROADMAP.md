@@ -20,6 +20,12 @@ La investigación cognitiva, patrones reutilizables, observabilidad avanzada y e
 
 Las prioridades operativas detalladas se gestionan fuera del manual canónico. Los informes antiguos se consultan en `legacy/` y no se confunden con el backlog vigente.
 
+## Condiciones para ampliar la delegación
+
+Los horizontes son líneas de trabajo, no fases que deban concluir simultáneamente. Para un recorrido empresarial concreto, la delegación puede aumentar cuando exista una necesidad real, un contrato instalado y publicado, autoridad definida, resultados observables y un mecanismo de recuperación. Si falta alguna condición, el trabajo asistido o la intervención humana siguen siendo alternativas explícitas.
+
+La evaluación de avance distingue cobertura funcional, calidad de resultados, seguridad y fiabilidad operativa. Una mejora estética, una extensión instalada o una prueba aislada pueden aportar valor sin acreditar un recorrido completo. Las decisiones de release deben identificar los recorridos realmente disponibles y sus limitaciones; no asignar porcentajes de madurez sin un criterio reproducible.
+
 ## Evolución permanente
 
 Las extensiones del núcleo, el catálogo especializado y la experiencia de empresa pueden evolucionar a ritmos distintos mientras conservan contratos compatibles. Las mejoras deben responder a necesidades observadas, comparar alternativas y conservar evidencia de sus resultados.
