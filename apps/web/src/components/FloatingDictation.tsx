@@ -9,16 +9,19 @@ export interface FloatingDictationProps<T> {
   resolveDrop:(x:number,y:number)=>T|null;
   onTarget:(target:T|null)=>void;
   onInsert:(target:T,text:string)=>boolean;
+  onSend?:()=>void;
+  sendEnabled?:boolean;
+  onPreview?:(target:T|null,text:string)=>void;
 }
 type Gesture={id:number;x:number;y:number;left:number;top:number;moved:boolean};
 type Run<T>={recognition:SpeechRecognitionLike;target:T;final:string;preview:string;stopping:boolean;timer?:number};
 
-export default function FloatingDictation<T>({surface,target,resolveDrop,onTarget,onInsert}:FloatingDictationProps<T>){
+export default function FloatingDictation<T>({surface,target,resolveDrop,onTarget,onInsert,onSend,sendEnabled,onPreview}:FloatingDictationProps<T>){
   const gesture=useRef<Gesture|null>(null);
   const suppress=useRef(false);
   const run=useRef<Run<T>|null>(null);
-  const latest=useRef({target,onInsert});
-  latest.current={target,onInsert};
+  const latest=useRef({target,onInsert,onPreview});
+  latest.current={target,onInsert,onPreview};
   const [position,setPosition]=useState<{left:number;top:number}|null>(null);
   const [dragging,setDragging]=useState(false);
   const [status,setStatus]=useState<"idle"|"listening"|"stopping">("idle");
@@ -44,7 +47,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
 
   function finish(current:Run<T>,failed=false){
     if(run.current!==current)return;
-    detach(current,failed);setStatus("idle");setPreview("");
+    detach(current,failed);latest.current.onPreview?.(null,"");setStatus("idle");setPreview("");
     if(failed){
       const text=current.preview||current.final;
       if(text)setRecovery(text);
@@ -71,12 +74,13 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
   }
   function cancel(){
     const current=run.current;if(current)detach(current,true);
+    latest.current.onPreview?.(null,"");
     setStatus("idle");setPreview("");setError("");
   }
-  function toggle(){
+  function toggle(explicitTarget?:T){
     if(run.current){stop();return;}
     if(recovery){setError("Inserta o descarta primero la transcripción recuperada.");return;}
-    const destination=latest.current.target;
+    const destination=explicitTarget??latest.current.target;
     if(!destination){setError("Selecciona un bloque o arrastra el logo sobre él.");return;}
     const Recognition=speechRecognitionConstructor();
     if(!Recognition){setError("El dictado no está disponible en este navegador.");return;}
@@ -89,7 +93,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     recognition.onresult=event=>{
       if(run.current!==current)return;
       current.final=collectSpeech(event,true);current.preview=collectSpeech(event);
-      setPreview(current.preview);
+      setPreview(current.preview);latest.current.onPreview?.(current.target,current.preview);
     };
     recognition.onend=()=>finish(current);
     recognition.onerror=()=>finish(current,true);
@@ -113,7 +117,7 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
   function up(event:ReactPointerEvent<HTMLButtonElement>,cancelled=false){
     const g=gesture.current;if(!g||g.id!==event.pointerId)return;
     gesture.current=null;setDragging(false);
-    if(cancelled){suppress.current=true;setPosition({left:g.left,top:g.top});return;}
+    if(cancelled){suppress.current=true;setPosition(onSend?null:{left:g.left,top:g.top});return;}
     if(g.moved){
       const host=surface.current;
       const rect=event.currentTarget.getBoundingClientRect();
@@ -121,6 +125,11 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
       const destination=host?resolveDrop(x,y):null;
       onTarget(destination);
       setError(destination?"":"Coloca el logo sobre un bloque de texto.");
+      if(onSend){
+        const dx=g.left-(rect.left-(host?.getBoundingClientRect().left??0)),dy=g.top-(rect.top-(host?.getBoundingClientRect().top??0));
+        if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)event.currentTarget.animate([{transform:`translate(${-dx}px,${-dy}px)`},{transform:"translate(0,0)"}],{duration:280,easing:"ease-out"});
+        setPosition(null);if(destination)toggle(destination);
+      }
     }
   }
   const panelStyle:CSSProperties|undefined=position?{
@@ -132,19 +141,20 @@ export default function FloatingDictation<T>({surface,target,resolveDrop,onTarge
     maxHeight:"min(44%, 360px)",overflowY:"auto",
   }:undefined;
   return <>
-    <button type="button" className="fd-logo" style={position??undefined}
+    {onSend&&position&&<span aria-hidden="true" style={{width:44,height:44,flex:"none"}}/>}
+    <button type="button" className="fd-logo" data-composer={Boolean(onSend)} style={position??undefined}
       data-positioned={Boolean(position)} data-listening={status==="listening"} data-dragging={dragging}
-      aria-label={status==="idle"?"Dictar en el bloque seleccionado":"Detener dictado"} aria-pressed={status!=="idle"}
-      title="Arrastra el logo a un bloque. Pulsa para dictar." 
+      aria-label={status==="idle"?(onSend?"Enviar mensaje o arrastrar para dictar":"Dictar en el bloque seleccionado"):"Detener dictado"} aria-pressed={status!=="idle"}
+      title={onSend?"Pulsa para enviar. Arrastra para dictar.":"Arrastra el logo a un bloque. Pulsa para dictar."} 
       onPointerDown={down} onPointerMove={move} onPointerUp={upEvent=>up(upEvent)}
       onPointerCancel={e=>up(e,true)} onLostPointerCapture={e=>up(e,true)}
-      onClick={e=>{if(e.detail&&suppress.current){suppress.current=false;return;}toggle()}}
+      onClick={()=>{if(suppress.current){suppress.current=false;return;}if(onSend&&!run.current){if(sendEnabled)onSend();}else toggle()}}
       onKeyDown={e=>{if(e.key==="Escape"&&run.current){e.preventDefault();cancel()}}}>
       <BrandMark size={30}/>
     </button>
-    {(status!=="idle"||error||recovery||!supported)&&<div className="fd-status" style={panelStyle}>
+    {((!onSend&&status!=="idle")||error||recovery||(!onSend&&!supported))&&<div className="fd-status" style={panelStyle}>
       <span role="status">{status==="listening"?"Escuchando…":status==="stopping"?"Terminando…":error||(!supported?"Dictado no disponible en este navegador.":"")}</span>
-      {status!=="idle"&&<><p>{preview}</p><button type="button" onClick={stop} disabled={status==="stopping"}>Terminar</button><button type="button" onClick={cancel}>Cancelar</button></>}
+      {!onSend&&status!=="idle"&&<><p>{preview}</p><button type="button" onClick={stop} disabled={status==="stopping"}>Terminar</button><button type="button" onClick={cancel}>Cancelar</button></>}
       {recovery&&<><textarea aria-label="Transcripción recuperada" value={recovery} onChange={e=>setRecovery(e.target.value)}/><button type="button" disabled={!target||!recovery.trim()} onClick={()=>{if(target&&latest.current.onInsert(target,recovery)){setRecovery("");setError("")}else setError("Selecciona un destino válido.")}}>Insertar aquí</button><button type="button" onClick={()=>{setRecovery("");setError("")}}>Descartar</button></>}
       {status==="idle"&&!recovery&&error&&<button type="button" onClick={()=>setError("")}>Cerrar</button>}
     </div>}

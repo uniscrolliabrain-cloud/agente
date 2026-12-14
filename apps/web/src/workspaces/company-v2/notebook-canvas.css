@@ -29,3 +29,11 @@
 @container (max-width: 700px){.nb-row{flex-wrap:wrap}.nb-controls{position:static;width:100%;justify-content:flex-end;height:0;overflow:hidden;visibility:hidden}.nb-row[data-active=true] .nb-controls,.nb-row:focus-within .nb-controls{height:auto;min-height:36px;overflow:visible;visibility:visible;opacity:1}.nb-controls button{min-width:36px;min-height:36px}.nb-text{flex-basis:100%;font-size:16px;padding:8px 0}.nb-heading{font-size:24px}.nb-quote{padding-left:12px}.nb-list{padding-left:16px}.nb-menu{left:auto;right:0;max-width:calc(100vw - 48px)}}
 @media(hover:none){.nb-controls button{min-height:40px}.nb-row[data-active=true] .nb-controls,.nb-row:focus-within .nb-controls{opacity:1}}
 @media(prefers-reduced-motion:reduce){.nb-controls,.nb-canvas button{transition:none}}
+
+/* Guide questions and answer affordances, without changing stored text. */
+.nb-row[data-guide-question=true]{margin-top:22px;gap:8px;flex-wrap:nowrap;align-items:baseline}
+.nb-question-number{font-weight:700;font-size:15px;flex:none;color:var(--v2-text)}
+.nb-row[data-guide-question=true] .nb-text{font-weight:700;flex-basis:auto}
+.nb-row[data-guide-answer=true] .nb-text{min-height:44px;background:var(--v2-bg-card);border:1px solid var(--v2-border);padding:10px 12px;border-radius:8px}
+.nb-row[data-guide-answer=true] .nb-text:focus{border-color:var(--v2-purple)}
+@container(max-width:700px){.nb-row[data-guide-question=true]{flex-wrap:wrap}.nb-row[data-guide-question=true] .nb-text{flex-basis:0}}
