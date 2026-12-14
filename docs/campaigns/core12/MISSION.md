@@ -1,3 +1,17 @@
+# ORDEN VIGENTE R2 — Implementación, no certificación
+Esta actualización del fundador prevalece sobre la planificación MT02+ original. MT01 permanece histórico. Leer íntegramente [PLAN-R2](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/core12-convergencia/docs/campaigns/core12/PLAN-R2.md) y [CONTRATOS-R2](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/core12-convergencia/docs/campaigns/core12/CONTRATOS-R2.md) antes de cada S. S autoriza un MT de implementación con commits de código; si MT01 falta, terminar informe breve y avanzar a código en ese turno. No ejecutar suites/typecheck/E2E ni proveedores, no certificar: orquestador lo hará después. Preservar invariantes y pruebas existentes. Entrega por PR hacia campaign/core12-entrega, sin merge por agente. No modificar main, producción ni cuentas.
+
+## Tu plan vinculante
+Rama: campaign/core12-ag09-empresa-c9
+Si MT01 falta, terminarlo brevemente y empezar código independiente en mismo MT. MT02: implementar conexiones faltantes de compilación/publicación C9, validar scope y bundle exacto; recuperar normalización histórica selectiva solo si compatible. MT03: cerrar disponibilidad efectiva de catálogo y revisiones con AG01/02/05/08, conexión a superficies con AG11. No importar cuatro empresas reales ni activar tenants. Entregar código y fixtures de datos mínimos solo si son necesarios para composición, no pruebas.
+Dependencias: AG10 ofrece 7649a8bf/53bab5c2; AG05 físico; AG11 UI. No confundir carpeta con tenant ni publicación con grant.
+
+## Entrega por MT
+Commit funcional y ficha docs/campaigns/core12/handoff/AG09/MTxx.md con SHA, archivos, contratos, consumidores, dependencias, riesgos y casos de prueba pendientes NOT_RUN. Al completar, abrir PR hacia campaign/core12-entrega, no main; orquestador fusiona. 
+
+---
+
+# Contexto histórico inicial (la planificación posterior a MT01 queda sustituida por R2)
 # Campaña CORE12 · 14 diciembre 2026
 Base común congelada: `7103b8f54f5cb3a1b1f6f529dd03688f36525504`. Antes de cada MT comprobar main y rama propia, conservar concurrencia. No rebase/force push/merge a main/deploy sin autorización. Solo rama asignada. 
 ## Lectura obligatoria
