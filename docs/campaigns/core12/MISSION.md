@@ -1,3 +1,17 @@
+# ORDEN VIGENTE R2 — Implementación, no certificación
+Esta actualización del fundador prevalece sobre la planificación MT02+ original. MT01 permanece histórico. Leer íntegramente [PLAN-R2](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/core12-convergencia/docs/campaigns/core12/PLAN-R2.md) y [CONTRATOS-R2](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/core12-convergencia/docs/campaigns/core12/CONTRATOS-R2.md) antes de cada S. S autoriza un MT de implementación con commits de código; si MT01 falta, terminar informe breve y avanzar a código en ese turno. No ejecutar suites/typecheck/E2E ni proveedores, no certificar: orquestador lo hará después. Preservar invariantes y pruebas existentes. Entrega por PR hacia campaign/core12-entrega, sin merge por agente. No modificar main, producción ni cuentas.
+
+## Tu plan vinculante
+Rama: campaign/core12-ag04-bus-resultados
+Si falta MT01, terminarlo brevemente en primera parte del próximo MT y pasar a implementación independiente en ese mismo MT, dejando informe. MT02: inspeccionar semántica real de emit/ACK y corregir publishOutcome con identidad estable de transición, dedupe y verificación de ACK durable si defecto se confirma. MT03: conectar mantenimiento/reconciliación y consumidores necesarios, preservar estados accepted/unknown, sin reenvío de efectos. Entregar código y contrato de eventos.
+Dependencias: AG03 receipt/outcome, AG06 proyecciones, AG11 representación. No asumir duplicación si bus ya garantiza equivalencia.
+
+## Entrega por MT
+Commit funcional y ficha docs/campaigns/core12/handoff/AG04/MTxx.md con SHA, archivos, contratos, consumidores, dependencias, riesgos y casos de prueba pendientes NOT_RUN. Al completar, abrir PR hacia campaign/core12-entrega, no main; orquestador fusiona. 
+
+---
+
+# Contexto histórico inicial (la planificación posterior a MT01 queda sustituida por R2)
 # Campaña CORE12 · 14 diciembre 2026
 Base común congelada: `7103b8f54f5cb3a1b1f6f529dd03688f36525504`. Antes de cada MT comprobar main y rama propia, conservar concurrencia. No rebase/force push/merge a main/deploy sin autorización. Solo rama asignada. 
 ## Lectura obligatoria
