@@ -240,6 +240,13 @@ export class CognitionV2Runtime {
     onReceipt?: (receipt: { id: string; contextSnapshotId: string }) => void;
   }): Observable<BaseEvent> {
     const scope = currentTenantScope();
+    // DIRECCION_SISTEMICA: freeze the caller's turn at the invocation boundary,
+    // before subscription/stream work. Navigation for a later turn must not
+    // change this turn's identifiers, messages or selected persona.
+    // Other client context is deliberately not forwarded to the provider.
+    const envelope = { ...input, messages: structuredClone(input.messages),
+      state: structuredClone(input.state) };
+    const preparedTurn = prepared ? { ...prepared } : undefined;
     return new Observable<BaseEvent>((subscriber) => {
       const controller = new AbortController();
       let ended = false;
@@ -251,7 +258,7 @@ export class CognitionV2Runtime {
         const timing: { admitMs?: number; snapshotMs?: number; dispatchMs?: number; firstTokenMs?: number; totalMs?: number } = {};
         try {
           if (!scope) throw Error("AUTHENTICATED_SCOPE_REQUIRED");
-          const request = { ...input, messages: structuredClone(input.messages) };
+          const request = { ...envelope, messages: structuredClone(envelope.messages) };
           // FAST_TEXT_ENVELOPE_V1 (core-07 PS-02, F18): recorded messages must equal dispatched text.
           if (request.messages.some(m => (m.role === "user" || m.role === "assistant") && typeof m.content !== "string"))
             throw Error("CHAT_TEXT_MESSAGES_REQUIRED");
@@ -265,8 +272,8 @@ export class CognitionV2Runtime {
           const humanText = latest.content;
           const requestedPersona = (request.state as { personaId?: unknown } | undefined)?.personaId;
           if (requestedPersona !== undefined && (typeof requestedPersona !== "string" || !requestedPersona.trim() || requestedPersona.length > 200)) throw Error("PERSONA_CONVERSATION_DENIED");
-          if (prepared?.personaId && requestedPersona !== undefined && prepared.personaId !== requestedPersona) throw Error("PERSONA_CONVERSATION_DENIED");
-          const personaId = prepared?.personaId ?? requestedPersona;
+          if (preparedTurn?.personaId && requestedPersona !== undefined && preparedTurn.personaId !== requestedPersona) throw Error("PERSONA_CONVERSATION_DENIED");
+          const personaId = preparedTurn?.personaId ?? requestedPersona;
           const resolveAuthorizedProfile = async () => {
             if (!personaId || !this.personaRegistry) return null;
             await this.reconcilePersonaActivation?.(identity.tenantId);
@@ -308,8 +315,8 @@ export class CognitionV2Runtime {
           subscriber.next({ type: EventType.RUN_STARTED, threadId: request.threadId, runId: request.runId });
           const query=professionalContextQuery(typeof latest?.content === "string" ? latest.content : "",
             professionalContext?.context?.topics??[]);
-          const snapshot = prepared
-            ? await this.context.readSnapshot(identity, prepared.contextSnapshotId)
+          const snapshot = preparedTurn
+            ? await this.context.readSnapshot(identity, preparedTurn.contextSnapshotId)
             : await this.context.prepared(identity,query);
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
           timing.snapshotMs = Date.now() - turnStartedAt;
@@ -436,7 +443,7 @@ export class CognitionV2Runtime {
               if (!await this.ledger.ack(identity, lease.id, lease.fence, receiptId)) throw Error("DELIVERY_ACK_UNAVAILABLE");
             }
           });
-          prepared?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
+          preparedTurn?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
           timing.totalMs = Date.now() - turnStartedAt;
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
