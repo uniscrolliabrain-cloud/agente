@@ -2,6 +2,7 @@
 // B105FIX_APPLIED
 // EVENTBUS_WORKER_V1
 import { randomUUID } from "node:crypto";
+import { casTaskWithOutcome } from "./events/task-outcome-publication.ts";
 import {digest} from "./cognition/v2/storage.ts";
 import { z } from "zod";
 import type { AgentTask, RunEvent } from "../../../../packages/domain/src/agent.ts";
@@ -381,6 +382,7 @@ export class TaskWorker {
     if (previous.status === "running") expected.leaseUntil = previous.leaseUntil;
     if (previous.status === "scheduled") expected.nextRunAt = previous.nextRunAt;
     expected.updatedAt = previous.updatedAt;
+    const durableOutcomes = Boolean(this.options.bus && currentTenantScope());
     const recovery = workerRecoveryBudget(previous.state);
     const recoveryFailures = recovery.failures + (previous.status === "running" ? 1 : 0);
     // Expired leases consume a recovery attempt even when the previous process
@@ -388,24 +390,24 @@ export class TaskWorker {
     if (recoveryFailures >= recovery.limit || previous.state.reconciliationRequired === true) {
       const reason = previous.state.reconciliationRequired === true
         ? "TASK_RECONCILIATION_REQUIRED" : "TASK_RECOVERY_BUDGET_EXHAUSTED";
-      const stopped = await this.db.compareAndSwap<AgentTask>(owner, "tasks", previous.id, expected, {
+      const stopped = await casTaskWithOutcome(this.db, owner, previous.id, expected, {
         status: "failed", error: reason, leaseId: null, leaseUntil: null,
         state: { ...previous.state, workerRecoveryFailures: recoveryFailures,
           ...{ reconciliationRequired: true, reconciliationReason: reason } },
         updatedAt: new Date(this.now()).toISOString(),
-      });
+      }, durableOutcomes);
       if (stopped) await new DeadLetterQueue(this.db).enqueue(stopped, reason, owner).catch(error => backgroundFailure("dead-letter recovery ceiling", error));
       return;
     }
 
-    const swapped = await this.db.compareAndSwap<AgentTask>(owner, "tasks", previous.id, expected, {
+    const swapped = await casTaskWithOutcome(this.db, owner, previous.id, expected, {
       status: "running",
       leaseId,
       leaseUntil: new Date(this.now() + leaseMs).toISOString(),
       updatedAt: new Date(this.now()).toISOString(),
       attempts: previous.attempts + 1,
       state: { ...previous.state, workerRecoveryFailures: recoveryFailures },
-    });
+    }, durableOutcomes);
     if (!swapped) return;
     // WORKER_TASK_NONNULL_V1 - task se declara ya no-nulo: es `let` porque
     // checkpoint() lo reasigna, y al ser capturado por closures TS volvia a
@@ -496,13 +498,9 @@ export class TaskWorker {
         if(binding({...task,...patch})!==admittedBinding)throw Error("WORKER_DELEGATION_BINDING_CHANGED");
       }
       if (patch.state) patch = { ...patch, state: { ...patch.state, workerRecoveryFailures: patch.leaseId === null ? 0 : recoveryFailures } };
-      const next = await this.db.compareAndSwap<AgentTask>(
-        owner,
-        "tasks",
-        taskId,
+      const next = await casTaskWithOutcome(this.db, owner, taskId,
         { leaseId, status: "running" },
-        { ...patch, updatedAt: new Date(this.now()).toISOString() },
-      );
+        { ...patch, updatedAt: new Date(this.now()).toISOString() }, durableOutcomes);
       if (!next) throw new LostLeaseError();
       task = next;
       // WORKER_GUARD_INVALIDATE_V1 - tras un checkpoint, el estado local
@@ -708,10 +706,7 @@ export class TaskWorker {
         const failures = recoveryFailures + (consumesBudget ? 1 : 0);
         const exhausted = consumesBudget && failures >= maxAttempts;
         const recoveryState = { ...task.state, workerRecoveryFailures: failures };
-        const settledRow = await this.db.compareAndSwap(
-          owner,
-          "tasks",
-          taskId,
+        const settledRow = await casTaskWithOutcome(this.db, owner, taskId,
           { leaseId, status: "running" },
           exhausted
             ? {
@@ -723,6 +718,7 @@ export class TaskWorker {
                 updatedAt: new Date(this.now()).toISOString(),
               }
             : { status: "queued", leaseId: null, leaseUntil: null, state: recoveryState },
+          durableOutcomes,
         );
         if (exhausted && settledRow) {
           try {
@@ -746,10 +742,7 @@ export class TaskWorker {
         // Orden correcto:
         //   1. CAS a failed (estado durable).
         //   2. Escribir el run-event (best-effort, si falla no importa).
-        const failed = await this.db.compareAndSwap(
-          owner,
-          "tasks",
-          taskId,
+        const failed = await casTaskWithOutcome(this.db, owner, taskId,
           { leaseId, status: "running" },
           {
             status: "failed",
@@ -758,7 +751,7 @@ export class TaskWorker {
             leaseId: null,
             leaseUntil: null,
             updatedAt: new Date(this.now()).toISOString(),
-          },
+          }, durableOutcomes,
         );
         // WORKER_ERROR_CAS_CHECK_V1 - si el CAS fallo (porque otro worker
         // robo el lease o el estado cambio), no escribimos el run-event. La
