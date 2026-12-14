@@ -7,7 +7,7 @@ const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const sourceSchema = z.strictObject({
   tenantId: id, documentId: id, revision, blockId: id,
-  text: z.string().trim().min(1).max(20000),
+  text: z.string().min(1).max(20000).refine(text => text.trim().length > 0),
 });
 export type MethodSource = z.infer<typeof sourceSchema>;
 export const methodConfirmationSchema = z.strictObject({
@@ -21,7 +21,7 @@ export const confirmedMethodSchema = z.strictObject({
   kind: z.literal("confirmed_method"), tenantId: id, methodId: id, purpose: id,
   revision, authorActorId: id, confirmationPolicyRevision: id,
   source: sourceSchema.omit({ text: true }), sourceDigest: hash,
-  text: z.string().trim().min(1).max(20000),
+  text: z.string().min(1).max(20000).refine(text => text.trim().length > 0),
   confirmedAt: z.iso.datetime({ offset: true }),
 }).refine(value => value.source.tenantId === value.tenantId, "cross-tenant method source");
 export type ConfirmedMethod = z.infer<typeof confirmedMethodSchema>;
@@ -46,12 +46,14 @@ export async function prepareConfirmedMethod(
   const input = methodConfirmationSchema.parse(raw);
   if (actor.actorId !== actor.owner || actor.purpose !== "chat" ||
       !await ports.authorizeFounder(actor, input.purpose)) throw Error("METHOD_CONFIRMATION_DENIED");
-  const source = sourceSchema.parse(await ports.resolveSource(actor, input));
-  if (source.tenantId !== actor.tenantId || source.documentId !== input.documentId ||
-      source.revision !== input.sourceRevision || source.blockId !== input.blockId ||
-      methodSourceDigest(source) !== input.sourceDigest) throw Error("METHOD_SOURCE_CHANGED");
+  const source = sourceSchema.safeParse(await ports.resolveSource(actor, input));
+  if (!source.success) throw Error("METHOD_SOURCE_UNAVAILABLE");
+  const resolved = source.data;
+  if (resolved.tenantId !== actor.tenantId || resolved.documentId !== input.documentId ||
+      resolved.revision !== input.sourceRevision || resolved.blockId !== input.blockId ||
+      methodSourceDigest(resolved) !== input.sourceDigest) throw Error("METHOD_SOURCE_CHANGED");
   if (!await ports.authorizeFounder(actor, input.purpose)) throw Error("METHOD_CONFIRMATION_DENIED");
-  const { text, ...sourceRef } = source;
+  const { text, ...sourceRef } = resolved;
   return confirmedMethodSchema.parse({
     kind: "confirmed_method", tenantId: actor.tenantId, methodId: input.methodId,
     purpose: input.purpose, revision: input.expectedRevision + 1,
