@@ -78,7 +78,7 @@ export interface PendingReviewView {
 export interface ReviewCursor { updatedAt: string; id: string }
 export interface ReleasedReviewRequest {
   tenantId: string; principal: string; roleId: string; taskId: string; reviewId: string;
-  decisionId: string; input?: unknown;
+  decisionId: string; input?: unknown; capabilityId?: string; stepId?: string;
 }
 export interface GateTask { taskId: string }
 export interface GatePorts {
@@ -281,6 +281,11 @@ export class AuthorityGate implements AuthorityPort {
         digest(request) !== record.requestDigest || !reviewMatches(record,review,target,proposal) ||
         (req.input !== undefined && digest(req.input) !== digest(proposal.input)))
       throw new AppError("APPROVAL_BINDING_CHANGED",409);
+    // A direct capability review is a single reviewed effect. It cannot
+    // authorize a different capability or a second claim under another step.
+    if (req.capabilityId !== undefined &&
+        (target.kind !== "capability" || target.id !== req.capabilityId || req.stepId !== "run"))
+      throw new AppError("REVIEW_STEP_BINDING_MISMATCH",409);
     const now = p.now().getTime();
     const expires = Date.parse(review.expiresAt), decided = Date.parse(review.decidedAt ?? "");
     if (!Number.isFinite(expires) || !Number.isFinite(decided) || decided >= expires ||
