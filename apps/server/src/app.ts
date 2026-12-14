@@ -220,7 +220,10 @@ export async function createApp(
       const membership = await tenantService.findMembership(identity.actorId, identity.tenantId);
       const state = await tenantService.tenantState(identity.tenantId);
       const user = await users.getById(identity.actorId);
-      return membership?.role === "owner" && tenantAccess({ membership, state }).ok && user?.active === true;
+      return membership?.role === "owner" && membership.tenantId === identity.tenantId &&
+        membership.userId === identity.actorId && tenantAccess({ membership, state, permission: "records.read" }).ok &&
+        user?.active === true && (await cognitionV2.identity(identity.tenantId, identity.actorId, identity.owner, "chat")
+          .then(fresh => fresh.policyRevision === identity.policyRevision).catch(() => false));
     };
     cognitionV2.notebookReader = {
       authorizeOwner,
