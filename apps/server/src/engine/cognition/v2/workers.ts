@@ -3,6 +3,7 @@ import { backgroundFailure } from "../../../log.ts";
 import type { Store } from "../../../db.ts";
 import type { CognitionV2Runtime } from "./runtime.ts";
 import { runInTenantScope } from "../../../tenant-scope.ts";
+import { reconcileExpiredJevEgress } from "./jev-egress.ts";
 
 export const COGNITION_WORKER_LANES = ["projection", "slow", "delivery", "receipts"] as const;
 type Lane = typeof COGNITION_WORKER_LANES[number];
@@ -57,6 +58,8 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
     receipts: async (tenant) => {
       await runtime.kernelReceipts.tick(tenant);
       await runtime.receiptMemories.tick(tenant);
+      // Recover accounting even if the JEV provider or consent was removed at restart.
+      await reconcileExpiredJevEgress(runtime.db, tenant);
       return runtime.slow.classifier?.reconcileEgress?.(tenant);
     },
   };
