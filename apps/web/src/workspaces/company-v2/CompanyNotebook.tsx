@@ -49,6 +49,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const tenant=session.session?.tenantId;
   const draftScope=!demo&&tenant&&actorId?{tenant,actor:actorId}:null;
   const [storageFailed,setStorageFailed]=useState(false);
+  const [restored,setRestored]=useState<Record<string,boolean>>({});
   const mobile=useMediaQuery("(max-width: 900px)");
   const [categoryId,setCategoryId]=useState(companyCategories[0].id);
   const [selection,setSelection]=useState<Record<string,string>>({});
@@ -82,7 +83,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const ready=demo||Boolean(saved[id]);
   const dirty=ready&&!demo&&JSON.stringify(history.present)!==saved[id]?.signature;
   useEffect(()=>{
-    if(demo||saved[id])return;
+    if(demo||!draftScope||saved[id])return;
     let active=true;
     setErrors(p=>({...p,[id]:""}));
     loadNotebookPage(id).then(record=>{
@@ -95,12 +96,13 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       if(different){
         // Recovery never silently writes: even a matching base requires explicit confirmation.
         const conflict=draft.baseVersion!==record.version;
+        setRestored(p=>({...p,[id]:true}));
         setConflicts(p=>({...p,[id]:conflict}));
         setErrors(p=>({...p,[id]:conflict?"La versión guardada cambió. Tu borrador recuperado sigue aquí.":"Borrador recuperado. Revisa y pulsa Guardar borrador."}));
       }
     }).catch(e=>{if(active&&session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo cargar"}));});
     return ()=>{active=false;};
-  },[id,demo,retry,session,saved]);
+  },[id,demo,retry,session,saved,tenant,actorId]);
   const save=async(pageId:string)=>{
     const base=saved[pageId],page=pages[pageId]?.present;
     if(demo||!base||!page||conflicts[pageId]||inflight.current.has(pageId)||!session.isCurrent())return;
@@ -112,6 +114,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       if(!session.isCurrent())return;
       setSaved(p=>({...p,[pageId]:{version:result.version,signature}}));
       setConflicts(p=>({...p,[pageId]:false}));
+      setRestored(p=>({...p,[pageId]:false}));
     }catch(e){if(session.isCurrent()){
       const conflict=e instanceof NotebookVersionConflict;
       setConflicts(p=>({...p,[pageId]:conflict}));
@@ -135,17 +138,17 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       const page=record.blocks?{blocks:record.blocks}:starter();
       setPages(p=>({...p,[id]:createHistory(page)}));
       setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(page)}}));
-      setErrors(p=>({...p,[id]:""}));setConflicts(p=>({...p,[id]:false}));setDictationTarget(null);
+      setErrors(p=>({...p,[id]:""}));setConflicts(p=>({...p,[id]:false}));setRestored(p=>({...p,[id]:false}));setDictationTarget(null);
     }catch(e){if(session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo recuperar"}));}
     finally{inflight.current.delete(id);if(session.isCurrent()){setBusy(p=>({...p,[id]:false}));setRecovering(p=>({...p,[id]:false}));}}
   };
   useEffect(()=>{
     if(demo)return;
-    const pending=Object.keys(pages).filter(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature&&!busy[k]&&!errors[k]&&!conflicts[k]);
+    const pending=Object.keys(pages).filter(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature&&!busy[k]&&!errors[k]&&!conflicts[k]&&!restored[k]);
     if(!pending.length)return;
     const timer=window.setTimeout(()=>{pending.forEach(k=>void save(k));},700);
     return ()=>window.clearTimeout(timer);
-  },[pages,saved,busy,errors,conflicts,demo]);
+  },[pages,saved,busy,errors,conflicts,restored,demo]);
   useEffect(()=>{
     if(!draftScope||!session.isCurrent())return;
     for(const [pageId,h] of Object.entries(pages)){
