@@ -1,4 +1,5 @@
 // C04_PREPARED_RAG_V2: reuse the existing registry/retriever off the Fast path.
+import { currentTenantScope } from "../../../tenant-scope.ts";
 import type { RagService, RagSourceRecord } from "../../rag.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cognition-v2.ts";
@@ -14,8 +15,133 @@ export { sourceVersion as preparedRagSourceVersion };
 export function matchesProfessionalRagPin(source: RagSourceRecord, pins: readonly ProfessionalRagPin[]) {
   return source.status === "indexed" && pins.some(pin => pin.sourceId === source.id && pin.sourceVersion === sourceVersion(source));
 }
+/** Read-only citation for an explicitly shared, saved notebook block.
+ * The caller supplies references, never document text or authority.
+ * This adapter uses the canonical notebook store, not a second index.
+ */
+export interface NotebookRagReference {
+  exerciseId: string;
+  revision: number;
+  blockId: string;
+}
+/** Trusted composition supplies the same owner-only policy as notebook GET.
+ * The check is deliberately a separate port, not inferred from a page ID.
+ */
+export interface NotebookRagReader {
+  authorizeOwner(identity: CognitiveIdentity): Promise<boolean>;
+  readCurrent(identity: CognitiveIdentity, exerciseId: string): Promise<{
+    id: string; tenantId: string; version: number; blocks: readonly {id: string; text: string}[];
+  } | null>;
+}
+export interface NotebookRagCitation {
+  kind: "company-notebook";
+  documentId: string;
+  revision: number;
+  fragmentId: string;
+  text: string;
+  digest: string;
+}
+export interface IndexedRagReference {
+  sourceId: string;
+  sourceVersion: string;
+  fragmentId?: string;
+}
+export interface IndexedRagCitation {
+  kind: "indexed-document";
+  documentId: string;
+  revision: string | null;
+  sourceVersion: string;
+  fragmentId: string;
+  text: string;
+  digest: string;
+}
+export interface TurnRagPolicy {
+  /** Trusted PDP, purpose and current source access; not supplied by client. */
+  authorizeSource(identity: CognitiveIdentity, source: RagSourceRecord): Promise<boolean>;
+}
 export class PreparedRagContext {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, readonly rag: PreparedRagPort) {}
+  /** Only the owner-authorized canonical reader may provide notebook content.
+   * Keep it turn-local: no embeddings, durable memories or implicit publication.
+   */
+  async notebookCitation(identity: CognitiveIdentity, ref: NotebookRagReference,
+    reader: NotebookRagReader): Promise<NotebookRagCitation | null> {
+    const scope = currentTenantScope();
+    if (!scope || scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId || identity.owner !== identity.actorId) return null;
+    if (!/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(ref.exerciseId) ||
+        !Number.isSafeInteger(ref.revision) || ref.revision < 1 ||
+        !/^[A-Za-z0-9_-]{1,100}$/.test(ref.blockId)) return null;
+    await this.context.assertAuthorized(identity);
+    if (!await reader.authorizeOwner(identity)) return null;
+    const page = await reader.readCurrent(identity, ref.exerciseId);
+    if (!page || page.tenantId !== identity.tenantId || page.id !== ref.exerciseId ||
+        page.version !== ref.revision) return null;
+    const matches = page.blocks.filter(block => block.id === ref.blockId);
+    if (matches.length !== 1 || typeof matches[0]?.text !== "string" || !matches[0].text.trim()) return null;
+    const text = matches[0].text.slice(0, 4000);
+    const binding = {kind: "company-notebook" as const, documentId: page.id,
+      revision: page.version, fragmentId: ref.blockId, text};
+    await this.context.assertAuthorized(identity);
+    if (!await reader.authorizeOwner(identity)) return null;
+    const current = await reader.readCurrent(identity, ref.exerciseId);
+    if (!current || current.tenantId !== identity.tenantId || current.id !== page.id ||
+        current.version !== page.version || digest(current.blocks) !== digest(page.blocks)) return null;
+    await this.context.assertAuthorized(identity);
+    if (!await reader.authorizeOwner(identity)) return null;
+    return {...binding, digest: digest([identity.tenantId, identity.actorId, identity.purpose, identity.policyRevision, binding])};
+  }
+  /** Turn-local retrieval. Only explicitly nominated sources compete in the
+   * existing retriever; absent or stale references never broaden the search.
+   * Open document first, then pinned sources in their supplied order.
+   */
+  async turnCitations(identity: CognitiveIdentity, query: string, selection: {
+    opened?: IndexedRagReference; pinned: readonly IndexedRagReference[];
+  }, policy: TurnRagPolicy): Promise<{ citations: IndexedRagCitation[]; omitted: number; status: "ok" | "no_match"; degraded: boolean }> {
+    const scope = currentTenantScope();
+    if (!scope || scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId ||
+        identity.owner !== identity.actorId) throw Error("RAG_TURN_SCOPE_DENIED");
+    if (selection.pinned.length > 10 || query.length > 4000) throw Error("RAG_TURN_LIMIT");
+    const refs = [...(selection.opened ? [selection.opened] : []), ...selection.pinned].map(ref => ({...ref}));
+    const citations: IndexedRagCitation[] = [];
+    const seen = new Set<string>();
+    let omitted = 0, degraded = false;
+    await this.context.assertAuthorized(identity);
+    for (const ref of refs) {
+      if (citations.length >= 5) { omitted++; continue; }
+      if (!ref.sourceId || ref.sourceId.length > 200 || !/^[a-f0-9]{64}$/.test(ref.sourceVersion) ||
+          (ref.fragmentId !== undefined && (!ref.fragmentId || ref.fragmentId.length > 400))) { omitted++; continue; }
+      const key = digest([ref.sourceId, ref.sourceVersion, ref.fragmentId ?? null]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const source = await this.rag.source(identity.owner, ref.sourceId);
+      if (!source || source.id !== ref.sourceId || source.status !== "indexed" ||
+          sourceVersion(source) !== ref.sourceVersion || !await policy.authorizeSource(identity, source)) { omitted++; continue; }
+      const result = await this.rag.searchReport(identity.owner, query, 5, {sourceIds: [source.id]});
+      degraded ||= result.degraded;
+      const hit = result.hits.find(h => h.verified && h.sourceId === source.id &&
+        (ref.fragmentId === undefined || h.id === ref.fragmentId) && h.createdAt === source.indexedAt &&
+        h.generation === source.generation && (h.revision ?? null) === (source.revision ?? null));
+      if (!hit || !hit.text.trim()) { omitted++; continue; }
+      const latest = await this.rag.source(identity.owner, source.id);
+      if (!latest || sourceVersion(latest) !== ref.sourceVersion ||
+          !await policy.authorizeSource(identity, latest)) { omitted++; continue; }
+      await this.context.assertAuthorized(identity);
+      const binding = {kind: "indexed-document" as const, documentId: source.id,
+        revision: source.revision ?? null, sourceVersion: ref.sourceVersion,
+        fragmentId: hit.id, text: hit.text.slice(0, 4000)};
+      citations.push({...binding, digest: digest([identity.tenantId, identity.actorId, identity.purpose, identity.policyRevision, binding])});
+    }
+    // A later source lookup may have outlived an earlier permission or version.
+    const current: IndexedRagCitation[] = [];
+    for (const citation of citations) {
+      const source = await this.rag.source(identity.owner, citation.documentId);
+      if (!source || sourceVersion(source) !== citation.sourceVersion ||
+          !await policy.authorizeSource(identity, source)) { omitted++; continue; }
+      current.push(citation);
+    }
+    await this.context.assertAuthorized(identity);
+    return {citations: current, omitted, status: current.length ? "ok" : "no_match", degraded: degraded || omitted > 0};
+  }
   async valid(identity: CognitiveIdentity, referenceId: string): Promise<boolean> {
     const [ref] = await this.context.projections.db.rawQuery<{ source_id: string; source_version: string }>(
       `SELECT source_id,source_version FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, referenceId, identity.actorId]);

@@ -7,7 +7,11 @@ import { ApiError, captureSession, handleUnauthorized, isSyntheticWorkspace, sub
 import { readChatEventStream, type AgUiEvent } from "./chat-stream";
 export { readChatEventStream, type AgUiEvent } from "./chat-stream";
 
+import { snapshotChatNavigation, type ChatNavigationContext } from "./chat-navigation";
+export { snapshotChatNavigation, type ChatNavigationContext } from "./chat-navigation";
+
 export interface RunInput {
+  navigationContext?: ChatNavigationContext;
   threadId: string;
   runId: string;
   messages: { id: string; role: string; content: string }[];
@@ -77,6 +81,7 @@ async function streamForSession(
       state: {
         ...(input.roleId ? { roleId: input.roleId } : {}),
         ...(input.personaId ? { personaId: input.personaId } : {}),
+        ...(input.navigationContext ? { navigationContext: snapshotChatNavigation(input.navigationContext) } : {}),
       },
     }),
     signal,

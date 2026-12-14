@@ -6,6 +6,58 @@ import { CognitiveProjectionStore, digest, canonicalJson } from "./storage.ts";
 import type { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { RuntimeOutcomeProjector } from "./runtime-outcome.ts";
 import { FeedbackScoring } from "../../feedback/scoring.ts";
+// Direction-systems: client navigation is a proposal, never a principal.
+import { z } from "zod";
+import { currentTenantScope } from "../../../tenant-scope.ts";
+const navigationId = z.string().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/);
+const navigationRevision = z.string().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/);
+const navigationResource = z.strictObject({id: navigationId, revision: navigationRevision});
+export const turnNavigationSchema = z.strictObject({
+  surfaceId: navigationId, workspaceId: navigationId.optional(),
+  sectionId: navigationId.optional(), exerciseId: navigationId.optional(),
+  resource: navigationResource.optional(),
+  selection: z.strictObject({resourceId:navigationId, revision:navigationRevision, blockId:navigationId}).optional(),
+  pinnedSources: z.array(navigationResource).max(20).optional(),
+}).superRefine((value, ctx) => {
+  if (value.selection && (!value.resource || value.selection.resourceId !== value.resource.id ||
+      value.selection.revision !== value.resource.revision))
+    ctx.addIssue({code:"custom",message:"NAVIGATION_SELECTION_BINDING"});
+});
+export type TurnNavigation = z.infer<typeof turnNavigationSchema>;
+export function parseTurnNavigation(state: unknown): TurnNavigation | undefined {
+  if (typeof state !== "object" || state === null || !Object.hasOwn(state,"navigationContext")) return undefined;
+  return turnNavigationSchema.parse((state as {navigationContext:unknown}).navigationContext);
+}
+export function assertTurnScope(identity: CognitiveIdentity): void {
+  const scope = currentTenantScope();
+  cognitiveIdentitySchema.parse(identity);
+  if (!scope || scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId ||
+      identity.owner !== identity.actorId || identity.purpose !== "chat")
+    throw Error("TURN_CONTEXT_SCOPE_DENIED");
+}
+export interface AuthorizedTurnLocation {
+  surfaceId: string; workspaceId?: string; sectionId?: string; exerciseId?: string;
+  resource?: {id:string; revision:string};
+}
+export interface TurnLocationPort {
+  // Must resolve the canonical route/catalog and current ACL; no client labels.
+  resolve(identity:CognitiveIdentity, proposal:TurnNavigation):Promise<AuthorizedTurnLocation|null>;
+}
+export async function resolveTurnLocation(
+  context:Pick<ContextServingFacade,"assertAuthorized">, identity:CognitiveIdentity,
+  proposal:TurnNavigation, port:TurnLocationPort,
+):Promise<AuthorizedTurnLocation|null> {
+  assertTurnScope(identity);
+  await context.assertAuthorized(identity);
+  const resolved=await port.resolve(identity, structuredClone(proposal));
+  await context.assertAuthorized(identity);
+  if (!resolved) return null;
+  const expected={surfaceId:proposal.surfaceId,workspaceId:proposal.workspaceId,
+    sectionId:proposal.sectionId,exerciseId:proposal.exerciseId,resource:proposal.resource};
+  if (digest(resolved)!==digest(expected)) throw Error("TURN_LOCATION_BINDING_MISMATCH");
+  return structuredClone(resolved);
+}
+
 /** Shared scoring for the prepared snapshot and the attention view of its references. */
 export function contextScorer(query: string, feedback:Readonly<Record<string,number>>={}): (record: Pick<CognitiveRecord,"title"|"body"|"signals"> & Partial<Pick<CognitiveRecord,"kind"|"memoryKind">>) => number {
   const words = [...new Set(query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
