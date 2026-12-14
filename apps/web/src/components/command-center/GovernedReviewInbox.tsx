@@ -18,7 +18,7 @@ export default function GovernedReviewInbox(){
   const unsubscribe=subscribeToSessionChanges(()=>{
    controller.current?.abort();setActive(false);setRows([]);setSelected(null);setCursor(null);setMessage("");setError("");
   });
-  return()=>{unsubscribe();controller.current?.abort();};
+  return()=>{unsubscribe();controller.current?.abort();controller.current=null;};
  },[]);
  function begin(){
   if(controller.current||!session.isCurrent())return null;
@@ -52,6 +52,7 @@ export default function GovernedReviewInbox(){
  }
  async function reject(){
   if(!selected)return;
+  if(Date.parse(selected.expiresAt)<=Date.now()){setSelected(null);setError("Revisión caducada; actualiza la bandeja.");return;}
   const c=begin();if(!c)return;
   try{
    const result=await rejectOperationReview(selected,c.signal);
