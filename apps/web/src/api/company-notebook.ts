@@ -46,3 +46,34 @@ async function request(id:string,save?:{expectedVersion:number;blocks:NotebookBl
 }
 export const loadNotebookPage=(id:string)=>request(id);
 export const saveNotebookPage=(id:string,version:number,page:NotebookPage)=>request(id,{expectedVersion:version,blocks:page.blocks});
+
+export type DefinitionReview = {
+  state:"source_unavailable"|"incomplete"|"unresolved"|"resolved_preview";
+  issues?:{path?:string;code:string}[];
+  digest?:string;
+  source?:{documentId:string;revision:number;sourceDigest:string};
+  effectiveDomain?:{id:string;revision:number;digest:string;kind:string}|null;
+  authority:"none";installable:false;
+};
+export async function reviewNotebookDefinition(id:string,revision:number,definition:unknown):Promise<DefinitionReview>{
+  const session=captureSession(),tenant=session.session?.tenantId;
+  if(!tenant||isDemoSession()||session.session?.mode!=="live"||
+    !/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(id)||
+    !Number.isSafeInteger(revision)||revision<1)throw Error("Guarda primero el documento");
+  const path="/api/company/notebook/"+id;
+  session.assertCurrent();
+  const evidence=await apiFetch<{tenantId:string;state:string;source?:{tenantId:string;documentId:string;revision:number};sourceDigest?:string}>(path+"/definition-source?revision="+revision);
+  session.assertCurrent();
+  if(evidence.tenantId!==tenant||evidence.source?.tenantId!==tenant||evidence.source.documentId!==id||
+    evidence.source.revision!==revision||!evidence.sourceDigest||!/^[a-f0-9]{64}$/.test(evidence.sourceDigest))
+    throw Error("No se pudo verificar la revisión guardada");
+  if(evidence.state!=="saved_editorial")return {state:"source_unavailable",authority:"none",installable:false};
+  const result=await apiFetch<{tenantId:string;preview:DefinitionReview}>(path+"/definition-preview",{method:"POST",body:{revision,sourceDigest:evidence.sourceDigest,definition}});
+  session.assertCurrent();
+  const p=result.preview;
+  if(result.tenantId!==tenant||!p||p.authority!=="none"||p.installable!==false||
+    !["source_unavailable","incomplete","unresolved","resolved_preview"].includes(p.state)||
+    (p.state!=="source_unavailable"&&(p.source?.documentId!==id||p.source.revision!==revision||p.source.sourceDigest!==evidence.sourceDigest)))
+    throw Error("Respuesta de revisión no válida");
+  return p;
+}
