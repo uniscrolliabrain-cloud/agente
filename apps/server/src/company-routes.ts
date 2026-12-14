@@ -13,7 +13,7 @@
 import { Hono } from "hono";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
-import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition, editorialSelectionsSchema, resolveEditorialDecision } from "./engine/business/notebook-definition.ts";
+import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition, editorialSelectionsSchema, resolveEditorialDecision, assembleEditorialDefinition } from "./engine/business/notebook-definition.ts";
 import type { AgentRole } from "../../../packages/domain/src/agent.ts";
 import {
   resolveTenantCapabilityBundle,
@@ -229,20 +229,9 @@ export function companyRoutes(
     };
     const decisions = await readCatalog();
     const verifiedCatalog = decisions.map(d=>d.entry);
-    // These are editorial decisions only. Native installation is not inferred.
-    // Fill only the four explicitly selected singleton pins; never infer processes.
-    const raw = input.definition;
-    const candidate = raw && typeof raw==="object" && !Array.isArray(raw)
-      ? {...raw} as Record<string,unknown> : raw;
-    if(candidate && typeof candidate==="object" && !Array.isArray(candidate)){
-      const fields=candidate as Record<string,unknown>;
-      for(const kind of ["profile","businessSchema","enterpriseDomain","organization"] as const){
-        const matches=decisions.filter(d=>d.entry.kind===kind);
-        if(matches.length===1 && fields[kind]===undefined)fields[kind]=matches[0]!.pin;
-      }
-    }
     let preview;
     try {
+      const candidate = assembleEditorialDefinition(input.definition,ctx.tenantId,decisions);
       preview = previewNotebookDefinition({source,tenantId:ctx.tenantId,
         definition:candidate,verifiedCatalog,effectiveDomain});
     } catch {
