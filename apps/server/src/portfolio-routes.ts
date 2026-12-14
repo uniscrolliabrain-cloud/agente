@@ -6,7 +6,19 @@ import {currentTenantScope} from "./tenant-scope.ts";
 import {AppError} from "./errors.ts";
 import type {AuthzDeps,PolicyContext} from "./engine/authz/pdp.ts";
 import type {WorkspaceReadPort} from "./engine/workspaces/dispatcher.ts";
-export function portfolioRoutes(db:TenantScopedStore,authz:AuthzDeps,authorizeRead:WorkspaceReadPort){
+const refId=z.string().min(1).max(200);
+const methodRef=z.strictObject({methodId:refId,revision:z.number().int().positive(),documentId:refId,sourceRevision:z.number().int().positive(),blockId:refId,sourceDigest:z.string().regex(/^[a-f0-9]{64}$/)});
+const manualInput=z.strictObject({requestId:z.string().uuid(),expectedUpdatedAt:z.iso.datetime({offset:true}),method:methodRef,result:z.string().trim().min(1).max(10000)});
+type ManualInput=z.infer<typeof manualInput>;
+type ManualResult=ManualInput & {id:string;tenantId:string;projectId:string;authorActorId:string;source:"human_reported";recordedAt:string};
+/** Trusted composition only: resolve the currently confirmed method, including
+ * fresh source authorization. Never accept a client reference as proof. */
+export interface PortfolioManualPorts {
+ resolveConfirmedMethod(ctx:PolicyContext,ref:z.infer<typeof methodRef>):Promise<z.infer<typeof methodRef>|null>;
+}
+const manualKind="project-manual-results";
+const sameMethod=(a:z.infer<typeof methodRef>,b:z.infer<typeof methodRef>)=>a.methodId===b.methodId&&a.revision===b.revision&&a.documentId===b.documentId&&a.sourceRevision===b.sourceRevision&&a.blockId===b.blockId&&a.sourceDigest===b.sourceDigest;
+export function portfolioRoutes(db:TenantScopedStore,authz:AuthzDeps,authorizeRead:WorkspaceReadPort,manual?:PortfolioManualPorts){
  const app=new Hono<{Variables:{owner:string;ctx:PolicyContext}}>();
  app.get("/projects",async c=>{
   c.header("Cache-Control","no-store");
@@ -40,6 +52,50 @@ export function portfolioRoutes(db:TenantScopedStore,authz:AuthzDeps,authorizeRe
   const item=await authz.fieldFilter.filter(ctx,"project",{id:project.id,name:project.name,status:project.status,description:project.description,blocks:project.blocks,updatedAt:project.updatedAt},target);
   await guard();
   return c.json({tenantId:ctx.tenantId,item});
+ });
+ // Manual evidence is not a task, a receipt of effect or a method publication.
+ app.post("/projects/:id/manual-results",async c=>{
+  c.header("Cache-Control","no-store");
+  const ctx=c.get("ctx"),owner=c.get("owner"),scope=currentTenantScope();
+  if(!ctx||ctx.actor.kind!=="human"||ctx.actor.id!==owner||!scope||scope.actorId!==owner||scope.tenantId!==ctx.tenantId)throw new AppError("Portfolio scope denied",403);
+  const target={ownerId:owner};
+  const guard=async()=>{
+   if(!await authorizeRead({tenantId:ctx.tenantId,actorId:owner,owner})||
+      await authz.pdp.can(ctx,"read","project",undefined,target)!=="allow"||
+      await authz.pdp.can(ctx,"update","project",undefined,target)!=="allow")throw new AppError("Manual result access denied",403);
+  };
+  await guard();
+  if(!manual)throw new AppError("Confirmed method resolver unavailable",503);
+  const projectId=refId.parse(c.req.param("id")),input=manualInput.parse(await c.req.json());
+  const id=input.requestId.toLowerCase();
+  const matches=(row:ManualResult)=>row.tenantId===ctx.tenantId&&row.authorActorId===owner&&row.projectId===projectId&&row.id===id&&row.expectedUpdatedAt===input.expectedUpdatedAt&&row.result===input.result&&sameMethod(row.method,input.method);
+  const checkMethod=async()=>{
+   const resolved=await manual.resolveConfirmedMethod(ctx,input.method);
+   if(!resolved||!sameMethod(resolved,input.method))throw new AppError("Confirmed method revision changed",409);
+  };
+  const saved=await db.transaction(async tx=>{
+   await guard();
+   const prior=await tx.get<ManualResult>(owner,manualKind,id);
+   if(prior){if(!matches(prior))throw new AppError("Manual result idempotency conflict",409);return prior;}
+   const project=await tx.get<Project>(owner,"projects",projectId);
+   if(!project||project.id!==projectId)throw new AppError("Project not found",404);
+   if(project.updatedAt!==input.expectedUpdatedAt)throw new AppError("Project revision changed",409);
+   await checkMethod();
+   await guard();
+   // CAS fences the exact project revision before appending evidence, without
+   // altering its business content. Both writes use the same Store transaction.
+   const fence=await tx.compareAndSwap<Project>(owner,"projects",projectId,{id:projectId,updatedAt:input.expectedUpdatedAt},{updatedAt:input.expectedUpdatedAt});
+   if(!fence)throw new AppError("Project revision changed",409);
+   await checkMethod();
+   const row:ManualResult={...input,requestId:id,id,tenantId:ctx.tenantId,projectId,authorActorId:owner,source:"human_reported",recordedAt:new Date().toISOString()};
+   const inserted=await tx.insertIfAbsent(owner,manualKind,row);
+   if(inserted)return inserted;
+   const concurrent=await tx.get<ManualResult>(owner,manualKind,id);
+   if(!concurrent||!matches(concurrent))throw new AppError("Manual result idempotency conflict",409);
+   return concurrent;
+  });
+  await guard();
+  return c.json({tenantId:ctx.tenantId,receipt:{id:saved.id,projectId:saved.projectId,authorActorId:saved.authorActorId,source:saved.source,recordedAt:saved.recordedAt,method:saved.method}});
  });
  return app;
 }
