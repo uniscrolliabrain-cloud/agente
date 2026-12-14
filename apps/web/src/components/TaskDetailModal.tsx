@@ -1,5 +1,7 @@
 // C1_TASKDETAIL_V2 - usa TaskTimeline para el plan.
 import { useEffect, useState } from "react";
+import { captureSession, subscribeToSessionChanges } from "../api/client";
+import { statusLabel } from "./command-center/labels";
 import { X } from "lucide-react";
 import { controlTask, getTaskDetail, answerTask } from "../api/tasks";
 // WIRE_TASKDETAIL_TIMELINE_V1
@@ -15,36 +17,50 @@ interface Props {
 type Tab = "plan" | "events" | "artifacts";
 
 export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
+  const [session] = useState(captureSession);
+  const [active, setActive] = useState(session.isCurrent);
   const [detail, setDetail] = useState<TaskDetail | null>(null);
   const [tab, setTab] = useState<Tab>("plan");
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let disposed = false;
+    setDetail(null); setError(null); setAnswer("");
+    const unsubscribe = subscribeToSessionChanges(() => {
+      setActive(false); setDetail(null); setAnswer(""); setError(null);
+    });
     void (async () => {
       try {
-        setDetail(await getTaskDetail(taskId));
+        const value = await getTaskDetail(taskId);
+        if (disposed || !session.isCurrent()) return;
+        if (value.task.id !== taskId) throw Error("Tarea distinta a la solicitada");
+        setDetail(value);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Error cargando detalle");
+        if (!disposed && session.isCurrent()) setError(err instanceof Error ? err.message : "Error cargando detalle");
       }
     })();
-  }, [taskId]);
+    return () => { disposed = true; unsubscribe(); };
+  }, [taskId, session]);
 
   const control = async (action: "pause" | "resume" | "cancel" | "retry") => {
+    if (!session.isCurrent() || detail?.task.id !== taskId) return;
+    if (action === "retry" && (String(detail.task.status) === "outcome_unknown" || detail.task.actionId || String(detail.task.kind) === "operation")) {
+      setError("Reintento no disponible: consulta la evidencia y reconciliación de la operación."); return;
+    }
     try {
       await controlTask(taskId, action);
-      onChanged();
-      onClose();
+      if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error en control");
     }
   };
 
   const submitAnswer = async () => {
+    if (!session.isCurrent() || detail?.task.id !== taskId || detail.task.status !== "waiting_input") return;
     try {
       await answerTask(taskId, answer);
-      onChanged();
-      onClose();
+      if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al responder");
     }
@@ -52,13 +68,14 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
 
   const task: AgentTask | null = detail?.task ?? null;
 
+  if (!active || !session.isCurrent()) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div>
             <div className="modal-title">{task?.title ?? "Cargando⬦"}</div>
-            <div className="modal-sub">{task?.id.slice(0, 12)} · {task?.status}</div>
+            <div className="modal-sub">{task?.id.slice(0, 12)} · {task ? statusLabel(task.status) : ""}</div>
           </div>
           <button className="ghost-icon-button" onClick={onClose}><X size={17} /></button>
         </div>
@@ -86,13 +103,16 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
                   <div style={{ marginTop: 6, fontSize: 13 }}>{task!.error}</div>
                 </div>
               )}
+              {task!.result && <p>Resultado registrado: {task!.result}</p>}
+              <p>El estado de tarea y sus eventos no acreditan por sí solos un efecto externo ni un objetivo cumplido.</p>
+              {String(task!.status) === "outcome_unknown" && <p role="alert">Resultado incierto: reconciliar antes de repetir.</p>}
               {/* WIRE_TASKDETAIL_TIMELINE_V1 */}
               <TaskTimeline plan={task!.plan} />
               <div className="control-row">
                 <button className="ctrl-btn" onClick={() => control("pause")}>Pausar</button>
                 <button className="ctrl-btn" onClick={() => control("resume")}>Reanudar</button>
                 <button className="ctrl-btn danger" onClick={() => control("cancel")}>Cancelar</button>
-                <button className="ctrl-btn" onClick={() => control("retry")}>Reintentar</button>
+                <button className="ctrl-btn" disabled={String(task!.status) === "outcome_unknown" || Boolean(task!.actionId) || String(task!.kind) === "operation"} onClick={() => control("retry")}>Reintentar</button>
               </div>
               {task!.status === "waiting_input" && (
                 <div className="answer-box">
