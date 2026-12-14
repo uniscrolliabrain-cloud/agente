@@ -573,7 +573,8 @@ export async function createApp(
       slowExecutorRole(tenantId, proposer.actorId) === executorRoleId &&
       await cognitionV2.slow.verifiesPublishedProposal(proposal));
   };
-  const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
+  const authorityPorts = createGatePorts({ service: agent, tenants: tenantService, users });
+  const authorityGate = new AuthorityGate({ ...authorityPorts, slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
@@ -1198,7 +1199,35 @@ app.post("/api/billing/customer", async (c) => {
   // Montadas con el store crudo, el panel de un tenant provisionado listaba 0.
   app.route("/api/skills", skillsRoutes(tdb));
   const { chatSopCatalogRoutes } = await import("./chat-sop-catalog-routes.ts");
-  app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
+  const { describeInspectionCapability } = await import("./engine/authority/inspection.ts");
+  const inspectionCatalog = {
+    installed:()=>agent.capabilities.list(),
+    bundle:(tenantId:string)=>agent.tenantCapabilities.resolveBundle(tenantId,true),
+    mode:agent.capabilityMode,
+    hasExecutor:(id:string)=>agent.toolExecutors.has(id),
+  };
+  app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead, {
+    inspection:{
+      member:authorityPorts.member,resolveTarget:authorityPorts.resolveTarget,
+      validateInput:authorityPorts.validateInput,executorRole:authorityPorts.executorRole,rules:authorityPorts.rules,
+    },
+    catalog:inspectionCatalog,
+    authorizeReference:async(ctx,target)=>{
+      // Restrict full contract inspection metadata to a fresh company owner.
+      // SOP/procedure metadata has no equivalent exact-reference ACL yet.
+      if(ctx.actor.kind!=="human"||target.kind!=="capability")return false;
+      const owner=ctx.actor.id;
+      const membership=await tenantService.findMembership(owner,ctx.tenantId);
+      if(membership?.role!=="owner"||!await authorityPorts.member(ctx.tenantId,owner))return false;
+      if(await pdp.can(ctx,"read","sop",undefined,{ownerId:owner,capabilityId:target.capabilityId})!=="allow")return false;
+      const contract=await describeInspectionCapability(inspectionCatalog,ctx,target);
+      if(!contract)return false;
+      const dto={id:contract.id,name:contract.name,version:contract.version};
+      const safe=await fieldFilter.filter(ctx,"sop",dto,{ownerId:owner});
+      return safe.id===dto.id&&safe.name===dto.name&&safe.version===dto.version&&
+        (await tenantService.findMembership(owner,ctx.tenantId))?.role==="owner";
+    },
+  }));
   app.route("/api/sops", sopRoutes(tdb, agent));
   // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
   // destino como eleccion de sesion: membership vigente, compat legacy,
