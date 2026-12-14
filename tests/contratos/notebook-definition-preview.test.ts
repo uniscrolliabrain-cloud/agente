@@ -13,9 +13,12 @@ test("notebook source rejects stale and cross tenant revision",()=>{
 });
 test("C9 preview is deterministic, read only and fail closed",()=>{
  const source=inspectDefinitionSource(page,tenantId,exerciseId,2);
- const input={source,tenantId,definition,verifiedCatalog:catalog,effectiveDomain:pin("d")};
+ const input={source,tenantId,definition,verifiedCatalog:catalog,effectiveDomain:{...pin("d"),kind:"editorial_enterprise_domain" as const}};
  const a=previewNotebookDefinition(input);
  assert.equal(a.state,"resolved_preview");
+ if(a.state==="resolved_preview")assert.equal(a.domainChange,"unchanged");
+ const native=previewNotebookDefinition({...input,effectiveDomain:{...pin("d"),kind:"native_domain"}});
+ if(native.state==="resolved_preview")assert.equal(native.domainChange,"unknown");
  assert.deepEqual(a,previewNotebookDefinition({...input,verifiedCatalog:[...catalog].reverse()}));
  assert.equal(a.installable,false);
  assert.equal(a.authority,"none");
