@@ -1,7 +1,8 @@
 // BUG05_APPROVAL_MODAL_V2 - usa ApprovalInbox para el flujo principal.
 // WIRE_APPROVAL_INBOX_V1 - ApprovalModal delega a ApprovalInbox cuando aplica.
 // C3_APPROVAL_MODAL_V2 - reemplazado por ApprovalInbox para el flujo principal.
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { captureSession, subscribeToSessionChanges } from "../api/client";
 import { X } from "lucide-react";
 import { decideAction, reconcileAction, getWorkspace } from "../api/actions";
 import type { ActionProposal } from "../types/api";
@@ -13,6 +14,9 @@ interface Props {
 }
 
 export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
+  const [session] = useState(captureSession);
+  const [active, setActive] = useState(session.isCurrent);
+  const inFlight = useRef(false);
   const [action, setAction] = useState<ActionProposal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,47 +25,60 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
   const [reconcileNote, setReconcileNote] = useState("");
 
   useEffect(() => {
+    let disposed = false;
+    setAction(null); setError(null); setReconcileNote("");
+    const unsubscribe = subscribeToSessionChanges(() => {
+      setActive(false); setAction(null); setReconcileNote(""); setError(null);
+    });
     void (async () => {
       try {
         const ws = await getWorkspace();
-        const found = ws.actions.find((a) => a.taskId === taskId && a.status === "awaiting_review");
-        if (!found) setError("No hay acción pendiente para esta tarea");
-        else setAction(found);
+        if (disposed || !session.isCurrent()) return;
+        // Kernel review records also live in actions: never route them to legacy decisions.
+        const matches = ws.actions.filter(a => a.taskId === taskId &&
+          !("revision" in a) && !("reviewBinding" in a) && !("capabilityId" in a) &&
+          ["awaiting_review","scheduled","outcome_unknown","expired","failed"].includes(a.status));
+        if (matches.length !== 1) setError("No hay una acción anterior inequívoca para esta tarea. Consulta las revisiones gobernadas en el Centro de Mando.");
+        else setAction(matches[0]);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Error cargando acción");
+        if (!disposed && session.isCurrent()) setError(err instanceof Error ? err.message : "Error cargando acción");
       }
     })();
-  }, [taskId]);
+    return () => { disposed = true; unsubscribe(); };
+  }, [taskId, session]);
 
   const decide = async (decision: "approve" | "deny") => {
-    if (!action) return;
+    if (!action || action.taskId !== taskId || action.status !== "awaiting_review" || Date.parse(action.expiresAt) <= Date.now() || !Number.isFinite(Date.parse(action.expiresAt)) || !session.isCurrent() || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     try {
       await decideAction(action.id, action.hash, decision);
-      onChanged();
-      onClose();
+      if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al decidir");
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
 
   // RECONCILE_MODAL_V1 — handler de reconciliación.
   const reconcile = async (outcome: "executed" | "not_executed") => {
-    if (!action) return;
+    if (!action || action.taskId !== taskId || action.status !== "outcome_unknown" || !session.isCurrent() || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     try {
       await reconcileAction(action.id, outcome, reconcileNote || undefined);
-      onChanged();
-      onClose();
+      if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al reconciliar");
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
 
+  if (!active || !session.isCurrent()) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal small" onClick={(e) => e.stopPropagation()}>
@@ -128,15 +145,18 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
                   className="v2-pill"
                   disabled={busy}
                   onClick={async () => {
+                    if (!session.isCurrent() || inFlight.current || action.taskId !== taskId) return;
+                    inFlight.current = true;
                     setBusy(true);
                     try {
                       const { cancelAction } = await import("../api/actions");
+                      if (!session.isCurrent()) return;
                       await cancelAction(action.id);
-                      onChanged();
-                      onClose();
+                      if (session.isCurrent()) { onChanged(); onClose(); }
                     } catch (err) {
                       setError(err instanceof Error ? err.message : "Error al cancelar");
                     } finally {
+                      inFlight.current = false;
                       setBusy(false);
                     }
                   }}
@@ -183,7 +203,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
               </button>
             </div>
           )}
-          {action && action.status !== "outcome_unknown" && action.status !== "expired" && action.status !== "failed" && (
+          {action && action.status === "awaiting_review" && (
             <>
               <div className="v2-suggestion-card" style={{ cursor: "default", marginBottom: 12 }}>
                 <div className="v2-suggestion-icon">!</div>
@@ -210,8 +230,8 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
                 {JSON.stringify(action.data, null, 2)}
               </pre>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
-                <button className="v2-pill" disabled={busy} onClick={() => decide("deny")}>Denegar</button>
-                <button className="v2-need-action-btn" disabled={busy} onClick={() => decide("approve")}>Aprobar</button>
+                <button className="v2-pill" disabled={busy || !Number.isFinite(Date.parse(action.expiresAt)) || Date.parse(action.expiresAt) <= Date.now()} onClick={() => decide("deny")}>Denegar</button>
+                <button className="v2-need-action-btn" disabled={busy || !Number.isFinite(Date.parse(action.expiresAt)) || Date.parse(action.expiresAt) <= Date.now()} onClick={() => decide("approve")}>Aprobar</button>
               </div>
             </>
           )}
