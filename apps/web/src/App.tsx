@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import type { ChatNavigationContext } from "./api/chat-navigation";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
 import { useChat } from "./hooks/useChat";
@@ -21,7 +22,7 @@ import LoginV3 from "./components/login-v3/LoginV3";
 import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
-import { demoEnabled, isDemoSession, isSyntheticWorkspace } from "./api/client";
+import { demoEnabled, isDemoSession, isSyntheticWorkspace, getSessionRevision, subscribeToSessionChanges } from "./api/client";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
@@ -201,9 +202,20 @@ export default function App() {
     [resolveView],
   );
 
-  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView, {
-    surfaceId: companyOpen ? "company" : codeOpen ? "code" : observabilityOpen ? "observability" : view,
-  });
+  const sessionRevision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  const surface=companyOpen?"company":codeOpen?"code":observabilityOpen?"observability":view;
+  const [workspaceContext,setWorkspaceContext]=useState<{sessionRevision:number;context:ChatNavigationContext}|null>(null);
+  const onKnowledgeContext=useCallback((context:ChatNavigationContext|null)=>{
+    if(getSessionRevision()!==sessionRevision)return;
+    setWorkspaceContext(previous=>context?{sessionRevision,context}:previous?.context.surfaceId==="memory"?null:previous);
+  },[sessionRevision]);
+  const onPortfolioContext=useCallback((resource:{id:string;revision:string}|null)=>{
+    if(getSessionRevision()!==sessionRevision)return;
+    setWorkspaceContext(previous=>resource?{sessionRevision,context:{surfaceId:"projects",resource}}:previous?.context.surfaceId==="projects"?null:previous);
+  },[sessionRevision]);
+  const navigationContext:ChatNavigationContext=!split&&workspaceContext?.sessionRevision===sessionRevision&&workspaceContext.context.surfaceId===surface
+    ?workspaceContext.context:{surfaceId:surface};
+  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView, navigationContext);
 
   if (auth.booting) {
     return (
@@ -373,6 +385,8 @@ export default function App() {
       const real = !demoSession && auth.mode === "live" && Boolean(auth.user?.tenantId);
       return visualComposition.communicationsArea({ real });
     }
+    if(current==="memory")return visualComposition.knowledgeArea(selectView,!split&&surface==="memory"?onKnowledgeContext:undefined);
+    if(current==="projects")return visualComposition.portfolioArea(!split&&surface==="projects"?onPortfolioContext:undefined);
     const entry = demoViews[current as keyof typeof demoViews];
     return typeof entry === "function" ? entry(selectView) : entry;
   };
