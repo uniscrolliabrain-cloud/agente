@@ -1,0 +1,92 @@
+{
+  "report": "documentacion",
+  "generatedAt": "2026-12-14T12:46:03.400Z",
+  "sha": "d37883a79c86836b44798a5b72b7f3c14f38fdee",
+  "data": {
+    "issues": [
+      {
+        "doc": "infra/observability/FABRICA-INTEGRACIONES.md",
+        "ref": "docs/design/integraciones-universales/",
+        "kind": "ruta"
+      }
+    ],
+    "fresh": [
+      {
+        "doc": "docs/manual/01-VISION.md",
+        "refs": 0,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/02-PRODUCTO.md",
+        "refs": 7,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/03-ARQUITECTURA.md",
+        "refs": 6,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/04-REPOSITORIO.md",
+        "refs": 15,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/05-INSTALACION.md",
+        "refs": 0,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/06-CONFIGURACION.md",
+        "refs": 1,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/07-KERNEL.md",
+        "refs": 2,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/08-RUNTIME.md",
+        "refs": 1,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/09-COGNICION.md",
+        "refs": 1,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/10-EMPRESA.md",
+        "refs": 2,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/11-CAPACIDADES.md",
+        "refs": 2,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/12-INTEGRACIONES.md",
+        "refs": 3,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/13-API.md",
+        "refs": 2,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/14-OPERACIONES.md",
+        "refs": 3,
+        "staleDays": 0
+      },
+      {
+        "doc": "docs/manual/15-ROADMAP.md",
+        "refs": 1,
+        "staleDays": 0
+      }
+    ],
+    "legacy": 4069
+  }
+}

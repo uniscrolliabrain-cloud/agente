@@ -1,0 +1,1070 @@
+{
+  "kind": "campaign-report",
+  "generatedAt": "2026-12-14T12:46:15.345Z",
+  "since": "2026-12-13T12:46:13.610Z",
+  "days": 1,
+  "heads": [
+    {
+      "ref": "campaign/core12-ag03-autoridad-efectos",
+      "label": "#99",
+      "filesChanged": 13
+    },
+    {
+      "ref": "campaign/core12-ag05-rls-cognition",
+      "label": "#98",
+      "filesChanged": 14
+    },
+    {
+      "ref": "campaign/core12-ag08-pattern-publication",
+      "label": "#97",
+      "filesChanged": 12
+    },
+    {
+      "ref": "campaign/core12-ag07-sop-procedure",
+      "label": "#96",
+      "filesChanged": 12
+    },
+    {
+      "ref": "campaign/core12-ag02-c8-verticales",
+      "label": "#95",
+      "filesChanged": 64
+    },
+    {
+      "ref": "campaign/core12-ag11-superficies",
+      "label": "#94",
+      "filesChanged": 14
+    },
+    {
+      "ref": "campaign/core12-ag10-arqueologia-p03",
+      "label": "#93",
+      "filesChanged": 7
+    },
+    {
+      "ref": "campaign/core12-ag09-empresa-c9",
+      "label": "#92",
+      "filesChanged": 10
+    },
+    {
+      "ref": "campaign/core12-ag12-certificacion-e2e",
+      "label": "#91",
+      "filesChanged": 6
+    },
+    {
+      "ref": "campaign/core12-ag04-bus-resultados",
+      "label": "#90",
+      "filesChanged": 8
+    },
+    {
+      "ref": "campaign/core12-ag06-laia-jev",
+      "label": "#89",
+      "filesChanged": 10
+    },
+    {
+      "ref": "campaign/core12-ag01-c8-registro",
+      "label": "#88",
+      "filesChanged": 7
+    },
+    {
+      "ref": "convergencia_repos_hijos",
+      "label": "#87",
+      "filesChanged": 75
+    },
+    {
+      "ref": "fix/mi-empresa-ux-detalles",
+      "label": "#85",
+      "filesChanged": 6
+    },
+    {
+      "ref": "campaign/install-ag10-ventas-main",
+      "label": "#83",
+      "filesChanged": 11
+    },
+    {
+      "ref": "campaign/install-ag2-iamotion-integrate",
+      "label": "#82",
+      "filesChanged": 12
+    },
+    {
+      "ref": "campaign/install-ag4-clientes",
+      "label": "#77",
+      "filesChanged": 4
+    },
+    {
+      "ref": "campaign/install-ag9-redes",
+      "label": "#76",
+      "filesChanged": 10
+    },
+    {
+      "ref": "campaign/install-ag7-integrations",
+      "label": "#75",
+      "filesChanged": 16
+    },
+    {
+      "ref": "campaign/install-ag3-webstudio",
+      "label": "#74",
+      "filesChanged": 13
+    },
+    {
+      "ref": "campaign/install-ag1-ciberseguridad",
+      "label": "#73",
+      "filesChanged": 10
+    },
+    {
+      "ref": "plano/p03-ag4-canales-code",
+      "label": "#71",
+      "filesChanged": 162
+    },
+    {
+      "ref": "plano/p03-ag3-empresa",
+      "label": "#70",
+      "filesChanged": 142
+    },
+    {
+      "ref": "plano/p03-ag1-kernel-runtime",
+      "label": "#68",
+      "filesChanged": 143
+    },
+    {
+      "ref": "plano/b01-core03-recovery-scope",
+      "label": "#63",
+      "filesChanged": 2
+    },
+    {
+      "ref": "plano/b01-core02-rls",
+      "label": "#62",
+      "filesChanged": 3
+    },
+    {
+      "ref": "plano/a20-bugs-rapidos",
+      "label": "#56",
+      "filesChanged": 0
+    },
+    {
+      "ref": "plano/a01-mt05-sops-reales",
+      "label": "#53",
+      "filesChanged": 0
+    },
+    {
+      "ref": "fix/ci-code-run-split",
+      "label": "#47",
+      "filesChanged": 3
+    }
+  ],
+  "collisions": [
+    {
+      "file": "apps/server/src/capability-installations.ts",
+      "by": [
+        "#95",
+        "#88",
+        "#87",
+        "#83",
+        "#82",
+        "#76",
+        "#75",
+        "#74",
+        "#73"
+      ]
+    },
+    {
+      "file": "apps/server/src/app.ts",
+      "by": [
+        "#99",
+        "#97",
+        "#88",
+        "#87",
+        "#75",
+        "#73",
+        "#71"
+      ]
+    },
+    {
+      "file": "package.json",
+      "by": [
+        "#95",
+        "#87",
+        "#83",
+        "#82",
+        "#76",
+        "#74",
+        "#73"
+      ]
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "by": [
+        "#95",
+        "#87",
+        "#83",
+        "#82",
+        "#76",
+        "#74"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/authority/operations.ts",
+      "by": [
+        "#99",
+        "#96",
+        "#87",
+        "#75",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/package-tools.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/service.ts",
+      "by": [
+        "#99",
+        "#97",
+        "#96",
+        "#90"
+      ]
+    },
+    {
+      "file": "Dockerfile",
+      "by": [
+        "#95",
+        "#87",
+        "#83",
+        "#82"
+      ]
+    },
+    {
+      "file": "packages/domain/src/capability-package.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75",
+        "#68"
+      ]
+    },
+    {
+      "file": "scripts/capability-pins.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75",
+        "#73"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/clientes-package.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#77"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/google-read-authorization.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/google-read-install.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/google-read-package.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/iamotion-package.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#82"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/redes-package.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#76"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/sales-bootstrap.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#83"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/sales-package.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#83"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/webstudio-installation.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#74"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/webstudio-package.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#74"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/iamotion-v2/contracts.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#82"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/iamotion-v2/install.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#82"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/iamotion-v2/sdk-adapter.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#82"
+      ]
+    },
+    {
+      "file": "apps/server/src/workspace.ts",
+      "by": [
+        "#99",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "packages/integrations/src/google.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "by": [
+        "#95",
+        "#87",
+        "#83"
+      ]
+    },
+    {
+      "file": "scripts/copy-webstudio-release.mjs",
+      "by": [
+        "#95",
+        "#87",
+        "#74"
+      ]
+    },
+    {
+      "file": "scripts/webstudio-pin.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#74"
+      ]
+    },
+    {
+      "file": "tests/capacidades/ag9-redes-vertical.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#76"
+      ]
+    },
+    {
+      "file": "tests/capacidades/google-read-authorization.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "tests/capacidades/google-read-cancellation.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "tests/capacidades/google-read-package.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "tests/capacidades/google-read-vertical.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#75"
+      ]
+    },
+    {
+      "file": "tests/capacidades/iamotion-package.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#82"
+      ]
+    },
+    {
+      "file": "tests/capacidades/iamotion-real.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#82"
+      ]
+    },
+    {
+      "file": "tests/capacidades/redes-package.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#76"
+      ]
+    },
+    {
+      "file": "tests/capacidades/sales-package.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#83"
+      ]
+    },
+    {
+      "file": "tests/capacidades/webstudio-package.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#74"
+      ]
+    },
+    {
+      "file": "tests/capacidades/webstudio-vertical.test.ts",
+      "by": [
+        "#95",
+        "#87",
+        "#74"
+      ]
+    },
+    {
+      "file": "apps/server/src/code/cli.ts",
+      "by": [
+        "#93",
+        "#71"
+      ]
+    },
+    {
+      "file": "apps/server/src/code/native-session.ts",
+      "by": [
+        "#93",
+        "#71"
+      ]
+    },
+    {
+      "file": "apps/server/src/computer.ts",
+      "by": [
+        "#93",
+        "#71"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/authority/adapters.ts",
+      "by": [
+        "#99",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/authority/gate.ts",
+      "by": [
+        "#99",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/authority/procedure.ts",
+      "by": [
+        "#96",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/authority/routes.ts",
+      "by": [
+        "#99",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/business/company-schema-normalization.ts",
+      "by": [
+        "#92",
+        "#70"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/business/company-schema-store.ts",
+      "by": [
+        "#92",
+        "#70"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/business/graph.ts",
+      "by": [
+        "#92",
+        "#70"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/branding-package.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/branding-source.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/branding-vertical.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/marketing-package.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/package-loader.ts",
+      "by": [
+        "#88",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/capabilities/video-package.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/context.ts",
+      "by": [
+        "#98",
+        "#89"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/cognition/v2/workers.ts",
+      "by": [
+        "#98",
+        "#89"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/execution/capability-runner.ts",
+      "by": [
+        "#99",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/execution/pattern-publication.ts",
+      "by": [
+        "#97",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/execution/tool-executors.ts",
+      "by": [
+        "#99",
+        "#68"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/marketing-v2/contracts.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/sop-executor.ts",
+      "by": [
+        "#97",
+        "#96"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/video-v2/contracts.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "apps/server/src/engine/video-v2/sdk-adapter.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "tests/capacidades/ag8-marketing-governed.test.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "tests/capacidades/branding-package.test.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "tests/capacidades/branding-vertical.test.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "tests/capacidades/capability-installations.test.ts",
+      "by": [
+        "#87",
+        "#73"
+      ]
+    },
+    {
+      "file": "tests/capacidades/clientes-package.test.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "tests/capacidades/marketing-package.test.ts",
+      "by": [
+        "#95",
+        "#87"
+      ]
+    },
+    {
+      "file": "tests/core-02/records-rls.test.ts",
+      "by": [
+        "#70",
+        "#62"
+      ]
+    }
+  ],
+  "mainDrift": [
+    {
+      "label": "#98",
+      "ref": "campaign/core12-ag05-rls-cognition",
+      "behind": 6,
+      "files": [
+        "apps/server/src/engine/cognition/v2/runtime.ts",
+        "apps/server/src/engine/cognition/v2/storage.ts"
+      ]
+    },
+    {
+      "label": "#83",
+      "ref": "campaign/install-ag10-ventas-main",
+      "behind": 59,
+      "files": [
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "label": "#82",
+      "ref": "campaign/install-ag2-iamotion-integrate",
+      "behind": 59,
+      "files": [
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "label": "#76",
+      "ref": "campaign/install-ag9-redes",
+      "behind": 59,
+      "files": [
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    },
+    {
+      "label": "#73",
+      "ref": "campaign/install-ag1-ciberseguridad",
+      "behind": 80,
+      "files": [
+        "apps/server/src/app.ts",
+        "apps/server/src/capability-installations.ts",
+        "apps/server/src/engine/capabilities/cyber-package.ts",
+        "apps/server/src/index.ts",
+        "apps/server/src/worker-entry.ts",
+        "package.json",
+        "scripts/capability-pins.ts",
+        "tests/capacidades/capability-installations.test.ts",
+        "tests/capacidades/cyber-package.test.ts"
+      ]
+    },
+    {
+      "label": "#71",
+      "ref": "plano/p03-ag4-canales-code",
+      "behind": 416,
+      "files": [
+        "apps/server/src/app.ts"
+      ]
+    },
+    {
+      "label": "#70",
+      "ref": "plano/p03-ag3-empresa",
+      "behind": 416,
+      "files": [
+        "apps/server/src/engine/build-applier.ts",
+        "tests/contracts-wiring.test.ts"
+      ]
+    },
+    {
+      "label": "#68",
+      "ref": "plano/p03-ag1-kernel-runtime",
+      "behind": 416,
+      "files": [
+        "apps/server/src/engine/authority/adapters.ts",
+        "apps/server/src/engine/authority/gate.ts",
+        "apps/server/src/engine/authority/operations.ts",
+        "apps/server/src/engine/authority/procedure.ts",
+        "apps/server/src/engine/capabilities/package-loader.ts",
+        "apps/server/src/engine/capabilities/package-tools.ts",
+        "apps/server/src/engine/capabilities/registry.ts",
+        "apps/server/src/engine/capabilities/vm-skill-package.ts",
+        "apps/server/src/engine/execution/capability-runner.ts",
+        "apps/server/src/engine/execution/pattern-publication.ts",
+        "apps/server/src/engine/execution/tool-executors.ts",
+        "packages/domain/src/capability-package.ts",
+        "tests/kernel/circuit.test.ts",
+        "tests/kernel/gate.test.ts"
+      ]
+    },
+    {
+      "label": "#63",
+      "ref": "plano/b01-core03-recovery-scope",
+      "behind": 659,
+      "files": [
+        "tests/core-03/recovery-tenant-scope.test.ts"
+      ]
+    },
+    {
+      "label": "#62",
+      "ref": "plano/b01-core02-rls",
+      "behind": 661,
+      "files": [
+        "tests/core-02/records-rls.test.ts"
+      ]
+    },
+    {
+      "label": "#47",
+      "ref": "fix/ci-code-run-split",
+      "behind": 827,
+      "files": [
+        "tests/code-run/governed-code-run.test.ts",
+        "tests/code-run/harness.ts"
+      ]
+    }
+  ],
+  "stale": [
+    {
+      "number": 34,
+      "head": "Trans03",
+      "updatedAt": "2026-11-26T17:52:27Z",
+      "title": "Trans03 · T01 / B1 · Contratos y ownership de integraciones"
+    },
+    {
+      "number": 32,
+      "head": "Trans01",
+      "updatedAt": "2026-11-26T17:52:22Z",
+      "title": "Trans01 T01 · contratos, wiring y evidencia para B1"
+    },
+    {
+      "number": 28,
+      "head": "feat/continuacion-c05-voz-cognition-v2",
+      "updatedAt": "2026-11-23T19:28:49Z",
+      "title": "Integración controlada C05/C06: voz, cognition V2 y observador duradero"
+    },
+    {
+      "number": 24,
+      "head": "feat/agntia-demo-ui-lab-preview",
+      "updatedAt": "2026-11-23T13:52:34Z",
+      "title": "WIP: AgntiaPro synthetic scenario preview in UI Lab"
+    },
+    {
+      "number": 23,
+      "head": "feat/ui-lab-knowledge-notion-v1",
+      "updatedAt": "2026-11-22T18:31:45Z",
+      "title": "feat(ui-lab): compact Notion-like knowledge workspace prototype"
+    },
+    {
+      "number": 20,
+      "head": "release/public-site-legal-20261121",
+      "updatedAt": "2026-11-21T21:14:43Z",
+      "title": "Release: public landing + approved legal pages + Vercel-only manual deploy"
+    },
+    {
+      "number": 19,
+      "head": "campaign/c04-conversacion-universal",
+      "updatedAt": "2026-11-21T20:17:14Z",
+      "title": "C04: conservar los turnos concurrentes del chat"
+    }
+  ],
+  "agents": [
+    {
+      "agent": "core12 · AG01",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG02",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03",
+        "MT04"
+      ]
+    },
+    {
+      "agent": "core12 · AG03",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG04",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG05",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG06",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG07",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG08",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG09",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG10",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG11",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    },
+    {
+      "agent": "core12 · AG12",
+      "reports": [
+        "MT01"
+      ],
+      "handoffs": [
+        "MT02",
+        "MT03"
+      ]
+    }
+  ],
+  "convergences": [
+    {
+      "campaign": "core12",
+      "file": "CONV01",
+      "ref": "campaign/core12-entrega",
+      "pending": [
+        "apps/server/src/app.ts",
+        "apps/server/src/capability-installations.ts",
+        "apps/server/src/engine/cognition/v2/context.ts",
+        "apps/server/src/engine/cognition/v2/workers.ts",
+        "apps/server/src/engine/service.ts",
+        "apps/server/src/engine/authority/operations.ts",
+        "apps/server/src/engine/sop-executor.ts",
+        "apps/server/src/engine/cognition/v2/runtime.ts",
+        "apps/server/src/engine/cognition/v2/storage.ts"
+      ]
+    }
+  ],
+  "docs": {
+    "areas": {
+      "legacy": 4069,
+      "manual": 15,
+      "operaciones": 8,
+      "resources": 61
+    },
+    "activity": {
+      "manual": {
+        "added": 0,
+        "modified": 18,
+        "deleted": 0,
+        "renamed": 15
+      },
+      "operaciones": {
+        "added": 8,
+        "modified": 0,
+        "deleted": 0,
+        "renamed": 0
+      },
+      "legacy": {
+        "added": 3849,
+        "modified": 0,
+        "deleted": 0,
+        "renamed": 219
+      },
+      "resources": {
+        "added": 61,
+        "modified": 0,
+        "deleted": 0,
+        "renamed": 0
+      },
+      "(estructura antigua)": {
+        "added": 16,
+        "modified": 27,
+        "deleted": 1896,
+        "renamed": 0
+      },
+      "campaigns": {
+        "added": 0,
+        "modified": 0,
+        "deleted": 352,
+        "renamed": 0
+      },
+      "design": {
+        "added": 0,
+        "modified": 0,
+        "deleted": 1,
+        "renamed": 0
+      }
+    },
+    "catalogs": []
+  }
+}
