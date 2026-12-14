@@ -1526,10 +1526,7 @@ export class AgentService {
       throw new AppError("El usuario destino no existe o esta inactivo", 422);
     const trimmed = reason.trim().slice(0, 2000);
     if (!trimmed) throw new AppError("Falta el motivo del escalado", 422);
-    const updated = await this.db.compareAndSwap<AgentTask>(
-      owner,
-      "tasks",
-      taskId,
+    const updated = await casTaskWithOutcome(this.db, owner, taskId,
       { status: task.status, leaseId: task.leaseId ?? null },
       {
         assignedTo: toUserId,
@@ -1543,7 +1540,7 @@ export class AgentService {
         leaseId: null,
         leaseUntil: null,
         updatedAt: new Date().toISOString(),
-      },
+      }, Boolean(this.bus && currentTenantScope()),
     );
     if (!updated) throw new AppError("La tarea cambio; refresca e intentalo de nuevo", 409);
     // ESCALATE_ABORT_ORDER_FIX_V1 - antes se abortaba el worker antes del CAS.
@@ -1638,7 +1635,7 @@ export class AgentService {
           nextCheckAt: date(),
         },
       );
-    let finalTask = updated;
+    let finalTask: AgentTask = updated;
     if (action === "cancel" && task.actionId) {
       const proposal = await this.db.get<ActionProposal>(owner, "actions", task.actionId);
       if (proposal?.status === "awaiting_review")
