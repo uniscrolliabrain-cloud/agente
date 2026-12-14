@@ -12,3 +12,6 @@ Orden de commits:
 9. Commit que incorpora este registro (SHA se verifica en PR/merge).
 Entrega observada antes de recepción: 9a06e7874e5f5d1be480ef9843fb4bf378ffd076.
 Código en apps/web/src/api/company-notebook.ts y apps/web/src/workspaces/company-v2/{CompanyNotebook.tsx,notebook-draft.ts}. Informes MT01–03 en informes/ag3. Casos de aceptación especificados, NOT_RUN. Cruces pendientes AG2 (callback y congelado), AG5/6/7 (resolución versionada y compartir borrador explícito). No certificación ni producción. Recepción solicitada mediante merge ordinario preservando ascendencia.
+
+## Recepción realizada
+PR #102 fusionado mediante merge ordinario (sin squash ni rebase). HEAD de ag3 c60ab8c0e1be82cfa0ee2b68e0011542d62f442f; merge y punta de entrega verificada 7cfb429192419cae9dad69441d21e2f869012f3a. Los nueve commits se incorporaron; ninguno quedó fuera por conflicto. No certificación ni pruebas ejecutadas. Cruces de integración descritos arriba.
