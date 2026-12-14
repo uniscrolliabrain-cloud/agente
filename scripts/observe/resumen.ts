@@ -1,0 +1,53 @@
+// OBSERVATORIO_V1 - Resumen del dia: indice de todos los informes y las señales de desvio que
+// cada uno ha levantado. Lee los JSON de --dir (hoy) y --previous (ayer). Se escribe como README.md.
+import { readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { git, outDir, previous, read } from "./lib/common.ts";
+
+const dir = outDir();
+const load = (name: string) => { try { return JSON.parse(read(join(dir, `${name}.json`))); } catch { return null; } };
+const reports = readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md").map((f) => f.replace(/\.md$/, "")).sort();
+const signals: string[] = [];
+const push = (from: string, xs: string[] | undefined) => { for (const x of xs ?? []) signals.push(`**${from}** · ${x}`); };
+
+const gates = load("auditorias")?.data.gates as { name: string; ok: boolean }[] | undefined;
+// Informativos (lint, build web): solo avisan cuando cambian de estado respecto a ayer.
+const INFORMATIVE = /^(lint|build web)/;
+const prevGates = (previous<{ data: { gates: { name: string; ok: boolean }[] } }>("auditorias")?.data.gates) ?? [];
+const wasOk = (n: string) => prevGates.find((g) => g.name === n)?.ok;
+push("gates", gates?.filter((g) => !g.ok && (!INFORMATIVE.test(g.name) || wasOk(g.name) === true)).map((g) => `❌ ${g.name}`));
+push("gates", gates?.filter((g) => g.ok && wasOk(g.name) === false).map((g) => `✅ vuelve a verde: ${g.name}`));
+const t = load("tests-salud")?.data;
+push("tests", t?.newlyFailing.map((n: string) => `empieza a fallar: ${n}`));
+push("biopsia", load("biopsia-diaria")?.data.signals?.filter((s: string) => !s.includes("ningún test importa")));
+push("arquitectura", load("arquitectura")?.data.signals);
+const dep = load("dependencias")?.data;
+if (dep) { const v = dep.vulnerabilities ?? {}; if ((v.critical ?? 0) + (v.high ?? 0)) signals.push(`**dependencias** · ${v.critical ?? 0} críticas y ${v.high ?? 0} altas`); }
+const cfg = load("configuracion")?.data;
+push("configuración", cfg?.newVars?.filter((v: string) => cfg.undocumented.includes(v)).map((v: string) => `variable nueva sin documentar: ${v}`));
+const api = load("api")?.data;
+if (api?.added?.length || api?.removed?.length) signals.push(`**api** · ${api.added.length} endpoint(s) nuevos, ${api.removed.length} retirados`);
+const camp = load("campanas");
+if (camp?.collisions?.length) signals.push(`**campañas** · ${camp.collisions.length} archivos de código tocados por varios PR activos`);
+for (const c of camp?.convergences ?? []) if (c.pending.length) signals.push(`**campañas** · ${c.campaign} ${c.file}: ${c.pending.length} pendiente(s) de reconciliar`);
+const rumbo = load("rumbo")?.data;
+if (rumbo?.d30) for (const h of rumbo.d30.horizons) if (!h.commits) signals.push(`**rumbo** · el horizonte «${h.horizon}» no ha recibido trabajo en 30 días`);
+
+const date = new Date().toISOString().slice(0, 10);
+const TITLES: Record<string, string> = {
+  "auditorias": "Gates y auditorías", "tests-salud": "Salud de las pruebas", "biopsia-diaria": "Biopsia diaria · 30 dominios",
+  "arquitectura": "Arquitectura y fronteras", "rumbo": "Rumbo frente a la hoja de ruta", "campanas": "Campañas, PR y convergencias",
+  "codigo": "Desarrollo del código", "ramas": "Higiene de ramas", "api": "Superficie HTTP", "configuracion": "Configuración",
+  "documentacion": "Documentación viva", "superficies": "Superficies: real frente a demo", "capacidades": "Capacidades y repos hijos",
+  "dependencias": "Dependencias y vulnerabilidades",
+};
+const order = Object.keys(TITLES);
+reports.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+const md = [
+  `# Observatorio · ${date}`, `main \`${git("rev-parse", "--short", "HEAD")}\` · ${reports.length} informes`, "",
+  gates ? `Gates: ${gates.filter((g) => g.ok).length}/${gates.length} en verde${t ? ` · Tests: ${t.summary.pass ?? "?"} pasan, ${t.summary.fail ?? "?"} fallan` : ""}` : "",
+  "", `## Señales de desvío · ${signals.length}`, ...(signals.length ? signals.map((s) => `- ${s}`) : ["- ninguna: el día no se desvía de lo esperado"]),
+  "", "## Informes", ...reports.map((r) => `- [${TITLES[r] ?? r}](${r}.md)`),
+].join("\n") + "\n";
+writeFileSync(join(dir, "README.md"), md);
+process.stdout.write(md);

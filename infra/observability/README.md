@@ -30,6 +30,13 @@ Tres capas que se complementan:
   pendientes de cada `convergence/CONV*.md`, PR fuera de la convergencia en curso y actividad de la
   documentación (manual, operaciones, recursos, legacy y el catálogo del escribano cuando exista).
   En local: `npx tsx scripts/observe/campaign-report.ts --days 2`.
+- **Observatorio diario** (`.github/workflows/observatorio.yml`, 04:41 UTC): ejecuta gates y auditorías,
+  la suite completa, dependencias y 14 informes (`scripts/observe/*.ts`) y los publica en la rama
+  `observatorio`, carpeta `informes/AAAA-MM-DD/`, con un README de señales de desvío frente al día
+  anterior: biopsia diaria de los 30 dominios de la Biopsia-30 (criterios B01–B20 medibles), arquitectura
+  y fronteras (kernel sin dominio, ciclos), rumbo frente a la hoja de ruta, salud de tests, superficie HTTP,
+  configuración, documentación viva, superficies real/demo, capacidades, dependencias, ramas, código y campañas.
+  Los dominios se ajustan en `scripts/observe/lib/domains.ts`.
 - Fábrica de integraciones: contrato de observación en [FABRICA-INTEGRACIONES.md](FABRICA-INTEGRACIONES.md).
 
 ## Métricas y Grafana
