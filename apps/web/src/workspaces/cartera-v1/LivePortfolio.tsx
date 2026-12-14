@@ -26,7 +26,9 @@ function Rail({title,items,open,saved,toggle}:{title:string;items:PortfolioProje
  if(!items.length)return null;
  return <section className="cv-shelf"><header><h2>{title}</h2><div><button aria-label="Anterior" onClick={()=>rail.current?.scrollBy({left:-rail.current.clientWidth*.85,behavior:"smooth"})}>‹</button><button aria-label="Siguiente" onClick={()=>rail.current?.scrollBy({left:rail.current.clientWidth*.85,behavior:"smooth"})}>›</button></div></header><div className="cv-rail" ref={rail}>{items.map(p=><article key={p.id} className="cv-card" style={{backgroundImage:"linear-gradient(0deg,#171322e8,transparent 85%),url("+coverUrl("work")+")"}}><button className="cv-open" onClick={()=>open(p.id)}><small>Proyecto · {p.status}</small><h3>{p.name}</h3><span>{p.updatedAt}</span></button><button className="cv-save" aria-label="Mi lista temporal" aria-pressed={saved.includes(p.id)} onClick={()=>toggle(p.id)}>{saved.includes(p.id)?"✓":"+"}</button></article>)}</div></section>;
 }
-export default function LivePortfolio({methodSelection}:{methodSelection?:{tenantId:string;projectId:string;method:ConfirmedMethodRef}}={}){
+export type PortfolioMethodSelection={tenantId:string;projectId:string;method:ConfirmedMethodRef};
+export type PortfolioResourceRef={id:string;revision:string};
+export default function LivePortfolio({methodSelection,onResourceContext}:{methodSelection?:PortfolioMethodSelection;onResourceContext?:(ref:PortfolioResourceRef|null)=>void}={}){
  const [session]=useState(captureSession),[rows,setRows]=useState<PortfolioProject[]>([]),[cursor,setCursor]=useState<PortfolioCursor|null>(null);
  const [request,setRequest]=useState<{cursor:PortfolioCursor|null;revision:number}>({cursor:null,revision:0});
  const [state,setState]=useState<"loading"|"ready"|"error">("loading"),[error,setError]=useState("");
@@ -42,6 +44,8 @@ export default function LivePortfolio({methodSelection}:{methodSelection?:{tenan
   }).catch(e=>{if(controller.signal.aborted||!session.isCurrent())return;setRows([]);setSelected(null);setHero(null);setSaved([]);setCursor(null);setState("error");setError(e instanceof ApiError&&e.status===403?"Acceso denegado":"No se pudo verificar la cartera");});
   return()=>controller.abort();
  },[request,session]);
+ const contextualProject=state==="ready"?rows.find(p=>p.id===selected):undefined;
+ useEffect(()=>{onResourceContext?.(session.isCurrent()&&contextualProject?{id:contextualProject.id,revision:contextualProject.updatedAt}:null);return()=>onResourceContext?.(null);},[onResourceContext,contextualProject?.id,contextualProject?.updatedAt,session]);
  if(!session.isCurrent())return null;
  const refresh=()=>{setRows([]);setSelected(null);setHero(null);setSaved([]);setCursor(null);setState("loading");setRequest(old=>({cursor:null,revision:old.revision+1}));};
  const supported=filter==="Todos"||filter==="Proyecto";
