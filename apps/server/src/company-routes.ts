@@ -13,6 +13,7 @@
 import { Hono } from "hono";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
+import { definitionSourceRequest, inspectDefinitionSource } from "./engine/business/notebook-definition.ts";
 import type { AgentRole } from "../../../packages/domain/src/agent.ts";
 import {
   resolveTenantCapabilityBundle,
@@ -153,6 +154,32 @@ export function companyRoutes(
     });
     if(!saved)throw new AppError("El documento cambió en otra sesión. Conserva tu borrador y revisa la versión guardada.",409);
     return c.json({tenantId:ctx.tenantId,id,version:saved.version,blocks:saved.blocks});
+  });
+
+  // Read-only editorial evidence for a specific saved revision. No publication.
+  app.get("/notebook/:id/definition-source", async c => {
+    c.header("Cache-Control", "no-store");
+    const ctx = c.get("ctx"), owner = c.get("owner");
+    await notebookAccess(ctx, owner);
+    const input = definitionSourceRequest.parse({
+      exerciseId: c.req.param("id"), revision: Number(c.req.query("revision")),
+    });
+    const read = () => withTenantRls(global, ctx.tenantId, () =>
+      global.get<NotebookRecord>(notebookKey(ctx.tenantId), notebookKind, input.exerciseId));
+    const first = await read();
+    await notebookAccess(ctx, owner);
+    const latest = await read();
+    await notebookAccess(ctx, owner);
+    let source, verified;
+    try {
+      source = inspectDefinitionSource(first, ctx.tenantId, input.exerciseId, input.revision);
+      verified = inspectDefinitionSource(latest, ctx.tenantId, input.exerciseId, input.revision);
+    } catch {
+      throw new AppError("La revisión del documento no está disponible o ha cambiado", 409);
+    }
+    if (JSON.stringify(source) !== JSON.stringify(verified))
+      throw new AppError("La revisión del documento cambió", 409);
+    return c.json({tenantId:ctx.tenantId, ...verified});
   });
 
   app.put("/capability-bundle", async (c) => {
