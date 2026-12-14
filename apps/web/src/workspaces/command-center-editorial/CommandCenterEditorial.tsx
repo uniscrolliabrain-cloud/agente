@@ -8,6 +8,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useEditorialEntrance } from "./editorial-motion";
 import type { CompanyOverview, CompanyTask } from "../../api/company";
 import AgentCreateModal from "../../components/AgentCreateModal";
+import GovernedReviewInbox from "../../components/command-center/GovernedReviewInbox";
 import { AddMemberModal } from "../../components/command-center/AddMemberModal";
 import { briefingText } from "../../components/command-center/BriefingCard";
 import SampleDashboardLegacy from "../../components/command-center/SampleDashboardLegacy";
@@ -254,6 +255,8 @@ export function CommandCenterEditorial({
                 onReviewTask={reviewTask}
               />
             )}
+
+            {show.attention && !demoSession && !labNavigation && <GovernedReviewInbox key={overview.tenant.id}/>}
 
             {filter === "todo" && (
               <EditorialFeed tasks={feedTasks} whoFor={whoFor} onOpenTask={openTask} />
