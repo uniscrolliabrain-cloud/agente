@@ -59,7 +59,7 @@ export async function recordProfessionalPrompt(
 
 /** Server-owned adapters for AG5/AG6. Their results are descriptive data,
  * never system instructions. No allow-all policy may be mounted here. */
-import { assertTurnScope, resolveTurnLocation, type TurnNavigation, type TurnLocationPort } from "./context.ts";
+import { assertTurnScope, resolveTurnLocation, parseTurnNavigation, type TurnNavigation, type TurnLocationPort } from "./context.ts";
 import { turnContextEvidenceSchema, type TurnContextEvidence } from "./prompts.ts";
 import { z } from "zod";
 
@@ -146,4 +146,17 @@ export async function prepareTransversalPrompt(
   };
   await assertCurrent();
   return {text:render(),evidence,assertCurrent};
+}
+
+/** Single entrypoint for AG12 Fast composition. No navigation means legacy
+ * behavior; proposed navigation without trusted ports fails closed. */
+export async function prepareFastTransversalPrompt(
+  context:Pick<ContextServingFacade,"assertAuthorized">,
+  identity:CognitiveIdentity,state:unknown,query:string,
+  ports:TurnPromptPorts|undefined,maxBytes=8000,
+):Promise<PreparedTurnPrompt|undefined>{
+  const navigation=parseTurnNavigation(state);
+  if(!navigation)return undefined;
+  if(!ports)throw Error("TURN_CONTEXT_PORTS_UNAVAILABLE");
+  return prepareTransversalPrompt(context,identity,navigation,query,ports,maxBytes);
 }
