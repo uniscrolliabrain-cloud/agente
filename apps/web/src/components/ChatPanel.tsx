@@ -21,6 +21,8 @@ async function uploadForChat(file: File): Promise<ChatAttachment> {
 }
 
 interface ChatState {
+  navigationContext?: import("../api/chat").ChatNavigationContext;
+  lastTurnNavigation?: {context: import("../api/chat").ChatNavigationContext; messageId:string} | null;
   roleId?: string;
   setRoleId?: (id: string | undefined) => void;
   personaId?: string;

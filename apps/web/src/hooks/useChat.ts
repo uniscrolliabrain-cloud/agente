@@ -39,9 +39,11 @@ export function useChat(
   const [automation, setAutomation] = useState<ThreadAutomation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
+  const [lastTurnNavigation, setLastTurnNavigation] = useState<{threadId:string; sessionRevision:number; messageId:string; context:ChatNavigationContext} | null>(null);
 
   useEffect(() => {
     loadedRevision.current = null;
+    setLastTurnNavigation(null);
     setRoleId(undefined);
     setPersonaId(undefined);
     setMessages([]);
@@ -97,6 +99,7 @@ export function useChat(
         timestamp: now(),
         attachment,
       };
+      setLastTurnNavigation(turnNavigation ? {threadId, sessionRevision:getSessionRevision(), messageId:userMsg.id, context:turnNavigation} : null);
       const history = [...messages, userMsg];
       setMessages(history);
       setStreaming(true);
@@ -239,6 +242,8 @@ export function useChat(
   }, []);
 
   return {
+    navigationContext: loadedRevision.current === revision ? navigationContext : undefined,
+    lastTurnNavigation: loadedRevision.current === revision && lastTurnNavigation?.threadId === threadId && lastTurnNavigation.sessionRevision === revision ? lastTurnNavigation : null,
     messages: loadedRevision.current === revision ? messages : [],
     streaming: loadedRevision.current === revision && streaming,
     sendDisabled: !enabled || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
