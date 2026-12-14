@@ -1,3 +1,17 @@
+# ORDEN VIGENTE R2 — Implementación, no certificación
+Esta actualización del fundador prevalece sobre la planificación MT02+ original. MT01 permanece histórico. Leer íntegramente [PLAN-R2](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/core12-convergencia/docs/campaigns/core12/PLAN-R2.md) y [CONTRATOS-R2](https://github.com/uniscrolliabrain-cloud/agente/blob/campaign/core12-convergencia/docs/campaigns/core12/CONTRATOS-R2.md) antes de cada S. S autoriza un MT de implementación con commits de código; si MT01 falta, terminar informe breve y avanzar a código en ese turno. No ejecutar suites/typecheck/E2E ni proveedores, no certificar: orquestador lo hará después. Preservar invariantes y pruebas existentes. Entrega por PR hacia campaign/core12-entrega, sin merge por agente. No modificar main, producción ni cuentas.
+
+## Tu plan vinculante
+Rama: campaign/core12-ag02-c8-verticales
+MT02: recuperar e implementar adaptadores/artefactos Cyber, IAMotion, WebStudio, Clientes y Marca; contrastar #87 y PR previos con main; conectar entradas solo tras contrato AG01. MT03: recuperar Vídeo, Google native, Marketing, Redes y Ventas, con puertos de host autorizados; escoger operaciones útiles sin efectos externos para primer montaje. MT04: completar lockfile único, Dockerfile, pins reproducibles, registro diez verticales y compatibilidad de arranque. Si una vertical carece de artefacto legítimo, dejar bloqueo explícito y no fabricar un instalador. Entrega por lotes de commits. No ejecutar proveedores ni pruebas.
+Dependencias: AG01 congela interfaz en MT02; AG02 dueño único de package.json/lockfile/vendor/entradas C8, coordinar Dockerfile. AG03 binding; AG10 patrimonio. Fuente AG02 MT01 incluye ramas marca/vídeo/marketing.
+
+## Entrega por MT
+Commit funcional y ficha docs/campaigns/core12/handoff/AG02/MTxx.md con SHA, archivos, contratos, consumidores, dependencias, riesgos y casos de prueba pendientes NOT_RUN. Al completar, abrir PR hacia campaign/core12-entrega, no main; orquestador fusiona. 
+
+---
+
+# Contexto histórico inicial (la planificación posterior a MT01 queda sustituida por R2)
 # Campaña CORE12 · 14 diciembre 2026
 Base común congelada: `7103b8f54f5cb3a1b1f6f529dd03688f36525504`. Antes de cada MT comprobar main y rama propia, conservar concurrencia. No rebase/force push/merge a main/deploy sin autorización. Solo rama asignada. 
 ## Lectura obligatoria
