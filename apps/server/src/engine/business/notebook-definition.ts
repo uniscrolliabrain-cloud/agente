@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { digest } from "../cognition/v2/storage.ts";
+import { actorIdSchema } from "../../../../../packages/domain/src/actors/manifest.ts";
 import { resolveCompanyDefinition, companyDefinitionSchema } from "../../../../../packages/domain/src/company-definition.ts";
 
 export const definitionExerciseId = z.string().regex(/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/);
@@ -86,4 +87,43 @@ export function previewNotebookDefinition(input: PreviewInputs) {
     candidate.id===effectiveDomain.id && candidate.revision===effectiveDomain.revision && candidate.digest===effectiveDomain.digest ? "unchanged" : "different";
   const result = {...base,state:"resolved_preview",definition:resolved,definitionDigest:digest(resolved),domainChange} as const;
   return {...result,digest:digest(result)};
+}
+
+/** Explicit editorial selections only. These pins describe saved human decisions,
+ * not installed schemas, published SOPs or execution grants. */
+const decisionKind = z.enum(["profile","businessSchema","enterpriseDomain","organization","sop","trigger","schedule"]);
+const decisionRef = z.strictObject({
+  kind:decisionKind, exerciseId:definitionExerciseId,
+  revision:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  blockId:z.string().min(1).max(100).regex(/^[A-Za-z0-9_-]+$/),
+});
+export const editorialSelectionsSchema = z.array(decisionRef).max(200).refine(
+  refs=>new Set(refs.map(r=>JSON.stringify([r.kind,r.exerciseId,r.blockId]))).size===refs.length);
+export type EditorialSelection = z.infer<typeof decisionRef>;
+const positions = z.array(actorIdSchema).min(1).max(1000).refine(ids=>new Set(ids).size===ids.length);
+const decisionSchema = z.strictObject({
+  kind:decisionKind,
+  description:z.string().min(1).max(16000).refine(s=>s.trim().length>0),
+  positionIds:positions.optional(),
+}).refine(v=>v.kind==="organization"?v.positionIds!==undefined:v.positionIds===undefined);
+
+/** The selected block must itself be an explicit, typed editorial decision.
+ * The server derives the pin from the exact stored block. Free text is not
+ * promoted, and no catalog or digest supplied by the caller is trusted. */
+export function resolveEditorialDecision(raw:unknown,tenantId:string,selection:EditorialSelection){
+  const ref=decisionRef.parse(selection);
+  const evidence=inspectDefinitionSource(raw,tenantId,ref.exerciseId,ref.revision);
+  if(evidence.state!=="saved_editorial"||!("source" in evidence))throw Error("C9_DECISION_SOURCE_UNAVAILABLE");
+  const block=evidence.source.blocks.find(b=>b.id===ref.blockId);
+  if(!block||block.kind!=="text")throw Error("C9_DECISION_BLOCK_UNAVAILABLE");
+  let value:unknown;
+  try{value=JSON.parse(block.text);}catch{throw Error("C9_DECISION_NOT_STRUCTURED");}
+  const parsed=decisionSchema.safeParse(value);
+  if(!parsed.success||parsed.data.kind!==ref.kind)throw Error("C9_DECISION_INVALID");
+  const id=ref.exerciseId+":"+ref.blockId;
+  const pin={id,revision:ref.revision,digest:digest({tenantId,ref,block})};
+  const entry={...pin,tenantId,kind:ref.kind,
+    ...(parsed.data.positionIds?{positionIds:parsed.data.positionIds}:{})};
+  return {pin,entry,source:{exerciseId:ref.exerciseId,blockId:ref.blockId,revision:ref.revision},
+    description:parsed.data.description,authority:"none",installable:false} as const;
 }
