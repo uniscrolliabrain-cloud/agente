@@ -30,6 +30,7 @@ export type OperationState = z.infer<typeof operationStateSchema>;
 export interface OperationDeps {
   runner: Pick<CapabilityRunner, "runWithResult" | "readWithResult">;
   slowProposalCurrent?(proposal: OperationProposal): Promise<boolean>;
+  assertReleasedReview?(request: import("./gate.ts").ReleasedReviewRequest): Promise<import("./gate.ts").ReviewConnection | null>;
   store: {
     get<T>(owner: string, kind: string, id: string): Promise<T | null>;
     compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
@@ -57,6 +58,13 @@ export class OperationExecutor {
       if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId || decision.owner !== owner || decision.owner !== actorId || decision.roleId !== roleId)
         throw Error("OPERATION_DECISION_REVOKED");
       if (decision.reviewId && task.state.approvalId !== decision.reviewId) throw Error("OPERATION_REVIEW_BINDING_MISMATCH");
+      if (decision.reviewId) {
+        if (!this.deps.assertReleasedReview) throw Error("OPERATION_REVIEW_VERIFIER_REQUIRED");
+        await this.deps.assertReleasedReview({tenantId:task.tenantId!,principal:owner,roleId,
+          taskId:task.id,reviewId:decision.reviewId,decisionId:op.decisionId,input:op.input});
+      } else if (op.requiresApproval || task.state.approvalId) {
+        throw Error("OPERATION_REVIEW_BINDING_MISMATCH");
+      }
       if (decision.proposerKind === "slow") {
         if (!decision.reviewId || !decision.revision) throw Error("SLOW_PROVENANCE_DENIED");
         const review = await this.deps.store.get<{ status: string; tenantId: string; taskId: string; operationDecisionId: string; principal: string;

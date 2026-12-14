@@ -114,16 +114,12 @@ export class WorkspaceService {
         ? null
         : { id: value?.connectionId ?? "sample-google", account: "alex@example.com" };
     }
-    const tokens = await this.googleAuth.tokens(owner);
-    // APPROVAL_CONNECTION_GENERATION_V1 - la generacion de la credencial permite
-    // invalidar una revision preparada antes de rotar la conexion.
-    const generation = (tokens as { generation?: string } | null)?.generation;
-    return tokens
-      ? {
-          id: tokens.connectionId,
-          account: tokens.account,
-          ...(generation ? { generation } : {}),
-        }
+    // Generation belongs to the durable credential, not the decrypted token
+    // payload. Reuse the authoritative GoogleAuth connection projection.
+    const connection = await this.googleAuth.connection(owner);
+    return connection
+      ? {id:connection.id,account:connection.account,
+          ...(connection.generation ? {generation:connection.generation} : {})}
       : null;
   }
   async connected(owner: string) {
