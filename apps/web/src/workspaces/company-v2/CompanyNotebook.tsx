@@ -1,3 +1,4 @@
+import type { ChatNavigationContext } from "../../api/chat-navigation";
 import { useState, useSyncExternalStore, useEffect, useRef } from "react";
 import { ArrowLeft, Menu, MessageSquare, X, BookOpen, Fingerprint, Target, Handshake, Users, Workflow, Boxes, ChartNoAxesCombined } from "lucide-react";
 import { BrandLockup } from "../../components/BrandMark";
@@ -207,9 +208,15 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     if(mobile)closeRail();
   };
   const sample=examples.find(e=>e.id===exampleId);
-  const contextualChat:DockChat={...chat,send:(text,attachment)=>{
+  const source = !demo && ready && !dirty && !recovering[id] && !busy[id] && !conflicts[id]
+    ? notebookSource(id,saved[id]?.version??0) : null;
+  const navigationContext:ChatNavigationContext={
+    surfaceId:"company",sectionId:category.id,exerciseId:exercise.id,
+    ...(source?{resource:{id:source.id,revision:String(source.revision)}}:{}),
+  };
+  const contextualChat:DockChat={...chat,navigationContext,send:(text,attachment)=>{
     if(!session.isCurrent()||chat.streaming||chat.sendDisabled)return;
-    chat.send("Estoy en Mi Empresa, sección "+category.label+", ejercicio "+exercise.title+" ("+exercise.id+").\n\n"+text,attachment);
+    chat.send(text,attachment,navigationContext);
   }};
   return <div className="cn-root" data-chat-open={chatOpen} role="dialog" aria-modal="true" aria-label="Mi Empresa">
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}
