@@ -7,7 +7,7 @@ import {AppError} from "./errors.ts";
 import type {AuthzDeps,PolicyContext} from "./engine/authz/pdp.ts";
 import type {WorkspaceReadPort} from "./engine/workspaces/dispatcher.ts";
 const refId=z.string().min(1).max(200);
-const methodRef=z.strictObject({methodId:refId,revision:z.number().int().positive(),documentId:refId,sourceRevision:z.number().int().positive(),blockId:refId,sourceDigest:z.string().regex(/^[a-f0-9]{64}$/)});
+const methodRef=z.strictObject({methodId:refId,purpose:refId,revision:z.number().int().positive(),documentId:refId,sourceRevision:z.number().int().positive(),blockId:refId,sourceDigest:z.string().regex(/^[a-f0-9]{64}$/)});
 const manualInput=z.strictObject({requestId:z.string().uuid(),expectedUpdatedAt:z.iso.datetime({offset:true}),method:methodRef,result:z.string().trim().min(1).max(10000)});
 type ManualInput=z.infer<typeof manualInput>;
 type ManualResult=ManualInput & {id:string;tenantId:string;projectId:string;authorActorId:string;source:"human_reported";recordedAt:string};
@@ -17,7 +17,7 @@ export interface PortfolioManualPorts {
  resolveConfirmedMethod(ctx:PolicyContext,ref:z.infer<typeof methodRef>):Promise<z.infer<typeof methodRef>|null>;
 }
 const manualKind="project-manual-results";
-const sameMethod=(a:z.infer<typeof methodRef>,b:z.infer<typeof methodRef>)=>a.methodId===b.methodId&&a.revision===b.revision&&a.documentId===b.documentId&&a.sourceRevision===b.sourceRevision&&a.blockId===b.blockId&&a.sourceDigest===b.sourceDigest;
+const sameMethod=(a:z.infer<typeof methodRef>,b:z.infer<typeof methodRef>)=>a.methodId===b.methodId&&a.purpose===b.purpose&&a.revision===b.revision&&a.documentId===b.documentId&&a.sourceRevision===b.sourceRevision&&a.blockId===b.blockId&&a.sourceDigest===b.sourceDigest;
 export function portfolioRoutes(db:TenantScopedStore,authz:AuthzDeps,authorizeRead:WorkspaceReadPort,manual?:PortfolioManualPorts){
  const app=new Hono<{Variables:{owner:string;ctx:PolicyContext}}>();
  app.get("/projects",async c=>{
@@ -87,6 +87,7 @@ export function portfolioRoutes(db:TenantScopedStore,authz:AuthzDeps,authorizeRe
    const fence=await tx.compareAndSwap<Project>(owner,"projects",projectId,{id:projectId,updatedAt:input.expectedUpdatedAt},{updatedAt:input.expectedUpdatedAt});
    if(!fence)throw new AppError("Project revision changed",409);
    await checkMethod();
+   await guard();
    const row:ManualResult={...input,requestId:id,id,tenantId:ctx.tenantId,projectId,authorActorId:owner,source:"human_reported",recordedAt:new Date().toISOString()};
    const inserted=await tx.insertIfAbsent(owner,manualKind,row);
    if(inserted)return inserted;
