@@ -1,0 +1,45 @@
+# DOGFOODING-01 — Capacidades operativas e instalación seamless
+Fecha: 2026-12-14. Dirección: founder. Estado: lanzamiento, no certificación.
+Objetivo: utilizar durante la primera semana de dogfooding las capacidades que se desarrollaron o recuperaron el 13 de diciembre en los carriles de instalación AG01–AG10. Finalizar en origen, no reescribir en el padre. LAIA y los profesionales deben descubrir, explicar, proponer y comunicar el trabajo real con la misma coherencia contextual de Dirección Sistémica / Mi Empresa.
+## Repositorios y ramas
+Organización: uniscrolliabrain-cloud. Cada rama nueva conserva como base el trabajo previo. No asumir que una rama antigua está en main: comprobar ancestry y diferencias semánticas.
+| AG | Repo | Base | Misión |
+|---|---|---|---|
+|01|agntia-ciberseguridad|campaign/install-ag1-ciberseguridad|Evaluación de configuración, lecturas delegadas y exportación completa del trabajo|
+|02|agntia-iamotion|campaign/install-ag2-iamotion|Compilador de comportamiento, capacidades visuales SDK y artefacto verificable|
+|03|agntia-webstudio|campaign/install-ag3-webstudio|Inspección de artefacto y auditoría HTML, ambas en paquete C8|
+|04|agntia-clientes|campaign/install-ag4-clientes|Lectura, preparación y apertura durable de casos, auditoría y recibo|
+|05|agntia-branding|campaign/install-ag5-branding|Compilación de tokens, contraste, artefactos y exportaciones|
+|06|agntia-video|campaign/install-ag6-video|Exportaciones audiovisuales efectivas del SDK y readiness; sin rehacer motor Python|
+|07|agente|campaign/install-ag7-integrations|Google Drive nativo, Google/APIs/Composio: inventario del trabajo del carril y montaje común|
+|08|agntia-marketing|campaign/install-ag8-marketing|Segmentación, snapshots, elegibilidad, SDK gobernado|
+|09|agntia-redes|campaign/install-ag9-redes|Salud de cuentas, preparación de publicación y resultados|
+|10|agntia-ventas|campaign/install-ag10-ventas|Brief, presentación y cálculo de presupuestos; SDK procedural recuperado|
+|11|agente|convergencia_repos_hijos|Recepción, empaquetado, pins, instalación y registro universal|
+|12|agente|campaign/direccion-sistemica-entrega|Léxico, inventario contextual, asignación profesional, LAIA, resultados y observabilidad|
+Ramas de trabajo: campaign/dogfooding-01/ag01 … ag12 en el repo indicado. Misión local: docs/dogfooding-01/AGxx.md. Rama de coordinación: campaign/dogfooding-01/contexto. Recepción padre: campaign/dogfooding-01/entrega (base main al lanzamiento).
+**Excepción comprobada**: AG07 no tenía repo hijo separado; sus commits de ayer están en agente y el paquete Google es nativo. Hay 9 hijos + padre (10 repos reales). La distribución solicitada de 11 repos requeriría decidir explícitamente si extraer Integraciones a un décimo hijo. No bloquear al resto ni mover esa infraestructura por suposición.
+## Contrato común, fuentes reales
+- Padre main: packages/domain/src/capability-package.ts (C8); manifest {packageName,version,contractVersion:1,origin,capabilities}, executors por ID exacto, CapabilityExecutionContext {tenantId,actorId,idempotencyKey,signal}; resultado output/outcome/externalRef.
+- packages/domain/src/capability.ts: contrato de capacidad, no inventar campos. package-loader.ts y package-tools.ts: pins, staging, colisiones y adaptación universal. capability-installations.ts, scripts/capability-pins.ts, API y workers: único montaje común.
+- packages/domain/src/semantic-lexicon.ts: family:key semántico canónico; nativeId opaco exacto, source explícito, revisión 1.0; aliases declarados, nunca inferidos. No renombrar IDs por estética. Las claves semánticas y los nombres SDK no son permisos.
+- professional-inventory.ts, professional-assignments.ts, professional-sops.ts, child-bindings.ts, registry.ts: reconciliación descriptiva, bundle y asignación a puestos. Autoridad real en AgentRole.allowedTools, AgentRole.sops y PDP/AuthorityGate; no equiparar inventario con grant.
+- Dirección Sistémica: usar rama campaign/direccion-sistemica-entrega como referencia de composición contextual y sus evidencias; no asumir que ya está certificada o mergeada. Reutilizar prompts, navegación, inspección, fuentes, eventos, recibos y observabilidad. No segundo motor de cognición.
+- Referencia histórica de recuperación: convergencia_repos_hijos, docs/convergencia_repos_hijos/MT05-ENTREGA.md (89/89 focales reportadas, no certificación productiva de 10 verticales).
+## Reglas transversales
+1. Cada AG01–10 lee commits del 13/12 de su rama de instalación y sigue archivos reales, identifica TODAS las capacidades de ese trabajo, no únicamente la piloto. Diferenciar función interna, operación, capacidad, tool alias, SOP y SDK. Identificar también operaciones existentes necesarias para que esas capacidades puedan utilizarse realmente. No inflar catálogo con helpers ni prometer capacidades inexistentes.
+2. Código especializado en origen. Exportar una superficie versionada compatible con C8 o un único adaptador de paquete por servicio si se necesita transporte/SDK. No crear un adaptador por SOP, por agente o por cliente. SOP/pipeline como datos bajo el intérprete existente, no crear otro runtime.
+3. Manifest y ejecutores paritarios; contratos de entrada/salida comprobables, descripción comprensible, precondiciones, efectos, permisos, riesgo, aprobación, idempotencia, cancelación, resultado incierto. Identidad, recursos, credenciales y grants resueltos por host, nunca elegidos por LLM. Ningún efecto externo real sin permiso y revisión apropiados.
+4. Cada entrega incluye inventario machine-readable por capacidad y ficha humana: ID exacto, símbolo y ruta, commit de origen, paquete/versión, digest de contrato y artefacto calculados, dependencias, entradas/salidas, estados, ejemplo de uso y resultado verificable, alias semántico explícito compatible, rol sugerido (NO grant), evidencia y bloqueo. No incluir secretos ni datos reales. Una fila por capacidad, no por helper.
+5. Artifacts privados reproducibles, clean consumer, lockfile congelado, evitar colisión de nombres npm, sin duplicar paquetes. Compilación y tests propios + focal de consumo C8. NOT_RUN/FAIL/blocked honestos. No crear nuevos microservicios si un SDK existente basta.
+6. Los estados de catálogo deben distinguir desarrollado, exportado, instalado, publicado en bundle, autorizado para actor/recurso, listo y probado; accepted/unknown no equivalen a ejecución confirmada. La cognición no concede autoridad.
+7. AG11 y AG12 avanzan en paralelo con contratos reales y fixtures verificados, luego prueban versiones finales de los hijos. Coordinar cambios compartidos: AG11 dueño del montaje, pins, registry/executors; AG12 dueño de léxico, proyección cognitiva, roles, contexto y comunicación; AG07 dueño de integración nativa, no editar mapa común sin coordinación AG11.
+## Macroturnos (3 por agente; cuarto solo para corregir integración)
+- MT01: auditoría de commits/exports, inventario exacto, contrato de handoff; código temprano para cerrar faltantes prioritarios.
+- MT02: finalizar capacidades y exportación real / recepción y proyección universal, pruebas focales. No expandir a otras verticales.
+- MT03: artefacto/manifest final, pruebas de consumidor y reporte por capacidad, PR preparado. Revisar cruces. AG11–12 completar aceptación transversal y revalidación.
+- MT04 si hay bloqueo concreto: resolverlo con dueño del contrato, sin reabrir arquitectura.
+## Convergencia y certificación
+AG01–10 preparan PR de su rama a main del repo de origen (AG07 excepción nativa: entrega por rama padre). Cada hijo: CI verde en SHA candidato, pruebas propias y consumo real del paquete; revisar diferencias main y no perder cambios paralelos. Merge solo tras gates/validación del responsable de convergencia. No publicación pública ni despliegue. Entregar SHA final y pin exacto a AG11. AG11 y AG12 convergen en rama común padre, recuperando selectivamente los cambios de sus ramas base previas; no merge ciego de campaña antigua. Verificar qué falta de CORE12/Dirección Sistémica antes de integrar, sin revertir cambios válidos. Padre: instalación limpia API/worker/cognition worker, registro y bundle, prueba de rol autorizado/denegado, identidad/revocación/tenant/abort/claim/receipt, typecheck general+web+worker, suites capacidades/arquitectura/regresión, auditorías y PG17/RLS; prueba de navegador donde proceda. No falsear pruebas reales: credenciales/recursos no disponibles quedan bloqueados con pasos precisos para dogfooding. Después PR a main y certificación del SHA final; founder decide despliegue y efectos reales.
+## Criterio de aceptación de usuario
+Desde LAIA: preguntar qué puedo hacer en una vertical, qué necesita cada operación, qué agente está autorizado, proponer una acción y ver su resultado real o bloqueo. Un profesional recibe el catálogo de su puesto/rol y contexto vigente, no una copia de la implementación. La ejecución sigue Slow propone → Kernel valida → Runtime ejecuta → Fast comunica. Los resultados se vinculan a empresa/actor/tarea/turno/operación, evidencia y observación. Añadir paquete N+1 no requiere reescribir LAIA ni crear código por SOP.
