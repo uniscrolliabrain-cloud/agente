@@ -17,6 +17,9 @@ importers:
       '@agntia/ciberseguridad':
         specifier: file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz
         version: file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz
+      '@agntia/webstudio-capabilities':
+        specifier: file:vendor/agntia-webstudio-capabilities-0.2.0.tgz
+        version: file:vendor/agntia-webstudio-capabilities-0.2.0.tgz
       '@ai-sdk/anthropic':
         specifier: ^3.0.121
         version: 3.0.121(zod@4.6.5)
@@ -220,6 +223,11 @@ packages:
   '@agntia/ciberseguridad@file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz':
     resolution: {integrity: sha512-QdHGvvRDkPZ2aGwAmrIlG4ZN446US6v8pK5fivX/c6/EVikRq/zDf6UJA6n51j7jVZJ3OCd5aPZdUl9nnQj29A==, tarball: file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz}
     version: 0.1.0-alpha.2
+    engines: {node: '>=22'}
+
+  '@agntia/webstudio-capabilities@file:vendor/agntia-webstudio-capabilities-0.2.0.tgz':
+    resolution: {integrity: sha512-92U7OsZPpcOmhGYv5OiZHagQ8oo8wcnnoJWf1O+WQsZTZiDuKDNzAmsutZY6RYt6W/cTb2wmoITlnFdXG6S4cg==, tarball: file:vendor/agntia-webstudio-capabilities-0.2.0.tgz}
+    version: 0.2.0
     engines: {node: '>=22'}
 
   '@ai-sdk/anthropic@2.0.104':
@@ -3212,6 +3220,10 @@ snapshots:
   '@agntia/ciberseguridad@file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz':
     dependencies:
       hono: 4.13.18
+
+  '@agntia/webstudio-capabilities@file:vendor/agntia-webstudio-capabilities-0.2.0.tgz':
+    dependencies:
+      parse5: 7.3.0
 
   '@ai-sdk/anthropic@2.0.104(zod@3.25.76)':
     dependencies:
