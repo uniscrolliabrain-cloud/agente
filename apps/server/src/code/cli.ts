@@ -90,7 +90,7 @@ async function main() {
     let resumedId: string | undefined;
     {
       const identity: NativeIdentity = { sessionId, engine, checkout: cwd };
-      const native=await readNativeBinding(stateRoot,identity);
+      const native=await readNativeBinding(stateRoot,identity,true);
       if(native){resumedId=native.nativeId;engineArgs=withResume(engine,engineArgs,native.nativeId);}
       scanner=new NativeSessionScanner(engine,nativeId=>{
         if(resumedId&&nativeId!==resumedId){persistError=Error("CODE_NATIVE_SESSION_CHANGED");return;}

@@ -12,6 +12,8 @@ import type { Config } from "./config.ts";
 import type { Store } from "./db.ts";
 import type { TenantScopedStore } from "./db-tenant.ts";
 import { AppError } from "./errors.ts";
+import { currentTenantScope } from "./tenant-scope.ts";
+import { DEFAULT_TENANT_ID } from "./engine/tenant.ts";
 // COMPUTER_RETRY_V1 Ã¢â‚¬â€ retry solo en errores transitorios de Docker client.
 // NUNCA reintentamos un comando que pudo haber ejecutado.
 import { retryWithBackoff } from "./engine/retry.ts";
@@ -237,21 +239,42 @@ export class ComputerService {
     readonly db: Store | TenantScopedStore,
     readonly config: Config,
     private readonly docker: DockerRunner = runDocker,
-    // COMPUTER_IDENTITY_TENANT_V1 â€” TenantService opcional para resolver
-    // tenantId a partir del owner. Si no estÃ¡, todo va a "default".
+    // Optional resolver for explicitly single-tenant legacy compositions.
     private readonly tenantService?: { tenantIdFor: (owner: string) => Promise<string> },
-    // TAKE_FOR_TENANT_COMPUTER_V1 - limiter compartido con chat/RAG/threads.
-    // Opcional para no romper tests existentes que instancian sin limiter.
     private readonly limiter?: RateLimiter,
   ) {}
 
-  // TAKE_FOR_TENANT_COMPUTER_V1 - helper comun con BrowserService. Lanza un
-  // Error con status 429 si se agota la cuota del tenant para esta accion.
+  private async resolveTenant(owner: string): Promise<string> {
+    const scope = currentTenantScope();
+    let tenantId: string;
+    if (scope) {
+      if (scope.actorId !== owner)
+        throw new AppError("Computer scope does not match the authenticated actor", 403);
+      tenantId = scope.tenantId;
+    } else if (process.env.MULTI_TENANT_SHARED === "true") {
+      throw new AppError("Computer requires an authenticated tenant scope", 403);
+    } else if (this.tenantService) {
+      try {
+        tenantId = await this.tenantService.tenantIdFor(owner);
+      } catch {
+        throw new AppError("Computer tenant resolution unavailable", 503);
+      }
+    } else {
+      tenantId = DEFAULT_TENANT_ID;
+    }
+    if (!tenantId || /[:\u0000-\u0020\u007f]/.test(tenantId) || tenantId === "system")
+      throw new AppError("Computer tenant resolution invalid", 403);
+    // Raw legacy records are keyed only by owner. Never expose or mutate
+    // them from a different tenant; scoped storage must be wired first.
+    if ((tenantId !== DEFAULT_TENANT_ID || process.env.MULTI_TENANT_SHARED === "true") &&
+        !("storageOwnerKey" in this.db))
+      throw new AppError("Computer tenant-scoped storage is required", 503);
+    return tenantId;
+  }
+
   private async checkTenantRate(owner: string, action: string): Promise<void> {
+    const tenantId = await this.resolveTenant(owner);
     if (!this.limiter) return;
-    const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
     const verdict = this.limiter.takeForTenant(tenantId, owner, action);
     if (!verdict.allowed) {
       const retrySec = Math.max(1, Math.ceil(verdict.retryAfterMs / 1000));
@@ -264,14 +287,8 @@ export class ComputerService {
     }
   }
 
-  // COMPUTER_IDENTITY_TENANT_V1 â€” helper Ãºnico que resuelve tenantId y
-  // devuelve la identidad. Todos los call sites usan esto. Si tenantService
-  // falla, cae a "default" (no rompe la operaciÃ³n por un fallo de resoluciÃ³n).
   private async identity(owner: string) {
-    const tenantId = this.tenantService
-      ? await this.tenantService.tenantIdFor(owner).catch(() => "default") // FALLBACK_TENANT_V1
-      : "default"; // FALLBACK_TENANT_V1
-    return computerIdentity(this.config, owner, tenantId);
+    return computerIdentity(this.config, owner, await this.resolveTenant(owner));
   }
   private enabled() {
     if (!this.config.computerEnabled)
@@ -485,6 +502,7 @@ export class ComputerService {
     return commands.sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 100);
   }
   async snapshot(owner: string): Promise<ComputerSnapshot> {
+    await this.resolveTenant(owner);
     const base = {
       enabled: Boolean(this.config.computerEnabled),
       provider: "docker" as const,
