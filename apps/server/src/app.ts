@@ -486,6 +486,7 @@ export async function createApp(
   };
   const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
+  agent.assertReleasedReview = request => authorityGate.assertReleasedReview(request);
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
     if (!roleId) return [];
