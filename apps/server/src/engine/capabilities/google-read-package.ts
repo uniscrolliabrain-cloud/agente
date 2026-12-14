@@ -61,6 +61,8 @@ export function createGoogleReadPackage(auth:GoogleReadAuthorization):Capability
       }
       ctx.signal.throwIfAborted();
       if (!await auth.current(ctx,scope,connection)) throw Error("GOOGLE_READ_REVOKED");
+      // Revocation lookup itself is asynchronous: do not publish a result if the\n      // lease or request was cancelled while the final authorization was pending.
+      ctx.signal.throwIfAborted();
       const source={provider:"google-drive" as const,connectionId:connection.connectionId,
         revision:connection.revision,tenantId:ctx.tenantId,actorId:ctx.actorId};
       let result:unknown;
