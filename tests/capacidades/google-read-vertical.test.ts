@@ -89,3 +89,16 @@ test("Google native package uses the common deployment pin map, without provider
  assert.deepEqual(await installation.install(target,context),["read_drive_file","search_drive_files"]);
  assert.equal(executors.size,2);
 });
+
+
+test("native Drive installer rejects conflicting pin sources before registry mutation",async()=>{
+ const auth:GoogleReadAuthorization={async resolve(){throw Error("unexpected");},async current(){return false;}};
+ const manifest=createGoogleReadPackage(auth).manifest;
+ const pin={packageName:manifest.packageName,version:manifest.version,origin:manifest.origin,manifestDigest:digest(manifest)};
+ const target={registry:new CapabilityRegistry(),executors:new Map<string,ToolExecutor>()};
+ const options={mode:"live",capabilityMode:"tenant",pin};
+ await assert.rejects(installGoogleReadPackage(target,auth,{...options,manifestDigest:"0".repeat(64)}),/GOOGLE_READ_PIN_IDENTITY_MISMATCH/);
+ await assert.rejects(installGoogleReadPackage(target,auth,{...options,pin:{...pin,origin:"connector:other"}}),/GOOGLE_READ_PIN_IDENTITY_MISMATCH/);
+ assert.equal(target.executors.size,0);
+ assert.deepEqual(await installGoogleReadPackage(target,auth,{...options,manifestDigest:pin.manifestDigest}),["read_drive_file","search_drive_files"]);
+});
