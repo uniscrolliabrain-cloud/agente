@@ -13,7 +13,7 @@ import { can } from "../authz/tenant-permissions.ts";
 import type { AgentService } from "../service.ts";
 import type { TenantService } from "../tenant.ts";
 import type { UserService } from "../../users.ts";
-import { KERNEL_OWNER, digest, type GatePorts, type ResolvedTarget } from "./gate.ts";
+import { KERNEL_OWNER, digest, type GatePorts, type ResolvedTarget, type ReviewConnection, type ReviewConnectionRequest } from "./gate.ts";
 import { singleStep } from "./operations.ts";
 import type { Risk } from "./policy.ts";
 
@@ -45,12 +45,32 @@ export interface AuthorityAdapterDeps {
   service: AgentService;
   tenants: TenantService;
   users: Pick<UserService, "getById">;
+  /** Trusted host adapter for non-native providers, never package-supplied identity.
+   * Select the credential actually used by the registered executor or return null. */
+  resolveExternalReviewConnection?: (request: ReviewConnectionRequest) => Promise<ReviewConnection | null>;
 }
 
-export function createGatePorts({ service, tenants, users }: AuthorityAdapterDeps): GatePorts {
+export function createGatePorts({ service, tenants, users, resolveExternalReviewConnection }: AuthorityAdapterDeps): GatePorts {
   const db = service.db;
   const bundle = async (tenantId: string) => (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities;
   return {
+    async resolveReviewConnection(request) {
+      const { tenantId, principal, target } = request;
+      if (target.kind !== "capability" || !target.requiresApproval ||
+          !target.effects.includes("external_write")) return null;
+      const member = await tenants.findMembership(principal, tenantId);
+      if (!member || (await tenants.tenantState(tenantId)).suspended) return null;
+      // Only the explicit native Google capability IDs use WorkspaceService.
+      // Do not infer provider from actionType, tags, input or a user's default
+      // Google account when the target is WhatsApp or another C8 provider.
+      if (target.id === "send_email" || target.id === "create_calendar_event") {
+        const c = await service.workspace.connection(principal);
+        if (!c || !("generation" in c) || typeof c.generation !== "string" ||
+            !c.generation || !c.id || !c.account) return null;
+        return {provider:"google",account:c.account,connectionId:c.id,connectionGeneration:c.generation};
+      }
+      return resolveExternalReviewConnection ? resolveExternalReviewConnection(request) : null;
+    },
     async slowTargets(tenantId) {
       return (await bundle(tenantId)).map(contract => ({ kind: "capability", id: contract.id, ...describe(contract) }));
     },
