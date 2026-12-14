@@ -15,7 +15,8 @@ export async function readCompanySchema<T>(db: SchemaStore, tenantId: string): P
   const row = db instanceof TenantScopedStore
     ? await db.getCompanySchema<T>(tenantId)
     : await withTenantRls(db, tenantId, () => db.get<T>(physical, "business-schemas", "default"));
-  if (row && (row as {tenantId?: string; id?: string}).tenantId !== tenantId)
+  if (row && ((row as {tenantId?: string; id?: string}).tenantId !== tenantId ||
+    (row as {id?: string}).id !== "default"))
     throw Error("COMPANY_SCHEMA_ROW_SCOPE");
   return row;
 }
