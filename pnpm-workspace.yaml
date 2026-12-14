@@ -6,3 +6,7 @@ allowBuilds:
   '@biomejs/biome': false
   '@scarf/scarf': false
   esbuild: false
+overrides:
+  "@agntia-ventas/contracts": "file:vendor/agntia-ventas-contracts-0.1.0.tgz"
+  "@agntia-ventas/domain": "file:vendor/agntia-ventas-domain-0.1.0.tgz"
+  "@agntia-ventas/sales": "file:vendor/agntia-ventas-sales-0.1.0.tgz"
