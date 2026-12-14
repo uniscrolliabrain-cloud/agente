@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: observe-code
@@ -47,9 +48,20 @@ jobs:
           } > gates.json
       - name: Informe
         run: npx tsx scripts/observe/code-report.ts --days "${{ github.event.inputs.days || '1' }}" --gates gates.json --out observe-code.md
-      - run: cat observe-code.md >> "$GITHUB_STEP_SUMMARY"
+      # OBSERVE_CAMPAIGN_REPORT_V1 - campañas multiagente, colisiones entre PR y documentación.
+      - name: Observatorio de campañas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/pulls?state=open&per_page=100" \
+            --jq '[.[]|{number,title,head:.head.ref,draft,updatedAt:.updated_at}]' > prs.json || echo '[]' > prs.json
+          npx tsx scripts/observe/campaign-report.ts --days "${{ github.event.inputs.days || '1' }}" --prs prs.json --out observe-campaigns.md --json observe-campaigns.json
+      - run: cat observe-code.md observe-campaigns.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: observe-code-${{ github.run_id }}
-          path: observe-code.md
+          path: |
+            observe-code.md
+            observe-campaigns.md
+            observe-campaigns.json
           retention-days: 90

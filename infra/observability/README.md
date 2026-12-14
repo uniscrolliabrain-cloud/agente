@@ -24,6 +24,13 @@ Tres capas que se complementan:
   kernel, personas, agentes, tarjetas, memoria, grafo, atención, diario y empresa.
 - Informes diarios automáticos: `OBSERVATION_DAILY_REPORTS=dogfooding,circuito` en el proceso worker.
 - Desarrollo del código: workflow `Observe · desarrollo del código` (diario y bajo demanda).
+- Observatorio de campañas (`scripts/observe/campaign-report.ts`, en el mismo workflow): archivos de
+  código que tocan a la vez varios PR activos (los puntos de cirugía de la convergencia), lo que main
+  ha cambiado desde que salió cada rama, entregas por agente y macroturno (`docs/campaigns/*/reports|handoff`),
+  pendientes de cada `convergence/CONV*.md`, PR fuera de la convergencia en curso y actividad de la
+  documentación (manual, operaciones, recursos, legacy y el catálogo del escribano cuando exista).
+  En local: `npx tsx scripts/observe/campaign-report.ts --days 2`.
+- Fábrica de integraciones: contrato de observación en [FABRICA-INTEGRACIONES.md](FABRICA-INTEGRACIONES.md).
 
 ## Métricas y Grafana
 
