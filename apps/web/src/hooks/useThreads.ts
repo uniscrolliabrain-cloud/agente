@@ -12,13 +12,13 @@ const ACTIVE_KEY = "agente_active_thread";
 
 export function useThreads(enabled: boolean) {
   const [threads, setThreads] = useState<Thread[]>([]);
-  const [rememberedId] = useState<string | null>(() => {
+  const rememberedId = useRef<string | null>((() => {
     try {
       return localStorage.getItem(ACTIVE_KEY);
     } catch {
       return null;
     }
-  });
+  })());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,8 +35,8 @@ export function useThreads(enabled: boolean) {
       if (!mountedRef.current) return;
       setThreads(list);
       // A stored ID is only useful after the current company's list confirms it.
-      const restoredId = list.some(thread => thread.id === rememberedId) ? rememberedId : null;
-      setActiveId(current => current ?? restoredId);
+      const restoredId = list.some(thread => thread.id === rememberedId.current) ? rememberedId.current : null;
+      setActiveId(current => current && list.some(thread => thread.id === current) ? current : current === null ? restoredId : null);
       setLoaded(true);
       setError(null);
     } catch (err) {
@@ -45,7 +45,7 @@ export function useThreads(enabled: boolean) {
     } finally {
       if (mountedRef.current) setLoading(false);
     }
-  }, [enabled, rememberedId]);
+  }, [enabled]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -62,6 +62,7 @@ export function useThreads(enabled: boolean) {
   useEffect(() => {
     if (!loaded && !activeId) return;
     try {
+      rememberedId.current = activeId;
       if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
       else localStorage.removeItem(ACTIVE_KEY);
     } catch {
