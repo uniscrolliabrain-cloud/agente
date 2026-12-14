@@ -60,6 +60,14 @@ export class CognitionV2Runtime {
    * Absence deliberately leaves the representation endpoint fail-closed. */
   representationReceipts?: Pick<import("./representation-receipts.ts").RepresentationReceipts,"selectAndRecord">;
   preparedRag?: PreparedRagContext;
+  // Structural form of AG5's NotebookRagReader; keep the composition
+  // independently compilable until the AG5 implementation is collected.
+  notebookReader?: {
+    authorizeOwner(identity: CognitiveIdentity): Promise<boolean>;
+    readCurrent(identity: CognitiveIdentity, exerciseId: string): Promise<{
+      id: string; tenantId: string; version: number; blocks: readonly {id: string; text: string}[];
+    } | null>;
+  };
   personaRegistry?: Pick<PersonaRegistry, "get">;
   reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
   constructor(readonly db: Store, records: Store | TenantScopedStore, readonly tenants: ReadonlySet<string>,
