@@ -19,6 +19,12 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 
 No asumir que una variable declarada habilita un recorrido certificado. Los flags cognitivos y permisos de tenant se administran explícitamente. Los pins de paquetes se fijan en configuración de confianza, no en peticiones de usuario.
 
+## Valores y restricciones comprobados
+
+[readConfig](../apps/server/src/config.ts) selecciona sample por defecto; el backend por defecto es sample en ese modo y model en live. Rechaza el backend sample en live, valida el puerto y mantiene autorización y clasificación de campos habilitadas en live. DATA_DIR tiene por defecto .agente; DATABASE_URL y BUSINESS_DATABASE_URL son conexiones distintas. AUTH_PROVIDER tiene por defecto session.
+
+TASK_WORKER_ENABLED está habilitado salvo valor false; COMPUTER_ENABLED requiere true. BROWSER_WORKER_URL identifica el servicio de navegador, no el worker de tareas. Las credenciales y modelos Fast y Slow se resuelven mediante [llm-config.ts](../apps/server/src/llm-config.ts); consultar las reglas de fallback antes de cambiar proveedor. Una clave presente no equivale a autorización de uso de la empresa.
+
 ## Entornos
 
 Separar desarrollo, pruebas aisladas y producción. Utilizar credenciales de menor privilegio, configuración específica por servicio y rotación autorizada. Mantener secretos fuera de logs, prompts y artefactos. `pnpm secrets:check` y `pnpm infra:readiness` ayudan a comprobar el entorno; revisar sus contratos antes de usar sondas de red. `pnpm connections:probe` puede contactar proveedores: requiere autorización y cuenta adecuada.
