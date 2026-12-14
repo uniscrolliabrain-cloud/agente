@@ -27,6 +27,20 @@ El montaje de algunos grupos es condicional. La autenticación, alcance y permis
 
 Tratar denegación, revisión pendiente, admisión y efecto como conceptos distintos. No inventar endpoints GET ni deducir una API de un componente visual. Validar payload y respuesta, conservar correlación y respetar paginación y cancelación cuando estén definidos.
 
+## Contrato de decisión operativa
+
+La [implementación HTTP](../../apps/server/src/engine/authority/routes.ts) emplea objetos estrictos. Sin propietario autenticado responde 401; sin contexto de tenant y actor responde 403. El servidor añade tenant, proponente humano, fecha y autoridad none. La versión 2 es necesaria cuando se declara executorRoleId. El objetivo admite un SOP con identificador y versión, o una capacidad con identificador y digest de contrato.
+
+El [contrato C5](../../packages/domain/src/operation-proposal.ts) distingue:
+
+| status | Campos específicos |
+|---|---|
+| accepted | receiptId y taskId opcional |
+| pending_approval | reviewId y revision |
+| denied | reason |
+
+Las tres variantes incluyen proposalId. Accepted es admisión, no confirmación del efecto externo. La decisión de revisión recibe un hash hexadecimal de 64 caracteres y approve o reject. No se debe fabricar un hash de revisión ni reutilizarlo para contenido distinto.
+
 ## Consumo y compatibilidad
 
 Un cliente debe resolver la sesión vigente, tratar las respuestas como datos validados y cancelar lecturas obsoletas cuando cambia el contexto. Una lista parcial no equivale a un inventario completo. Los cursores y revisiones deben interpretarse según su esquema, sin reconstruirlos por suposición.

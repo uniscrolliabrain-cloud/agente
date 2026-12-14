@@ -15,6 +15,10 @@ pnpm verify:server-dist
 
 Según alcance, revisar `pnpm test:code-pmv`, `pnpm test:computer`, `pnpm test:browser` y `pnpm verify:slice`. Confirmar requisitos de cada comando antes de ejecutarlo. La CI se define en `.github/workflows`. Registrar SHA, entorno, comandos, resultados, omisiones y errores. PostgreSQL con RLS, proveedores reales y navegador requieren pruebas separadas y autorizadas.
 
+## Evidencia reproducible del gate
+
+El [script gate-report.ts](../../scripts/gate-report.ts) genera artifacts/gate/report.json, summary.txt, logs por paso e informes de auditoría. Admite selección explícita de pasos, por ejemplo `pnpm gate --only=audit:contracts`. Un subconjunto no equivale al gate completo. La evidencia incluye comandos, códigos de salida, duración y vínculo al entorno y lockfile; preservar los artefactos asociados al SHA probado. No publicar logs con datos sensibles.
+
 ## Observabilidad
 
 Correlacionar intención, contexto, decisión de autoridad, operación, paso, claim, resultado y acontecimiento. Registrar tiempos, estado, versión y clase de error sin exponer secretos ni contenidos innecesarios. Los módulos `engine/observability`, `engine/events`, `engine/observer`, `metrics` y `log.ts` son puntos de referencia. Los resultados inciertos deben permanecer visibles hasta reconciliación; una observación no debe producir efectos.

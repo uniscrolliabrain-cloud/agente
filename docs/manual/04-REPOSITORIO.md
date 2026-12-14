@@ -30,6 +30,20 @@ Las referencias históricas conservan el SHA y la estructura de origen. El archi
 
 Empieza por el contrato de dominio y continúa por el punto de entrada, la composición del servicio, el almacenamiento o ejecutor y las pruebas. Las aplicaciones y paquetes contienen código y documentación local que puede tener función operativa. No trasladar automáticamente datos, manifiestos, skills ni archivos consumidos por CI.
 
+## Entradas ejecutables y dependencias
+
+| Entrada | Comando declarado en el manifiesto |
+|---|---|
+| API | pnpm dev |
+| API y web | pnpm dev:all |
+| Worker de tareas | pnpm dev:worker |
+| Worker cognitivo | pnpm dev:cognition-worker |
+| Navegador | pnpm dev:browser |
+| Compilación del servidor | pnpm build:server |
+| Verificación de distribución | pnpm verify:server-dist |
+
+El [manifiesto raíz](../../package.json) declara Node >=22.6.0 y pnpm 11.19.0 en esta revisión; [pnpm-workspace.yaml](../../pnpm-workspace.yaml) define los tres patrones de paquetes. Consultar estos archivos antes de asumir versiones o comandos. El script raíz typecheck incluye el worker de navegador; la comprobación específica de web debe ejecutarse por separado. Los comandos aquí enumerados son entradas declaradas, no resultados de pruebas.
+
 ## Archivo documental
 
 La reorganización inicial conserva el árbol documental de origen en `docs/legacy/`, incluidos archivos auxiliares de la antigua carpeta docs. Los recursos técnicos se agrupan en `docs/resources/`; los documentos operativos de aplicaciones y empresas conservan sus rutas cuando corresponde. Los enlaces históricos pueden referirse a rutas o commits antiguos; no deben interpretarse como documentación activa ni como garantía de que todos los enlaces relativos históricos sigan navegables.

@@ -10,6 +10,7 @@ cd agente
 corepack enable
 pnpm install --frozen-lockfile
 pnpm typecheck
+pnpm --filter @agente/web typecheck
 pnpm dev:all
 ```
 
@@ -24,6 +25,12 @@ pnpm verify:server-dist
 ```
 
 Para ejecutar el servidor compilado existe `pnpm start`. El worker dispone de `pnpm dev:worker` y `pnpm start:worker`; el navegador es un proceso separado. Configura únicamente los procesos que correspondan al entorno.
+
+## Procesos locales y separados
+
+El [manifiesto web](../../apps/web/package.json) declara los comandos dev, build, preview y typecheck. El typecheck raíz incluye el worker de navegador pero no sustituye al de web; ejecutar también `pnpm --filter @agente/web typecheck`.
+
+El [worker de tareas](../../apps/server/src/worker-entry.ts) y el [worker cognitivo](../../apps/server/src/cognition-worker-entry.ts) requieren DATABASE_URL cuando se ejecutan como procesos separados. PGlite embebido pertenece al proceso API. El worker cognitivo se inicia con `pnpm dev:cognition-worker` y exige configuración cognitiva autorizada. No activar tenants para completar una instalación de desarrollo.
 
 ## Extensiones
 
