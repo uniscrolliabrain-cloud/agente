@@ -134,6 +134,7 @@ import {
 } from "./worker.ts";
 import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import type { EventBus } from "./events/index.ts";
+import { TASK_OUTCOME_PUBLICATIONS, casTaskWithOutcome, outcomeEvent, outcomePayload, publishTaskOutcomeIntent, type OutcomeMarkedTask, type TaskOutcomePublication } from "./events/task-outcome-publication.ts";
 import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
 import {sopCapabilityFence} from "./execution/sop-fence.ts";
 import {digest as canonicalDigest} from "./cognition/v2/storage.ts";
@@ -600,6 +601,7 @@ export class AgentService {
           backgroundFailure(`alerts tenant ${tenant}`, error),
         );
       }
+      await this.reconcileTaskOutcomePublications();
       const taskStatusPage = await this.maintenanceRows<AgentTask>("tasks", 200, ["queued", "scheduled", "running"]);
       for (const row of taskStatusPage) {
         await this.inMaintenanceRow(row, () => this.publishOutcome(row.owner, row.value)).catch(error =>
@@ -1604,10 +1606,7 @@ export class AgentService {
           409,
         );
     }
-    const updated = await this.db.compareAndSwap<AgentTask>(
-      owner,
-      "tasks",
-      id,
+    const updated = await casTaskWithOutcome(this.db, owner, id,
       { status: task.status, leaseId: task.leaseId ?? null },
       {
         status,
@@ -1624,7 +1623,7 @@ export class AgentService {
         ...(task.kind === "monitor" && action === "resume"
           ? { state: { ...task.state, failures: 0, notice: null } }
           : {}),
-      },
+      }, Boolean(this.bus && currentTenantScope()),
     );
     if (!updated) throw new AppError("Task changed; refresh and try again", 409);
     this.worker.abort(id,owner,task.tenantId);
@@ -3019,43 +3018,57 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     void owner;
   }
 
-  private async publishOutcome(owner: string, saved: AgentTask) {
-    const task = await this.getTask(owner, saved.id);
+  // Scan only pending intents in physical tenant scope. A failed row is
+  // moved to the tail by CAS; it does not block unrelated publications.
+  private async reconcileTaskOutcomePublications() {
+    if (!this.bus) return;
+    const rows = await this.maintenanceRows<TaskOutcomePublication>(TASK_OUTCOME_PUBLICATIONS, 200, ["pending"]);
+    for (const row of rows) {
+      await this.inMaintenanceRow(row, async () => {
+        const intent = row.value;
+        try {
+          await publishTaskOutcomeIntent(this.db, this.bus!, row.owner, intent);
+          const current = await this.db.get<OutcomeMarkedTask>(row.owner, "tasks", intent.taskId);
+          if (current?.outcomePublicationId === intent.id && outcomeEvent(current.status) === intent.type)
+            await this.publishOutcome(row.owner, current);
+        } catch (error) {
+          await this.db.compareAndSwap(row.owner, TASK_OUTCOME_PUBLICATIONS, intent.id,
+            { status: "pending", failures: intent.failures }, { failures: intent.failures + 1 })
+            .catch(e => backgroundFailure("task outcome retry bookkeeping", e));
+          backgroundFailure("reconcile task outcome publication", error);
+        }
+      }).catch(error => backgroundFailure("task outcome scope", error));
+    }
+  }
+
+  private async publishOutcome(owner: string, saved: OutcomeMarkedTask) {
+    const task = await this.getTask(owner, saved.id) as OutcomeMarkedTask;
     const scope = currentTenantScope();
     if (!saved.tenantId || saved.tenantId !== task.tenantId || (scope && saved.tenantId !== scope.tenantId))
       throw Error("MAINTENANCE_TASK_TENANT_MISMATCH");
-    // Publish the persisted snapshot passed by the worker/scanner, not a
-    // later state read during publication. The revision is the stored task
-    // timestamp plus attempt/status; retries of the same snapshot are stable.
-    const transition = saved;
-    const type = transition.status === "succeeded" ? "task.completed"
-      : transition.status === "failed" ? "task.failed"
-      : transition.status === "waiting_input" ? "task.waiting_input"
-      : transition.status === "waiting_approval" ? "task.waiting_approval"
-      : undefined;
-    if (type) {
-      if (!this.bus) throw Error("TASK_OUTCOME_BUS_UNAVAILABLE");
-      const publicationKey = "task-outcome:v1:" + canonicalDigest([
-        transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt,
-      ]);
-      const payload = {
-        taskId: transition.id,
-        title: transition.title.slice(0, 200),
-        ...(type === "task.completed" && transition.result ? { result: transition.result.slice(0, 2000) } : {}),
-        ...(type === "task.failed" && transition.error ? { error: transition.error.slice(0, 2000) } : {}),
-        ...(type === "task.waiting_input" && transition.question ? { question: transition.question.slice(0, 2000) } : {}),
-      };
-      const receipt = await this.bus.emit(owner, type, { kind: "task", id: transition.id }, payload, {
-        tenantId: transition.tenantId, publicationKey,
-      });
-      // A dispatch count, pending transaction or uncertain commit is not ACK.
-      // A durable duplicate carries the original event ID and persisted=true.
-      if (!receipt.persisted || !receipt.id || receipt.tenantId !== transition.tenantId ||
-          receipt.pendingCommit || receipt.commitOutcome === "unknown")
-        throw Error("TASK_OUTCOME_PUBLICATION_UNACKNOWLEDGED");
-      // Do not generate stale user notices from an older transition.
-      if (task.status !== transition.status || task.updatedAt !== transition.updatedAt ||
-          task.attempts !== transition.attempts) return;
+    const type = outcomeEvent(saved.status);
+    if (type && this.bus) {
+      if (saved.outcomePublicationId) {
+        const intent = await this.db.get<TaskOutcomePublication>(owner, TASK_OUTCOME_PUBLICATIONS, saved.outcomePublicationId);
+        if (!intent || intent.taskId !== saved.id || intent.type !== type || intent.tenantId !== saved.tenantId)
+          throw Error("TASK_OUTCOME_INTENT_MISMATCH");
+        await publishTaskOutcomeIntent(this.db, this.bus, owner, intent);
+      } else {
+        // Historical/unscoped snapshots predate the atomic transition marker.
+        const publicationKey = "task-outcome:v1:" + canonicalDigest([
+          saved.id, saved.createdAt, saved.attempts, saved.status, saved.updatedAt,
+        ]);
+        const receipt = await this.bus.emit(owner, type, { kind: "task", id: saved.id }, outcomePayload(saved, type), {
+          tenantId: saved.tenantId, publicationKey,
+        });
+        if (!receipt.persisted || !receipt.id || receipt.tenantId !== saved.tenantId ||
+            receipt.pendingCommit || receipt.commitOutcome === "unknown")
+          throw Error("TASK_OUTCOME_PUBLICATION_UNACKNOWLEDGED");
+      }
+      if (task.status !== saved.status || task.updatedAt !== saved.updatedAt ||
+          task.attempts !== saved.attempts || task.outcomePublicationId !== saved.outcomePublicationId) return;
+    } else if (type && this.capabilityMode !== "legacy") {
+      throw Error("TASK_OUTCOME_BUS_UNAVAILABLE");
     }
     if (task.status === "succeeded") {
       await this.notify(
