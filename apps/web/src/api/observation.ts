@@ -69,3 +69,9 @@ export async function readTurn(id:string,signal?:AbortSignal){
 // OBSERVATION_ALERTS_V1 - reglas de alerta como datos, evaluadas sobre el censo.
 export type ObservationAlert={id:string;title:string;severity:"info"|"warning"|"critical";state:"ok"|"firing"|"no-data";value:number|null;threshold:number;explanation:string};
 export async function readAlerts(signal?:AbortSignal){return (await apiFetch<{alerts:ObservationAlert[];evaluatedAt:string}>("/api/observation/alerts",{signal}));}
+
+// OBSERVATION_SOP_INSPECTOR_V1 - SOPs de la empresa con su ensayo (lectura, no ejecuta nada).
+export type SopInspection={id:string;name:string;category:string;description:string;active:boolean;version:number;assignedTo:string|null;valid:boolean;problems:string[];
+  trigger:{type:string;value:string;text:string};steps:{n:number;id:string;title:string;tool:string;kind:"lectura"|"cognitivo"|"humano"|"efecto";does:string;when:string|null;required:boolean;prompt:string}[];
+  effects:string[];humanSteps:number;executions:Record<string,number>;lastExecutionAt:string|null;lastTriggerAt:string|null;kernel:Record<string,number>;rehearsal:string[]};
+export async function listSops(signal?:AbortSignal){return (await apiFetch<{sops:SopInspection[]}>("/api/observation/sops",{signal})).sops;}

@@ -14,6 +14,7 @@ import { RUNS_KIND, generateReportRun, runsOwner, type ReportRun } from "./runs.
 import { proposeReportCard, type ReportCardRuntime } from "./cards.ts";
 import { recentTurns, turnTrace } from "./trace.ts";
 import { evaluateAlerts, publishAlertMetrics } from "./alerts.ts";
+import { sopInventory, sopsMarkdown } from "./sops.ts";
 
 type Vars = { Variables: { owner: string; ctx?: { tenantId: string; actor: { id: string; kind: string } } } };
 const DAY = 86_400_000;
@@ -53,6 +54,16 @@ export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService
     const alerts = evaluateAlerts(census);
     publishAlertMetrics(tenant, alerts);
     return c.json({ alerts, evaluatedAt: new Date().toISOString(), period: { from, until } });
+  });
+  // Inspector de SOPs: que hay escrito, que hace cada paso y el ensayo (lectura, no ejecuta nada).
+  app.get("/sops", async (c) => {
+    const sops = await sopInventory(deps.db, c.get("ctx")!.tenantId);
+    return c.req.query("format") === "md" ? c.text(["# SOPs de la empresa", "", ...sopsMarkdown(sops)].join("\n")) : c.json({ sops });
+  });
+  app.get("/sops/:id", async (c) => {
+    const sop = (await sopInventory(deps.db, c.get("ctx")!.tenantId)).find((s) => s.id === c.req.param("id"));
+    if (!sop) return c.json({ error: "SOP_NOT_FOUND" }, 404);
+    return c.req.query("format") === "md" ? c.text(["# SOP", "", ...sopsMarkdown([sop], true)].join("\n")) : c.json(sop);
   });
   // Replay: los ultimos turnos y, de cada uno, todo lo que provoco en orden.
   app.get("/turns", async (c) => c.json({ turns: await recentTurns(deps.db, c.get("ctx")!.tenantId, Number(c.req.query("limit") ?? 30) || 30) }));

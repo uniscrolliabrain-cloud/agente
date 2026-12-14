@@ -37,6 +37,16 @@ Tres capas que se complementan:
   y fronteras (kernel sin dominio, ciclos), rumbo frente a la hoja de ruta, salud de tests, superficie HTTP,
   configuración, documentación viva, superficies real/demo, capacidades, dependencias, ramas, código y campañas.
   Los dominios se ajustan en `scripts/observe/lib/domains.ts`.
+- **Taller del director**: informe `taller` (cada conversación del día con lo que provocó, SOPs con su
+  ensayo, decisiones del kernel, tarjetas, memoria y Slow) e inspector de SOPs `GET /api/observation/sops[/:id]`
+  (`?format=md`): qué hace cada paso, qué efectos tendría y cómo han ido sus ejecuciones. El ensayo es una
+  lectura del SOP: no ejecuta nada. Informe `procesos` para la arquitectura de procesos.
+- **Runtime desplegado en el observatorio**: con los secretos `AGNTIA_API_URL`, `AGNTIA_OBS_EMAIL` y
+  `AGNTIA_OBS_PASSWORD` (un usuario de observación administrador de las empresas de dogfooding), el informe
+  diario trae para cada empresa el taller, el censo, los SOPs y las alertas a `informes/<día>/runtime/<empresa>/`.
+- **Sonda de chat** (`.github/workflows/sonda-chat.yml`, solo a mano): manda un mensaje a un agente del
+  runtime desplegado y deja en `sondas/` de la rama observatorio la respuesta o el error, los eventos del
+  stream y la traza del turno. Sirve para saber exactamente por qué un chat no responde.
 - Fábrica de integraciones: contrato de observación en [FABRICA-INTEGRACIONES.md](FABRICA-INTEGRACIONES.md).
 
 ## Métricas y Grafana

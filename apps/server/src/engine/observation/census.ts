@@ -6,6 +6,9 @@
 import type { Store } from "../../db.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import { globalMetrics } from "../../metrics/registry.ts";
+import { sopInventory, sopsMarkdown } from "./sops.ts";
+import { sessionsInPeriod } from "./trace.ts";
+import { cognitionInstalled } from "./installed.ts";
 
 // OBSERVATION_METRICS_V1 - las cifras del ultimo censo de cada empresa, para Grafana.
 const GAUGES = {
@@ -33,8 +36,11 @@ const LATEST = `SELECT DISTINCT ON(id) id,kind,data FROM cognition_v2_objects WH
 
 export async function cognitiveCensus(db: Store, tenantId: string, period: CensusPeriod) {
   if (!(Date.parse(period.from) < Date.parse(period.until))) throw new RangeError("CENSUS_PERIOD_INVALID");
-  return withCognitionTenant(db, tenantId, async () => {
-    const q = <T extends Row>(sql: string, params: unknown[] = []) => db.rawQuery<T>(sql, [tenantId, ...params]);
+  const cognition = await cognitionInstalled(db);
+  const base = await withCognitionTenant(db, tenantId, async () => {
+    // Sin Cognition V2 las consultas a sus tablas devuelven vacio en vez de romper el censo.
+    const q = <T extends Row>(sql: string, params: unknown[] = []) =>
+      !cognition && sql.includes("cognition_v2_") ? Promise.resolve([] as T[]) : db.rawQuery<T>(sql, [tenantId, ...params]);
     const inPeriod = `data->>'createdAt' >= $2 AND data->>'createdAt' < $3`;
 
     // Circuito: Fast (turnos) -> Slow (trabajos) -> Kernel (decisiones) -> Runtime (tareas).
@@ -144,7 +150,7 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
     const turnsTotal = turns.reduce((s, r) => s + n(r.count), 0);
     const completedTurns = n(turns.find((r) => r.state === "completed")?.count);
     return {
-      kind: "cognitive-census" as const, schemaVersion: 1 as const, tenantId, period,
+      kind: "cognitive-census" as const, schemaVersion: 1 as const, tenantId, period, cognitionInstalled: cognition,
       circuit: {
         fast: { turns: count(turns, "state"), total: turnsTotal, pendingSlowObservation: n(pendingObservation[0]?.count) },
         slow: { jobs: count(slow, "state"), failures: count(slowFailures, "failure_code") },
@@ -189,6 +195,10 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
       agents: { roles: agents, personalityRevisions: revisionsBy, storedIn: "records (kind=agent-roles)" },
     };
   });
+  // Taller del director: los SOPs escritos (con su ensayo) y cada turno del periodo con su traza.
+  const sops = await sopInventory(db, tenantId, period.from);
+  const sessions = await sessionsInPeriod(db, tenantId, period);
+  return { ...base, sops, sessions };
 }
 
 export type CognitiveCensus = Awaited<ReturnType<typeof cognitiveCensus>>;
@@ -217,8 +227,8 @@ export function publishCensusMetrics(c: CognitiveCensus): void {
   for (const [status, v] of Object.entries(bySop)) globalMetrics.set("agente_observation_sop_runs", v, { tenant, status });
 }
 
-export type CensusLens = "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
-export const ALL_LENSES: readonly CensusLens[] = ["circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
+export type CensusLens = "sessions" | "sops" | "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["sessions", "sops", "circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
 const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
 
 /** Cada lente se escribe sola: un informe es una seleccion de lentes. */
@@ -231,6 +241,12 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
       `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
       `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
   },
+  sessions: (c) => ["## Sesiones de trabajo (cada turno y lo que provocó)", ...(c.sessions.length ? c.sessions.map((t) =>
+      `- ${t.at ?? "?"} · ${t.persona ?? "sin persona"} · ${t.state ?? "sin run"} · ${t.durationMs} ms · ${Object.entries(t.stages).map(([k, v]) => `${k} ${v}`).join(", ")}`
+      + (t.pendingSlowObservation ? " · ⏳ pendiente de Slow" : "")
+      + (t.slow.length ? `\n  Slow: ${t.slow.join("; ")}` : "") + (t.knowledge.length ? `\n  Creó: ${t.knowledge.join("; ")}` : "")
+      + `\n  Replay: /api/observation/turns/${t.inputEventId}`) : ["- Sin turnos en el periodo."])],
+  sops: (c) => ["## SOPs de la empresa", ...sopsMarkdown(c.sops)],
   slow: (c) => {
     const ms = (v: number | null) => v === null ? "—" : v < 1000 ? `${v} ms` : `${(v / 1000).toFixed(1)} s`;
     return ["## Slow por dentro", `- Trabajos en el periodo: ${c.slow.jobsInPeriod} (terminados ${c.slow.finished}, abiertos ${c.slow.stillOpen}, con reintentos ${c.slow.retried})`,
@@ -270,6 +286,7 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
 
 export function renderLenses(c: CognitiveCensus, title: string, lenses: readonly CensusLens[]): string {
   return [`# ${title} · ${c.tenantId}`, `Periodo ${c.period.from} → ${c.period.until}`,
+    ...(c.cognitionInstalled ? [] : ["", "> ⚠️ Cognition V2 no está instalada en este despliegue: Fast, Slow, tarjetas, memoria, grafo, atención y sesiones salen vacíos."]),
     ...lenses.flatMap((l) => ["", ...LENS_MARKDOWN[l](c)])].join("\n");
 }
 

@@ -4,6 +4,7 @@
 // Solo lee; nunca devuelve el texto del mensaje ni de la respuesta.
 import type { Store } from "../../db.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
+import { cognitionInstalled } from "./installed.ts";
 
 type Row = Record<string, unknown>;
 const STAGE: Record<string, string> = {
@@ -18,6 +19,7 @@ export interface TurnSummary { inputEventId: string; at: string; owner: string; 
 
 /** Los ultimos turnos humanos de la empresa, para elegir cual reproducir. */
 export async function recentTurns(db: Store, tenantId: string, limit = 30): Promise<TurnSummary[]> {
+  if (!await cognitionInstalled(db)) return [];
   return withCognitionTenant(db, tenantId, async () => {
     const rows = await db.rawQuery<Row>(`SELECT e.event_id AS id, e.event->>'emittedAt' AS at, e.event->>'owner' AS owner, r.state, r.persona_id AS persona
       FROM cognition_v2_events e LEFT JOIN cognition_v2_chat_runs r ON r.tenant=e.tenant AND r.input_event_id=e.event_id
@@ -28,6 +30,7 @@ export async function recentTurns(db: Store, tenantId: string, limit = 30): Prom
 }
 
 export async function turnTrace(db: Store, tenantId: string, inputEventId: string) {
+  if (!await cognitionInstalled(db)) return null;
   return withCognitionTenant(db, tenantId, async () => {
     const q = <T extends Row>(sql: string, params: unknown[] = []) => db.rawQuery<T>(sql, [tenantId, inputEventId, ...params]);
     const events = await q(`SELECT sequence, event FROM cognition_v2_events WHERE tenant=$1
@@ -65,3 +68,23 @@ export async function turnTrace(db: Store, tenantId: string, inputEventId: strin
 }
 
 export type TurnTrace = NonNullable<Awaited<ReturnType<typeof turnTrace>>>;
+
+/** OBSERVATION_SESSIONS_V1 - los turnos de un periodo, cada uno con el resumen de su traza. */
+export async function sessionsInPeriod(db: Store, tenantId: string, period: { from: string; until: string }, limit = 20) {
+  if (!await cognitionInstalled(db)) return [];
+  const ids = await withCognitionTenant(db, tenantId, () => db.rawQuery<Row>(`SELECT event_id AS id FROM cognition_v2_events
+    WHERE tenant=$1 AND event->>'type'='cognition.v2.turn.admitted' AND event->>'emittedAt' >= $2 AND event->>'emittedAt' < $3
+    ORDER BY sequence DESC LIMIT $4`, [tenantId, period.from, period.until, Math.min(Math.max(limit, 1), 100)]));
+  const out = [];
+  for (const r of ids) {
+    const t = await turnTrace(db, tenantId, String(r.id));
+    if (!t) continue;
+    const stages: Record<string, number> = {};
+    for (const e of t.timeline) stages[e.stage] = (stages[e.stage] ?? 0) + 1;
+    out.push({ inputEventId: t.inputEventId, at: t.timeline[0]?.at ?? null, persona: t.fast?.persona ?? null, state: t.fast?.state ?? null,
+      pendingSlowObservation: t.fast?.pendingSlowObservation ?? false, durationMs: t.durationMs, stages,
+      slow: t.slow.map((j) => `${j.skill ?? "sin skill"} · ${j.state}${j.failureCode ? ` (${j.failureCode})` : ""}`),
+      knowledge: t.knowledge.map((k) => `${k.kind}: ${k.title ?? k.id}${k.epistemic ? ` (${k.epistemic})` : ""}`), edges: t.edges.length });
+  }
+  return out;
+}

@@ -81,6 +81,16 @@ jobs:
           gh api "repos/${{ github.repository }}/pulls?state=open&per_page=100" \
             --jq '[.[]|{number,title,head:.head.ref,draft,updatedAt:.updated_at}]' > prs.json || echo '[]' > prs.json
 
+      # Informes del runtime desplegado (taller del director, censo, SOPs, alertas por empresa).
+      # Sin los secretos, el informe lo dice y el resto sigue.
+      - name: Runtime desplegado
+        continue-on-error: true
+        env:
+          AGNTIA_API_URL: ${{ secrets.AGNTIA_API_URL }}
+          AGNTIA_OBS_EMAIL: ${{ secrets.AGNTIA_OBS_EMAIL }}
+          AGNTIA_OBS_PASSWORD: ${{ secrets.AGNTIA_OBS_PASSWORD }}
+        run: npx tsx scripts/observe/runtime-informes.ts --dir "$OUT" --days 1
+
       - name: Informes
         run: |
           A="--dir $OUT --previous $PREV"
