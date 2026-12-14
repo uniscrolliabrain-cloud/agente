@@ -12,6 +12,10 @@ export interface ObservationReport {
 }
 
 export const OBSERVATION_REPORTS: readonly ObservationReport[] = [
+  { id: "taller", title: "Taller del director", question: "Qué he hecho hoy con la empresa: cada conversación con los agentes y lo que provocó, los SOPs que existen y cómo se ejecutan, y qué decidió el kernel.",
+    lenses: ["sessions", "sops", "operations", "cards", "memory", "slow"], defaultDays: 1 },
+  { id: "procesos", title: "Arquitectura de procesos", question: "Qué SOPs hay escritos, qué hace cada paso, qué los dispara, qué efectos tendrían y cómo han ido sus ejecuciones.",
+    lenses: ["sops", "procedures", "operations"], defaultDays: 30 },
   { id: "circuito", title: "¿Pasa todo por el runtime?", question: "Cada turno de Fast es observado por Slow, cada propuesta decide el kernel y cada efecto lo ejecuta el runtime con recibo.",
     lenses: ["circuit", "slow", "operations", "journal"], defaultDays: 7 },
   { id: "inteligencia-distribuida", title: "¿Los chats piensan juntos?", question: "Qué personas hablan, cuánto observa Slow, qué tarjetas y memorias nacen de esas conversaciones.",
@@ -23,7 +27,7 @@ export const OBSERVATION_REPORTS: readonly ObservationReport[] = [
   { id: "dogfooding", title: "Dogfooding de la empresa", question: "Qué datos genera la empresa, cómo van tareas y aprobaciones, y si el trabajo pasa por el runtime.",
     lenses: ["company", "circuit", "personas"], defaultDays: 7 },
   { id: "panorama", title: "Panorama cognitivo completo", question: "Todas las lentes a la vez.",
-    lenses: ["circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"], defaultDays: 30 },
+    lenses: ["sessions", "sops", "circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"], defaultDays: 30 },
   { id: "procedimientos", title: "¿Qué SOPs y workflows se ejecutan?", question: "Qué SOPs se disparan, cómo terminan, cuánto tardan los runs de cada rol y qué skills usa Slow.",
     lenses: ["procedures", "slow", "operations"], defaultDays: 7 },
   { id: "consumo", title: "¿Cuánto pensamos?", question: "Llamadas a modelos por carril y día, y el trabajo de Slow que generan.",

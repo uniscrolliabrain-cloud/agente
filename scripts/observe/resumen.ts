@@ -33,13 +33,16 @@ for (const c of camp?.convergences ?? []) if (c.pending.length) signals.push(`**
 const rumbo = load("rumbo")?.data;
 if (rumbo?.d30) for (const h of rumbo.d30.horizons) if (!h.commits) signals.push(`**rumbo** · el horizonte «${h.horizon}» no ha recibido trabajo en 30 días`);
 
+const rt = load("runtime")?.data;
+if (rt && !rt.connected) signals.push("**runtime** · sin conexión al API desplegado (faltan secretos)");
+for (const co of rt?.companies ?? []) for (const f of co.firing ?? []) signals.push(`**runtime · ${co.name}** · ${f}`);
 const date = new Date().toISOString().slice(0, 10);
 const TITLES: Record<string, string> = {
-  "auditorias": "Gates y auditorías", "tests-salud": "Salud de las pruebas", "biopsia-diaria": "Biopsia diaria · 30 dominios",
+  "runtime": "Runtime desplegado: taller, censo, SOPs y alertas", "auditorias": "Gates y auditorías", "tests-salud": "Salud de las pruebas", "biopsia-diaria": "Biopsia diaria · 30 dominios",
   "arquitectura": "Arquitectura y fronteras", "rumbo": "Rumbo frente a la hoja de ruta", "campanas": "Campañas, PR y convergencias",
   "codigo": "Desarrollo del código", "ramas": "Higiene de ramas", "api": "Superficie HTTP", "configuracion": "Configuración",
   "documentacion": "Documentación viva", "superficies": "Superficies: real frente a demo", "capacidades": "Capacidades y repos hijos",
-  "dependencias": "Dependencias y vulnerabilidades",
+  "dependencias": "Dependencias y vulnerabilidades", "runtime": "Runtime desplegado: taller, censo, SOPs y alertas",
 };
 const order = Object.keys(TITLES);
 reports.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
