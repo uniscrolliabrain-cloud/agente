@@ -8,6 +8,14 @@ Correo, calendario, documentos, CRM, redes sociales, servicios de modelos, naveg
 
 Código de referencia: `packages/integrations`, `packages/workspaces`, `apps/server/src/google-auth.ts`, `workspace.ts`, `computer.ts`, `browser.ts` y las rutas correspondientes.
 
+## Frontera nativa de conexión y extensión
+
+El módulo [GoogleAuth](../apps/server/src/google-auth.ts) define un registro de conexión con tenant, proveedor, cuenta, scopes, generación, autorizante y fecha de conexión. Distingue consentimiento de lectura y escritura y utiliza una interfaz estrecha de persistencia de credenciales. La configuración de scopes no demuestra que todos los permisos hayan sido consentidos ni que el proveedor esté operativo.
+
+Los conectores pueden exponerse mediante el [contrato C8](../packages/domain/src/capability-package.ts), cuyo origen admite conectores además de repositorios hijos. El [adaptador común](../apps/server/src/engine/capabilities/package-tools.ts) permite que sus ejecutores compartan los controles del runner; el contrato de ejecución no transmite credenciales del usuario. La implementación del proveedor debe resolverlas por un mecanismo autorizado y preservar la separación de cuentas y empresas.
+
+Un catálogo de herramientas de un intermediario no es un catálogo efectivo del tenant. La instalación, publicación empresarial, consentimiento externo y decisión de autoridad son fronteras independientes. Composio, MCP y APIs directas son mecanismos de integración, no excepciones a ese modelo. La documentación no acredita que todos ellos estén montados ni probados en un despliegue determinado.
+
 ## Ciclo de conexión
 
 Resolver cuenta autorizada → comprobar scopes y vigencia → validar entrada → admitir operación → invocar con límites y cancelación → normalizar resultado → conservar evidencia minimizada. Revocar acceso debe impedir nueva utilización y controlar la exposición de resultados anteriores.
