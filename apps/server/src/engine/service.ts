@@ -2,6 +2,8 @@ import { resolvePublishedDomainCapabilities } from "./capabilities/domain-public
 import { resolveTenantCapabilityBundle } from "../../../../packages/domain/src/capability.ts";
 import { PatternCatalog } from "./execution/pattern-catalog.ts";
 import { PatternCompiler } from "./execution/pattern-compiler.ts";
+import { PatternDraftStore } from "./execution/pattern-drafts.ts";
+import { PatternPersistence } from "./execution/pattern-persistence.ts";
 import type {
   GoalConstraint,
   GoalPriority,
@@ -232,6 +234,7 @@ export class AgentService {
   readonly patternCatalog: PatternCatalog;
   readonly capabilityMode: ReturnType<typeof capabilityScopeMode>;
   readonly patternCompiler: PatternCompiler;
+  readonly patternDrafts: PatternDraftStore;
   // PLANNER_V1 - genera planes.
   // PLANNER_VERIFIER_TYPES_FIX_V1 - antes eran StubPlanner/DeterministicVerifier
   // con cast, pero la instancia real es LlmPlanner/LlmVerifier. Declaramos la
@@ -310,6 +313,15 @@ export class AgentService {
     this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, capabilityMode !== "legacy" ? 0 : undefined);
     this.patternCatalog = new PatternCatalog(this.tenantCapabilities);
     this.patternCompiler = new PatternCompiler(this.patternCatalog);
+    this.patternDrafts = new PatternDraftStore(db, this.patternCompiler, async (tenantId, actorId) => {
+      const scope = currentTenantScope();
+      const tenants = this.tenantService;
+      if (!scope || scope.tenantId !== tenantId || scope.actorId !== actorId || !tenants)
+        throw new AppError("Acceso denegado", 403);
+      const membership = await tenants.findMembership(actorId, tenantId);
+      if (membership?.role !== "owner" || (await tenants.tenantState(tenantId)).suspended)
+        throw new AppError("Acceso denegado", 403);
+    });
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.
     // PLANNER_VERIFIER_TYPES_FIX_V1 - sin cast. Los tipos declarados ya son
     // las interfaces, asi que las instancias concretas encajan sin `as unknown as`.
@@ -2694,9 +2706,22 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
    * SOP (como mucho 2, para detectar ambiguedad). Una sola consulta compartida
    * por la admision gobernada y por el CRUD, que no puede tocar un SOP aprobado.
    */
+  /** Serialize CRUD with Pattern Factory staging/activation on the same lock.
+   * Scope and publication presence are checked inside the transaction. */
+  async withUnpublishedSop<T>(owner: string, sopId: string, fn: () => Promise<T>): Promise<T> {
+    const scope = currentTenantScope();
+    if (!scope) throw new AppError("Acceso denegado", 403);
+    const records = new PatternPersistence(this.db, scope.tenantId);
+    return records.transaction(async tx => {
+      await tx.lockSopOwner(owner);
+      if ((await tx.listPublications(owner,sopId)).length > 0)
+        throw new AppError("SOP_PATTERN_PUBLISHED: el SOP aprobado no se edita por CRUD", 409);
+      return fn();
+    });
+  }
+
   async sopPatternPublications(tenantId: string, owner: string, sopId: string): Promise<{ data: unknown }[]> {
-    return this.db.select<{data:unknown}>(`SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
-        AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[tenantId,owner,sopId]);
+    return new PatternPersistence(this.db, tenantId).listPublications(owner, sopId);
   }
   /**
    * SOP_TRIGGER_DURABLE_OWNER_V1 (core-05 PS-01, S28/S29) - evalua los
