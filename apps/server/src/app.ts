@@ -208,7 +208,36 @@ export async function createApp(
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2RuntimeTenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
-  if (cognitionV2) cognitionV2.fullTenants = cognitionV2Tenants;
+  if (cognitionV2) {
+    cognitionV2.fullTenants = cognitionV2Tenants;
+    // Trusted notebook reader for the AG5 citation port. No legacy admin
+    // fallback, no caller-provided identity, no write or index operation.
+    const authorizeOwner = async (identity: import("../../../packages/domain/src/cognition-v2.ts").CognitiveIdentity) => {
+      const scope = currentTenantScope();
+      if (!scope || scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId ||
+          identity.actorId !== identity.owner || identity.purpose !== "chat" ||
+          !identity.tenantId || identity.tenantId.includes(":") || identity.tenantId === "system") return false;
+      const membership = await tenantService.findMembership(identity.actorId, identity.tenantId);
+      const state = await tenantService.tenantState(identity.tenantId);
+      const user = await users.getById(identity.actorId);
+      return membership?.role === "owner" && tenantAccess({ membership, state }).ok && user?.active === true;
+    };
+    cognitionV2.notebookReader = {
+      authorizeOwner,
+      readCurrent: async (identity, exerciseId) => {
+        if (!/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(exerciseId) ||
+            !await authorizeOwner(identity)) return null;
+        const { withTenantRls } = await import("./db-rls.ts");
+        const page = await withTenantRls(db, identity.tenantId, () => db.get<{
+          id: string; tenantId: string; version: number; blocks: { id: string; text: string }[];
+        }>(identity.tenantId + ":" + identity.tenantId, "company-notebook-pages", exerciseId));
+        if (!page || page.id !== exerciseId || page.tenantId !== identity.tenantId ||
+            !Number.isSafeInteger(page.version) || page.version < 1 || !Array.isArray(page.blocks) ||
+            !await authorizeOwner(identity)) return null;
+        return page;
+      },
+    };
+  }
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
   });
