@@ -8,6 +8,12 @@ Una empresa mantiene su conocimiento, identidad, organización y políticas. Las
 
 La inteligencia se distribuye entre roles, conocimiento y mecanismos cognitivos, bajo una autoridad compartida. Los profesionales digitales no equivalen a procesos autónomos con poderes ilimitados. La continuidad del trabajo requiere estados durables, resultados verificables y posibilidad de intervención humana.
 
+## Problema que resuelve
+
+La información empresarial suele repartirse entre aplicaciones, documentos, conversaciones y personas. Conectar esas herramientas no basta para coordinar responsabilidades, decisiones y trabajo verificable. AgntiaPro propone un sustrato común que conserva contexto y continuidad sin exigir sustituir todos los sistemas existentes.
+
+La unidad de valor es el recorrido empresarial completo: comprender una necesidad, recuperar conocimiento pertinente, realizar trabajo autorizado y conservar un resultado con procedencia. La experiencia conversacional permite acceder a ese recorrido; no es un sustituto de sus mecanismos operativos.
+
 ## Evolución
 
 La plataforma aspira a aprender de la experiencia empresarial y mejorar la selección de métodos cognitivos y operativos. El aprendizaje no implica modificar automáticamente las políticas de autorización ni otorgar acceso adicional. La conciencia operativa se entiende como organización y regulación funcional del conocimiento, no como una afirmación de experiencia subjetiva.
