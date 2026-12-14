@@ -376,21 +376,29 @@ export class AuthorityGate implements AuthorityPort {
     if (binding) {
       const reviewBinding = binding;
       return p.store.transaction(async () => {
-      const revision = revisionFor(base,target,proposal.input,reviewBinding);
-      const reviewId = digest([decisionId, "review"]);
-      const record: ReviewRecord = {
-        id: reviewId, tenantId: proposal.tenantId, status: "awaiting_review", kind: target.operation,
-        capabilityId: target.id, data: proposal.input, hash: revision, revision, principal,
-        expiresAt: reviewBinding.expiresAt, reviewBinding, ...flatConnection(reviewBinding),
-        title: proposal.rationale.slice(0, 200), operationDecisionId: decisionId,
-      };
-      await p.store.insertIfAbsent(principal, "actions", record);
-      await p.store.insertIfAbsent(KERNEL_OWNER, "operation-reviews", { id: reviewId, decisionId, owner: principal });
-      const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
-        { ...base, status: "pending_approval", reviewId, revision, reviewBinding } satisfies DecisionRecord);
-      if (!saved) return this.replay((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", decisionId))!, requestDigest);
-      await p.audit(proposal.tenantId, "kernel.operation.review_opened", { decisionId, reviewId });
-      return { status: "pending_approval", proposalId: proposal.id, reviewId, revision };
+        const revision = revisionFor(base,target,proposal.input,reviewBinding);
+        const reviewId = digest([decisionId, "review"]);
+        const record: ReviewRecord = {
+          id: reviewId, tenantId: proposal.tenantId, status: "awaiting_review", kind: target.operation,
+          capabilityId: target.id, data: proposal.input, hash: revision, revision, principal,
+          expiresAt: reviewBinding.expiresAt, reviewBinding, ...flatConnection(reviewBinding),
+          title: proposal.rationale.slice(0, 200), operationDecisionId: decisionId,
+        };
+        // Claim the decision first inside the atomic transaction. A competing
+        // admission may observe a different credential generation or expiry:
+        // it must replay the winner, never insert a mismatched review.
+        const saved = await p.store.insertIfAbsent(KERNEL_OWNER, "operation-decisions",
+          { ...base, status: "pending_approval", reviewId, revision, reviewBinding } satisfies DecisionRecord);
+        if (!saved) {
+          const winner = await p.store.get<DecisionRecord>(KERNEL_OWNER,"operation-decisions",decisionId);
+          if (!winner) throw new AppError("REVIEW_DECISION_RACE",409);
+          return this.replay(winner,requestDigest);
+        }
+        const inserted = await p.store.insertIfAbsent(principal,"actions",record);
+        const indexed = await p.store.insertIfAbsent(KERNEL_OWNER,"operation-reviews",{id:reviewId,decisionId,owner:principal});
+        if (!inserted || !indexed) throw new AppError("REVIEW_PERSISTENCE_CONFLICT",409);
+        await p.audit(proposal.tenantId,"kernel.operation.review_opened",{decisionId,reviewId});
+        return { status: "pending_approval", proposalId: proposal.id, reviewId, revision };
       });
     }
     // The worker must only observe the task after the accepted decision is durable.
@@ -488,7 +496,9 @@ export class AuthorityGate implements AuthorityPort {
       const task = await p.enqueue({ key: record.id, tenantId: record.tenantId, owner: record.owner,
         roleId: record.roleId, target, proposal, held: true });
       const saved = await p.store.compareAndSwap<ReviewRecord>(pointer.owner, "actions", reviewId,
-        { status: "awaiting_review", hash: revision, revision },
+        { status: "awaiting_review", hash: revision, revision, tenantId:record.tenantId,
+          principal:record.owner,operationDecisionId:record.id,
+          ...(record.reviewBinding ? { reviewBinding:record.reviewBinding, ...flatConnection(record.reviewBinding) } : {}) },
         { status: "executing", approvedBy: ctx.actor.id, decidedAt: at, taskId: task.taskId });
       if (!saved) return this.view((await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", record.id))!);
       bound = saved;
