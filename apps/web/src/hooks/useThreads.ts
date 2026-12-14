@@ -19,6 +19,7 @@ export function useThreads(enabled: boolean) {
   const rememberedId = useRef<string | null>(null);
   const initialized = useRef(false);
   const requestVersion = useRef(0);
+  const mutationVersion = useRef(0);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -31,11 +32,13 @@ export function useThreads(enabled: boolean) {
     if (!enabled || revision !== getSessionRevision()) return;
     const session = captureSession();
     const request = ++requestVersion.current;
+    const mutation = mutationVersion.current;
     const current = () => mountedRef.current && session.isCurrent() && requestVersion.current === request;
     setLoading(true);
     try {
       const list = await listThreads();
       if (!current()) return;
+      if (mutation !== mutationVersion.current) return;
       setThreads(list);
       // A stored ID is only useful after the current company's list confirms it.
       const restoredId = list.some(thread => thread.id === rememberedId.current) ? rememberedId.current : null;
@@ -98,7 +101,8 @@ export function useThreads(enabled: boolean) {
       try {
         const thread = await apiCreateThread(title);
         if (!mountedRef.current || !session.isCurrent()) return null;
-        setThreads((current) => [thread, ...current]);
+        ++mutationVersion.current;
+        setThreads((current) => [thread, ...current.filter(t => t.id !== thread.id)]);
         setActiveId(thread.id);
         setError(null);
         return thread;
@@ -117,6 +121,7 @@ export function useThreads(enabled: boolean) {
     try {
       const updated = await apiRenameThread(id, title);
         if (!mountedRef.current || !session.isCurrent()) return null;
+        ++mutationVersion.current;
       setThreads((current) => current.map((t) => (t.id === id ? updated : t)));
       setError(null);
       return updated;
@@ -142,6 +147,7 @@ export function useThreads(enabled: boolean) {
       try {
         const updated = await apiUpdateThread(id, changes);
         if (!mountedRef.current || !session.isCurrent()) return null;
+        ++mutationVersion.current;
         setThreads((current) => current.map((t) => (t.id === id ? { ...t, ...updated } : t)));
         setError(null);
         return updated;
@@ -161,6 +167,7 @@ export function useThreads(enabled: boolean) {
       try {
         await apiDeleteThread(id);
         if (!mountedRef.current || !session.isCurrent()) return undefined;
+        ++mutationVersion.current;
         setThreads((current) => {
           const next = current.filter((t) => t.id !== id);
           setActiveId(selected => selected === id ? next[0]?.id ?? null : selected);
