@@ -1270,7 +1270,20 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter }));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
-  app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
+  app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead,
+    cognitionV2 && companyMethods ? {
+      resolveConfirmedMethod:async(ctx,ref)=>{
+        if(ctx.actor.kind!=="human"||ctx.actor.id!==ctx.actor.userId)return null;
+        const key=notebookMethodKey(ref.documentId);
+        if(key.methodId!==ref.methodId||key.purpose!==ref.purpose)return null;
+        const identity=await cognitionV2.identity(ctx.tenantId,ctx.actor.id,ctx.actor.id,"chat");
+        const method=await companyMethods!.readCurrent(identity,key);
+        if(!method||method.source.documentId!==ref.documentId)return null;
+        return {methodId:method.methodId,purpose:method.purpose,revision:method.revision,
+          documentId:method.source.documentId,sourceRevision:method.source.revision,
+          blockId:method.source.blockId,sourceDigest:method.sourceDigest};
+      },
+    } : undefined));
   // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
   // proyectos se guardaban bajo el usuario y no bajo la empresa: el mismo
   // proyecto aparecia en todas sus empresas y Cartera (que lee por empresa) no
