@@ -1,7 +1,7 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
-import { streamChat, type AgUiEvent } from "../api/chat";
+import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent } from "../api/chat";
 import { getThread, saveThreadMessages } from "../api/threads";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
@@ -27,6 +27,7 @@ export function useChat(
   threadId: string | null,
   onSaved?: (id: string) => void,
   onUserIntent?: (text: string, messageId: string, threadId: string) => void,
+  navigationContext?: ChatNavigationContext,
 ) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const loadedRevision = useRef<number | null>(null);
@@ -82,10 +83,12 @@ export function useChat(
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
   const send = useCallback(
-    async (text: string, attachment?: ChatAttachment) => {
+    async (text: string, attachment?: ChatAttachment, navigationOverride?: ChatNavigationContext) => {
       if (loadedRevision.current !== getSessionRevision()) return;
       const session = captureSession();
       if ((!text.trim() && !attachment) || streaming || !threadId || loadedThreadId !== threadId || abortRef.current) return;
+      const proposed = navigationOverride ?? navigationContext;
+      const turnNavigation = proposed ? snapshotChatNavigation(proposed) : undefined;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
         id: uid(),
@@ -139,6 +142,7 @@ export function useChat(
           {
             threadId,
             runId: uid(),
+            ...(turnNavigation ? { navigationContext: turnNavigation } : {}),
             ...(roleId ? { roleId } : {}),
             ...(personaId ? { personaId } : {}),
             // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
@@ -227,7 +231,7 @@ export function useChat(
         }
       }
     },
-    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId],
+    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, navigationContext],
   );
 
   const cancel = useCallback(() => {
