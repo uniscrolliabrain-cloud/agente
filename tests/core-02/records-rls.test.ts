@@ -126,6 +126,7 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
   await db.rawQuery(`ALTER ROLE ${role} LOGIN PASSWORD 'local-fixture-only'`);
   const runtimeUrl = new URL(url!);
   runtimeUrl.username = role;
+  runtimeUrl.password = "local-fixture-only";
   await assert.rejects(createStore({ databaseUrl: url }), /RECORDS_RLS_RUNTIME_NOT_READY/);
   const app = await createStore({ databaseUrl: runtimeUrl.toString() });
   try {
@@ -152,6 +153,25 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
       assert.ok(observed.has(pid));
       assert.equal((await app.rawQuery("SELECT * FROM records WHERE kind=$1", [kind])).length, 0);
       assert.equal(await withTenantRls(app, b, () => app.get(`${b}:${owner}`, kind, "rolled-back")), null);
+    });
+
+    await t.test("DS AG11: fresh restricted connection reads same-ID notebook records without borrowing company scope", async () => {
+      const exerciseId = "ds-ag11-shared-exercise";
+      const notebookKind = "company-notebook-pages";
+      for (const tenantId of [a, b]) await withTenantRls(app, tenantId, () =>
+        app.put(`${tenantId}:${tenantId}`, notebookKind, {
+          id: exerciseId, tenantId, version: 1, marker: tenantId,
+        }));
+      const reopened = await createStore({ databaseUrl: runtimeUrl.toString() });
+      try {
+        for (const tenantId of [a, b]) await withTenantRls(reopened, tenantId, async () => {
+          const other = tenantId === a ? b : a;
+          const page = await reopened.get<{ marker: string }>(`${tenantId}:${tenantId}`, notebookKind, exerciseId);
+          assert.equal(page?.marker, tenantId);
+          assert.equal(await reopened.get(`${other}:${other}`, notebookKind, exerciseId), null);
+        });
+        assert.equal((await reopened.rawQuery("SELECT id FROM records WHERE kind=$1 AND id=$2", [notebookKind, exerciseId])).length, 0);
+      } finally { await reopened.close(); }
     });
 
     await t.test("durable maintenance scans registered companies with exact cursor and recovery", async () => {
