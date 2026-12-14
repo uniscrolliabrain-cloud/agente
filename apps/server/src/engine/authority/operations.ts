@@ -8,7 +8,7 @@ import { operationProposalSchema, type OperationProposal } from "../../../../../
 import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
 import type { CapabilityRunner } from "../execution/capability-runner.ts";
 import type { TaskContext } from "../worker.ts";
-import { runProcedure } from "./procedure.ts";
+import { runProcedure, summarizeProcedureResults } from "./procedure.ts";
 import { digest as authorityDigest, KERNEL_OWNER } from "./gate.ts";
 
 export const operationStateSchema = z.strictObject({
@@ -79,6 +79,8 @@ export class OperationExecutor {
     // La aprobacion, si la hubo, es el registro de revision ligado a esta tarea.
     const approvalId = typeof task.state.approvalId === "string" ? task.state.approvalId : undefined;
     if (op.requiresApproval && !approvalId) throw Error("OPERATION_APPROVAL_REQUIRED");
+    // Parent approval cannot be borrowed by multiple individual effects.
+    if(op.requiresApproval&&op.procedure.steps.length!==1)throw Error("OPERATION_STEP_APPROVAL_BINDING_REQUIRED");
     let current = task;
     const results = await runProcedure(op.procedure, op.input, {
       start: op.step,
@@ -87,7 +89,8 @@ export class OperationExecutor {
         await ctx.guard();
         await assertDecision();
         const data = Object.keys(raw).length === 1 && "*" in raw ? raw["*"] : raw;
-        const digest = op.digests[step.capabilityId];
+        if(!data||typeof data!=="object"||Array.isArray(data))throw Error("OPERATION_STEP_INPUT_INVALID");
+        const digest = Object.hasOwn(op.digests,step.capabilityId)?op.digests[step.capabilityId]:undefined;
         if (!digest) throw Error("OPERATION_CONTRACT_NOT_PINNED");
         if (op.reads?.includes(step.capabilityId)) {
           const read = await this.deps.runner.readWithResult(
@@ -112,24 +115,31 @@ export class OperationExecutor {
         return { value: receipt.value, claimId: receipt.claimId, contractDigest: receipt.contractDigest };
       },
       checkpoint: async (next, partial) => {
+        await ctx.guard();
+        await assertDecision();
         current = await ctx.checkpoint({ state: { ...current.state, operation: { ...op, step: next, results: partial } } });
       },
     });
     await ctx.guard();
     await assertDecision();
+    const outcome=summarizeProcedureResults(op.procedure.steps.map(step=>step.id),results);
+    // A reviewed effect cannot be settled as successful if its step was omitted.
+    if(op.requiresApproval&&outcome.kind!=="completed")throw Error("OPERATION_APPROVED_EFFECT_NOT_EXECUTED");
     if (approvalId)
       await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
         { status: "succeeded", completedAt: new Date().toISOString() });
-    const summary = `Operacion ${op.procedure.name}: ${Object.keys(results).length} paso(s) con recibo.`;
+    const summary = `Operacion ${op.procedure.name}: ${outcome.executed} paso(s) ejecutados, ${outcome.skipped} omitidos (${outcome.kind}).`;
     await ctx.guard();
     await ctx.event("result", "Work completed", summary);
     return {
       status: "succeeded",
       result: summary,
-      evidence: [...current.evidence, ...Object.entries(results).map(([id, r]) => ({
+      state: { ...current.state, operationOutcome:outcome },
+      evidence: [...current.evidence, ...outcome.completedStepIds.map(id=>[id,results[id]] as const).map(([id, r]) => ({
         id: `${task.id}:${id}`, kind: "user" as const, title: `Recibo ${id}`,
         excerpt: JSON.stringify(r).slice(0, 2000) }))],
-      plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const })),
+      plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const,
+        ...(outcome.skippedStepIds.includes(s.id)?{detail:"Skipped (no receipt)"}:{}) })),
     };
   }
 }

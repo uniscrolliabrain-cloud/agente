@@ -29,7 +29,7 @@ import { hasExplicitUncertainty, runtimeFailureDisposition, RuntimeStepFailure }
 import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter,isGovernedSopRead } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
-import { resolveTemplate } from "./authority/procedure.ts";
+import { resolveTemplate, canSkipOptionalProcedureFailure, summarizeProcedureResults } from "./authority/procedure.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const interpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>) => {
@@ -59,6 +59,14 @@ const interpolate = (value: unknown, task: AgentTask, results: Record<string, un
         : JSON.stringify(current);
   });
 };
+// A deferred code_await may have durably saved its terminal observation before advancing.
+function strictCheckpointMismatch(sop:SOP,index:number,results:Record<string,unknown>,state:Record<string,unknown>) {
+  if(state.sopCapabilityFence===undefined)return false;
+  const prefix=sop.steps.slice(0,index).map(step=>step.id);
+  const deferred=sop.steps[index]?.tool==="code_await"?sop.steps[index]?.id:undefined;
+  return prefix.some(id=>!Object.hasOwn(results,id)||results[id]===undefined)||
+    Object.keys(results).some(id=>!prefix.includes(id)&&id!==deferred);
+}
 const deepInterpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>): unknown => {
   if (typeof value === "string") return interpolate(value, task, results);
   if (Array.isArray(value)) return value.map((x) => deepInterpolate(x, task, results));
@@ -257,6 +265,8 @@ export class SOPExecutor {
     const stepIndex = Number(task.state.sopStepIndex ?? 0);
     if (!Number.isSafeInteger(stepIndex) || stepIndex < 0 || stepIndex > sop.steps.length)
       throw new AppError("Invalid SOP checkpoint index", 409);
+    if(strictCheckpointMismatch(sop,stepIndex,results,task.state))
+      throw new AppError("SOP_CHECKPOINT_RESULTS_MISMATCH",409);
     if (task.plan.length && (task.plan.length !== sop.steps.length ||
         task.plan.some((entry, index) => entry.id !== sop.steps[index].id)))
       throw new AppError("SOP checkpoint plan does not match procedure", 409);
@@ -396,7 +406,8 @@ export class SOPExecutor {
         const raw = interpolate(step.when, task, results);
         const condition = (typeof raw === "string" ? raw : String(raw ?? "")).trim().toLowerCase();
         const falsy = condition === "" || condition === "0" || condition === "false";
-        if (falsy && task.state.pendingInputStepId !== step.id && task.state.pendingApprovalStepId !== step.id) {
+        if (falsy && task.state.pendingInputStepId !== step.id && task.state.pendingApprovalStepId !== step.id &&
+          !(step.tool==="code_await"&&(task.state.codeAwait!==undefined||Object.hasOwn(results,step.id)))) {
           results[step.id] = { skipped: true, reason: `when: ${step.when}` };
           await ctx.busEvent("sop.step_skipped", {
             sopId: sop.id,
@@ -433,7 +444,7 @@ export class SOPExecutor {
       // CODE_AWAIT_SCHEDULE_V1 - esperar un run largo no ocupa el lease: mientras
       // el run sigue vivo la tarea se reprograma y el siguiente tick vuelve aqui.
       if(strict&&step.tool==="code_await"){
-        const awaited=await this.awaitCodeRun(sop,step,index,task,ctx,results);
+        const awaited=await this.awaitCodeRun(sop,step,index,task,ctx,results,()=>assertCurrent(step));
         if(awaited.kind==="pending")return awaited.patch;
         task=awaited.task;
       }
@@ -525,7 +536,7 @@ export class SOPExecutor {
         // (outcome_unknown) no se convierte en "skipped"; la tarea falla y queda
         // para conciliacion en vez de declararse completada.
         const uncertain = hasExplicitUncertainty(error);
-        if (!uncertain && step.required === false && (!strict || ["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
+        if (!uncertain && step.required === false && (!strict || ["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool)||canSkipOptionalProcedureFailure(error))) {
           const detail = error instanceof Error ? error.message : "Step failed";
           await ctx.event("step", `SOP step skipped: ${step.title}`, detail.slice(0, 500));
           results[step.id] = { skipped: true, error: detail.slice(0, 500) };
@@ -664,16 +675,12 @@ export class SOPExecutor {
     // (when falso o opcional fallido): un SOP sin ningun paso ejecutado es
     // no_op, con alguno saltado es partial. Ni la evidencia ni el aprendizaje
     // afirman pasos que no corrieron.
-    const skippedIds = sop.steps
-      .filter((step) => (results[step.id] as { skipped?: unknown } | undefined)?.skipped === true)
-      .map((step) => step.id);
-    const executedSteps = sop.steps.filter((step) => !skippedIds.includes(step.id));
-    const sopOutcome = {
-      kind: executedSteps.length === 0 ? "no_op" as const : skippedIds.length > 0 ? "partial" as const : "completed" as const,
-      executed: executedSteps.length,
-      skipped: skippedIds.length,
-      skippedStepIds: skippedIds,
-    };
+    const outcomeSummary=summarizeProcedureResults(sop.steps.map(step=>step.id),results);
+    if(strict&&outcomeSummary.executed+outcomeSummary.skipped!==sop.steps.length)
+      throw new AppError("SOP_CHECKPOINT_RESULTS_MISMATCH",409);
+    const skippedIds=outcomeSummary.skippedStepIds;
+    const executedSteps=sop.steps.filter(step=>outcomeSummary.completedStepIds.includes(step.id));
+    const {completedStepIds:_completedStepIds,...sopOutcome}=outcomeSummary;
     const summary = `Ejecutados ${executedSteps.length} de ${sop.steps.length} paso(s)` +
       (skippedIds.length ? `; saltados ${skippedIds.length} (${skippedIds.join(", ").slice(0, 300)})` : "");
     // Record a structural evidence entry so the task satisfies finish()'s evidence check.
@@ -713,7 +720,7 @@ export class SOPExecutor {
    * `results[step.id]`. Un run fallido, cancelado o fuera de plazo falla el paso.
    */
   private async awaitCodeRun(sop: SOP, step: SOPStep, index: number, task: AgentTask, ctx: TaskContext,
-    results: Record<string, unknown>): Promise<{ kind: "pending"; patch: Partial<AgentTask> } | { kind: "done"; task: AgentTask }> {
+    results: Record<string, unknown>, assertCurrent:()=>Promise<void>): Promise<{ kind: "pending"; patch: Partial<AgentTask> } | { kind: "done"; task: AgentTask }> {
     const params = z.object({
       from: z.string().min(1).max(100).optional(),
       maxMinutes: z.number().int().min(1).max(240).default(60),
@@ -728,6 +735,8 @@ export class SOPExecutor {
     const launched = z.object({ runId: z.string().min(1), sessionId: z.string().min(1), claimId: z.string().min(1) })
       .safeParse(results[sourceStep.id]);
     if (!launched.success) throw new AppError("CODE_AWAIT_RUN_MISSING", 409);
+    await ctx.guard();
+    await assertCurrent();
     const bridge = this.service.codeBridge;
     if (!bridge) throw new AppError("CODE_BRIDGE_UNCONFIGURED", 503);
     const previous = z.object({ runId: z.string(), startedAt: z.iso.datetime({ offset: true }), seen: z.number().int().nonnegative(),
@@ -757,9 +766,11 @@ export class SOPExecutor {
       if (!pendingNow.some(p => p.id === pending.data.requestId && p.operation === pending.data.operation))
         throw new RuntimeStepFailure("CODE_APPROVAL_NO_LONGER_VERIFIABLE", "reconcile");
       await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+      await assertCurrent();
       let result: Awaited<ReturnType<typeof bridge.decide>>;
       try { result = await bridge.decide(pending.data.requestId, decision); }
       catch (error) { throw new RuntimeStepFailure("CODE_APPROVAL_OUTCOME_UNKNOWN", "reconcile", { cause: error }); }
+      if(result!=="decided")throw new RuntimeStepFailure("CODE_APPROVAL_OUTCOME_UNVERIFIED","reconcile");
       await ctx.event("step", decision ? `Approved coding tool ${pending.data.operation}` : `Denied coding tool ${pending.data.operation}`,
         result === "decided" ? "Decision delivered to the coding agent" : "The request was no longer pending (expired or already decided)");
       task = await ctx.checkpoint({ state: cleared });
@@ -773,6 +784,8 @@ export class SOPExecutor {
       return { kind: "pending", patch: this.codeAwaitPatch(task, index, results, { ...tracking, failures: tracking.failures + 1 },
         params.data.pollSeconds, `sin noticias del coder: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`) };
     }
+    await ctx.guard();
+    await assertCurrent();
     if (status.progress.length < tracking.seen) throw new RuntimeStepFailure("CODE_BRIDGE_JOURNAL_REGRESSED", "reconcile");
     const fresh = status.progress.slice(tracking.seen);
     for (const event of fresh.slice(-10))
@@ -784,6 +797,7 @@ export class SOPExecutor {
     if (status.state === "running") {
       if (Date.now() - Date.parse(tracking.startedAt) >= params.data.maxMinutes * 60_000) {
         await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+        await assertCurrent();
         try { await bridge.cancel(launched.data.sessionId, launched.data.runId); }
         catch (error) { throw new RuntimeStepFailure("CODE_RUN_CANCEL_UNKNOWN", "reconcile", { cause: error }); }
         // A cancellation request is not a terminal journal receipt.
@@ -806,7 +820,8 @@ export class SOPExecutor {
       events: status.progress.length, ...(last ? { last: last.message } : {}),
       // El proceso termino bien; la aceptacion del trabajo (tests, revision) es otro paso.
       acceptance: "not_verified" };
-    const updated = await ctx.checkpoint({ state: { ...task.state, codeAwait: undefined, sopResults: results } });
+    // The outer SOP checkpoint advances the step and persists its terminal observation together.
+    const updated = { ...task, state: { ...task.state, codeAwait: undefined } };
     return { kind: "done", task: updated };
   }
 
