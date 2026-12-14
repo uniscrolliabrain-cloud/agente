@@ -11,7 +11,7 @@ import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { z } from "zod";
 import type { AgentTask } from "../../../../packages/domain/src/agent.ts";
 import { emailDraftSchema, eventDraftSchema } from "../../../../packages/domain/src/index.ts";
-import { sopSchema, type SOP, type SOPStep } from "../../../../packages/domain/src/sop.ts";
+import { sopSchema, extensionSopToolSchema, type SOP, type SOPStep } from "../../../../packages/domain/src/sop.ts";
 import { AppError } from "../errors.ts";
 import { chainApiKeys, envApiKeyFor, modelChain, normalizeModelSpec, runWithModelFallback } from "./model-chain.ts";
 import type { AgentService } from "./service.ts";
@@ -26,9 +26,10 @@ import { agentActor } from "../../../../packages/domain/src/actor.ts";
 import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
 import { parseCodeDecision } from "./execution/code-run.ts";
 import { hasExplicitUncertainty, runtimeFailureDisposition, RuntimeStepFailure } from "./execution/outcome.ts";
-import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
+import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter,isGovernedSopRead } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
+import { resolveTemplate } from "./authority/procedure.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const interpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>) => {
@@ -74,7 +75,7 @@ export class SOPExecutor {
     private readonly graph?: BusinessGraph,
     private readonly stateMachines?: StateMachineRegistry,
     private readonly scopeMode: ReturnType<typeof capabilityScopeMode> = "legacy",
-    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult">,
+    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult"> & Partial<Pick<CapabilityRunner,"readWithResult">>,
   ) {}
 
   /**
@@ -275,6 +276,8 @@ export class SOPExecutor {
     const publications=this.service.patternCatalog?await readPublications():[];
     if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
     const strict=this.scopeMode!=="legacy"||publications.length>0;
+    if(this.scopeMode==="legacy"&&sop.steps.some(step=>extensionSopToolSchema.safeParse(step.tool).success))
+      throw new AppError("SOP_EXTENSION_GOVERNED_ONLY",409);
     if(strict&&!this.service.patternCatalog)throw new AppError("SOP_CAPABILITY_REGISTRY_REQUIRED",503);
     if(this.scopeMode!=="legacy"&&(storedVersion===undefined||pinnedDigest===undefined||task.state.sopCapabilityFence===undefined||task.state.sopPublicationDigest===undefined))
       throw new AppError("SOP_ADMISSION_FENCE_REQUIRED",409);
@@ -302,6 +305,9 @@ export class SOPExecutor {
         throw new AppError("SOP_PRINCIPAL_DENIED",403);
       const role=await this.service.db.get<import("../../../../packages/domain/src/agent.ts").AgentRole>(tenantId,"agent-roles",roleId);
       if(!role||role.id!==roleId||role.active===false)throw new AppError("SOP_ROLE_DENIED",403);
+      if(sop.steps.some(s=>extensionSopToolSchema.safeParse(s.tool).success)&&
+        (!role.sops.includes(sop.id)||sop.steps.some(s=>!role.allowedTools?.includes(s.tool))))
+        throw new AppError("SOP_TOOL_DENIED",403);
       const live=await this.service.patternCatalog.snapshot(tenantId);
       assertSopFence(fence!,sopCapabilityFence(current,live));
       const latest=await readPublications();
@@ -310,7 +316,9 @@ export class SOPExecutor {
       if(step){
         const entry=live.entries.find(c=>c.capabilityId===step.tool);
         if(!entry)throw new AppError("SOP_CAPABILITY_UNAVAILABLE",409);
-        if(isGovernedSopAdapter(entry)){
+        if(isGovernedSopRead(entry)){
+          if(!this.capabilityRunner?.readWithResult)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+        }else if(isGovernedSopAdapter(entry)){
           if(!this.capabilityRunner)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
         }else assertDirectSopStepSupported(entry);
         const actor=agentActor({tenantId,actorId,roleId,name:role.name});
@@ -478,6 +486,24 @@ export class SOPExecutor {
               signal:ctx.signal, beforeDispatch:async()=>{await (ctx.guardEffect?ctx.guardEffect():ctx.guard());await assertCurrent(step);}});
           // No fabricated success; retain a link to the durable claim.
           outcome={...z.object({id:z.string().min(1)}).parse(receipt.value),claimId:receipt.claimId,receiptDigest:canonicalDigest(receipt)};
+        }else if(strict&&extensionSopToolSchema.safeParse(step.tool).success){
+          if(!this.capabilityRunner?.readWithResult||!roleId||!fence)
+            throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+          const currentEntry=(await this.service.patternCatalog.snapshot(tenantId)).entries.find(c=>c.capabilityId===step.tool);
+          if(!currentEntry||!isGovernedSopRead(currentEntry))throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+          // New steps use the Procedure V2 typed data templates, not the legacy switch.
+          const input=z.record(z.string(),z.unknown()).parse(resolveTemplate(step.params,{input:task.input,steps:results}));
+          if(Buffer.byteLength(JSON.stringify(input),"utf8")>64*1024)throw new AppError("SOP_EXTENSION_INPUT_BUDGET",422);
+          const declared=currentEntry.inputs;
+          const jsonSchema=typeof declared.schema==="object"?declared.schema:declared.type==="object"?declared:undefined;
+          if(jsonSchema!==undefined&&!z.fromJSONSchema(jsonSchema as never).safeParse(input).success)
+            throw new AppError("SOP_EXTENSION_INPUT_INVALID",422);
+          const read=await this.capabilityRunner.readWithResult(
+            {tenantId,owner,actorId,roleId,role:"agent",requestId:task.requestId??task.id,taskId:task.id},
+            {id:step.id,title:step.title,capabilityId:step.tool,dependsOn:[],status:"pending",inputs:input},
+            {expectedContractDigest:fence.capabilityDigests.find(([id])=>id===step.tool)![1]!,
+              signal:ctx.signal,beforeDispatch:async()=>{await (ctx.guardEffect?ctx.guardEffect():ctx.guard());await assertCurrent(step);}});
+          outcome={value:read.value,contractDigest:read.contractDigest};
         }else outcome = consumingApproval
           ? approvalResult
           : await this.runStep(owner, sop, step, task, ctx, results);
@@ -582,7 +608,7 @@ export class SOPExecutor {
         "recall_memory",
         "query_business",
       ]);
-      const thoughtRole: "observation" | "action" = readOnlyTools.has(step.tool)
+      const thoughtRole: "observation" | "action" = (readOnlyTools.has(step.tool)||extensionSopToolSchema.safeParse(step.tool).success)
         ? "observation"
         : "action";
       const outcomeText =
