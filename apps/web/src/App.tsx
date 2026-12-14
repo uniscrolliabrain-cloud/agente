@@ -201,7 +201,9 @@ export default function App() {
     [resolveView],
   );
 
-  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
+  const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView, {
+    surfaceId: companyOpen ? "company" : codeOpen ? "code" : observabilityOpen ? "observability" : view,
+  });
 
   if (auth.booting) {
     return (

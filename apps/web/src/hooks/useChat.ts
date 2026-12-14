@@ -1,7 +1,7 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
-import { streamChat, type AgUiEvent } from "../api/chat";
+import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent } from "../api/chat";
 import { getThread, saveThreadMessages } from "../api/threads";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
@@ -27,6 +27,7 @@ export function useChat(
   threadId: string | null,
   onSaved?: (id: string) => void,
   onUserIntent?: (text: string, messageId: string, threadId: string) => void,
+  navigationContext?: ChatNavigationContext,
 ) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const loadedRevision = useRef<number | null>(null);
@@ -38,9 +39,11 @@ export function useChat(
   const [automation, setAutomation] = useState<ThreadAutomation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
+  const [lastTurnNavigation, setLastTurnNavigation] = useState<{threadId:string; sessionRevision:number; messageId:string; context:ChatNavigationContext} | null>(null);
 
   useEffect(() => {
     loadedRevision.current = null;
+    setLastTurnNavigation(null);
     setRoleId(undefined);
     setPersonaId(undefined);
     setMessages([]);
@@ -82,10 +85,12 @@ export function useChat(
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
   const send = useCallback(
-    async (text: string, attachment?: ChatAttachment) => {
+    async (text: string, attachment?: ChatAttachment, navigationOverride?: ChatNavigationContext) => {
       if (loadedRevision.current !== getSessionRevision()) return;
       const session = captureSession();
       if ((!text.trim() && !attachment) || streaming || !threadId || loadedThreadId !== threadId || abortRef.current) return;
+      const proposed = navigationOverride ?? navigationContext;
+      const turnNavigation = proposed ? snapshotChatNavigation(proposed) : undefined;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
         id: uid(),
@@ -94,6 +99,7 @@ export function useChat(
         timestamp: now(),
         attachment,
       };
+      setLastTurnNavigation(turnNavigation ? {threadId, sessionRevision:getSessionRevision(), messageId:userMsg.id, context:turnNavigation} : null);
       const history = [...messages, userMsg];
       setMessages(history);
       setStreaming(true);
@@ -139,6 +145,7 @@ export function useChat(
           {
             threadId,
             runId: uid(),
+            ...(turnNavigation ? { navigationContext: turnNavigation } : {}),
             ...(roleId ? { roleId } : {}),
             ...(personaId ? { personaId } : {}),
             // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
@@ -227,7 +234,7 @@ export function useChat(
         }
       }
     },
-    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId],
+    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, navigationContext],
   );
 
   const cancel = useCallback(() => {
@@ -235,6 +242,8 @@ export function useChat(
   }, []);
 
   return {
+    navigationContext: loadedRevision.current === revision ? navigationContext : undefined,
+    lastTurnNavigation: loadedRevision.current === revision && lastTurnNavigation?.threadId === threadId && lastTurnNavigation.sessionRevision === revision ? lastTurnNavigation : null,
     messages: loadedRevision.current === revision ? messages : [],
     streaming: loadedRevision.current === revision && streaming,
     sendDisabled: !enabled || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
