@@ -178,6 +178,8 @@ export class AgentService {
   /** KERNEL_OPERATIONS_V1 - ejecuta las decisiones aceptadas por la puerta. */
   readonly operations: OperationExecutor;
   slowProposalCurrent?: NonNullable<import("./authority/operations.ts").OperationDeps["slowProposalCurrent"]>;
+  /** Bound by createApp for both API and worker composition. */
+  assertReleasedReview?: NonNullable<import("./authority/operations.ts").OperationDeps["assertReleasedReview"]>;
   /** Ejecutores del runner; los paquetes C8 se instalan aqui (installCapabilityPackages). */
   readonly toolExecutors: Map<string, import("./execution/tool-executors.ts").ToolExecutor>;
   // CODE_RUN_GOVERNED_V1 - puerto hacia el bridge del Computer; lo monta app.ts
@@ -390,12 +392,20 @@ export class AgentService {
         },
       },
       dispatchCapabilityProvider(capabilityMode,this.tenantCapabilities),
+      async request => {
+        if (!this.assertReleasedReview) throw Error("OPERATION_REVIEW_VERIFIER_REQUIRED");
+        return this.assertReleasedReview(request);
+      },
     );
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
     this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);
     this.operations = new OperationExecutor({ runner: capabilityRunner, store: db,
-      slowProposalCurrent: async proposal => await this.slowProposalCurrent?.(proposal) === true });
+      slowProposalCurrent: async proposal => await this.slowProposalCurrent?.(proposal) === true,
+      assertReleasedReview: async request => {
+        if (!this.assertReleasedReview) throw Error("OPERATION_REVIEW_VERIFIER_REQUIRED");
+        return this.assertReleasedReview(request);
+      } });
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
       requireDurableScope:capabilityMode!=="legacy",
       settled: (owner, task) => this.publishOutcome(owner, task),
