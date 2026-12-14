@@ -1,0 +1,54 @@
+import { GoogleClient } from "../../../../../packages/integrations/src/google.ts";
+import type { GoogleAuth, GoogleConnection } from "../../google-auth.ts";
+import { currentTenantScope } from "../../tenant-scope.ts";
+import type { CapabilityExecutionContext } from "../../../../../packages/domain/src/capability-package.ts";
+import type { GoogleReadAuthorization, GoogleReadConnection } from "./google-read-package.ts";
+
+type AuthorizeSelfRead = (principal: {tenantId:string;owner:string;actorId:string}) => Promise<boolean>;
+const driveScopes = new Set([
+  "https://www.googleapis.com/auth/drive.readonly",
+  "https://www.googleapis.com/auth/drive",
+]);
+
+/** AG7_GOOGLE_READ_BINDING_V1. No cross-owner delegation or legacy account
+ * fallback. The existing private workspace read policy and OAuth grant must
+ * both permit the operation. C8 runner authorization remains mandatory. */
+export function createGoogleReadAuthorization(
+  auth: Pick<GoogleAuth,"connection"|"accessToken">,
+  authorizeSelfRead: AuthorizeSelfRead,
+): GoogleReadAuthorization {
+  async function binding(ctx:CapabilityExecutionContext):Promise<GoogleConnection|null> {
+    const scope=currentTenantScope();
+    if(!scope || ctx.owner!==ctx.actorId || scope.tenantId!==ctx.tenantId || scope.actorId!==ctx.actorId) return null;
+    if(!await authorizeSelfRead({tenantId:ctx.tenantId,owner:ctx.actorId,actorId:ctx.actorId})) return null;
+    const connection=await auth.connection(ctx.actorId);
+    if(!connection || connection.tenantId!==ctx.tenantId || !connection.id.trim() ||
+      !connection.generation?.trim() || !connection.scopes.some(s=>driveScopes.has(s))) return null;
+    return connection;
+  }
+  async function current(ctx:CapabilityExecutionContext,expected:GoogleReadConnection) {
+    if(expected.tenantId!==ctx.tenantId || expected.actorId!==ctx.actorId) return false;
+    const fresh=await binding(ctx);
+    return Boolean(fresh && fresh.id===expected.connectionId && fresh.generation===expected.revision);
+  }
+  return {
+    async resolve(ctx) {
+      const connection=await binding(ctx);
+      if(!connection || !connection.generation) throw Error("GOOGLE_READ_DENIED");
+      const expected:GoogleReadConnection={
+        tenantId:ctx.tenantId,actorId:ctx.actorId,connectionId:connection.id,revision:connection.generation,
+        client:new GoogleClient({signal:ctx.signal,getAccessToken:async()=>{
+          ctx.signal.throwIfAborted();
+          if(!await current(ctx,expected)) throw Error("GOOGLE_READ_REVOKED");
+          const token=await auth.accessToken(ctx.actorId,expected.connectionId,expected.revision);
+          // Refresh may narrow scopes without changing the generation.
+          if(!await current(ctx,expected)) throw Error("GOOGLE_READ_REVOKED");
+          ctx.signal.throwIfAborted();
+          return token;
+        }}),
+      };
+      return expected;
+    },
+    async current(ctx,_scope,expected) {return current(ctx,expected);},
+  };
+}

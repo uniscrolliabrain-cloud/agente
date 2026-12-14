@@ -473,7 +473,9 @@ async function readJson(response: Response): Promise<unknown> {
 export class GoogleClient {
   private readonly fetcher: typeof fetch;
   private readonly getAccessToken: () => Promise<string>;
-  constructor(options: { getAccessToken: () => Promise<string>; fetch?: typeof fetch }) {
+  private readonly signal?: AbortSignal;
+  constructor(options: { getAccessToken: () => Promise<string>; fetch?: typeof fetch; signal?: AbortSignal }) {
+    this.signal = options.signal;
     this.fetcher = options.fetch ?? fetch;
     this.getAccessToken = options.getAccessToken;
   }
@@ -599,7 +601,9 @@ export class GoogleClient {
   ): Promise<unknown> {
     const write = method !== "GET";
     // Credential failures happen before dispatch, so their outcome is definite.
+    this.signal?.throwIfAborted();
     const token = await this.getAccessToken();
+    this.signal?.throwIfAborted();
     if (!token || /[\r\n]/.test(token))
       throw new Error("Google access token is missing or invalid; reconnect Google");
     let response: Response;
@@ -613,7 +617,7 @@ export class GoogleClient {
           ...conditionalHeaders,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(30000),
+        signal: this.signal ? AbortSignal.any([this.signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
         redirect: "error",
       });
     } catch {
@@ -651,7 +655,9 @@ export class GoogleClient {
 
   /** Reads one binary/text body with a hard cap. GET-only: the credential failure is definite. */
   private async requestBytes(url: string, limit = MAX_DRIVE_TEXT_BYTES): Promise<Uint8Array> {
+    this.signal?.throwIfAborted();
     const token = await this.getAccessToken();
+    this.signal?.throwIfAborted();
     if (!token || /[\r\n]/.test(token))
       throw new Error("Google access token is missing or invalid; reconnect Google");
     let response: Response;
@@ -659,7 +665,7 @@ export class GoogleClient {
       response = await this.fetcher(url, {
         method: "GET",
         headers: { Authorization: `Bearer ${token}`, Accept: "*/*" },
-        signal: AbortSignal.timeout(30000),
+        signal: this.signal ? AbortSignal.any([this.signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
         redirect: "error",
       });
     } catch {
