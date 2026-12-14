@@ -80,3 +80,30 @@ export async function reviewNotebookDefinition(id:string,revision:number,definit
     throw Error("Respuesta de revisión no válida");
   return {...p,decisions:result.decisions};
 }
+
+export type MethodHead={revision:number;state:"absent"|"confirmed"|"withdrawn"};
+export type MethodStatus={head:MethodHead;current:{source:{tenantId:string;documentId:string;revision:number;blockId:string};revision:number}|null};
+type MethodAction={action:"confirm_method";expectedRevision:number;sourceRevision:number;blockId:string;text:string}|{action:"withdraw_method";expectedRevision:number};
+export async function notebookMethod(id:string,action?:MethodAction):Promise<MethodStatus>{
+  const session=captureSession(),tenant=session.session?.tenantId;
+  if(!tenant||isDemoSession()||session.session?.mode!=="live"||
+    !/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(id))throw Error("Método no disponible");
+  const path="/api/company/notebook/"+id+"/method";
+  const validateHead=(value:{tenantId:string;id:string;head:MethodHead})=>{
+    if(value.tenantId!==tenant||value.id!==id||!value.head||!Number.isSafeInteger(value.head.revision)||
+      value.head.revision<0||!["absent","confirmed","withdrawn"].includes(value.head.state)||
+      (value.head.state==="absent")!==(value.head.revision===0))throw Error("Respuesta de método no válida");
+  };
+  session.assertCurrent();
+  if(action){
+    const changed=await apiFetch<{tenantId:string;id:string;head:MethodHead}>(path,{method:"POST",body:action});
+    session.assertCurrent();validateHead(changed);
+    if(changed.head.revision!==action.expectedRevision+1)throw Error("Relee el método antes de continuar");
+  }
+  session.assertCurrent();
+  const result=await apiFetch<MethodStatus&{tenantId:string;id:string}>(path);
+  session.assertCurrent();validateHead(result);
+  if(result.current&&(result.current.source.tenantId!==tenant||result.current.source.documentId!==id||
+    result.current.revision!==result.head.revision||result.head.state!=="confirmed"))throw Error("Referencia de método no válida");
+  return {head:result.head,current:result.current};
+}
