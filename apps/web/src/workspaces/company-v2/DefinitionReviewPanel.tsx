@@ -3,6 +3,8 @@ import { reviewNotebookDefinition, type DefinitionReview, type EditorialSelectio
 export default function DefinitionReviewPanel({exerciseId,revision}:{exerciseId:string;revision:number}){
   const [open,setOpen]=useState(false);
   const [proposal,setProposal]=useState("");
+  const [definitionRevision,setDefinitionRevision]=useState(1);
+  const [noProcesses,setNoProcesses]=useState(false);
   const [selections,setSelections]=useState<EditorialSelection[]>([]);
   const [busy,setBusy]=useState(false);
   const [review,setReview]=useState<DefinitionReview|null>(null);
@@ -11,7 +13,7 @@ export default function DefinitionReviewPanel({exerciseId,revision}:{exerciseId:
     if(busy)return;
     setBusy(true);setError("");setReview(null);
     try{
-      const input:unknown=proposal.trim()?JSON.parse(proposal):{};
+      const input:unknown=proposal.trim()?JSON.parse(proposal):{revision:definitionRevision,...(noProcesses?{processes:[]}:{})};
       setReview(await reviewNotebookDefinition(exerciseId,revision,input,selections));
     }catch(e){setError(e instanceof Error?e.message:"No se pudo revisar");}
     finally{setBusy(false);}
@@ -34,6 +36,8 @@ export default function DefinitionReviewPanel({exerciseId,revision}:{exerciseId:
         </div>)}
         <button type="button" disabled={busy||selections.length>=200} onClick={()=>{setSelections(v=>[...v,{kind:"profile",exerciseId,revision,blockId:""}]);setReview(null);}}>Añadir referencia</button>
       </details>
+      <label>Revisión de la definición <input type="number" min={1} value={definitionRevision} disabled={busy} onChange={e=>{setDefinitionRevision(Number(e.target.value));setReview(null);}}/></label>
+      <label><input type="checkbox" checked={noProcesses} disabled={busy} onChange={e=>{setNoProcesses(e.target.checked);setReview(null);}}/> Decido explícitamente no definir procesos en esta propuesta.</label>
       <details><summary>Propuesta estructurada (avanzado)</summary>
         <textarea aria-label="Propuesta C9 en JSON" value={proposal} disabled={busy} onChange={e=>{setProposal(e.target.value);setReview(null);setError("");}} rows={5}/>
       </details>
@@ -42,6 +46,8 @@ export default function DefinitionReviewPanel({exerciseId,revision}:{exerciseId:
       {review&&<div role="status"><strong>{labels[review.state]}</strong>
         {review.issues?.length?<ul>{review.issues.map((issue,i)=><li key={i}>{issue.path?issue.path+": ":""}{issue.code}</li>)}</ul>:null}
         <p>{review.effectiveDomain?"Publicación de dominio actual: revisión "+review.effectiveDomain.revision:"No se ha verificado una publicación de dominio actual."}</p>
+        {review.decisions?.map(d=><details key={d.entry.kind+":"+d.pin.id}><summary>{d.entry.kind}: {d.pin.id} · v{d.pin.revision}</summary><p>{d.description}</p><small>{d.pin.digest}</small></details>)}
+        {review.state==="resolved_preview"&&<p>Referencias editoriales resueltas; la equivalencia con el dominio instalado y la aptitud de ejecución no están verificadas.</p>}
         <p>Corrige el ejercicio y guarda una nueva revisión antes de volver a comprobar. No se ha publicado ningún cambio.</p>
       </div>}
     </div>}
