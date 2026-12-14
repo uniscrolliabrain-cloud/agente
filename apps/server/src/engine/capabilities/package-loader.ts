@@ -6,14 +6,14 @@ import { validateCapabilityPackage, type CapabilityExecutor, type CapabilityPack
 import type { CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import type { CapabilityRegistry } from "./registry.ts";
 
-const pinSchema = z.strictObject({
+export const capabilityPackagePinSchema = z.strictObject({
   packageName: z.string().min(1).max(200),
   version: z.string().min(1).max(80),
   origin: z.string().min(1).max(200),
   manifestDigest: z.string().regex(/^[a-f0-9]{64}$/),
   artifactDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
-export type CapabilityPackagePin = z.infer<typeof pinSchema>;
+export type CapabilityPackagePin = z.infer<typeof capabilityPackagePinSchema>;
 /** Trusted bootstrap evidence, not supplied by a package or tenant. The verifier
  * must bind the already imported module to the measured immutable artifact. */
 export type PackageArtifactVerifier = (pkg: CapabilityPackage, pin: CapabilityPackagePin) => string | undefined;
@@ -29,7 +29,7 @@ export function stageCapabilityPackages(
   packages: readonly CapabilityPackage[],
   verifyArtifact?: PackageArtifactVerifier,
 ): { contracts: CapabilityContract[]; executors: Map<string, CapabilityExecutor> } {
-  const pins = z.array(pinSchema).parse(rawPins);
+  const pins = z.array(capabilityPackagePinSchema).parse(rawPins);
   const byName = new Map(pins.map(pin => [pin.packageName, pin]));
   if (byName.size !== pins.length) throw Error("PACKAGE_PIN_DUPLICATE");
   const seen = new Set<string>();
