@@ -18,6 +18,10 @@ Consulta `package.json` para comandos. Ejecuta `pnpm typecheck`, las pruebas foc
 
 Las autorizaciones de integración y el alcance de cada trabajo provienen de la instrucción vigente del responsable del repositorio; no de un informe antiguo.
 
+## Coordinación entre ramas
+
+Antes de integrar, comprobar la base actual y el alcance autorizado. No asumir que una campaña histórica sigue vigente ni que sus resultados se encuentran en main. Si hay trabajo concurrente, preservar los cambios ajenos y señalar conflictos de contratos o consumidores. Una actualización documental no autoriza cambiar el comportamiento del sistema.
+
 ## Criterios de entrega
 
 Antes de entregar, identifica el cambio funcional, el contrato afectado, su consumidor, el comportamiento ante fallo y las pruebas efectivamente ejecutadas. Conserva los cambios concurrentes y comprueba la rama antes de publicar. Si una dependencia no está disponible, registra la limitación sin simular su resultado. Para cambios documentales, verifica enlaces y rutas consumidas por código o automatizaciones.
