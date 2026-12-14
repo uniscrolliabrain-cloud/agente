@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
+import type { PatternLifecycle } from "../engine/execution/pattern-lifecycle.ts";
 import { sopSchema, type SOP } from "../../../../packages/domain/src/sop.ts";
 import type { Store } from "../db.ts";
 import type { AgentService } from "../engine/service.ts";
@@ -25,8 +26,9 @@ const DEFINITION_FIELDS = ["steps", "trigger", "allowedTools", "skillId"] as con
 export function sopRoutes(
   db: SopStore,
   agent: Pick<AgentService, "tenantService" | "patternCompiler" | "createTask"> &
-    Partial<Pick<AgentService, "sopPatternPublications" | "patternDrafts">>,
+    Partial<Pick<AgentService, "sopPatternPublications" | "patternDrafts" | "withUnpublishedSop">>,
   authz?: AuthzDeps,
+  patternLifecycle?: PatternLifecycle,
 ) {
   const app = new Hono<{ Variables: { owner: string } }>();
   // Compilation produces an inactive proposal. Publication is a separate operation.
@@ -84,6 +86,47 @@ export function sopRoutes(
     catch { throw new AppError("Solicitud de preparación inválida", 400); }
     return c.json(await preparePattern(input,candidateId));
   });
+  const publicationRequest = z.strictObject({input:z.unknown(),draftDigest:z.string().regex(/^[a-f0-9]{64}$/),approvalId:z.string().min(1).max(200)});
+  const publicationScope = () => {
+    const scope=currentTenantScope();
+    if(!scope) throw new AppError("Acceso denegado",403);
+    if(!patternLifecycle) throw new AppError("PATTERN_PUBLICATION_UNAVAILABLE",503);
+    return {...scope,owner:scope.actorId};
+  };
+  const publicationCall = async <T>(fn:()=>Promise<T>) => {
+    try { return await fn(); }
+    catch(error) {
+      if(error instanceof AppError) throw error;
+      if(error instanceof ZodError || (error instanceof Error && /^PATTERN_[A-Z_]+$/.test(error.message)))
+        throw new AppError("Solicitud de publicación inválida o en conflicto",409);
+      throw error;
+    }
+  };
+  app.post("/patterns/stage",bodyLimit({maxSize:132_000}),async c=>{
+    const scope=publicationScope();
+    let raw:unknown;
+    try { raw=await c.req.json(); } catch { throw new AppError("JSON inválido",400); }
+    const request=publicationRequest.safeParse(raw);
+    if(!request.success) throw new AppError("Solicitud de publicación inválida",422);
+    const {input,draftDigest,approvalId}=request.data;
+    return c.json(await publicationCall(()=>patternLifecycle!.stage(scope,input,draftDigest,approvalId)));
+  });
+  app.post("/patterns/activate",bodyLimit({maxSize:132_000}),async c=>{
+    const scope=publicationScope();
+    let raw:unknown;
+    try { raw=await c.req.json(); } catch { throw new AppError("JSON inválido",400); }
+    const request=publicationRequest.safeParse(raw);
+    if(!request.success) throw new AppError("Solicitud de activación inválida",422);
+    const {input,draftDigest,approvalId}=request.data;
+    return c.json(await publicationCall(()=>patternLifecycle!.activate(scope,input,draftDigest,approvalId)));
+  });
+  app.get("/patterns/:draftDigest/reconcile",async c=>{
+    c.header("Cache-Control","no-store");
+    const scope=publicationScope();
+    const draftDigest=c.req.param("draftDigest");
+    if(!/^[a-f0-9]{64}$/.test(draftDigest)) throw new AppError("Digest inválido",422);
+    return c.json(await publicationCall(()=>patternLifecycle!.reconcile(scope,draftDigest)));
+  });
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => c.json(await db.list(c.get("owner"), "sops")));
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
@@ -98,9 +141,17 @@ export function sopRoutes(
   // publicacion, no un PUT.
   const assertNotPublished = async (owner: string, id: string) => {
     const scope = currentTenantScope();
-    if (!scope || !agent.sopPatternPublications) return;
+    if (!agent.sopPatternPublications) return;
+    if (!scope) throw new AppError("Acceso denegado",403);
     if ((await agent.sopPatternPublications(scope.tenantId, owner, id)).length > 0)
       throw new AppError("SOP_PATTERN_PUBLISHED: el SOP aprobado no se edita por CRUD", 409);
+  };
+  const withUnpublished = async <T>(owner:string,id:string,fn:()=>Promise<T>):Promise<T> => {
+    if(agent.withUnpublishedSop) return agent.withUnpublishedSop(owner,id,fn);
+    // Compatibility for isolated historical route fixtures only; createApp
+    // always supplies the service transaction/lock above.
+    await assertNotPublished(owner,id);
+    return fn();
   };
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.post("/", async (c) => {
@@ -111,14 +162,21 @@ export function sopRoutes(
     const sop = { ...parsed, createdAt: at, updatedAt: at };
     // SOP_CRUD_LIFECYCLE_V1 - crear no sobrescribe: antes un POST con un id
     // existente reemplazaba la definicion (incluida una aprobada).
-    if (!(await db.insertIfAbsent(c.get("owner"), "sops", sop)))
-      throw new AppError("SOP_ALREADY_EXISTS: usa PUT con If-Match para revisarlo", 409);
-    return c.json(sop, 201);
+    // A create also shares the publication lock. Existing legacy fixtures
+    // historically allow seeding a SOP before simulating a publication.
+    const owner=c.get("owner");
+    const create=async()=>{
+      if (!(await db.insertIfAbsent(owner, "sops", sop)))
+        throw new AppError("SOP_ALREADY_EXISTS: usa PUT con If-Match para revisarlo", 409);
+      return c.json(sop,201);
+    };
+    return agent.withUnpublishedSop ? agent.withUnpublishedSop(owner,sop.id,create) : create();
   });
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.put("/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
+    return withUnpublished(owner,id,async()=>{
     const ex = await db.get<SOP>(owner, "sops", id);
     if (!ex) throw new AppError("SOP not found", 404);
     // SOP_CRUD_LIFECYCLE_V1 - precondicion de revision obligatoria: el PUT era
@@ -149,11 +207,13 @@ export function sopRoutes(
       throw new AppError("SOP_REVISION_CONFLICT: el SOP cambio; vuelve a leerlo", 409);
     await db.put(owner, "sops", saved);
     return c.json(saved);
+    });
   });
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.delete("/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
+    return withUnpublished(owner,id,async()=>{
     await assertNotPublished(owner, id);
     const tasks = await db.list<{ id: string; status: string; state?: { sopId?: string } }>(owner, "tasks");
     const active = tasks.filter((t) => !TERMINAL.has(t.status) && t.state?.sopId === id);
@@ -161,6 +221,7 @@ export function sopRoutes(
       throw new AppError(`Cannot delete SOP: ${active.length} active task(s) still reference it`, 409);
     await db.remove(owner, "sops", id);
     return c.json({ ok: true });
+    });
   });
   // Real "api" trigger: external callers start this SOP by POSTing here.
   // ?force=1 lets an operator start a SOP whose trigger is manual, cron or email_subject.

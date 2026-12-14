@@ -34,6 +34,7 @@ import type { Store } from "./db.ts";
 import { agentRoutes } from "./engine/routes.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
+import { PatternLifecycle } from "./engine/execution/pattern-lifecycle.ts";
 import { AgentService } from "./engine/service.ts";
 import {capabilityScopeMode,capabilityRunnerProfile} from "./engine/capabilities/registry.ts";
 import { EventBus } from "./engine/events/index.ts";
@@ -1110,7 +1111,14 @@ app.post("/api/billing/customer", async (c) => {
   app.route("/api/skills", skillsRoutes(tdb));
   const { chatSopCatalogRoutes } = await import("./chat-sop-catalog-routes.ts");
   app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
-  app.route("/api/sops", sopRoutes(tdb, agent));
+  // Pattern-specific approval adapter is deliberately absent until AG03
+  // supplies the exact-purpose authority contract. Reconciliation is read-only.
+  const patternLifecycle = new PatternLifecycle(db,tdb,agent.patternCompiler,bus,async scope=>{
+    const membership=await tenantService.findMembership(scope.actorId,scope.tenantId);
+    if(membership?.role!=="owner" || (await tenantService.tenantState(scope.tenantId)).suspended)
+      throw new AppError("Acceso denegado",403);
+  });
+  app.route("/api/sops", sopRoutes(tdb, agent, undefined, patternLifecycle));
   // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
   // destino como eleccion de sesion: membership vigente, compat legacy,
   // suspension y 403/503 coinciden con la peticion siguiente.

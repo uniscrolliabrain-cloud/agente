@@ -36,6 +36,9 @@ export async function stageApprovedPattern(db:PatternStore,scope:Scope,input:unk
       approvalId,sopId:sop.id,sopVersion:sop.version,...dependencies(current),
       procedureDigest:canonicalDigest(sop), state:"staged",authority:"none"
     };
+    const matches=await tx.listPublications(scope.owner,sop.id);
+    if(matches.length>1 || (matches.length===1 && canonicalDigest(matches[0]!.data)!==canonicalDigest(publication)))
+      throw Error("PATTERN_PUBLICATION_CONFLICT");
     const existing=await tx.getSop(scope.owner,sop.id);
     const prior=await tx.getTenant("pattern-publications",digest);
     if(prior){
@@ -85,7 +88,7 @@ export async function activateApprovedPattern(db:PatternStore,scope:Scope,input:
       {kind:"context",id:"pattern-publication"},
       {sopId:sop.id,sopVersion:sop.version,draftDigest,activationDigest,approvalId},
       {tenantId:scope.tenantId,actorId:scope.actorId,actorKind:"human",correlationId:"pattern:"+draftDigest,causal:{kind:"root"}});
-    if(!event.id || !event.pendingCommit || event.error || event.tenantId!==scope.tenantId)
+    if(!event.id || !event.pendingCommit || event.persisted || event.commitOutcome==="unknown" || event.error || event.tenantId!==scope.tenantId)
       throw Error("PATTERN_ACTIVATION_EVENT_NOT_STAGED");
     // Guard both records against concurrent writers outside the publication lock.
     // The full expected SOP is checked, and the publication must still be staged.
