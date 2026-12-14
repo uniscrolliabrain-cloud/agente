@@ -503,6 +503,11 @@ export class SOPExecutor {
             {id:step.id,title:step.title,capabilityId:step.tool,dependsOn:[],status:"pending",inputs:input},
             {expectedContractDigest:fence.capabilityDigests.find(([id])=>id===step.tool)![1]!,
               signal:ctx.signal,beforeDispatch:async()=>{await (ctx.guardEffect?ctx.guardEffect():ctx.guard());await assertCurrent(step);}});
+          const outputDeclaration=currentEntry.outputs;
+          const outputSchema=typeof outputDeclaration.schema==="object"?outputDeclaration.schema:
+            outputDeclaration.type==="object"?outputDeclaration:undefined;
+          if(outputSchema!==undefined&&!z.fromJSONSchema(outputSchema as never).safeParse(read.value).success)
+            throw new AppError("SOP_EXTENSION_OUTPUT_INVALID",422);
           outcome={value:read.value,contractDigest:read.contractDigest};
         }else outcome = consumingApproval
           ? approvalResult
