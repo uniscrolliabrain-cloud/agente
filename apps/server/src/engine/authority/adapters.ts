@@ -60,6 +60,9 @@ export function createGatePorts({ service, tenants, users, resolveExternalReview
           !target.effects.includes("external_write")) return null;
       const member = await tenants.findMembership(principal, tenantId);
       if (!member || (await tenants.tenantState(tenantId)).suspended) return null;
+      // Availability must include the actual host executor, not merely a
+      // published descriptive capability or an installed read-only adapter.
+      if (!service.toolExecutors.get(target.id)?.runReviewed) return null;
       // Only the explicit native Google capability IDs use WorkspaceService.
       // Do not infer provider from actionType, tags, input or a user's default
       // Google account when the target is WhatsApp or another C8 provider.
