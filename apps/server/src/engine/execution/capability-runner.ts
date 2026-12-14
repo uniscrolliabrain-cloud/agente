@@ -439,6 +439,8 @@ export class CapabilityRunner implements StepRunner {
           reviewedConnection=await this.assertApprovalBinding(ctx,step,capability,isExternalWrite,claimId);
         if(options)await options.beforeDispatch();
         await assertCapabilityCurrent();
+        if (this.executors.get(capability.id) !== exec || (reviewedConnection && !exec.runReviewed))
+          throw Error("REVIEWED_EXECUTOR_CHANGED");
         const current=await this.db.get(ctx.tenantId,"idempotency-claims",claimId) as ClaimRecord|null;
         if(!current||current.id!==claimId||current.status!=="claimed"||current.dispatchPhase!=="dispatching"||
           current.fence!==activeFence||current.attemptId!==attemptId||current.bindingDigest!==operationBindingDigest||
@@ -726,7 +728,8 @@ export class CapabilityRunner implements StepRunner {
       if (!approval.operationDecisionId || !ctx.taskId || !ctx.roleId || !this.assertReleasedReview)
         throw Error("OPERATION_REVIEW_VERIFIER_REQUIRED");
       connection = await this.assertReleasedReview({tenantId:ctx.tenantId,principal:ctx.owner,
-        roleId:ctx.roleId,taskId:ctx.taskId,reviewId:approval.id,decisionId:approval.operationDecisionId,input:inputs.data});
+        roleId:ctx.roleId,taskId:ctx.taskId,reviewId:approval.id,decisionId:approval.operationDecisionId,input:inputs.data,
+        capabilityId:capability.id,stepId:step.id});
       if (isExternalWrite && (!connection || connection.provider !== approval.connectionProvider ||
           connection.account !== approval.connectionAccount || connection.connectionId !== approval.connectionId ||
           connection.connectionGeneration !== approval.connectionGeneration))
