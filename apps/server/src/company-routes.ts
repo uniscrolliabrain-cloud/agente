@@ -208,7 +208,7 @@ export function companyRoutes(
     const readDomain = async () => {
       try {
         const record = await readPublishedDomain(global,ctx.tenantId);
-        return {id:record.id,revision:record.version,digest:record.digest};
+        return {id:record.id,revision:record.version,digest:record.digest,kind:"native_domain" as const};
       } catch(error) {
         if(error instanceof Error && error.message==="VIVA_DOMAIN_PUBLICATION_REQUIRED") return null;
         throw error;
