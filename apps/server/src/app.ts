@@ -208,6 +208,10 @@ export async function createApp(
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2RuntimeTenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
+  const methodModule = await import("./engine/cognition/v2/longitudinal/method-store.ts");
+  const { notebookMethodSource } = await import("./engine/cognition/v2/longitudinal/notebook-method-source.ts");
+  const { notebookMethodKey, isNotebookMethodPurpose } = await import("./engine/cognition/v2/longitudinal/notebook-method-key.ts");
+  let companyMethods: InstanceType<typeof methodModule.ConfirmedMethodStore> | undefined;
   if (cognitionV2) {
     cognitionV2.fullTenants = cognitionV2Tenants;
     // Trusted notebook reader for the AG5 citation port. No legacy admin
@@ -241,6 +245,19 @@ export async function createApp(
       },
     };
     const reader = cognitionV2.notebookReader;
+    const methodSource = notebookMethodSource(db,authorizeOwner);
+    const authorizeMethod = async (identity: import("../../../packages/domain/src/cognition-v2.ts").CognitiveIdentity, purpose:string) =>
+      isNotebookMethodPurpose(purpose) && await authorizeOwner(identity);
+    const methods = new methodModule.ConfirmedMethodStore(db,{
+      authorizeFounder:authorizeMethod,authorizeRead:authorizeMethod,
+      resolveSource:async (identity,request)=>{
+        const key=notebookMethodKey(request.documentId);
+        if(key.methodId!==request.methodId||key.purpose!==request.purpose)return null;
+        return methodSource(identity,{tenantId:identity.tenantId,documentId:request.documentId,revision:request.sourceRevision,blockId:request.blockId});
+      },
+      readCurrentSource:methodSource,
+    });
+    companyMethods=methods;
     cognitionV2.turnPromptPorts = {
       location: {resolve: async (identity, proposal) => {
         if (proposal.surfaceId !== "company" || proposal.workspaceId !== undefined ||
@@ -254,8 +271,14 @@ export async function createApp(
         return {surfaceId:proposal.surfaceId,sectionId:proposal.sectionId,exerciseId:proposal.exerciseId,
           ...(proposal.resource ? {resource:proposal.resource} : {})};
       }},
-      // Method lookup requires a separately approved canonical purpose mapping.
-      readMethod: async () => null,
+      readMethod: async (identity,location) => {
+        if(location.surfaceId!=="company"||!location.exerciseId)return null;
+        const method=await methods.readCurrent(identity,notebookMethodKey(location.exerciseId));
+        if(!method||method.source.documentId!==location.exerciseId)return null;
+        return {methodId:method.methodId,purpose:method.purpose,revision:method.revision,
+          documentId:method.source.documentId,sourceRevision:method.source.revision,
+          fragmentId:method.source.blockId,sourceDigest:method.sourceDigest,text:method.text};
+      },
       readSources: async (identity,navigation) => {
         const selection = navigation.selection;
         const omitted = navigation.pinnedSources?.length ?? 0;
@@ -1320,7 +1343,7 @@ app.post("/api/billing/customer", async (c) => {
   // por parte de su owner (rol de empresa, no rol de plataforma).
   {
     const { companyRoutes } = await import("./company-routes.ts");
-    app.route("/api/company", companyRoutes(agent, users, db, config));
+    app.route("/api/company", companyRoutes(agent, users, db, config, cognitionV2 && companyMethods ? {store:companyMethods,identity:(tenantId,actorId)=>cognitionV2.identity(tenantId,actorId,actorId,"chat")} : undefined));
   }
   // APP_ASSIGNMENT_WIRE_V1 - rutas de delegacion controlada (F3).
   {
