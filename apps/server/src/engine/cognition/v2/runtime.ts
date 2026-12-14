@@ -13,13 +13,15 @@ import type { TenantScopedStore } from "../../../db-tenant.ts";
 import { currentTenantScope } from "../../../tenant-scope.ts";
 import type { TenantService } from "../../tenant.ts";
 import { type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
-import { CognitiveProjectionStore, DurableEventSink, digest, installCognitionV2 } from "./storage.ts";
+import { CognitiveProjectionStore, DurableEventSink, digest, prepareCognitionStorage } from "./storage.ts";
+import { assertCognitionRuntimeUnshared } from "./rls.ts";
+import { createIsolatedCognitionIdentityPort, type CognitionIdentityPort } from "./identity-port.ts";
 import { ContextServingFacade, CardDeliveryLedger } from "./context.ts";
 import { CognitiveProjector } from "./projector.ts";
 import { PreparedRagContext, type PreparedRagPort } from "./rag.ts";
 import { FiveMemories } from "./memory.ts";
 import { ReceiptMemoryProjector } from "./receipt-memory.ts";
-import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
+import { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { GlobalAttentionWorkspace } from "./attention.ts";
 import { professionalContextQuery } from "./professional-prompt.ts";
 import { InferenceLane } from "./inference.ts";
@@ -62,8 +64,11 @@ export class CognitionV2Runtime {
   preparedRag?: PreparedRagContext;
   personaRegistry?: Pick<PersonaRegistry, "get">;
   reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
+  private readonly identityPort: CognitionIdentityPort;
   constructor(readonly db: Store, records: Store | TenantScopedStore, readonly tenants: ReadonlySet<string>,
     readonly memberships: TenantService, readonly provider: StreamingProvider & Partial<SlowProvider> = new CopilotInferenceProvider(), classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier), longitudinalEnabled = false) {
+    assertCognitionRuntimeUnshared(db);
+    this.identityPort = createIsolatedCognitionIdentityPort(db, memberships);
     this.sink = new DurableEventSink(db, records, tenants);
     if(!this.sink.usesTransactionStore(db))throw Error("COGNITION_V2_TRANSACTION_STORE_MISMATCH");
     this.ontology = new CardOntologyService(db);
@@ -156,11 +161,12 @@ export class CognitionV2Runtime {
   static async create(db: Store, records: Store | TenantScopedStore, tenants: ReadonlySet<string>, memberships: TenantService, rag?: PreparedRagPort, classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier), provider?:StreamingProvider & Partial<SlowProvider>) {
     // Shared Postgres tables require a verified RLS migration and separate
     // restricted-role integration gate. Until then the feature fails closed.
-    if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
-    await installCognitionV2(db);
-    await new CardOntologyService(db).install();
+    assertCognitionRuntimeUnshared(db);
     const longitudinalEnabled = process.env.COGNITION_V2_LONGITUDINAL_ENABLED === "true";
-    if (longitudinalEnabled) await installLongitudinal(db);
+    await prepareCognitionStorage(db, { longitudinal: longitudinalEnabled });
+    // The ontology bootstrap is still isolated-profile DDL. It must not be
+    // moved behind the shared fence until its own schema is inventoried.
+    await new CardOntologyService(db).install();
     const runtime = new CognitionV2Runtime(db, records, tenants, memberships, provider, classifier, longitudinalEnabled);
     if (rag) runtime.preparedRag = new PreparedRagContext(runtime.context, runtime.sink, rag);
     return runtime;
@@ -216,10 +222,8 @@ export class CognitionV2Runtime {
   }
   async identity(tenantId: string, actorId: string, owner: string, purpose: CognitiveIdentity["purpose"]): Promise<CognitiveIdentity> {
     if (!this.tenants.has(tenantId) || actorId !== owner) throw Error("DENIED");
-    const membership = await this.memberships.findMembership(actorId, tenantId);
-    const state = await this.memberships.tenantState(tenantId);
-    const user = await this.db.get<{ data: { active: boolean } }>("system", "users", actorId);
-    if (!membership || state.suspended || user?.data.active !== true) throw Error("DENIED");
+    const membership = await this.identityPort.readActiveMembership(tenantId, actorId);
+    if (!membership) throw Error("DENIED");
     return { tenantId, actorId, owner, purpose, policyRevision: digest(membership) };
   }
   /** Tenants whose whole chat is served by V2. Unset means every runtime tenant. */
