@@ -11,6 +11,10 @@ Registro de cambios de producto, no de actividad de agentes. La versión declara
 
 Versión declarada en el manifiesto del monorepo al redactar esta edición. No se asigna retrospectivamente una fecha de release ni se afirma que todas las superficies estén disponibles. El historial anterior se conserva en [legacy/CHANGELOG.md](legacy/CHANGELOG.md) y en los commits/tags de Git.
 
+## Alcance de las entradas
+
+Registrar por separado cambios de contratos, comportamiento, dependencias, configuración y documentación. Para una versión publicada, enlazar el tag o commit correspondiente cuando exista y distinguir requisitos nuevos de recomendaciones. No convertir una revisión de documentación en una nueva versión de software.
+
 ## Convención
 
 En adelante, agrupar cambios publicados en Added, Changed, Fixed, Security, Deprecated y Removed. Indicar incompatibilidades, migraciones y requisitos operativos. Mantener separado el trabajo sin publicar. Una corrección de seguridad se documenta sin divulgar datos o detalles sensibles innecesarios.
