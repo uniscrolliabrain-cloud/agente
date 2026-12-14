@@ -1,4 +1,4 @@
-import { validateDomainPublication } from "../../apps/server/src/engine/capabilities/domain-publication.ts";
+import { assertDomainPublicationScope, validateDomainPublication } from "../../apps/server/src/engine/capabilities/domain-publication.ts";
 import type { Store } from "../../apps/server/src/db.ts";
 import { compileTenantDomain } from "./viva-domain-plan.ts";
 
@@ -12,6 +12,7 @@ type PublicationPorts = {
 
 export async function publishTenantDomain(db:Store,input:unknown,approvedDigest:string,ports:PublicationPorts) {
   const initial = compileTenantDomain(input,await ports.registered());
+  assertDomainPublicationScope(db,initial.tenantId);
   if (initial.digest !== approvedDigest) throw Error("VIVA_DOMAIN_APPROVAL_MISMATCH");
   await ports.authorize(initial.tenantId,initial.digest);
   return db.transaction(async tx=>{
