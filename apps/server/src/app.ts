@@ -240,6 +240,40 @@ export async function createApp(
         return page;
       },
     };
+    const reader = cognitionV2.notebookReader;
+    cognitionV2.turnPromptPorts = {
+      location: {resolve: async (identity, proposal) => {
+        if (proposal.surfaceId !== "company" || proposal.workspaceId !== undefined ||
+            !proposal.exerciseId || !/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(proposal.exerciseId) ||
+            proposal.sectionId !== proposal.exerciseId.split("-")[0] || !await reader.authorizeOwner(identity)) return null;
+        if (proposal.resource) {
+          if (proposal.resource.id !== proposal.exerciseId) return null;
+          const page = await reader.readCurrent(identity,proposal.exerciseId);
+          if (!page || String(page.version) !== proposal.resource.revision) return null;
+        }
+        return {surfaceId:proposal.surfaceId,sectionId:proposal.sectionId,exerciseId:proposal.exerciseId,
+          ...(proposal.resource ? {resource:proposal.resource} : {})};
+      }},
+      // Method lookup requires a separately approved canonical purpose mapping.
+      readMethod: async () => null,
+      readSources: async (identity,navigation) => {
+        const selection = navigation.selection;
+        const omitted = navigation.pinnedSources?.length ?? 0;
+        if (!selection || !navigation.exerciseId || !cognitionV2.preparedRag)
+          return {sources:[],omitted:omitted+(selection?1:0)};
+        const citation = await cognitionV2.preparedRag.notebookCitation(identity,{
+          exerciseId:navigation.exerciseId,revision:Number(selection.revision),blockId:selection.blockId,
+        },reader);
+        return {sources:citation?[citation]:[],omitted:omitted+(citation?0:1)};
+      },
+      sourceCurrent: async (identity,source) => {
+        if(source.kind!=="company-notebook" || !cognitionV2.preparedRag) return false;
+        const current = await cognitionV2.preparedRag.notebookCitation(identity,{
+          exerciseId:source.documentId,revision:Number(source.revision),blockId:source.fragmentId,
+        },reader);
+        return current!==null && current.digest===source.digest;
+      },
+    };
   }
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
