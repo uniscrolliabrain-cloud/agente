@@ -54,6 +54,8 @@ export type DefinitionReview = {
   source?:{documentId:string;revision:number;sourceDigest:string};
   effectiveDomain?:{id:string;revision:number;digest:string;kind:string}|null;
   authority:"none";installable:false;
+  domainChange?:"unknown"|"unchanged"|"different";
+  decisions?:{pin:{id:string;revision:number;digest:string};entry:{kind:string};description:string}[];
 };
 export type EditorialSelection = {kind:"profile"|"businessSchema"|"enterpriseDomain"|"organization"|"sop"|"trigger"|"schedule";exerciseId:string;revision:number;blockId:string};
 export async function reviewNotebookDefinition(id:string,revision:number,definition:unknown,selections:EditorialSelection[]=[]):Promise<DefinitionReview>{
@@ -69,12 +71,12 @@ export async function reviewNotebookDefinition(id:string,revision:number,definit
     evidence.source.revision!==revision||!evidence.sourceDigest||!/^[a-f0-9]{64}$/.test(evidence.sourceDigest))
     throw Error("No se pudo verificar la revisión guardada");
   if(evidence.state!=="saved_editorial")return {state:"source_unavailable",authority:"none",installable:false};
-  const result=await apiFetch<{tenantId:string;preview:DefinitionReview}>(path+"/definition-preview",{method:"POST",body:{revision,sourceDigest:evidence.sourceDigest,definition,selections}});
+  const result=await apiFetch<{tenantId:string;preview:DefinitionReview;decisions?:DefinitionReview["decisions"]}>(path+"/definition-preview",{method:"POST",body:{revision,sourceDigest:evidence.sourceDigest,definition,selections}});
   session.assertCurrent();
   const p=result.preview;
   if(result.tenantId!==tenant||!p||p.authority!=="none"||p.installable!==false||
     !["source_unavailable","incomplete","unresolved","resolved_preview"].includes(p.state)||
     (p.state!=="source_unavailable"&&(p.source?.documentId!==id||p.source.revision!==revision||p.source.sourceDigest!==evidence.sourceDigest)))
     throw Error("Respuesta de revisión no válida");
-  return p;
+  return {...p,decisions:result.decisions};
 }
