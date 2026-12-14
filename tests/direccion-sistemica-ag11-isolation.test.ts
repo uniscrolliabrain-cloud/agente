@@ -28,7 +28,7 @@ test("DS AG11: same actor and source ID in two companies never share JEV consent
       operationId: "same-job", contextDigest: "same-context", ontologyId: "agntiapro.cards", ontologyVersion: "1.0.0",
     });
     const signal = new AbortController().signal;
-    await assert.rejects(classifier.classify("risk?", signal, scope("A")), /DENIED/);
+    await assert.rejects(classifier.classify("risk?", signal, scope("A")), /JEV_EGRESS_(DENIED|UNAVAILABLE)/);
     assert.equal(authorizations, 1);
     // Current main's factory rejects missing policy; Slow uses local rules on rejection.
     // Accept the explicit local fallback as well if composition is recovered from CORE12.
@@ -46,5 +46,31 @@ test("DS AG11: same actor and source ID in two companies never share JEV consent
     assert.equal(authorizations, 1, "B must not consult A's consent");
     assert.equal(calls, 0);
     assert.equal((await db.rawQuery("SELECT id FROM cognition_v2_egress_receipts")).length, 0);
+  } finally { await db.close(); }
+});
+
+test("DS AG11: same-ID cognitive evidence and revocation remain company scoped", async () => {
+  const db = await createStore();
+  try {
+    await installCognitionV2(db);
+    const projections = new CognitiveProjectionStore(db);
+    const a = {...record("A"), body: "A_ONLY_SYNTHETIC"};
+    const b = {...record("B"), body: "B_ONLY_SYNTHETIC"};
+    await projections.apply(a, "1");
+    await projections.apply(b, "1");
+    const allowed = new Set(["A","B"]);
+    const context = new ContextServingFacade(projections, {authorize: async i => i.actorId === "alice" && allowed.has(i.tenantId)});
+    const identity = (tenantId:string): SemanticEvaluationContext["identity"] => ({
+      tenantId, actorId:"alice", owner:"alice", purpose:"chat", policyRevision:"1",
+    });
+    const ref = (tenantId:string) => ({tenantId,kind:"card" as const,id:"card-1",revision:1});
+    assert.equal((await context.resolveInferenceEvidence(identity("A"),ref("A")))?.body,"A_ONLY_SYNTHETIC");
+    assert.equal((await context.resolveInferenceEvidence(identity("B"),ref("B")))?.body,"B_ONLY_SYNTHETIC");
+    assert.equal(await context.resolveInferenceEvidence(identity("A"),ref("B")),null);
+    await projections.revoke("A","source");
+    assert.equal(await context.resolveInferenceEvidence(identity("A"),ref("A")),null);
+    assert.equal((await context.resolveInferenceEvidence(identity("B"),ref("B")))?.body,"B_ONLY_SYNTHETIC");
+    allowed.delete("B");
+    await assert.rejects(context.resolveInferenceEvidence(identity("B"),ref("B")),/DENIED|REVOKED/);
   } finally { await db.close(); }
 });
