@@ -90,6 +90,15 @@ if (processRole !== "api" && process.env.OBSERVATION_DAILY_REPORTS) {
     return Array.from(new Set(rows.map((r) => r.tenantId)));
   });
 }
+// OBSERVATION_METRICS_REFRESH_V1 - el proceso que sirve /metrics refresca censo y alertas
+// de cada empresa cada N minutos (OBSERVATION_METRICS_REFRESH_MINUTES=15), para Grafana.
+if (processRole !== "worker" && Number(process.env.OBSERVATION_METRICS_REFRESH_MINUTES) > 0) {
+  const { startObservationMetricsRefresh } = await import("./engine/observation/scheduler.ts");
+  startObservationMetricsRefresh(db, async () => {
+    const rows = await db.list<{ tenantId: string }>("system", "tenant-membership").catch(() => []);
+    return Array.from(new Set(rows.map((r) => r.tenantId)));
+  }, Number(process.env.OBSERVATION_METRICS_REFRESH_MINUTES) * 60_000);
+}
 // PROCESS_SPLIT_V2 - "worker" no debe servir HTTP. index.ts es el entry de
 // API (y de "all"); para "worker" puro se usa worker-entry.ts. Si aun asi
 // alguien lanza index.ts con role=worker, no levantamos HTTP para no mezclar

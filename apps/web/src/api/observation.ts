@@ -14,6 +14,11 @@ export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:st
     mostAttended:{id:string;kind:string;title:string|null;count:number;score:number}[]};journal:Counts;
   company:{recordsTouched:Counts;approvals:Counts};
   operations:{decisionId:string;status:string;reason:string|null;target:string;risk:string|null;roleId:string|null;rules:string[];taskId:string|null;taskStatus:string|null;taskError:string|null;at:string}[];
+  slow:{jobsInPeriod:number;finished:number;p50Ms:number|null;p95Ms:number|null;maxMs:number|null;stillOpen:number;retried:number;
+    bySkill:{skill:string;state:string;count:number;attempts:number}[]};
+  consumption:{lanes:{lane:string;day:string;calls:number}[];totalCalls:number;tokens:number|null;costEur:number|null;note:string};
+  procedures:{sops:{sop:string;status:string;count:number}[];triggersFired:{sop:string;lastFiredAt:string}[];
+    runsByRole:{role:string;count:number;failed:number;avgMs:number|null}[]};
   agents:{roles:{id:string;name:string;active:boolean;tone:string;objective:string;memories:number;memoryKinds:Counts;
     memoryPolicy:{read:boolean;write:boolean;maxRecall:number|null};sops:number;skills:number;allowedTools:number;permissions:number;personalityRevisions:number}[];
     personalityRevisions:Counts;storedIn:string}};
@@ -44,3 +49,23 @@ export async function readRun(id:string,signal?:AbortSignal){
   if(!/^[a-f0-9-]{36}$/.test(id))throw Error("Informe inválido");
   return apiFetch<ReportRun>(`/api/observation/reports/runs/${id}`,{signal});
 }
+
+// OBSERVATION_TURN_TRACE_V1 - replay de un turno: todo lo que provoco, en orden.
+export type TurnSummary={inputEventId:string;at:string;owner:string;state:string|null;persona:string|null};
+export type TurnTrace={kind:"turn-trace";tenantId:string;inputEventId:string;
+  fast:{runId:string;state:string;persona:string|null;pendingSlowObservation:boolean}|null;
+  slow:{jobId:string;state:string;attempts:number;failureCode:string|null;skill:string|null}[];
+  knowledge:{id:string;kind:string;revision:number;title:string|null;epistemic:string|null;lifecycle:string|null}[];
+  edges:{relation:string;from:string;to:string}[];
+  timeline:{sequence:number;at:string;offsetMs:number;stage:string;type:string;source:string;detail:string}[];durationMs:number};
+export async function listTurns(signal?:AbortSignal){return (await apiFetch<{turns:TurnSummary[]}>("/api/observation/turns",{signal})).turns;}
+export async function readTurn(id:string,signal?:AbortSignal){
+  if(!/^[A-Za-z0-9:_.-]{1,200}$/.test(id))throw Error("Turno inválido");
+  const t=await apiFetch<TurnTrace>(`/api/observation/turns/${encodeURIComponent(id)}`,{signal});
+  if(t?.kind!=="turn-trace"||!Array.isArray(t.timeline))throw Error("Traza no verificable");
+  return t;
+}
+
+// OBSERVATION_ALERTS_V1 - reglas de alerta como datos, evaluadas sobre el censo.
+export type ObservationAlert={id:string;title:string;severity:"info"|"warning"|"critical";state:"ok"|"firing"|"no-data";value:number|null;threshold:number;explanation:string};
+export async function readAlerts(signal?:AbortSignal){return (await apiFetch<{alerts:ObservationAlert[];evaluatedAt:string}>("/api/observation/alerts",{signal}));}

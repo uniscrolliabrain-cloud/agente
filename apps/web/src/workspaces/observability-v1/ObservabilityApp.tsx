@@ -59,6 +59,9 @@ export type ObservabilitySectionId =
   | "panorama"
   | "agentes"
   | "informes"
+  | "procedimientos"
+  | "consumo"
+  | "codigo"
   | "trazas"
   | "thoughts"
   | "contexto"
@@ -100,6 +103,8 @@ const SECTIONS: Section[] = [
   { id: "panorama", label: "Panorama cognitivo", icon: Activity, group: "Cognición", title: "Censo real de la empresa", lead: "Circuito Slow → Kernel → Runtime → Fast, tarjetas, memoria, grafo multicapa, atención y diario: lo que el sistema ha registrado de verdad." },
   { id: "agentes", label: "Agentes", icon: Brain, group: "Cognición", title: "Empleados digitales y su personalidad", lead: "Identidad, tono, objetivo, memorias propias, SOPs, herramientas y permisos de cada agente, y cuántas veces ha cambiado su personalidad en los chats." },
   { id: "informes", label: "Informes", icon: ClipboardCheck, group: "Cognición", title: "Informes a demanda", lead: "Preguntas sobre lo que el sistema ha registrado: circuito, inteligencia distribuida, conocimiento y dogfooding. Se generan, se guardan y se leen cuando hacen falta." },
+  { id: "procedimientos", label: "SOPs y workflows", icon: ClipboardCheck, group: "Cognición", title: "Qué procedimientos se ejecutan", lead: "SOPs ejecutados y cómo terminaron, disparadores que saltaron, runs por rol con su duración y las operaciones del kernel que los autorizaron." },
+  { id: "consumo", label: "Consumo de modelos", icon: Activity, group: "Cognición", title: "Cuánto pensamos", lead: "Llamadas a modelos por carril y día, y el trabajo de Slow que generan. Tokens y coste en euros: pendiente." },
   { id: "fast", label: "Fast", icon: Zap, group: "Cognición", title: "El prompt que recibió Fast", lead: "Excepteur sint occaecat cupidatat non proident. Prompt registrado, mensajes enviados, latencia, presupuesto y eventos públicos emitidos." },
   { id: "slow", label: "Slow", icon: Hourglass, group: "Cognición", title: "Trabajo durable, paso a paso", lead: "Sunt in culpa qui officia deserunt. Cola, fence, intentos, presupuesto de contexto y de salida, y por qué un job terminó en fallo." },
   { id: "jev", label: "JEV", icon: ScanSearch, group: "Cognición", title: "Las siete preguntas del clasificador", lead: "Mollit anim id est laborum. Respuestas con sus probabilidades, modelo reportado, uso y recibo de salida (egress)." },
@@ -107,6 +112,7 @@ const SECTIONS: Section[] = [
   { id: "rag", label: "RAG", icon: Library, group: "Cognición", title: "Qué se recuperó y qué se descartó", lead: "Nam libero tempore, cum soluta nobis. Consulta, aciertos, revisiones obsoletas y estado degradado de la fuente." },
   { id: "grafo", label: "Grafo", icon: Network, group: "Cognición", title: "Aristas y su procedencia", lead: "Temporibus autem quibusdam et aut officiis. Vecinos, profundidad, revisiones enlazadas y aristas rechazadas por cambio." },
   { id: "memoria", label: "Memoria longitudinal", icon: Brain, group: "Cognición", title: "Segmentos, retención y borrado", lead: "Itaque earum rerum hic tenetur. Segmentos por evento, contexto narrativo empaquetado y ejecuciones de purga por antigüedad." },
+  { id: "codigo", label: "Código", icon: Route, group: "Plataforma", title: "Desarrollo del código", lead: "Informe diario de main y de las ramas activas, generado por GitHub Actions." },
   { id: "kernel", label: "Kernel", icon: Cpu, group: "Plataforma", title: "Turnos, hijos y cierre", lead: "Quis autem vel eum iure reprehenderit. Árbol de turnos, quién abrió y cerró, con qué motivo y qué auditoría dejó cada paso." },
   { id: "bus", label: "Bus de eventos", icon: Radio, group: "Plataforma", title: "Log durable y cursores", lead: "Nemo enim ipsam voluptatem. Secuencia por tenant, causalidad, deduplicación y retraso de cada consumidor." },
   { id: "metricas", label: "Métricas y SLO", icon: Activity, group: "Plataforma", title: "Series, cuantiles y huecos", lead: "Neque porro quisquam est. Latencia por etapa, saturación de carriles y la diferencia entre «cero medido» y «no disparó»." },

@@ -1,0 +1,28 @@
+# Las mismas reglas que apps/server/src/engine/observation/alerts.ts (ALERT_RULES),
+# que el servidor ya evalua y publica como agente_observation_alert_firing.
+# Requieren OBSERVATION_METRICS_REFRESH_MINUTES en el proceso API.
+groups:
+  - name: agntia-observacion
+    rules:
+      - alert: AgntiaObservacionDisparada
+        expr: agente_observation_alert_firing == 1
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.alert }} en {{ $labels.tenant }}"
+          description: "Regla de observacion {{ $labels.alert }} disparada durante 30 min. Ver mega-app Ciberseguridad → Alertas."
+      - alert: AgntiaSlowNoObserva
+        expr: agente_observation_observed_turn_ratio < 0.8
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow observa menos del 80 % de los turnos en {{ $labels.tenant }}"
+      - alert: AgntiaMetricasSinRefresco
+        expr: absent(agente_observation_alert_firing)
+        for: 1h
+        labels:
+          severity: info
+        annotations:
+          summary: "No llegan metricas de observacion: revisa OBSERVATION_METRICS_REFRESH_MINUTES y METRICS_TOKEN"

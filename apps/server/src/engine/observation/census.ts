@@ -16,6 +16,9 @@ const GAUGES = {
   agente_observation_memories: "Memorias por tipo en el periodo (ultimo censo)",
   agente_observation_graph_edges: "Aristas del grafo por relacion (ultimo censo)",
   agente_observation_observed_turn_ratio: "Fraccion de turnos completados observados por Slow",
+  agente_observation_slow_p95_ms: "p95 de la duracion de los trabajos de Slow en el periodo (ultimo censo)",
+  agente_observation_model_calls: "Llamadas a modelos por carril en el periodo (ultimo censo)",
+  agente_observation_sop_runs: "Ejecuciones de SOP por estado en el periodo (ultimo censo)",
 } as const;
 for (const [name, help] of Object.entries(GAUGES)) globalMetrics.gauge(name, help);
 
@@ -110,6 +113,34 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
         personalityRevisions: revisionsBy[String(d.id ?? "")] ?? 0 };
     });
 
+    // Slow por dentro: cuanto tarda cada trabajo (de "queued" a su final), reintentos y skills.
+    const slowTimes = await q(`SELECT e.event->'payload'->>'jobId' AS job, min(e.event->>'emittedAt') AS start,
+      max(e.event->>'emittedAt') FILTER (WHERE e.event->'payload'->>'state' IN ('completed','failed','cancelled')) AS "end",
+      (array_agg(e.event->'payload'->>'state' ORDER BY e.sequence DESC))[1] AS state
+      FROM cognition_v2_events e WHERE e.tenant=$1 AND e.event->>'type'='cognition.v2.slow.status'
+      AND e.event->>'emittedAt' >= $2 AND e.event->>'emittedAt' < $3 GROUP BY 1`, [period.from, period.until]);
+    const slowSkills = await q(`SELECT coalesce(data->'skill'->>'id','(sin skill)') AS skill, state, count(*)::int AS count,
+      coalesce(avg(attempts),0)::float AS attempts FROM cognition_v2_slow_jobs WHERE tenant=$1 GROUP BY 1,2 ORDER BY 3 DESC LIMIT 30`);
+    const slowRetried = await q(`SELECT count(*)::int AS count FROM cognition_v2_slow_jobs WHERE tenant=$1 AND attempts > 1`);
+
+    // Consumo de modelos: llamadas por carril (fast/slow/...) y dia. Tokens y coste en euros: pendiente (stub).
+    const lanes = await q(`SELECT lane, left(day,10) AS day, sum(calls)::int AS calls FROM cognition_v2_lane_usage
+      WHERE tenant=$1 AND left(day,10) >= left($2,10) AND left(day,10) <= left($3,10) GROUP BY 1,2 ORDER BY 2,1`, [period.from, period.until]);
+
+    // Procedimientos: que SOPs se ejecutan, como acaban, que disparadores saltan y cuanto tardan los runs por rol.
+    const sopRuns = await q(`SELECT coalesce(data->'input'->>'sopId', data->'state'->>'sopId', '(sin sop)') AS sop, data->>'status' AS status, count(*)::int AS count
+      FROM records WHERE kind='tasks' AND data->>'tenantId'=$1 AND data->>'kind'='sop'
+      AND data->>'updatedAt' >= $2 AND data->>'updatedAt' < $3 GROUP BY 1,2 ORDER BY 3 DESC LIMIT 40`, [period.from, period.until]);
+    const sopTriggers = await q(`SELECT id AS sop, data->>'lastFiredAt' AS "lastFiredAt" FROM records
+      WHERE starts_with(owner, $1 || ':') AND kind='sop-trigger-state' AND data->>'lastFiredAt' >= $2 AND data->>'lastFiredAt' < $3
+      ORDER BY 2 DESC LIMIT 40`, [period.from, period.until]);
+    const roleRuns = await q(`SELECT coalesce(data->>'roleId','(sin rol)') AS role, count(*)::int AS count,
+      count(*) FILTER (WHERE data->>'status' IN ('failed','error'))::int AS failed,
+      avg(extract(epoch FROM (data->>'finishedAt')::timestamptz - (data->>'startedAt')::timestamptz) * 1000)
+        FILTER (WHERE data->>'finishedAt' IS NOT NULL)::float AS "avgMs"
+      FROM records WHERE starts_with(owner, $1 || ':') AND kind='runs' AND data->>'startedAt' >= $2 AND data->>'startedAt' < $3
+      GROUP BY 1 ORDER BY 2 DESC LIMIT 30`, [period.from, period.until]);
+
     const turnsTotal = turns.reduce((s, r) => s + n(r.count), 0);
     const completedTurns = n(turns.find((r) => r.state === "completed")?.count);
     return {
@@ -142,6 +173,19 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
           rules: d.ruleIds ?? [], taskId: d.taskId ?? null, taskStatus: r.taskStatus === null ? null : String(r.taskStatus),
           taskError: r.taskError === null || r.taskError === undefined ? null : String(r.taskError).slice(0, 200), at: String(r.at) };
       }),
+      slow: (() => {
+        const durations = slowTimes.filter((r) => r.end).map((r) => Date.parse(String(r.end)) - Date.parse(String(r.start))).sort((a, b) => a - b);
+        const pct = (p: number) => durations.length ? durations[Math.min(durations.length - 1, Math.floor(p * durations.length))]! : null;
+        return { jobsInPeriod: slowTimes.length, finished: durations.length, p50Ms: pct(0.5), p95Ms: pct(0.95), maxMs: durations.at(-1) ?? null,
+          stillOpen: slowTimes.filter((r) => !r.end).length, retried: n(slowRetried[0]?.count),
+          bySkill: slowSkills.map((r) => ({ skill: String(r.skill), state: String(r.state), count: n(r.count), attempts: n(r.attempts) })) };
+      })(),
+      consumption: { lanes: lanes.map((r) => ({ lane: String(r.lane), day: String(r.day), calls: n(r.calls) })),
+        totalCalls: lanes.reduce((s, r) => s + n(r.calls), 0), tokens: null, costEur: null,
+        note: "Llamadas a modelos por carril. Tokens y coste: pendiente de registrar el uso que devuelve el proveedor." },
+      procedures: { sops: sopRuns.map((r) => ({ sop: String(r.sop), status: String(r.status), count: n(r.count) })),
+        triggersFired: sopTriggers.map((r) => ({ sop: String(r.sop), lastFiredAt: String(r.lastFiredAt) })),
+        runsByRole: roleRuns.map((r) => ({ role: String(r.role), count: n(r.count), failed: n(r.failed), avgMs: r.avgMs === null ? null : Math.round(n(r.avgMs)) })) },
       agents: { roles: agents, personalityRevisions: revisionsBy, storedIn: "records (kind=agent-roles)" },
     };
   });
@@ -164,10 +208,17 @@ export function publishCensusMetrics(c: CognitiveCensus): void {
   for (const l of c.graph.layers) byRelation[String(l.relation)] = (byRelation[String(l.relation)] ?? 0) + l.count;
   for (const [relation, v] of Object.entries(byRelation)) globalMetrics.set("agente_observation_graph_edges", v, { tenant, relation });
   if (c.circuit.observedTurnRatio !== null) globalMetrics.set("agente_observation_observed_turn_ratio", c.circuit.observedTurnRatio, { tenant });
+  if (c.slow.p95Ms !== null) globalMetrics.set("agente_observation_slow_p95_ms", c.slow.p95Ms, { tenant });
+  const byLane: Record<string, number> = {};
+  for (const l of c.consumption.lanes) byLane[l.lane] = (byLane[l.lane] ?? 0) + l.calls;
+  for (const [lane, v] of Object.entries(byLane)) globalMetrics.set("agente_observation_model_calls", v, { tenant, lane });
+  const bySop: Record<string, number> = {};
+  for (const s of c.procedures.sops) bySop[s.status] = (bySop[s.status] ?? 0) + s.count;
+  for (const [status, v] of Object.entries(bySop)) globalMetrics.set("agente_observation_sop_runs", v, { tenant, status });
 }
 
-export type CensusLens = "circuit" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
-export const ALL_LENSES: readonly CensusLens[] = ["circuit", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
+export type CensusLens = "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
 const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
 
 /** Cada lente se escribe sola: un informe es una seleccion de lentes. */
@@ -180,6 +231,19 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
       `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
       `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
   },
+  slow: (c) => {
+    const ms = (v: number | null) => v === null ? "—" : v < 1000 ? `${v} ms` : `${(v / 1000).toFixed(1)} s`;
+    return ["## Slow por dentro", `- Trabajos en el periodo: ${c.slow.jobsInPeriod} (terminados ${c.slow.finished}, abiertos ${c.slow.stillOpen}, con reintentos ${c.slow.retried})`,
+      `- Duración: p50 ${ms(c.slow.p50Ms)} · p95 ${ms(c.slow.p95Ms)} · máx ${ms(c.slow.maxMs)}`,
+      ...c.slow.bySkill.map((s) => `- ${s.skill} · ${s.state}: ${s.count} (intentos medios ${s.attempts.toFixed(1)})`)];
+  },
+  procedures: (c) => ["## SOPs y procedimientos",
+    `- Ejecuciones: ${c.procedures.sops.map((s) => `${s.sop}/${s.status} ${s.count}`).join(" · ") || "—"}`,
+    `- Disparadores que saltaron: ${c.procedures.triggersFired.map((t) => t.sop).join(" · ") || "—"}`,
+    ...c.procedures.runsByRole.map((r) => `- Rol ${r.role}: ${r.count} run(s), ${r.failed} fallidos, media ${r.avgMs === null ? "—" : `${r.avgMs} ms`}`)],
+  consumption: (c) => ["## Consumo de modelos", `- Llamadas totales: ${c.consumption.totalCalls}`,
+    ...Object.entries(c.consumption.lanes.reduce<Record<string, number>>((a, l) => ({ ...a, [l.lane]: (a[l.lane] ?? 0) + l.calls }), {})).map(([l, v]) => `- Carril ${l}: ${v}`),
+    `- ${c.consumption.note}`],
   operations: (c) => ["## Operaciones del kernel (más recientes)", c.operations.map((o) =>
       `- ${o.status} · ${o.target}${o.risk ? ` (${o.risk})` : ""}${o.roleId ? ` · rol ${o.roleId}` : ""}${o.reason ? ` · motivo ${o.reason}` : ""}`
       + (o.taskId ? ` · tarea ${o.taskStatus ?? "no encontrada"}${o.taskError ? ` (${o.taskError})` : ""}` : "")).join("\n") || "—"],

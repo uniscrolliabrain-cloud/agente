@@ -1,0 +1,19 @@
+# Pila local de observabilidad: Prometheus + Grafana con el dashboard ya cargado.
+#   echo -n "$METRICS_TOKEN" > infra/observability/prometheus/metrics-token   (no se versiona)
+#   (cambia el target de prometheus/prometheus.yml por el host del API)
+#   docker compose -f infra/observability/docker-compose.yml up
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/agntia-alertas.yml:/etc/prometheus/agntia-alertas.yml:ro
+      - ./prometheus/metrics-token:/etc/prometheus/metrics-token:ro
+    ports: ["9090:9090"]
+  grafana:
+    image: grafana/grafana:11.4.0
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/agntia-observabilidad.json:/var/lib/grafana/dashboards/agntia-observabilidad.json:ro
+    ports: ["3001:3000"]
+    depends_on: [prometheus]

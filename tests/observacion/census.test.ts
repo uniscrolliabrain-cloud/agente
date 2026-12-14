@@ -96,7 +96,7 @@ test("informes: catalogo, generar y guardar, listar y leer solo en la propia emp
   assert.deepEqual((await h.json<{ runs: unknown[] }>("b", "/api/observation/reports/runs")).runs, []);
 });
 
-import { generateDailyReports, parseDailyReports } from "../../apps/server/src/engine/observation/scheduler.ts";
+import { generateDailyReports, parseDailyReports, refreshObservationMetrics } from "../../apps/server/src/engine/observation/scheduler.ts";
 test("programador: informe diario por empresa, idempotente y con ids del catalogo", async (t) => {
   const h = await arrancar();
   t.after(() => h.cerrar());
@@ -134,4 +134,91 @@ test("informe -> tarjeta privada de Cognition V2, enlazada a su documento en el 
   const census = await h.json<{ cards: { recent: { id: string }[] }; graph: { layers: { from: string; to: string }[] } }>("a", "/api/observation/census");
   assert.ok(census.cards.recent.some((c) => c.id === run.cardId));
   assert.ok(census.graph.layers.some((l) => l.from === "card" && l.to === "document"), "arista tarjeta -> documento");
+});
+
+test("slow por dentro, SOPs, consumo de modelos y replay de un turno, solo de la empresa activa", async (t) => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await installCognitionV2(h.db);
+  const A = EMPRESAS.a, B = EMPRESAS.b;
+  const at = (ms: number) => new Date(Date.parse(now) - 60_000 + ms).toISOString();
+  let seq = 1;
+  const ev = (tenant: string, id: string, type: string, ms: number, payload: Record<string, unknown>, correlationId?: string) =>
+    h.db.rawQuery(`INSERT INTO cognition_v2_events(tenant,sequence,event_id,event) VALUES($1,$2,$3,$4::jsonb)`, [tenant, seq++, id, JSON.stringify({
+      id, tenantId: tenant, owner: "u", type, schemaVersion: "1.0", emittedAt: at(ms), source: { kind: "system", id: "test" }, payload,
+      ...(correlationId ? { correlationId } : {}) })]);
+  await ev(A, "turn1", "cognition.v2.turn.admitted", 0, { threadId: "th" }, "turn1");
+  await ev(A, "s1q", "cognition.v2.slow.status", 100, { jobId: "j1", state: "queued" }, "turn1");
+  await ev(A, "s1c", "cognition.v2.slow.status", 2100, { jobId: "j1", state: "completed" }, "turn1");
+  await ev(A, "p1", "cognition.v2.record.proposed", 2200, { record: { id: "slow:j1", kind: "card" } }, "turn1");
+  await ev(B, "turnB", "cognition.v2.turn.admitted", 0, {}, "turnB");
+  await h.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,observation_pending,persona_id,input_event_id) VALUES($1,'r1','u','completed',false,'laia','turn1')`, [A]);
+  await h.db.rawQuery(`INSERT INTO cognition_v2_slow_jobs(tenant,id,actor,data,state,next_at,attempts) VALUES($1,'j1','u',$2::jsonb,'completed',now(),2)`,
+    [A, JSON.stringify({ origin: { inputEventId: "turn1" }, skill: { id: "resumen" } })]);
+  await h.db.rawQuery(`INSERT INTO cognition_v2_objects(tenant,id,revision,kind,data,sequence) VALUES($1,'slow:j1',1,'card',$2::jsonb,1)`,
+    [A, JSON.stringify(record(A, "slow:j1", "card", { title: "Idea del turno" }))]);
+  await h.db.rawQuery(`INSERT INTO cognition_v2_lane_usage(tenant,lane,day,calls) VALUES($1,'fast',$2,7),($1,'slow',$2,3),($3,'fast',$2,99)`, [A, now.slice(0, 10), B]);
+  await h.db.put(`${A}:${h.ownerId}`, "tasks", { id: "ts1", tenantId: A, kind: "sop", status: "succeeded", input: { sopId: "cobros" }, updatedAt: now });
+  await h.db.put(`${A}:${h.ownerId}`, "runs", { id: "run1", taskId: "ts1", roleId: "ejecutor", status: "succeeded", startedAt: at(0), finishedAt: at(1500) });
+  await h.db.put(`${A}:${h.ownerId}`, "sop-trigger-state", { id: "cobros", lastFiredAt: now });
+
+  const c = await h.json<Record<string, any>>("a", "/api/observation/census");
+  assert.equal(c.slow.jobsInPeriod, 1);
+  assert.equal(c.slow.p95Ms, 2000);
+  assert.equal(c.slow.retried, 1);
+  assert.deepEqual(c.slow.bySkill.map((s: any) => [s.skill, s.state, s.count]), [["resumen", "completed", 1]]);
+  assert.equal(c.consumption.totalCalls, 10);
+  assert.equal(c.consumption.tokens, null);
+  assert.deepEqual(c.procedures.sops, [{ sop: "cobros", status: "succeeded", count: 1 }]);
+  assert.deepEqual(c.procedures.triggersFired.map((x: any) => x.sop), ["cobros"]);
+  assert.deepEqual(c.procedures.runsByRole, [{ role: "ejecutor", count: 1, failed: 0, avgMs: 1500 }]);
+  const { globalMetrics } = await import("../../apps/server/src/metrics/registry.ts");
+  assert.match(globalMetrics.render(), /agente_observation_model_calls\{tenant="empresa-a",lane="fast"\} 7/);
+  const md = await (await h.pedir("a", "/api/observation/census?format=md")).text();
+  assert.match(md, /## Slow por dentro/);
+  assert.match(md, /Carril slow: 3/);
+
+  const turns = await h.json<{ turns: any[] }>("a", "/api/observation/turns");
+  assert.deepEqual(turns.turns.map((x) => [x.inputEventId, x.state, x.persona]), [["turn1", "completed", "laia"]]);
+  const trace = await h.json<Record<string, any>>("a", "/api/observation/turns/turn1");
+  assert.deepEqual(trace.timeline.map((x: any) => x.stage), ["fast", "slow", "slow", "conocimiento"]);
+  assert.equal(trace.durationMs, 2200);
+  assert.equal(trace.fast.persona, "laia");
+  assert.deepEqual(trace.slow.map((j: any) => [j.jobId, j.attempts, j.skill]), [["j1", 2, "resumen"]]);
+  assert.deepEqual(trace.knowledge.map((k: any) => [k.id, k.title]), [["slow:j1", "Idea del turno"]]);
+  assert.equal((await h.pedir("a", "/api/observation/turns/turnB")).status, 404, "un turno de otra empresa no existe");
+  assert.equal((await h.pedir("a", "/api/observation/turns/nope")).status, 404);
+});
+
+test("alertas: reglas como datos sobre el censo, distinguen silencio de averia", async (t) => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await installCognitionV2(h.db);
+  const A = EMPRESAS.a;
+  const empty = await h.json<{ alerts: any[] }>("a", "/api/observation/alerts");
+  const state = (r: { alerts: any[] }) => Object.fromEntries(r.alerts.map((a) => [a.id, a.state]));
+  assert.equal(state(empty)["slow-no-observa"], "no-data");
+  assert.equal(state(empty)["sin-dogfooding"], "firing");
+  await h.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,observation_pending) VALUES
+    ($1,'r1','u','completed',true),($1,'r2','u','completed',true),($1,'r3','u','completed',false)`, [A]);
+  await h.db.put(`${A}:kernel`, "operation-decisions", { id: "d1", tenantId: A, owner: h.ownerId, status: "denied", target: { kind: "sop", id: "s" } });
+  const after = await h.json<{ alerts: any[] }>("a", "/api/observation/alerts");
+  assert.equal(state(after)["slow-no-observa"], "firing");
+  assert.equal(state(after)["kernel-rechaza"], "firing");
+  assert.equal(state(after)["sin-dogfooding"], "ok");
+  const { globalMetrics } = await import("../../apps/server/src/metrics/registry.ts");
+  assert.match(globalMetrics.render(), /agente_observation_alert_firing\{tenant="empresa-a",alert="kernel-rechaza"\} 1/);
+});
+
+test("refresco de metricas: censo y alertas de cada empresa sin que nadie abra la app", async (t) => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await installCognitionV2(h.db);
+  await h.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,observation_pending) VALUES($1,'r1','u','completed',false)`, [EMPRESAS.b]);
+  const r = await refreshObservationMetrics(h.db, [EMPRESAS.a, EMPRESAS.b]);
+  assert.deepEqual([r.refreshed, r.failed], [2, 0]);
+  const { globalMetrics } = await import("../../apps/server/src/metrics/registry.ts");
+  const text = globalMetrics.render();
+  assert.match(text, /agente_observation_alert_firing\{tenant="empresa-a",alert="sin-dogfooding"\} 1/);
+  assert.match(text, /agente_observation_alert_firing\{tenant="empresa-b",alert="sin-dogfooding"\} 0/);
 });

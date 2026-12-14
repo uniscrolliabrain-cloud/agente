@@ -2,7 +2,7 @@
   "title": "AgntiaPro · Observabilidad cognitiva",
   "uid": "agntia-observabilidad",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5m",
   "time": {
     "from": "now-7d",
@@ -276,6 +276,94 @@
           "expr": "sum by (persona) (rate(agente_fast_turn_ms_count{tenant=~\"$tenant\",stage=\"total\"}[15m]))",
           "legendFormat": "{{persona}}",
           "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Slow: p95 de duración de un trabajo (ms)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (tenant) (agente_observation_slow_p95_ms{tenant=~\"$tenant\"})",
+          "legendFormat": "{{tenant}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Llamadas a modelos por carril (7 días)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (lane) (agente_observation_model_calls{tenant=~\"$tenant\"})",
+          "legendFormat": "{{lane}}"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "SOPs ejecutados por estado",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (agente_observation_sop_runs{tenant=~\"$tenant\"})",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Alertas de observación disparadas",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (tenant, alert) (agente_observation_alert_firing{tenant=~\"$tenant\"}) > 0",
+          "legendFormat": "{{tenant}} · {{alert}}"
         }
       ]
     }

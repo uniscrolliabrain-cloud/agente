@@ -3,7 +3,8 @@ import {captureSession,ApiError} from "../../api/client";
 import {readCensus,type CognitiveCensus} from "../../api/observation";
 
 // OBSERVATION_CENSUS_V1 - cada espacio muestra su lente del mismo censo real.
-export type CensusLens="panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus"|"agentes";
+export type CensusLens="panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus"|"agentes"|"slow"|"procedimientos"|"consumo"|"atencion";
+const ms=(v:number|null)=>v===null?"—":v<1000?`${v} ms`:`${(v/1000).toFixed(1)} s`;
 const kv=(o:Record<string,number>)=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
 function Table({rows,empty="Sin datos en el periodo."}:{rows:[string,string|number][];empty?:string}){
   if(!rows.length)return <p>{empty}</p>;
@@ -36,11 +37,24 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
     <td><b>{a.name||a.id}</b>{a.active?"":" (inactivo)"}<br/><small>{a.objective||"Sin objetivo declarado"}</small></td>
     <td>tono {a.tone||"—"} · {a.memories} memorias ({Object.entries(a.memoryKinds).map(([k,v])=>`${k} ${v}`).join(", ")||"—"}) · escribe memoria {a.memoryPolicy.write?"sí":"no"}<br/>
       {a.sops} SOP · {a.allowedTools} herramientas · {a.permissions} permisos · {a.personalityRevisions} revisiones de personalidad</td></tr>)}</tbody></table>:<p>Sin empleados digitales definidos.</p>}</>;
+  const slow=<><h3>Slow por dentro</h3><Table rows={[["Trabajos en el periodo",c.slow.jobsInPeriod],["Terminados",c.slow.finished],["Aún abiertos",c.slow.stillOpen],
+    ["Con reintentos",c.slow.retried],["Duración p50",ms(c.slow.p50Ms)],["Duración p95",ms(c.slow.p95Ms)],["Duración máxima",ms(c.slow.maxMs)],
+    ...kv(f.slow.failures).map(([k,v]):[string,number]=>[`Fallo · ${k}`,v])]}/>
+    <h4>Skills de Slow</h4><Table rows={c.slow.bySkill.map(s=>[`${s.skill} · ${s.state}`,`${s.count} (intentos medios ${s.attempts.toFixed(1)})`])}/></>;
+  const procedures=<><h3>SOPs ejecutados</h3><Table rows={c.procedures.sops.map(s=>[`${s.sop} · ${s.status}`,s.count])}/>
+    <h4>Disparadores que saltaron</h4><Table rows={c.procedures.triggersFired.map(t=>[t.sop,new Date(t.lastFiredAt).toLocaleString()])}/>
+    <h4>Runs por rol</h4><Table rows={c.procedures.runsByRole.map(r=>[r.role,`${r.count} runs · ${r.failed} fallidos · media ${ms(r.avgMs)}`])}/></>;
+  const laneTotals=c.consumption.lanes.reduce<Record<string,number>>((a,l)=>({...a,[l.lane]:(a[l.lane]??0)+l.calls}),{});
+  const consumption=<><h3>Consumo de modelos</h3><Table rows={[["Llamadas totales",c.consumption.totalCalls],...kv(laneTotals).map(([k,v]):[string,number]=>[`Carril ${k}`,v]),
+    ["Tokens",c.consumption.tokens??"pendiente"],["Coste (€)",c.consumption.costEur??"pendiente"]]}/><p><small>{c.consumption.note}</small></p>
+    <h4>Por día</h4><Table rows={c.consumption.lanes.map(l=>[`${l.day} · ${l.lane}`,l.calls])}/></>;
   switch(lens){
+    case "slow":return <>{slow}{circuit}</>; case "procedimientos":return <>{procedures}{operations}</>;
+    case "consumo":return <>{consumption}{slow}</>; case "atencion":return graph;
     case "agentes":return <>{agents}<h3>Personas que han hablado</h3><Table rows={c.personas.map(p=>[p.persona,p.turns])}/></>;
     case "tarjetas":return cards; case "memoria":return memory; case "grafo":return graph;
     case "kernel":return <>{circuit}{operations}</>; case "fast":return fast; case "bus":return bus;
-    default:return <>{circuit}{operations}{company}{agents}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
+    default:return <>{circuit}{slow}{procedures}{consumption}{operations}{company}{agents}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
   }
 }
 export default function CensusPanel({lens}:{lens:CensusLens}){

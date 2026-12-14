@@ -16,10 +16,25 @@ Tres capas que se complementan:
   y una selección de lentes; añadir uno es añadir una entrada.
 - `POST /api/observation/reports/:id/runs`: genera y guarda; si la empresa tiene Cognition V2, el informe
   entra como tarjeta privada de quien lo pidió.
+- `GET /api/observation/turns` y `GET /api/observation/turns/:inputEventId`: replay de un turno. Lo que
+  provocó un mensaje humano en Fast, Slow, tarjetas, memorias y aristas, en orden y sin texto del chat.
+- `GET /api/observation/alerts`: reglas de alerta como datos (`engine/observation/alerts.ts`) evaluadas
+  sobre los últimos 7 días. `no-data` distingue silencio de avería.
+- Lentes del censo: circuito, Slow por dentro, SOPs y procedimientos, consumo de modelos, operaciones del
+  kernel, personas, agentes, tarjetas, memoria, grafo, atención, diario y empresa.
 - Informes diarios automáticos: `OBSERVATION_DAILY_REPORTS=dogfooding,circuito` en el proceso worker.
 - Desarrollo del código: workflow `Observe · desarrollo del código` (diario y bajo demanda).
 
 ## Métricas y Grafana
+
+Arranque rápido local: `docker compose -f infra/observability/docker-compose.yml up` (Prometheus + Grafana
+con el dashboard ya cargado; ver la cabecera del fichero).
+
+- `/metrics` exige la cabecera `x-metrics-token` = `METRICS_TOKEN`. Prometheus 3 la envía desde un fichero
+  (`prometheus/prometheus.yml`, `http_headers`).
+- `OBSERVATION_METRICS_REFRESH_MINUTES=15` en el proceso API: recalcula censo y alertas de cada empresa,
+  aunque nadie abra la app, para que Grafana tenga series vivas.
+- Reglas de Prometheus: `prometheus/agntia-alertas.yml` (las mismas que ve la mega-app en *Alertas*).
 
 1. Prometheus raspa `GET /metrics` del API y del worker. Las series `agente_observation_*` se actualizan
    cada vez que se genera un censo o informe (también los diarios).
@@ -33,3 +48,13 @@ Tres capas que se complementan:
 `AGENTE_SENTRY_ENABLED=true`, `SENTRY_DSN`, `AGENTE_SENTRY_ALLOWED_ORIGIN` y, opcional,
 `AGENTE_SENTRY_SAMPLE_RATE` (0–1, por defecto 0.1). El estado de ambos exportadores se ve en la mega-app,
 espacio *Métricas y SLO*.
+
+## Pendiente (stubs)
+
+| Pieza | Qué falta |
+| --- | --- |
+| Tokens y coste en euros | Registrar el uso que devuelve el proveedor en Cognition V2; hoy solo hay llamadas por carril. |
+| Informe de código dentro de la app | Token de GitHub de solo lectura en el servidor; hoy enlaza a GitHub Actions. |
+| Lanzar auditorías o biopsias desde la app | `workflow_dispatch` con token; botón en construcción. |
+| Contexto, entregas, JEV, RAG, RLS, egress, auditoría | Espacios reservados en la mega-app, marcados «en construcción». |
+| Despliegue | Prometheus, Grafana, colector OTLP y `SENTRY_DSN` en producción. |

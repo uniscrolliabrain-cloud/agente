@@ -12,6 +12,8 @@ import { OBSERVATION_REPORTS, findReport } from "./catalog.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import { RUNS_KIND, generateReportRun, runsOwner, type ReportRun } from "./runs.ts";
 import { proposeReportCard, type ReportCardRuntime } from "./cards.ts";
+import { recentTurns, turnTrace } from "./trace.ts";
+import { evaluateAlerts, publishAlertMetrics } from "./alerts.ts";
 
 type Vars = { Variables: { owner: string; ctx?: { tenantId: string; actor: { id: string; kind: string } } } };
 const DAY = 86_400_000;
@@ -39,6 +41,24 @@ export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService
     const census = await cognitiveCensus(deps.db, c.get("ctx")!.tenantId, { from, until });
     publishCensusMetrics(census);
     return q.format === "md" ? c.text(censusMarkdown(census)) : c.json(census);
+  });
+  // Alertas: las reglas evaluadas sobre el censo de los ultimos 7 dias (o el periodo pedido).
+  app.get("/alerts", async (c) => {
+    const q = query.parse(c.req.query());
+    const until = q.until ?? new Date().toISOString();
+    const from = q.from ?? new Date(Date.parse(until) - 7 * DAY).toISOString();
+    const tenant = c.get("ctx")!.tenantId;
+    const census = await cognitiveCensus(deps.db, tenant, { from, until });
+    publishCensusMetrics(census);
+    const alerts = evaluateAlerts(census);
+    publishAlertMetrics(tenant, alerts);
+    return c.json({ alerts, evaluatedAt: new Date().toISOString(), period: { from, until } });
+  });
+  // Replay: los ultimos turnos y, de cada uno, todo lo que provoco en orden.
+  app.get("/turns", async (c) => c.json({ turns: await recentTurns(deps.db, c.get("ctx")!.tenantId, Number(c.req.query("limit") ?? 30) || 30) }));
+  app.get("/turns/:inputEventId", async (c) => {
+    const trace = await turnTrace(deps.db, c.get("ctx")!.tenantId, c.req.param("inputEventId"));
+    return trace ? c.json(trace) : c.json({ error: "TURN_NOT_FOUND" }, 404);
   });
   // Catalogo de informes: cada uno es una pregunta y una seleccion de lentes.
   app.get("/reports", (c) => c.json({ reports: OBSERVATION_REPORTS }));

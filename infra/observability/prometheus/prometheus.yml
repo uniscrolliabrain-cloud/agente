@@ -1,0 +1,16 @@
+# Prometheus para AgntiaPro. /metrics exige la cabecera x-metrics-token (METRICS_TOKEN
+# del servidor). Requiere Prometheus 3.x (http_headers). El token se lee de un fichero,
+# nunca se escribe aqui.
+global:
+  scrape_interval: 60s
+rule_files:
+  - /etc/prometheus/agntia-alertas.yml
+scrape_configs:
+  - job_name: agntia-api
+    metrics_path: /metrics
+    scheme: https
+    static_configs:
+      - targets: ["api.example.invalid"]   # sustituir por el host del API al desplegar
+    http_headers:
+      x-metrics-token:
+        files: [/etc/prometheus/metrics-token]

@@ -797,6 +797,10 @@ async function openStore(
   await database.query(
     "CREATE INDEX IF NOT EXISTS records_tasks_role_idx ON records(owner, kind, ((data->'state'->>'roleId'))) WHERE kind = 'tasks'"
   );
+  // OBSERVATION_INDEXES_V1 - el censo cuenta tareas por empresa y periodo.
+  await database.query(
+    "CREATE INDEX IF NOT EXISTS records_tasks_tenant_updated_idx ON records(((data->>'tenantId')), ((data->>'updatedAt'))) WHERE kind = 'tasks'"
+  );
 
   let pgvectorReady = false;
   if (options.databaseUrl) {

@@ -54,6 +54,9 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `CREATE TABLE IF NOT EXISTS cognition_v2_sequences (tenant text PRIMARY KEY, sequence bigint NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_events (tenant text NOT NULL, sequence bigint NOT NULL, event_id text NOT NULL,
       event jsonb NOT NULL, PRIMARY KEY(tenant,sequence), UNIQUE(tenant,event_id))`,
+    // OBSERVATION_INDEXES_V1 - censo (eventos por tipo y periodo) y replay (por correlacion).
+    `CREATE INDEX IF NOT EXISTS cognition_v2_events_type_seq ON cognition_v2_events(tenant, (event->>'type'), sequence)`,
+    `CREATE INDEX IF NOT EXISTS cognition_v2_events_correlation ON cognition_v2_events(tenant, (event->>'correlationId')) WHERE event ? 'correlationId'`,
     `CREATE INDEX IF NOT EXISTS cognition_v2_human_turn_scope ON cognition_v2_events(tenant, (event->>'owner'), (event->'payload'->>'threadId'), sequence) WHERE event->>'type'='cognition.v2.turn.admitted'`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_cursors (tenant text NOT NULL, consumer text NOT NULL, sequence bigint NOT NULL DEFAULT 0,
       fence bigint NOT NULL DEFAULT 0, lease_owner text, lease_until timestamptz, PRIMARY KEY(tenant,consumer))`,
