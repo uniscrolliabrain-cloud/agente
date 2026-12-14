@@ -28,6 +28,23 @@ export async function prepareCognitionStorage(db: Store, modules: import("./rls.
   await installCognitionV2(db);
 }
 
+/** Bootstrap owned schema objects for the explicit offline migrator. */
+export async function installCognitionSchema(db: Store, modules: import("./rls.ts").CognitionRlsModules = {}): Promise<void> {
+  await installCognitionV2(db);
+  if (modules.longitudinal) {
+    const { installLongitudinal } = await import("./longitudinal/memory.ts");
+    await installLongitudinal(db);
+  }
+  if (modules.voice) {
+    const { installVoiceV2 } = await import("../../voice-v2/coordinator.ts");
+    await installVoiceV2(db);
+  }
+  if (modules.cyber) {
+    const { installSecurityBridgeV2 } = await import("../../security-v2/event-relay.ts");
+    await installSecurityBridgeV2(db);
+  }
+}
+
 export async function installCognitionV2(db: Store): Promise<void> {
   // No destructive changes; event source records and legacy readers remain intact.
   for (const sql of [

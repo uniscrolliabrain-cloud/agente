@@ -45,7 +45,7 @@ export interface AuthorityAdapterDeps {
   service: AgentService;
   tenants: TenantService;
   users: Pick<UserService, "getById">;
-  /** Trusted host adapter for non-native providers, never package-supplied identity.
+  /** Trusted host adapter for credential binding, never package-supplied identity.
    * Select the credential actually used by the registered executor or return null. */
   resolveExternalReviewConnection?: (request: ReviewConnectionRequest) => Promise<ReviewConnection | null>;
 }
@@ -63,16 +63,7 @@ export function createGatePorts({ service, tenants, users, resolveExternalReview
       // Availability must include the actual host executor, not merely a
       // published descriptive capability or an installed read-only adapter.
       if (!service.toolExecutors.get(target.id)?.runReviewed) return null;
-      // Only the explicit native Google capability IDs use WorkspaceService.
-      // Do not infer provider from actionType, tags, input or a user's default
-      // Google account when the target is WhatsApp or another C8 provider.
-      if (target.id === "send_email" || target.id === "create_calendar_event") {
-        const c = await service.workspace.connection(principal);
-        if (!c || !("generation" in c) || typeof c.generation !== "string" ||
-            !c.generation || !c.id || !c.account) return null;
-        return {provider:"google",account:c.account,connectionId:c.id,connectionGeneration:c.generation};
-      }
-      return resolveExternalReviewConnection ? resolveExternalReviewConnection(request) : null;
+      return (await resolveExternalReviewConnection?.(request)) ?? null;
     },
     async slowTargets(tenantId) {
       return (await bundle(tenantId)).map(contract => ({ kind: "capability", id: contract.id, ...describe(contract) }));

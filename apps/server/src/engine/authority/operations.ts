@@ -9,7 +9,7 @@ import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
 import type { CapabilityRunner } from "../execution/capability-runner.ts";
 import type { TaskContext } from "../worker.ts";
 import { runProcedure } from "./procedure.ts";
-import { digest as authorityDigest, KERNEL_OWNER } from "./gate.ts";
+import { digest as authorityDigest, KERNEL_OWNER, type ReleasedReviewRequest, type ReviewConnection } from "./gate.ts";
 
 export const operationStateSchema = z.strictObject({
   decisionId: z.string().min(1),
@@ -29,7 +29,9 @@ export type OperationState = z.infer<typeof operationStateSchema>;
 
 export interface OperationDeps {
   runner: Pick<CapabilityRunner, "runWithResult" | "readWithResult">;
+  requiresFreshReadAuthorization(capabilityId: string): boolean;
   slowProposalCurrent?(proposal: OperationProposal): Promise<boolean>;
+  assertReleasedReview?(request: ReleasedReviewRequest): Promise<ReviewConnection | null>;
   store: {
     get<T>(owner: string, kind: string, id: string): Promise<T | null>;
     compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
@@ -57,6 +59,13 @@ export class OperationExecutor {
       if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId || decision.owner !== owner || decision.owner !== actorId || decision.roleId !== roleId)
         throw Error("OPERATION_DECISION_REVOKED");
       if (decision.reviewId && task.state.approvalId !== decision.reviewId) throw Error("OPERATION_REVIEW_BINDING_MISMATCH");
+      if (decision.reviewId) {
+        if (!this.deps.assertReleasedReview) throw Error("OPERATION_REVIEW_VERIFIER_REQUIRED");
+        await this.deps.assertReleasedReview({ tenantId: task.tenantId!, principal: owner, roleId,
+          taskId: task.id, reviewId: decision.reviewId, decisionId: op.decisionId, input: op.input });
+      } else if (op.requiresApproval || task.state.approvalId) {
+        throw Error("OPERATION_REVIEW_BINDING_MISMATCH");
+      }
       if (decision.proposerKind === "slow") {
         if (!decision.reviewId || !decision.revision) throw Error("SLOW_PROVENANCE_DENIED");
         const review = await this.deps.store.get<{ status: string; tenantId: string; taskId: string; operationDecisionId: string; principal: string;
@@ -79,6 +88,16 @@ export class OperationExecutor {
     // La aprobacion, si la hubo, es el registro de revision ligado a esta tarea.
     const approvalId = typeof task.state.approvalId === "string" ? task.state.approvalId : undefined;
     if (op.requiresApproval && !approvalId) throw Error("OPERATION_APPROVAL_REQUIRED");
+    // AG7_READ_CHECKPOINT_FENCE_V1: connector data cannot be replayed as
+    // fresh evidence after a restart. Until a fresh resource-level replay
+    // authorization port exists, fail closed instead of reusing or silently
+    // refreshing a completed external read (later effects may depend on it).
+    for (const step of op.procedure.steps.slice(0, op.step)) {
+      if (!this.deps.requiresFreshReadAuthorization(step.capabilityId)) continue;
+      const saved = op.results[step.id];
+      if (saved && typeof saved === "object" && "skipped" in saved && saved.skipped === true && !Object.hasOwn(saved, "value")) continue;
+      throw Error("EXTERNAL_READ_CHECKPOINT_REAUTH_REQUIRED");
+    }
     let current = task;
     const results = await runProcedure(op.procedure, op.input, {
       start: op.step,
@@ -128,7 +147,9 @@ export class OperationExecutor {
       result: summary,
       evidence: [...current.evidence, ...Object.entries(results).map(([id, r]) => ({
         id: `${task.id}:${id}`, kind: "user" as const, title: `Recibo ${id}`,
-        excerpt: JSON.stringify(r).slice(0, 2000) }))],
+        excerpt: op.procedure.steps.some(step => step.id === id && this.deps.requiresFreshReadAuthorization(step.capabilityId))
+          ? "External read completed; access to content requires fresh authorization."
+          : JSON.stringify(r).slice(0, 2000) }))],
       plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const })),
     };
   }

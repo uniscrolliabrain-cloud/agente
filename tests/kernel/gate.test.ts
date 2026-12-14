@@ -2,6 +2,8 @@
 // con puertos en memoria. La integracion con la app real esta en circuit.test.ts.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
+import { RuntimeStepFailure } from "../../apps/server/src/engine/execution/outcome.ts";
 import { evaluateAuthority, type AuthorityRequest } from "../../apps/server/src/engine/authority/policy.ts";
 import { defaultAuthorityRules } from "../../apps/server/src/engine/authority/defaults.ts";
 import { resolveTemplate, runProcedure } from "../../apps/server/src/engine/authority/procedure.ts";
@@ -52,14 +54,17 @@ test("interprete: pasos en orden, when, opcional que falla, incierto nunca se om
   const calls: string[] = [];
   const checkpoints: number[] = [];
   const results = await runProcedure(procedure, { v: 1, skip: false }, { start: 0, results: {},
-    runStep: async (step, input) => { calls.push(step.id); if (step.id === "c") throw Error("x"); return { out: input.v }; },
+    runStep: async (step, input) => { calls.push(step.id); if (step.id === "c") throw new RuntimeStepFailure("not dispatched", "retry_safe"); return { out: input.v }; },
     checkpoint: async (next) => { checkpoints.push(next); } });
   assert.deepEqual(calls, ["a", "c"]);
   assert.deepEqual(checkpoints, [1, 2, 3]);
   assert.deepEqual(results.b, { skipped: true, reason: "when" });
   assert.equal((results.c as { skipped: boolean }).skipped, true);
-  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 } },
-    runStep: async () => { throw Object.assign(Error("unknown"), { code: "outcome_unknown" }); }, checkpoint: async () => {} }), /unknown/);
+  const previous = { a: { out: 1 }, b: { skipped: true, reason: "when" } };
+  for (const error of [new RuntimeStepFailure("unknown", "reconcile"), Error("unclassified")]) {
+    await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: previous,
+      runStep: async () => { throw error; }, checkpoint: async () => assert.fail("no checkpoint after failure") }), error);
+  }
 });
 
 // --- Puerta con puertos en memoria -------------------------------------------
@@ -85,7 +90,7 @@ function memoryPorts(over: Partial<GatePorts> = {}) {
       },
       compareAndSwap: async <V>(o: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>) => {
         const row = rows.get(k(o, kind, id));
-        if (!row || Object.entries(expected).some(([f, v]) => row[f] !== v)) return null;
+        if (!row || Object.entries(expected).some(([f, v]) => !isDeepStrictEqual(row[f], v))) return null;
         const next = { ...row, ...patch }; rows.set(k(o, kind, id), next); return next as V;
       },
     },
