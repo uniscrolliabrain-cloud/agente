@@ -25,7 +25,27 @@ export async function prepareCognitionStorage(db: Store, modules: import("./rls.
     return;
   }
   if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_RLS_REQUIRES_SHARED_POSTGRES");
+  await installCognitionSchema(db, modules);
+}
+
+/** Schema bootstrap for isolated profiles or a separately authorized migrator.
+ * The shared runtime calls only prepareCognitionStorage (metadata verification).
+ * Module selection comes from trusted composition, never a request.
+ */
+export async function installCognitionSchema(db: Store, modules: import("./rls.ts").CognitionRlsModules = {}): Promise<void> {
   await installCognitionV2(db);
+  if (modules.longitudinal) {
+    const { installLongitudinal } = await import("./longitudinal/memory.ts");
+    await installLongitudinal(db);
+  }
+  if (modules.voice) {
+    const { installVoiceV2 } = await import("../../voice-v2/coordinator.ts");
+    await installVoiceV2(db);
+  }
+  if (modules.cyber) {
+    const { installSecurityBridgeV2 } = await import("../../security-v2/event-relay.ts");
+    await installSecurityBridgeV2(db);
+  }
 }
 
 export async function installCognitionV2(db: Store): Promise<void> {
