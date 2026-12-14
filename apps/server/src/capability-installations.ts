@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { installConfiguredIamotion } from "./engine/iamotion-v2/install.ts";
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
 import type { installCapabilityPackages } from "./engine/capabilities/package-tools.ts";
 
@@ -22,6 +23,7 @@ const pinSchema = z.strictObject({
 
 // Each vertical registers a trusted, statically imported installer here.
 const installers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
+  ["@agntia/motion", { install: installConfiguredIamotion }],
   // Add package entries here as their adapters are integrated.
 ]);
 

@@ -84,6 +84,7 @@
     "@ag-ui/client": "0.0.59",
     "@ag-ui/core": "0.0.59",
     "@agntia/ciberseguridad": "file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz",
+    "@agntia/motion": "file:vendor/agntia-motion-0.0.1-alpha.0.tgz",
     "@ai-sdk/anthropic": "^3.0.121",
     "@ai-sdk/google": "^3.0.126",
     "@ai-sdk/openai": "^3.0.116",
