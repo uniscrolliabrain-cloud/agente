@@ -3,7 +3,7 @@ import {captureSession,ApiError} from "../../api/client";
 import {readCensus,type CognitiveCensus} from "../../api/observation";
 
 // OBSERVATION_CENSUS_V1 - cada espacio muestra su lente del mismo censo real.
-export type CensusLens="panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus";
+export type CensusLens="panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus"|"agentes";
 const kv=(o:Record<string,number>)=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
 function Table({rows,empty="Sin datos en el periodo."}:{rows:[string,string|number][];empty?:string}){
   if(!rows.length)return <p>{empty}</p>;
@@ -17,20 +17,30 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
     ...kv(f.slow.jobs).map(([k,v]):[string,number]=>[`Slow · ${k}`,v]),
     ...kv(f.kernel.decisions).map(([k,v]):[string,number]=>[`Kernel · ${k}`,v]),
     ...f.runtime.tasks.map((t):[string,number]=>[`Runtime · ${t.kind}/${t.status}`,t.count])]}/></>;
+  const operations=<><h3>Operaciones del kernel (más recientes)</h3>{c.operations.length?<table className="ob-table"><tbody>{c.operations.map(o=><tr key={o.decisionId}>
+    <td><b>{o.status}</b> · {o.target}{o.risk?` (${o.risk})`:""}<br/><small>{o.roleId?`rol ${o.roleId} · `:""}{o.reason??""}{o.rules.length?` · reglas ${o.rules.join(", ")}`:""}</small></td>
+    <td>{o.taskId?`tarea ${o.taskStatus??"no encontrada"}`:"sin tarea"}{o.taskError?<><br/><small>{o.taskError}</small></>:null}<br/><small>{new Date(o.at).toLocaleString()}</small></td></tr>)}</tbody></table>:<p>Sin operaciones en el periodo.</p>}</>;
   const cards=<><h3>Tarjetas · {c.cards.storedIn}</h3><Table rows={c.cards.byCertainty.map(x=>[`${x.epistemic} · ${x.lifecycle}`,x.count])}/>
     <h4>Por familia</h4><Table rows={kv(c.cards.byFamily)}/>
     <h4>Recientes</h4><Table rows={c.cards.recent.map(x=>[x.title,`${x.epistemic} · ${new Date(x.createdAt).toLocaleString()}`])}/></>;
   const memory=<><h3>Memoria · {c.memory.storedIn}</h3><Table rows={c.memory.byKind.map(x=>[`${x.memoryKind} · ${x.epistemic}`,x.count])}/>
     <h4>Alimentada por</h4><Table rows={kv(c.memory.fedBy)}/></>;
   const graph=<><h3>Grafo multicapa · {c.graph.storedIn}</h3><Table rows={c.graph.layers.map(l=>[`${l.from} —${l.relation}→ ${l.to}`,l.count])}/>
-    <h4>Atención · {c.attention.storedIn}</h4><Table rows={c.attention.workspaces.map(a=>[a.actor,a.count])}/></>;
+    <h4>Atención · {c.attention.storedIn}</h4><Table rows={c.attention.workspaces.map(a=>[a.actor,a.count])}/>
+    <h4>Vector medio de atención ({c.attention.selectedItems} elementos)</h4>{c.attention.meanVector?<Table rows={Object.entries(c.attention.meanVector).map(([k,v])=>[k,v.toFixed(2)])}/>:<p>Sin selecciones.</p>}
+    <h4>Lo más atendido</h4><Table rows={c.attention.mostAttended.map(m=>[`${m.title??m.id} · ${m.kind}`,`×${m.count} · ${m.score.toFixed(2)}`])}/></>;
   const fast=<><h3>Personas que han hablado</h3><Table rows={c.personas.map(p=>[p.persona,p.turns])}/>{circuit}</>;
   const bus=<><h3>Diario de eventos</h3><Table rows={kv(c.journal)}/></>;
   const company=<><h3>Empresa · registros tocados</h3><Table rows={kv(c.company.recordsTouched)}/><h4>Aprobaciones</h4><Table rows={kv(c.company.approvals)}/></>;
+  const agents=<><h3>Empleados digitales · {c.agents.storedIn}</h3>{c.agents.roles.length?<table className="ob-table"><tbody>{c.agents.roles.map(a=><tr key={a.id}>
+    <td><b>{a.name||a.id}</b>{a.active?"":" (inactivo)"}<br/><small>{a.objective||"Sin objetivo declarado"}</small></td>
+    <td>tono {a.tone||"—"} · {a.memories} memorias ({Object.entries(a.memoryKinds).map(([k,v])=>`${k} ${v}`).join(", ")||"—"}) · escribe memoria {a.memoryPolicy.write?"sí":"no"}<br/>
+      {a.sops} SOP · {a.allowedTools} herramientas · {a.permissions} permisos · {a.personalityRevisions} revisiones de personalidad</td></tr>)}</tbody></table>:<p>Sin empleados digitales definidos.</p>}</>;
   switch(lens){
+    case "agentes":return <>{agents}<h3>Personas que han hablado</h3><Table rows={c.personas.map(p=>[p.persona,p.turns])}/></>;
     case "tarjetas":return cards; case "memoria":return memory; case "grafo":return graph;
-    case "kernel":return circuit; case "fast":return fast; case "bus":return bus;
-    default:return <>{circuit}{company}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
+    case "kernel":return <>{circuit}{operations}</>; case "fast":return fast; case "bus":return bus;
+    default:return <>{circuit}{operations}{company}{agents}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
   }
 }
 export default function CensusPanel({lens}:{lens:CensusLens}){

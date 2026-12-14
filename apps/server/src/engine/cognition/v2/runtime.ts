@@ -23,6 +23,7 @@ import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.t
 import { GlobalAttentionWorkspace } from "./attention.ts";
 import { professionalContextQuery } from "./professional-prompt.ts";
 import { InferenceLane } from "./inference.ts";
+import { recordFastTurnTiming } from "../../observation/fast-timing.ts";
 import { SlowObservationBridge } from "./slow-observation.ts";
 import { SlowCognitionQueue, type SlowProvider, type SemanticClassifier } from "./slow.ts";
 import { CopilotInferenceProvider, type StreamingProvider } from "./provider.ts";
@@ -439,6 +440,7 @@ export class CognitionV2Runtime {
           timing.totalMs = Date.now() - turnStartedAt;
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
+          recordFastTurnTiming(identity.tenantId, personaId, timing);
           ended = true;
           subscriber.next({ type: EventType.RUN_FINISHED, threadId: request.threadId, runId: request.runId }); subscriber.complete();
         } catch {

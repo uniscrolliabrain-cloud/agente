@@ -29,9 +29,24 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
   await obj(B, record(B, "cb", "card"));
   await h.db.rawQuery(`INSERT INTO cognition_v2_edges(tenant,id,data) VALUES($1,'g1',$2::jsonb)`,
     [A, JSON.stringify({ id: "g1", tenantId: A, from: { tenantId: A, kind: "card", id: "c1", revision: 1 }, to: { tenantId: A, kind: "memory", id: "m1", revision: 1 }, relation: "supports" })]);
-  await h.db.rawQuery(`INSERT INTO cognition_v2_attention(tenant,id,actor,data) VALUES($1,'a1','u','{}')`, [A]);
+  const sel = (id: string, relevance: number, score: number) => ({ id, revision: 1, signals: { relevance, confidence: 1, novelty: 0, urgency: 0, contradiction: 0 }, score, epistemic: "hypothesis" });
+  await h.db.rawQuery(`INSERT INTO cognition_v2_attention(tenant,id,actor,data) VALUES($1,'a1','u',$2::jsonb)`, [A, JSON.stringify({ selected: [sel("c1", 1, 0.8), sel("m1", 0.5, 0.4)] })]);
 
+  await h.db.put(`${A}:${A}`, "agent-roles", { id: "laia", name: "LAIA", tone: "warm", objetivo: "Atender y coordinar", active: true,
+    sops: ["s1"], allowedTools: ["read_workspace"], permissions: [], memories: [{ kind: "preference", text: "Prefiere respuestas breves" }],
+    memoryPolicy: { read: true, write: true, maxRecall: 10 } });
+  await h.db.rawQuery(`UPDATE cognition_v2_chat_runs SET persona_digest=id WHERE tenant=$1 AND persona_id='laia'`, [A]);
+  await h.db.put(`${A}:kernel`, "operation-decisions", { id: "d1", tenantId: A, owner: h.ownerId, status: "accepted",
+    target: { kind: "capability", id: "save_artifact", risk: "low" }, roleId: "ejecutor", ruleIds: ["default:human"], taskId: "t1" });
+  await h.db.put(`${A}:kernel`, "operation-decisions", { id: "d2", tenantId: A, owner: h.ownerId, status: "denied", reason: "POLICY_DENIED",
+    target: { kind: "sop", id: "s1" }, ruleIds: [] });
+  await h.db.put(`${A}:${h.ownerId}`, "tasks", { id: "t1", tenantId: A, kind: "operation", status: "succeeded", updatedAt: now });
   const census = await h.json<Record<string, any>>("a", "/api/observation/census");
+  const ops = Object.fromEntries(census.operations.map((o: any) => [o.decisionId, [o.status, o.target, o.taskStatus, o.reason]]));
+  assert.deepEqual(ops, { d1: ["accepted", "capability:save_artifact", "succeeded", null], d2: ["denied", "sop:s1", null, "POLICY_DENIED"] });
+  assert.deepEqual(census.circuit.kernel.decisions, { accepted: 1, denied: 1 });
+  assert.deepEqual(census.agents.roles.map((r: any) => [r.id, r.memories, r.memoryKinds, r.memoryPolicy.write, r.sops, r.personalityRevisions]),
+    [["laia", 1, { preference: 1 }, true, 1, 2]]);
   assert.equal(census.tenantId, A);
   assert.deepEqual(census.circuit.fast.turns, { completed: 2, failed: 1 });
   assert.equal(census.circuit.fast.pendingSlowObservation, 1);
@@ -42,6 +57,9 @@ test("censo: circuito, tarjetas, memoria, grafo y atencion de la empresa activa,
   assert.deepEqual(census.memory.fedBy, { receipt: 1 });
   assert.deepEqual(census.graph.layers, [{ relation: "supports", from: "card", to: "memory", count: 1 }]);
   assert.deepEqual(census.attention.workspaces, [{ actor: "u", count: 1 }]);
+  assert.equal(census.attention.selectedItems, 2);
+  assert.equal(census.attention.meanVector.relevance, 0.75);
+  assert.deepEqual(census.attention.mostAttended.map((m: any) => [m.id, m.title]).sort(), [["c1", "t-c1"], ["m1", "t-m1"]]);
 
   assert.ok(Object.keys(census.company.recordsTouched).length > 0, "registros de negocio de la empresa en el periodo");
   assert.equal(typeof census.company.approvals, "object");
