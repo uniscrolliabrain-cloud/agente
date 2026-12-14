@@ -13,7 +13,7 @@
 import { Hono } from "hono";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
-import { definitionSourceRequest, inspectDefinitionSource } from "./engine/business/notebook-definition.ts";
+import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition } from "./engine/business/notebook-definition.ts";
 import type { AgentRole } from "../../../packages/domain/src/agent.ts";
 import {
   resolveTenantCapabilityBundle,
@@ -180,6 +180,61 @@ export function companyRoutes(
     if (JSON.stringify(source) !== JSON.stringify(verified))
       throw new AppError("La revisión del documento cambió", 409);
     return c.json({tenantId:ctx.tenantId, ...verified});
+  });
+
+  // Explicit editorial preview; the client cannot supply the trusted catalog.
+  app.post("/notebook/:id/definition-preview", async c => {
+    c.header("Cache-Control", "no-store");
+    const ctx = c.get("ctx"), owner = c.get("owner");
+    await notebookAccess(ctx, owner);
+    const input = z.strictObject({
+      revision:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+      sourceDigest:z.string().regex(/^[a-f0-9]{64}$/),
+      definition:z.unknown(),
+    }).parse(await c.req.json());
+    const exerciseId = notebookId.parse(c.req.param("id"));
+    const readSource = async () => {
+      const row = await withTenantRls(global,ctx.tenantId,()=>global.get<NotebookRecord>(
+        notebookKey(ctx.tenantId),notebookKind,exerciseId));
+      try {
+        const source = inspectDefinitionSource(row,ctx.tenantId,exerciseId,input.revision);
+        if (!("sourceDigest" in source) || source.sourceDigest !== input.sourceDigest)
+          throw Error("SOURCE_CHANGED");
+        return source;
+      } catch {
+        throw new AppError("La revisión del documento cambió o no está disponible",409);
+      }
+    };
+    const readDomain = async () => {
+      try {
+        const record = await readPublishedDomain(global,ctx.tenantId);
+        return {id:record.id,revision:record.version,digest:record.digest};
+      } catch(error) {
+        if(error instanceof Error && error.message==="VIVA_DOMAIN_PUBLICATION_REQUIRED") return null;
+        throw error;
+      }
+    };
+    const source = await readSource();
+    const effectiveDomain = await readDomain();
+    // Only the effective native domain publication is currently verified.
+    // It is not the editorial enterprise-domain pin: do not equate the two.
+    // Other catalog adapters are not yet available; C9 must fail closed.
+    const verifiedCatalog:readonly unknown[] = [];
+    let preview;
+    try {
+      preview = previewNotebookDefinition({source,tenantId:ctx.tenantId,
+        definition:input.definition,verifiedCatalog,effectiveDomain});
+    } catch {
+      throw new AppError("Definición fuera de ámbito o inválida",422);
+    }
+    await notebookAccess(ctx,owner);
+    await readSource();
+    const latestDomain = await readDomain();
+    await notebookAccess(ctx,owner);
+    if(JSON.stringify(effectiveDomain)!==JSON.stringify(latestDomain))
+      throw new AppError("La publicación efectiva cambió durante la revisión",409);
+    return c.json({tenantId:ctx.tenantId,preview,
+      catalogCoverage:"not-wired",publicationChanged:false});
   });
 
   app.put("/capability-bundle", async (c) => {
