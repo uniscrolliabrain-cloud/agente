@@ -66,6 +66,8 @@ export class PreparedRagContext {
    */
   async notebookCitation(identity: CognitiveIdentity, ref: NotebookRagReference,
     reader: NotebookRagReader): Promise<NotebookRagCitation | null> {
+    const scope = currentTenantScope();
+    if (!scope || scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId || identity.owner !== identity.actorId) return null;
     if (!/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(ref.exerciseId) ||
         !Number.isSafeInteger(ref.revision) || ref.revision < 1 ||
         !/^[A-Za-z0-9_-]{1,100}$/.test(ref.blockId)) return null;
@@ -86,7 +88,7 @@ export class PreparedRagContext {
         current.version !== page.version || digest(current.blocks) !== digest(page.blocks)) return null;
     await this.context.assertAuthorized(identity);
     if (!await reader.authorizeOwner(identity)) return null;
-    return {...binding, digest: digest([identity.tenantId, identity.actorId, identity.policyRevision, binding])};
+    return {...binding, digest: digest([identity.tenantId, identity.actorId, identity.purpose, identity.policyRevision, binding])};
   }
   /** Turn-local retrieval. Only explicitly nominated sources compete in the
    * existing retriever; absent or stale references never broaden the search.
@@ -105,7 +107,7 @@ export class PreparedRagContext {
     let omitted = 0, degraded = false;
     await this.context.assertAuthorized(identity);
     for (const ref of refs) {
-      if (citations.length >= 5) break;
+      if (citations.length >= 5) { omitted++; continue; }
       if (!ref.sourceId || ref.sourceId.length > 200 || !/^[a-f0-9]{64}$/.test(ref.sourceVersion) ||
           (ref.fragmentId !== undefined && (!ref.fragmentId || ref.fragmentId.length > 400))) { omitted++; continue; }
       const key = digest([ref.sourceId, ref.sourceVersion, ref.fragmentId ?? null]);
