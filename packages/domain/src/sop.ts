@@ -1,9 +1,14 @@
 import { z } from "zod";
 
+// Legacy names remain closed; extension IDs are syntax only, never grants.
+export const legacySopToolSchema = z.enum(["read_mail_thread","read_workspace","import_pdf","inspect_pdf","fill_pdf","prepare_email","prepare_event","read_web","save_artifact","ask_user","computer_command","query_business","recall_memory","llm_generate","transition_entity","code_run","code_await"]);
+export const extensionSopToolSchema = z.string().max(200).regex(/^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*(?:\.[a-z0-9]+(?:[_-][a-z0-9]+)*)+$/);
+export const sopToolSchema = z.union([legacySopToolSchema, extensionSopToolSchema]);
+
 export const sopStepSchema = z.object({
   id: z.string().min(1).max(100),
   title: z.string().min(1).max(200),
-  tool: z.enum(["read_mail_thread","read_workspace","import_pdf","inspect_pdf","fill_pdf","prepare_email","prepare_event","read_web","save_artifact","ask_user","computer_command","query_business","recall_memory","llm_generate","transition_entity","code_run","code_await"]).default("ask_user"),
+  tool: sopToolSchema.default("ask_user"),
   prompt: z.string().max(5000).default(""),
   params: z.record(z.string(), z.unknown()).default(() => ({ type: "manual" as const, value: "" })),
   when: z.string().max(500).optional(),
@@ -27,34 +32,8 @@ export const sopSchema = z.object({
       ids.add(step.id);
     });
   }),
-  // SOP_ALLOWED_TOOLS_V1 - enum cerrado. Antes era z.string() libre:
-  // una tool inventada pasaba la validacion y reventaba en runtime.
-  // El enum tiene que coincidir con sopStepSchema.tool.
-  allowedTools: z
-    .array(
-      z.enum([
-        "read_mail_thread",
-        "read_workspace",
-        "import_pdf",
-        "inspect_pdf",
-        "fill_pdf",
-        "prepare_email",
-        "prepare_event",
-        "read_web",
-        "save_artifact",
-        "ask_user",
-        "computer_command",
-        "query_business",
-        "recall_memory",
-        "llm_generate",
-        "transition_entity",
-        // CODE_RUN_GOVERNED_V1 - trabajo de codigo gobernado: lanzar un run en el
-        // Computer (code_run, efecto con claim) y esperar su resultado (code_await).
-        "code_run",
-        "code_await",
-      ]),
-    )
-    .min(1),
+  // Both lists use identical syntax; admission checks exact registry membership.
+  allowedTools: z.array(sopToolSchema).min(1),
   skillId: z.string().min(1).max(100).optional(),
   active: z.boolean().default(true),
   // SOP_ASSIGNED_BY_V1 - delegante y ejecutor. Separados de owner (ambito de almacenamiento).

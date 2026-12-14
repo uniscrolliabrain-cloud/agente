@@ -5,6 +5,22 @@ import type { CapabilityPackage, CapabilityExecutionContext, CapabilityExecutor 
 
 const searchInput = z.strictObject({query:z.string().trim().min(1).max(500),pageSize:z.number().int().min(1).max(50).default(20)});
 const fileInput = z.strictObject({fileId:z.string().regex(/^[A-Za-z0-9_-]+$/).max(200)});
+const metadata = z.object({
+  id:z.string().regex(/^[A-Za-z0-9_-]+$/).max(200),
+  name:z.string().min(1).max(4096),
+  mimeType:z.string().min(1).max(255),
+  size:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+  modifiedTime:z.string().max(80).optional(),
+  createdTime:z.string().max(80).optional(),
+  webViewLink:z.string().max(4096).optional(),
+});
+const provenance = z.strictObject({
+  provider:z.literal("google-drive"), connectionId:z.string().min(1).max(200),
+  revision:z.string().min(1).max(200), tenantId:z.string().min(1).max(100),
+  actorId:z.string().min(1).max(200),
+});
+const searchOutput=z.strictObject({source:provenance,files:z.array(metadata).max(50),pageSize:z.number().int().min(1).max(50),coverage:z.literal("single-page")});
+const fileOutput=z.strictObject({source:provenance,file:metadata,text:z.string().optional(),note:z.string().max(4096).optional()});
 const ids = ["search_drive_files","read_drive_file"] as const;
 type Operation = typeof ids[number];
 type Scope = {operation:Operation;input:unknown};
@@ -33,19 +49,45 @@ export function createGoogleReadPackage(auth:GoogleReadAuthorization):Capability
         throw Error("GOOGLE_READ_SCOPE_MISMATCH");
       if (!await auth.current(ctx,scope,connection)) throw Error("GOOGLE_READ_DENIED");
       ctx.signal.throwIfAborted();
-      const output = id === "search_drive_files"
-        ? await connection.client.listDriveFiles((input as z.infer<typeof searchInput>).query,(input as z.infer<typeof searchInput>).pageSize)
-        : await connection.client.readDriveFile((input as z.infer<typeof fileInput>).fileId);
+      // AG7_READ_ERROR_BOUNDARY_V1: provider error bodies must not reach runtime logs.
+      let output: unknown;
+      try {
+        output = id === "search_drive_files"
+          ? await connection.client.listDriveFiles((input as z.infer<typeof searchInput>).query,(input as z.infer<typeof searchInput>).pageSize)
+          : await connection.client.readDriveFile((input as z.infer<typeof fileInput>).fileId);
+      } catch {
+        ctx.signal.throwIfAborted();
+        throw Error("GOOGLE_READ_PROVIDER_FAILED");
+      }
       ctx.signal.throwIfAborted();
       if (!await auth.current(ctx,scope,connection)) throw Error("GOOGLE_READ_REVOKED");
-      if (Buffer.byteLength(JSON.stringify(output),"utf8") > 512*1024) throw Error("GOOGLE_READ_OUTPUT_BUDGET");
-      return {outcome:"confirmed",output};
+      const source={provider:"google-drive" as const,connectionId:connection.connectionId,
+        revision:connection.revision,tenantId:ctx.tenantId,actorId:ctx.actorId};
+      let result:unknown;
+      if(id==="search_drive_files"){
+        const pageSize=(input as z.infer<typeof searchInput>).pageSize;
+        const files=z.array(metadata).max(pageSize).safeParse(output);
+        if(!files.success || new Set(files.data.map(f=>f.id)).size!==files.data.length)
+          throw Error("GOOGLE_READ_OUTPUT_INVALID");
+        result=searchOutput.parse({source,files:files.data,pageSize,coverage:"single-page"});
+      }else{
+        const file=z.object({file:metadata,text:z.string().optional(),note:z.string().max(4096).optional()}).safeParse(output);
+        if(!file.success || file.data.file.id!==(input as z.infer<typeof fileInput>).fileId)
+          throw Error("GOOGLE_READ_OUTPUT_INVALID");
+        result=fileOutput.parse({source,...file.data});
+      }
+      let serialized: string | undefined;
+      try { serialized = JSON.stringify(result); }
+      catch { throw Error("GOOGLE_READ_OUTPUT_INVALID"); }
+      if (serialized === undefined) throw Error("GOOGLE_READ_OUTPUT_INVALID");
+      if (Buffer.byteLength(serialized,"utf8") > 512*1024) throw Error("GOOGLE_READ_OUTPUT_BUDGET");
+      return {outcome:"confirmed",output:JSON.parse(serialized)};
     };
-    return capabilityContractSchema.parse({id,version:"1.0.0",name:id,kind:"tool",
+    return capabilityContractSchema.parse({id,version:"2.0.0",name:id,kind:"tool",
       description:"Read through the server-selected tenant Google Drive connection.",
-      inputs:{schema:z.toJSONSchema(schema)},outputs:{},risk:"low",
+      inputs:{schema:z.toJSONSchema(schema)},outputs:{schema:z.toJSONSchema(id==="search_drive_files"?searchOutput:fileOutput)},risk:"low",
       sideEffects:[{kind:"read",target:"google-drive",reversible:true}],
       idempotency:"idempotent",retryable:false,requiresApproval:false,tags:["connector","google-drive"]});
   });
-  return {manifest:{packageName:"@agntia/google-drive-read",version:"1.0.0",contractVersion:1,origin:"connector:google-workspace",capabilities},executors};
+  return {manifest:{packageName:"@agntia/google-drive-read",version:"2.0.0",contractVersion:1,origin:"connector:google-workspace",capabilities},executors};
 }

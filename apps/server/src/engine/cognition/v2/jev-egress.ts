@@ -66,13 +66,15 @@ export class DurableJevEgressGate implements JevEgressGate {
     const grant: JevEgressGrant = { ...target, receiptId: randomUUID(), text, sourceDigest: digest(body),
       contextDigest: scope.contextDigest, evidenceDigest: digest(scope.evidence), policyRevision: scope.identity.policyRevision,
       expiresAt: new Date(Math.min(this.clock() + 30000, Date.parse(decision.expiresAt))).toISOString() };
-    const operation = digest({ scope, target, sourceDigest: grant.sourceDigest });
+    // Stable across reconstructed context and policy/target revisions: never dispatch a second request for the same job.
+    const operation = digest(["jev-operation-v2", this.tenant, scope.identity.actorId, scope.operationId]);
+    const legacyOperation = digest({ scope, target, sourceDigest: grant.sourceDigest });
     const day = new Date(this.clock()).toISOString().slice(0, 10);
     return this.db.transaction(async () => {
       // One tenant/day row serializes both admission and the quota counter across workers.
       await this.db.rawQuery(`INSERT INTO cognition_v2_egress_quotas(tenant,day,calls) VALUES($1,$2,0) ON CONFLICT DO NOTHING`, [this.tenant, day]);
       const [quota] = await this.db.rawQuery<{ calls: number }>(`SELECT calls FROM cognition_v2_egress_quotas WHERE tenant=$1 AND day=$2 FOR UPDATE`, [this.tenant, day]);
-      const existing = await this.db.rawQuery(`SELECT id FROM cognition_v2_egress_receipts WHERE tenant=$1 AND operation=$2`, [this.tenant, operation]);
+      const existing = await this.db.rawQuery(`SELECT id FROM cognition_v2_egress_receipts WHERE tenant=$1 AND operation IN ($2,$3)`, [this.tenant, operation, legacyOperation]);
       // Never resend a potentially billed request after restart, timeout or lost provider ACK.
       if (existing.length) return null;
       const [active] = await this.db.rawQuery<{ count: string }>(`SELECT count(*) AS count FROM cognition_v2_egress_receipts WHERE tenant=$1 AND state='reserved' AND expires_at>$2`, [this.tenant, new Date(this.clock()).toISOString()]);
@@ -106,12 +108,19 @@ export class DurableJevEgressGate implements JevEgressGate {
     });
   }
   async reconcileExpired(limit = 100): Promise<number> {
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw Error("JEV_RECOVERY_LIMIT");
-    return this.db.transaction(async () => {
-      const rows = await this.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_egress_receipts WHERE tenant=$1 AND state='reserved' AND expires_at<=$2 ORDER BY expires_at,id LIMIT $3 FOR UPDATE SKIP LOCKED`, [this.tenant, new Date(this.clock()).toISOString(), limit]);
-      for (const row of rows) await this.db.rawQuery(`UPDATE cognition_v2_egress_receipts SET state='uncertain',finished_at=$3 WHERE tenant=$1 AND id=$2`, [this.tenant, row.id, new Date(this.clock()).toISOString()]);
-      // No quota refund: network timeout is not proof of zero provider billing.
-      return rows.length;
-    });
+    return reconcileExpiredJevEgress(this.db, this.tenant, limit, this.clock);
   }
+}
+
+/** Accounting recovery is independent of current consent or provider configuration.
+ * The trusted cognition worker supplies the tenant; no network request or refund. */
+export async function reconcileExpiredJevEgress(db: Store, tenant: string, limit = 100, clock = () => Date.now()): Promise<number> {
+  if (!tenant || !Number.isInteger(limit) || limit < 1 || limit > 100) throw Error("JEV_RECOVERY_LIMIT");
+  return db.transaction(async () => {
+    const now = new Date(clock()).toISOString();
+    const rows = await db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_egress_receipts WHERE tenant=$1 AND state='reserved' AND expires_at<=$2 ORDER BY expires_at,id LIMIT $3 FOR UPDATE SKIP LOCKED`, [tenant, now, limit]);
+    for (const row of rows) await db.rawQuery(`UPDATE cognition_v2_egress_receipts SET state='uncertain',finished_at=$3 WHERE tenant=$1 AND id=$2`, [tenant, row.id, now]);
+    // No quota refund: network timeout is not proof of zero provider billing.
+    return rows.length;
+  });
 }

@@ -36,7 +36,7 @@ export async function installCognitionRls(db: Store, modules: { voice?: boolean;
 
 
 export type CognitionRlsModules = { voice?: boolean; cyber?: boolean; longitudinal?: boolean };
-function requiredCognitionTables(modules: CognitionRlsModules): string[] {
+export function requiredCognitionTables(modules: CognitionRlsModules): string[] {
   return [...cognitionTables, ...(modules.voice ? voiceTables : []),
     ...(modules.cyber ? cyberTables : []), ...(modules.longitudinal ? longitudinalTables : [])];
 }
@@ -52,9 +52,13 @@ export async function assertCognitionRls(db: Store, modules: CognitionRlsModules
   const rows = await db.select<{ name: string; ready: boolean }>(`
     SELECT c.relname AS name,
       c.relkind = 'r' AND c.relrowsecurity AND c.relforcerowsecurity
+      AND c.relnamespace = to_regnamespace(current_schema())
+      AND current_user = session_user
+      AND EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname=current_user AND r.rolcanlogin)
       AND NOT pg_has_role(c.relowner, 'MEMBER')
       AND NOT EXISTS (SELECT 1 FROM pg_roles r
-        WHERE (r.rolsuper OR r.rolbypassrls) AND pg_has_role(r.oid, 'MEMBER'))
+        WHERE (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb)
+          AND pg_has_role(r.oid, 'MEMBER'))
       AND NOT has_schema_privilege(c.relnamespace, 'CREATE')
       AND NOT has_table_privilege(c.oid, 'TRUNCATE')
       AND NOT has_table_privilege(c.oid, 'TRIGGER')
@@ -76,6 +80,15 @@ export async function assertCognitionRls(db: Store, modules: CognitionRlsModules
   const ready = new Set(rows.filter(row => row.ready === true).map(row => row.name));
   const missing = tables.filter(table => !ready.has(table));
   if (missing.length) throw Error("COGNITION_RLS_RUNTIME_NOT_READY:" + missing.join(","));
+}
+
+/** Activation is deliberately independent of successful schema verification.
+ * Also check the profile captured by Store, not only a mutable environment.
+ * Do not remove this fence until the shared identity and runtime gates are certified.
+ */
+export function assertCognitionRuntimeUnshared(db: Store): void {
+  if (db.recordsRls || process.env.MULTI_TENANT_SHARED === "true")
+    throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
 }
 
 /** Scope SQL work to one tenant, including calls from background workers.

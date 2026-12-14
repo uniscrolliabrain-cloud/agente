@@ -15,6 +15,17 @@ import { codeRunExecutor } from "./code-run.ts";
 
 // TOOL_EXECUTORS_IDEMPOTENCY_V1 - firma opcional con idempotencyKey. Los executors que la usan la reciben; los que no, la ignoran.
 export interface ToolExecutor {
+  /** Host-owned adapter only. Must use the exact reviewed credential and
+   * recheck its generation at credential acquisition. Never default to
+   * another account. No adapter may implement this by ignoring binding. */
+  runReviewed?(
+    ctx: ExecutionContext,
+    capabilityId: string,
+    inputs: Record<string, unknown>,
+    binding: import("../authority/gate.ts").ReviewConnection,
+    idempotencyKey?: import("../idempotency.ts").IdempotencyKey,
+    signal?: AbortSignal,
+  ): Promise<unknown>;
   run(
     ctx: ExecutionContext,
     capabilityId: string,

@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { buildCapabilityInstallations } from "../../apps/server/src/capability-installations.ts";
+import { test } from "node:test";
+import { CapabilityRegistry, TenantScopedCapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
+import { createGoogleReadPackage, type GoogleReadAuthorization } from "../../apps/server/src/engine/capabilities/google-read-package.ts";
+import { installGoogleReadPackage } from "../../apps/server/src/engine/capabilities/google-read-install.ts";
+import { CapabilityRunner } from "../../apps/server/src/engine/execution/capability-runner.ts";
+import { OperationExecutor, singleStep } from "../../apps/server/src/engine/authority/operations.ts";
+import { digest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
+import type { AgentRole, AgentTask } from "../../packages/domain/src/agent.ts";
+import type { TaskContext } from "../../apps/server/src/engine/worker.ts";
+import type { ToolExecutor } from "../../apps/server/src/engine/execution/tool-executors.ts";
+
+test("installed Drive read passes the existing governed operation circuit, with denial and revocation", async()=>{
+  let calls=0, allowed=true, revoked=false, revokeDuringRead=false;
+  const auth:GoogleReadAuthorization={
+    async resolve(ctx){
+      return {tenantId:ctx.tenantId,actorId:ctx.actorId,connectionId:"drive-a",revision:"g1",client:{
+        async listDriveFiles(){calls++;if(revokeDuringRead)revoked=true;return [{id:"f1",name:"Fixture",mimeType:"text/plain"}];},
+        async readDriveFile(){throw Error("unexpected read");},
+      }};
+    },
+    async current(){return !revoked;},
+  };
+  const registry=new CapabilityRegistry(), executors=new Map<string,ToolExecutor>();
+  const pin=digest(createGoogleReadPackage(auth).manifest);
+  const target={registry,executors};
+  assert.deepEqual(await installGoogleReadPackage(target,auth,{mode:"live",capabilityMode:"tenant"}),[]);
+  await assert.rejects(installGoogleReadPackage(target,auth,{mode:"live",capabilityMode:"legacy",manifestDigest:pin}),/GOOGLE_READ_GOVERNED_LIVE_REQUIRED/);
+  await assert.rejects(installGoogleReadPackage(target,auth,{mode:"live",capabilityMode:"tenant",manifestDigest:"0".repeat(64)}),/PACKAGE_DIGEST_MISMATCH/);
+  assert.equal(executors.size,0);
+  await installGoogleReadPackage(target,auth,{mode:"live",capabilityMode:"tenant",manifestDigest:pin});
+  const contract=(await registry.get("search_drive_files"))!;
+  const provider=new TenantScopedCapabilityRegistry({async resolve(tenantId){
+    return {version:1,capabilities:tenantId==="a"?[contract]:[]};
+  }},0);
+  const runner=new CapabilityRunner(registry,executors,{
+    async canExecuteTool(){return {allowed};},async canExecuteAction(){return {allowed};},
+  },async()=>({name:"reader",active:true} as AgentRole),undefined,"governed_v2",undefined,provider);
+  const execution={tenantId:"a",owner:"alice",actorId:"alice",roleId:"reader",role:"agent" as const,requestId:"task-a",taskId:"task-a"};
+  const step={id:"run",title:"Drive",capabilityId:contract.id,dependsOn:[],status:"pending" as const,inputs:{query:"fixture"}};
+  const options={expectedContractDigest:digest(contract)};
+  allowed=false;
+  await assert.rejects(runner.readWithResult(execution,step,options),/authz denied/);
+  allowed=true;
+  await assert.rejects(runner.readWithResult({...execution,tenantId:"b"},step,options),/not found/);
+  assert.equal(calls,0);
+  revokeDuringRead=true;
+  await assert.rejects(runner.readWithResult(execution,step,options),/GOOGLE_READ_REVOKED/);
+  revoked=false;revokeDuringRead=false;
+  let task={id:"task-a",tenantId:"a",assignedBy:"alice",state:{roleId:"reader",operation:{
+    decisionId:"d1",procedure:singleStep(contract.id,2),digests:{[contract.id]:digest(contract)},input:{query:"fixture"},
+    operation:contract.id,requiresApproval:false,reads:[contract.id],step:0,results:{},
+  }},evidence:[],plan:[{id:"run",title:"Drive",status:"pending"}]} as unknown as AgentTask;
+  const events:string[]=[];
+  const ctx:TaskContext={signal:new AbortController().signal,async guard(){},async guardEffect(){},
+    async checkpoint(patch){task={...task,...patch};return task;},
+    async event(kind){events.push(kind);},async busEvent(){}};
+  const op=new OperationExecutor({runner,store:{
+    async get<T>(){return {status:"accepted",taskId:"task-a",tenantId:"a",owner:"alice",roleId:"reader"} as T;},
+    async compareAndSwap<T>(){return null as T|null;},
+  }});
+  const result=await op.execute("alice",task,ctx);
+  assert.equal(result.status,"succeeded");
+  assert.equal(calls,2);
+  assert.equal(events.includes("result"),true);
+  const saved=task.state.operation as {step:number;results:Record<string,{value:{source:{connectionId:string}};contractDigest:string}>};
+  assert.equal(saved.step,1);
+  assert.equal(saved.results.run.value.source.connectionId,"drive-a");
+  assert.equal(saved.results.run.contractDigest,digest(contract));
+  assert.equal(result.evidence?.[0]?.excerpt,"External read completed; access to content requires fresh authorization.");
+  revoked=true;
+  await assert.rejects(op.execute("alice",task,ctx),/EXTERNAL_READ_CHECKPOINT_REAUTH_REQUIRED/);
+  assert.equal(calls,2,"resuming must not redispatch or expose previous read");
+
+});
+
+test("Google native package uses the common deployment pin map, without provider calls",async()=>{
+ const registry=new CapabilityRegistry(),executors=new Map<string,ToolExecutor>();
+ const auth:GoogleReadAuthorization={async resolve(){throw Error("unexpected");},async current(){return false;}};
+ const manifest=createGoogleReadPackage(auth).manifest;
+ const pins=JSON.stringify([{packageName:manifest.packageName,version:manifest.version,origin:manifest.origin,manifestDigest:digest(manifest)}]);
+ const [installation]=buildCapabilityInstallations(pins);
+ assert.equal(installation.packageName,manifest.packageName);
+ const target={registry,executors};
+ await assert.rejects(installation.install(target),/GOOGLE_READ_TRUSTED_CONTEXT_REQUIRED/);
+ assert.equal(executors.size,0);
+ const context={mode:"live" as const,capabilityMode:"tenant",google:{async connection(){throw Error("unexpected");},async accessToken(){throw Error("unexpected");}},authorizeWorkspaceRead:async()=>false};
+ assert.deepEqual(await installation.install(target,context),["read_drive_file","search_drive_files"]);
+ assert.equal(executors.size,2);
+});

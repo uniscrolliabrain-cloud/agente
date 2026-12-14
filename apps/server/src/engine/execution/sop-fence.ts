@@ -1,5 +1,5 @@
 import { digest } from "../cognition/v2/storage.ts";
-import { sopSchema,type SOP } from "../../../../../packages/domain/src/sop.ts";
+import { sopSchema,extensionSopToolSchema,type SOP } from "../../../../../packages/domain/src/sop.ts";
 import type { PatternCatalog } from "./pattern-catalog.ts";
 import { AppError } from "../../errors.ts";
 
@@ -11,6 +11,7 @@ export function sopCapabilityFence(sop:SOP,snapshot:Snapshot) {
   const capabilityDigests=ids.map(id=>{
     const c=entries.get(id);
     if(!c||!c.sopCompatible||!sop.allowedTools.includes(id))throw new AppError("SOP_CAPABILITY_UNAVAILABLE",409);
+    if(extensionSopToolSchema.safeParse(id).success&&!c.sopGovernedPath)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
     return [id,c.contractDigest];
   });
   return {bundleRevision:snapshot.bundleRevision,publicationDigest:snapshot.publicationDigest,capabilityDigests};
@@ -38,7 +39,7 @@ const directReadOnly=new Set(["ask_user","read_workspace","read_mail_thread","in
   "code_await"]);
 // Structural on purpose: the catalog computes the path from contracts, so this
 // type cannot depend on the catalog snapshot type (cycle).
-type PathEntry={capabilityId:string;requiresApproval:boolean;idempotency:string;sideEffects:readonly {kind:string;target?:string}[]};
+type PathEntry={capabilityId:string;requiresApproval:boolean;idempotency:string;sideEffects:readonly {kind:string;target?:string}[];executorInstalled?:boolean;risk?:string;kind?:string};
 function directSopEligible(entry:PathEntry) {
   return directReadOnly.has(entry.capabilityId)&&!entry.requiresApproval&&entry.idempotency==="idempotent"&&
     entry.sideEffects.every(e=>e.kind==="read");
@@ -57,8 +58,17 @@ export function isGovernedSopAdapter(entry:PathEntry) {
     entry.sideEffects.every(e=>e.kind==="write"&&e.target===target);
 }
 
+/** Only pure, low-risk, idempotent extension tools with a mounted executor.
+ * Provider reads and any write remain excluded until their authority binding
+ * is available; a contract declaring an effect cannot use this path. */
+export function isGovernedSopRead(entry:PathEntry) {
+  return extensionSopToolSchema.safeParse(entry.capabilityId).success &&
+    entry.executorInstalled===true && entry.kind==="tool" && entry.risk==="low" &&
+    !entry.requiresApproval && entry.idempotency==="idempotent" && entry.sideEffects.length===0;
+}
+
 /** SOP_GOVERNED_PATH_V1 - la misma decision que aplica el executor, expuesta al
  * catalogo y al compilador (C14): "sintaxis valida" no es "ejecutable". */
 export function governedSopPath(entry:PathEntry):"runner"|"direct"|null {
-  return isGovernedSopAdapter(entry)?"runner":directSopEligible(entry)?"direct":null;
+  return isGovernedSopAdapter(entry)||isGovernedSopRead(entry)?"runner":directSopEligible(entry)?"direct":null;
 }
