@@ -1,20 +1,48 @@
-import {apiFetch,captureSession,isDemoSession} from "./client";
+import {ApiError,apiFetch,captureSession,isDemoSession} from "./client";
 import type {NotebookBlock,NotebookPage} from "../workspaces/company-v2/notebook-model";
-type SavedPage={tenantId:string;id:string;version:number;blocks:NotebookBlock[]|null};
+export type SavedPage={tenantId:string;id:string;version:number;blocks:NotebookBlock[]|null};
+export class NotebookVersionConflict extends Error {
+  constructor(public readonly current:SavedPage){
+    super("Otra sesión guardó una versión diferente. Tu borrador sigue aquí.");
+    this.name="NotebookVersionConflict";
+  }
+}
+const sameBlocks=(a:NotebookBlock[]|null,b:NotebookBlock[])=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v.id===b[i].id&&v.kind===b[i].kind&&v.text===b[i].text);
 function validate(value:SavedPage,id:string,tenant:string):SavedPage{
   if(!value||value.tenantId!==tenant||value.id!==id||!Number.isSafeInteger(value.version)||value.version<0||(value.version===0?value.blocks!==null:!Array.isArray(value.blocks)))throw Error("Respuesta de documento no válida");
-  if(value.blocks&&(!value.blocks.length||value.blocks.length>256||new Set(value.blocks.map(b=>b.id)).size!==value.blocks.length||value.blocks.some(b=>typeof b.id!=="string"||typeof b.text!=="string"||!["text","heading","list","quote","link"].includes(b.kind))))throw Error("Bloques no válidos");
+  if(value.blocks&&(!value.blocks.length||value.blocks.length>256||value.blocks.some(b=>!b||typeof b.id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(b.id)||typeof b.text!=="string"||b.text.length>20000||!["text","heading","list","quote","link"].includes(b.kind))||new Set(value.blocks.map(b=>b.id)).size!==value.blocks.length||value.blocks.reduce((n,b)=>n+b.text.length,0)>200000))throw Error("Bloques no válidos");
   return value;
 }
 async function request(id:string,save?:{expectedVersion:number;blocks:NotebookBlock[]}){
   const session=captureSession(),tenant=session.session?.tenantId;
   if(!tenant||isDemoSession()||session.session?.mode!=="live")throw Error("Guardado real no disponible");
   if(!/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(id))throw Error("Documento no válido");
-  const result=await apiFetch<SavedPage>("/api/company/notebook/"+id,save?{method:"PUT",body:save}:{});
-  session.assertCurrent();
-  const verified=validate(result,id,tenant);
-  if(save&&(verified.version!==save.expectedVersion+1||!verified.blocks||verified.blocks.length!==save.blocks.length||verified.blocks.some((b,i)=>b.id!==save.blocks[i].id||b.kind!==save.blocks[i].kind||b.text!==save.blocks[i].text)))throw Error("El servidor no confirmó el contenido guardado");
-  return verified;
+  const path="/api/company/notebook/"+id;
+  const read=async()=>{
+    session.assertCurrent();
+    const result=await apiFetch<SavedPage>(path);
+    session.assertCurrent();
+    return validate(result,id,tenant);
+  };
+  if(!save)return read();
+  try{
+    session.assertCurrent();
+    const result=await apiFetch<SavedPage>(path,{method:"PUT",body:save});
+    session.assertCurrent();
+    const verified=validate(result,id,tenant);
+    if(verified.version!==save.expectedVersion+1||!sameBlocks(verified.blocks,save.blocks))throw Error("El servidor no confirmó el contenido guardado");
+    return verified;
+  }catch(error){
+    session.assertCurrent();
+    // A 409 may also be an unverified tenant response. Only a fresh,
+    // authorized read proves that the stored revision actually changed.
+    // A lost successful response must not trigger another blind PUT.
+    if(error instanceof ApiError&&error.status<500&&error.status!==409)throw error;
+    const current=await read();
+    if(current.version===save.expectedVersion+1&&sameBlocks(current.blocks,save.blocks))return current;
+    if(current.version>save.expectedVersion)throw new NotebookVersionConflict(current);
+    throw error;
+  }
 }
 export const loadNotebookPage=(id:string)=>request(id);
 export const saveNotebookPage=(id:string,version:number,page:NotebookPage)=>request(id,{expectedVersion:version,blocks:page.blocks});
