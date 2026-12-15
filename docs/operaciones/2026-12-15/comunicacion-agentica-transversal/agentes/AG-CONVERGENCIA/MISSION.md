@@ -1,0 +1,2 @@
+# AG-CONVERGENCIA
+6 MT; leer PROMPT-MAESTRA, CONTRATOS, PATRIMONIO, ESCENARIOS y [protocolo](../../PROTOCOLO-CONVERGENCIA.md). Recepción, reconciliación, integración cognitiva y runtime, integración comunicación/proveedores, pruebas globales, certificación final por SHA. No crear nueva arquitectura ni sustituir propietarios. No merge/deploy sin autorización. Mantener GO/NO_GO por escenario, evidencias y bloqueos.
