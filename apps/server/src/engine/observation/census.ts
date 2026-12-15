@@ -11,6 +11,9 @@ import { sessionsInPeriod } from "./trace.ts";
 import { cognitionInstalled } from "./installed.ts";
 import { notebookCensus } from "./notebook.ts";
 import { capabilityCensus } from "./capabilities.ts";
+import { effectsCensus } from "./effects.ts";
+import { learningCensus } from "./learning.ts";
+import { evolutionCensus } from "./snapshots.ts";
 
 // OBSERVATION_METRICS_V1 - las cifras del ultimo censo de cada empresa, para Grafana.
 const GAUGES = {
@@ -202,7 +205,10 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
   const sessions = await sessionsInPeriod(db, tenantId, period);
   const notebook = await notebookCensus(db, tenantId, period);
   const capabilities = await capabilityCensus();
-  return { ...base, sops, sessions, notebook, capabilities };
+  const effects = await effectsCensus(db, tenantId, period);
+  const learning = await learningCensus(db, tenantId, period, cognition);
+  const evolution = await evolutionCensus(db, tenantId);
+  return { ...base, sops, sessions, notebook, capabilities, effects, learning, evolution };
 }
 
 export type CognitiveCensus = Awaited<ReturnType<typeof cognitiveCensus>>;
@@ -231,8 +237,8 @@ export function publishCensusMetrics(c: CognitiveCensus): void {
   for (const [status, v] of Object.entries(bySop)) globalMetrics.set("agente_observation_sop_runs", v, { tenant, status });
 }
 
-export type CensusLens = "notebook" | "capabilities" | "sessions" | "sops" | "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
-export const ALL_LENSES: readonly CensusLens[] = ["notebook", "sessions", "sops", "capabilities", "circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
+export type CensusLens = "evolution" | "learning" | "effects" | "notebook" | "capabilities" | "sessions" | "sops" | "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["evolution", "notebook", "learning", "effects", "sessions", "sops", "capabilities", "circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
 const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
 
 /** Cada lente se escribe sola: un informe es una seleccion de lentes. */
@@ -245,6 +251,18 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
       `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
       `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
   },
+  evolution: (c) => { const e = c.evolution; if (!e.last) return ["## Empresa compilada en el tiempo", "- Aún no hay fotos diarias (las toma el refresco de observación; también POST /api/observation/snapshots)."];
+    const list = (x: { added: string[]; removed: string[]; changed: string[] }) => [x.added.length ? `+${x.added.join(", ")}` : "", x.changed.length ? `~${x.changed.join(", ")}` : "", x.removed.length ? `−${x.removed.join(", ")}` : ""].filter(Boolean).join(" ") || "sin cambios";
+    return ["## Empresa compilada en el tiempo", `- Última foto ${e.last.id}: ${e.last.filled}/64 ejercicios con contenido · ${e.last.methods} métodos · ${e.last.sops} SOPs · publicación ${e.last.publication ? `v${e.last.publication.version}` : "ninguna"} · ${e.last.capabilities ?? "?"} capacidades`,
+      ...e.steps.slice(0, 10).map((s) => `- ${s.from} → ${s.to}: ejercicios ${list(s.exercises)} · métodos ${list(s.methods)} · SOPs ${list(s.sops)}${s.publication ? ` · publicación v${s.publication.before?.version ?? "—"} → v${s.publication.after?.version ?? "—"}` : ""}${s.capabilities ? ` · capacidades ${s.capabilities.before ?? "?"} → ${s.capabilities.after ?? "?"}` : ""}`)]; },
+  learning: (c) => { const l = c.learning; return ["## Entrenamiento agéntico y consumo",
+    ...(l.methodUse.length ? l.methodUse.map((m) => `- Método ${m.method} rev ${m.revision}: usado ${m.uses} vez/veces (última ${m.last})${m.stale ? ` · ⚠️ obsoleto (vigente: ${m.current ? `${m.current.state} rev ${m.current.revision}` : "no existe"})` : ""}`) : ["- Ningún turno ha usado todavía un método confirmado."]),
+    `- Consumo estimado (≈4 bytes/token${l.consumption.priced ? ", con precios configurados" : ", sin precios: define OBSERVATION_MODEL_PRICES"}):`,
+    ...l.consumption.lanes.map((x) => `  - ${x.lane}: ${x.prompts} prompts · ${x.inTokens} tokens de entrada · ${x.outTokens} de salida${x.costEur !== null ? ` · ${x.costEur} €` : ""}`),
+    ...l.consumption.byPersona.map((x) => `  - ${x.persona}: ${x.turns} turnos · ${x.inTokens}/${x.outTokens} tokens${x.costEur !== null ? ` · ${x.costEur} €` : ""}`)]; },
+  effects: (c) => { const f = c.effects; return ["## Efectos de negocio (recibos)", `- ${f.total} recibos en el periodo: ${Object.entries(f.totals).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"}`,
+    ...f.byCapability.map((x) => `- ${x.capability}: ${Object.entries(x.states).map(([k, v]) => `${k} ${v}`).join(" · ")}`),
+    ...(f.toReconcile.length ? ["- Por reconciliar:", ...f.toReconcile.slice(0, 15).map((r) => `  - ${r.capability} · ${r.state} · ${r.operation} · ${r.at}`)] : [])]; },
   notebook: (c) => { const n = c.notebook; return ["## Cuaderno de Mi Empresa (materia prima de la empresa compilada)",
     `- Ejercicios con contenido: ${n.exercises.filled} de ${n.exercises.total} · editados en el periodo: ${n.exercises.editedInPeriod}`,
     `- Por área: ${n.areas.map((a) => `${a.area} ${a.filled}/8`).join(" · ")}`,

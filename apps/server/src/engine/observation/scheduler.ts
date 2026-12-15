@@ -7,6 +7,7 @@ import { findReport } from "./catalog.ts";
 import { generateReportRun } from "./runs.ts";
 import { cognitiveCensus, publishCensusMetrics } from "./census.ts";
 import { evaluateAlerts, publishAlertMetrics } from "./alerts.ts";
+import { takeCompanySnapshot } from "./snapshots.ts";
 
 const DAY = 86_400_000;
 const RESERVED = new Set(["system", "default"]); // FALLBACK_TENANT_V1
@@ -44,6 +45,8 @@ export async function refreshObservationMetrics(db: Store, tenants: readonly str
     try {
       const census = await cognitiveCensus(db, tenantId, { from, until });
       publishCensusMetrics(census);
+      // OBSERVATION_COMPANY_SNAPSHOTS_V1 - foto del dia (la ultima del dia gana).
+      await takeCompanySnapshot(db, tenantId, census.capabilities?.total ?? null, now);
       const alerts = evaluateAlerts(census);
       publishAlertMetrics(tenantId, alerts);
       firing += alerts.filter((a) => a.state === "firing").length;

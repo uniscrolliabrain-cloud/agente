@@ -3,7 +3,7 @@ import {captureSession,ApiError} from "../../api/client";
 import {readCensus,type CognitiveCensus} from "../../api/observation";
 
 // OBSERVATION_CENSUS_V1 - cada espacio muestra su lente del mismo censo real.
-export type CensusLens="cuaderno"|"capacidades"|"panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus"|"agentes"|"slow"|"procedimientos"|"consumo"|"atencion";
+export type CensusLens="evolucion"|"entrenamiento"|"efectos"|"cuaderno"|"capacidades"|"panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus"|"agentes"|"slow"|"procedimientos"|"consumo"|"atencion";
 const ms=(v:number|null)=>v===null?"—":v<1000?`${v} ms`:`${(v/1000).toFixed(1)} s`;
 const kv=(o:Record<string,number>)=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
 function Table({rows,empty="Sin datos en el periodo."}:{rows:[string,string|number][];empty?:string}){
@@ -57,7 +57,17 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
     <Table rows={[...kv(cap.byKind).map(([k,v]):[string,number]=>[`Tipo ${k}`,v]),...kv(cap.byRisk).map(([k,v]):[string,number]=>[`Riesgo ${k}`,v]),["Con efectos",cap.withEffects],["Requieren aprobación",cap.requiresApproval],["Ejecutores",cap.executors]]}/>
     {cap.withoutExecutor.length>0&&<p role="alert">Herramientas sin ejecutor: {cap.withoutExecutor.join(", ")}</p>}
     <h4>Instalado desde repos hijos</h4><Table rows={cap.installed.map(e=>[`${e.packageName}@${e.version}`,`${e.nativeId} · contrato ${e.contractDigest}${e.artifactDigest?` · artefacto ${e.artifactDigest}`:""}`])} empty="La composición no ha entregado evidencia de instalación."/></>:<p>Fuente de capacidades no registrada.</p>;
+  const ev=c.evolution,le=c.learning,ef=c.effects;
+  const d=(x:{added:string[];removed:string[];changed:string[]})=>[x.added.length?`+${x.added.join(", ")}`:"",x.changed.length?`~${x.changed.join(", ")}`:"",x.removed.length?`−${x.removed.join(", ")}`:""].filter(Boolean).join(" ")||"sin cambios";
+  const evolution=ev?.last?<><h3>Empresa compilada · foto {ev.last.id}</h3><Table rows={[["Ejercicios con contenido",`${ev.last.filled}/64`],["Métodos",ev.last.methods],["SOPs",ev.last.sops],["Publicación",ev.last.publication?`v${ev.last.publication.version}`:"ninguna"],["Capacidades",ev.last.capabilities??"?"]]}/>
+    <h4>Qué cambió cada día</h4><Table rows={ev.steps.map(s=>[`${s.from} → ${s.to}`,`ejercicios ${d(s.exercises)} · métodos ${d(s.methods)} · SOPs ${d(s.sops)}${s.capabilities?` · capacidades ${s.capabilities.before} → ${s.capabilities.after}`:""}`])} empty="Una sola foto: mañana verás los cambios."/></>:<p>Aún no hay fotos diarias de la empresa.</p>;
+  const learning=le?<><h3>Métodos usados por los agentes</h3><Table rows={le.methodUse.map(m=>[`${m.method} rev ${m.revision}`,`${m.uses} usos${m.stale?" · ⚠️ obsoleto":""}`])} empty="Ningún turno ha aplicado todavía un método confirmado."/>
+    <h4>Consumo estimado {le.consumption.priced?"":"(sin precios configurados)"}</h4><Table rows={[...le.consumption.lanes.map((x):[string,string]=>[`Carril ${x.lane}`,`${x.prompts} prompts · ${x.inTokens}/${x.outTokens} tokens${x.costEur!==null?` · ${x.costEur} €`:""}`]),...le.consumption.byPersona.map((x):[string,string]=>[x.persona,`${x.turns} turnos · ${x.inTokens}/${x.outTokens} tokens${x.costEur!==null?` · ${x.costEur} €`:""}`])]}/></>:<p>Sin datos.</p>;
+  const effects=ef?<><h3>Efectos de negocio · {ef.total} recibos</h3><Table rows={kv(ef.totals)}/>
+    <h4>Por capacidad</h4><Table rows={ef.byCapability.map(x=>[x.capability,Object.entries(x.states).map(([k,v])=>`${k} ${v}`).join(" · ")])}/>
+    <h4>Por reconciliar</h4><Table rows={ef.toReconcile.map(r=>[r.capability,`${r.state} · ${r.operation} · ${new Date(r.at).toLocaleString()}`])} empty="Nada pendiente."/></>:<p>Sin datos.</p>;
   switch(lens){
+    case "evolucion":return evolution; case "entrenamiento":return learning; case "efectos":return effects;
     case "cuaderno":return notebook; case "capacidades":return capabilities;
     case "slow":return <>{slow}{circuit}</>; case "procedimientos":return <>{procedures}{operations}</>;
     case "consumo":return <>{consumption}{slow}</>; case "atencion":return graph;

@@ -14,8 +14,11 @@ on:
         description: "Agente (personaId). Vacío = sin persona"
         default: ""
       mensaje:
-        description: "Mensaje"
+        description: "Mensaje (sonda simple)"
         default: "Hola, ¿qué puedes hacer por mí hoy?"
+      recorrido:
+        description: "Recorrido de varios turnos: 'defecto' (Mi Empresa → workspace) o un plan JSON. Vacío = sonda simple"
+        default: ""
 
 permissions:
   contents: write
@@ -45,7 +48,11 @@ jobs:
           TENANT: ${{ github.event.inputs.tenant }}
           PERSONA: ${{ github.event.inputs.persona }}
           MENSAJE: ${{ github.event.inputs.mensaje }}
-        run: npx tsx scripts/observe/chat-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA" --mensaje "$MENSAJE"
+          RECORRIDO: ${{ github.event.inputs.recorrido }}
+        run: |
+          if [ -z "$RECORRIDO" ]; then npx tsx scripts/observe/chat-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA" --mensaje "$MENSAJE"
+          elif [ "$RECORRIDO" = "defecto" ]; then npx tsx scripts/observe/recorrido-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA"; cp sonda/recorrido-sonda.md sonda/chat-sonda.md
+          else npx tsx scripts/observe/recorrido-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA" --plan-json "$RECORRIDO"; cp sonda/recorrido-sonda.md sonda/chat-sonda.md; fi
       - name: Publicar en la rama observatorio
         run: |
           stamp=$(date -u +%F-%H%M%S)

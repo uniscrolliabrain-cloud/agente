@@ -2,6 +2,7 @@ import {apiFetch} from "./client";
 
 // OBSERVATION_CENSUS_V1 - censo cognitivo de la empresa activa (solo administradores).
 type Counts=Record<string,number>;
+type Diff={added:string[];removed:string[];changed:string[]};
 export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:string;period:{from:string;until:string};
   circuit:{fast:{turns:Counts;total:number;pendingSlowObservation:number};slow:{jobs:Counts;failures:Counts};
     kernel:{decisions:Counts};runtime:{tasks:{kind:string;status:string;count:number}[]};observedTurnRatio:number|null};
@@ -24,6 +25,11 @@ export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:st
   capabilities?:{total:number;byKind:Counts;byRisk:Counts;requiresApproval:number;withEffects:number;executors:number;withoutExecutor:string[];
     installed:{packageName:string;nativeId:string;version:string;contractDigest:string;state:string;artifactDigest:string|null;origin:string|null}[];packages:string[];
     list:{id:string;kind:string;risk:string;requiresApproval:boolean;effects:number;family:string|null;executor:boolean|null}[]}|null;
+  effects?:{total:number;totals:Counts;byCapability:{capability:string;states:Counts}[];toReconcile:{id:string;capability:string;state:string;operation:string;at:string}[]};
+  learning?:{methodUse:{method:string;revision:number;uses:number;last:string;current:{revision:number;state:string}|null;stale:boolean|null}[];
+    consumption:{estimated:boolean;priced:boolean;lanes:{lane:string;prompts:number;inTokens:number;outTokens:number;costEur:number|null}[];byPersona:{persona:string;turns:number;inTokens:number;outTokens:number;costEur:number|null}[]}};
+  evolution?:{snapshots:number;last:{id:string;exercises:number;filled:number;methods:number;sops:number;publication:{version:number;digest:string}|null;capabilities:number|null}|null;
+    steps:{from:string|null;to:string;exercises:Diff;methods:Diff;sops:Diff;publication:{before:unknown;after:unknown}|null;capabilities:{before:number|null;after:number|null}|null}[]};
   agents:{roles:{id:string;name:string;active:boolean;tone:string;objective:string;memories:number;memoryKinds:Counts;
     memoryPolicy:{read:boolean;write:boolean;maxRecall:number|null};sops:number;skills:number;allowedTools:number;permissions:number;personalityRevisions:number}[];
     personalityRevisions:Counts;storedIn:string}};

@@ -14,6 +14,7 @@ on:
 permissions:
   contents: write
   pull-requests: read
+  issues: write
 
 concurrency:
   group: observatorio
@@ -137,6 +138,19 @@ jobs:
             ls -1 informes | sort -r | sed 's#.*#- [&](informes/&/README.md)#'
           } > README.md
           git add -A && git commit -qm "observatorio: $day" && git push -q origin observatorio
+      # Aviso al móvil: las señales del día van a un issue fijo (la app de GitHub notifica).
+      - name: Avisar si hay señales de desvío
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(grep -m1 -o 'Señales de desvío · [0-9]*' "$OUT/README.md" | grep -o '[0-9]*$' || echo 0)
+          [ "${n:-0}" -gt 0 ] || exit 0
+          title="Observatorio: señales de desvío"
+          body=$(sed -n '/^## Señales de desvío/,/^## Informes/p' "$OUT/README.md" | sed '$d'; echo; echo "Informes: https://github.com/${{ github.repository }}/tree/observatorio/informes/$(date -u +%F)")
+          num=$(gh issue list -R "${{ github.repository }}" --state open --search "\"$title\" in:title" --json number --jq '.[0].number' 2>/dev/null)
+          if [ -n "$num" ]; then gh issue comment "$num" -R "${{ github.repository }}" --body "$body"
+          else gh issue create -R "${{ github.repository }}" --title "$title" --body "$body"; fi
       - name: Resumen en Actions
         run: cat "$OUT/README.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

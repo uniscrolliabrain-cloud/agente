@@ -62,6 +62,20 @@ Tres capas que se complementan:
   `cierre` o `convergencia*` ejecuta instalación, typecheck, arquitectura, capacidades, auditorías, builds,
   suite completa, conflictos con main y convergencia, y publica `CERTIFICADO.md` (APTA / NO APTA con el SHA)
   en `observatorio/certificaciones/`. A mano: Actions → Certificar rama de entrega → rama.
+- **Empresa compilada en el tiempo**: una foto diaria por empresa (huellas, nunca texto) de ejercicios,
+  métodos, SOPs, publicación y capacidades, y lo que cambió de un día a otro (`GET/POST /api/observation/snapshots`,
+  informe `empresa-compilada`). La toma el refresco de métricas (`OBSERVATION_METRICS_REFRESH_MINUTES`).
+- **Entrenamiento agéntico**: qué métodos confirmados usan los turnos, cuántas veces, con qué revisión y si
+  está obsoleta (informe `entrenamiento`, alerta `metodo-obsoleto`).
+- **Consumo estimado**: tokens de entrada y salida por carril y persona (≈4 bytes/token) y coste si se
+  define `OBSERVATION_MODEL_PRICES` (`{"fast":{"in":0.3,"out":1.2}}`, € por millón).
+- **Efectos de negocio**: recibos por capacidad (confirmado, aceptado sin confirmar, pendiente, sin efecto,
+  incierto) y lista por reconciliar (informe `efectos`, alerta `efectos-inciertos`).
+- **Sonda del recorrido** (workflow Sonda de chat, campo «recorrido» = `defecto` o plan JSON): varios turnos
+  en el mismo hilo cambiando de pantalla y comprobaciones sobre la traza (responde, Cognition V2, conserva el
+  hilo, reconoce dónde estás, aplica método, cita fuentes).
+- **Avisos al móvil**: si el observatorio diario levanta señales, las publica en el issue fijo
+  «Observatorio: señales de desvío» (la app de GitHub notifica).
 - Fábrica de integraciones: contrato de observación en [FABRICA-INTEGRACIONES.md](FABRICA-INTEGRACIONES.md).
 
 ## Métricas y Grafana

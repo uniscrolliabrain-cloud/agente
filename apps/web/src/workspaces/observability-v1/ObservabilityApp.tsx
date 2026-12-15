@@ -61,6 +61,9 @@ export type ObservabilitySectionId =
   | "informes"
   | "procedimientos"
   | "cuaderno"
+  | "evolucion"
+  | "entrenamiento"
+  | "efectos"
   | "capacidades"
   | "consumo"
   | "codigo"
@@ -107,6 +110,9 @@ const SECTIONS: Section[] = [
   { id: "agentes", label: "Agentes", icon: Brain, group: "Cognición", title: "Empleados digitales y su personalidad", lead: "Identidad, tono, objetivo, memorias propias, SOPs, herramientas y permisos de cada agente, y cuántas veces ha cambiado su personalidad en los chats." },
   { id: "informes", label: "Informes", icon: ClipboardCheck, group: "Cognición", title: "Informes a demanda", lead: "Preguntas sobre lo que el sistema ha registrado: circuito, inteligencia distribuida, conocimiento y dogfooding. Se generan, se guardan y se leen cuando hacen falta." },
   { id: "cuaderno", label: "Cuaderno y métodos", icon: IdCard, group: "Cognición", title: "Cómo se está compilando la empresa", lead: "Avance de los 64 ejercicios de Mi Empresa, versiones, últimas ediciones y los métodos que has confirmado o retirado." },
+  { id: "evolucion", label: "Empresa en el tiempo", icon: Activity, group: "Cognición", title: "Cómo se recompila la empresa", lead: "Una foto diaria de la empresa compilada y lo que cambió: ejercicios, métodos, SOPs, publicación y capacidades." },
+  { id: "entrenamiento", label: "Entrenamiento", icon: Brain, group: "Cognición", title: "¿Aprenden de ti?", lead: "Qué métodos confirmados usan los agentes, con qué revisión, cuáles están obsoletos y cuánto consumimos." },
+  { id: "efectos", label: "Efectos y recibos", icon: FileCheck2, group: "Plataforma", title: "Qué se ha hecho de verdad fuera", lead: "Recibos de negocio por capacidad: confirmados, sin confirmar, pendientes o inciertos, y qué reconciliar." },
   { id: "capacidades", label: "Capacidades", icon: Layers, group: "Plataforma", title: "Qué puede hacer de verdad el runtime", lead: "Contratos registrados con riesgo, efectos y aprobación, ejecutores, y lo instalado desde los repos hijos." },
   { id: "procedimientos", label: "SOPs y workflows", icon: ClipboardCheck, group: "Cognición", title: "Qué procedimientos se ejecutan", lead: "SOPs ejecutados y cómo terminaron, disparadores que saltaron, runs por rol con su duración y las operaciones del kernel que los autorizaron." },
   { id: "consumo", label: "Consumo de modelos", icon: Activity, group: "Cognición", title: "Cuánto pensamos", lead: "Llamadas a modelos por carril y día, y el trabajo de Slow que generan. Tokens y coste en euros: pendiente." },
