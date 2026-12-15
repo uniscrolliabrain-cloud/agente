@@ -88,3 +88,12 @@ export type SopInspection={id:string;name:string;category:string;description:str
   trigger:{type:string;value:string;text:string};steps:{n:number;id:string;title:string;tool:string;kind:"lectura"|"cognitivo"|"humano"|"efecto";does:string;when:string|null;required:boolean;prompt:string}[];
   effects:string[];humanSteps:number;executions:Record<string,number>;lastExecutionAt:string|null;lastTriggerAt:string|null;kernel:Record<string,number>;rehearsal:string[]};
 export async function listSops(signal?:AbortSignal){return (await apiFetch<{sops:SopInspection[]}>("/api/observation/sops",{signal})).sops;}
+
+// OBSERVATION_DETERMINISTIC_CIRCUIT_V1 - bus, cadena causal, Slow por trabajo, JEV, thoughts y grafo.
+const enc=(v:string)=>{if(!/^[A-Za-z0-9:_.\-]{1,200}$/.test(v))throw Error("Identificador inválido");return encodeURIComponent(v);};
+export const readBus=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/bus",{signal});
+export const readJev=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/jev",{signal});
+export const readThoughts=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/thoughts?limit=40",{signal});
+export const readChain=(id:string,signal?:AbortSignal)=>apiFetch<any>(`/api/observation/events/${enc(id)}/chain`,{signal});
+export const readSlowJob=(id:string,signal?:AbortSignal)=>apiFetch<any>(`/api/observation/slow/${enc(id)}`,{signal});
+export const readGraphNode=(id:string,depth=1,signal?:AbortSignal)=>apiFetch<any>(`/api/observation/graph/${enc(id)}?depth=${depth}`,{signal});
