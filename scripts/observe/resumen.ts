@@ -8,7 +8,7 @@ const dir = outDir();
 const load = (name: string) => { try { return JSON.parse(read(join(dir, `${name}.json`))); } catch { return null; } };
 const reports = readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md").map((f) => f.replace(/\.md$/, "")).sort();
 const signals: string[] = [];
-const expected = ["repos-hijos", "auditorias", "tests-salud", "biopsia-diaria", "arquitectura", "rumbo", "api", "configuracion", "documentacion", "superficies", "capacidades", "dependencias", "ramas", "convergencias", "codigo", "campanas", "runtime"];
+const expected = ["empresa-evolucion", "repos-hijos", "auditorias", "tests-salud", "biopsia-diaria", "arquitectura", "rumbo", "api", "configuracion", "documentacion", "superficies", "capacidades", "dependencias", "ramas", "convergencias", "codigo", "campanas", "runtime"];
 for (const name of expected) {
   if (!reports.includes(name)) signals.push(`**observatorio** · informe ausente: ${name}`);
 }
@@ -47,12 +47,15 @@ for (const r of conv?.pending ?? []) signals.push(`**convergencia** · \`${r}\` 
 const children = load("repos-hijos")?.data;
 if (!children?.complete) signals.push("**repos hijos** · cobertura incompleta");
 push("repos hijos", children?.signals);
+const evolution = load("empresa-evolucion")?.data;
+if (!evolution?.complete) signals.push("**empresa** · evolución del cuaderno y métodos sin cobertura completa");
 const rt = load("runtime")?.data;
 if (rt && !rt.connected) signals.push("**runtime** · sin conexión acreditada al API desplegado; revisar credenciales y conectividad");
 if (rt?.connected && !rt.complete) signals.push("**runtime** · cobertura parcial o sin empresas autorizadas");
 for (const co of rt?.companies ?? []) for (const f of co.firing ?? []) signals.push(`**runtime · ${co.name}** · ${f}`);
 const date = new Date().toISOString().slice(0, 10);
 const TITLES: Record<string, string> = {
+  "empresa-evolucion": "Evolución empresarial y métodos",
   "repos-hijos": "Repositorios hijos: CI, releases y artefactos",
   "runtime": "Runtime desplegado: taller, censo, SOPs y alertas", "convergencias": "Mapa de convergencia del código", "auditorias": "Gates y auditorías", "tests-salud": "Salud de las pruebas", "biopsia-diaria": "Biopsia diaria · 30 dominios",
   "arquitectura": "Arquitectura y fronteras", "rumbo": "Rumbo frente a la hoja de ruta", "campanas": "Campañas, PR y convergencias",
