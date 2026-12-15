@@ -4,6 +4,7 @@ import {
   buildCapabilityInstallations,
   type CapabilityInstallation,
 } from "../../apps/server/src/capability-installations.ts";
+import { capabilityContractSchema } from "../../packages/domain/src/capability.ts";
 import { CapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
 
 const manifestPin = {
@@ -24,6 +25,11 @@ test("startup selects only pinned installers and passes their runtime target and
       install: async (actualTarget: typeof target, actualPin: typeof manifestPin) => {
         assert.equal(actualTarget, target);
         assert.deepEqual(actualPin, pin);
+        actualTarget.registry.register(capabilityContractSchema.parse({
+          id:"test.read", name:"Test read", version:"1.0.0", kind:"tool",
+          requiresApproval:false, sideEffects:[{kind:"read",target:"fixture",reversible:true}],
+        }));
+        actualTarget.executors.set("test.read", {run:async()=>({outcome:"confirmed",value:"synthetic"})});
         return ["test.read"];
       },
     }],
@@ -55,4 +61,31 @@ test("conditional child installers reject missing trusted composition without mo
     assert.equal(target.executors.size,0);
     assert.equal((await target.registry.list()).length,0);
   }
+});
+
+test("bootstrap refuses an installer reporting capabilities it did not register", async () => {
+  const target = {registry:new CapabilityRegistry(),executors:new Map()};
+  const [installation] = buildCapabilityInstallations(JSON.stringify([pin]), new Map([
+    [pin.packageName,{install:async()=>["test.missing"]}],
+  ]));
+  assert.ok(installation);
+  await assert.rejects(installation.install(target), /CHILD_INSTALLATION_RESULT_MISMATCH/);
+});
+
+test("bootstrap refuses a child overwriting an earlier executor", async () => {
+  const target = {registry:new CapabilityRegistry(),executors:new Map()};
+  target.executors.set("existing", {run:async()=>({outcome:"confirmed",value:"before"})});
+  const [installation] = buildCapabilityInstallations(JSON.stringify([pin]), new Map([
+    [pin.packageName,{install:async(t:typeof target)=>{
+      t.registry.register(capabilityContractSchema.parse({
+        id:"test.read",name:"Test read",version:"1.0.0",kind:"tool",
+        requiresApproval:false,sideEffects:[{kind:"read",target:"fixture",reversible:true}],
+      }));
+      t.executors.set("test.read",{run:async()=>({outcome:"confirmed",value:"new"})});
+      t.executors.set("existing",{run:async()=>({outcome:"confirmed",value:"overwrite"})});
+      return ["test.read"];
+    }}],
+  ]));
+  assert.ok(installation);
+  await assert.rejects(installation.install(target),/CHILD_INSTALLATION_RESULT_MISMATCH/);
 });
