@@ -1,7 +1,7 @@
 # Ledger de recepción — DOGFOODING-02
 
-Corte verificable: `85dcd404f766dbf1df52ff7a3de1956138222883`.
-REC = archivo de recepción localizado en Git; no equivale a certificación funcional ni productiva. NL = no localizado en la ruta prevista.
+Corte verificable: `a095da02719e60e5703c4af1c2b1d9986bfb1d02`.
+REC = archivo de recepción localizado en Git; no equivale a certificación funcional ni productiva. RETRO = reconstrucción documental de convergencia, no recibo original.
 
 | Agente | MT01 | MT02 | MT03 | MT04 | FINAL |
 |---|---|---|---|---|---|
@@ -15,10 +15,10 @@ REC = archivo de recepción localizado en Git; no equivale a certificación func
 | AG08 | [REC](recepcion/AG08/MT01.md) | [REC](recepcion/AG08/MT02.md) | [REC](recepcion/AG08/MT03.md) | [REC](recepcion/AG08/MT04.md) | [REC](recepcion/AG08/FINAL.md) |
 | AG09 | [REC](recepcion/AG09/MT01.md) | [REC](recepcion/AG09/MT02.md) | [REC](recepcion/AG09/MT03.md) | [REC](recepcion/AG09/MT04.md) | [REC](recepcion/AG09/FINAL.md) |
 | AG10 | [REC](recepcion/AG10/MT01.md) | [REC](recepcion/AG10/MT02.md) | [REC](recepcion/AG10/MT03.md) | [REC](recepcion/AG10/MT04.md) | [REC](recepcion/AG10/FINAL.md) |
-| AG11 | [REC](recepcion/AG11/MT01.md) | [REC](recepcion/AG11/MT02.md) | NL | NL | NL |
+| AG11 | [REC](recepcion/AG11/MT01.md) | [REC](recepcion/AG11/MT02.md) | [RETRO](recepcion/AG11/MT03.md) | [RETRO](recepcion/AG11/MT04.md) | [RETRO](recepcion/AG11/FINAL.md) |
 | AG12 | [REC](recepcion/AG12/MT01.md) | [REC](recepcion/AG12/MT02.md) | [REC](recepcion/AG12/MT03.md) | [REC](recepcion/AG12/MT04.md) | [REC](recepcion/AG12/FINAL.md) |
 
-**Recepción:** 57/60 archivos localizados (46/48 MT y 11/12 FINAL). AG11 tiene código posterior integrado mediante PR #118, merge `122368bc8fc3d9d0aa9017ae37d835f902a5330b`; no sustituye los tres recibos ausentes.
+**Recepción:** 60/60 documentos presentes: 57 originales y 3 reconstruidos retrospectivamente. AG11 tiene código posterior integrado mediante PR #118, merge `122368bc8fc3d9d0aa9017ae37d835f902a5330b`; los tres documentos RETRO no acreditan certificación individual completa.
 
 ## Certificación de convergencia
 SHA probado: `3b8d899fba2ca99965d59d92860f1a59926c9b15`.
@@ -27,4 +27,4 @@ SHA probado: `3b8d899fba2ca99965d59d92860f1a59926c9b15`.
 - [Paquetes hijos](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49668249279): PASS, frozen lock, pins, typecheck, capacidades y distribución compilada.
 - [MT06](CONVERGENCIA-FINAL/MT06.md) registra el alcance y las limitaciones.
 
-**NO GO producción:** fuentes/puertos de confianza y publicación profesional durable pendientes. PR #120 Resend separado, aún no fusionado al corte. No inferir disponibilidad operativa por recepción de documentos o bytes.
+**NO GO producción:** fuentes/puertos de confianza y publicación profesional durable pendientes. PR #120 Resend integrado en `690570acee9162e25c5bf6c3ffed259c8bc84017`: gates [RLS](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49673129576) y [paquetes](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49673129579) PASS; [CI general](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49673129643) en curso al corte. No inferir disponibilidad operativa por recepción de documentos o bytes.
