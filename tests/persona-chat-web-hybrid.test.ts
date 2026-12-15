@@ -1,4 +1,4 @@
-// COGNITION_V2_PERSONA_TENANTS_V1 - el chat web normal habla con los 5
+// COGNITION_V2_PERSONA_TENANTS_V1 - el chat web normal habla con los
 // profesionales del founder sin pasar el tenant entero a V2.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -38,7 +38,21 @@ test("web chat: governed founder personas via V2, everything else stays on V1", 
     await publicar(tenantId, email, db);
     await publicar(tenantId, email, db); // idempotent
     const prompts: string[] = [];
-    server = await createApp(db, config, { cognitionProvider: {
+    const projectedPersonas = new Set<string>();
+    server = await createApp(db, config, { professionalProjectionSource: {
+      async read(identity, subject) {
+        assert.equal(identity.tenantId, tenantId);
+        assert.equal(identity.actorId, owner.id);
+        if (subject) {
+          assert.match(subject.publicationId, /^[a-f0-9]{64}$/);
+          assert.match(subject.activationReceiptId, /^[a-f0-9]{64}$/);
+          projectedPersonas.add(subject.personaId);
+        }
+        return null;
+      },
+      async assertAuthorized() {},
+      async canDisclose() { return false; },
+    }, cognitionProvider: {
       async stream(_input, prompt, lane, signal, emit) {
         signal.throwIfAborted(); assert.equal(lane, "fast"); prompts.push(prompt);
         emit({ type: EventType.TEXT_MESSAGE_START, messageId: "m", role: "assistant" });
@@ -60,7 +74,7 @@ test("web chat: governed founder personas via V2, everything else stays on V1", 
     assert.equal(list.status, 200);
     const personas = (await list.json() as { personas: { personaId: string; displayName: string; chatSelectable?: boolean }[] }).personas;
     const selectable = personas.filter(p => p.chatSelectable).map(p => p.personaId).sort();
-    assert.deepEqual(selectable, ["agntia-antonio", "agntia-juan-gestoria", "agntia-laia", "agntia-marcos", "agntia-pedro"]);
+    assert.deepEqual(selectable, ["agntia-ana-publicista", "agntia-antonio", "agntia-juan-gestoria", "agntia-laia", "agntia-marcos", "agntia-pedro"]);
 
     const run = async (state: Record<string, unknown>, text: string) => {
       const res = await app.request("/api/copilotkit/run", { method: "POST", headers, body: JSON.stringify({
@@ -76,11 +90,16 @@ test("web chat: governed founder personas via V2, everything else stays on V1", 
     assert.match(prompts.at(-1)!, /"displayName":"Marcos"/);
     assert.match(prompts.at(-1)!, /auditor e implementador independiente/);
 
+    const ana = await run({ personaId: "agntia-ana-publicista" }, "¿Cómo planteamos el lanzamiento?");
+    assert.ok(ana.includes(FAST_REPLY));
+    assert.match(prompts.at(-1)!, /"displayName":"Ana/);
+    assert.deepEqual([...projectedPersonas].sort(), ["agntia-ana-publicista", "agntia-marcos"]);
+
     const plain = await run({}, "Hola");
     assert.ok(!plain.includes(FAST_REPLY), "no persona: V1 conversation path");
     const legacy = await run({ personaId: "laia" }, "Hola");
     assert.ok(!legacy.includes(FAST_REPLY), "non-governed persona id stays on V1");
-    assert.equal(prompts.length, before + 1, "V2 Fast only ran for the governed persona");
+    assert.equal(prompts.length, before + 2, "V2 Fast only ran for the governed personas");
 
     // No worker runs in this test: a hybrid tenant reports it but must not fail health.
     const health = await app.request("/api/health");

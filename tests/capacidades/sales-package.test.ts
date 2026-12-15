@@ -40,6 +40,12 @@ test("shared bootstrap installs the real packed SDK with measured pin",async()=>
  products:[{id:"p",tenantId:"t1",catalogVersion:"c1",validUntil:"2027-01-01T00:00:00Z",stockAt:"2026-12-13T00:00:00Z"}],
  lines:[{productRef:"p",quantity:"2"}],taxRules:[{productRef:"p",rateBasisPoints:2100,sourceRef:"tax1"}],policy:{rounding:"HALF_UP",exponent:2,policyVersion:"v1"}};
  const configured=JSON.stringify([{tenantId:"t1",actorId:"a1",requestRef:"q1",revision:"r1",expiresAt:"2099-01-01T00:00:00Z",snapshot}]);
+ let clock=Date.parse(snapshot.now);
+ const timeBound=createConfiguredSalesHost(configured,()=>clock);
+ const reviewed=await timeBound.resolve(ctx,"q1");
+ clock=Date.parse(snapshot.products[0]!.validUntil);
+ assert.equal(await timeBound.current(ctx,reviewed),false);
+ await assert.rejects(timeBound.resolve(ctx,"q1"),/SALES_SNAPSHOT_UNAVAILABLE/);
  const host=createConfiguredSalesHost(configured);
  const p=createSalesCapabilityPackage(host,{calculate});
  const pin={packageName:p.manifest.packageName,version:p.manifest.version,origin:p.manifest.origin,manifestDigest:digest(p.manifest),artifactDigest:measureSalesArtifact()};

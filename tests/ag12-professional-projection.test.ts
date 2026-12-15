@@ -13,7 +13,7 @@ test("AG12 projection intersects exact role and catalog, and revokes stale conte
   const lexicon={schemaVersion:"1.0",revision:1,bindings:[{semantic,source:"capability-registry",nativeId:contract.id}]};
   const publicationDigest="a".repeat(64);
   const provider={list:async()=>[contract],get:async()=>contract,resolveBundle:async()=>({capabilities:[contract],version:1,publicationDigest})};
-  const inventory=await reconcileCapabilityInventory(provider,identity.tenantId,[{id:"a",semantic}],lexicon,{revision:1,digest:digest(lexicon),publicationDigest},async()=>{});
+  const inventory=await reconcileCapabilityInventory(provider,identity.tenantId,[{id:"a",semantic},{id:"repeated",semantic}],lexicon,{revision:1,digest:digest(lexicon),publicationDigest},async()=>{});
   const body={tenantId:identity.tenantId,organizationDigest:"b".repeat(64),inventoryDigest:inventory.digest,
     assignments:[{positionId:"finance",occupants:[],capabilities:inventory.rows.map(r=>({declarationId:r.id,nativeId:r.nativeId,contractDigest:r.contractDigest,status:r.status}))}],
     authority:"none" as const,installable:false as const};
@@ -33,6 +33,7 @@ test("AG12 projection intersects exact role and catalog, and revokes stale conte
   };
   const prepared=await prepareProfessionalProjection(identity,ports);
   assert.equal(prepared?.projection.rows[0].state,"proposal-candidate");
+  assert.equal(prepared?.projection.rows.length,1);
   assert.equal(prepared?.projection.authority,"none");
   assert.equal(prepared?.projection.rows[0].installationState,"installed");
   catalogKind="sop";
