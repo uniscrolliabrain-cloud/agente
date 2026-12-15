@@ -46,6 +46,7 @@ for (const p of conv?.pairs ?? []) if (p.files?.length && !/core12/.test(p.a + p
 for (const r of conv?.pending ?? []) signals.push(`**convergencia** · \`${r}\` tiene código que ninguna entrega ha recogido`);
 const rt = load("runtime")?.data;
 if (rt && !rt.connected) signals.push("**runtime** · sin conexión acreditada al API desplegado; revisar credenciales y conectividad");
+if (rt?.connected && !rt.complete) signals.push("**runtime** · cobertura parcial o sin empresas autorizadas");
 for (const co of rt?.companies ?? []) for (const f of co.firing ?? []) signals.push(`**runtime · ${co.name}** · ${f}`);
 const date = new Date().toISOString().slice(0, 10);
 const TITLES: Record<string, string> = {
