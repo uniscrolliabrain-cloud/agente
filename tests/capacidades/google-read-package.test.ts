@@ -65,3 +65,17 @@ test("Drive search rejects duplicate IDs and responses above requested page size
  await assert.rejects(pkg.executors.search_drive_files({query:"x",pageSize:1},ctx),/GOOGLE_READ_OUTPUT_INVALID/);
  await assert.rejects(pkg.executors.read_drive_file({fileId:"b"},ctx),/GOOGLE_READ_OUTPUT_INVALID/);
 });
+
+
+test("Drive read cannot publish a result cancelled during final authorization",async()=>{
+ const controller=new AbortController();
+ const ctx:CapabilityExecutionContext={tenantId:"a",actorId:"owner",idempotencyKey:"request",signal:controller.signal};
+ let checks=0;
+ const connection:GoogleReadConnection={tenantId:"a",actorId:"owner",connectionId:"c",revision:"1",client:{
+   async listDriveFiles(){return [{id:"f",name:"Fixture",mimeType:"text/plain"}];},
+   async readDriveFile(){throw Error("unexpected");},
+ }};
+ const pkg=createGoogleReadPackage({async resolve(){return connection;},async current(){if(++checks===2)controller.abort();return true;}});
+ await assert.rejects(pkg.executors.search_drive_files({query:"fixture"},ctx),{name:"AbortError"});
+ assert.equal(checks,2);
+});
