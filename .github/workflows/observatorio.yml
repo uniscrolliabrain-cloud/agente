@@ -122,6 +122,7 @@ jobs:
           npx tsx scripts/observe/code-report.ts --days 1 --gates gates.json --out "$OUT/codigo.md"
           npx tsx scripts/observe/campaign-report.ts --days 1 --prs prs.json --out "$OUT/campanas.md" --json "$OUT/campanas.json"
           npx tsx scripts/observe/resumen.ts $A
+          npx tsx scripts/observe/direccion.ts $A
 
       - name: Publicar en la rama observatorio
         run: |
@@ -141,7 +142,10 @@ jobs:
             mkdir -p "$target"
             cp -r "$OUT"/. "$target/"
           done
-          cp "$OUT/README.md" "/tmp/obs/docs/observabilidad/$day/00-resumen-ejecutivo.md"
+          test -s "$OUT/00-resumen-ejecutivo.md"
+          cp "$OUT/00-resumen-ejecutivo.md" /tmp/obs/docs/observabilidad/ULTIMO-INFORME.md
+          cp "$OUT/ALERTAS.md" /tmp/obs/docs/observabilidad/ALERTAS.md
+          sed -i "s#](\([a-z0-9-]*\.md\))#]($day/\1)#g" /tmp/obs/docs/observabilidad/ULTIMO-INFORME.md
           {
             echo "# Observabilidad de AgntiaPro"
             echo
@@ -187,14 +191,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n=$(grep -m1 -o 'Señales de desvío · [0-9]*' "$OUT/README.md" | grep -o '[0-9]*
-        run: cat "$OUT/README.md" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: observatorio-${{ github.run_id }}
-          path: observatorio-out
-          retention-days: 30
- || echo 0)
+          n=$(grep -m1 -o 'Señales de desvío · [0-9]*' "$OUT/README.md" | grep -o '[0-9]*$' || echo 0)
           [ "${n:-0}" -gt 0 ] || exit 0
           title="Observatorio: señales de desvío"
           body=$(sed -n '/^## Señales de desvío/,/^## Informes/p' "$OUT/README.md" | sed '$d'; echo; echo "Informes: https://github.com/${{ github.repository }}/tree/observatorio/docs/observabilidad/$(date -u +%F)")
@@ -202,7 +199,7 @@ jobs:
           if [ -n "$num" ]; then gh issue comment "$num" -R "${{ github.repository }}" --body "$body"
           else gh issue create -R "${{ github.repository }}" --title "$title" --body "$body"; fi
       - name: Resumen en Actions
-        run: cat "$OUT/README.md" >> "$GITHUB_STEP_SUMMARY"
+        run: cat "$OUT/00-resumen-ejecutivo.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: observatorio-${{ github.run_id }}
