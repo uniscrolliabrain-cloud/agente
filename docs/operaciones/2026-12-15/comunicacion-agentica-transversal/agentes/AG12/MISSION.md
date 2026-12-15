@@ -1,22 +1,13 @@
-# AG12 — Composición global
-Estado NO_INICIADO; 3 MT. Leer [prompt maestra](../../PROMPT-MAESTRA.md), [contratos](../../CONTRATOS.md), [patrimonio](../../PATRIMONIO-RECUPERABLE.md), [aceptación](../../ESCENARIOS-ACEPTACION.md) e investigación íntegra. La base funcional auditada es 0ce7b12e; fijar base vigente al inicio.
-
+# AG12 — Composición global incremental (R2)
+Estado BLOQUEADO hasta MT00 pos-Codex; 6 MT provisionales, uno por ronda. Leer todos los contratos y acta MT00. Preservar montaje Codex y verificar equivalencia antes de tocarlo.
 ## Macroturnos
-- MT01: Reconciliar puntos comunes, fijar firmas con propietarios y preservar cambios concurrentes.
-- MT02: Materializar conexiones delegadas de Fast/Slow/autoridad/contexto/entregas.
-- MT03: Completar composición API, worker, worker cognitivo y web; verificar montaje y barreras.
-
-## Ámbito de escritura candidato
-- `apps/server/src/app.ts`
-- `apps/server/src/engine/cognition/v2/runtime.ts`
-- `apps/server/src/worker-entry.ts`
-- `apps/server/src/cognition-worker-entry.ts`
-- `apps/web/src/App.tsx`
-Verificar paths reales antes de editar. Ownership compartido según CONTRATOS.md prevalece. Si falta firma, entregar parche candidato al propietario.
-
-## Fuentes obligatorias
-MT02/03/07/11/12; CORE12 CONV01, B33, AGENTS.md; viva-composition-boundary.
-
-## Aceptación y límites
-E01–E12 según interfaces. No retirar barrera shared RLS; no modificar Store sin revisión.
-Cada MT debe producir código mínimo verificable o evidencia de equivalencia/bloqueo, regresiones y recibo con SHA, pruebas reales, pendientes, coordinación y siguiente paso. No declarar PASS sin ejecución. Sin merge/deploy ni efecto externo no autorizado.
+- MT01/ronda 1: fijar interfaces y mapa real de composición; baseline de arranque y ownership; recibir cambios desde inicio.
+- MT02/ronda 2: primer montaje de entregas disponibles; comprobar productor/consumidor y arranque.
+- MT03/ronda 3: integración intermedia, pruebas entre agentes; preservar professionalProjectionPorts, installedCapabilityEvidence, resumen empresarial y retainedOrigins; corregir solo huecos acreditados.
+- MT04/ronda 4: cerrar circuitos identidad/contexto/Fast/Slow/Kernel/runtime/resultado/UI, verificar contratos reales.
+- MT05/ronda 5: completar montaje de canales y entregas pendientes, regresiones y revocación.
+- MT06/ronda 6: cerrar composición, revisar duplicidades, comprobar API/worker/cognition-worker/web, entregar candidato exacto a convergencia.
+## Ownership
+app.ts, cognition/v2/runtime.ts, worker-entry.ts, cognition-worker-entry.ts, apps/web/src/App.tsx. No reescribir fuentes de otros agentes. Todo cambio de contrato requiere revisión. Mantener barreras RLS y autoridad. Si Codex resolvió montaje, verificar y no duplicar.
+## Fuentes y aceptación
+DOGFOODING-02 AG11/12, 2f6dd444, c605d37e, CORE12 CONV01, viva-composition-boundary, tests/ag12-professional-projection.test.ts, tests/ag12-business-summary.test.ts, trans02-human-journal. R2-DOGFOODING, MT00, MAPA-RONDAS. Evidencia por ronda y SHA, pruebas reales, equivalencias, bloqueos. E01–E12 según interfaces; no activar tenants ni proveedores.
