@@ -27,3 +27,6 @@ Cada MT debe producir código mínimo verificable o evidencia de equivalencia/bl
 ## Revisión R2 vigente (prevalece sobre el alcance anterior)
 Preservar catálogo AuthorityGate.slowCatalog y su intersección con capacidades instaladas. Verificar nuevos productores/consumidores pos-Codex antes de recuperar commits CORE12. No remitir automáticamente borradores si frontera humana vigente lo impide. MT01–05 centrados en deltas de deliberación, JEV y presentación útil de requisitos; evitar otro catálogo, otro worker o doble propuesta.
 Leer ../../R2-DOGFOODING.md, ../../MT00.md y ../../MAPA-RONDAS.md. Cada MT entrega equivalencias y evidencia de montaje; no ejecutar trabajo ya resuelto.
+## R3 vinculante — entrega integrada
+Circuitos documentales: C05,C06,C07,C13. Coaceptar catálogo AG11, origen AG08/02, montaje AG12 y revisión AG05/09. Probar worker y propuesta desde padre sin saltar intervención humana.
+Leer ../../PROTOCOLO-ENTREGA-INTEGRADA.md y ../../MATRIZ-CIRCUITOS.md. En cada MT acordar contrato y contraparte, entregar código y conexión, pruebas focales e integrada desde padre, commits y recibo único; convergente integra candidato y ambos dueños verifican SHA. No declarar completo sin coaceptación. Si falta dependencia, bloquear circuito y asignar dueño, no transferir desarrollo pendiente a AG12/convergente. MT00 fija símbolos, pruebas y límites definitivos.
