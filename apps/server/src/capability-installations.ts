@@ -163,6 +163,10 @@ export async function installCapabilityBatch(
   context?: CapabilityInstallationContext,
 ): Promise<string[]> {
   const names = new Set(installations.map(item => item.packageName));
+  // Legacy and renamed distributions are alternatives, not separate providers.
+  for (const [legacy, current] of [["@agntia/domain","@agntia-branding/domain"],["@agntia/sdk","@agntia/marketing-sdk"]]) {
+    if (names.has(legacy) && names.has(current)) throw Error("CHILD_PROVIDER_PACKAGE_CONFLICT: " + current);
+  }
   if (names.size !== installations.length) throw Error("CHILD_INSTALLATION_DUPLICATE");
   if (!installations.length) return [];
   const original = await target.registry.list();
