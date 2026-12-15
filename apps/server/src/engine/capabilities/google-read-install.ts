@@ -18,6 +18,12 @@ export async function installGoogleReadPackage(
     packageName:"@agntia/google-drive-read",version:"2.0.0",
     origin:"connector:google-workspace",manifestDigest:options.manifestDigest!,
   };
+  // This native installer accepts only its own manifest identity, never an
+  // arbitrary external package pin or two conflicting deployment digests.
+  if(pin.packageName!=="@agntia/google-drive-read" || pin.version!=="2.0.0" ||
+    pin.origin!=="connector:google-workspace" ||
+    (options.manifestDigest!==undefined && options.manifestDigest!==pin.manifestDigest))
+    throw Error("GOOGLE_READ_PIN_IDENTITY_MISMATCH");
   if(pin.artifactDigest!==undefined) throw Error("GOOGLE_READ_NATIVE_ARTIFACT_UNSUPPORTED");
   return installCapabilityPackages(target,[pin],[createGoogleReadPackage(auth)]);
 }

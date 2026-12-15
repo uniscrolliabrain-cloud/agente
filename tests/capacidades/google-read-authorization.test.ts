@@ -36,3 +36,28 @@ test("Google read binding denies missing scope, foreign tenant, revoked consent 
   });
   assert.equal(tokenCalls,0);
 });
+
+
+test("Google read binds exact account identity without disclosing it in the connection result",async()=>{
+ const ctx:CapabilityExecutionContext={tenantId:"a",owner:"alice",actorId:"alice",idempotencyKey:"request",signal:new AbortController().signal};
+ const scope={operation:"read_drive_file" as const,input:{fileId:"f"}};
+ let connection:GoogleConnection={id:"drive-a",tenantId:"a",provider:"google",account:"alice@example.test",scopes:["https://www.googleapis.com/auth/drive.readonly"],write:false,generation:"g1",authorizer:"alice",connectedAt:null};
+ const auth=createGoogleReadAuthorization({async connection(){return connection;},async accessToken(){throw Error("unexpected token");}},async()=>true);
+ await runInTenantScope({tenantId:"a",actorId:"alice"},async()=>{
+   const expected=await auth.resolve(ctx,scope);
+   assert.equal(Object.hasOwn(expected,"account"),false);
+   assert.equal(await auth.current(ctx,scope,{...expected}),false,"unbound connection object");
+   connection={...connection,account:"other@example.test"};
+   assert.equal(await auth.current(ctx,scope,expected),false);
+ });
+});
+
+test("Google read cancellation during host policy check prevents credential lookup",async()=>{
+ const controller=new AbortController();let lookups=0;
+ const ctx:CapabilityExecutionContext={tenantId:"a",owner:"alice",actorId:"alice",idempotencyKey:"request",signal:controller.signal};
+ const auth=createGoogleReadAuthorization({async connection(){lookups++;return null;},async accessToken(){throw Error("unexpected");}},async()=>{controller.abort();return true;});
+ await runInTenantScope({tenantId:"a",actorId:"alice"},async()=>{
+   await assert.rejects(auth.resolve(ctx,{operation:"search_drive_files",input:{query:"fixture"}}),{name:"AbortError"});
+ });
+ assert.equal(lookups,0);
+});
