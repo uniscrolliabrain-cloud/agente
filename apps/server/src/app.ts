@@ -493,7 +493,13 @@ export async function createApp(
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
     if (!roleId) return [];
-    return runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId));
+    // The typed authority catalog also serves professional projection (SOP vs
+    // capability). Slow's current inference contract only advertises capability
+    // targets: keep its established wire shape and do not advertise SOP digests
+    // as capability digests. The authority gate remains the source of truth.
+    const catalog = await runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId));
+    return catalog.filter(target => target.kind === "capability")
+      .map(({ id, contractDigest }) => ({ id, contractDigest }));
   };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
