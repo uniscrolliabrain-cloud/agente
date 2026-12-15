@@ -5,20 +5,34 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RuntimeClient } from "./lib/runtime-client.ts";
-import { arg, outDir, writeReport } from "./lib/common.ts";
+import { compareRevisions, type Revision } from "./lib/notebook-delta.ts";
+import { arg, outDir, previous, writeReport } from "./lib/common.ts";
 
+type Snapshot = {tenantId:string; pages:Revision[]; methods:Revision[]};
+const snapshots: Snapshot[] = [];
+const prior = previous<{data:{snapshots:Snapshot[]}}>("empresa-evolucion")?.data?.snapshots ?? [];
+const evolution: string[] = [];
+type Learning = {methodUse?: {method:string;revision:number;uses:number;stale:boolean|null}[];consumption?: {estimated:boolean;priced:boolean;lanes:{lane:string;prompts:number;inTokens:number;outTokens:number;costEur:number|null}[];byPersona:{persona:string;turns:number;inTokens:number;outTokens:number;costEur:number|null}[]}};
+type Effects = {total:number;totals:Record<string,number>;byCapability:{capability:string;states:Record<string,number>}[];toReconcile:{id:string;capability:string;state:string}[]};
+const business: {tenantId:string;learning:Learning|null;effects:Effects|null}[] = [];
+const businessLines: string[] = [];
 const client = RuntimeClient.fromEnv();
 const days = Number(arg("days", "1"));
 if (!client) {
   writeReport("runtime", "Runtime desplegado", ["- Sin conexión: faltan los secretos AGNTIA_API_URL, AGNTIA_OBS_EMAIL y AGNTIA_OBS_PASSWORD.",
     "- Crea un usuario de observación administrador de las empresas de dogfooding y guárdalos como secretos del repo."], { connected: false });
+  writeReport("empresa-evolucion", "Evolución empresarial y métodos", ["- NO_DATA: producción no conectada."], {snapshots:[], complete:false});
+  writeReport("consumo-recibos", "Consumo y recibos de negocio", ["- NO_DATA: producción no conectada."], {companies:[],complete:false});
   process.exit(0);
 }
 const lines: string[] = [];
 const summary: Record<string, unknown>[] = [];
+let connected = false;
 try {
   await client.login();
   const companies = (await client.companies()).filter((c) => c.role === "owner" || c.role === "admin");
+  connected = true;
+  if (!companies.length) lines.push("- Sin empresas administradas: cobertura de producción no acreditada.");
   const until = new Date().toISOString(), from = new Date(Date.now() - days * 86_400_000).toISOString();
   const q = `from=${encodeURIComponent(from)}&until=${encodeURIComponent(until)}`;
   lines.push(`- API: \`${new URL(client.base).host}\` · empresas observadas: ${companies.length}`, "");
@@ -38,8 +52,43 @@ try {
       row.firing = r.alerts.filter((a) => a.state === "firing").map((a) => a.title);
       return ["# Alertas", "", ...r.alerts.map((a) => `- ${a.state === "firing" ? "🔴" : a.state === "ok" ? "🟢" : "⚪"} ${a.title}: ${a.value ?? "sin datos"} (umbral ${a.threshold})`)].join("\n") + "\n";
     });
-    const census = await client.json<{ circuit: { fast: { total: number } }; sessions: unknown[]; sops: unknown[] }>(`/api/observation/census?${q}`, co.tenantId).catch(() => null);
+    const census = await client.json<{ circuit: { fast: { total: number } }; sessions: unknown[]; sops: unknown[]; notebook?: {pages?:Revision[]; methods?:{list?:Revision[]}}; learning?: Learning; effects?: Effects }>(`/api/observation/census?${q}`, co.tenantId).catch(() => null);
     row.turns = census?.circuit.fast.total ?? null; row.sessions = census?.sessions.length ?? null; row.sops = census?.sops.length ?? null;
+    const pages = census?.notebook?.pages, methods = census?.notebook?.methods?.list;
+    if (Array.isArray(pages) && Array.isArray(methods)) {
+      // Only revision metadata, never text or arbitrary fields.
+      const current: Snapshot = {tenantId:co.tenantId, pages:pages.map(p=>({id:p.id,version:p.version})), methods:methods.map(m=>({id:m.id,revision:m.revision,state:m.state}))};
+      snapshots.push(current);
+      const old = prior.find(p=>p.tenantId===co.tenantId);
+      const pageDelta = compareRevisions(old?.pages ?? null,current.pages);
+      const methodDelta = compareRevisions(old?.methods ?? null,current.methods);
+      evolution.push("## Empresa "+co.tenantId, "- Base histórica: "+pageDelta.baseline,
+        "- Ejercicios: "+pageDelta.added.length+" nuevos, "+pageDelta.changed.length+" modificados, "+pageDelta.removed.length+" ausentes respecto a la base.",
+        "- Métodos: "+methodDelta.added.length+" nuevos, "+methodDelta.changed.length+" revisados, "+methodDelta.removed.length+" ausentes respecto a la base.",
+        ...pageDelta.changed.map(x=>"- Ejercicio "+x.id+": versión "+x.from?.version+" → "+x.to.version),
+        ...methodDelta.changed.map(x=>"- Método "+x.id+": revisión "+x.from?.revision+" → "+x.to.revision+"; estado "+x.from?.state+" → "+x.to.state), "");
+    } else {row["error:empresa-evolucion"]="NOTEBOOK_METADATA_UNAVAILABLE"; evolution.push("## Empresa "+co.tenantId,"- NO_DATA: metadatos completos no disponibles.");}
+    // Consume the canonical lenses already implemented on main. Do not duplicate classification or pricing.
+    const l = census?.learning, e = census?.effects;
+    const learning: Learning|null = l?.consumption && Array.isArray(l.methodUse) ? {
+      methodUse:l.methodUse.map(m=>({method:m.method,revision:m.revision,uses:m.uses,stale:m.stale})),
+      consumption:{estimated:l.consumption.estimated,priced:l.consumption.priced,
+        lanes:l.consumption.lanes.map(x=>({lane:x.lane,prompts:x.prompts,inTokens:x.inTokens,outTokens:x.outTokens,costEur:x.costEur})),
+        byPersona:l.consumption.byPersona.map(x=>({persona:x.persona,turns:x.turns,inTokens:x.inTokens,outTokens:x.outTokens,costEur:x.costEur}))}
+    } : null;
+    const effects: Effects|null = e && Array.isArray(e.byCapability) && Array.isArray(e.toReconcile) ? {
+      total:e.total, totals:e.totals, byCapability:e.byCapability.map(x=>({capability:x.capability,states:x.states})),
+      toReconcile:e.toReconcile.map(x=>({id:x.id,capability:x.capability,state:x.state}))
+    } : null;
+    business.push({tenantId:co.tenantId,learning,effects});
+    businessLines.push("## Empresa "+co.tenantId,
+      learning ? "- Consumo: "+(learning.consumption?.estimated ? "ESTIMADO, no facturado" : "origen exacto pendiente de acreditar") : "- Consumo: NO_DATA",
+      ...((learning?.consumption?.lanes ?? []).map(x=>"- "+x.lane+": "+x.inTokens+"/"+x.outTokens+" tokens entrada/salida; coste "+(x.costEur===null?"NO_DATA":x.costEur+" EUR"))),
+      ...((learning?.consumption?.byPersona ?? []).map(x=>"- Persona "+x.persona+": "+x.inTokens+"/"+x.outTokens+" tokens; coste "+(x.costEur===null?"NO_DATA":x.costEur+" EUR"))),
+      ...((learning?.methodUse ?? []).map(x=>"- Método "+x.method+" r"+x.revision+": "+x.uses+" usos; obsoleto="+(x.stale??"NO_DATA"))),
+      effects ? "- Recibos observados: "+effects.total+"; "+Object.entries(effects.totals).map(([k,v])=>k+"="+v).join(", ") : "- Efectos: NO_DATA",
+      ...((effects?.byCapability ?? []).map(x=>"- Capacidad "+x.capability+": "+Object.entries(x.states).map(([k,v])=>k+"="+v).join(", "))),
+      ...((effects?.toReconcile ?? []).map(x=>"- Reconciliar "+x.id+" · "+x.capability+" · "+x.state)), "");
     summary.push(row);
     lines.push(`### ${co.displayName} (\`${co.tenantId}\`)`,
       `- Turnos en el periodo: ${row.sessions ?? "?"} · SOPs escritos: ${row.sops ?? "?"} · alertas disparadas: ${(row.firing as string[] | undefined)?.join(", ") || "ninguna"}`,
@@ -49,4 +98,8 @@ try {
 } catch (e) {
   lines.push(`- ❌ No se pudo leer el runtime: ${e instanceof Error ? e.message : e}`);
 }
-writeReport("runtime", "Runtime desplegado: taller, censo, SOPs y alertas por empresa", lines, { connected: true, companies: summary });
+writeReport("runtime", "Runtime desplegado: taller, censo, SOPs y alertas por empresa", lines, { connected, companies: summary, complete: connected && summary.length > 0 && summary.every((row) => !Object.keys(row).some((k) => k.startsWith("error:")) && row.turns !== null && row.sessions !== null && row.sops !== null) });
+
+writeReport("empresa-evolucion","Evolución empresarial y métodos",["- Comparación de observaciones diarias; no es una simulación C9 ni acredita causalidad.", "- Uso de métodos y cambios en respuestas: NO_VERIFICADO.", ...evolution],{snapshots,complete:connected&&summary.length>0&&snapshots.length===summary.length});
+
+writeReport("consumo-recibos","Consumo y recibos de negocio",["- Fuente: lentes canónicas del censo; no se ejecutan efectos ni se reconcilian automáticamente.", "- Consumo estimado no equivale a facturación. Los recibos y métodos pueden estar limitados por la consulta del servidor.", ...businessLines],{companies:business,complete:connected&&business.length>0&&business.length===summary.length&&business.every(x=>x.learning!==null&&x.effects!==null)});
