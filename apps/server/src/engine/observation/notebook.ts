@@ -34,10 +34,11 @@ export async function notebookCensus(db: Store, tenantId: string, period?: { fro
       storedIn: "records (kind=company-notebook-pages, owner=empresa:empresa)",
       exercises: { total: 64, filled: filled.length, edited: pages.length, editedInPeriod: pages.filter((p) => inPeriod(p.updatedAt)).length },
       areas,
+      pages: pages.map((p) => ({ id: String(p.id), version: Number(p.version ?? 0), blocks: Number(p.blocks), chars: Number(p.chars), updatedAt: p.updatedAt ?? null })),
       recent: [...pages].sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? ""))).slice(0, 12)
         .map((p) => ({ id: String(p.id), version: Number(p.version ?? 0), blocks: Number(p.blocks), chars: Number(p.chars), updatedAt: p.updatedAt ?? null })),
       methods: { heads: methods.length, confirmed: methods.filter((m) => m.state === "confirmed").length, withdrawn: methods.filter((m) => m.state === "withdrawn").length,
-        revisions: Object.fromEntries(revisions.map((r) => [String(r.state ?? "?"), Number(r.count)])), list: methods.slice(0, 64),
+        revisions: Object.fromEntries(revisions.map((r) => [String(r.state ?? "?"), Number(r.count)])), list: methods.sort((a,b) => a.id.localeCompare(b.id)),
         storedIn: "records (kind=company-method-heads / company-method-revisions)" },
     };
   });
