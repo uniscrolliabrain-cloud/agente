@@ -1,2 +1,4 @@
 # AG-CONVERGENCIA
 6 MT; leer PROMPT-MAESTRA, CONTRATOS, PATRIMONIO, ESCENARIOS y [protocolo](../../PROTOCOLO-CONVERGENCIA.md). Recepción, reconciliación, integración cognitiva y runtime, integración comunicación/proveedores, pruebas globales, certificación final por SHA. No crear nueva arquitectura ni sustituir propietarios. No merge/deploy sin autorización. Mantener GO/NO_GO por escenario, evidencias y bloqueos.
+## R2 vigente
+MT00 previo obligatorio tras cierre Codex (fuera de los seis MT). CONV01–04 se ejecutan incrementalmente durante rondas 1–4, no al final: recibir y revisar contratos, equivalencias, integrar candidato y verificar interfaces/circuitos. Rondas 5–6 cierre y regresiones con AG12. CONV05–06 certificación final por SHA, no declarar GO por compilación. Mantener dos ejes separados: comunicación y disponibilidad empresarial. No lanzar ramas hasta acta MT00. Registrar duplicidades cada ronda.
