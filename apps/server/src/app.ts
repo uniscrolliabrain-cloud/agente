@@ -60,7 +60,8 @@ import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry, bridgeWorkspaceCapabilities, WorkspaceDispatcher } from "./engine/workspaces/index.ts";
 import { personasRoutes } from "./engine/agents/personas/routes.ts";
 import { authorityRoutes } from "./engine/authority/routes.ts";
-import { setCapabilitySource } from "./engine/observation/capabilities.ts";
+import { setCapabilitySource, type InstalledEvidenceLike } from "./engine/observation/capabilities.ts";
+import { digest as observationContractDigest } from "./engine/cognition/v2/storage.ts";
 import { observationRoutes } from "./engine/observation/routes.ts";
 import { AuthorityGate } from "./engine/authority/gate.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
@@ -498,10 +499,19 @@ export async function createApp(
     agent.capabilities.register(cap);
   }
   const installationNames = new Set<string>();
+  const installationEvidence: InstalledEvidenceLike[] = [];
   for (const installation of options.capabilityInstallations ?? []) {
     if (installationNames.has(installation.packageName)) throw Error("CHILD_INSTALLATION_DUPLICATE");
     installationNames.add(installation.packageName);
-    await installation.install({ registry: agent.capabilities, executors: agent.toolExecutors });
+    const installedIds = await installation.install({ registry: agent.capabilities, executors: agent.toolExecutors });
+    const registered = await agent.capabilities.list();
+    for (const id of installedIds) {
+      const contract = registered.find(c => c.id === id);
+      if (!contract || !agent.toolExecutors.has(id)) continue;
+      installationEvidence.push({packageName:installation.packageName,nativeId:id,
+        version:installation.pin?.version ?? "NO_DATA",contractDigest:observationContractDigest(contract),
+        state:installation.pin ? "registered_with_pin" : "registered_unpinned",pin:installation.pin ?? null});
+    }
   }
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
@@ -1242,7 +1252,7 @@ app.post("/api/billing/customer", async (c) => {
   // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
   // OBSERVATION_ROUTES_V1 - informes de observacion (solo lectura, empresa de la sesion).
   // OBSERVATION_CAPABILITIES_V1 - la observacion lee el registro C8 y los ejecutores de este proceso.
-  setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()] });
+  setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()], installed: () => installationEvidence });
   app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
   app.route("/api/operations", authorityRoutes(authorityGate));
   app.route("/api/agent-personas", personasRoutes({
