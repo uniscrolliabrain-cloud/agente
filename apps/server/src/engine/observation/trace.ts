@@ -51,7 +51,7 @@ export async function turnTrace(db: Store, tenantId: string, inputEventId: strin
     const runKey = run ? String(run.id) : null;
     const prompts = runKey ? await q(`SELECT id, lane, created_at AS "createdAt", data->'segments' AS segments, data->'turnContext' AS "turnContext",
       (data->>'tokens')::int AS tokens, (data->>'messageTokens')::int AS "messageTokens", jsonb_array_length(coalesce(data->'messages','[]'::jsonb)) AS messages,
-      data->>'snapshotId' AS "snapshotId", data->>'digest' AS digest
+      data->>'snapshotId' AS "snapshotId", data->>'digest' AS digest, data->>'threadId' AS "threadId", data->>'runId' AS "clientRunId"
       FROM cognition_v2_prompts WHERE tenant=$1 AND $2::text IS NOT NULL AND data->>'runKey'=$3 ORDER BY created_at LIMIT 20`, [runKey]).catch(() => []) : [];
     if (runKey) {
       const more = await q(`SELECT sequence, event FROM cognition_v2_events WHERE tenant=$1 AND $2::text IS NOT NULL AND event->>'correlationId'=$3 ORDER BY sequence LIMIT 100`, [runKey]);
@@ -78,7 +78,7 @@ export async function turnTrace(db: Store, tenantId: string, inputEventId: strin
         const segs = (Array.isArray(p.segments) ? p.segments : []) as { id: string; revision: number; tokens: number }[];
         const tc = (p.turnContext ?? null) as null | { location?: Record<string, unknown>; method?: Record<string, unknown>;
           sources?: { kind: string; documentId: string; revision: string | null; fragmentId: string }[]; omitted?: string[] };
-        return { lane: String(p.lane), at: String(p.createdAt), tokens: Number(p.tokens ?? 0), messageTokens: Number(p.messageTokens ?? 0), messages: Number(p.messages ?? 0),
+        return { threadId: p.threadId == null ? null : String(p.threadId), clientRunId: p.clientRunId == null ? null : String(p.clientRunId), lane: String(p.lane), at: String(p.createdAt), tokens: Number(p.tokens ?? 0), messageTokens: Number(p.messageTokens ?? 0), messages: Number(p.messages ?? 0),
           snapshotId: p.snapshotId == null ? null : String(p.snapshotId), digest: String(p.digest ?? "").slice(0, 12),
           segments: segs.map((x) => ({ id: x.id, revision: x.revision, tokens: x.tokens })),
           turnContext: tc ? { location: tc.location ?? null, method: tc.method ?? null,
