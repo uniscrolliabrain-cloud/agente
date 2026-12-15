@@ -64,7 +64,7 @@ const lines=[
  "- [Runtime](runtime.md) · [Evolución](empresa-evolucion.md) · [Consumo y recibos](consumo-recibos.md)",
  "", "## 5. Seguridad, instalaciones e infraestructura",
  "- Vulnerabilidades críticas: "+n(dep?.vulnerabilities?.critical)+" · altas: "+n(dep?.vulnerabilities?.high),
- "- Instalación efectiva en producción de todos los hijos: NO_VERIFICADO.",
+ "- Instalación efectiva en producción de todos los hijos: NO_VERIFICADO. [Evidencia del API](instalaciones-runtime.md).",
  "- Recepción efectiva de Grafana, Sentry y OTLP: NO_VERIFICADO por esta vista.",
  "- [Dependencias](dependencias.md) · [Repos hijos](repos-hijos.md) · [Infraestructura](infra-observabilidad.md)",
  "", "## 6. Señales de desvío",signals,
