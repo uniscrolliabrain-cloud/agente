@@ -1,0 +1,2 @@
+# MT13 — registro técnico derivado
+Ver [escenarios completos](../ESCENARIOS-ACEPTACION.md). Ocho suites contrastadas estáticamente; 12 escenarios, 40 pasos Ana. Prompt efectivo, identidad/continuidad, humanos, workspace, trabajo simultáneo, revisión, entrega, recuperación y multimedia. Pruebas existentes no equivalen a ejecución. NOT_RUN.
