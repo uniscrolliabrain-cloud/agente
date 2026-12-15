@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { avatarInstaller } from "./avatar-installation.ts";
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
 import type { installCapabilityPackages } from "./engine/capabilities/package-tools.ts";
 
@@ -22,7 +23,7 @@ const pinSchema = z.strictObject({
 
 // Each vertical registers a trusted, statically imported installer here.
 const installers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
-  // Add package entries here as their adapters are integrated.
+  ["@agntia/avatar-engine", avatarInstaller],
 ]);
 
 export function readCapabilityPackagePins(raw: string | undefined): CapabilityPackagePin[] {
