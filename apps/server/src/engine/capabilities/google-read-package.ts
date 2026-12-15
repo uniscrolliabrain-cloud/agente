@@ -40,14 +40,29 @@ export function createGoogleReadPackage(auth:GoogleReadAuthorization):Capability
   const capabilities = ids.map(id => {
     const schema = id === "search_drive_files" ? searchInput : fileInput;
     executors[id] = async (raw,ctx) => {
-      const input = id === "search_drive_files" ? searchInput.parse(raw) : fileInput.parse(raw);
-      const scope:Scope = {operation:id,input};
+      const parsed = id === "search_drive_files" ? searchInput.safeParse(raw) : fileInput.safeParse(raw);
+      if(!parsed.success) throw Error("GOOGLE_READ_INPUT_INVALID");
+      const input = Object.freeze(parsed.data);
+      const scope:Scope = Object.freeze({operation:id,input});
       ctx.signal.throwIfAborted();
       if (!ctx.idempotencyKey.trim()) throw Error("GOOGLE_READ_CLAIM_REQUIRED");
-      const connection = await auth.resolve(ctx,scope);
+      let connection:GoogleReadConnection;
+      try { connection = await auth.resolve(ctx,scope); }
+      catch { ctx.signal.throwIfAborted(); throw Error("GOOGLE_READ_DENIED"); }
+      ctx.signal.throwIfAborted();
       if (connection.tenantId !== ctx.tenantId || connection.actorId !== ctx.actorId || !connection.connectionId || !connection.revision)
         throw Error("GOOGLE_READ_SCOPE_MISMATCH");
-      if (!await auth.current(ctx,scope,connection)) throw Error("GOOGLE_READ_DENIED");
+      const binding=provenance.safeParse({provider:"google-drive",connectionId:connection.connectionId,
+        revision:connection.revision,tenantId:ctx.tenantId,actorId:ctx.actorId});
+      if(!binding.success)throw Error("GOOGLE_READ_SCOPE_MISMATCH");
+      const current=async (failure:string)=>{
+        let allowed=false;
+        try { allowed=await auth.current(ctx,scope,connection); }
+        catch { ctx.signal.throwIfAborted(); throw Error(failure); }
+        ctx.signal.throwIfAborted();
+        if(!allowed)throw Error(failure);
+      };
+      await current("GOOGLE_READ_DENIED");
       ctx.signal.throwIfAborted();
       // AG7_READ_ERROR_BOUNDARY_V1: provider error bodies must not reach runtime logs.
       let output: unknown;
@@ -60,11 +75,16 @@ export function createGoogleReadPackage(auth:GoogleReadAuthorization):Capability
         throw Error("GOOGLE_READ_PROVIDER_FAILED");
       }
       ctx.signal.throwIfAborted();
-      if (!await auth.current(ctx,scope,connection)) throw Error("GOOGLE_READ_REVOKED");
+      await current("GOOGLE_READ_REVOKED");
       // Revocation lookup itself is asynchronous: do not publish a result if the\n      // lease or request was cancelled while the final authorization was pending.
       ctx.signal.throwIfAborted();
-      const source={provider:"google-drive" as const,connectionId:connection.connectionId,
-        revision:connection.revision,tenantId:ctx.tenantId,actorId:ctx.actorId};
+      const sourceResult=provenance.safeParse({provider:"google-drive",connectionId:connection.connectionId,
+        revision:connection.revision,tenantId:ctx.tenantId,actorId:ctx.actorId});
+      if(!sourceResult.success || sourceResult.data.connectionId!==binding.data.connectionId ||
+        sourceResult.data.revision!==binding.data.revision || connection.tenantId!==binding.data.tenantId ||
+        connection.actorId!==binding.data.actorId || ctx.tenantId!==binding.data.tenantId || ctx.actorId!==binding.data.actorId)
+        throw Error("GOOGLE_READ_SCOPE_MISMATCH");
+      const source=sourceResult.data;
       let result:unknown;
       if(id==="search_drive_files"){
         const pageSize=(input as z.infer<typeof searchInput>).pageSize;

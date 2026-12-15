@@ -31,12 +31,14 @@ export function createGoogleReadAuthorization(
   }
   // Account identity stays inside the trusted authorization port; it is not
   // exposed in C8 output or accepted from the capability input.
-  const accounts=new WeakMap<GoogleReadConnection,string>();
+  const accounts=new WeakMap<GoogleReadConnection,{account:string;connectionId:string;generation:string;authorizer:string}>();
   async function current(ctx:CapabilityExecutionContext,expected:GoogleReadConnection) {
     if(expected.tenantId!==ctx.tenantId || expected.actorId!==ctx.actorId) return false;
     const fresh=await binding(ctx);
-    return Boolean(fresh && accounts.has(expected) && fresh.account===accounts.get(expected) &&
-      fresh.id===expected.connectionId && fresh.generation===expected.revision);
+    const pinned=accounts.get(expected);
+    return Boolean(fresh && pinned && fresh.account===pinned.account && fresh.authorizer===pinned.authorizer &&
+      fresh.id===pinned.connectionId && fresh.generation===pinned.generation &&
+      expected.connectionId===pinned.connectionId && expected.revision===pinned.generation);
   }
   return {
     async resolve(ctx) {
@@ -55,8 +57,8 @@ export function createGoogleReadAuthorization(
           return token;
         }}),
       };
-      accounts.set(expected,connection.account);
-      return expected;
+      accounts.set(expected,{account:connection.account,connectionId:connection.id,generation:connection.generation,authorizer:connection.authorizer});
+      return Object.freeze(expected);
     },
     async current(ctx,_scope,expected) {return current(ctx,expected);},
   };

@@ -61,3 +61,21 @@ test("Google read cancellation during host policy check prevents credential look
  });
  assert.equal(lookups,0);
 });
+
+
+test("Drive authorization pins immutable connection identity and consent authorizer",async()=>{
+ const ctx:CapabilityExecutionContext={tenantId:"a",owner:"alice",actorId:"alice",idempotencyKey:"request",signal:new AbortController().signal};
+ const scope={operation:"read_drive_file" as const,input:{fileId:"f"}};
+ let connection:GoogleConnection={id:"drive-a",tenantId:"a",provider:"google",account:"alice@example.test",scopes:["https://www.googleapis.com/auth/drive.readonly"],write:false,generation:"g1",authorizer:"alice",connectedAt:null};
+ const auth=createGoogleReadAuthorization({async connection(){return connection;},async accessToken(){throw Error("unexpected token");}},async()=>true);
+ await runInTenantScope({tenantId:"a",actorId:"alice"},async()=>{
+   const expected=await auth.resolve(ctx,scope);
+   assert.equal(Object.isFrozen(expected),true);
+   assert.equal(Reflect.set(expected,"revision","g2"),false);
+   assert.equal(await auth.current(ctx,scope,expected),true);
+   connection={...connection,authorizer:"bob"};
+   assert.equal(await auth.current(ctx,scope,expected),false);
+   connection={...connection,authorizer:"alice",generation:"g2"};
+   assert.equal(await auth.current(ctx,scope,expected),false);
+ });
+});

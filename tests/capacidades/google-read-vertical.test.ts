@@ -122,3 +122,36 @@ test("Drive operation denies downstream consumption and optional bypass before d
  }
  assert.equal(calls,0);
 });
+
+
+test("both native Drive exports consume the C8 installer and governed tenant runner without live credentials",async()=>{
+ const auth:GoogleReadAuthorization={async resolve(ctx){return {tenantId:ctx.tenantId,actorId:ctx.actorId,connectionId:"fixture-drive",revision:"g1",client:{
+ async listDriveFiles(){return [{id:"f",name:"Fixture",mimeType:"text/plain"}];},
+ async readDriveFile(fileId){return {file:{id:fileId,name:"Fixture",mimeType:"text/plain"},text:"synthetic-content"};}
+ }};},async current(){return true;}};
+ const registry=new CapabilityRegistry(),executors=new Map<string,ToolExecutor>();
+ const manifest=createGoogleReadPackage(auth).manifest;
+ assert.deepEqual(await installGoogleReadPackage({registry,executors},auth,{mode:"live",capabilityMode:"tenant",manifestDigest:digest(manifest)}),["read_drive_file","search_drive_files"]);
+ const contracts=await Promise.all(manifest.capabilities.map(c=>registry.get(c.id)));
+ assert.ok(contracts.every(Boolean));
+ const provider=new TenantScopedCapabilityRegistry({async resolve(tenantId){return {version:1,capabilities:tenantId==="a"?manifest.capabilities:[]};}},0);
+ let allowed=true;
+ const runner=new CapabilityRunner(registry,executors,{async canExecuteTool(){return {allowed};},async canExecuteAction(){return {allowed};}},async()=>({name:"reader",active:true} as AgentRole),undefined,"governed_v2",undefined,provider);
+ for(const contract of manifest.capabilities){
+   const ctx={tenantId:"a",owner:"alice",actorId:"alice",roleId:"reader",role:"agent" as const,requestId:"req-"+contract.id,taskId:"task-"+contract.id};
+   const step={id:"run",title:"Drive",capabilityId:contract.id,dependsOn:[],status:"pending" as const,inputs:contract.id==="read_drive_file"?{fileId:"f"}:{query:"fixture"}};
+   const options={expectedContractDigest:digest(contract)};
+   const result=await runner.readWithResult(ctx,step,options);
+   assert.equal(result.contractDigest,digest(contract));
+   const value=result.value as {source:{connectionId:string;tenantId:string};text?:string;files?:unknown[]};
+   assert.equal(value.source.connectionId,"fixture-drive");
+   assert.equal(value.source.tenantId,"a");
+   if(contract.id==="read_drive_file")assert.equal(value.text,"synthetic-content");
+   else assert.equal(value.files?.length,1);
+   allowed=false;
+   await assert.rejects(runner.readWithResult(ctx,step,options),/authz denied/);
+   allowed=true;
+   const controller=new AbortController();controller.abort();
+   await assert.rejects(runner.readWithResult(ctx,step,{...options,signal:controller.signal}));
+ }
+});

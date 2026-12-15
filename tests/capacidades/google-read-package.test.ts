@@ -79,3 +79,49 @@ test("Drive read cannot publish a result cancelled during final authorization",a
  await assert.rejects(pkg.executors.search_drive_files({query:"fixture"},ctx),{name:"AbortError"});
  assert.equal(checks,2);
 });
+
+
+test("Drive never propagates private details from authorization failures or invalid inputs",async()=>{
+ const ctx:CapabilityExecutionContext={tenantId:"a",actorId:"owner",idempotencyKey:"request",signal:new AbortController().signal};
+ let phase="resolve",checks=0,calls=0;
+ const connection:GoogleReadConnection={tenantId:"a",actorId:"owner",connectionId:"c",revision:"1",client:{
+  async listDriveFiles(){calls++;return [{id:"f",name:"Fixture",mimeType:"text/plain"}];},
+  async readDriveFile(){throw Error("unexpected");},
+ }};
+ const pkg=createGoogleReadPackage({async resolve(){if(phase==="resolve")throw Error("private account details");return connection;},
+ async current(){checks++;if(phase==="before"||(phase==="after"&&checks===2))throw Error("private provider details");return true;}});
+ const search=pkg.executors.search_drive_files;
+ await assert.rejects(search({query:"x",secret:"private"},ctx),{message:"GOOGLE_READ_INPUT_INVALID"});
+ await assert.rejects(search({query:"x"},ctx),{message:"GOOGLE_READ_DENIED"});
+ phase="before";await assert.rejects(search({query:"x"},ctx),{message:"GOOGLE_READ_DENIED"});
+ assert.equal(calls,0);
+ phase="after";checks=0;await assert.rejects(search({query:"x"},ctx),{message:"GOOGLE_READ_REVOKED"});
+ assert.equal(calls,1);
+});
+test("Drive input and resource scope cannot be mutated by authorization port",async()=>{
+ const ctx:CapabilityExecutionContext={tenantId:"a",actorId:"owner",idempotencyKey:"request",signal:new AbortController().signal};
+ const connection:GoogleReadConnection={tenantId:"a",actorId:"owner",connectionId:"c",revision:"1",client:{
+ async listDriveFiles(){throw Error("unexpected");},async readDriveFile(fileId){assert.equal(fileId,"f");return {file:{id:"f",name:"Fixture",mimeType:"text/plain"}};}
+ }};
+ const pkg=createGoogleReadPackage({async resolve(_ctx,scope){
+ assert.equal(Reflect.set(scope,"operation","search_drive_files"),false);
+ assert.equal(Reflect.set(scope.input as object,"fileId","other"),false);
+ return connection;},async current(){return true;}});
+ assert.equal((await pkg.executors.read_drive_file({fileId:"f"},ctx)).outcome,"confirmed");
+});
+
+
+test("Drive rejects invalid or changed connection provenance without publishing data",async()=>{
+ const ctx:CapabilityExecutionContext={tenantId:"a",actorId:"owner",idempotencyKey:"request",signal:new AbortController().signal};
+ let calls=0;
+ const connection:GoogleReadConnection={tenantId:"a",actorId:"owner",connectionId:"c".repeat(201),revision:"1",client:{
+ async listDriveFiles(){calls++;connection.revision="2";return [{id:"f",name:"Fixture",mimeType:"text/plain"}];},
+ async readDriveFile(){throw Error("unexpected");}
+ }};
+ const pkg=createGoogleReadPackage({async resolve(){return connection;},async current(){return true;}});
+ await assert.rejects(pkg.executors.search_drive_files({query:"fixture"},ctx),{message:"GOOGLE_READ_SCOPE_MISMATCH"});
+ assert.equal(calls,0);
+ connection.connectionId="c";
+ await assert.rejects(pkg.executors.search_drive_files({query:"fixture"},ctx),{message:"GOOGLE_READ_SCOPE_MISMATCH"});
+ assert.equal(calls,1);
+});
