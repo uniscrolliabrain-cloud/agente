@@ -1,4 +1,4 @@
-import { installCapabilityBatch } from "./capability-installations.ts";
+import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
@@ -499,8 +499,9 @@ export async function createApp(
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
   }
+  const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
-    options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead });
+    options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead }, installedCapabilityEvidence);
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
   if(agent.capabilityMode==="published"){
@@ -1695,6 +1696,6 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // browse_web. Los tests la sustituyen para probar backoff/reintentos sin
   // depender de un browser worker real, en vez de inventar un modo de fallo
   // en el producto.
-  return { app, auth, files, actions, workspace, agent, computer, users, bus, browser };
+  return { app, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
 }
 // IMPORTS_BACKEND_FIXED
