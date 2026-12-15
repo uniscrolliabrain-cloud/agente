@@ -25,10 +25,13 @@ const wasOk = (n: string) => prevGates.find((g) => g.name === n)?.ok;
 push("gates", gates?.filter((g) => !g.ok && (!INFORMATIVE.test(g.name) || wasOk(g.name) === true)).map((g) => `❌ ${g.name}`));
 push("gates", gates?.filter((g) => g.ok && wasOk(g.name) === false).map((g) => `✅ vuelve a verde: ${g.name}`));
 const t = load("tests-salud")?.data;
+if (t?.complete !== true) signals.push("**tests** · resultado de suite incompleto o sin resumen TAP");
 push("tests", t?.newlyFailing?.map((n: string) => `empieza a fallar: ${n}`));
 push("biopsia", load("biopsia-diaria")?.data.signals?.filter((s: string) => !s.includes("ningún test importa")));
 push("arquitectura", load("arquitectura")?.data.signals);
 const dep = load("dependencias")?.data;
+if (dep?.auditComplete !== true) signals.push("**dependencias** · auditoría de vulnerabilidades sin evidencia completa");
+if (dep?.outdatedComplete !== true) signals.push("**dependencias** · consulta de versiones incompleta");
 if (dep) { const v = dep.vulnerabilities ?? {}; if ((v.critical ?? 0) + (v.high ?? 0)) signals.push(`**dependencias** · ${v.critical ?? 0} críticas y ${v.high ?? 0} altas`); }
 const cfg = load("configuracion")?.data;
 push("configuración", cfg?.newVars?.filter((v: string) => cfg.undocumented.includes(v)).map((v: string) => `variable nueva sin documentar: ${v}`));
@@ -92,7 +95,7 @@ const order = Object.keys(TITLES);
 reports.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
 const md = [
   `# Observatorio · ${date}`, `main \`${git("rev-parse", "--short", "HEAD")}\` · ${reports.length} informes`, "",
-  gates ? `Gates: ${gates.filter((g) => g.ok).length}/${gates.length} en verde${t ? ` · Tests: ${t.summary.pass ?? "?"} pasan, ${t.summary.fail ?? "?"} fallan` : ""}` : "",
+  gates ? `Gates: ${gates.filter((g) => g.ok).length}/${gates.length} en verde${t ? ` · Tests: ${t.summary?.pass ?? "?"} pasan, ${t.summary?.fail ?? "?"} fallan` : ""}` : "",
   "", `## Señales de desvío · ${signals.length}`, ...(signals.length ? signals.map((s) => `- ${s}`) : ["- ninguna señal detectada por las fuentes disponibles; no equivale a certificación integral"]),
   "", "## Informes", ...reports.map((r) => `- [${TITLES[r] ?? r}](${r}.md)`),
 ].join("\n") + "\n";
