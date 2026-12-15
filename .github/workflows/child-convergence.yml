@@ -1,7 +1,7 @@
 name: Child convergence verification
 on:
   push:
-    branches: [convergencia_repos_hijos]
+    branches: [convergencia_repos_hijos, "campaign/dogfooding-02/cierre"]
   pull_request:
     branches: [main]
     paths:
@@ -33,9 +33,7 @@ jobs:
         run: pnpm typecheck
       - name: Capability tests
         if: ${{ !cancelled() }}
-        run: |
-          export AG8_MARKETING_SDK_ENTRY="$(node --input-type=module -e 'import {fileURLToPath} from "node:url"; console.log(fileURLToPath(import.meta.resolve("@agntia/sdk")))')"
-          pnpm test:capacidades
+        run: pnpm test:capacidades
       - name: Server distribution
         if: ${{ !cancelled() }}
         run: pnpm verify:server-dist

@@ -6,7 +6,7 @@ import { motionIdentitySchema, motionAssetSchema, type MotionAuthorization } fro
 export const motionCompiler = { composeBehaviors };
 
 export function createMotionAssetResolver(authorization: MotionAuthorization) {
-  return async (ctx: CapabilityExecutionContext, assetId: string) => {
+  return async (ctx: Pick<CapabilityExecutionContext, "tenantId" | "actorId" | "signal">, assetId: string) => {
     ctx.signal.throwIfAborted();
     const identity = motionIdentitySchema.parse({tenantId:ctx.tenantId,actorId:ctx.actorId});
     const asset = motionAssetSchema.safeParse(await authorization.resolve(identity, assetId));

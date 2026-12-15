@@ -20,6 +20,7 @@ test("AG12 projection intersects exact role and catalog, and revokes stale conte
   const assignments={...body,digest:digest(body)};
   let allowedTools=[contract.id];
   let disclose=true;
+  let catalogKind: "capability" | "sop" = "capability";
   let installedDigest=digest(contract);
   let installedVersion=contract.version;
   let actorId=identity.actorId;
@@ -28,12 +29,15 @@ test("AG12 projection intersects exact role and catalog, and revokes stale conte
     read:async()=>({tenantId:identity.tenantId,actorId,policyRevision,positionId:"finance",role:{id:"finance",active:true,allowedTools,sops:[]},inventory,assignments,installations:[{packageName:"fixture-package",nativeId:contract.id,version:installedVersion,contractDigest:installedDigest,state:"installed"}]}),
     assertAuthorized:async()=>{},
     canDisclose:async()=>disclose,
-    authority:{slowCatalog:async()=>[{id:contract.id,contractDigest:digest(contract)}]},
+    authority:{slowCatalog:async()=>[{id:contract.id,kind:catalogKind,contractDigest:digest(contract)}]},
   };
   const prepared=await prepareProfessionalProjection(identity,ports);
   assert.equal(prepared?.projection.rows[0].state,"proposal-candidate");
   assert.equal(prepared?.projection.authority,"none");
   assert.equal(prepared?.projection.rows[0].installationState,"installed");
+  catalogKind="sop";
+  assert.equal((await prepareProfessionalProjection(identity,ports))?.projection.rows[0].state,"not-confirmed");
+  catalogKind="capability";
   installedDigest="0".repeat(64);
   await assert.rejects(()=>prepared!.assertCurrent(),/PROFESSIONAL_PROJECTION_CHANGED/);
   assert.equal((await prepareProfessionalProjection(identity,ports))?.projection.rows[0].state,"not-confirmed");

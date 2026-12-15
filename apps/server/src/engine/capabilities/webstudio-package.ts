@@ -12,8 +12,9 @@ const sourceSchema=z.object({id:z.string(),type:z.literal("web_artifact"),status
 /** Parent-owned source resolution. No raw HTML from the operation proposer. */
 export function bindWebstudioCompanySource(db: Pick<TenantScopedStore,"get">): CapabilityPackage {
   const id="webstudio.audit.html";
-  return {manifest:{...webstudioPackage.manifest,capabilities:webstudioPackage.manifest.capabilities.map(c=>c.id!==id?c:{...c,version:"1.1.0",inputs:{artifactRef:{type:"string"},expectedSha256:{type:"string"},version:{type:"integer"}},preconditions:["Approved web_artifact in active company partition"]})},
-    executors:{...webstudioPackage.executors,[id]:async(raw,ctx)=>{
+  const inspection = createWebstudioInspectionPackage();
+  return {manifest:{...webstudioPackage.manifest,capabilities:webstudioPackage.manifest.capabilities.map(c=>c.id!==id?inspection.manifest.capabilities[0]!:{...c,version:"1.1.0",inputs:{artifactRef:{type:"string"},expectedSha256:{type:"string"},version:{type:"integer"}},preconditions:["Approved web_artifact in active company partition"]})},
+    executors:{...inspection.executors,[id]:async(raw,ctx)=>{
       const input=referenceSchema.parse(raw);
       const scope=currentTenantScope();
       if(!scope||scope.tenantId!==ctx.tenantId||scope.actorId!==ctx.actorId)throw Error("WEBSTUDIO_SOURCE_SCOPE_DENIED");

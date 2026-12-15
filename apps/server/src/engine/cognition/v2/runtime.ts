@@ -317,8 +317,13 @@ export class CognitionV2Runtime {
             ? await this.context.readSnapshot(identity, prepared.contextSnapshotId)
             : await this.context.prepared(identity,query);
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
+          const professionalSubject = personaId && professionalContext ? {
+            personaId, publicationId: professionalContext.publicationId,
+            activationRevision: professionalContext.activationRevision,
+            activationReceiptId: professionalContext.activationReceiptId,
+          } : undefined;
           const professionalProjection = this.professionalProjectionPorts
-            ? await prepareProfessionalProjection(identity,this.professionalProjectionPorts) : undefined;
+            ? await prepareProfessionalProjection(identity, this.professionalProjectionPorts, professionalSubject) : undefined;
           const previousOrigin = retainedOrigins[0];
           const readPreviousBusiness = async () => {
             if(!previousOrigin || identity.actorId!==identity.owner) return null;

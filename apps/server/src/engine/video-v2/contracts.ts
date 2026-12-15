@@ -13,7 +13,7 @@ export const previewInputSchema = z.strictObject({
 export type PreviewInput = z.infer<typeof previewInputSchema>;
 export const previewJobSchema = z.object({
   id, project_id: id,
-  status: z.enum(["queued", "running", "done", "error"]),
+  status: z.enum(["queued", "running", "done", "error", "cancelled", "unknown"]),
   revision: z.number().int().nonnegative(),
   mode: z.literal("preview"),
   outputs: z.array(z.object({name:z.string(),url:z.string(),srt:z.string().nullable()})),

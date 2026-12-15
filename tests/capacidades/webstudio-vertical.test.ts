@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {arrancar,EMPRESAS} from "./harness.ts";
-import {bindWebstudioCompanySource,installWebstudioPackage} from "../../apps/server/src/engine/capabilities/webstudio-package.ts";
-import {currentTenantScope} from "../../apps/server/src/tenant-scope.ts";
-import {TenantScopedStore} from "../../apps/server/src/db-tenant.ts";
+import {bindWebstudioCompanySource} from "../../apps/server/src/engine/capabilities/webstudio-package.ts";
+import {buildCapabilityInstallations} from "../../apps/server/src/capability-installations.ts";
+import {WEBSTUDIO_RELEASE_SHA256} from "../../apps/server/src/engine/capabilities/webstudio-installation.ts";
+import {validateCapabilityPackage} from "../../packages/domain/src/capability-package.ts";
 import {digest} from "../../apps/server/src/engine/cognition/v2/storage.ts";
 import type {AgentTask} from "../../packages/domain/src/agent.ts";
 
@@ -12,14 +13,14 @@ test("WebStudio company audit travels through the existing operation worker and 
  const keys=["TENANT_CAPABILITY_BUNDLES","VIVA_DOMAIN_PUBLICATION_REQUIRED","CAPABILITY_RUNNER_PROFILE","WEBSTUDIO_C8_ENABLED"] as const;
  const old=keys.map(k=>process.env[k]);t.after(()=>keys.forEach((k,i)=>{if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i];}));
  Object.assign(process.env,{TENANT_CAPABILITY_BUNDLES:"required",VIVA_DOMAIN_PUBLICATION_REQUIRED:"false",CAPABILITY_RUNNER_PROFILE:"governed_v2",WEBSTUDIO_C8_ENABLED:"false"});
- const h=await arrancar();t.after(()=>h.cerrar());
+ const {manifest}=validateCapabilityPackage(bindWebstudioCompanySource({ get: async () => assert.fail("Pin calculation cannot read a company") }));
+ const pin={packageName:manifest.packageName,version:manifest.version,origin:manifest.origin,manifestDigest:digest(manifest),artifactDigest:WEBSTUDIO_RELEASE_SHA256};
+ const h=await arrancar({app:{capabilityInstallations:buildCapabilityInstallations(JSON.stringify([pin]))}});t.after(()=>h.cerrar());
+ assert.ok(h.server.installedCapabilityEvidence.some(entry => entry.nativeId === "webstudio.audit.html" && entry.pin?.artifactDigest === WEBSTUDIO_RELEASE_SHA256));
  const id="webstudio.audit.html",role="web-auditor",html="<!doctype html><html><head><title>Fixture</title></head><body><img src=x></body></html>",sha=createHash("sha256").update(html).digest("hex");
  const owner=h.ownerId;
  // Synthetic company graph record, never a production grant.
  await h.db.put(EMPRESAS.a+":"+owner,"business-entities",{id:"homepage",type:"web_artifact",name:"Homepage",status:"approved",version:1,properties:{html,sha256:sha},provenance:{source:"fixture",actor:owner,updatedAt:new Date().toISOString()}});
- const db=new TenantScopedStore(h.db,async()=>{const scope=currentTenantScope();if(!scope)throw Error("TEST_SCOPE_REQUIRED");return scope.tenantId;});
- const pkg=bindWebstudioCompanySource(db),artifactDigest="a".repeat(64);
- await installWebstudioPackage({registry:h.server.agent.capabilities,executors:h.server.agent.toolExecutors},{packageName:pkg.manifest.packageName,version:pkg.manifest.version,origin:pkg.manifest.origin,manifestDigest:digest(pkg.manifest),artifactDigest},()=>artifactDigest,pkg);
  await h.db.put(EMPRESAS.a+":"+EMPRESAS.a,"capability-bundles",{id:"active",tenantId:EMPRESAS.a,version:1,capabilityIds:[id]});
  await h.db.put(EMPRESAS.b+":"+EMPRESAS.b,"capability-bundles",{id:"active",tenantId:EMPRESAS.b,version:1,capabilityIds:[]});
  await h.db.put(EMPRESAS.a+":"+EMPRESAS.a,"agent-roles",{id:role,name:"Auditor",sops:[],active:true,allowedTools:[id],permissions:[{resource:"action",actions:["execute"]}],memories:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});

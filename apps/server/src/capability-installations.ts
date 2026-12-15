@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { verifyVendoredRelease } from "./engine/capabilities/vendored-release.ts";
+import { installFinalChildPackage, type FinalChildHostPorts } from "./engine/capabilities/final-child-packages.ts";
 import { CapabilityRegistry } from "./engine/capabilities/registry.ts";
 import { digest } from "./engine/cognition/v2/storage.ts";
 import { installRedesFromHost, type RedesInstallationPorts } from "./engine/capabilities/redes-package.ts";
@@ -17,6 +19,7 @@ export interface CapabilityInstallationContext {
   capabilityMode: string;
   google: Pick<GoogleAuth,"connection"|"accessToken">;
   authorizeWorkspaceRead: WorkspaceReadPort;
+  webstudioSource?: Pick<import("./db-tenant.ts").TenantScopedStore, "get">;
 }
 import type { CapabilityPackagePin } from "./engine/capabilities/package-loader.ts";
 import { installCyberCapabilityPackage } from "./engine/capabilities/cyber-package.ts";
@@ -29,7 +32,7 @@ import type { CapabilityPackage } from "../../../packages/domain/src/capability-
 
 
 /** Explicit in-process composition; never from an HTTP body, tenant pin or model. */
-export interface ChildCapabilityPorts {
+export interface ChildCapabilityPorts extends FinalChildHostPorts {
   cyber?: { bridge: Parameters<typeof installCyberCapabilityPackage>[2]; resolveIdentity: Parameters<typeof installCyberCapabilityPackage>[3]; verifyArtifact: PackageArtifactVerifier };
   video?: { bridge: Parameters<typeof installVideoCapabilityPackage>[2]; resolveIdentity: Parameters<typeof installVideoCapabilityPackage>[3]; verifyArtifact: PackageArtifactVerifier };
   branding?: { compiler: BrandingCompilerPort; version: string; verifyArtifact: PackageArtifactVerifier };
@@ -64,6 +67,7 @@ const pinSchema = z.strictObject({
 // Each vertical registers a trusted, statically imported installer here.
 const recoveredInstallers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
   ["@agntia/ciberseguridad", { async install(target,pin) {
+    if (pin.version === "0.1.0-alpha.4") return installFinalChildPackage(target, "@agntia/ciberseguridad", pin);
     const ports=target.cyber;
     if(!ports) throw Error("CYBER_TRUSTED_HOST_PORTS_REQUIRED");
     return installCyberCapabilityPackage(target,pin,ports.bridge,ports.resolveIdentity,ports.verifyArtifact);
@@ -71,7 +75,9 @@ const recoveredInstallers: ReadonlyMap<string, CapabilityInstaller> = new Map<st
   ["@agntia/video", { async install(target,pin) {
     const ports=target.video;
     if(!ports) throw Error("VIDEO_TRUSTED_HOST_PORTS_REQUIRED");
-    return installVideoCapabilityPackage(target,pin,ports.bridge,ports.resolveIdentity,ports.verifyArtifact);
+    const measured = verifyVendoredRelease("@agntia/video", "dogfooding-02/agntia-video-0.4.0.tgz", pin.artifactDigest);
+    return installVideoCapabilityPackage(target,pin,ports.bridge,ports.resolveIdentity,
+      (pkg, expected) => ports.verifyArtifact(pkg, expected) === measured ? measured : undefined);
   }}],
   ["@agntia/domain", { async install(target,pin) {
     const ports=target.branding;
@@ -79,15 +85,24 @@ const recoveredInstallers: ReadonlyMap<string, CapabilityInstaller> = new Map<st
     return installBrandingPackage(target,createBrandingCapabilityPackage(ports.compiler,ports.version),pin,ports.verifyArtifact);
   }}],
   ["agntia-clientes", { async install(target,pin) {
+    if (pin.artifactDigest === "145d35d2e9822bee7472f899e86fc80f2273a3c326f93d80561b9b5044105bd6")
+      return installFinalChildPackage(target, "agntia-clientes", pin);
     const ports=target.clientes;
     if(!ports) throw Error("CLIENTES_TRUSTED_HOST_PORTS_REQUIRED");
     return installCapabilityPackages(target,[pin],[createClientesCapabilityPackage(ports.read)],ports.verifyArtifact);
   }}],
-  ["agntia-redes", { install: installRedesFromHost }],
+  ["agntia-redes", { install: (target, pin) => pin.artifactDigest === "66c0ac85527cb924b19ea8e9daf5b901dec594dd7116d7f63ca6e0defc61064c"
+    ? installFinalChildPackage(target, "agntia-redes", pin) : installRedesFromHost(target, pin) }],
   ["@agntia/sdk", { install: installMarketingFromHost }],
   ["@agntia-ventas/sales", { install: installConfiguredSales }],
-  ["@agntia/motion", { install: installConfiguredIamotion }],
-  [WEBSTUDIO_PACKAGE_NAME, {install:installWebstudioInspection}],
+  ["@agntia/motion", { install: (target, pin) => pin.version === "0.0.1-alpha.1"
+    ? installFinalChildPackage(target, "@agntia/motion", pin) : installConfiguredIamotion(target, pin) }],
+  ["@agntia-branding/domain", { install: (target, pin) => {
+    if (!target.brandingSnapshot) throw Error("CHILD_FINAL_PACKAGE_HOST_REQUIRED: BRANDING_APPROVED_SNAPSHOT_REQUIRED");
+    return installFinalChildPackage(target, "@agntia-branding/domain", pin);
+  } }],
+  ["@agntia/marketing-sdk", { install: (target, pin) => installFinalChildPackage(target, "@agntia/marketing-sdk", pin) }],
+  [WEBSTUDIO_PACKAGE_NAME, {install: (target, pin, context) => installWebstudioInspection(target, pin, context?.webstudioSource)}],
   ["@agntia/google-drive-read", {native:true, async install(target,pin,context) {
     if(!context) throw Error("GOOGLE_READ_TRUSTED_CONTEXT_REQUIRED");
     return installGoogleReadPackage(target,createGoogleReadAuthorization(context.google,context.authorizeWorkspaceRead),
@@ -98,11 +113,7 @@ const recoveredInstallers: ReadonlyMap<string, CapabilityInstaller> = new Map<st
 // Final namespace names are explicitly admitted; the legacy packages retain their
 // existing installers. A trusted host factory can replace a recovered package
 // only under its exact configured name and verified artifact pin.
-const finalOnlyNames = ["@agntia-branding/domain", "@agntia/marketing-sdk"] as const;
-const installers = new Map<string, CapabilityInstaller>(recoveredInstallers);
-for (const name of finalOnlyNames) installers.set(name, {
-  async install() { throw Error("CHILD_FINAL_PACKAGE_HOST_REQUIRED: " + name); },
-});
+const installers = new Map(recoveredInstallers);
 for (const [name, fallback] of installers) {
   if (fallback.native) continue;
   installers.set(name, {

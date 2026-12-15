@@ -91,13 +91,13 @@ export class AuthorityGate implements AuthorityPort {
     const stored = await p.rules(tenantId);
     const rules = stored.length ? stored : defaultAuthorityRules(tenantId);
     const targets = await p.slowTargets(tenantId);
-    const catalog: { id: string; contractDigest: string }[] = [];
+    const catalog: { id: string; kind: "capability" | "sop"; contractDigest: string }[] = [];
     for (const target of targets) {
       if (!await p.executorRole(tenantId, roleId, target)) continue;
       const verdict = evaluateAuthority(rules, { tenantId, proposer: "slow", actorId, roles: member.roles,
         target: { kind: target.kind, id: target.id, tags: target.tags, risk: target.risk, effects: target.effects } });
       if (verdict.effect === "deny") continue;
-      catalog.push({ id: target.id, contractDigest: target.digest });
+      catalog.push({ id: target.id, kind: target.kind, contractDigest: target.digest });
       if (catalog.length === 20) break;
     }
     return catalog;

@@ -1,9 +1,6 @@
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { verifyVendoredRelease } from "./vendored-release.ts";
 import { z } from "zod";
-import { quoteSnapshotSchema } from "@agntia-ventas/sales";
+import { assertCatalogFresh, quoteSnapshotSchema, resolvePrice } from "@agntia-ventas/sales";
 import { digest } from "../cognition/v2/storage.ts";
 import { installSalesCapabilityPackage, type SalesQuoteHostPort } from "./sales-package.ts";
 import type { CapabilityPackagePin } from "./package-loader.ts";
@@ -12,6 +9,24 @@ const record = z.strictObject({
  tenantId:z.string().min(1),actorId:z.string().min(1),requestRef:z.string().min(1),
  revision:z.string().min(1),expiresAt:z.string().datetime({offset:true}),snapshot:quoteSnapshotSchema
 });
+function currentQuote(row: z.infer<typeof record>, now: number): boolean {
+ if (Date.parse(row.expiresAt) <= now || Date.parse(row.snapshot.now) > now) return false;
+ const { snapshot } = row;
+ if (snapshot.discountMandate && Date.parse(snapshot.discountMandate.expiresAt) <= now) return false;
+ const currentTime = new Date(now).toISOString();
+ const refs = new Set(snapshot.lines.map(line => line.productRef));
+ try {
+   for (const product of snapshot.products) if (refs.has(product.id)) assertCatalogFresh(product, currentTime);
+   for (const ref of refs) {
+     const reviewedPrice = resolvePrice(snapshot.priceBook, ref, snapshot.now);
+     if (digest(resolvePrice(snapshot.priceBook, ref, currentTime)) !== digest(reviewedPrice)) return false;
+   }
+   return true;
+ } catch {
+   return false;
+ }
+}
+
 /** Operator-provisioned dogfooding snapshots, not model input or tenant grants.
  * Kernel approval and published bundle are still required. */
 export function createConfiguredSalesHost(raw: string | undefined, now=()=>Date.now()): SalesQuoteHostPort {
@@ -27,39 +42,23 @@ export function createConfiguredSalesHost(raw: string | undefined, now=()=>Date.
  return {
    async resolve(ctx,requestRef){
      const row=find(ctx.tenantId,ctx.actorId,requestRef);
-     if(!row||Date.parse(row.expiresAt)<=now()) throw Error("SALES_SNAPSHOT_UNAVAILABLE");
+     if(!row||!currentQuote(row,now())) throw Error("SALES_SNAPSHOT_UNAVAILABLE");
      const {expiresAt:_,...scope}=row;return structuredClone(scope);
    },
    async current(ctx,scope){
      const row=find(ctx.tenantId,ctx.actorId,scope.requestRef);
-     return !!row&&Date.parse(row.expiresAt)>now()&&row.revision===scope.revision&&digest(row.snapshot)===digest(scope.snapshot);
+     return !!row&&currentQuote(row,now())&&row.revision===scope.revision&&digest(row.snapshot)===digest(scope.snapshot);
    }
  };
 }
-const sha=(data:Buffer|string)=>createHash("sha256").update(data).digest("hex");
-/** Pin is measured from the immutable vendored bytes and installed executable files.
- * Runtime images must retain vendor artifacts when this package is enabled. */
-export function measureSalesArtifact():string {
- const artifacts=[
-   ["contracts","40abd6f71c1427ae97dac67160ec0df4b5e713266f496232dbcf0cf6462d8ec2"],
-   ["domain","20731fe8f46592415ea2538c7b675b56ef763d315fec3aee2063d2136eb431a8"],
-   ["sales","506700ef03e9e72e39aace64a4ffd56169e583ed4296adac1b362318f52713e6"],
- ] as const;
- for(const [name,expected] of artifacts){
-   const bytes=readFileSync(join(process.cwd(),"vendor",...(name==="sales"?["dogfooding-02"]:[]),`agntia-ventas-${name}-0.1.0.tgz`));
-   if(sha(bytes)!==expected) throw Error("SALES_ARTIFACT_MISMATCH");
- }
- // The lockfile and frozen install bind the package graph to these exact tarballs.
- // Independently check the imported entry and critical CPQ implementations.
- const root=dirname(fileURLToPath(import.meta.resolve("@agntia-ventas/sales")));
- const expectedFiles:Record<string,string>={
- "index.js":"f61909271c45907fe1f5b86696c40a7d96b75054b2dea01cf58e39759da8c5d0",
- "quote-sdk.js":"00d8bc0b8a715f43f7bd99b4ed300dbf30bee028019e0a97b3aa6b079fd01233",
- "pricing.js":"762ca07121b001466ec968fa5777401f8b88710494a1cb886d4c6c801ab5d1dc",
- "commercial.js":"b0d785623aa6c64c3512ab9d60b7228d9f9cdadff166ecd706eef160a27cf3b1"
- };
- for(const [file,expected] of Object.entries(expectedFiles)) if(sha(readFileSync(join(root,file)))!==expected)throw Error("SALES_INSTALLED_ARTIFACT_MISMATCH");
- return artifacts[2][1];
+/** Bind each package actually resolved by the CPQ adapter to the verified release. */
+export function measureSalesArtifact(): string {
+  verifyVendoredRelease("@agntia-ventas/contracts", "dogfooding-02/agntia-ventas-contracts-0.1.0.tgz",
+    "40abd6f71c1427ae97dac67160ec0df4b5e713266f496232dbcf0cf6462d8ec2");
+  verifyVendoredRelease("@agntia-ventas/domain", "dogfooding-02/agntia-ventas-domain-0.1.0.tgz",
+    "20731fe8f46592415ea2538c7b675b56ef763d315fec3aee2063d2136eb431a8");
+  return verifyVendoredRelease("@agntia-ventas/sales", "dogfooding-02/agntia-ventas-sales-0.1.0.tgz",
+    "506700ef03e9e72e39aace64a4ffd56169e583ed4296adac1b362318f52713e6");
 }
 export function installConfiguredSales(target:Parameters<typeof installSalesCapabilityPackage>[0],pin:CapabilityPackagePin){
  const host=createConfiguredSalesHost(process.env.SALES_QUOTE_SNAPSHOTS);

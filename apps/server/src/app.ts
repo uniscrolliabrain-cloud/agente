@@ -112,6 +112,7 @@ export async function createApp(
     capabilityInstallations?: readonly import("./capability-installations.ts").CapabilityInstallation[];
     // Only the trusted host may supply child composition dependencies.
     childCapabilityPorts?: import("./capability-installations.ts").ChildCapabilityPorts;
+    professionalProjectionSource?: import("./engine/capabilities/professional-projection.ts").ProfessionalProjectionSource;
     // Trusted in-process provider injection for deterministic integration tests.
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
@@ -501,7 +502,22 @@ export async function createApp(
   }
   const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
   await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
-    options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead }, installedCapabilityEvidence);
+    options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead, webstudioSource: tdb }, installedCapabilityEvidence);
+  const professionalProjectionSource = options.professionalProjectionSource;
+  if (cognitionV2 && professionalProjectionSource) {
+    const installations = Object.freeze(installedCapabilityEvidence.map(({ packageName, nativeId, version, contractDigest, state }) =>
+      Object.freeze({ packageName, nativeId, version, contractDigest, state })));
+    cognitionV2.professionalProjectionPorts = {
+      async read(identity, subject) {
+        const snapshot = await professionalProjectionSource.read(identity, subject);
+        return snapshot ? { ...snapshot, installations } : null;
+      },
+      assertAuthorized: (identity, subject) => professionalProjectionSource.assertAuthorized(identity, subject),
+      canDisclose: (identity, row, subject) => professionalProjectionSource.canDisclose(identity, row, subject),
+      authority: { slowCatalog: (tenantId, actorId, roleId) =>
+        runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId)) },
+    };
+  }
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
   if(agent.capabilityMode==="published"){

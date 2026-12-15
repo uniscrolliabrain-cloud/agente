@@ -8,7 +8,14 @@ allowBuilds:
   esbuild: false
 
 overrides:
-  '@agntia-ventas/contracts': file:vendor/agntia-ventas-contracts-0.1.0.tgz
-  '@agntia-ventas/domain': file:vendor/agntia-ventas-domain-0.1.0.tgz
+  '@agntia-branding/adapters': file:vendor/dogfooding-02/agntia-branding-adapters-0.1.0.tgz
+  '@agntia-branding/api': file:vendor/dogfooding-02/agntia-branding-api-0.1.0.tgz
+  '@agntia-branding/contracts': file:vendor/dogfooding-02/agntia-branding-contracts-0.1.0.tgz
+  '@agntia-branding/domain': file:vendor/dogfooding-02/agntia-branding-domain-0.1.0.tgz
+  '@agntia-branding/identity': file:vendor/dogfooding-02/agntia-branding-identity-0.1.0.tgz
+  '@agntia-branding/persistence': file:vendor/dogfooding-02/agntia-branding-persistence-0.1.0.tgz
+  '@agntia-branding/sdk': file:vendor/dogfooding-02/agntia-branding-sdk-0.1.0.tgz
+  '@agntia-ventas/contracts': file:vendor/dogfooding-02/agntia-ventas-contracts-0.1.0.tgz
+  '@agntia-ventas/domain': file:vendor/dogfooding-02/agntia-ventas-domain-0.1.0.tgz
   '@agntia-ventas/sales': file:vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz
-  '@agntia/sdk>@agntia/contracts': file:vendor/agntia-contracts-0.1.0.tgz
+  '@agntia/marketing-contracts': file:vendor/dogfooding-02/agntia-marketing-contracts-0.1.0.tgz
