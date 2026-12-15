@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   buildCapabilityInstallations,
+  installCapabilityBatch,
   type CapabilityInstallation,
 } from "../../apps/server/src/capability-installations.ts";
 import { capabilityContractSchema } from "../../packages/domain/src/capability.ts";
@@ -88,4 +89,22 @@ test("bootstrap refuses a child overwriting an earlier executor", async () => {
   ]));
   assert.ok(installation);
   await assert.rejects(installation.install(target),/CHILD_INSTALLATION_RESULT_MISMATCH/);
+});
+
+test("joint installation preserves the live registry if a later child fails", async () => {
+  const target: Parameters<CapabilityInstallation["install"]>[0] = {registry:new CapabilityRegistry(),executors:new Map()};
+  const first:CapabilityInstallation={packageName:"first",async install(t){
+    t.registry.register(capabilityContractSchema.parse({id:"test.read",name:"Test read",version:"1.0.0",kind:"tool",requiresApproval:false,sideEffects:[{kind:"read",target:"fixture",reversible:true}]}));
+    t.executors.set("test.read",{run:async()=>({outcome:"confirmed",value:"synthetic"})});
+    return ["test.read"];
+  }};
+  const second:CapabilityInstallation={packageName:"second",async install(){throw Error("SYNTHETIC_LATE_FAILURE");}};
+  await assert.rejects(installCapabilityBatch(target,[first,second]),/SYNTHETIC_LATE_FAILURE/);
+  assert.deepEqual(await target.registry.list(),[]);
+  assert.equal(target.executors.size,0);
+  assert.deepEqual(await installCapabilityBatch(target,[first]),["test.read"]);
+  assert.ok(await target.registry.get("test.read"));
+  assert.ok(target.executors.has("test.read"));
+  await assert.rejects(installCapabilityBatch(target,[first,first]),/CHILD_INSTALLATION_DUPLICATE/);
+  assert.equal(target.executors.size,1);
 });
