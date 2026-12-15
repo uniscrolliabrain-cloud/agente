@@ -9,6 +9,7 @@ import { usePanel } from "./hooks/usePanel";
 import { useMediaQuery } from "./hooks/useMediaQuery";
 import { useRailSwipe } from "./ux/useRailSwipe";
 import SidebarV2, { type AppView } from "./components/SidebarV2";
+import AvatarStudio from "./components/AvatarStudio";
 // DOCK_RAIL_V1 - barra de accesos independiente, solo en el clon de demostración.
 import DockRail from "./components/DockRail";
 import { SpaceNotConnected } from "./components/SpaceNotConnected";
@@ -95,7 +96,7 @@ function canonicalView(view: string): AppView {
     case "project": return "projects";
     case "today": case "chat": case "tasks": case "documents": case "projects":
     case "memory": case "team": case "centro-mando": case "whatsapp":
-    case "command-studio": case "apps": case "formation": return view;
+    case "command-studio": case "apps": case "formation": case "avatar-studio": return view;
     default: return "today";
   }
 }
@@ -341,6 +342,7 @@ export default function App() {
     if (!demoSession && !isSpaceConnected(current) && !isPilotSpace(current, auth.mode === "live" && Boolean(sessionTenant), import.meta.env.VITE_CONNECTION_PILOT === "true", import.meta.env.VITE_KNOWLEDGE_PILOT === "true")) {
       return <SpaceNotConnected name={SPACE_LABELS[current] ?? "Este espacio"} tenantLabel={companyName} />;
     }
+    if (current === "avatar-studio") return <AvatarStudio />;
     if (current === "today") {
       return (
         <CommandCenterEditorialView
