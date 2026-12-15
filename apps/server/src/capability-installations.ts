@@ -43,6 +43,8 @@ export type CapabilityInstallationTarget = Parameters<typeof installCapabilityPa
 
 export interface CapabilityInstallation {
   packageName: string;
+  /** Trusted deployment pin, retained for composition evidence. */
+  pin?: Readonly<CapabilityPackagePin>;
   install(target: CapabilityInstallationTarget, context?: CapabilityInstallationContext): Promise<string[]>;
 }
 
@@ -131,7 +133,7 @@ export function buildCapabilityInstallations(
     const installer = trustedInstallers.get(pin.packageName);
     if (!installer) throw Error("CHILD_PACKAGE_UNSUPPORTED: " + pin.packageName);
     if (!installer.native && !pin.artifactDigest) throw Error("CHILD_ARTIFACT_DIGEST_REQUIRED");
-    return { packageName: pin.packageName, async install(target, context) {
+    return { packageName: pin.packageName, pin: Object.freeze({...pin}), async install(target, context) {
       // Snapshot existing registrations; an installer may only add its own batch.
       const before = new Set((await target.registry.list()).map(contract => contract.id));
       const previousExecutors = new Map(target.executors);
@@ -153,6 +155,16 @@ export function buildCapabilityInstallations(
   });
 }
 
+export interface InstalledCapabilityEvidence {
+  packageName: string;
+  nativeId: string;
+  contractDigest: string;
+  version: string;
+  /** Null for manually composed installations without a deployment pin. */
+  pin: Readonly<CapabilityPackagePin> | null;
+  state: "installed";
+}
+
 /** Composition-only transaction: stage all child registrations before exposing any.
  * Trusted installers must not perform external effects during composition.
  * This protects registry/executor state, not arbitrary resources owned by host ports.
@@ -161,6 +173,7 @@ export async function installCapabilityBatch(
   target: CapabilityInstallationTarget,
   installations: readonly CapabilityInstallation[],
   context?: CapabilityInstallationContext,
+  receipt?: InstalledCapabilityEvidence[],
 ): Promise<string[]> {
   const names = new Set(installations.map(item => item.packageName));
   // Legacy and renamed distributions are alternatives, not separate providers.
@@ -176,12 +189,14 @@ export async function installCapabilityBatch(
   const executors = new Map(originalExecutors);
   const staged = {...target, registry, executors};
   const reported = new Set<string>();
+  const ownership = new Map<string, CapabilityInstallation>();
   for (const installation of installations) {
     const ids = await installation.install(staged, context);
     if (!Array.isArray(ids) || !ids.length) throw Error("CHILD_INSTALLATION_RESULT_MISMATCH: " + installation.packageName);
     for (const id of ids) {
       if (reported.has(id)) throw Error("CHILD_INSTALLATION_DUPLICATE_ID: " + id);
       reported.add(id);
+      ownership.set(id, installation);
     }
   }
   const stagedContracts = await registry.list();
@@ -202,7 +217,13 @@ export async function installCapabilityBatch(
       target.executors.size !== originalExecutors.size ||
       [...originalExecutors].some(([id, value]) => target.executors.get(id) !== value))
     throw Error("CHILD_INSTALLATION_TARGET_CHANGED");
+  const evidence: InstalledCapabilityEvidence[] = added.map(contract => ({
+    packageName: ownership.get(contract.id)!.packageName,
+    nativeId: contract.id, version: contract.version, contractDigest: digest(contract),
+    pin: ownership.get(contract.id)!.pin ?? null, state: "installed",
+  }));
   target.registry.registerNewBatch(added);
   for (const contract of added) target.executors.set(contract.id, executors.get(contract.id)!);
+  if (receipt) receipt.push(...evidence);
   return [...reported].sort();
 }

@@ -1,7 +1,7 @@
 name: WebStudio focal verification
 on:
   push:
-    branches: [campaign/install-ag3-webstudio]
+    branches: [campaign/install-ag3-webstudio, campaign/dogfooding-02/ag11]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,6 @@ jobs:
       - id: typecheck
         run: pnpm exec tsc --noEmit
       - if: ${{ !cancelled() && (steps.typecheck.outcome == 'success' || steps.typecheck.outcome == 'failure') }}
-        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/capacidades/webstudio-package.test.ts tests/capacidades/webstudio-vertical.test.ts
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/capacidades/webstudio-package.test.ts tests/capacidades/webstudio-vertical.test.ts tests/capacidades/capability-installations.test.ts
       - run: pnpm exec tsx scripts/webstudio-pin.ts
       - run: pnpm verify:server-dist
