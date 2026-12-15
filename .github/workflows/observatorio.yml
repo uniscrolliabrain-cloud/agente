@@ -5,7 +5,7 @@ name: Observatorio diario
 # señales de desvío). No toca main ni despliega nada. Lanzable a mano desde Actions.
 on:
   schedule:
-    - cron: "41 4 * * *"
+    - cron: "17 3 * * *"
   workflow_dispatch:
   # Para probar cambios del propio observatorio sin esperar a main.
   push:
@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir -p "$PREV"
           if git rev-parse -q --verify origin/observatorio >/dev/null; then
-            last=$(git ls-tree --name-only origin/observatorio informes/ | sort | tail -1)
+            last=$(git ls-tree --name-only origin/observatorio informes/ | awk -v today="informes/$(date -u +%F)" '$0 < today' | sort | tail -1)
             if [ -n "$last" ]; then git archive origin/observatorio "$last" | tar -x -C "$PREV" --strip-components=2; fi
             echo "previo: $last"
           fi
@@ -136,7 +136,7 @@ jobs:
             echo "## Último informe: [$day]($day/00-resumen-ejecutivo.md)"
             echo
             echo "## Histórico centralizado"
-            find /tmp/obs/docs/observabilidad -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort -r | sed 's#.*#- [&]( &/README.md)#; s#( #(#'
+            find /tmp/obs/docs/observabilidad -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r | sed 's#.*#- [&]( &/README.md)#; s#( #(#'
             echo
             echo "[Histórico anterior y entradas originales](../../README.md)"
           } > /tmp/obs/docs/observabilidad/README.md
@@ -157,8 +157,18 @@ jobs:
           git add -A
           if ! git diff --cached --quiet; then
             git commit -qm "observatorio: $day"
-            git push -q origin observatorio
+            for attempt in 1 2 3 4; do
+              if git push -q origin observatorio; then exit 0; fi
+              git pull -q --rebase origin observatorio
+            done
+            echo "::error::No se ha podido publicar el informe diario"
+            exit 1
           fi
+      - name: Aviso de fallo del observatorio
+        if: failure()
+        run: |
+          echo "::error::Observatorio diario fallido; revisar ejecución $GITHUB_RUN_ID"
+          echo "## Observatorio fallido: no considerar el día certificado" >> "$GITHUB_STEP_SUMMARY"
       - name: Resumen en Actions
         run: cat "$OUT/README.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
