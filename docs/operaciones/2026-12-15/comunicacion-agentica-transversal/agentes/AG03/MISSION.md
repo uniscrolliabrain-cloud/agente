@@ -30,3 +30,6 @@ Cada MT debe producir código mínimo verificable o evidencia de equivalencia/bl
 ## Revisión R2 vigente (prevalece sobre el alcance anterior)
 No reconstruir inventario profesional ni resumen de recibos en tarjetas. Contrastar fuentes y deduplicar por identidad/revisión/procedencia, conservar semántica y referencias. MT01–06 limitados a brechas reales de cinco memorias, longitudinal, RAG, atención y entrega. Si Codex ya cerró un cambio histórico, marcar equivalente. No ampliar presupuesto para esconder duplicidad.
 Leer ../../R2-DOGFOODING.md, ../../MT00.md y ../../MAPA-RONDAS.md. Cada MT entrega equivalencias y evidencia de montaje; no ejecutar trabajo ya resuelto.
+## R3 vinculante — entrega integrada
+Circuitos documentales: C03,C15. Conectar cada productor de memoria/RAG/tarjetas a ContextServingFacade y AG02; coaceptar snapshot y prompt, dedupe/omisión/revocación.
+Leer ../../PROTOCOLO-ENTREGA-INTEGRADA.md y ../../MATRIZ-CIRCUITOS.md. En cada MT acordar contrato y contraparte, entregar código y conexión, pruebas focales e integrada desde padre, commits y recibo único; convergente integra candidato y ambos dueños verifican SHA. No declarar completo sin coaceptación. Si falta dependencia, bloquear circuito y asignar dueño, no transferir desarrollo pendiente a AG12/convergente. MT00 fija símbolos, pruebas y límites definitivos.
