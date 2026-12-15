@@ -1,3 +1,4 @@
+import { installCapabilityBatch } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
@@ -498,14 +499,8 @@ export async function createApp(
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
   }
-  const installationNames = new Set<string>();
-  for (const installation of options.capabilityInstallations ?? []) {
-    if (installationNames.has(installation.packageName)) throw Error("CHILD_INSTALLATION_DUPLICATE");
-    installationNames.add(installation.packageName);
-    await installation.install({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors }, {
-      mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead,
-    });
-  }
+  await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
+    options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead });
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
   if(agent.capabilityMode==="published"){
