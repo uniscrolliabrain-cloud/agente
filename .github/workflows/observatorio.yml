@@ -87,20 +87,22 @@ jobs:
       - name: Runtime desplegado
         continue-on-error: true
         env:
-          AGNTIA_API_URL: ${{ secrets.AGNTIA_API_URL }}
-          AGNTIA_OBS_EMAIL: ${{ secrets.AGNTIA_OBS_EMAIL }}
-          AGNTIA_OBS_PASSWORD: ${{ secrets.AGNTIA_OBS_PASSWORD }}
+          AGNTIA_OBS_PRIVATE_OUTPUT: ${{ github.event.repository.private == true && '1' || '0' }}
+          AGNTIA_OBS_TENANTS: ${{ vars.AGNTIA_OBS_TENANTS }}
+          AGNTIA_API_URL: ${{ github.event.repository.private == true && secrets.AGNTIA_API_URL || '' }}
+          AGNTIA_OBS_EMAIL: ${{ github.event.repository.private == true && secrets.AGNTIA_OBS_EMAIL || '' }}
+          AGNTIA_OBS_PASSWORD: ${{ github.event.repository.private == true && secrets.AGNTIA_OBS_PASSWORD || '' }}
         run: npx tsx scripts/observe/runtime-informes.ts --dir "$OUT" --previous "$PREV" --days 1
 
       - name: Repositorios hijos
         env:
-          AGNTIA_CHILDREN_TOKEN: ${{ secrets.AGNTIA_CHILDREN_TOKEN }}
+          AGNTIA_CHILDREN_TOKEN: ${{ github.event.repository.private == true && secrets.AGNTIA_CHILDREN_TOKEN || '' }}
         run: npx tsx scripts/observe/repos-hijos.ts --dir "$OUT"
 
       - name: Infraestructura de observabilidad
         env:
-          AGNTIA_API_URL: ${{ secrets.AGNTIA_API_URL }}
-          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+          AGNTIA_API_URL: ${{ github.event.repository.private == true && secrets.AGNTIA_API_URL || '' }}
+          METRICS_TOKEN: ${{ github.event.repository.private == true && secrets.METRICS_TOKEN || '' }}
         run: npx tsx scripts/observe/infra-observabilidad.ts --dir "$OUT"
 
       - name: Informes
