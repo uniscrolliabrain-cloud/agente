@@ -59,7 +59,7 @@ export async function prepareProfessionalProjection(identity:CognitiveIdentity,p
       const r=rowsById.get(a.declarationId);
       if(!r||r.nativeId!==a.nativeId||r.contractDigest!==a.contractDigest||r.status!==a.status)
         throw Error("PROFESSIONAL_PROJECTION_BINDING");
-      if(!await ports.canDisclose(scope,structuredClone(r)))continue;
+      if(await ports.canDisclose(scope,structuredClone(r)) !== true)continue;
       const installation=r.nativeId===null?undefined:installed.get(r.nativeId);
       const installationConfirmed=Boolean(installation&&installation.contractDigest===r.contractDigest&&installation.version===r.contractVersion);
       const candidate=installationConfirmed&&r.status==="registered-in-bundle"&&r.nativeId!==null&&
