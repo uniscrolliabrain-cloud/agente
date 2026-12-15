@@ -8,7 +8,7 @@ const dir = outDir();
 const load = (name: string) => { try { return JSON.parse(read(join(dir, `${name}.json`))); } catch { return null; } };
 const reports = readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md").map((f) => f.replace(/\.md$/, "")).sort();
 const signals: string[] = [];
-const expected = ["empresa-evolucion", "repos-hijos", "auditorias", "tests-salud", "biopsia-diaria", "arquitectura", "rumbo", "api", "configuracion", "documentacion", "superficies", "capacidades", "dependencias", "ramas", "convergencias", "codigo", "campanas", "runtime"];
+const expected = ["consumo-recibos", "empresa-evolucion", "repos-hijos", "auditorias", "tests-salud", "biopsia-diaria", "arquitectura", "rumbo", "api", "configuracion", "documentacion", "superficies", "capacidades", "dependencias", "ramas", "convergencias", "codigo", "campanas", "runtime"];
 for (const name of expected) {
   if (!reports.includes(name)) signals.push(`**observatorio** · informe ausente: ${name}`);
 }
@@ -49,12 +49,23 @@ if (!children?.complete) signals.push("**repos hijos** · cobertura incompleta")
 push("repos hijos", children?.signals);
 const evolution = load("empresa-evolucion")?.data;
 if (!evolution?.complete) signals.push("**empresa** · evolución del cuaderno y métodos sin cobertura completa");
+const business = load("consumo-recibos")?.data;
+if (!business?.complete) signals.push("**consumo y recibos** · cobertura incompleta");
+for (const co of business?.companies ?? []) {
+  const totals = co.effects?.totals;
+  if (totals) {
+    const unresolved = (totals.uncertain ?? 0) + (totals.accepted_unconfirmed ?? 0) + (totals.pending ?? 0);
+    if (unresolved) signals.push(`**efectos** · empresa ${co.tenantId}: ${unresolved} recibos pendientes de verificar o reconciliar`);
+  }
+  if (co.learning?.consumption && !co.learning.consumption.priced) signals.push(`**consumo** · empresa ${co.tenantId}: precios no configurados`);
+}
 const rt = load("runtime")?.data;
 if (rt && !rt.connected) signals.push("**runtime** · sin conexión acreditada al API desplegado; revisar credenciales y conectividad");
 if (rt?.connected && !rt.complete) signals.push("**runtime** · cobertura parcial o sin empresas autorizadas");
 for (const co of rt?.companies ?? []) for (const f of co.firing ?? []) signals.push(`**runtime · ${co.name}** · ${f}`);
 const date = new Date().toISOString().slice(0, 10);
 const TITLES: Record<string, string> = {
+  "consumo-recibos": "Consumo, aprendizaje y recibos de negocio",
   "empresa-evolucion": "Evolución empresarial y métodos",
   "repos-hijos": "Repositorios hijos: CI, releases y artefactos",
   "runtime": "Runtime desplegado: taller, censo, SOPs y alertas", "convergencias": "Mapa de convergencia del código", "auditorias": "Gates y auditorías", "tests-salud": "Salud de las pruebas", "biopsia-diaria": "Biopsia diaria · 30 dominios",
