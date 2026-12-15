@@ -96,6 +96,12 @@ jobs:
           AGNTIA_CHILDREN_TOKEN: ${{ secrets.AGNTIA_CHILDREN_TOKEN }}
         run: npx tsx scripts/observe/repos-hijos.ts --dir "$OUT"
 
+      - name: Infraestructura de observabilidad
+        env:
+          AGNTIA_API_URL: ${{ secrets.AGNTIA_API_URL }}
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+        run: npx tsx scripts/observe/infra-observabilidad.ts --dir "$OUT"
+
       - name: Informes
         run: |
           A="--dir $OUT --previous $PREV"
