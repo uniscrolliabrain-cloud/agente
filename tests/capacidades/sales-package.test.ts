@@ -51,9 +51,9 @@ test("shared bootstrap installs the real packed SDK with measured pin",async()=>
   assert.deepEqual(await installation!.install({registry,executors}),[SALES_QUOTE_ID]);
   assert.ok(executors.has(SALES_QUOTE_ID));
   assert.equal(pin.artifactDigest,"506700ef03e9e72e39aace64a4ffd56169e583ed4296adac1b362318f52713e6");
-  const result=await executors.get(SALES_QUOTE_ID)!({requestRef:"q1",revision:"r1",snapshotDigest:digest(snapshot)},ctx);
-  assert.equal(result.outcome,"confirmed");
-  assert.deepEqual(result.output,await calculate(snapshot));
+  const execution={tenantId:"t1",owner:"a1",actorId:"a1",roleId:"sales",role:"agent" as const,requestId:"req-sales",taskId:"task-sales"};
+  const result=await executors.get(SALES_QUOTE_ID)!.run(execution,SALES_QUOTE_ID,{kind:SALES_QUOTE_ID,data:{requestRef:"q1",revision:"r1",snapshotDigest:digest(snapshot)}},undefined,ctx.signal);
+  assert.deepEqual(result,{outcome:"confirmed",value:await calculate(snapshot)});
   assert.equal((await calculate(snapshot)).totals.total.amount,"242.00");
   console.log("AG10_PIN",JSON.stringify(pin));
  }finally{if(previous===undefined)delete process.env.SALES_QUOTE_SNAPSHOTS;else process.env.SALES_QUOTE_SNAPSHOTS=previous;}
