@@ -1,0 +1,2 @@
+# MT14 — registro técnico derivado
+12 agentes, 60 MT + 6 convergencia, estimación. Ver PLAN-EJECUCION, CONTRATOS y agentes/ para misiones, fuentes y ownership. AGENTS.md vigente requiere typecheck y pruebas focales; no importar excepción CORE12 sin nueva instrucción. Dependencias locales, no barrera global. Lecturas pendientes se mantienen explícitas.
