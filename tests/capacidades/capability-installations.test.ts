@@ -6,6 +6,8 @@ import {
   type CapabilityInstallation,
 } from "../../apps/server/src/capability-installations.ts";
 import { capabilityContractSchema } from "../../packages/domain/src/capability.ts";
+import { digest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
+import type { CapabilityPackage } from "../../packages/domain/src/capability-package.ts";
 import { CapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
 
 const manifestPin = {
@@ -107,4 +109,25 @@ test("joint installation preserves the live registry if a later child fails", as
   assert.ok(target.executors.has("test.read"));
   await assert.rejects(installCapabilityBatch(target,[first,first]),/CHILD_INSTALLATION_DUPLICATE/);
   assert.equal(target.executors.size,1);
+});
+
+test("final child packages require exact host factory, manifest and artifact evidence", async () => {
+  const packageName="@agntia-branding/domain";
+  const contract=capabilityContractSchema.parse({id:"test.read",name:"Test read",version:"1.0.0",kind:"tool",requiresApproval:false,sideEffects:[{kind:"read",target:"fixture",reversible:true}]});
+  let calls=0;
+  const pkg:CapabilityPackage={manifest:{packageName,version:"0.1.0",origin:"agntia-branding",contractVersion:1,capabilities:[contract]},executors:{"test.read":async()=>{calls++;return {output:"synthetic"};}}};
+  const exact={packageName,version:pkg.manifest.version,origin:pkg.manifest.origin,manifestDigest:digest(pkg.manifest),artifactDigest:"c".repeat(64)};
+  const target:Parameters<CapabilityInstallation["install"]>[0]={registry:new CapabilityRegistry(),executors:new Map()};
+  const build=(p=exact)=>buildCapabilityInstallations(JSON.stringify([p]));
+  await assert.rejects(installCapabilityBatch(target,build()),/CHILD_FINAL_PACKAGE_HOST_REQUIRED/);
+  const withPackage=(candidate:CapabilityPackage,measured:string|undefined)=>({...target,finalPackages:new Map([[packageName,{package:candidate,verifyArtifact:()=>measured}]])});
+  await assert.rejects(installCapabilityBatch(withPackage({...pkg,manifest:{...pkg.manifest,packageName:"wrong"}},exact.artifactDigest),build()),/CHILD_FINAL_PACKAGE_NAME_MISMATCH/);
+  await assert.rejects(installCapabilityBatch(withPackage(pkg,undefined),build()),/PACKAGE_ARTIFACT_UNVERIFIED/);
+  await assert.rejects(installCapabilityBatch(withPackage(pkg,exact.artifactDigest),build({...exact,manifestDigest:"d".repeat(64)})),/PACKAGE_DIGEST_MISMATCH/);
+  assert.deepEqual(await target.registry.list(),[]);
+  assert.equal(target.executors.size,0);
+  assert.deepEqual(await installCapabilityBatch(withPackage(pkg,exact.artifactDigest),build()),["test.read"]);
+  assert.ok(await target.registry.get("test.read"));
+  assert.ok(target.executors.has("test.read"));
+  assert.equal(calls,0,"composition never dispatches a capability");
 });
