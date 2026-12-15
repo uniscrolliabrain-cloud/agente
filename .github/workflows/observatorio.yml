@@ -121,7 +121,25 @@ jobs:
           else
             git worktree add --detach /tmp/obs && (cd /tmp/obs && git checkout -q --orphan observatorio && git rm -rqf .)
           fi
-          mkdir -p "/tmp/obs/informes/$day" && cp -r "$OUT"/. "/tmp/obs/informes/$day/"
+          # Publicación compatible: conservar las rutas históricas y centralizar el día.
+          test -s "$OUT/README.md"
+          mkdir -p "/tmp/obs/informes" "/tmp/obs/docs/observabilidad"
+          for target in "/tmp/obs/informes/$day" "/tmp/obs/docs/observabilidad/$day"; do
+            rm -rf -- "$target"
+            mkdir -p "$target"
+            cp -r "$OUT"/. "$target/"
+          done
+          cp "$OUT/README.md" "/tmp/obs/docs/observabilidad/$day/00-resumen-ejecutivo.md"
+          {
+            echo "# Observabilidad de AgntiaPro"
+            echo
+            echo "## Último informe: [$day]($day/00-resumen-ejecutivo.md)"
+            echo
+            echo "## Histórico centralizado"
+            find /tmp/obs/docs/observabilidad -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' | sort -r | sed 's#.*#- [&]( &/README.md)#; s#( #(#'
+            echo
+            echo "[Histórico anterior y entradas originales](../../README.md)"
+          } > /tmp/obs/docs/observabilidad/README.md
           cd /tmp/obs
           {
             echo "# Observatorio de AgntiaPro"
@@ -136,7 +154,11 @@ jobs:
             echo "## Histórico"
             ls -1 informes | sort -r | sed 's#.*#- [&](informes/&/README.md)#'
           } > README.md
-          git add -A && git commit -qm "observatorio: $day" && git push -q origin observatorio
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -qm "observatorio: $day"
+            git push -q origin observatorio
+          fi
       - name: Resumen en Actions
         run: cat "$OUT/README.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
