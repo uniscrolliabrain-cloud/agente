@@ -89,7 +89,7 @@ jobs:
           AGNTIA_API_URL: ${{ secrets.AGNTIA_API_URL }}
           AGNTIA_OBS_EMAIL: ${{ secrets.AGNTIA_OBS_EMAIL }}
           AGNTIA_OBS_PASSWORD: ${{ secrets.AGNTIA_OBS_PASSWORD }}
-        run: npx tsx scripts/observe/runtime-informes.ts --dir "$OUT" --days 1
+        run: npx tsx scripts/observe/runtime-informes.ts --dir "$OUT" --previous "$PREV" --days 1
 
       - name: Repositorios hijos
         env:
