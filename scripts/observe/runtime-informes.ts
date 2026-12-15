@@ -18,6 +18,7 @@ type Effects = {total:number;totals:Record<string,number>;byCapability:{capabili
 const business: {tenantId:string;learning:Learning|null;effects:Effects|null}[] = [];
 const businessLines: string[] = [];
 type Installation = {packageName:string;nativeId:string;version:string;state:string;contractDigest:string;manifestDigest:string|null;artifactDigest:string|null;origin:string|null};
+const circuitRows: {tenantId:string; available:boolean; busEvents:number|null; consumers:{consumer:string;lag:number|null;deadLetters:number;retries:number}[]; classified:number|null; thoughts:number|null; graphLayers:number|null}[] = [];
 const installations: {tenantId:string;available:boolean;installed:Installation[]}[] = [];
 const privateOutput = process.env.AGNTIA_OBS_PRIVATE_OUTPUT === "1";
 const allowedTenants = new Set((process.env.AGNTIA_OBS_TENANTS ?? "").split(",").map(x=>x.trim()).filter(Boolean));
@@ -29,6 +30,7 @@ if (!client) {
   writeReport("empresa-evolucion", "Evolución empresarial y métodos", ["- NO_DATA: producción no conectada."], {snapshots:[], complete:false});
   writeReport("consumo-recibos", "Consumo y recibos de negocio", ["- NO_DATA: producción no conectada."], {companies:[],complete:false});
   writeReport("instalaciones-runtime","Instalaciones observadas en API",["- NO_DATA: producción no conectada."],{companies:[],complete:false});
+  writeReport("circuito-determinista","Circuito determinista",["- NO_DATA: producción no conectada."],{companies:[],complete:false});
   process.exit(0);
 }
 const lines: string[] = [];
@@ -59,7 +61,7 @@ try {
       row.firing = r.alerts.filter((a) => a.state === "firing").map((a) => a.title);
       return ["# Alertas", "", ...r.alerts.map((a) => `- ${a.state === "firing" ? "🔴" : a.state === "ok" ? "🟢" : "⚪"} ${a.title}: ${a.value ?? "sin datos"} (umbral ${a.threshold})`)].join("\n") + "\n";
     });
-    const census = await client.json<{ circuit: { fast: { total: number } }; sessions: unknown[]; sops: unknown[]; notebook?: {pages?:Revision[]; methods?:{list?:Revision[]}}; learning?: Learning; effects?: Effects; capabilities?: {installationEvidenceAvailable?:boolean;installed?:Installation[]} }>(`/api/observation/census?${q}`, co.tenantId).catch(() => null);
+    const census = await client.json<{ circuit: { fast: { total: number } }; sessions: unknown[]; sops: unknown[]; notebook?: {pages?:Revision[]; methods?:{list?:Revision[]}}; learning?: Learning; effects?: Effects; capabilities?: {installationEvidenceAvailable?:boolean;installed?:Installation[]}; bus?:{events:number;consumers:{consumer:string;lag:number|null;inbox:Record<string,number>}[]}; jev?:{classified:number}; thoughts?:{total:number}; graph?:{layers:unknown[]} }>(`/api/observation/census?${q}`, co.tenantId).catch(() => null);
     row.turns = census?.circuit?.fast?.total ?? null; row.sessions = census?.sessions?.length ?? null; row.sops = census?.sops?.length ?? null;
     const pages = census?.notebook?.pages, methods = census?.notebook?.methods?.list;
     if (Array.isArray(pages) && Array.isArray(methods)) {
@@ -99,6 +101,9 @@ try {
       effects ? "- Recibos observados: "+effects.total+"; "+Object.entries(effects.totals).map(([k,v])=>k+"="+v).join(", ") : "- Efectos: NO_DATA",
       ...((effects?.byCapability ?? []).map(x=>"- Capacidad "+x.capability+": "+Object.entries(x.states).map(([k,v])=>k+"="+v).join(", "))),
       ...((effects?.toReconcile ?? []).map(x=>"- Reconciliar "+x.id+" · "+x.capability+" · "+x.state)), "");
+    const bus=census?.bus, jev=census?.jev, thoughts=census?.thoughts, graph=census?.graph;
+    const availableCircuit=!!bus && Array.isArray(bus.consumers) && typeof jev?.classified==="number" && typeof thoughts?.total==="number" && Array.isArray(graph?.layers);
+    circuitRows.push({tenantId:co.tenantId,available:availableCircuit,busEvents:bus?.events??null,consumers:(bus?.consumers??[]).map(x=>({consumer:x.consumer,lag:x.lag,deadLetters:x.inbox.dead_letter??0,retries:x.inbox.retry??0})),classified:jev?.classified??null,thoughts:thoughts?.total??null,graphLayers:graph?.layers?.length??null});
     const caps = census?.capabilities;
     const available = caps?.installationEvidenceAvailable === true && Array.isArray(caps.installed);
     installations.push({tenantId:co.tenantId,available,installed:available ? caps!.installed!.map(x=>({packageName:x.packageName,nativeId:x.nativeId,version:x.version,state:x.state,contractDigest:x.contractDigest,manifestDigest:x.manifestDigest,artifactDigest:x.artifactDigest,origin:x.origin})) : []});
@@ -119,3 +124,5 @@ writeReport("empresa-evolucion","Evolución empresarial y métodos",["- Comparac
 writeReport("consumo-recibos","Consumo y recibos de negocio",["- Fuente: lentes canónicas del censo; no se ejecutan efectos ni se reconcilian automáticamente.", "- Consumo estimado no equivale a facturación. Los recibos y métodos pueden estar limitados por la consulta del servidor.", ...businessLines],{companies:business,complete:connected&&!collectionFailed&&business.length===allowedTenants.size&&business.length>0&&business.length===summary.length&&business.every(x=>x.learning!==null&&x.effects!==null)});
 
 writeReport("instalaciones-runtime","Instalaciones observadas en API",["- Evidencia del proceso API, no del worker ni de autorización empresarial.", ...installations.flatMap(x=>["## Empresa "+x.tenantId, x.available ? "- Fuente disponible; registros observados: "+x.installed.length : "- NO_DATA: fuente no disponible", ...x.installed.map(i=>"- "+i.packageName+"@"+i.version+" · "+i.nativeId+" · "+i.state+" · artefacto "+(i.artifactDigest??"NO_DATA"))])],{companies:installations,complete:connected&&!collectionFailed&&installations.length===allowedTenants.size&&installations.length>0&&installations.every(x=>x.available)});
+
+writeReport("circuito-determinista","Circuito determinista: bus, JEV, thoughts y grafo",["- Fuente: censo canónico; totales observados, no incrementos diarios ni certificación causal.", ...circuitRows.flatMap(x=>["## Empresa "+x.tenantId,x.available?"- Lentes disponibles; no implica actividad efectiva.":"- NO_DATA o cobertura parcial","- Eventos: "+(x.busEvents??"NO_DATA")+" · clasificaciones: "+(x.classified??"NO_DATA")+" · thoughts: "+(x.thoughts??"NO_DATA")+" · capas: "+(x.graphLayers??"NO_DATA"),...x.consumers.map(y=>"- "+y.consumer+" · lag "+(y.lag??"NO_DATA")+" · cartas muertas "+y.deadLetters+" · reintentos "+y.retries)])],{companies:circuitRows,complete:connected&&!collectionFailed&&circuitRows.length===allowedTenants.size&&circuitRows.length>0&&circuitRows.every(x=>x.available)});
