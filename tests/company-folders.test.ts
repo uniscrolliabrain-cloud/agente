@@ -36,10 +36,16 @@ const PHASE1_TOOLS = new Set([
 ]);
 
 for (const slug of COMPANIES) {
-  test(`${slug}: la carpeta valida, con cinco profesionales y SOPs solo de preparacion`, async () => {
+  test(`${slug}: la carpeta valida, con su equipo profesional y SOPs solo de preparacion`, async () => {
     const company = await loadCompanyFolder(`clientes/${slug}/agency.json`);
     assert.equal(company.profile.tenantId, slug);
-    assert.equal(company.personas.length, 5);
+    assert.equal(company.personas.length, slug === "agntia" ? 6 : 5);
+    if (slug === "agntia") {
+      const ana = company.personas.find(p => p.persona.id === "ana-publicista");
+      assert.ok(ana);
+      assert.deepEqual(ana.sopIds, []);
+      assert.equal(ana.persona.capabilities.crossTenant, false);
+    }
 
     const assigned = new Set(company.team.personas.flatMap((persona) => persona.sopIds));
     for (const sop of company.sops) {
