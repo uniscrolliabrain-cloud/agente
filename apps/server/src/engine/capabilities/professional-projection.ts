@@ -17,6 +17,8 @@ export interface ProfessionalProjectionPorts {
   }|null>;
   assertAuthorized(identity:CognitiveIdentity):Promise<void>;
   authority:Pick<AuthorityGate,"slowCatalog">;
+  // Explicit field-level disclosure decision, independent of proposal eligibility.
+  canDisclose(identity:CognitiveIdentity, row:Inventory["rows"][number]):Promise<boolean>;
 }
 
 /** Bounded descriptive intersection. Catalog presence is only a proposal
@@ -40,21 +42,23 @@ export async function prepareProfessionalProjection(identity:CognitiveIdentity,p
     const catalog=await ports.authority.slowCatalog(scope.tenantId,scope.actorId,s.role.id);
     const rowsById=new Map(inventory.rows.map(r=>[r.id,r]));
     const roleTools=new Set(s.role.allowedTools??[]);
-    const rows=positions[0].capabilities.map(a=>{
+    const rows=[];
+    for(const a of positions[0].capabilities){
       const r=rowsById.get(a.declarationId);
       if(!r||r.nativeId!==a.nativeId||r.contractDigest!==a.contractDigest||r.status!==a.status)
         throw Error("PROFESSIONAL_PROJECTION_BINDING");
+      if(!await ports.canDisclose(scope,structuredClone(r)))continue;
       const candidate=r.status==="registered-in-bundle"&&r.nativeId!==null&&
         roleTools.has(r.nativeId)&&catalog.some(c=>c.id===r.nativeId&&c.contractDigest===r.contractDigest);
-      return {declarationId:r.id,semantic:r.semantic,nativeId:r.nativeId,
+      rows.push({declarationId:r.id,semantic:r.semantic,nativeId:r.nativeId,
         state:candidate?"proposal-candidate":r.status==="unresolved"?"unresolved":"not-confirmed",
-        contractDigest:r.contractDigest};
-    });
+        contractDigest:r.contractDigest});
+    }
     const bounded=rows.slice(0,20);
     while(bounded.length && Buffer.byteLength(JSON.stringify(bounded),"utf8")>6000) bounded.pop();
     const projection={rows:bounded,omitted:rows.length-bounded.length,authority:"none" as const};
     await ports.assertAuthorized(scope);
-    return {projection,revision:digest({s,catalog})};
+    return {projection,revision:digest({s,catalog,projection})};
   };
   const initial=await read();
   if(!initial)return undefined;
