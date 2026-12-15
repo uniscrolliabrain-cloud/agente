@@ -52,6 +52,7 @@ export const SPACE_LABELS: Partial<Record<AppView, string>> = {
   "centro-mando": "Analítica",
   apps: "Apps",
   formation: "Formación",
+  "avatar-studio": "Avatar Studio",
   users: "Usuarios",
 };
 

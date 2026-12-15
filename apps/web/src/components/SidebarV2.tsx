@@ -34,7 +34,7 @@ import { WhatsAppIcon } from "./WhatsAppIcon";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
-export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation";
+export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation" | "avatar-studio";
 
 interface Props {
   activeView: AppView;
@@ -141,6 +141,7 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
   { id: "operations", label: "Operaciones", icon: ClipboardList },
   // TEAM_VIEW_V1 - personas y agentes IA en la misma pantalla.
   { id: "team", label: "Equipo", icon: Users },
+  { id: "avatar-studio", label: "Avatar Studio", icon: UserCog },
   // WS_UI_SIDEBAR_ITEM_V1
   { id: "workspace", label: "Workspaces", icon: PanelsTopLeft },
   // COMMAND_CENTER_VIEW_V1 - la analitica del tenant, separada del centro de mando.
