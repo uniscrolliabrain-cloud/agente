@@ -148,7 +148,7 @@ export class HumanTurnJournal {
   /** C04 continuity: newest completed, authorized turns from the existing journal.
    * Never trust prior messages supplied by the client or replay incomplete runs.
    * Stop at the byte budget; retain complete user/assistant pairs. */
-  async recentCompleted(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, personaDigest: string | null, limit = 9) {
+  async recentCompleted(identity: CognitiveIdentity, threadId: string, beforeMessageId: string, personaId: string | null, personaDigest: string | null, limit = 9, retainedOrigins?: {threadId:string;runId:string;inputEventId:string}[]) {
     if (!threadId || threadId.length > 200 || !beforeMessageId || beforeMessageId.length > 200 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)
       throw Error("HUMAN_JOURNAL_QUERY_INVALID");
     await this.context.assertAuthorized(identity);
@@ -181,6 +181,7 @@ export class HumanTurnJournal {
       if (bytes + size > 16000) break;
       bytes += size;
       pairs.push(pair);
+      retainedOrigins?.push({threadId,runId:human.payload.runId,inputEventId:human.id});
       for (const message of pair) seen.add(message.id);
     }
     await this.context.assertAuthorized(identity);
