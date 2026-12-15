@@ -35,6 +35,7 @@ export const workspaceExecutionEffectSchema = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("sample"), state: z.literal("simulated"), summary: z.string().min(1).max(16000) }),
   z.strictObject({ mode: z.literal("live"), state: z.literal("accepted"), summary: z.string().min(1).max(16000),
     evidence: z.discriminatedUnion("family", [
+      z.strictObject({ family: z.literal("resend"), messageId: receiptId }),
       z.strictObject({ family: z.literal("gmail"), messageId: receiptId, threadId: receiptId.optional() }),
       z.strictObject({ family: z.literal("calendar"), calendarId: receiptId, eventId: receiptId, operation: z.enum(["create", "update", "delete"]) }),
       z.strictObject({ family: z.literal("drive"), fileId: receiptId, operation: z.enum(["rename", "trash"]) }),

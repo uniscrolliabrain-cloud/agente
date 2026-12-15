@@ -25,7 +25,7 @@ export interface EmailAttachment {
 export interface EmailMessage {
   to: string | string[];
   subject: string;
-  html: string;
+  html?: string;
   text?: string;
   from?: string;
   replyTo?: string;
@@ -33,6 +33,7 @@ export interface EmailMessage {
   bcc?: string[];
   attachments?: EmailAttachment[];
   headers?: Record<string, string>;
+  tags?: { name: string; value: string }[];
   /** Clave de idempotencia del emisor: el proveedor no repite el envio. */
   idempotencyKey?: string;
 }
@@ -91,13 +92,14 @@ export class ResendClient {
     if (to.length === 0 || to.length > MAX_RECIPIENTS) {
       throw new AppError(`El envio admite entre 1 y ${MAX_RECIPIENTS} destinatarios`, 422);
     }
-    if (!message.html.trim()) throw new AppError("El cuerpo html esta vacio", 422);
+    if (!message.html?.trim() && !message.text?.trim())
+      throw new AppError("El cuerpo del correo esta vacio", 422);
 
     const body: Record<string, unknown> = {
       from,
       to,
       subject,
-      html: message.html,
+      ...(message.html ? { html: message.html } : {}),
       ...(message.text ? { text: message.text } : {}),
       ...(message.replyTo ? { reply_to: assertEmail(message.replyTo, "reply-to") } : {}),
       ...(message.cc?.length ? { cc: message.cc.map((value) => assertEmail(value, "cc")) } : {}),
@@ -112,6 +114,7 @@ export class ResendClient {
           }
         : {}),
       ...(message.headers ? { headers: message.headers } : {}),
+      ...(message.tags?.length ? { tags: message.tags } : {}),
     };
 
     let response: Response;
@@ -135,7 +138,7 @@ export class ResendClient {
       );
     }
 
-    if (response.status >= 500 || response.status === 408 || response.status === 429) {
+    if (response.status >= 500 || response.status === 408 || response.status === 409 || response.status === 429) {
       await response.body?.cancel().catch(() => {});
       throw new OutcomeUnknownError(
         "Resend no confirmo el envio; revisa la bandeja antes de reintentar.",
@@ -149,7 +152,9 @@ export class ResendClient {
     if (!response.ok) {
       const detail = typeof payload?.message === "string" ? payload.message
         : typeof payload?.name === "string" ? payload.name : `HTTP ${response.status}`;
-      throw new AppError(`Resend rechazo el envio: ${detail.slice(0, 200)}`, 422);
+      throw Object.assign(new AppError(`Resend rechazo el envio: ${detail.slice(0, 200)}`, 422), {
+        outcome: "failed_without_effect",
+      });
     }
     if (typeof payload?.id !== "string" || !payload.id.trim()) {
       throw new OutcomeUnknownError("Resend acepto la peticion sin devolver id de mensaje.");

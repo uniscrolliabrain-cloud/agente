@@ -80,13 +80,16 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
               </div>
             )}
             {/* APPROVAL_PROVIDER_V1 (campana 14) - proveedor y recibo visibles. */}
-            {action && (action as { provider?: string }).provider && (
+            {action?.provider && (
               <div className="modal-sub" style={{ color: "var(--v2-text-3)" }}>
-                Proveedor: {(action as { provider?: string }).provider}
-                {(action as { providerResult?: string }).providerResult
-                  ? ` · ${(action as { providerResult?: string }).providerResult}`
+                Proveedor: {action.provider}
+                {action.providerResult
+                  ? ` · ${action.providerResult}`
                   : ""}
               </div>
+            )}
+            {action?.provider === "resend" && action.account && (
+              <div className="modal-sub">Remitente: {action.account}</div>
             )}
             {action && action.status === "expired" && (
               <div className="modal-sub" style={{ color: "var(--v2-warn-text)" }}>

@@ -15,6 +15,8 @@ import { z } from "zod";
 import { parseNodeRef } from "../../../packages/domain/src/node-ref.ts";
 import { emailDraftSchema, proposalSchema } from "../../../packages/domain/src/index.ts";
 import { ActionService } from "./actions.ts";
+import { createResendWorkspace } from "./resend-workspace.ts";
+import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import { createAuth } from "./auth.ts";
@@ -227,6 +229,21 @@ export async function createApp(
   const actions = new ActionService(tdb, {
     execute: (owner, input, connectionId, targetVersion) =>
       workspace.executeEffect(owner, input, connectionId, targetVersion),
+    resend: createResendWorkspace({
+      config,
+      grants: process.env.RESEND_BUSINESS_SENDERS,
+      files,
+      deliveryStore: tdb,
+      canPrepare: async (tenantId, principal) => {
+        const user = await users.getById(principal);
+        if (user?.active !== true) return false;
+        return tenantAccess({
+          membership: await tenantService.findMembership(principal, tenantId),
+          state: await tenantService.tenantState(tenantId),
+          permission: "actions.prepare",
+        }).ok;
+      },
+    }),
     requireTypedEffect: true,
     requireExplicitApprover: compositionMode !== "legacy" || (config.mode !== "sample" && config.authProvider !== "session"),
     expectedEffectMode: config.mode,
@@ -654,6 +671,7 @@ export async function createApp(
       502,
     );
   });
+  app.route("/api/resend", resendDeliveryRoutes(tdb, process.env.RESEND_WEBHOOK_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
   // del middleware de auth recibiria 401 y el canal quedaria muerto en produccion.

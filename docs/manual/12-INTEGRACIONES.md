@@ -30,6 +30,12 @@ Un adaptador traduce el contrato interno al contrato del proveedor y normaliza l
 
 La conexión, la disponibilidad del contrato y la autorización del actor son condiciones independientes. Las capacidades de lectura, escritura y notificación tienen riesgos diferentes. Un proveedor puede aceptar trabajo asíncrono sin haberlo concluido.
 
+## Correo saliente por Resend
+
+`RESEND_API_KEY` y `EMAIL_FROM` configuran el correo transaccional del alta. El correo empresarial utiliza `email.send` con `data.provider` igual a `resend`. Se revisa y autoriza mediante las acciones existentes. El remitente que se muestra en la revisión procede de `RESEND_BUSINESS_SENDERS`, una lista JSON de concesiones con `tenantId`, `principal` y `from`. Se comprueba `actions.prepare` para el principal y `actions.approve` para el aprobador. La lista se configura solo para actores con membresía activa y remitentes verificados, con una única empresa por dirección. Sin concesión vigente el despacho se deniega.
+
+El recibo conserva el ID de Resend con estado `accepted`. El webhook `POST /api/resend/webhook` verifica la firma Svix con `RESEND_WEBHOOK_SECRET` y registra entregas y rebotes contra el recibo original del tenant. Para responder a hilos de Gmail se mantiene la conexión original. Cloudflare Email Routing y el buzón de destino gestionan el correo entrante.
+
 ## Comprobaciones
 
 Antes de declarar un recorrido operativo, comprobar cuenta y tenant, scopes, errores de autenticación, revocación, timeout, límites, resultado y recuperación. Utilizar fixtures para regresiones repetibles y una cuenta de prueba autorizada para validar el contrato externo.
