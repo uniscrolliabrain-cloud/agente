@@ -1,0 +1,2 @@
+# MT15 — entrega documental
+Campaña preparada en comunicacion-agentica-transversal. Misiones consolidadas en un MISSION.md por agente (incluye macroturnos, fuentes, alcance y aceptación), prompt común, contratos y ownership unificados, escenarios, patrimonio, convergencia y ledger. MT10–14 son registros derivados, no transcripción íntegra; MT01–09 se conservan sin cambios. No ramas de ejecución ni cambios funcionales. No certificación ni pruebas ejecutadas. El inicio exige autorización del fundador y fijar SHA vigente.
