@@ -6,6 +6,7 @@ export const founderDigitalPositions = [
   ["technology", "Tecnología y producción digital", "agntia-pedro"],
   ["finance", "Finanzas", "agntia-antonio"],
   ["administration", "Administración y gestoría", "agntia-juan-gestoria"],
+  ["advertising", "Publicidad y dirección creativa", "agntia-ana-publicista"],
 ] as const;
 
 /** Descriptive onboarding proposal, never a membership or activation operation. */

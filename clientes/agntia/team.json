@@ -37,6 +37,10 @@
       "sopIds": [
         "verificar-base-contacto"
       ]
+    },
+    {
+      "id": "ana-publicista",
+      "sopIds": []
     }
   ]
 }
