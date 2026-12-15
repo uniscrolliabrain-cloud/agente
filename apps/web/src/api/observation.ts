@@ -19,6 +19,11 @@ export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:st
   consumption:{lanes:{lane:string;day:string;calls:number}[];totalCalls:number;tokens:number|null;costEur:number|null;note:string};
   procedures:{sops:{sop:string;status:string;count:number}[];triggersFired:{sop:string;lastFiredAt:string}[];
     runsByRole:{role:string;count:number;failed:number;avgMs:number|null}[]};
+  notebook?:{exercises:{total:number;filled:number;edited:number;editedInPeriod:number};areas:{area:string;filled:number;of:number;versions:number;chars:number}[];
+    recent:{id:string;version:number;blocks:number;chars:number;updatedAt:string|null}[];methods:{heads:number;confirmed:number;withdrawn:number;revisions:Counts;list:{id:string;state:string;revision:unknown;methodId:unknown;purpose:unknown}[]}};
+  capabilities?:{total:number;byKind:Counts;byRisk:Counts;requiresApproval:number;withEffects:number;executors:number;withoutExecutor:string[];
+    installed:{packageName:string;nativeId:string;version:string;contractDigest:string;state:string;artifactDigest:string|null;origin:string|null}[];packages:string[];
+    list:{id:string;kind:string;risk:string;requiresApproval:boolean;effects:number;family:string|null;executor:boolean|null}[]}|null;
   agents:{roles:{id:string;name:string;active:boolean;tone:string;objective:string;memories:number;memoryKinds:Counts;
     memoryPolicy:{read:boolean;write:boolean;maxRecall:number|null};sops:number;skills:number;allowedTools:number;permissions:number;personalityRevisions:number}[];
     personalityRevisions:Counts;storedIn:string}};
@@ -53,7 +58,9 @@ export async function readRun(id:string,signal?:AbortSignal){
 // OBSERVATION_TURN_TRACE_V1 - replay de un turno: todo lo que provoco, en orden.
 export type TurnSummary={inputEventId:string;at:string;owner:string;state:string|null;persona:string|null};
 export type TurnTrace={kind:"turn-trace";tenantId:string;inputEventId:string;
-  fast:{runId:string;state:string;persona:string|null;pendingSlowObservation:boolean}|null;
+  fast:{runId:string;state:string;persona:string|null;pendingSlowObservation:boolean;personaDigest?:string|null;responseChars?:number;receiptId?:string|null}|null;
+  prompts?:{lane:string;at:string;tokens:number;messageTokens:number;messages:number;snapshotId:string|null;digest:string;segments:{id:string;revision:number;tokens:number}[];
+    turnContext:{location:Record<string,unknown>|null;method:Record<string,unknown>|null;sources:{kind:string;documentId:string;revision:string|null;fragmentId:string}[];omitted:string[]}|null}[];
   slow:{jobId:string;state:string;attempts:number;failureCode:string|null;skill:string|null}[];
   knowledge:{id:string;kind:string;revision:number;title:string|null;epistemic:string|null;lifecycle:string|null}[];
   edges:{relation:string;from:string;to:string}[];

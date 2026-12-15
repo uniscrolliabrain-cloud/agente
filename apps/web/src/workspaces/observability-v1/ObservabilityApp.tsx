@@ -60,6 +60,8 @@ export type ObservabilitySectionId =
   | "agentes"
   | "informes"
   | "procedimientos"
+  | "cuaderno"
+  | "capacidades"
   | "consumo"
   | "codigo"
   | "integraciones"
@@ -104,6 +106,8 @@ const SECTIONS: Section[] = [
   { id: "panorama", label: "Panorama cognitivo", icon: Activity, group: "Cognición", title: "Censo real de la empresa", lead: "Circuito Slow → Kernel → Runtime → Fast, tarjetas, memoria, grafo multicapa, atención y diario: lo que el sistema ha registrado de verdad." },
   { id: "agentes", label: "Agentes", icon: Brain, group: "Cognición", title: "Empleados digitales y su personalidad", lead: "Identidad, tono, objetivo, memorias propias, SOPs, herramientas y permisos de cada agente, y cuántas veces ha cambiado su personalidad en los chats." },
   { id: "informes", label: "Informes", icon: ClipboardCheck, group: "Cognición", title: "Informes a demanda", lead: "Preguntas sobre lo que el sistema ha registrado: circuito, inteligencia distribuida, conocimiento y dogfooding. Se generan, se guardan y se leen cuando hacen falta." },
+  { id: "cuaderno", label: "Cuaderno y métodos", icon: IdCard, group: "Cognición", title: "Cómo se está compilando la empresa", lead: "Avance de los 64 ejercicios de Mi Empresa, versiones, últimas ediciones y los métodos que has confirmado o retirado." },
+  { id: "capacidades", label: "Capacidades", icon: Layers, group: "Plataforma", title: "Qué puede hacer de verdad el runtime", lead: "Contratos registrados con riesgo, efectos y aprobación, ejecutores, y lo instalado desde los repos hijos." },
   { id: "procedimientos", label: "SOPs y workflows", icon: ClipboardCheck, group: "Cognición", title: "Qué procedimientos se ejecutan", lead: "SOPs ejecutados y cómo terminaron, disparadores que saltaron, runs por rol con su duración y las operaciones del kernel que los autorizaron." },
   { id: "consumo", label: "Consumo de modelos", icon: Activity, group: "Cognición", title: "Cuánto pensamos", lead: "Llamadas a modelos por carril y día, y el trabajo de Slow que generan. Tokens y coste en euros: pendiente." },
   { id: "fast", label: "Fast", icon: Zap, group: "Cognición", title: "El prompt que recibió Fast", lead: "Excepteur sint occaecat cupidatat non proident. Prompt registrado, mensajes enviados, latencia, presupuesto y eventos públicos emitidos." },

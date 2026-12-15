@@ -47,6 +47,21 @@ Tres capas que se complementan:
 - **Sonda de chat** (`.github/workflows/sonda-chat.yml`, solo a mano): manda un mensaje a un agente del
   runtime desplegado y deja en `sondas/` de la rama observatorio la respuesta o el error, los eventos del
   stream y la traza del turno. Sirve para saber exactamente por qué un chat no responde.
+- **Profundidad por turno**: el replay muestra lo que vio el modelo (sobres de prompt Fast/Slow con bytes,
+  mensajes y segmentos de contexto con su revisión) y, cuando existe, el contexto transversal del turno:
+  dónde estabas (superficie, workspace, sección, ejercicio, recurso), método confirmado aplicado con su
+  revisión, fuentes citadas (documento, revisión, fragmento) y lo omitido. Nunca el texto.
+- **Cuaderno y métodos**: avance de los 64 ejercicios por área, versiones, últimas ediciones y métodos
+  confirmados o retirados (`company-notebook-pages`, `company-method-heads/-revisions`). Informe `empresa-compilada`.
+- **Capacidades**: contratos del registro C8 con riesgo, efectos y aprobación, ejecutores, herramientas sin
+  ejecutor y la evidencia de instalación de los repos hijos cuando la composición la entrega.
+- **Mapa de convergencia** (`scripts/observe/convergencias.ts`, diario): ramas de entrega/cierre/convergencia,
+  qué contiene cada una, conflictos REALES con main y entre ellas (`git merge-tree`), ramas de agente sin
+  recoger y trabajo por scope de commit.
+- **Certificación automática** (`.github/workflows/certificar.yml`): cada push a `campaign/**/entrega`,
+  `cierre` o `convergencia*` ejecuta instalación, typecheck, arquitectura, capacidades, auditorías, builds,
+  suite completa, conflictos con main y convergencia, y publica `CERTIFICADO.md` (APTA / NO APTA con el SHA)
+  en `observatorio/certificaciones/`. A mano: Actions → Certificar rama de entrega → rama.
 - Fábrica de integraciones: contrato de observación en [FABRICA-INTEGRACIONES.md](FABRICA-INTEGRACIONES.md).
 
 ## Métricas y Grafana

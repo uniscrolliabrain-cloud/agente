@@ -36,7 +36,8 @@ export async function turnTrace(db: Store, tenantId: string, inputEventId: strin
     const events = await q(`SELECT sequence, event FROM cognition_v2_events WHERE tenant=$1
       AND (event_id=$2 OR event->>'correlationId'=$2 OR event->>'causationId'=$2) ORDER BY sequence LIMIT 300`);
     if (!events.length) return null;
-    const [run] = await q(`SELECT id, state, persona_id AS persona, observation_pending AS pending FROM cognition_v2_chat_runs WHERE tenant=$1 AND input_event_id=$2`);
+    const [run] = await q(`SELECT id, state, persona_id AS persona, persona_digest AS "personaDigest", observation_pending AS pending, length(coalesce(response,'')) AS "responseChars", receipt_id AS "receiptId"
+      FROM cognition_v2_chat_runs WHERE tenant=$1 AND input_event_id=$2`);
     const jobs = await q(`SELECT id, state, attempts, failure_code AS "failureCode", data->'skill'->>'id' AS skill FROM cognition_v2_slow_jobs
       WHERE tenant=$1 AND data->'origin'->>'inputEventId'=$2 ORDER BY id`);
     const proposedIds = events.map((e) => (e.event as { payload?: { record?: { id?: string } } }).payload?.record?.id).filter((x): x is string => typeof x === "string");
@@ -44,6 +45,20 @@ export async function turnTrace(db: Store, tenantId: string, inputEventId: strin
       FROM cognition_v2_objects WHERE tenant=$1 AND $2::text IS NOT NULL AND id = ANY($3::text[]) ORDER BY id, revision DESC`, [proposedIds]) : [];
     const edges = proposedIds.length ? await q(`SELECT data->>'relation' AS relation, data->'from'->>'id' AS "from", data->'to'->>'kind' AS "toKind", data->'to'->>'id' AS "to"
       FROM cognition_v2_edges WHERE tenant=$1 AND $2::text IS NOT NULL AND data->'from'->>'id' = ANY($3::text[]) LIMIT 100`, [proposedIds]) : [];
+    // Lo que vio el modelo: sobres de prompt del run (Fast/Slow) con sus segmentos de contexto y,
+    // si existe, la evidencia del contexto transversal (donde estabas, metodo, fuentes, omisiones).
+    // Nunca devuelve el texto del prompt ni de los mensajes.
+    const runKey = run ? String(run.id) : null;
+    const prompts = runKey ? await q(`SELECT id, lane, created_at AS "createdAt", data->'segments' AS segments, data->'turnContext' AS "turnContext",
+      (data->>'tokens')::int AS tokens, (data->>'messageTokens')::int AS "messageTokens", jsonb_array_length(coalesce(data->'messages','[]'::jsonb)) AS messages,
+      data->>'snapshotId' AS "snapshotId", data->>'digest' AS digest
+      FROM cognition_v2_prompts WHERE tenant=$1 AND $2::text IS NOT NULL AND data->>'runKey'=$3 ORDER BY created_at LIMIT 20`, [runKey]).catch(() => []) : [];
+    if (runKey) {
+      const more = await q(`SELECT sequence, event FROM cognition_v2_events WHERE tenant=$1 AND $2::text IS NOT NULL AND event->>'correlationId'=$3 ORDER BY sequence LIMIT 100`, [runKey]);
+      const seen = new Set(events.map((e) => Number(e.sequence)));
+      for (const e of more) if (!seen.has(Number(e.sequence))) events.push(e);
+      events.sort((a, b) => Number(a.sequence) - Number(b.sequence));
+    }
     const start = Date.parse(String((events[0]!.event as { emittedAt?: string }).emittedAt));
     const timeline = events.map((e) => {
       const ev = e.event as { id: string; type: string; emittedAt: string; source?: { kind?: string; id?: string }; payload?: Record<string, unknown> };
@@ -57,7 +72,18 @@ export async function turnTrace(db: Store, tenantId: string, inputEventId: strin
     });
     return {
       kind: "turn-trace" as const, tenantId, inputEventId,
-      fast: run ? { runId: String(run.id), state: String(run.state), persona: run.persona == null ? null : String(run.persona), pendingSlowObservation: run.pending === true } : null,
+      fast: run ? { runId: String(run.id), state: String(run.state), persona: run.persona == null ? null : String(run.persona), pendingSlowObservation: run.pending === true,
+        personaDigest: run.personaDigest == null ? null : String(run.personaDigest).slice(0, 12), responseChars: Number(run.responseChars ?? 0), receiptId: run.receiptId == null ? null : String(run.receiptId) } : null,
+      prompts: prompts.map((p) => {
+        const segs = (Array.isArray(p.segments) ? p.segments : []) as { id: string; revision: number; tokens: number }[];
+        const tc = (p.turnContext ?? null) as null | { location?: Record<string, unknown>; method?: Record<string, unknown>;
+          sources?: { kind: string; documentId: string; revision: string | null; fragmentId: string }[]; omitted?: string[] };
+        return { lane: String(p.lane), at: String(p.createdAt), tokens: Number(p.tokens ?? 0), messageTokens: Number(p.messageTokens ?? 0), messages: Number(p.messages ?? 0),
+          snapshotId: p.snapshotId == null ? null : String(p.snapshotId), digest: String(p.digest ?? "").slice(0, 12),
+          segments: segs.map((x) => ({ id: x.id, revision: x.revision, tokens: x.tokens })),
+          turnContext: tc ? { location: tc.location ?? null, method: tc.method ?? null,
+            sources: (tc.sources ?? []).map((x) => ({ kind: x.kind, documentId: x.documentId, revision: x.revision, fragmentId: x.fragmentId })), omitted: tc.omitted ?? [] } : null };
+      }),
       slow: jobs.map((j) => ({ jobId: String(j.id), state: String(j.state), attempts: Number(j.attempts ?? 0), failureCode: j.failureCode == null ? null : String(j.failureCode), skill: j.skill == null ? null : String(j.skill) })),
       knowledge: objects.map((o) => ({ id: String(o.id), kind: String(o.kind), revision: Number(o.revision), title: o.title == null ? null : String(o.title),
         epistemic: o.epistemic == null ? null : String(o.epistemic), lifecycle: o.lifecycle == null ? null : String(o.lifecycle) })),
