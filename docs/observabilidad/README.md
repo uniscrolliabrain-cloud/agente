@@ -23,4 +23,23 @@ Antes de activar publicación de datos de producción, comprobar que el reposito
 4. Confirmar informes persistidos, métrica actualizada y alerta de no-datos.
 5. Registrar SHA, run, fecha y estado de cada comprobación. Ausencia de datos no equivale a éxito.
 
-Estado MT03: configuración preparada; acceso directo a Doppler/Fly y escritura de secretos no disponibles en esta sesión. No activado ni certificado.
+
+
+## MT14 — Acta de activación (2026-12-15)
+
+- GitHub confirma que el repositorio padre es **público**. Las ramas, los issues y los artefactos de Actions no constituyen una frontera privada. Por tanto, en este repositorio solo se publicará observación técnica que no contenga datos empresariales privados.
+- Las sondas de chat y los informes del runtime quedan bloqueados en Actions si el destino no es privado. Los informes detallados necesitan un destino privado aprobado, `AGNTIA_OBS_PRIVATE_OUTPUT=1` y la lista explícita `AGNTIA_OBS_TENANTS`. Los secretos de acceso a hijos y métricas se retienen también en workflows públicos.
+- Doppler: conexión autorizada al config de desarrollo de la campaña; acceso a `prd` denegado. No se han leído valores de secretos ni se ha intentado ampliar permisos. No reutilizar el token de desarrollo para producción.
+- GitHub: existen DOPPLER_TOKEN, FLY_API_TOKEN y credenciales de Grafana/Sentry. No aparecen AGNTIA_API_URL, AGNTIA_OBS_EMAIL, AGNTIA_OBS_PASSWORD, AGNTIA_CHILDREN_TOKEN ni METRICS_TOKEN en el inventario de secretos del repositorio. El entorno production no tiene secretos propios registrados. Las variables DOPPLER_PROJECT y DOPPLER_CONFIG apuntan a agntiapro/prd.
+- Fly: API iniciada en fra, worker separado detenido en fra. El manifiesto de API declara worker operativo y cognitivo embebidos; esto no acredita que el despliegue actual cumpla esa configuración. No iniciar el worker separado hasta verificar leases, rol e imagen efectiva.
+- El despliegue existente importa secretos de Doppler y aplica fly.toml/fly.worker.toml. No se ha modificado la configuración efectiva ni se ha reiniciado producción.
+
+### Pendientes para cerrar la activación
+
+1. Certificar código y decidir destino privado de informes detallados; conservar en el padre público únicamente información técnica publicable.
+2. Provisionar usuario de observación dedicado y tenants de pruebas, no reutilizar ADMIN_PASSWORD ni el token de despliegue.
+3. Autorizar configuración prd mediante un operador competente y sincronizar únicamente claves necesarias; no exportar valores a logs o archivos del repositorio.
+4. Aplicar refresco de métricas y catálogo de informes al rol correcto, comprobar recepción efectiva de métricas y exportadores. Verificar el scheduler sobre el proceso activo antes de escalar un worker adicional.
+5. Ejecutar preflight de configuración, sonda en tenant de pruebas y observatorio diario, con SHA/run/resultado. Revisar la entrega privada antes de habilitar avisos automáticos.
+
+Estado: **bloqueado para datos reales, cambios de seguridad preparados; no certificado**.
