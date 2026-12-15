@@ -26,7 +26,7 @@ export async function prepareProfessionalProjection(identity:CognitiveIdentity,p
   const read=async()=>{
     await ports.assertAuthorized(scope);
     const raw=await ports.read(scope);
-    if(!raw) return null;
+    if(!raw) { await ports.assertAuthorized(scope); return null; }
     const s=structuredClone(raw);
     if(s.tenantId!==scope.tenantId||s.actorId!==scope.actorId||s.policyRevision!==scope.policyRevision||
        s.inventory.tenantId!==scope.tenantId||s.assignments.tenantId!==scope.tenantId||
@@ -51,6 +51,7 @@ export async function prepareProfessionalProjection(identity:CognitiveIdentity,p
         contractDigest:r.contractDigest};
     });
     const bounded=rows.slice(0,20);
+    while(bounded.length && Buffer.byteLength(JSON.stringify(bounded),"utf8")>6000) bounded.pop();
     const projection={rows:bounded,omitted:rows.length-bounded.length,authority:"none" as const};
     await ports.assertAuthorized(scope);
     return {projection,revision:digest({s,catalog})};
