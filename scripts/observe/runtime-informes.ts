@@ -12,7 +12,8 @@ type Snapshot = {tenantId:string; pages:Revision[]; methods:Revision[]};
 const snapshots: Snapshot[] = [];
 const prior = previous<{data:{snapshots:Snapshot[]}}>("empresa-evolucion")?.data?.snapshots ?? [];
 const evolution: string[] = [];
-type Learning = {methodUse?: {method:string;revision:number;uses:number;stale:boolean|null}[];consumption?: {estimated:boolean;priced:boolean;lanes:{lane:string;prompts:number;inTokens:number;outTokens:number;costEur:number|null}[];byPersona:{persona:string;turns:number;inTokens:number;outTokens:number;costEur:number|null}[]}};
+type ProviderUsage = {source:string;billingVerified:boolean;groups:{lane:string;persona:string|null;provider:string|null;model:string|null;calls:number;reported:number;inputTokens:number|null;outputTokens:number|null}[]};
+type Learning = {providerUsage?:ProviderUsage|null;methodUse?: {method:string;revision:number;uses:number;stale:boolean|null}[];consumption?: {estimated:boolean;priced:boolean;lanes:{lane:string;prompts:number;inTokens:number;outTokens:number;costEur:number|null}[];byPersona:{persona:string;turns:number;inTokens:number;outTokens:number;costEur:number|null}[]}};
 type Effects = {total:number;totals:Record<string,number>;byCapability:{capability:string;states:Record<string,number>}[];toReconcile:{id:string;capability:string;state:string}[]};
 const business: {tenantId:string;learning:Learning|null;effects:Effects|null}[] = [];
 const businessLines: string[] = [];
@@ -74,6 +75,7 @@ try {
     // Consume the canonical lenses already implemented on main. Do not duplicate classification or pricing.
     const l = census?.learning, e = census?.effects;
     const learning: Learning|null = l?.consumption && Array.isArray(l.methodUse) ? {
+      providerUsage:l.providerUsage?.source==="provider_reported" && Array.isArray(l.providerUsage.groups) ? {source:"provider_reported",billingVerified:false,groups:l.providerUsage.groups.map(x=>({lane:x.lane,persona:x.persona,provider:x.provider,model:x.model,calls:x.calls,reported:x.reported,inputTokens:x.inputTokens,outputTokens:x.outputTokens}))} : null,
       methodUse:l.methodUse.map(m=>({method:m.method,revision:m.revision,uses:m.uses,stale:m.stale})),
       consumption:{estimated:l.consumption.estimated,priced:l.consumption.priced,
         lanes:l.consumption.lanes.map(x=>({lane:x.lane,prompts:x.prompts,inTokens:x.inTokens,outTokens:x.outTokens,costEur:x.costEur})),
@@ -86,6 +88,8 @@ try {
     business.push({tenantId:co.tenantId,learning,effects});
     businessLines.push("## Empresa "+co.tenantId,
       learning ? "- Consumo: "+(learning.consumption?.estimated ? "ESTIMADO, no facturado" : "origen exacto pendiente de acreditar") : "- Consumo: NO_DATA",
+      "- Uso declarado por proveedor: "+(learning?.providerUsage?.groups.length ? "datos parciales o completos según cobertura" : "NO_DATA")+"; facturación no verificada",
+      ...((learning?.providerUsage?.groups??[]).map(x=>"- "+x.lane+" / "+(x.persona??"sin atribución")+" / "+(x.provider??"NO_DATA")+" / "+(x.model??"NO_DATA")+": "+(x.inputTokens??"NO_DATA")+"/"+(x.outputTokens??"NO_DATA")+" tokens declarados; cobertura "+x.reported+"/"+x.calls+" llamadas registradas")),
       ...((learning?.consumption?.lanes ?? []).map(x=>"- "+x.lane+": "+x.inTokens+"/"+x.outTokens+" tokens entrada/salida; coste "+(x.costEur===null?"NO_DATA":x.costEur+" EUR"))),
       ...((learning?.consumption?.byPersona ?? []).map(x=>"- Persona "+x.persona+": "+x.inTokens+"/"+x.outTokens+" tokens; coste "+(x.costEur===null?"NO_DATA":x.costEur+" EUR"))),
       ...((learning?.methodUse ?? []).map(x=>"- Método "+x.method+" r"+x.revision+": "+x.uses+" usos; obsoleto="+(x.stale??"NO_DATA"))),
