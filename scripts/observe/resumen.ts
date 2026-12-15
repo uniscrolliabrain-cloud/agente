@@ -8,11 +8,11 @@ const dir = outDir();
 const load = (name: string) => { try { return JSON.parse(read(join(dir, `${name}.json`))); } catch { return null; } };
 const reports = readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md").map((f) => f.replace(/\.md$/, "")).sort();
 const signals: string[] = [];
-const expected = ["instalaciones-runtime", "infra-observabilidad", "consumo-recibos", "empresa-evolucion", "repos-hijos", "auditorias", "tests-salud", "biopsia-diaria", "arquitectura", "rumbo", "api", "configuracion", "documentacion", "superficies", "capacidades", "dependencias", "ramas", "convergencias", "codigo", "campanas", "runtime"];
+const expected = ["circuito-determinista", "instalaciones-runtime", "infra-observabilidad", "consumo-recibos", "empresa-evolucion", "repos-hijos", "auditorias", "tests-salud", "biopsia-diaria", "arquitectura", "rumbo", "api", "configuracion", "documentacion", "superficies", "capacidades", "dependencias", "ramas", "convergencias", "codigo", "campanas", "runtime"];
 for (const name of expected) {
   if (!reports.includes(name)) signals.push(`**observatorio** · informe ausente: ${name}`);
 }
-for (const name of ["instalaciones-runtime", "infra-observabilidad", "consumo-recibos", "empresa-evolucion", "repos-hijos", "auditorias", "tests-salud", "biopsia-diaria", "arquitectura", "rumbo", "api", "configuracion", "dependencias", "convergencias", "campanas", "runtime"]) {
+for (const name of ["circuito-determinista", "instalaciones-runtime", "infra-observabilidad", "consumo-recibos", "empresa-evolucion", "repos-hijos", "auditorias", "tests-salud", "biopsia-diaria", "arquitectura", "rumbo", "api", "configuracion", "dependencias", "convergencias", "campanas", "runtime"]) {
   if (!load(name)) signals.push(`**observatorio** · datos ausentes o ilegibles: ${name}.json`);
 }
 const push = (from: string, xs: string[] | undefined) => { for (const x of xs ?? []) signals.push(`**${from}** · ${x}`); };
@@ -61,6 +61,12 @@ for (const co of business?.companies ?? []) {
 }
 const installations = load("instalaciones-runtime")?.data;
 if (!installations?.complete) signals.push("**instalaciones** · evidencia del API incompleta");
+const circuit = load("circuito-determinista")?.data;
+if (!circuit?.complete) signals.push("**circuito determinista** · cobertura incompleta");
+for (const co of circuit?.companies ?? []) for (const consumer of co.consumers ?? []) {
+  if (consumer.deadLetters > 0) signals.push(`**bus** · ${co.tenantId}/${consumer.consumer}: ${consumer.deadLetters} cartas muertas`);
+  if (consumer.retries > 0) signals.push(`**bus** · ${co.tenantId}/${consumer.consumer}: ${consumer.retries} reintentos registrados`);
+}
 const infra = load("infra-observabilidad")?.data;
 if (!infra) signals.push("**infraestructura** · sin evidencia de métricas");
 push("infraestructura", infra?.signals);
@@ -70,6 +76,7 @@ if (rt?.connected && !rt.complete) signals.push("**runtime** · cobertura parcia
 for (const co of rt?.companies ?? []) for (const f of co.firing ?? []) signals.push(`**runtime · ${co.name}** · ${f}`);
 const date = new Date().toISOString().slice(0, 10);
 const TITLES: Record<string, string> = {
+  "circuito-determinista": "Circuito determinista: bus, JEV, thoughts y grafo",
   "instalaciones-runtime": "Instalaciones efectivas observadas en API",
   "infra-observabilidad": "Infraestructura y exportadores de telemetría",
   "consumo-recibos": "Consumo, aprendizaje y recibos de negocio",
