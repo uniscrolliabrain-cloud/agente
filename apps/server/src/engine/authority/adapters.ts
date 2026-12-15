@@ -75,7 +75,7 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
         // Una revision liga un solo contenido: un proceso con pasos que exigen
         // aprobacion propia aun no se admite (fail-closed).
         if (list.some((c) => c.requiresApproval)) return null;
-        // Match the runtime's standalone-only boundary for protected Drive reads.
+        // Match the runtime's standalone-only boundary for protected external reads.
         if(p.steps.some(step=>step.capabilityId==="read_drive_file"||step.capabilityId==="search_drive_files") &&
           (p.steps.length!==1||!p.steps[0]!.required||!isRead(list[0]!)))return null;
         return { kind: "sop", id: p.id, digest: contractDigest(p), tags: unique(list.flatMap((c) => c.tags)),
