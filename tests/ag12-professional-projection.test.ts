@@ -19,16 +19,22 @@ test("AG12 projection intersects exact role and catalog, and revokes stale conte
     authority:"none" as const,installable:false as const};
   const assignments={...body,digest:digest(body)};
   let allowedTools=[contract.id];
+  let disclose=true;
   let actorId=identity.actorId;
   let policyRevision=identity.policyRevision;
   const ports:ProfessionalProjectionPorts={
     read:async()=>({tenantId:identity.tenantId,actorId,policyRevision,positionId:"finance",role:{id:"finance",active:true,allowedTools,sops:[]},inventory,assignments}),
     assertAuthorized:async()=>{},
+    canDisclose:async()=>disclose,
     authority:{slowCatalog:async()=>[{id:contract.id,contractDigest:digest(contract)}]},
   };
   const prepared=await prepareProfessionalProjection(identity,ports);
   assert.equal(prepared?.projection.rows[0].state,"proposal-candidate");
   assert.equal(prepared?.projection.authority,"none");
+  disclose=false;
+  await assert.rejects(()=>prepared!.assertCurrent(),/PROFESSIONAL_PROJECTION_CHANGED/);
+  assert.deepEqual((await prepareProfessionalProjection(identity,ports))?.projection.rows,[]);
+  disclose=true;
   allowedTools=[];
   await assert.rejects(()=>prepared!.assertCurrent(),/PROFESSIONAL_PROJECTION_CHANGED/);
   assert.equal((await prepareProfessionalProjection(identity,ports))?.projection.rows[0].state,"not-confirmed");
