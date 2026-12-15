@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   sonda:
-    if: github.event_name != 'schedule' || vars.AGNTIA_PROBE_ENABLED == '1'
+    if: github.event.repository.private == true && (github.event_name != 'schedule' || vars.AGNTIA_PROBE_ENABLED == '1')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
