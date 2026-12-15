@@ -5,7 +5,8 @@ import { git, outDir, read, table } from "./lib/common.ts";
 const dir=outDir();
 function load(name:string){try{return JSON.parse(read(join(dir,name+".json")))}catch{return null}}
 const gates=load("auditorias")?.data?.gates;
-const tests=load("tests-salud")?.data?.summary;
+const testEvidence=load("tests-salud")?.data;
+const tests=testEvidence?.summary;
 const camp=load("campanas"), conv=load("convergencias")?.data;
 const rt=load("runtime")?.data, children=load("repos-hijos")?.data;
 const business=load("consumo-recibos")?.data, evolution=load("empresa-evolucion")?.data;
@@ -19,6 +20,8 @@ const priorities:{level:string;action:string;source:string}[]=[];
 const add=(level:string,action:string,source:string)=>priorities.push({level,action,source});
 if(!Array.isArray(gates))add("P0","Recuperar evidencia de los gates","auditorias");
 else for(const g of gates.filter((g:{ok:boolean})=>!g.ok))add("P1","Revisar gate "+g.name,"auditorias");
+if(testEvidence?.complete!==true)add("P1","Recuperar resultado completo de la suite","tests-salud");
+if(dep?.auditComplete!==true)add("P1","Recuperar auditoría de vulnerabilidades","dependencias");
 if(!rt?.connected)add("P0","Restaurar conexión autorizada con producción","runtime");
 else if(!rt.complete)add("P1","Completar cobertura de empresas","runtime");
 if((dep?.vulnerabilities?.critical??0)>0)add("P0","Evaluar vulnerabilidades críticas","dependencias");
@@ -42,7 +45,7 @@ const lines=[
  "", "## 1. Estado ejecutivo",
  ...table(["Ámbito","Evidencia"],[
  ["Gates",Array.isArray(gates)?gates.filter((g:{ok:boolean})=>g.ok).length+"/"+gates.length:"NO_DATA"],
- ["Tests","Pasan "+n(tests?.pass)+" · fallan "+n(tests?.fail)],
+ ["Tests", (testEvidence?.complete===true?"TAP completo":"INCOMPLETO")+" · pasan "+n(tests?.pass)+" · fallan "+n(tests?.fail)],
  ["Producción",status(rt?.connected)+" · cobertura "+status(rt?.complete)],
  ["Repos hijos",status(children?.complete)],
  ["Empresa y métodos",status(evolution?.complete)],
