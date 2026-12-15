@@ -3,7 +3,7 @@ import {captureSession,ApiError} from "../../api/client";
 import {readCensus,type CognitiveCensus} from "../../api/observation";
 
 // OBSERVATION_CENSUS_V1 - cada espacio muestra su lente del mismo censo real.
-export type CensusLens="panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus"|"agentes"|"slow"|"procedimientos"|"consumo"|"atencion";
+export type CensusLens="cuaderno"|"capacidades"|"panorama"|"tarjetas"|"grafo"|"memoria"|"kernel"|"fast"|"bus"|"agentes"|"slow"|"procedimientos"|"consumo"|"atencion";
 const ms=(v:number|null)=>v===null?"—":v<1000?`${v} ms`:`${(v/1000).toFixed(1)} s`;
 const kv=(o:Record<string,number>)=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
 function Table({rows,empty="Sin datos en el periodo."}:{rows:[string,string|number][];empty?:string}){
@@ -48,7 +48,17 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
   const consumption=<><h3>Consumo de modelos</h3><Table rows={[["Llamadas totales",c.consumption.totalCalls],...kv(laneTotals).map(([k,v]):[string,number]=>[`Carril ${k}`,v]),
     ["Tokens",c.consumption.tokens??"pendiente"],["Coste (€)",c.consumption.costEur??"pendiente"]]}/><p><small>{c.consumption.note}</small></p>
     <h4>Por día</h4><Table rows={c.consumption.lanes.map(l=>[`${l.day} · ${l.lane}`,l.calls])}/></>;
+  const nb=c.notebook,cap=c.capabilities;
+  const notebook=nb?<><h3>Cuaderno de Mi Empresa · {nb.exercises.filled} de {nb.exercises.total} ejercicios con contenido</h3>
+    <Table rows={nb.areas.map(a=>[a.area,`${a.filled}/8 · ${a.versions} versiones · ${a.chars} caracteres`])}/>
+    <h4>Métodos</h4><Table rows={[["Confirmados",nb.methods.confirmed],["Retirados",nb.methods.withdrawn],...nb.methods.list.map((m):[string,string]=>[String(m.methodId??m.id),`${m.state} · rev ${String(m.revision??"?")}`])]}/>
+    <h4>Últimas ediciones</h4><Table rows={nb.recent.map(r=>[r.id,`v${r.version} · ${r.blocks} bloques · ${r.updatedAt?new Date(r.updatedAt).toLocaleString():"?"}`])}/></>:<p>Sin datos del cuaderno.</p>;
+  const capabilities=cap?<><h3>Capacidades del runtime · {cap.total} contratos</h3>
+    <Table rows={[...kv(cap.byKind).map(([k,v]):[string,number]=>[`Tipo ${k}`,v]),...kv(cap.byRisk).map(([k,v]):[string,number]=>[`Riesgo ${k}`,v]),["Con efectos",cap.withEffects],["Requieren aprobación",cap.requiresApproval],["Ejecutores",cap.executors]]}/>
+    {cap.withoutExecutor.length>0&&<p role="alert">Herramientas sin ejecutor: {cap.withoutExecutor.join(", ")}</p>}
+    <h4>Instalado desde repos hijos</h4><Table rows={cap.installed.map(e=>[`${e.packageName}@${e.version}`,`${e.nativeId} · contrato ${e.contractDigest}${e.artifactDigest?` · artefacto ${e.artifactDigest}`:""}`])} empty="La composición no ha entregado evidencia de instalación."/></>:<p>Fuente de capacidades no registrada.</p>;
   switch(lens){
+    case "cuaderno":return notebook; case "capacidades":return capabilities;
     case "slow":return <>{slow}{circuit}</>; case "procedimientos":return <>{procedures}{operations}</>;
     case "consumo":return <>{consumption}{slow}</>; case "atencion":return graph;
     case "agentes":return <>{agents}<h3>Personas que han hablado</h3><Table rows={c.personas.map(p=>[p.persona,p.turns])}/></>;

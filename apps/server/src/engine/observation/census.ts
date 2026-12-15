@@ -9,6 +9,8 @@ import { globalMetrics } from "../../metrics/registry.ts";
 import { sopInventory, sopsMarkdown } from "./sops.ts";
 import { sessionsInPeriod } from "./trace.ts";
 import { cognitionInstalled } from "./installed.ts";
+import { notebookCensus } from "./notebook.ts";
+import { capabilityCensus } from "./capabilities.ts";
 
 // OBSERVATION_METRICS_V1 - las cifras del ultimo censo de cada empresa, para Grafana.
 const GAUGES = {
@@ -198,7 +200,9 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
   // Taller del director: los SOPs escritos (con su ensayo) y cada turno del periodo con su traza.
   const sops = await sopInventory(db, tenantId, period.from);
   const sessions = await sessionsInPeriod(db, tenantId, period);
-  return { ...base, sops, sessions };
+  const notebook = await notebookCensus(db, tenantId, period);
+  const capabilities = await capabilityCensus();
+  return { ...base, sops, sessions, notebook, capabilities };
 }
 
 export type CognitiveCensus = Awaited<ReturnType<typeof cognitiveCensus>>;
@@ -227,8 +231,8 @@ export function publishCensusMetrics(c: CognitiveCensus): void {
   for (const [status, v] of Object.entries(bySop)) globalMetrics.set("agente_observation_sop_runs", v, { tenant, status });
 }
 
-export type CensusLens = "sessions" | "sops" | "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
-export const ALL_LENSES: readonly CensusLens[] = ["sessions", "sops", "circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
+export type CensusLens = "notebook" | "capabilities" | "sessions" | "sops" | "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["notebook", "sessions", "sops", "capabilities", "circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
 const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
 
 /** Cada lente se escribe sola: un informe es una seleccion de lentes. */
@@ -241,6 +245,15 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
       `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
       `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
   },
+  notebook: (c) => { const n = c.notebook; return ["## Cuaderno de Mi Empresa (materia prima de la empresa compilada)",
+    `- Ejercicios con contenido: ${n.exercises.filled} de ${n.exercises.total} · editados en el periodo: ${n.exercises.editedInPeriod}`,
+    `- Por área: ${n.areas.map((a) => `${a.area} ${a.filled}/8`).join(" · ")}`,
+    `- Métodos confirmados: ${n.methods.confirmed} · retirados: ${n.methods.withdrawn} · revisiones: ${Object.entries(n.methods.revisions).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"}`,
+    ...n.recent.slice(0, 8).map((r) => `- ${r.id} · v${r.version} · ${r.blocks} bloques · ${r.chars} caracteres · ${r.updatedAt ?? "?"}`)]; },
+  capabilities: (c) => { const k = c.capabilities; if (!k) return ["## Capacidades", "- Fuente no registrada en este proceso."];
+    return ["## Capacidades del runtime", `- Contratos: ${k.total} (${Object.entries(k.byKind).map(([a, b]) => `${a} ${b}`).join(" · ")}) · riesgo: ${Object.entries(k.byRisk).map(([a, b]) => `${a} ${b}`).join(" · ")}`,
+      `- Con efectos: ${k.withEffects} · requieren aprobación: ${k.requiresApproval} · ejecutores de herramientas: ${k.executors}${k.withoutExecutor.length ? ` · ⚠️ herramientas sin ejecutor: ${k.withoutExecutor.slice(0, 10).join(", ")}` : ""}`,
+      `- Paquetes de repos hijos instalados: ${k.packages.join(", ") || "ninguno (o la composición no entrega evidencia)"}`]; },
   sessions: (c) => ["## Sesiones de trabajo (cada turno y lo que provocó)", ...(c.sessions.length ? c.sessions.map((t) =>
       `- ${t.at ?? "?"} · ${t.persona ?? "sin persona"} · ${t.state ?? "sin run"} · ${t.durationMs} ms · ${Object.entries(t.stages).map(([k, v]) => `${k} ${v}`).join(", ")}`
       + (t.pendingSlowObservation ? " · ⏳ pendiente de Slow" : "")

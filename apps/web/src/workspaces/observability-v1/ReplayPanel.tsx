@@ -22,6 +22,14 @@ export default function ReplayPanel(){
       :!busy&&<p>Aún no hay turnos registrados en esta empresa.</p>}
     {trace&&<article className="ob-report"><header><b>Turno {trace.inputEventId.slice(0,16)}</b> · {trace.durationMs} ms · Fast {trace.fast?`${trace.fast.state}${trace.fast.persona?` · ${trace.fast.persona}`:""}`:"sin run"} <button onClick={()=>setTrace(null)}>Cerrar</button></header>
       <table className="ob-table"><tbody>{trace.timeline.map(e=><tr key={e.sequence}><td>+{e.offsetMs} ms · <b>{e.stage}</b></td><td>{e.type}<br/><small>{e.detail||e.source}</small></td></tr>)}</tbody></table>
+      {(trace.prompts??[]).map((p,i)=><div key={i}><h4>Lo que vio el modelo · {p.lane} · {p.tokens} + {p.messageTokens} bytes · {p.messages} mensajes</h4>
+        {p.turnContext&&<table className="ob-table"><tbody>
+          <tr><td>Dónde estabas</td><td>{p.turnContext.location?Object.entries(p.turnContext.location).map(([k,v])=>`${k}: ${typeof v==="object"?JSON.stringify(v):String(v)}`).join(" · "):"—"}</td></tr>
+          <tr><td>Método aplicado</td><td>{p.turnContext.method?`${String(p.turnContext.method.methodId)} rev ${String(p.turnContext.method.revision)} · doc ${String(p.turnContext.method.documentId)} rev ${String(p.turnContext.method.sourceRevision)}`:"ninguno"}</td></tr>
+          <tr><td>Fuentes citadas</td><td>{p.turnContext.sources.map(x=>`${x.kind}:${x.documentId}${x.revision?` rev ${x.revision}`:""}#${x.fragmentId}`).join(" · ")||"ninguna"}</td></tr>
+          {p.turnContext.omitted.length>0&&<tr><td>Omitido</td><td>{p.turnContext.omitted.join(", ")}</td></tr>}
+        </tbody></table>}
+        {p.segments.length>0&&<p><small>Contexto: {p.segments.map(x=>`${x.id} rev ${x.revision} (${x.tokens})`).join(" · ")}</small></p>}</div>)}
       {trace.slow.length>0&&<><h4>Slow</h4><table className="ob-table"><tbody>{trace.slow.map(j=><tr key={j.jobId}><td>{j.skill??"sin skill"} · {j.state}</td><td>{j.attempts} intento(s){j.failureCode?` · ${j.failureCode}`:""}</td></tr>)}</tbody></table></>}
       {trace.knowledge.length>0&&<><h4>Conocimiento creado</h4><table className="ob-table"><tbody>{trace.knowledge.map(k=><tr key={k.id}><td>{k.title??k.id}</td><td>{k.kind} · {k.epistemic??"—"} · rev {k.revision}</td></tr>)}</tbody></table></>}
       {trace.edges.length>0&&<><h4>Aristas</h4><table className="ob-table"><tbody>{trace.edges.map((e,i)=><tr key={i}><td>{e.from}</td><td>—{e.relation}→ {e.to}</td></tr>)}</tbody></table></>}

@@ -1,0 +1,108 @@
+name: Certificar rama de entrega
+
+# OBSERVATORIO_V1 - Cada push a una rama de entrega, cierre o convergencia ejecuta de verdad lo que
+# las recepciones dejan en NOT_RUN: instalación, typecheck, arquitectura, capacidades, auditorías,
+# builds, suite completa, conflictos con main y mapa de convergencia. Publica CERTIFICADO.md con el
+# veredicto y el SHA en la rama observatorio (certificaciones/<rama>/<fecha>-<sha>/). No toca la rama.
+on:
+  push:
+    branches:
+      - "campaign/**/entrega"
+      - "campaign/**/cierre"
+      - "campaign/**/convergencia*"
+      - "campaign/*-entrega"
+      - "campaign/*-convergencia"
+      - "obs/certificacion"
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: "Rama a certificar"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: certificar-${{ github.event.inputs.rama || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  certificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      # obs/certificacion solo prueba la herramienta contra una entrega real.
+      RAMA: ${{ github.event.inputs.rama || (github.ref_name == 'obs/certificacion' && 'campaign/dogfooding-02/cierre') || github.ref_name }}
+      OUT: ${{ github.workspace }}/cert-out
+      ALLOW_NETWORK: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RAMA }}
+          fetch-depth: 0
+      - name: Herramientas del observatorio (de este workflow, no de la rama certificada)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .observatorio-tools
+      - run: git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - name: Instalación
+        id: install
+        continue-on-error: true
+        run: corepack pnpm install --frozen-lockfile
+      - name: Gates
+        run: |
+          T=.observatorio-tools/scripts/observe
+          npx --yes tsx@4 $T/run-gates.ts --out gates.json \
+            "instalación=test '${{ steps.install.outcome }}' = success" \
+            "typecheck=pnpm typecheck" \
+            "web typecheck=pnpm --filter @agente/web exec tsc --noEmit" \
+            "arquitectura=pnpm test:arquitectura" \
+            "capacidades=pnpm test:capacidades" \
+            "audit coherencia=pnpm -s audit:coherence" \
+            "audit contratos=pnpm -s audit:contracts" \
+            "secretos=pnpm -s secrets:check" \
+            "build servidor=pnpm -s build:server" \
+            "build web=pnpm --filter @agente/web build"
+      - name: Suite completa
+        continue-on-error: true
+        run: pnpm test > test.log 2>&1
+      - name: Informes y certificado
+        run: |
+          T=.observatorio-tools/scripts/observe
+          prev=""
+          if git rev-parse -q --verify origin/observatorio >/dev/null; then
+            slug=$(echo "$RAMA" | tr '/' '_')
+            last=$(git ls-tree --name-only "origin/observatorio" "certificaciones/$slug/" 2>/dev/null | sort | tail -1)
+            if [ -n "$last" ]; then mkdir -p prev && git archive origin/observatorio "$last" | tar -x -C prev --strip-components=3 && prev="--previous prev"; fi
+          fi
+          npx --yes tsx@4 $T/auditorias.ts --dir "$OUT" $prev --gates gates.json
+          npx --yes tsx@4 $T/tests-salud.ts --dir "$OUT" $prev --log test.log
+          npx --yes tsx@4 $T/convergencias.ts --dir "$OUT" --ramas "$RAMA"
+          npx --yes tsx@4 $T/certificado.ts --dir "$OUT" --rama "$RAMA"
+      - name: Publicar en la rama observatorio
+        run: |
+          slug=$(echo "$RAMA" | tr '/' '_'); stamp="$(date -u +%F)-$(git rev-parse --short=8 HEAD)"
+          git config user.name "observatorio[bot]"
+          git config user.email "observatorio@users.noreply.github.com"
+          git worktree add -B observatorio /tmp/obs origin/observatorio
+          mkdir -p "/tmp/obs/certificaciones/$slug/$stamp" && cp -r "$OUT"/. "/tmp/obs/certificaciones/$slug/$stamp/"
+          cd /tmp/obs
+          {
+            echo "# Certificaciones de ramas de entrega"
+            echo
+            echo "| Rama | Última certificación | Veredicto |"
+            echo "| --- | --- | --- |"
+            for d in certificaciones/*/; do
+              b=$(basename "$d"); l=$(ls -1 "$d" | grep -v README | sort | tail -1)
+              v=$(grep -m1 '^## Veredicto' "$d$l/CERTIFICADO.md" | sed 's/## Veredicto: //')
+              echo "| \`$(echo "$b" | tr '_' '/')\` | [$l]($b/$l/CERTIFICADO.md) | $v |"
+            done
+          } > certificaciones/README.md
+          git add -A && git commit -qm "certificación: $RAMA $stamp"
+          for i in 1 2 3 4; do git push -q origin observatorio && break; git pull -q --rebase origin observatorio; done
+      - run: cat "$OUT/CERTIFICADO.md" >> "$GITHUB_STEP_SUMMARY"

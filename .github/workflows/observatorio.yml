@@ -106,6 +106,7 @@ jobs:
           npx tsx scripts/observe/capacidades.ts $A
           npx tsx scripts/observe/dependencias.ts $A --outdated outdated.json --audit audit.json
           npx tsx scripts/observe/ramas.ts $A --prs prs.json
+          npx tsx scripts/observe/convergencias.ts $A --days 4
           npx tsx scripts/observe/code-report.ts --days 1 --gates gates.json --out "$OUT/codigo.md"
           npx tsx scripts/observe/campaign-report.ts --days 1 --prs prs.json --out "$OUT/campanas.md" --json "$OUT/campanas.json"
           npx tsx scripts/observe/resumen.ts $A
