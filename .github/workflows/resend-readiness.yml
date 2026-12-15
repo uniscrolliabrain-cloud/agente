@@ -28,12 +28,16 @@ jobs:
 
           domain = 'agntiapro.com'
           key = os.environ.get('RESEND_API_KEY')
-          if not key:
-              sys.exit('RESEND_API_KEY is unavailable to this workflow')
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect())
 
           def get_json(url, headers):
               request = urllib.request.Request(url, headers=headers)
-              with urllib.request.urlopen(request, timeout=15) as result:
+              with opener.open(request, timeout=15) as result:
                   return json.load(result)
 
           def dns(name, record_type):
@@ -42,12 +46,6 @@ jobs:
               return [record['data'] for record in response.get('Answer', [])]
 
           try:
-              headers = {'Authorization': f'Bearer {key}', 'Accept': 'application/json'}
-              response = get_json('https://api.resend.com/domains?limit=100', headers)
-              configured = next((entry for entry in response.get('data', []) if entry.get('name') == domain), None)
-              if not configured:
-                  sys.exit(f'{domain} was absent from the returned Resend domains')
-              print(f'Resend domain verified: {configured.get("status") == "verified"}')
               checks = {
                   'Cloudflare inbound MX': any('.mx.cloudflare.net' in record for record in dns(domain, 'MX')),
                   'Domain SPF': any('v=spf1' in record for record in dns(domain, 'TXT')),
@@ -60,10 +58,22 @@ jobs:
               dmarc = any('v=DMARC1' in record for record in dns(f'_dmarc.{domain}', 'TXT'))
               if not dmarc:
                   print('::warning::No DMARC policy found for agntiapro.com')
+          except urllib.error.URLError:
+              sys.exit('Public DNS query failed')
+
+          if not key:
+              sys.exit('RESEND_API_KEY is unavailable to this workflow')
+          try:
+              headers = {'Authorization': f'Bearer {key}', 'Accept': 'application/json'}
+              response = get_json('https://api.resend.com/domains?limit=100', headers)
+              configured = next((entry for entry in response.get('data', []) if entry.get('name') == domain), None)
+              if not configured:
+                  sys.exit(f'{domain} was absent from the returned Resend domains')
+              print(f'Resend domain verified: {configured.get("status") == "verified"}')
               if configured.get('status') != 'verified' or not all(checks.values()):
                   sys.exit(1)
           except urllib.error.HTTPError as error:
-              sys.exit(f'Endpoint returned HTTP {error.code}')
+              sys.exit(f'Resend domain lookup returned HTTP {error.code}')
           except urllib.error.URLError:
-              sys.exit('Endpoint could not be reached')
+              sys.exit('Resend domain endpoint could not be reached')
           PY
