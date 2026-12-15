@@ -12,3 +12,7 @@ Consumo conversacional de inventario y capacidades; interfaces de proyección pr
 DOGFOODING-01 d7426827, DOGFOODING-02 2f6dd444, professional-inventory.ts, professional-projection.ts, capability-installations.ts, authority.slowCatalog, business-receipts.ts, informes AG07/09/12. Revisar SHA final en MT00.
 ## Aceptación
 E03/E05/E08/E09/E11/E12. Cada MT entrega equivalencias y prueba de productor→consumidor, sin duplicados. E12 completo se conserva; lectura Drive y preparación Redes no certifican escritura/publicación. Si falta capacidad, BLOCKED con referencia, no simular handler local.
+
+## R3 vinculante — entrega integrada
+C05,C08,C12,C13. Coaceptar inventario y requisitos con AG01/02/04/05/09, consumo con AG06/10/12. No reinstalar verticales; probar uso desde padre y distinguir dependencia empresarial bloqueada.
+Leer ../../PROTOCOLO-ENTREGA-INTEGRADA.md y ../../MATRIZ-CIRCUITOS.md. En cada MT exigir contrato y contraparte, código y conexión, pruebas focales e integrada desde padre, commits y recibo único; verificar candidato SHA. No declarar completo sin coaceptación. Si falta dependencia, bloquear circuito y asignar dueño. MT00 fija símbolos, pruebas y límites definitivos.
