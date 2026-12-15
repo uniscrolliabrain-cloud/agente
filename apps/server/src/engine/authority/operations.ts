@@ -84,6 +84,13 @@ export class OperationExecutor {
     // authorization port exists, fail closed instead of reusing or silently
     // refreshing a completed external read (later effects may depend on it).
     const externalReadIds = new Set(["search_drive_files","read_drive_file"]);
+    // Until resource-level reauthorization exists for downstream consumers,
+    // a Drive read must be a standalone operation. A later step could copy
+    // protected content into an artifact or dispatch an effect after revocation.
+    if(op.procedure.steps.some(step=>externalReadIds.has(step.capabilityId)) &&
+      (op.procedure.steps.length!==1 || op.procedure.steps.some(step=>externalReadIds.has(step.capabilityId)&&
+        (!step.required || !op.reads.includes(step.capabilityId)))))
+      throw Error("EXTERNAL_READ_STANDALONE_REQUIRED");
     for (const step of op.procedure.steps.slice(0,op.step)) {
       if (!externalReadIds.has(step.capabilityId)) continue;
       const saved = op.results[step.id] as {skipped?:unknown;reason?:unknown} | undefined;
@@ -123,6 +130,9 @@ export class OperationExecutor {
         return { value: receipt.value, claimId: receipt.claimId, contractDigest: receipt.contractDigest };
       },
       checkpoint: async (next, partial) => {
+        await ctx.guard();
+        await assertDecision();
+        ctx.signal.throwIfAborted();
         current = await ctx.checkpoint({ state: { ...current.state, operation: { ...op, step: next, results: partial } } });
       },
     });

@@ -102,3 +102,23 @@ test("native Drive installer rejects conflicting pin sources before registry mut
  assert.equal(target.executors.size,0);
  assert.deepEqual(await installGoogleReadPackage(target,auth,{...options,manifestDigest:pin.manifestDigest}),["read_drive_file","search_drive_files"]);
 });
+
+
+test("Drive operation denies downstream consumption and optional bypass before dispatch",async()=>{
+ const contractId="read_drive_file";
+ let calls=0;
+ const runner={async readWithResult(){calls++;throw Error("unexpected");},async runWithResult(){calls++;throw Error("unexpected");}};
+ const op=new OperationExecutor({runner,store:{
+   async get<T>(){return {status:"accepted",taskId:"t",tenantId:"a",owner:"alice",roleId:"reader"} as T;},
+   async compareAndSwap<T>(){return null as T|null;},
+ }});
+ const procedure=singleStep(contractId,2);
+ const state={decisionId:"d",procedure,digests:{[contractId]:"a".repeat(64)},input:{fileId:"f"},operation:contractId,requiresApproval:false,reads:[contractId],step:0,results:{}};
+ const task={id:"t",tenantId:"a",assignedBy:"alice",state:{roleId:"reader",operation:state},evidence:[],plan:[]} as unknown as AgentTask;
+ const ctx:TaskContext={signal:new AbortController().signal,async guard(){},async checkpoint(){throw Error("unexpected checkpoint");},async event(){},async busEvent(){}};
+ const composite={...procedure,steps:[...procedure.steps,{id:"save",capabilityId:"save_artifact",input:{},required:true}]};
+ for(const changed of [{...state,procedure:composite},{...state,procedure:{...procedure,steps:procedure.steps.map(step=>({...step,required:false}))}},{...state,reads:[]}]){
+   await assert.rejects(op.execute("alice",{...task,state:{...task.state,operation:changed}},ctx),/EXTERNAL_READ_STANDALONE_REQUIRED/);
+ }
+ assert.equal(calls,0);
+});
