@@ -1,10 +1,10 @@
-# Convergencia
-CONV01: recepción de commits y recibos, mapa de archivos y equivalencias.
-CONV02: reconciliar hunks compartidos con dueños, conservar concurrentes, verificar composición.
-CONV03: integrar identidad, cognición, autoridad, runtime, Store y RLS sin quitar barreras.
-CONV04: integrar comunicación, canales, UI, conectores y replay; comprobar escenarios locales.
-CONV05: typecheck/build, suites focales y globales, PG17 desechable si autorizado, concurrencia, seguridad, revocación, replay y fallos.
-CONV06: ejecutar escenarios de aceptación con evidencia por SHA; proveedores reales solo con cuentas/destinos autorizados, separar fixtures y efectos reales. Emitir GO/NO_GO por escenario y global, pendientes, comandos, resultados, rollback. No merge ni deploy sin autorización. No confundir CI histórico o ACK con efecto.
-
-## R2 vigente
-MT00 previo a toda ejecución. CONV01–04 distribuidos durante las primeras cuatro rondas; AG12 entrega composición en las seis rondas. En cada punto: candidato SHA, contratos, equivalencias, prueba productor-consumidor, regresión y bloqueos; integración serializada, no esperar todos los agentes si no hay dependencia. CONV05–06 tras ronda 6: pruebas y certificación. E12 se evalúa por separado en infraestructura de comunicación y disponibilidad empresarial real; fixture no acredita proveedor. Mantener NO_GO donde falte evidencia.
+# Convergencia R3
+MT00 previo a todo desarrollo; leer PROTOCOLO-ENTREGA-INTEGRADA.md. La convergencia no es una segunda campaña de desarrollo. AG-CONVERGENCIA único integrador Git del candidato, AG12 dueño de composición, propietarios de circuitos mantienen responsabilidad de implementar y probar ambos lados.
+CONV01: recibir contratos/PR/recibos breves y primer lote integrado; verificar baseline y equivalencias.
+CONV02: reconciliar conflictos de Git y hunks compatibles, verificar pruebas de frontera sobre candidato. No diseñar conexiones omitidas.
+CONV03: integrar entregas de circuitos ya montados, ejecutar regresiones cognición/autoridad/runtime.
+CONV04: integrar entregas de comunicación/canales y verificar consumidor, replay y estados reales.
+Rondas 5–6: seguimiento de cierres con AG12, sin macroturnos adicionales presupuestados; fallos sustanciales regresan al dueño de misión, no se absorben.
+CONV05: sobre SHA final ejecutar typecheck/build, suites focales/globales, PG17 desechable si autorizado, seguridad/concurrencia/revocación/replay, corregir regresiones puntuales mediante dueño.
+CONV06: validar E01–E12 y emitir GO/NO_GO por circuito y global; E12 A comunicación/B capacidad empresarial separadas. Verificar ausencia de duplicidades, commits y rollback. Proponer merge autorizado; no merge/main/deploy sin permiso.
+Criterio: todo circuito declarado terminado tiene prueba integrada y coaceptación sobre candidato. Si falta consumidor, es desarrollo pendiente, reabrir misión y registrar bloqueo. Si faltan proveedor/credenciales, NO_GO empresarial, no simular. No reconstruir informes: usar recibo único y enlaces por SHA. Si candidato cambia, revalidar gates afectados; CI de ramas no sustituye pruebas de conjunto.
