@@ -9,6 +9,7 @@ const tests=load("tests-salud")?.data?.summary;
 const camp=load("campanas"), conv=load("convergencias")?.data;
 const rt=load("runtime")?.data, children=load("repos-hijos")?.data;
 const business=load("consumo-recibos")?.data, evolution=load("empresa-evolucion")?.data;
+const circuit=load("circuito-determinista")?.data;
 const infra=load("infra-observabilidad")?.data, dep=load("dependencias")?.data;
 const status=(v:unknown)=>v===true?"OBSERVADO":v===false?"INCOMPLETO":"NO_DATA";
 const n=(x:unknown)=>typeof x==="number"&&Number.isFinite(x)?String(x):"NO_DATA";
@@ -30,6 +31,8 @@ if(camp?.collisions?.length)add("P1","Reconciliar archivos compartidos por campa
 if(!children?.complete)add("P1","Completar observación de repos hijos","repos-hijos");
 if(!business?.complete)add("P1","Recuperar evidencia de consumo y recibos","consumo-recibos");
 if(!evolution?.complete)add("P1","Recuperar evolución de la empresa","empresa-evolucion");
+if(!circuit?.complete)add("P1","Recuperar evidencia del circuito determinista","circuito-determinista");
+for(const co of circuit?.companies??[])if(co.consumers?.some((x:{deadLetters:number})=>x.deadLetters>0))add("P0","Revisar cartas muertas en "+co.tenantId+"; no reenviar automáticamente","circuito-determinista");
 if(infra?.status!=="OBSERVED")add("P1","Verificar métricas de producción","infra-observabilidad");
 priorities.sort((a,b)=>a.level.localeCompare(b.level));
 const signals=read(join(dir,"README.md")).split(/^## Señales de desvío[^\n]*\n/m)[1]?.split(/^## Informes/m)[0]?.trim()||"NO_DATA";
@@ -45,6 +48,7 @@ const lines=[
  ["Empresa y métodos",status(evolution?.complete)],
  ["Consumo y recibos",status(business?.complete)],
  ["Métricas",infra?.status??"NO_DATA"],
+ ["Circuito determinista",status(circuit?.complete)],
  ["Facturación real","NO_VERIFICADO"]
  ]),
  "", "## 2. Prioridades propuestas para hoy",
@@ -61,6 +65,7 @@ const lines=[
  "", "## 4. Empresas, agentes y negocio",
  ...((rt?.companies??[]).map((co:{tenantId:string;turns:unknown;sops:unknown;firing?:unknown[]})=>"- Empresa "+co.tenantId+": "+n(co.turns)+" turnos; "+n(co.sops)+" SOPs; alertas "+count(co.firing))),
  ...((business?.companies??[]).map((co:{tenantId:string;effects?:{total:number};learning?:{methodUse?:unknown[]}})=>"- Empresa "+co.tenantId+": recibos "+n(co.effects?.total)+"; grupos de método/revisión observados "+count(co.learning?.methodUse))),
+ "- [Circuito determinista](circuito-determinista.md)",
  "- [Runtime](runtime.md) · [Evolución](empresa-evolucion.md) · [Consumo y recibos](consumo-recibos.md)",
  "", "## 5. Seguridad, instalaciones e infraestructura",
  "- Vulnerabilidades críticas: "+n(dep?.vulnerabilities?.critical)+" · altas: "+n(dep?.vulnerabilities?.high),
