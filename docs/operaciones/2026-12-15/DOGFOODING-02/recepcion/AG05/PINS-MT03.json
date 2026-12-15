@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "8ec965eb21fc48de629b80f312714efab8050973",
+  "packageManifestDigest": "3b35fe905b7896e2eb62f40091b4e711f81220a5bf7442f4619b68cc490c0539",
+  "packages": [
+    {
+      "name": "@agntia-branding/contracts",
+      "version": "0.1.0",
+      "tarball": "agntia-branding-contracts-0.1.0.tgz",
+      "sha256": "c86e81bcefcafe38816e256a23d06466d555decb56b7f8b8472da1c496b0ab8c",
+      "bytes": 7182
+    },
+    {
+      "name": "@agntia-branding/domain",
+      "version": "0.1.0",
+      "tarball": "agntia-branding-domain-0.1.0.tgz",
+      "sha256": "28df0b8f9253c9692f1f31df598032ab4d0758eca9c8b1b2fa1e03d87378e24a",
+      "bytes": 37417
+    },
+    {
+      "name": "@agntia-branding/identity",
+      "version": "0.1.0",
+      "tarball": "agntia-branding-identity-0.1.0.tgz",
+      "sha256": "4b0472fd1ba11e8aa5a87177d04542e7c90e1346b195761e5020f68482afe4fb",
+      "bytes": 5707
+    },
+    {
+      "name": "@agntia-branding/persistence",
+      "version": "0.1.0",
+      "tarball": "agntia-branding-persistence-0.1.0.tgz",
+      "sha256": "1ea0b0a92cae16d0960391a0e4766efe6a8f0dae33b67b10c27825375b7cb019",
+      "bytes": 5136
+    },
+    {
+      "name": "@agntia-branding/adapters",
+      "version": "0.1.0",
+      "tarball": "agntia-branding-adapters-0.1.0.tgz",
+      "sha256": "3ea7fb48be1e5ed6f254b899b3372d38c361435833cbb0519f9aec30ea4a3cd8",
+      "bytes": 3678
+    },
+    {
+      "name": "@agntia-branding/sdk",
+      "version": "0.1.0",
+      "tarball": "agntia-branding-sdk-0.1.0.tgz",
+      "sha256": "1400ddd5b3cb0cf761ce6bdd2c569d2cd6ace9041252f5a026744f3fbc5e7240",
+      "bytes": 2917
+    },
+    {
+      "name": "@agntia-branding/api",
+      "version": "0.1.0",
+      "tarball": "agntia-branding-api-0.1.0.tgz",
+      "sha256": "a29089e86320fd2fd145c191ed1b2ba3b5506a7a1fb4164707176aaec0646570",
+      "bytes": 16971
+    }
+  ],
+  "fixture": {
+    "id": "branding.compile-design-tokens",
+    "contractDigest": "78a410742ca837e9a03550e56c63d10f9ee2493aa52cf80f161c9f1d8b90659a",
+    "manifestDigest": "bb94ac98d1261d7bcb6ce5a00c3b0b08beae05b42dc795eaae8b4abcff28f6c4",
+    "artifacts": [
+      {
+        "name": "light.tokens.css",
+        "sha256": "678168bf2fcd2583d388249bacaa0c2e58bce2e7db1851bbc1472bbaf76d8a55",
+        "mediaType": "text/css"
+      },
+      {
+        "name": "light.tokens.json",
+        "sha256": "1db3ec80a6cdec2e262c03d38b2b88b7aaafa87eb176cb787682eb6688a11e62",
+        "mediaType": "application/json"
+      }
+    ]
+  },
+  "repository": "uniscrolliabrain-cloud/agntia-branding",
+  "branch": "campaign/dogfooding-02/ag05",
+  "runId": 49608370073,
+  "artifactId": 16913110434,
+  "archiveSha256": "24146fb5496dbd9cf6865296ea8646a77113763549558b1cfe2363a5c60cb0ee",
+  "factory": "createBrandingCapabilityPackage",
+  "packageName": "@agntia-branding/domain",
+  "version": "0.1.0",
+  "origin": "agntia-branding",
+  "scope": "independently rehashed ZIP, manifest and seven tarballs; synthetic consumer CI PASS; not installed in parent",
+  "hostPort": "ApprovedBrandSnapshotReader"
+}
