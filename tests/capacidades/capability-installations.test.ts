@@ -4,6 +4,7 @@ import {
   buildCapabilityInstallations,
   installCapabilityBatch,
   type CapabilityInstallation,
+  type InstalledCapabilityEvidence,
 } from "../../apps/server/src/capability-installations.ts";
 import { capabilityContractSchema } from "../../packages/domain/src/capability.ts";
 import { digest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
@@ -104,7 +105,11 @@ test("joint installation preserves the live registry if a later child fails", as
   await assert.rejects(installCapabilityBatch(target,[first,second]),/SYNTHETIC_LATE_FAILURE/);
   assert.deepEqual(await target.registry.list(),[]);
   assert.equal(target.executors.size,0);
-  assert.deepEqual(await installCapabilityBatch(target,[first]),["test.read"]);
+  const evidence:InstalledCapabilityEvidence[]=[];
+  await assert.rejects(installCapabilityBatch(target,[first,second],undefined,evidence),/SYNTHETIC_LATE_FAILURE/);
+  assert.deepEqual(evidence,[]);
+  assert.deepEqual(await installCapabilityBatch(target,[first],undefined,evidence),["test.read"]);
+  assert.deepEqual(evidence,[{packageName:"first",nativeId:"test.read",version:"1.0.0",contractDigest:digest(await target.registry.get("test.read")),pin:null,state:"installed"}]);
   assert.ok(await target.registry.get("test.read"));
   assert.ok(target.executors.has("test.read"));
   await assert.rejects(installCapabilityBatch(target,[first,first]),/CHILD_INSTALLATION_DUPLICATE/);
@@ -126,7 +131,9 @@ test("final child packages require exact host factory, manifest and artifact evi
   await assert.rejects(installCapabilityBatch(withPackage(pkg,exact.artifactDigest),build({...exact,manifestDigest:"d".repeat(64)})),/PACKAGE_DIGEST_MISMATCH/);
   assert.deepEqual(await target.registry.list(),[]);
   assert.equal(target.executors.size,0);
-  assert.deepEqual(await installCapabilityBatch(withPackage(pkg,exact.artifactDigest),build()),["test.read"]);
+  const evidence:InstalledCapabilityEvidence[]=[];
+  assert.deepEqual(await installCapabilityBatch(withPackage(pkg,exact.artifactDigest),build(),undefined,evidence),["test.read"]);
+  assert.deepEqual(evidence,[{packageName,nativeId:"test.read",version:contract.version,contractDigest:digest(contract),pin:exact,state:"installed"}]);
   assert.ok(await target.registry.get("test.read"));
   assert.ok(target.executors.has("test.read"));
   assert.equal(calls,0,"composition never dispatches a capability");
