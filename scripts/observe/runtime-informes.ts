@@ -16,9 +16,12 @@ if (!client) {
 }
 const lines: string[] = [];
 const summary: Record<string, unknown>[] = [];
+let connected = false;
 try {
   await client.login();
   const companies = (await client.companies()).filter((c) => c.role === "owner" || c.role === "admin");
+  connected = true;
+  if (!companies.length) lines.push("- Sin empresas administradas: cobertura de producción no acreditada.");
   const until = new Date().toISOString(), from = new Date(Date.now() - days * 86_400_000).toISOString();
   const q = `from=${encodeURIComponent(from)}&until=${encodeURIComponent(until)}`;
   lines.push(`- API: \`${new URL(client.base).host}\` · empresas observadas: ${companies.length}`, "");
@@ -49,4 +52,4 @@ try {
 } catch (e) {
   lines.push(`- ❌ No se pudo leer el runtime: ${e instanceof Error ? e.message : e}`);
 }
-writeReport("runtime", "Runtime desplegado: taller, censo, SOPs y alertas por empresa", lines, { connected: true, companies: summary });
+writeReport("runtime", "Runtime desplegado: taller, censo, SOPs y alertas por empresa", lines, { connected, companies: summary, complete: connected && summary.length > 0 && summary.every((row) => !Object.keys(row).some((k) => k.startsWith("error:")) && row.turns !== null && row.sessions !== null && row.sops !== null) });
