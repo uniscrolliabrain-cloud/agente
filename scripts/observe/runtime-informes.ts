@@ -16,6 +16,8 @@ type Learning = {methodUse?: {method:string;revision:number;uses:number;stale:bo
 type Effects = {total:number;totals:Record<string,number>;byCapability:{capability:string;states:Record<string,number>}[];toReconcile:{id:string;capability:string;state:string}[]};
 const business: {tenantId:string;learning:Learning|null;effects:Effects|null}[] = [];
 const businessLines: string[] = [];
+type Installation = {packageName:string;nativeId:string;version:string;state:string;contractDigest:string;manifestDigest:string|null;artifactDigest:string|null;origin:string|null};
+const installations: {tenantId:string;available:boolean;installed:Installation[]}[] = [];
 const client = RuntimeClient.fromEnv();
 const days = Number(arg("days", "1"));
 if (!client) {
@@ -23,6 +25,7 @@ if (!client) {
     "- Crea un usuario de observación administrador de las empresas de dogfooding y guárdalos como secretos del repo."], { connected: false });
   writeReport("empresa-evolucion", "Evolución empresarial y métodos", ["- NO_DATA: producción no conectada."], {snapshots:[], complete:false});
   writeReport("consumo-recibos", "Consumo y recibos de negocio", ["- NO_DATA: producción no conectada."], {companies:[],complete:false});
+  writeReport("instalaciones-runtime","Instalaciones observadas en API",["- NO_DATA: producción no conectada."],{companies:[],complete:false});
   process.exit(0);
 }
 const lines: string[] = [];
@@ -52,7 +55,7 @@ try {
       row.firing = r.alerts.filter((a) => a.state === "firing").map((a) => a.title);
       return ["# Alertas", "", ...r.alerts.map((a) => `- ${a.state === "firing" ? "🔴" : a.state === "ok" ? "🟢" : "⚪"} ${a.title}: ${a.value ?? "sin datos"} (umbral ${a.threshold})`)].join("\n") + "\n";
     });
-    const census = await client.json<{ circuit: { fast: { total: number } }; sessions: unknown[]; sops: unknown[]; notebook?: {pages?:Revision[]; methods?:{list?:Revision[]}}; learning?: Learning; effects?: Effects }>(`/api/observation/census?${q}`, co.tenantId).catch(() => null);
+    const census = await client.json<{ circuit: { fast: { total: number } }; sessions: unknown[]; sops: unknown[]; notebook?: {pages?:Revision[]; methods?:{list?:Revision[]}}; learning?: Learning; effects?: Effects; capabilities?: {installationEvidenceAvailable?:boolean;installed?:Installation[]} }>(`/api/observation/census?${q}`, co.tenantId).catch(() => null);
     row.turns = census?.circuit.fast.total ?? null; row.sessions = census?.sessions.length ?? null; row.sops = census?.sops.length ?? null;
     const pages = census?.notebook?.pages, methods = census?.notebook?.methods?.list;
     if (Array.isArray(pages) && Array.isArray(methods)) {
@@ -89,6 +92,9 @@ try {
       effects ? "- Recibos observados: "+effects.total+"; "+Object.entries(effects.totals).map(([k,v])=>k+"="+v).join(", ") : "- Efectos: NO_DATA",
       ...((effects?.byCapability ?? []).map(x=>"- Capacidad "+x.capability+": "+Object.entries(x.states).map(([k,v])=>k+"="+v).join(", "))),
       ...((effects?.toReconcile ?? []).map(x=>"- Reconciliar "+x.id+" · "+x.capability+" · "+x.state)), "");
+    const caps = census?.capabilities;
+    const available = caps?.installationEvidenceAvailable === true && Array.isArray(caps.installed);
+    installations.push({tenantId:co.tenantId,available,installed:available ? caps!.installed!.map(x=>({packageName:x.packageName,nativeId:x.nativeId,version:x.version,state:x.state,contractDigest:x.contractDigest,manifestDigest:x.manifestDigest,artifactDigest:x.artifactDigest,origin:x.origin})) : []});
     summary.push(row);
     lines.push(`### ${co.displayName} (\`${co.tenantId}\`)`,
       `- Turnos en el periodo: ${row.sessions ?? "?"} · SOPs escritos: ${row.sops ?? "?"} · alertas disparadas: ${(row.firing as string[] | undefined)?.join(", ") || "ninguna"}`,
@@ -103,3 +109,5 @@ writeReport("runtime", "Runtime desplegado: taller, censo, SOPs y alertas por em
 writeReport("empresa-evolucion","Evolución empresarial y métodos",["- Comparación de observaciones diarias; no es una simulación C9 ni acredita causalidad.", "- Uso de métodos y cambios en respuestas: NO_VERIFICADO.", ...evolution],{snapshots,complete:connected&&summary.length>0&&snapshots.length===summary.length});
 
 writeReport("consumo-recibos","Consumo y recibos de negocio",["- Fuente: lentes canónicas del censo; no se ejecutan efectos ni se reconcilian automáticamente.", "- Consumo estimado no equivale a facturación. Los recibos y métodos pueden estar limitados por la consulta del servidor.", ...businessLines],{companies:business,complete:connected&&business.length>0&&business.length===summary.length&&business.every(x=>x.learning!==null&&x.effects!==null)});
+
+writeReport("instalaciones-runtime","Instalaciones observadas en API",["- Evidencia del proceso API, no del worker ni de autorización empresarial.", ...installations.flatMap(x=>["## Empresa "+x.tenantId, x.available ? "- Fuente disponible; registros observados: "+x.installed.length : "- NO_DATA: fuente no disponible", ...x.installed.map(i=>"- "+i.packageName+"@"+i.version+" · "+i.nativeId+" · "+i.state+" · artefacto "+(i.artifactDigest??"NO_DATA"))])],{companies:installations,complete:connected&&installations.length>0&&installations.every(x=>x.available)});
