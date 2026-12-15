@@ -85,7 +85,7 @@ export class OperationExecutor {
     // refreshing a completed external read (later effects may depend on it).
     const externalReadIds = new Set(["search_drive_files","read_drive_file"]);
     // Until resource-level reauthorization exists for downstream consumers,
-    // a Drive read must be a standalone operation. A later step could copy
+    // a protected external read must be a standalone operation. A later step could copy
     // protected content into an artifact or dispatch an effect after revocation.
     if(op.procedure.steps.some(step=>externalReadIds.has(step.capabilityId)) &&
       (op.procedure.steps.length!==1 || op.procedure.steps.some(step=>externalReadIds.has(step.capabilityId)&&
