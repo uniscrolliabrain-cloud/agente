@@ -1,5 +1,5 @@
 # AG05 — Kernel, autoridad y aprobaciones
-Estado NO_INICIADO; 5 MT. Leer [prompt maestra](../../PROMPT-MAESTRA.md), [contratos](../../CONTRATOS.md), [patrimonio](../../PATRIMONIO-RECUPERABLE.md), [aceptación](../../ESCENARIOS-ACEPTACION.md) e investigación íntegra. La base funcional auditada es 0ce7b12e; fijar base vigente al inicio.
+Estado R2 provisional, BLOQUEADO hasta MT00; 5 MT. Leer [prompt maestra](../../PROMPT-MAESTRA.md), [contratos](../../CONTRATOS.md), [patrimonio](../../PATRIMONIO-RECUPERABLE.md), [aceptación](../../ESCENARIOS-ACEPTACION.md) e investigación íntegra. La base funcional auditada es 0ce7b12e; fijar base vigente al inicio.
 
 ## Macroturnos
 - MT01: Recuperar 1ed475c1,3cb11187,b2423863,5f9ce7b4,8f9d8553 según equivalencia.
@@ -23,3 +23,7 @@ MT03/09/11/12; CORE12 AG03, B33; tests/kernel/gate.test.ts, trans01-approval-bin
 ## Aceptación y límites
 E08,E12. No autoaprobación ni rebajar revisión. Coordinar AG04/06/09/11.
 Cada MT debe producir código mínimo verificable o evidencia de equivalencia/bloqueo, regresiones y recibo con SHA, pruebas reales, pendientes, coordinación y siguiente paso. No declarar PASS sin ejecución. Sin merge/deploy ni efecto externo no autorizado.
+
+## Revisión R2 vigente (prevalece sobre el alcance anterior)
+No reabrir contratos C8, identidad, cuenta/generación y aprobación ya certificados sin defecto reproducido. Comparar cambios DOGFOODING en authority/adapters.ts y operations.ts, Google read y binding. MT01 verifica equivalencia de cinco commits históricos; MT02–05 solo brechas demostradas de revisión informada, decisión desde conversación y revalidación. No relajar autoridad para completar E12.
+Leer ../../R2-DOGFOODING.md, ../../MT00.md y ../../MAPA-RONDAS.md. Cada MT entrega equivalencias y evidencia de montaje; no ejecutar trabajo ya resuelto.
