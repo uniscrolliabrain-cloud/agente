@@ -18,6 +18,7 @@ for (let i = 0; i < L.length; i++) {
   tests.push({ name: m[2]!, ok: m[1] === "ok", skip: !!m[4], ms, file });
 }
 const summary = Object.fromEntries([...log.matchAll(/^# (tests|pass|fail|skipped|todo|cancelled|duration_ms) ([\d.]+)/gm)].map((m) => [m[1]!, Number(m[2])]));
+const complete = ["tests","pass","fail","cancelled","skipped","todo"].every(k=>Number.isFinite(summary[k])) && summary.tests === summary.pass + summary.fail + summary.cancelled + summary.skipped + summary.todo;
 const failing = tests.filter((t) => !t.ok);
 const prev = previous<{ data: { tests: T[]; summary: Record<string, number> } }>("tests-salud")?.data;
 const before = new Map(prev?.tests.map((t) => [t.name, t]) ?? []);
@@ -34,7 +35,8 @@ const stray = lines(git("ls-files", "apps", "packages")).filter((f) => /\.test\.
 const KNOWN = /^(C10 reconciliation|wrong denominator|FRACTAL catalog|catalog rejects duplicate|canonical inventory|inventory denies|inventory rejects)/;
 
 writeReport("tests-salud", "Salud de las pruebas", [
-  `- Tests: ${delta(summary.tests ?? tests.length, prev?.summary.tests)} · pasan ${delta(summary.pass ?? 0, prev?.summary.pass)} · fallan ${delta(summary.fail ?? failing.length, prev?.summary.fail)} · omitidos ${summary.skipped ?? 0} · todo ${summary.todo ?? 0}`,
+  `- Estado de evidencia: ${complete ? "RESUMEN TAP COMPLETO" : "INCOMPLETO / NO_DATA"}`,
+  `- Tests: ${delta(summary.tests ?? tests.length, prev?.summary.tests)} · pasan ${(summary.pass === undefined ? "NO_DATA" : delta(summary.pass, prev?.summary.pass))} · fallan ${delta(summary.fail ?? failing.length, prev?.summary.fail)} · omitidos ${summary.skipped ?? 0} · todo ${summary.todo ?? 0}`,
   `- Duración de la suite: ${Math.round((summary.duration_ms ?? 0) / 1000)} s${prev?.summary.duration_ms ? ` (ayer ${Math.round(prev.summary.duration_ms / 1000)} s)` : ""}`,
   `- Ficheros de test: ${testFiles.length} · tests dentro de \`src/\` que la suite no ejecuta: ${stray.length}`,
   "", `## Empiezan a fallar hoy · ${newlyFailing.length}`, ...(newlyFailing.length ? newlyFailing.map((t) => `- ❌ ${t.name}${t.file ? ` (\`${t.file}\`)` : ""}`) : ["- ninguno"]),
@@ -44,4 +46,4 @@ writeReport("tests-salud", "Salud de las pruebas", [
   "", "## Los 20 más lentos", ...table(["Test", "ms"], slow.map((t) => [t.name.slice(0, 110), Math.round(t.ms)])),
   "", "## Ficheros de test por zona", [...zones.entries()].sort((a, b) => b[1] - a[1]).map(([z, n]) => `\`${z}\` ${n}`).join(" · "),
   ...(stray.length ? ["", "## Tests fuera de `tests/` (no se ejecutan)", ...stray.map((f) => `- \`${f}\``)] : []),
-], { summary, tests, newlyFailing: newlyFailing.map((t) => t.name), fixed: fixed.map((t) => t.name) });
+], { complete, summary, tests, newlyFailing: newlyFailing.map((t) => t.name), fixed: fixed.map((t) => t.name) });
