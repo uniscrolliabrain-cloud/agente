@@ -9,6 +9,9 @@ on:
       - apps/server/src/db.ts
       - apps/server/src/db-tenant.ts
       - apps/server/src/engine/cognition/v2/**
+      - apps/server/src/engine/authority/**
+      - apps/server/src/app.ts
+      - apps/server/src/capability-installations.ts
       - tests/cognition-v2-postgres.test.ts
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
@@ -20,6 +23,9 @@ on:
       - apps/server/src/db.ts
       - apps/server/src/db-tenant.ts
       - apps/server/src/engine/cognition/v2/**
+      - apps/server/src/engine/authority/**
+      - apps/server/src/app.ts
+      - apps/server/src/capability-installations.ts
       - tests/cognition-v2-postgres.test.ts
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
