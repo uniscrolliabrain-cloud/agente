@@ -106,6 +106,24 @@ export function buildCapabilityInstallations(
     const installer = trustedInstallers.get(pin.packageName);
     if (!installer) throw Error("CHILD_PACKAGE_UNSUPPORTED: " + pin.packageName);
     if (!installer.native && !pin.artifactDigest) throw Error("CHILD_ARTIFACT_DIGEST_REQUIRED");
-    return { packageName: pin.packageName, install: (target, context) => installer.install(target, pin, context) };
+    return { packageName: pin.packageName, async install(target, context) {
+      // Snapshot existing registrations; an installer may only add its own batch.
+      const before = new Set((await target.registry.list()).map(contract => contract.id));
+      const previousExecutors = new Map(target.executors);
+      const ids = await installer.install(target, Object.freeze({...pin}), context);
+      const after = await target.registry.list();
+      const added = after.filter(contract => !before.has(contract.id)).map(contract => contract.id);
+      if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length ||
+          ids.some(id => typeof id !== "string" || before.has(id) || !added.includes(id) || !target.executors.has(id)) ||
+          added.length !== ids.length ||
+          after.length !== before.size + added.length ||
+          target.executors.size !== previousExecutors.size + added.length ||
+          [...previousExecutors].some(([id, executor]) => target.executors.get(id) !== executor)) {
+        // Bootstrap must abort; no registry is published. Do not claim rollback of
+        // arbitrary host resources or continue to the next installer.
+        throw Error("CHILD_INSTALLATION_RESULT_MISMATCH: " + pin.packageName);
+      }
+      return [...ids].sort();
+    } };
   });
 }
