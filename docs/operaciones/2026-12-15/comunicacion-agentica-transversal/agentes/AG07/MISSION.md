@@ -28,3 +28,6 @@ Cada MT debe producir código mínimo verificable o evidencia de equivalencia/bl
 ## Revisión R2 vigente (prevalece sobre el alcance anterior)
 Reutilizar BusinessReceiptReader, summarizeBusinessTurn, turn-evidence y humanOrigin existentes. MT01 verifica equivalencia CORE12 y DOGFOODING; MT02–05 cierran publicación/replay/entrega asíncrona que falten, con identidad estable por evento y recibo. No doble entrega por coexistencia de proyección cognitiva, bus, notificación e historial. Un ACK no acredita recepción del navegador ni efecto externo.
 Leer ../../R2-DOGFOODING.md, ../../MT00.md y ../../MAPA-RONDAS.md. Cada MT entrega equivalencias y evidencia de montaje; no ejecutar trabajo ya resuelto.
+## R3 vinculante — entrega integrada
+Circuitos documentales: C09,C10. Coaceptar recibo con AG06 y entrega visible/replay con AG08/09; verificar candidato sin doble entrega ni falso efecto.
+Leer ../../PROTOCOLO-ENTREGA-INTEGRADA.md y ../../MATRIZ-CIRCUITOS.md. En cada MT acordar contrato y contraparte, entregar código y conexión, pruebas focales e integrada desde padre, commits y recibo único; convergente integra candidato y ambos dueños verifican SHA. No declarar completo sin coaceptación. Si falta dependencia, bloquear circuito y asignar dueño, no transferir desarrollo pendiente a AG12/convergente. MT00 fija símbolos, pruebas y límites definitivos.
