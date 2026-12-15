@@ -85,7 +85,7 @@
     "@ag-ui/core": "0.0.59",
     "@agntia-ventas/contracts": "file:vendor/agntia-ventas-contracts-0.1.0.tgz",
     "@agntia-ventas/domain": "file:vendor/agntia-ventas-domain-0.1.0.tgz",
-    "@agntia-ventas/sales": "file:vendor/agntia-ventas-sales-0.1.0.tgz",
+    "@agntia-ventas/sales": "file:vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz",
     "@agntia/ciberseguridad": "file:vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz",
     "@agntia/contracts": "file:vendor/agntia-contracts-0.1.0.tgz",
     "@agntia/motion": "file:vendor/agntia-motion-0.0.1-alpha.0.tgz",

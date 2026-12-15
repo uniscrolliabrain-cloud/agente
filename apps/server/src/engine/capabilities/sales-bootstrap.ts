@@ -43,18 +43,18 @@ export function measureSalesArtifact():string {
  const artifacts=[
    ["contracts","40abd6f71c1427ae97dac67160ec0df4b5e713266f496232dbcf0cf6462d8ec2"],
    ["domain","20731fe8f46592415ea2538c7b675b56ef763d315fec3aee2063d2136eb431a8"],
-   ["sales","ac4c05271317deab0253f3f24e23cfd98f875a6155d5af8c65a683e9d5fd10a5"],
+   ["sales","506700ef03e9e72e39aace64a4ffd56169e583ed4296adac1b362318f52713e6"],
  ] as const;
  for(const [name,expected] of artifacts){
-   const bytes=readFileSync(join(process.cwd(),"vendor",`agntia-ventas-${name}-0.1.0.tgz`));
+   const bytes=readFileSync(join(process.cwd(),"vendor",...(name==="sales"?["dogfooding-02"]:[]),`agntia-ventas-${name}-0.1.0.tgz`));
    if(sha(bytes)!==expected) throw Error("SALES_ARTIFACT_MISMATCH");
  }
  // The lockfile and frozen install bind the package graph to these exact tarballs.
  // Independently check the imported entry and critical CPQ implementations.
  const root=dirname(fileURLToPath(import.meta.resolve("@agntia-ventas/sales")));
  const expectedFiles:Record<string,string>={
- "index.js":"bdaeccb304fdd9cc71235f1a6e627c3ad5488e707bb0544ba46c673331c551f8",
- "quote-sdk.js":"b8452d73dbde0b31ab89900387240f528f77843f7bfead42065cc6602b5a254c",
+ "index.js":"f61909271c45907fe1f5b86696c40a7d96b75054b2dea01cf58e39759da8c5d0",
+ "quote-sdk.js":"00d8bc0b8a715f43f7bd99b4ed300dbf30bee028019e0a97b3aa6b079fd01233",
  "pricing.js":"762ca07121b001466ec968fa5777401f8b88710494a1cb886d4c6c801ab5d1dc",
  "commercial.js":"b0d785623aa6c64c3512ab9d60b7228d9f9cdadff166ecd706eef160a27cf3b1"
  };

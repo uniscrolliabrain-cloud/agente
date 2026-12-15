@@ -50,7 +50,8 @@ test("shared bootstrap installs the real packed SDK with measured pin",async()=>
   const [installation]=buildCapabilityInstallations(JSON.stringify([pin]));
   assert.deepEqual(await installation!.install({registry,executors}),[SALES_QUOTE_ID]);
   assert.ok(executors.has(SALES_QUOTE_ID));
-  const result=await p.executors[SALES_QUOTE_ID]!({requestRef:"q1",revision:"r1",snapshotDigest:digest(snapshot)},ctx);
+  assert.equal(pin.artifactDigest,"506700ef03e9e72e39aace64a4ffd56169e583ed4296adac1b362318f52713e6");
+  const result=await executors.get(SALES_QUOTE_ID)!({requestRef:"q1",revision:"r1",snapshotDigest:digest(snapshot)},ctx);
   assert.equal(result.outcome,"confirmed");
   assert.deepEqual(result.output,await calculate(snapshot));
   assert.equal((await calculate(snapshot)).totals.total.amount,"242.00");

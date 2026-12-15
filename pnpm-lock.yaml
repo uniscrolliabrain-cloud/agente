@@ -7,7 +7,7 @@ settings:
 overrides:
   '@agntia-ventas/contracts': file:vendor/agntia-ventas-contracts-0.1.0.tgz
   '@agntia-ventas/domain': file:vendor/agntia-ventas-domain-0.1.0.tgz
-  '@agntia-ventas/sales': file:vendor/agntia-ventas-sales-0.1.0.tgz
+  '@agntia-ventas/sales': file:vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz
   '@agntia/sdk>@agntia/contracts': file:vendor/agntia-contracts-0.1.0.tgz
 
 importers:
@@ -27,8 +27,8 @@ importers:
         specifier: file:vendor/agntia-ventas-domain-0.1.0.tgz
         version: file:vendor/agntia-ventas-domain-0.1.0.tgz
       '@agntia-ventas/sales':
-        specifier: file:vendor/agntia-ventas-sales-0.1.0.tgz
-        version: file:vendor/agntia-ventas-sales-0.1.0.tgz
+        specifier: file:vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz
+        version: file:vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz
       '@agntia/contracts':
         specifier: file:vendor/agntia-contracts-0.1.0.tgz
         version: file:vendor/agntia-contracts-0.1.0.tgz
@@ -206,8 +206,8 @@ packages:
     resolution: {integrity: sha512-yThd4AFvlbZCqyY8ORIZsYE12hmv46m7LSnQZ7pwR9I1h7y/q+S/ZWyO73fJZc1mXxoeazpm0FkQpna1vBTBmA==, tarball: file:vendor/agntia-ventas-domain-0.1.0.tgz}
     version: 0.1.0
 
-  '@agntia-ventas/sales@file:vendor/agntia-ventas-sales-0.1.0.tgz':
-    resolution: {integrity: sha512-vsyWd4UdcZdu3aHTczt5NEftkSq2D3yWvaRrneAv5YDFKJF/hRCay3F7xmIxAEozBbA1CvPKcPgMLgCB77hIAA==, tarball: file:vendor/agntia-ventas-sales-0.1.0.tgz}
+  '@agntia-ventas/sales@file:vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz':
+    resolution: {integrity: sha512-CDFgDu8QYZryJ84vrguNd8u8ld1EHwSFKw+m3NBI+QqG0WAL2sL0vWD/daRk1TINoJFDDC3PGZIA8Q1B51W+7w==, tarball: file:vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz}
     version: 0.1.0
 
   decimal.js@10.6.0:
@@ -3186,7 +3186,7 @@ snapshots:
       '@agntia-ventas/contracts': file:vendor/agntia-ventas-contracts-0.1.0.tgz
       decimal.js: 10.6.0
 
-  '@agntia-ventas/sales@file:vendor/agntia-ventas-sales-0.1.0.tgz':
+  '@agntia-ventas/sales@file:vendor/dogfooding-02/agntia-ventas-sales-0.1.0.tgz':
     dependencies:
       '@agntia-ventas/contracts': file:vendor/agntia-ventas-contracts-0.1.0.tgz
       '@agntia-ventas/domain': file:vendor/agntia-ventas-domain-0.1.0.tgz
