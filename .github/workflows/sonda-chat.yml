@@ -5,6 +5,8 @@ name: Sonda de chat
 # turno real en la empresa elegida, por eso solo se lanza a mano. El informe queda en la rama
 # observatorio, carpeta sondas/.
 on:
+  schedule:
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       tenant:
@@ -14,10 +16,10 @@ on:
         description: "Agente (personaId). Vacío = sin persona"
         default: ""
       mensaje:
-        description: "Mensaje (sonda simple)"
+        description: "Mensaje"
         default: "Hola, ¿qué puedes hacer por mí hoy?"
       recorrido:
-        description: "Recorrido de varios turnos: 'defecto' (Mi Empresa → workspace) o un plan JSON. Vacío = sonda simple"
+        description: "Recorrido manual: defecto o plan JSON; vacío = sonda simple"
         default: ""
 
 permissions:
@@ -29,6 +31,7 @@ concurrency:
 
 jobs:
   sonda:
+    if: github.event_name != 'schedule' || vars.AGNTIA_PROBE_ENABLED == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -41,24 +44,47 @@ jobs:
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
       - name: Sonda
+        id: probe
+        continue-on-error: true
         env:
           AGNTIA_API_URL: ${{ secrets.AGNTIA_API_URL }}
           AGNTIA_OBS_EMAIL: ${{ secrets.AGNTIA_OBS_EMAIL }}
           AGNTIA_OBS_PASSWORD: ${{ secrets.AGNTIA_OBS_PASSWORD }}
-          TENANT: ${{ github.event.inputs.tenant }}
-          PERSONA: ${{ github.event.inputs.persona }}
-          MENSAJE: ${{ github.event.inputs.mensaje }}
+          TENANT: ${{ github.event_name == 'schedule' && vars.AGNTIA_PROBE_TENANT || github.event.inputs.tenant }}
+          PERSONA: ${{ github.event_name == 'schedule' && vars.AGNTIA_PROBE_PERSONA || github.event.inputs.persona }}
+          MENSAJE: ${{ github.event_name == 'schedule' && 'Sonda técnica de prueba. Responde únicamente OK, sin ejecutar acciones.' || github.event.inputs.mensaje }}
+          AGNTIA_PROBE_AUTOMATIC: ${{ github.event_name == 'schedule' && '1' || '0' }}
           RECORRIDO: ${{ github.event.inputs.recorrido }}
         run: |
-          if [ -z "$RECORRIDO" ]; then npx tsx scripts/observe/chat-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA" --mensaje "$MENSAJE"
-          elif [ "$RECORRIDO" = "defecto" ]; then npx tsx scripts/observe/recorrido-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA"; cp sonda/recorrido-sonda.md sonda/chat-sonda.md
-          else npx tsx scripts/observe/recorrido-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA" --plan-json "$RECORRIDO"; cp sonda/recorrido-sonda.md sonda/chat-sonda.md; fi
+          if [ -z "$RECORRIDO" ]; then
+            npx tsx scripts/observe/chat-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA" --mensaje "$MENSAJE"
+          else
+            rc=0
+            if [ "$RECORRIDO" = defecto ]; then
+              npx tsx scripts/observe/recorrido-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA" || rc=$?
+            else
+              npx tsx scripts/observe/recorrido-sonda.ts --dir sonda --tenant "$TENANT" --persona "$PERSONA" --plan-json "$RECORRIDO" || rc=$?
+            fi
+            if test -s sonda/recorrido-sonda.md; then cp sonda/recorrido-sonda.md sonda/chat-sonda.md; fi
+            exit "$rc"
+          fi
       - name: Publicar en la rama observatorio
+        if: always() && steps.probe.outcome != 'skipped'
         run: |
+          mkdir -p sonda
+          if ! test -s sonda/chat-sonda.md; then printf "# Sonda de chat\n\nNO APTA: ejecución sin informe. Revisar Actions.\n" > sonda/chat-sonda.md; fi
           stamp=$(date -u +%F-%H%M%S)
           git config user.name "observatorio[bot]"
           git config user.email "observatorio@users.noreply.github.com"
           git fetch -q origin observatorio && git worktree add -B observatorio /tmp/obs origin/observatorio
           mkdir -p /tmp/obs/sondas && cp sonda/chat-sonda.md "/tmp/obs/sondas/$stamp.md"
-          cd /tmp/obs && git add -A && git commit -qm "sonda de chat: $stamp" && git push -q origin observatorio
-      - run: cat sonda/chat-sonda.md >> "$GITHUB_STEP_SUMMARY"
+          cd /tmp/obs && git add -A && git commit -qm "sonda de chat: $stamp"
+          for attempt in 1 2 3 4; do
+            if git push -q origin observatorio; then exit 0; fi
+            git pull -q --rebase origin observatorio
+          done
+          exit 1
+      - if: always()
+        run: |
+          if test -s sonda/chat-sonda.md; then cat sonda/chat-sonda.md >> "$GITHUB_STEP_SUMMARY"; fi
+          test "${{ steps.probe.outcome }}" = success
