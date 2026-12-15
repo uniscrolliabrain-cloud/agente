@@ -25,6 +25,7 @@ import { createBrandingCapabilityPackage, installBrandingPackage, type BrandingC
 import { createClientesCapabilityPackage, type ClientesReadPort } from "./engine/capabilities/clientes-package.ts";
 import { installCapabilityPackages } from "./engine/capabilities/package-tools.ts";
 import type { PackageArtifactVerifier } from "./engine/capabilities/package-loader.ts";
+import type { CapabilityPackage } from "../../../packages/domain/src/capability-package.ts";
 
 
 /** Explicit in-process composition; never from an HTTP body, tenant pin or model. */
@@ -35,6 +36,8 @@ export interface ChildCapabilityPorts {
   clientes?: { read: ClientesReadPort; verifyArtifact: PackageArtifactVerifier };
   redes?: RedesInstallationPorts;
   marketing?: MarketingInstallationPorts;
+  /** Final child releases composed by trusted host only; never tenant data or dynamic package names. */
+  finalPackages?: ReadonlyMap<string, { package: CapabilityPackage; verifyArtifact: PackageArtifactVerifier }>;
 }
 export type CapabilityInstallationTarget = Parameters<typeof installCapabilityPackages>[0] & ChildCapabilityPorts;
 
@@ -57,7 +60,7 @@ const pinSchema = z.strictObject({
 });
 
 // Each vertical registers a trusted, statically imported installer here.
-const installers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
+const recoveredInstallers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, CapabilityInstaller>([
   ["@agntia/ciberseguridad", { async install(target,pin) {
     const ports=target.cyber;
     if(!ports) throw Error("CYBER_TRUSTED_HOST_PORTS_REQUIRED");
@@ -89,6 +92,26 @@ const installers: ReadonlyMap<string, CapabilityInstaller> = new Map<string, Cap
       {mode:context.mode,capabilityMode:context.capabilityMode,pin});
   }}],
 ]);
+
+// Final namespace names are explicitly admitted; the legacy packages retain their
+// existing installers. A trusted host factory can replace a recovered package
+// only under its exact configured name and verified artifact pin.
+const finalOnlyNames = ["@agntia-branding/domain", "@agntia/marketing-sdk"] as const;
+const installers = new Map<string, CapabilityInstaller>(recoveredInstallers);
+for (const name of finalOnlyNames) installers.set(name, {
+  async install() { throw Error("CHILD_FINAL_PACKAGE_HOST_REQUIRED: " + name); },
+});
+for (const [name, fallback] of installers) {
+  if (fallback.native) continue;
+  installers.set(name, {
+    async install(target, pin, context) {
+      const final = target.finalPackages?.get(name);
+      if (!final) return fallback.install(target, pin, context);
+      if (final.package.manifest.packageName !== name) throw Error("CHILD_FINAL_PACKAGE_NAME_MISMATCH");
+      return installCapabilityPackages(target, [pin], [final.package], final.verifyArtifact);
+    },
+  });
+}
 
 export function readCapabilityPackagePins(raw: string | undefined): CapabilityPackagePin[] {
   if (raw === undefined || raw === "") return [];
