@@ -52,6 +52,9 @@ export function createGoogleReadPackage(auth:GoogleReadAuthorization):Capability
       ctx.signal.throwIfAborted();
       if (connection.tenantId !== ctx.tenantId || connection.actorId !== ctx.actorId || !connection.connectionId || !connection.revision)
         throw Error("GOOGLE_READ_SCOPE_MISMATCH");
+      const binding=provenance.safeParse({provider:"google-drive",connectionId:connection.connectionId,
+        revision:connection.revision,tenantId:ctx.tenantId,actorId:ctx.actorId});
+      if(!binding.success)throw Error("GOOGLE_READ_SCOPE_MISMATCH");
       const current=async (failure:string)=>{
         let allowed=false;
         try { allowed=await auth.current(ctx,scope,connection); }
@@ -75,8 +78,13 @@ export function createGoogleReadPackage(auth:GoogleReadAuthorization):Capability
       await current("GOOGLE_READ_REVOKED");
       // Revocation lookup itself is asynchronous: do not publish a result if the\n      // lease or request was cancelled while the final authorization was pending.
       ctx.signal.throwIfAborted();
-      const source={provider:"google-drive" as const,connectionId:connection.connectionId,
-        revision:connection.revision,tenantId:ctx.tenantId,actorId:ctx.actorId};
+      const sourceResult=provenance.safeParse({provider:"google-drive",connectionId:connection.connectionId,
+        revision:connection.revision,tenantId:ctx.tenantId,actorId:ctx.actorId});
+      if(!sourceResult.success || sourceResult.data.connectionId!==binding.data.connectionId ||
+        sourceResult.data.revision!==binding.data.revision || connection.tenantId!==binding.data.tenantId ||
+        connection.actorId!==binding.data.actorId || ctx.tenantId!==binding.data.tenantId || ctx.actorId!==binding.data.actorId)
+        throw Error("GOOGLE_READ_SCOPE_MISMATCH");
+      const source=sourceResult.data;
       let result:unknown;
       if(id==="search_drive_files"){
         const pageSize=(input as z.infer<typeof searchInput>).pageSize;

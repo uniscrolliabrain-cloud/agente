@@ -109,3 +109,19 @@ test("Drive input and resource scope cannot be mutated by authorization port",as
  return connection;},async current(){return true;}});
  assert.equal((await pkg.executors.read_drive_file({fileId:"f"},ctx)).outcome,"confirmed");
 });
+
+
+test("Drive rejects invalid or changed connection provenance without publishing data",async()=>{
+ const ctx:CapabilityExecutionContext={tenantId:"a",actorId:"owner",idempotencyKey:"request",signal:new AbortController().signal};
+ let calls=0;
+ const connection:GoogleReadConnection={tenantId:"a",actorId:"owner",connectionId:"c".repeat(201),revision:"1",client:{
+ async listDriveFiles(){calls++;connection.revision="2";return [{id:"f",name:"Fixture",mimeType:"text/plain"}];},
+ async readDriveFile(){throw Error("unexpected");}
+ }};
+ const pkg=createGoogleReadPackage({async resolve(){return connection;},async current(){return true;}});
+ await assert.rejects(pkg.executors.search_drive_files({query:"fixture"},ctx),{message:"GOOGLE_READ_SCOPE_MISMATCH"});
+ assert.equal(calls,0);
+ connection.connectionId="c";
+ await assert.rejects(pkg.executors.search_drive_files({query:"fixture"},ctx),{message:"GOOGLE_READ_SCOPE_MISMATCH"});
+ assert.equal(calls,1);
+});
