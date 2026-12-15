@@ -44,6 +44,13 @@ export async function reconcileCapabilityInventory(
   if (digest(await read()) !== digest(contracts)) throw Error("AGNTES_CAPABILITY_CHANGED");
   await assertAuthorized();
   const plan={tenantId,revision:lexicon.revision,publicationDigest:expected.publicationDigest,lexiconDigest:expected.digest,
-    rows,registeredCount:contracts.length,authority:"none",installable:false} as const;
+    rows,registeredCount:contracts.length,
+    coverage:{
+      declarationCount:rows.length,
+      resolvedDeclarationCount:rows.filter(r=>r.status==="registered-in-bundle").length,
+      unresolvedDeclarationCount:rows.filter(r=>r.status==="unresolved").length,
+      distinctResolvedNativeCount:new Set(rows.filter(r=>r.status==="registered-in-bundle").map(r=>r.nativeId)).size,
+      declarationDigest:digest([...declarations].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)),
+    },authority:"none",installable:false} as const;
   return {...plan,digest:digest(plan)};
 }

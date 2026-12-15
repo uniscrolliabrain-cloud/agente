@@ -211,7 +211,96 @@ export async function createApp(
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2RuntimeTenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
-  if (cognitionV2) cognitionV2.fullTenants = cognitionV2Tenants;
+  const methodModule = await import("./engine/cognition/v2/longitudinal/method-store.ts");
+  const { notebookMethodSource } = await import("./engine/cognition/v2/longitudinal/notebook-method-source.ts");
+  const { notebookMethodKey, isNotebookMethodPurpose } = await import("./engine/cognition/v2/longitudinal/notebook-method-key.ts");
+  let companyMethods: InstanceType<typeof methodModule.ConfirmedMethodStore> | undefined;
+  if (cognitionV2) {
+    cognitionV2.fullTenants = cognitionV2Tenants;
+    // Trusted notebook reader for the AG5 citation port. No legacy admin
+    // fallback, no caller-provided identity, no write or index operation.
+    const authorizeOwner = async (identity: import("../../../packages/domain/src/cognition-v2.ts").CognitiveIdentity) => {
+      const scope = currentTenantScope();
+      if (!scope || scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId ||
+          identity.actorId !== identity.owner || identity.purpose !== "chat" ||
+          !identity.tenantId || identity.tenantId.includes(":") || identity.tenantId === "system") return false;
+      const membership = await tenantService.findMembership(identity.actorId, identity.tenantId);
+      const state = await tenantService.tenantState(identity.tenantId);
+      const user = await users.getById(identity.actorId);
+      return membership?.role === "owner" && membership.tenantId === identity.tenantId &&
+        membership.userId === identity.actorId && tenantAccess({ membership, state, permission: "records.read" }).ok &&
+        user?.active === true && (await cognitionV2.identity(identity.tenantId, identity.actorId, identity.owner, "chat")
+          .then(fresh => fresh.policyRevision === identity.policyRevision).catch(() => false));
+    };
+    cognitionV2.notebookReader = {
+      authorizeOwner,
+      readCurrent: async (identity, exerciseId) => {
+        if (!/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(exerciseId) ||
+            !await authorizeOwner(identity)) return null;
+        const { withTenantRls } = await import("./db-rls.ts");
+        const page = await withTenantRls(db, identity.tenantId, () => db.get<{
+          id: string; tenantId: string; version: number; blocks: { id: string; text: string }[];
+        }>(identity.tenantId + ":" + identity.tenantId, "company-notebook-pages", exerciseId));
+        if (!page || page.id !== exerciseId || page.tenantId !== identity.tenantId ||
+            !Number.isSafeInteger(page.version) || page.version < 1 || !Array.isArray(page.blocks) ||
+            !await authorizeOwner(identity)) return null;
+        return page;
+      },
+    };
+    const reader = cognitionV2.notebookReader;
+    const methodSource = notebookMethodSource(db,authorizeOwner);
+    const authorizeMethod = async (identity: import("../../../packages/domain/src/cognition-v2.ts").CognitiveIdentity, purpose:string) =>
+      isNotebookMethodPurpose(purpose) && await authorizeOwner(identity);
+    const methods = new methodModule.ConfirmedMethodStore(db,{
+      authorizeFounder:authorizeMethod,authorizeRead:authorizeMethod,
+      resolveSource:async (identity,request)=>{
+        const key=notebookMethodKey(request.documentId);
+        if(key.methodId!==request.methodId||key.purpose!==request.purpose)return null;
+        return methodSource(identity,{tenantId:identity.tenantId,documentId:request.documentId,revision:request.sourceRevision,blockId:request.blockId});
+      },
+      readCurrentSource:methodSource,
+    });
+    companyMethods=methods;
+    cognitionV2.turnPromptPorts = {
+      location: {resolve: async (identity, proposal) => {
+        if (proposal.surfaceId !== "company" || proposal.workspaceId !== undefined ||
+            !proposal.exerciseId || !/^(informacion|identidad|objetivos|relaciones|equipo|procesos|recursos|resultados)-0[1-8]$/.test(proposal.exerciseId) ||
+            proposal.sectionId !== proposal.exerciseId.split("-")[0] || !await reader.authorizeOwner(identity)) return null;
+        if (proposal.resource) {
+          if (proposal.resource.id !== proposal.exerciseId) return null;
+          const page = await reader.readCurrent(identity,proposal.exerciseId);
+          if (!page || String(page.version) !== proposal.resource.revision) return null;
+        }
+        return {surfaceId:proposal.surfaceId,sectionId:proposal.sectionId,exerciseId:proposal.exerciseId,
+          ...(proposal.resource ? {resource:proposal.resource} : {})};
+      }},
+      readMethod: async (identity,location) => {
+        if(location.surfaceId!=="company"||!location.exerciseId)return null;
+        const method=await methods.readCurrent(identity,notebookMethodKey(location.exerciseId));
+        if(!method||method.source.documentId!==location.exerciseId)return null;
+        return {methodId:method.methodId,purpose:method.purpose,revision:method.revision,
+          documentId:method.source.documentId,sourceRevision:method.source.revision,
+          fragmentId:method.source.blockId,sourceDigest:method.sourceDigest,text:method.text};
+      },
+      readSources: async (identity,navigation) => {
+        const selection = navigation.selection;
+        const omitted = navigation.pinnedSources?.length ?? 0;
+        if (!selection || !navigation.exerciseId || !cognitionV2.preparedRag)
+          return {sources:[],omitted:omitted+(selection?1:0)};
+        const citation = await cognitionV2.preparedRag.notebookCitation(identity,{
+          exerciseId:navigation.exerciseId,revision:Number(selection.revision),blockId:selection.blockId,
+        },reader);
+        return {sources:citation?[citation]:[],omitted:omitted+(citation?0:1)};
+      },
+      sourceCurrent: async (identity,source) => {
+        if(source.kind!=="company-notebook" || !cognitionV2.preparedRag) return false;
+        const current = await cognitionV2.preparedRag.notebookCitation(identity,{
+          exerciseId:source.documentId,revision:Number(source.revision),blockId:source.fragmentId,
+        },reader);
+        return current!==null && current.digest===source.digest;
+      },
+    };
+  }
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
   });
@@ -487,7 +576,8 @@ export async function createApp(
       slowExecutorRole(tenantId, proposer.actorId) === executorRoleId &&
       await cognitionV2.slow.verifiesPublishedProposal(proposal));
   };
-  const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
+  const authorityPorts = createGatePorts({ service: agent, tenants: tenantService, users });
+  const authorityGate = new AuthorityGate({ ...authorityPorts, slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
@@ -1108,7 +1198,35 @@ app.post("/api/billing/customer", async (c) => {
   // Montadas con el store crudo, el panel de un tenant provisionado listaba 0.
   app.route("/api/skills", skillsRoutes(tdb));
   const { chatSopCatalogRoutes } = await import("./chat-sop-catalog-routes.ts");
-  app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
+  const { describeInspectionCapability } = await import("./engine/authority/inspection.ts");
+  const inspectionCatalog = {
+    installed:()=>agent.capabilities.list(),
+    bundle:(tenantId:string)=>agent.tenantCapabilities.resolveBundle(tenantId,true),
+    mode:agent.capabilityMode,
+    hasExecutor:(id:string)=>agent.toolExecutors.has(id),
+  };
+  app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead, {
+    inspection:{
+      member:authorityPorts.member,resolveTarget:authorityPorts.resolveTarget,
+      validateInput:authorityPorts.validateInput,executorRole:authorityPorts.executorRole,rules:authorityPorts.rules,
+    },
+    catalog:inspectionCatalog,
+    authorizeReference:async(ctx,target)=>{
+      // Restrict full contract inspection metadata to a fresh company owner.
+      // SOP/procedure metadata has no equivalent exact-reference ACL yet.
+      if(ctx.actor.kind!=="human"||target.kind!=="capability")return false;
+      const owner=ctx.actor.id;
+      const membership=await tenantService.findMembership(owner,ctx.tenantId);
+      if(membership?.role!=="owner"||!await authorityPorts.member(ctx.tenantId,owner))return false;
+      if(await pdp.can(ctx,"read","sop",undefined,{ownerId:owner,capabilityId:target.capabilityId})!=="allow")return false;
+      const contract=await describeInspectionCapability(inspectionCatalog,ctx,target);
+      if(!contract)return false;
+      const dto={id:contract.id,name:contract.name,version:contract.version};
+      const safe=await fieldFilter.filter(ctx,"sop",dto,{ownerId:owner});
+      return safe.id===dto.id&&safe.name===dto.name&&safe.version===dto.version&&
+        (await tenantService.findMembership(owner,ctx.tenantId))?.role==="owner";
+    },
+  }));
   app.route("/api/sops", sopRoutes(tdb, agent));
   // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
   // destino como eleccion de sesion: membership vigente, compat legacy,
@@ -1151,7 +1269,20 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
   app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter }));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
-  app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
+  app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead,
+    cognitionV2 && companyMethods ? {
+      resolveConfirmedMethod:async(ctx,ref)=>{
+        if(ctx.actor.kind!=="human"||ctx.actor.id!==ctx.actor.userId)return null;
+        const key=notebookMethodKey(ref.documentId);
+        if(key.methodId!==ref.methodId||key.purpose!==ref.purpose)return null;
+        const identity=await cognitionV2.identity(ctx.tenantId,ctx.actor.id,ctx.actor.id,"chat");
+        const method=await companyMethods!.readCurrent(identity,key);
+        if(!method||method.source.documentId!==ref.documentId)return null;
+        return {methodId:method.methodId,purpose:method.purpose,revision:method.revision,
+          documentId:method.source.documentId,sourceRevision:method.source.revision,
+          blockId:method.source.blockId,sourceDigest:method.sourceDigest};
+      },
+    } : undefined));
   // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
   // proyectos se guardaban bajo el usuario y no bajo la empresa: el mismo
   // proyecto aparecia en todas sus empresas y Cartera (que lee por empresa) no
@@ -1253,7 +1384,7 @@ app.post("/api/billing/customer", async (c) => {
   // por parte de su owner (rol de empresa, no rol de plataforma).
   {
     const { companyRoutes } = await import("./company-routes.ts");
-    app.route("/api/company", companyRoutes(agent, users, db, config));
+    app.route("/api/company", companyRoutes(agent, users, db, config, cognitionV2 && companyMethods ? {store:companyMethods,identity:(tenantId,actorId)=>cognitionV2.identity(tenantId,actorId,actorId,"chat")} : undefined));
   }
   // APP_ASSIGNMENT_WIRE_V1 - rutas de delegacion controlada (F3).
   {
