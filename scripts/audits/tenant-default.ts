@@ -78,6 +78,15 @@ function isAllowed(file: string, line: string): { allowed: boolean; reason: stri
   if (normalized.endsWith("/tenant-principal.ts") && /\bmembership\.source\s*===\s*["']default["']/.test(line)) {
     return { allowed: true, reason: "origen de membresía, no identificador de empresa" };
   }
+  // These exact predicates reject reserved tenants; they do not choose a fallback.
+  if (normalized.endsWith("/longitudinal/method-store.ts") &&
+      trimmed === '/[:\\s\\x00-\\x1f\\x7f]/.test(actor.tenantId) || ["system","default"].includes(actor.tenantId))') {
+    return { allowed: true, reason: "rechazo explícito de tenant reservado" };
+  }
+  if (normalized.endsWith("/longitudinal/notebook-method-source.ts") &&
+      trimmed === '["system","default"].includes(identity.tenantId) ||') {
+    return { allowed: true, reason: "rechazo explícito de tenant reservado" };
+  }
   if (/tenantScope:\s*["']default["']/.test(line)) return { allowed: true, reason: "scope del bundle default" };
   if (/,:?\s*["']default["']\s*\)/.test(line)) return { allowed: true, reason: "clave de registro" };
   if (/\bvariant\s*=\s*["']default["']/.test(line)) return { allowed: true, reason: "variante de UI" };
