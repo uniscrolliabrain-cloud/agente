@@ -952,6 +952,7 @@ export class SOPExecutor {
       case "prepare_email": {
         const data = emailDraftSchema.parse(
           params.data ?? {
+            provider: params.provider,
             to: params.to ?? task.input.email,
             subject: params.subject ?? step.title,
             body: params.body ?? prompt,

@@ -61,6 +61,7 @@ export interface BrowserSession {
   consoleUrl?: string;
 }
 export const emailDraftSchema = z.object({
+  provider: z.enum(["google", "resend"]).optional(),
   to: z.array(z.email()).min(1).max(50),
   cc: z.array(z.email()).max(50).default([]),
   bcc: z.array(z.email()).max(50).default([]),
@@ -139,6 +140,7 @@ export type EmailDraft = z.infer<typeof emailDraftSchema>;
 export type EventDraft = z.infer<typeof eventDraftSchema>;
 export type ProposalInput = z.infer<typeof proposalSchema>;
 export interface ActionProposal {
+  provider?: "google" | "resend";
   target?: CalendarEvent;
   targetVersion?: string;
   taskId?: string;

@@ -87,6 +87,8 @@ export interface AgentWorkspace {
 
 export interface ActionProposal {
   id: string;
+  provider?: "google" | "resend";
+  providerResult?: string;
   taskId?: string;
   title: string;
   kind: string;

@@ -128,9 +128,11 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
     );
     assertTaskScope(task,ctx);
     if(!key)rejectBeforeDispatch("ADAPTER_IDEMPOTENCY_REQUIRED");
-    const connection=await service.workspace.connection(ctx.owner);
-    if(!connection||connection.id!==task!.state.connectionId)rejectBeforeDispatch("ADAPTER_CONNECTION_CHANGED");
     const data=checked(emailDraftSchema,inputs);
+    if (data.provider !== "resend") {
+      const connection=await service.workspace.connection(ctx.owner);
+      if(!connection||connection.id!==task!.state.connectionId)rejectBeforeDispatch("ADAPTER_CONNECTION_CHANGED");
+    }
     // GMAIL_REPLY_PROVENANCE_V1 (campana 15) - el hilo y el mensaje origen
     // viajan con el borrador; WorkspaceService.prepare valida destinatarios y
     // deriva el asunto del hilo revisado.
