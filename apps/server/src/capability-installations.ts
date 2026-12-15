@@ -173,7 +173,7 @@ export async function installCapabilityBatch(
   target: CapabilityInstallationTarget,
   installations: readonly CapabilityInstallation[],
   context?: CapabilityInstallationContext,
-  receipt?: (entries: readonly InstalledCapabilityEvidence[]) => void,
+  receipt?: InstalledCapabilityEvidence[],
 ): Promise<string[]> {
   const names = new Set(installations.map(item => item.packageName));
   // Legacy and renamed distributions are alternatives, not separate providers.
@@ -224,6 +224,6 @@ export async function installCapabilityBatch(
   }));
   target.registry.registerNewBatch(added);
   for (const contract of added) target.executors.set(contract.id, executors.get(contract.id)!);
-  receipt?.(evidence);
+  if (receipt) receipt.push(...evidence);
   return [...reported].sort();
 }
