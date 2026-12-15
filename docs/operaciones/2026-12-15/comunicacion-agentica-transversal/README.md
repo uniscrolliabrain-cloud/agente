@@ -1,0 +1,6 @@
+# Comunicación agéntica transversal — campaña de implementación
+Estado: diseño propuesto, ejecución NO INICIADA. Base funcional auditada: 0ce7b12e993649201ec151008286ae35d038cafd. Rama de coordinación: comunicacion-agentica-transversal.
+Objetivo: materializar la comunicación universal de AgntiaPro, humanos y profesionales digitales, desde cualquier superficie autorizada, con continuidad, contexto pertinente, trabajo durable y resultados reales. Ana es un escenario de aceptación, no una arquitectura especializada.
+Leer en orden: [investigación MT01–09](investigacion/), [diseño MT10–14](diseno/), [prompt maestra](PROMPT-MAESTRA.md), [plan](PLAN-EJECUCION.md), [contratos y ownership](CONTRATOS.md), [patrimonio](PATRIMONIO-RECUPERABLE.md), [aceptación](ESCENARIOS-ACEPTACION.md), [convergencia](PROTOCOLO-CONVERGENCIA.md).
+12 agentes, 60 MT de implementación, 6 MT de convergencia; estimación, no garantía. Cada agente lee su MISSION.md en agentes/AGxx. No se crean ramas de ejecución ni se inicia código sin autorización del fundador.
+Las lecturas históricas extensas no fueron exhaustivas; los informes son pistas, no certificación. La matriz de intervención requiere contraste por símbolo y SHA antes de cada cambio. No se han ejecutado pruebas ni proveedores en esta fase.
