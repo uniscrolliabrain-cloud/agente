@@ -8,12 +8,17 @@ import { digest } from "../cognition/v2/storage.ts";
 type Inventory = Awaited<ReturnType<typeof reconcileCapabilityInventory>>;
 type Assignments = ReturnType<typeof compileProfessionalAssignments>;
 type Role = Pick<AgentRole,"id"|"active"|"allowedTools"|"sops">;
+/** Structural subset of AG11 InstalledCapabilityEvidence. Pins remain host-side. */
+export interface ProfessionalInstallationEvidence {
+  packageName:string; nativeId:string; version:string; contractDigest:string; state:"installed";
+}
 export interface ProfessionalProjectionPorts {
   // Host resolves the actor/position/role binding from the current session,
   // never from navigation, prompt text or an LLM-selected identity.
   read(identity:CognitiveIdentity):Promise<{
     tenantId:string; actorId:string; policyRevision:string; positionId:string;
     role:Role; inventory:Inventory; assignments:Assignments;
+    installations:readonly ProfessionalInstallationEvidence[];
   }|null>;
   assertAuthorized(identity:CognitiveIdentity):Promise<void>;
   authority:Pick<AuthorityGate,"slowCatalog">;
@@ -40,6 +45,13 @@ export async function prepareProfessionalProjection(identity:CognitiveIdentity,p
     const positions=assignments.assignments.filter(a=>a.positionId===s.positionId);
     if(positions.length!==1)throw Error("PROFESSIONAL_PROJECTION_POSITION");
     const catalog=await ports.authority.slowCatalog(scope.tenantId,scope.actorId,s.role.id);
+    const installed=new Map<string,ProfessionalInstallationEvidence>();
+    for(const entry of s.installations){
+      if(!entry.packageName||!entry.nativeId||!entry.version||entry.state!=="installed"||
+        !/^[a-f0-9]{64}$/.test(entry.contractDigest)||installed.has(entry.nativeId))
+        throw Error("PROFESSIONAL_INSTALLATION_EVIDENCE_INVALID");
+      installed.set(entry.nativeId,entry);
+    }
     const rowsById=new Map(inventory.rows.map(r=>[r.id,r]));
     const roleTools=new Set(s.role.allowedTools??[]);
     const rows=[];
@@ -48,10 +60,13 @@ export async function prepareProfessionalProjection(identity:CognitiveIdentity,p
       if(!r||r.nativeId!==a.nativeId||r.contractDigest!==a.contractDigest||r.status!==a.status)
         throw Error("PROFESSIONAL_PROJECTION_BINDING");
       if(!await ports.canDisclose(scope,structuredClone(r)))continue;
-      const candidate=r.status==="registered-in-bundle"&&r.nativeId!==null&&
+      const installation=r.nativeId===null?undefined:installed.get(r.nativeId);
+      const installationConfirmed=Boolean(installation&&installation.contractDigest===r.contractDigest&&installation.version===r.contractVersion);
+      const candidate=installationConfirmed&&r.status==="registered-in-bundle"&&r.nativeId!==null&&
         roleTools.has(r.nativeId)&&catalog.some(c=>c.id===r.nativeId&&c.contractDigest===r.contractDigest);
       rows.push({declarationId:r.id,semantic:r.semantic,nativeId:r.nativeId,
         state:candidate?"proposal-candidate":r.status==="unresolved"?"unresolved":"not-confirmed",
+        installationState:installationConfirmed?"installed":"not-confirmed",
         contractDigest:r.contractDigest});
     }
     const bounded=rows.slice(0,20);
