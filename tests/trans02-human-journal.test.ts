@@ -33,11 +33,13 @@ async function fixture() {
     await db.put("system", "users", { id: actor, data: { active: true } });
   }
   let calls = 0,
-    observedInput: RunAgentInput | undefined;
+    observedInput: RunAgentInput | undefined,
+    observedPrompt: string | undefined;
   const runtime = new CognitionV2Runtime(db, db, new Set(["A"]), memberships, {
     stream: async (request, _prompt, _profile, _signal, emit) => {
       calls++;
       observedInput = request;
+      observedPrompt = _prompt;
       const runs = await db.rawQuery<{ input_event_id: string }>(
         "SELECT input_event_id FROM cognition_v2_chat_runs WHERE state='accepted'",
       );
@@ -51,7 +53,7 @@ async function fixture() {
   });
   const chat = (actor: string, request: RunAgentInput) =>
     collect(runInTenantScope({ tenantId: "A", actorId: actor }, () => runtime.chat(actor, request)));
-  return { db, runtime, chat, calls: () => calls, observed: () => observedInput };
+  return { db, runtime, chat, calls: () => calls, observed: () => observedInput, observedPrompt: () => observedPrompt };
 }
 
 test("Fast admission captures a scoped human root before inference without operational authority", async () => {
@@ -312,4 +314,25 @@ test("an empty request cannot fabricate a human input event or call inference", 
   } finally {
     await f.db.close();
   }
+});
+
+test("AG12 Fast consumes prior scoped business receipts, never client-supplied origin",async()=>{
+  const f=await fixture();
+  try{
+    assert.equal((await f.chat("alice",input("ag12-first"))).at(-1)?.type,EventType.RUN_FINISHED);
+    const identity=await f.runtime.identity("A","alice","alice","chat");
+    const [entry]=await f.runtime.humanTurns.thread(identity,"thread");
+    const origin={threadId:"thread",runId:"ag12-first",inputEventId:entry.event.id};
+    await f.db.put("alice","tasks",{id:"ag12-task",data:{id:"ag12-task",tenantId:"A",assignedBy:"alice",state:{humanOrigin:origin}}});
+    await f.db.put("A","idempotency-claims",{id:"ag12-claim",data:{id:"ag12-claim",tenantId:"A",owner:"alice",
+      operation:{kind:"task",id:"ag12-task"},stepId:"step",capabilityId:"search_drive_files",status:"accepted",outcome:"accepted",fence:1,attemptId:"attempt",keyVersion:2}});
+    assert.equal((await f.chat("alice",input("ag12-second"))).at(-1)?.type,EventType.RUN_FINISHED);
+    assert.ok(f.observedPrompt()?.includes("accepted_unconfirmed"));
+    assert.ok(f.observedPrompt()?.includes("ag12-claim"));
+    assert.deepEqual(f.observed()?.tools,[]);
+    const other=input("ag12-other");
+    other.state={origin};
+    assert.equal((await f.chat("bob",other)).at(-1)?.type,EventType.RUN_FINISHED);
+    assert.ok(!f.observedPrompt()?.includes("ag12-claim"));
+  }finally{await f.db.close();}
 });
