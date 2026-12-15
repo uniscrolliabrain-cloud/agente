@@ -76,6 +76,12 @@ Tres capas que se complementan:
   hilo, reconoce dónde estás, aplica método, cita fuentes).
 - **Avisos al móvil**: si el observatorio diario levanta señales, las publica en el issue fijo
   «Observatorio: señales de desvío» (la app de GitHub notifica).
+- **Circuito determinista** (informe `circuito-determinista`; mega-app: Bus, JEV, Thoughts, Grafo):
+  `GET /api/observation/bus` (cursor, retraso y bandeja de cada consumidor, reintentos y cartas muertas),
+  `/events/:id/chain` (cadena causal y estado en cada consumidor), `/slow/:jobId` (fases, salida ligada,
+  clasificación, propuesta y objetos), `/jev` (clasificador, familias, revisión, respuestas por pregunta con
+  confianza y recibos de salida), `/thoughts` y `/graph/:id?depth=1..3` (vecindario por capas con el evento
+  que creó cada arista). Alertas `bus-cartas-muertas` y `bus-retraso`. Nunca cuerpos de texto.
 - Fábrica de integraciones: contrato de observación en [FABRICA-INTEGRACIONES.md](FABRICA-INTEGRACIONES.md).
 
 ## Métricas y Grafana

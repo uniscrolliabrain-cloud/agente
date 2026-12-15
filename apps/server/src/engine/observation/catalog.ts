@@ -20,6 +20,8 @@ export const OBSERVATION_REPORTS: readonly ObservationReport[] = [
     lenses: ["learning", "notebook", "sessions"], defaultDays: 7 },
   { id: "efectos", title: "¿Qué se ha hecho de verdad fuera?", question: "Efectos de negocio por capacidad: confirmados, aceptados sin confirmar, pendientes, sin efecto o inciertos, y qué hay que reconciliar.",
     lenses: ["effects", "operations", "procedures"], defaultDays: 7 },
+  { id: "circuito-determinista", title: "El corazón determinista", question: "Cómo se transporta todo por el bus, qué clasifica JEV, qué thoughts nacen, cómo crece el grafo por capas y qué decide el kernel.",
+    lenses: ["bus", "jev", "thoughts", "graph", "slow", "operations", "circuit"], defaultDays: 1 },
   { id: "procesos", title: "Arquitectura de procesos", question: "Qué SOPs hay escritos, qué hace cada paso, qué los dispara, qué efectos tendrían y cómo han ido sus ejecuciones.",
     lenses: ["sops", "procedures", "operations"], defaultDays: 30 },
   { id: "circuito", title: "¿Pasa todo por el runtime?", question: "Cada turno de Fast es observado por Slow, cada propuesta decide el kernel y cada efecto lo ejecuta el runtime con recibo.",
