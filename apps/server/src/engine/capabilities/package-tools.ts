@@ -21,7 +21,7 @@ export function packageExecutorTool(executor: CapabilityExecutor, contract: Pick
       const executionSignal = signal ?? new AbortController().signal;
       executionSignal.throwIfAborted();
       const result = await executor(structuredClone(data), {
-        tenantId: ctx.tenantId, actorId: ctx.actorId, idempotencyKey, signal: executionSignal,
+        tenantId: ctx.tenantId, owner: ctx.owner, actorId: ctx.actorId, idempotencyKey, signal: executionSignal,
       });
       if (!result || typeof result !== "object" || !Object.hasOwn(result, "output")) throw Error("PACKAGE_RESULT_INVALID");
       const outcome = result.outcome === "confirmed" || result.outcome === "accepted" || result.outcome === "unknown"

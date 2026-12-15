@@ -1,0 +1,16 @@
+# AG11 — Entrega final DOGFOODING-01
+Base recuperada convergencia_repos_hijos; main observado f18c37f8fd3f5eb16473fdc60286ab5d53361e21, ancestro común 7103b8f54f5cb3a1b1f6f529dd03688f36525504. Rama campaign/dogfooding-01/ag11. No merge ciego.
+## Historial de desarrollo propio
+MT01 f3c284464b6e9e9c971c01543bcd3e1d8f42a7fb, 67e05777216b43a4d7830d24aa3e4144731a5e7b: paridad y regresiones.
+MT02 86a5cee2638ec7a9d7a9992d9623a5cb5b1745b0, c5f253b0d6371e19f7502153f70f3ed884816fe7, dedfda026f78a06da3ed7da43274301186527964: staging conjunto, createApp y regresión.
+MT03 c1b37b5c71244ee46489f8b3988f78a82de95a97, a49ee7351529ea9b4d1fef4a6136390355ad2f15, f9e96b8f9493a95b2b785df06ad89e4d9cd26411: pins selectivos, puerto finalPackages y regresión.
+MT04 74ff7c0afc7f5b4bb5af75f1e4d623a7d6d3ceb7, fea29929e45905bd5e5f2fe7c3bbae3e69f22c3a: conflicto entre distribuciones antiguas y nuevas, antes de composición. SHA final de código fea29929e45905bd5e5f2fe7c3bbae3e69f22c3a.
+Inventario consolidado f70716e777e624ae21b92df6864c1eb2bdbaba94, docs/dogfooding-01/AG11-INVENTORY.json: 34 IDs candidatos (33 declarados/reportados, uno histórico video_preview), no inventario exhaustivo de operaciones SDK, no grants. Los digests y aliases finales permanecen nulos donde no hay medición o acuerdo. Recibos de AG06 y AG09 MT04 no localizados; AG10 SHA final en recibo abreviado, no inventar sufijo. IAMotion 13 C8 y seis entradas no admitidas. AG01 reporta tarball privado alpha.4 con SHA256 2a86ae8bfc9accbdd475f2347ece94aa0147c1355b965c25a4177591e965eb52; no medición independiente de AG11 ni manifestDigest padre. AG10 CI anterior con dos fallos; final pendiente. 
+## Convergencia
+1. Reconciliar hunks de capability-installations.ts, app.ts, package-tools.ts, scripts/capability-pins.ts, tests/capacidades/capability-installations.test.ts y dependencias con main/AG07/AG12. No sustituir app.ts de Dirección Sistémica entero.
+2. Obtener tarballs privados desde SHA final, medir SHA256, comprobar provenance, lock y bytes importados; validar cada factory real con validateCapabilityPackage y digest canónico del padre. Generador recuperado conserva siete candidatos históricos, no genera automáticamente pins finales.
+3. Componer finalPackages solo en host confiable antes de createApp; resolver autorización fresca tenant/actor/recurso y revisión por cada puerto hijo. Los entrypoints aún no suministran las factories finales. No activar seis puertos condicionales con fixtures. Verificar identidad y namespaces de tarball y manifiesto.
+4. Ejecutar pnpm install --frozen-lockfile, typecheck, focal tests/capacidades/capability-installations.test.ts, consumo limpio de cada tarball, registro, bundle, roles, claims, cancelación, revocación, recibo y fallos; PG17 aislado y aceptación LAIA. Validar API y ambos workers. Staging protege registro/mapa en memoria, no rollback externo.
+5. AG12 consume inventario como descriptivo; publicar bundle/autorizar actor es decisión separada. No asumir readiness.
+## Estado
+4/4 MT entregados por referencia. NOT_RUN tests, build, typecheck, CI de AG11; no checkout ejecutable autenticado verificado. No instalaciones finales efectivas ni puertos productivos resueltos, inventario no exhaustivo. NO-GO certificación hasta convergencia. No PR a main antes de gates y revisión del orquestador, no merge ni deploy.

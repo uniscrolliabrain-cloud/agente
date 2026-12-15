@@ -1,0 +1,3 @@
+# MT03 — Marketing y Redes: composición común
+
+Las dos entradas se incorporan al mapa estático con puertos explícitos de confianza. createApp acepta únicamente inyección interna childCapabilityPorts. Sin puertos o evidencia de artefacto, instalación rechazada. Se conserva el test AG09 original y se añade regresión AG08 de montaje y fallo cerrado. No se conectan aún productores de proyección empresarial, membresía, SDK verificado ni verificador productivo; no afirmar instalación operativa de AG08/09. Los entrypoints normales no suministran esos puertos todavía. 4 entradas anteriores + 2 condicionadas. Tests NOT_RUN.

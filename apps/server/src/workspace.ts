@@ -114,15 +114,14 @@ export class WorkspaceService {
         ? null
         : { id: value?.connectionId ?? "sample-google", account: "alex@example.com" };
     }
-    const tokens = await this.googleAuth.tokens(owner);
-    // APPROVAL_CONNECTION_GENERATION_V1 - la generacion de la credencial permite
-    // invalidar una revision preparada antes de rotar la conexion.
-    const generation = (tokens as { generation?: string } | null)?.generation;
-    return tokens
+    // AG7_CONNECTION_GENERATION_V1: the CAS generation lives in the credential
+    // record, not in the decrypted OAuth token payload.
+    const connection = await this.googleAuth.connection(owner);
+    return connection
       ? {
-          id: tokens.connectionId,
-          account: tokens.account,
-          ...(generation ? { generation } : {}),
+          id: connection.id,
+          account: connection.account,
+          ...(connection.generation ? { generation: connection.generation } : {}),
         }
       : null;
   }

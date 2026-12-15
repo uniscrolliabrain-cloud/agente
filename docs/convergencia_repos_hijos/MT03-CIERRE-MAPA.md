@@ -1,0 +1,3 @@
+# MT03 — cierre del mapa estático (no operativo)
+
+10 entradas reconocidas; 6 requieren puertos internos todavía ausentes en arranque normal. Clientes registra solo lectura; apertura no expuesta. Marca conserva nombre @agntia/domain y versión del compilador, pendiente resolver colisión potencial con otros paquetes @agntia/*. Vídeo mantiene aceptación asíncrona y aprobación; Cyber conserva delegación de un uso. No se han recuperado los tarballs de Clientes, Marca y Vídeo. No se han certificado verificadores ni bindings productivos. Tests NOT_RUN. No activar pins en producción. Siguiente paso: artefactos, puertos reales y gates de checkout limpio.
