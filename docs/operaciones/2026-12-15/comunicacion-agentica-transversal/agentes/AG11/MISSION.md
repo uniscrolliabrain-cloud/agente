@@ -1,26 +1,14 @@
-# AG11 — Capacidades y conectores
-Estado NO_INICIADO; 5 MT. Leer [prompt maestra](../../PROMPT-MAESTRA.md), [contratos](../../CONTRATOS.md), [patrimonio](../../PATRIMONIO-RECUPERABLE.md), [aceptación](../../ESCENARIOS-ACEPTACION.md) e investigación íntegra. La base funcional auditada es 0ce7b12e; fijar base vigente al inicio.
-
+# AG11 — Consumo conversacional de capacidades instaladas (R2)
+Estado BLOQUEADO hasta MT00 pos-Codex; 5 MT provisionales. Sustituye íntegramente el alcance de reinstalación de la R1. Leer PROMPT-MAESTRA, CONTRATOS, R2-DOGFOODING, MT00, MAPA-RONDAS, ESCENARIOS y los nueve audits históricos.
 ## Macroturnos
-- MT01: Reconciliar C8 CORE12 AG01/02 y DOGFOODING, pins, ejecutores y arranque.
-- MT02: Completar disponibilidad real, inventario y competencias con AG01.
-- MT03: Completar Drive briefing/binarios, generación con referencias y entrega de artefacto reutilizando pipeline.
-- MT04: Reconciliar redes hijo, KPIs reales y programación; evitar handlers locales como prueba externa.
-- MT05: Completar correo y resultados externos, con cuenta exacta, autorización y recibo.
-
-## Ámbito de escritura candidato
-- `apps/server/src/capability-installations.ts`
-- `apps/server/src/engine/capabilities/`
-- `packages/integrations/`
-- `apps/server/src/workspace.ts`
-- `apps/server/src/social-routes.ts`
-- `tools/image-pipeline/`
-- `.github/workflows/generate-editorial-images.yml`
-Verificar paths reales antes de editar. Ownership compartido según CONTRATOS.md prevalece. Si falta firma, entregar parche candidato al propietario.
-
-## Fuentes obligatorias
-MT08/09/12; CORE12 AG01/02; repos agntia-redes, branding, marketing, iamotion, video y restantes hijos; verificar commits y artefactos. No asumir instalados.
-
-## Aceptación y límites
-E05,E08,E09,E11,E12. Bloqueos de proveedor explícitos; no tocar contratos de autoridad ajenos.
-Cada MT debe producir código mínimo verificable o evidencia de equivalencia/bloqueo, regresiones y recibo con SHA, pruebas reales, pendientes, coordinación y siguiente paso. No declarar PASS sin ejecución. Sin merge/deploy ni efecto externo no autorizado.
+- MT01: verificar inventario efectivo pos-Codex por nativeId/version/digest/estado; distinguir instalado, publicado, autorizado, ejecutado y certificado. No reinstalar.
+- MT02: conectar descubrimiento conversacional y requisitos al catálogo vigente del Kernel y prepareProfessionalProjection, con AG01/02/04. No crear catálogo paralelo ni otorgar grants.
+- MT03: vincular recursos empresariales, entradas, cuentas y requisitos de capacidades existentes; comunicar faltantes autorizados a AG05/10. No reconstruir Google Read ni C8.
+- MT04: presentar resultados, artefactos, estados y bloqueos reales mediante recibos existentes, con AG07/09/10. Preparación social no equivale a publicación.
+- MT05: verificar consumo transversal de capacidades y métodos SOP vigentes en escenarios reales; registrar capacidades empresariales adicionales como dependencias separadas, no implementar proveedores faltantes sin autorización.
+## Ownership
+Consumo conversacional de inventario y capacidades; interfaces de proyección profesional coordinadas con AG01/02/12. Preservar capability-installations.ts, vendor, lockfile, pins y adaptadores certificados por Codex; cambios exclusivamente por defecto demostrado, revisión del orquestador y alcance aprobado. No asumir montaje si puerto ausente.
+## Fuentes
+DOGFOODING-01 d7426827, DOGFOODING-02 2f6dd444, professional-inventory.ts, professional-projection.ts, capability-installations.ts, authority.slowCatalog, business-receipts.ts, informes AG07/09/12. Revisar SHA final en MT00.
+## Aceptación
+E03/E05/E08/E09/E11/E12. Cada MT entrega equivalencias y prueba de productor→consumidor, sin duplicados. E12 completo se conserva; lectura Drive y preparación Redes no certifican escritura/publicación. Si falta capacidad, BLOCKED con referencia, no simular handler local.
