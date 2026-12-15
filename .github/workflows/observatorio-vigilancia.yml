@@ -20,7 +20,7 @@ jobs:
           day=$(date -u +%F)
           dir="docs/observabilidad/$day"
           missing=0
-          for report in 00-resumen-ejecutivo README auditorias tests-salud biopsia-diaria arquitectura rumbo api configuracion documentacion superficies capacidades dependencias ramas convergencias codigo campanas runtime repos-hijos; do
+          for report in 00-resumen-ejecutivo README auditorias tests-salud biopsia-diaria arquitectura rumbo api configuracion documentacion superficies capacidades dependencias ramas convergencias codigo campanas runtime repos-hijos empresa-evolucion; do
             if ! test -s "$dir/$report.md"; then
               echo "::error::Falta $dir/$report.md"
               missing=$((missing+1))
