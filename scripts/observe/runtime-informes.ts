@@ -19,10 +19,12 @@ const business: {tenantId:string;learning:Learning|null;effects:Effects|null}[] 
 const businessLines: string[] = [];
 type Installation = {packageName:string;nativeId:string;version:string;state:string;contractDigest:string;manifestDigest:string|null;artifactDigest:string|null;origin:string|null};
 const installations: {tenantId:string;available:boolean;installed:Installation[]}[] = [];
-const client = RuntimeClient.fromEnv();
+const privateOutput = process.env.AGNTIA_OBS_PRIVATE_OUTPUT === "1";
+const allowedTenants = new Set((process.env.AGNTIA_OBS_TENANTS ?? "").split(",").map(x=>x.trim()).filter(Boolean));
+const client = privateOutput && allowedTenants.size > 0 ? RuntimeClient.fromEnv() : null;
 const days = Number(arg("days", "1"));
 if (!client) {
-  writeReport("runtime", "Runtime desplegado", ["- Sin conexión: faltan los secretos AGNTIA_API_URL, AGNTIA_OBS_EMAIL y AGNTIA_OBS_PASSWORD.",
+  writeReport("runtime", "Runtime desplegado", ["- Sin conexión autorizada: requiere destino privado, tenants explícitos y credenciales de observación.",
     "- Crea un usuario de observación administrador de las empresas de dogfooding y guárdalos como secretos del repo."], { connected: false });
   writeReport("empresa-evolucion", "Evolución empresarial y métodos", ["- NO_DATA: producción no conectada."], {snapshots:[], complete:false});
   writeReport("consumo-recibos", "Consumo y recibos de negocio", ["- NO_DATA: producción no conectada."], {companies:[],complete:false});
@@ -34,7 +36,7 @@ const summary: Record<string, unknown>[] = [];
 let connected = false;
 try {
   await client.login();
-  const companies = (await client.companies()).filter((c) => c.role === "owner" || c.role === "admin");
+  const companies = (await client.companies()).filter((c) => allowedTenants.has(c.tenantId) && (c.role === "owner" || c.role === "admin"));
   connected = true;
   if (!companies.length) lines.push("- Sin empresas administradas: cobertura de producción no acreditada.");
   const until = new Date().toISOString(), from = new Date(Date.now() - days * 86_400_000).toISOString();
