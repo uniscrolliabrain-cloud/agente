@@ -105,6 +105,7 @@ const ENTRIES: DockEntry[] = [
   { id: "command-studio", label: "Estudio", icon: PanelsTopLeft, view: "command-studio" },
   { id: "apps", label: "Apps", icon: LayoutGrid, view: "apps" },
   { id: "formation", label: "Formación", icon: GraduationCap, view: "formation" },
+  { id: "avatar-studio", label: "Avatar Studio", icon: Users, view: "avatar-studio" },
   { id: "agenda", label: "Agenda", icon: Calendar },
   { id: "correo", label: "Correo", icon: Mail },
   { id: "llamadas", label: "Llamadas", icon: Phone },
