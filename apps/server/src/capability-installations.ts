@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { CapabilityRegistry } from "./engine/capabilities/registry.ts";
+import { digest } from "./engine/cognition/v2/storage.ts";
 import { installRedesFromHost, type RedesInstallationPorts } from "./engine/capabilities/redes-package.ts";
 import { installMarketingFromHost, type MarketingInstallationPorts } from "./engine/capabilities/marketing-package.ts";
 import { installConfiguredSales } from "./engine/capabilities/sales-bootstrap.ts";
@@ -126,4 +128,54 @@ export function buildCapabilityInstallations(
       return [...ids].sort();
     } };
   });
+}
+
+/** Composition-only transaction: stage all child registrations before exposing any.
+ * Trusted installers must not perform external effects during composition.
+ * This protects registry/executor state, not arbitrary resources owned by host ports.
+ */
+export async function installCapabilityBatch(
+  target: CapabilityInstallationTarget,
+  installations: readonly CapabilityInstallation[],
+  context?: CapabilityInstallationContext,
+): Promise<string[]> {
+  const names = new Set(installations.map(item => item.packageName));
+  if (names.size !== installations.length) throw Error("CHILD_INSTALLATION_DUPLICATE");
+  if (!installations.length) return [];
+  const original = await target.registry.list();
+  const originalExecutors = new Map(target.executors);
+  const registry = new CapabilityRegistry();
+  registry.registerNewBatch(original);
+  const executors = new Map(originalExecutors);
+  const staged = {...target, registry, executors};
+  const reported = new Set<string>();
+  for (const installation of installations) {
+    const ids = await installation.install(staged, context);
+    if (!Array.isArray(ids) || !ids.length) throw Error("CHILD_INSTALLATION_RESULT_MISMATCH: " + installation.packageName);
+    for (const id of ids) {
+      if (reported.has(id)) throw Error("CHILD_INSTALLATION_DUPLICATE_ID: " + id);
+      reported.add(id);
+    }
+  }
+  const stagedContracts = await registry.list();
+  const prior = new Map(original.map(contract => [contract.id, digest(contract)]));
+  const added = stagedContracts.filter(contract => !prior.has(contract.id));
+  if (stagedContracts.length !== original.length + reported.size ||
+      added.length !== reported.size ||
+      stagedContracts.some(contract => prior.has(contract.id) && prior.get(contract.id) !== digest(contract)) ||
+      added.some(contract => !reported.has(contract.id) || !executors.has(contract.id) || originalExecutors.has(contract.id)) ||
+      executors.size !== originalExecutors.size + added.length ||
+      [...originalExecutors].some(([id, value]) => executors.get(id) !== value)) {
+    throw Error("CHILD_INSTALLATION_BATCH_MISMATCH");
+  }
+  // No await between the final executor check and the synchronous commit.
+  // This entrypoint runs before consumers are exposed during createApp.
+  const current = await target.registry.list();
+  if (digest(current) !== digest(original) ||
+      target.executors.size !== originalExecutors.size ||
+      [...originalExecutors].some(([id, value]) => target.executors.get(id) !== value))
+    throw Error("CHILD_INSTALLATION_TARGET_CHANGED");
+  target.registry.registerNewBatch(added);
+  for (const contract of added) target.executors.set(contract.id, executors.get(contract.id)!);
+  return [...reported].sort();
 }
