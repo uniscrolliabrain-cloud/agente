@@ -91,6 +91,11 @@ jobs:
           AGNTIA_OBS_PASSWORD: ${{ secrets.AGNTIA_OBS_PASSWORD }}
         run: npx tsx scripts/observe/runtime-informes.ts --dir "$OUT" --days 1
 
+      - name: Repositorios hijos
+        env:
+          AGNTIA_CHILDREN_TOKEN: ${{ secrets.AGNTIA_CHILDREN_TOKEN }}
+        run: npx tsx scripts/observe/repos-hijos.ts --dir "$OUT"
+
       - name: Informes
         run: |
           A="--dir $OUT --previous $PREV"
