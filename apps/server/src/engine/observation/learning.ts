@@ -4,7 +4,8 @@
 // - consumo estimado por carril y persona: bytes de prompt (entrada) y de respuesta (salida)
 //   convertidos a tokens (~4 bytes/token) y, si se configura OBSERVATION_MODEL_PRICES
 //   (JSON {"fast":{"in":0.3,"out":1.2},...} en euros por millon de tokens), coste estimado.
-// Es una ESTIMACION: el uso exacto del proveedor no se registra todavia.
+// Las estimaciones históricas se conservan separadas de los tokens declarados por el proveedor.
+import { providerUsageCensus } from "./provider-usage.ts";
 import type { Store } from "../../db.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 
@@ -14,8 +15,9 @@ function prices(): Record<string, { in: number; out: number }> {
 }
 
 export async function learningCensus(db: Store, tenantId: string, period: { from: string; until: string }, cognition: boolean) {
-  if (!cognition) return { methodUse: [], consumption: { lanes: [], byPersona: [], estimated: true, priced: false } };
+  if (!cognition) return { methodUse: [], providerUsage: null, consumption: { lanes: [], byPersona: [], estimated: true, priced: false } };
   return withCognitionTenant(db, tenantId, async () => {
+    const providerUsage = await providerUsageCensus(db,tenantId,period).catch(()=>null);
     const use = await db.rawQuery<{ method: string; revision: number; uses: number; last: string }>(
       `SELECT data->'turnContext'->'method'->>'methodId' AS method, (data->'turnContext'->'method'->>'revision')::int AS revision,
         count(*)::int AS uses, max(created_at) AS last FROM cognition_v2_prompts
@@ -38,6 +40,7 @@ export async function learningCensus(db: Store, tenantId: string, period: { from
     const tok = (b: unknown) => Math.round(Number(b ?? 0) / BYTES_PER_TOKEN);
     const cost = (lane: string, inT: number, outT: number) => price[lane] ? +((inT * price[lane]!.in + outT * price[lane]!.out) / 1e6).toFixed(4) : null;
     return {
+      providerUsage,
       methodUse: use.map((u) => { const head = heads.find((h) => h.method === u.method);
         return { method: u.method, revision: Number(u.revision), uses: Number(u.uses), last: String(u.last), current: head ? { revision: Number(head.revision), state: head.state } : null,
           stale: head ? head.state !== "confirmed" || Number(head.revision) > Number(u.revision) : null }; }),
