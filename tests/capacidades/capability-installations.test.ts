@@ -131,3 +131,15 @@ test("final child packages require exact host factory, manifest and artifact evi
   assert.ok(target.executors.has("test.read"));
   assert.equal(calls,0,"composition never dispatches a capability");
 });
+
+test("renamed and legacy distributions cannot coexist in one composition", async () => {
+  const target:Parameters<CapabilityInstallation["install"]>[0]={registry:new CapabilityRegistry(),executors:new Map()};
+  let called=0;
+  const make=(packageName:string):CapabilityInstallation=>({packageName,async install(){called++;throw Error("UNEXPECTED_INSTALL");}});
+  for(const [legacy,current] of [["@agntia/domain","@agntia-branding/domain"],["@agntia/sdk","@agntia/marketing-sdk"]]){
+    await assert.rejects(installCapabilityBatch(target,[make(legacy!),make(current!)]),/CHILD_PROVIDER_PACKAGE_CONFLICT/);
+  }
+  assert.equal(called,0);
+  assert.deepEqual(await target.registry.list(),[]);
+  assert.equal(target.executors.size,0);
+});
