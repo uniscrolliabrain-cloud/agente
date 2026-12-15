@@ -87,3 +87,20 @@ export function businessEffectState(status:string,outcome?:string|null) {
   if(status==="claimed" && outcome==null) return "pending" as const;
   return "uncertain" as const;
 }
+
+/** Metadata only, derived from the exact turn-bound reader. Do not equate
+ * an accepted request, an empty receipt list or a failed claim with success. */
+export function summarizeBusinessTurn(result:Awaited<ReturnType<BusinessReceiptReader["readTurn"]>>,maxBytes=4000){
+  if(!Number.isSafeInteger(maxBytes)||maxBytes<256||maxBytes>8000)throw Error("BUSINESS_SUMMARY_BUDGET");
+  const rows=result.tasks.flatMap(t=>t.receipts.map(r=>({
+    taskId:t.taskId,receiptId:r.id,stepId:r.stepId,capabilityId:r.capabilityId,
+    attemptId:r.attemptId,fence:r.fence,status:r.status,effectState:r.effectState,
+    dispatch:r.dispatch,confirmation:r.confirmation,
+  })));
+  const incomplete=result.truncated||result.tasks.some(t=>t.truncated||!t.receipts.length);
+  const visible=rows.slice(0,20);
+  const render=()=>({receipts:visible,omitted:rows.length-visible.length,
+    incomplete:incomplete||visible.length!==rows.length,authority:"none" as const});
+  while(visible.length&&Buffer.byteLength(JSON.stringify(render()),"utf8")>maxBytes)visible.pop();
+  return render();
+}
