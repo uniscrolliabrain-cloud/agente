@@ -1,5 +1,5 @@
 # Ledger
-Estado: diseño, NO_INICIADO. Base auditada 0ce7b12e. MT01–09 investigación archivada. MT10–15 diseño; las fichas de diseño son registros técnicos derivados, no transcripción literal del chat. Lecturas históricas parciales: completar fuentes pertinentes por misión. Pruebas NOT_RUN. 12 agentes + convergencia; ramas de ejecución aún no creadas.
+Estado: R2 provisional, NO_INICIADO, lanzamiento bloqueado hasta MT00. Base auditada 0ce7b12e. MT01–09 investigación archivada. MT10–15 diseño; las fichas de diseño son registros técnicos derivados, no transcripción literal del chat. Lecturas históricas parciales: completar fuentes pertinentes por misión. Pruebas NOT_RUN. 12 agentes + convergencia; ramas de ejecución aún no creadas.
 | Agente | Estado |
 |---|---|
 | AG01 | NO_INICIADO |
@@ -15,3 +15,5 @@ Estado: diseño, NO_INICIADO. Base auditada 0ce7b12e. MT01–09 investigación a
 | AG11 | NO_INICIADO |
 | AG12 | NO_INICIADO |
 | AG-CONVERGENCIA | NO_INICIADO |
+
+DOGFOODING-01 observado d7426827; DOGFOODING-02 observado 2f6dd444; main histórico 0ce7b12e. Codex no terminado según fundador. 63+6+1 MT provisionales. Ninguna misión inicia hasta acta MT00. Integración por ronda; registrar SHA candidato y equivalencias, no declarar certificación global.
