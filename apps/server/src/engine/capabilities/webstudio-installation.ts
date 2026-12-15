@@ -4,7 +4,7 @@ import {gunzipSync} from "node:zlib";
 import type {CapabilityPackagePin} from "./package-loader.ts";
 import type {installCapabilityPackages} from "./package-tools.ts";
 
-export const WEBSTUDIO_RELEASE_SHA256 = "6d4069a82c2b33f3cefd0cfc9c985e40ebb08f109251623cfa81c712abb26d7f";
+export const WEBSTUDIO_RELEASE_SHA256 = "bf47dca15da2c1766a9975243d1992b44ac3d4c16270d73e6f79135e31338a8b";
 export const WEBSTUDIO_PACKAGE_NAME = "@agntia/webstudio-capabilities";
 // Independently measured from AG03 artifact 16906469757, source 14a951da.
 export const WEBSTUDIO_CANDIDATE_SHA256 = "bf47dca15da2c1766a9975243d1992b44ac3d4c16270d73e6f79135e31338a8b";
@@ -12,7 +12,7 @@ export const WEBSTUDIO_CANDIDATE_SHA256 = "bf47dca15da2c1766a9975243d1992b44ac3d
 /** Verify the exact pinned npm release and the installed SDK files before import.
  * The lockfile additionally pins the SDK's transitive dependencies. */
 export async function verifyWebstudioRelease(expected: string | undefined): Promise<string> {
-  const release = expected === WEBSTUDIO_RELEASE_SHA256 ? "0.2.0" : expected === WEBSTUDIO_CANDIDATE_SHA256 ? "0.3.0" : null;
+  const release = expected === WEBSTUDIO_RELEASE_SHA256 ? "0.3.0" : null;
   if (!release) throw Error("WEBSTUDIO_ARTIFACT_PIN_MISMATCH");
   const bytes = await readFile(new URL(`../../../../../vendor/agntia-webstudio-capabilities-${release}.tgz`,import.meta.url));
   const measured = createHash("sha256").update(bytes).digest("hex");
@@ -41,9 +41,9 @@ export async function verifyWebstudioRelease(expected: string | undefined): Prom
 }
 
 export async function installWebstudioInspection(target:Parameters<typeof installCapabilityPackages>[0],pin:CapabilityPackagePin):Promise<string[]> {
-  // The new release must be mounted with its authorized host source adapter.
-  // Never silently downgrade a final pin to the recovered single-capability profile.
-  if(pin.version !== "0.2.0") throw Error("WEBSTUDIO_FINAL_HOST_REQUIRED");
+  // Only the restricted inspection profile is enabled here. The full audit
+  // requires explicit trusted host composition and its own manifest digest.
+  if(pin.version !== "0.3.0") throw Error("WEBSTUDIO_RELEASE_VERSION_MISMATCH");
   const measured=await verifyWebstudioRelease(pin.artifactDigest);
   // Fixed trusted module, imported only after exact release verification.
   const {createWebstudioInspectionPackage,installWebstudioPackage}=await import("./webstudio-package.ts");

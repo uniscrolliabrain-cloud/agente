@@ -90,7 +90,7 @@
     "@agntia/contracts": "file:vendor/agntia-contracts-0.1.0.tgz",
     "@agntia/motion": "file:vendor/agntia-motion-0.0.1-alpha.0.tgz",
     "@agntia/sdk": "file:vendor/agntia-sdk-0.1.0.tgz",
-    "@agntia/webstudio-capabilities": "file:vendor/agntia-webstudio-capabilities-0.2.0.tgz",
+    "@agntia/webstudio-capabilities": "file:vendor/agntia-webstudio-capabilities-0.3.0.tgz",
     "@ai-sdk/anthropic": "^3.0.121",
     "@ai-sdk/google": "^3.0.126",
     "@ai-sdk/openai": "^3.0.116",

@@ -45,8 +45,8 @@ importers:
         specifier: file:vendor/agntia-motion-0.0.1-alpha.0.tgz
         version: file:vendor/agntia-motion-0.0.1-alpha.0.tgz
       '@agntia/webstudio-capabilities':
-        specifier: file:vendor/agntia-webstudio-capabilities-0.2.0.tgz
-        version: file:vendor/agntia-webstudio-capabilities-0.2.0.tgz
+        specifier: file:vendor/agntia-webstudio-capabilities-0.3.0.tgz
+        version: file:vendor/agntia-webstudio-capabilities-0.3.0.tgz
       '@ai-sdk/anthropic':
         specifier: ^3.0.121
         version: 3.0.121(zod@4.6.5)
@@ -289,9 +289,9 @@ packages:
     resolution: {integrity: sha512-TbpMLbLs4ywd64AFyTcvnYG5wrS9XZ5UEO86wT/ImG6zr0RNtGPgqLJcqLg5LC9MFViXefjMigiOg7SmRGcH1Q==, tarball: file:vendor/agntia-motion-0.0.1-alpha.0.tgz}
     version: 0.0.1-alpha.0
 
-  '@agntia/webstudio-capabilities@file:vendor/agntia-webstudio-capabilities-0.2.0.tgz':
-    resolution: {integrity: sha512-92U7OsZPpcOmhGYv5OiZHagQ8oo8wcnnoJWf1O+WQsZTZiDuKDNzAmsutZY6RYt6W/cTb2wmoITlnFdXG6S4cg==, tarball: file:vendor/agntia-webstudio-capabilities-0.2.0.tgz}
-    version: 0.2.0
+  '@agntia/webstudio-capabilities@file:vendor/agntia-webstudio-capabilities-0.3.0.tgz':
+    resolution: {integrity: sha512-Y9KYpu4Ks4upx/6/wjAZbWObTlmeEksRs8haLu9/Z9d2/D89Ypn97ik21/XFEbBb0XvDKoCr1gR6PkAkdbk6cg==, tarball: file:vendor/agntia-webstudio-capabilities-0.3.0.tgz}
+    version: 0.3.0
     engines: {node: '>=22'}
 
   '@ai-sdk/anthropic@2.0.104':
@@ -3323,7 +3323,7 @@ snapshots:
       hono: 4.13.18
       zod: 4.6.5
 
-  '@agntia/webstudio-capabilities@file:vendor/agntia-webstudio-capabilities-0.2.0.tgz':
+  '@agntia/webstudio-capabilities@file:vendor/agntia-webstudio-capabilities-0.3.0.tgz':
     dependencies:
       parse5: 7.3.0
 
