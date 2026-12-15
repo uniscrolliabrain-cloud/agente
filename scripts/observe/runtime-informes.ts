@@ -13,7 +13,7 @@ const snapshots: Snapshot[] = [];
 const prior = previous<{data:{snapshots:Snapshot[]}}>("empresa-evolucion")?.data?.snapshots ?? [];
 const evolution: string[] = [];
 type ProviderUsage = {source:string;billingVerified:boolean;groups:{lane:string;persona:string|null;provider:string|null;model:string|null;calls:number;reported:number;inputTokens:number|null;outputTokens:number|null}[]};
-type Learning = {providerUsage?:ProviderUsage|null;methodUse?: {method:string;revision:number;uses:number;stale:boolean|null}[];consumption?: {estimated:boolean;priced:boolean;lanes:{lane:string;prompts:number;inTokens:number;outTokens:number;costEur:number|null}[];byPersona:{persona:string;turns:number;inTokens:number;outTokens:number;costEur:number|null}[]}};
+type Learning = {providerUsage?:ProviderUsage|null;methodUse: {method:string;revision:number;uses:number;stale:boolean|null}[];consumption: {estimated:boolean;priced:boolean;lanes:{lane:string;prompts:number;inTokens:number;outTokens:number;costEur:number|null}[];byPersona:{persona:string;turns:number;inTokens:number;outTokens:number;costEur:number|null}[]}};
 type Effects = {total:number;totals:Record<string,number>;byCapability:{capability:string;states:Record<string,number>}[];toReconcile:{id:string;capability:string;state:string}[]};
 const business: {tenantId:string;learning:Learning|null;effects:Effects|null}[] = [];
 const businessLines: string[] = [];
@@ -34,6 +34,7 @@ if (!client) {
 const lines: string[] = [];
 const summary: Record<string, unknown>[] = [];
 let connected = false;
+let collectionFailed = false;
 try {
   await client.login();
   const companies = (await client.companies()).filter((c) => allowedTenants.has(c.tenantId) && (c.role === "owner" || c.role === "admin"));
@@ -59,7 +60,7 @@ try {
       return ["# Alertas", "", ...r.alerts.map((a) => `- ${a.state === "firing" ? "🔴" : a.state === "ok" ? "🟢" : "⚪"} ${a.title}: ${a.value ?? "sin datos"} (umbral ${a.threshold})`)].join("\n") + "\n";
     });
     const census = await client.json<{ circuit: { fast: { total: number } }; sessions: unknown[]; sops: unknown[]; notebook?: {pages?:Revision[]; methods?:{list?:Revision[]}}; learning?: Learning; effects?: Effects; capabilities?: {installationEvidenceAvailable?:boolean;installed?:Installation[]} }>(`/api/observation/census?${q}`, co.tenantId).catch(() => null);
-    row.turns = census?.circuit.fast.total ?? null; row.sessions = census?.sessions.length ?? null; row.sops = census?.sops.length ?? null;
+    row.turns = census?.circuit?.fast?.total ?? null; row.sessions = census?.sessions?.length ?? null; row.sops = census?.sops?.length ?? null;
     const pages = census?.notebook?.pages, methods = census?.notebook?.methods?.list;
     if (Array.isArray(pages) && Array.isArray(methods)) {
       // Only revision metadata, never text or arbitrary fields.
@@ -108,12 +109,13 @@ try {
       ...Object.keys(row).filter((k) => k.startsWith("error:")).map((k) => `- ⚠️ ${k.slice(6)}: ${String(row[k]).slice(0, 160)}`), "");
   }
 } catch (e) {
+  collectionFailed = true;
   lines.push(`- ❌ No se pudo leer el runtime: ${e instanceof Error ? e.message : e}`);
 }
-writeReport("runtime", "Runtime desplegado: taller, censo, SOPs y alertas por empresa", lines, { connected, companies: summary, complete: connected && summary.length > 0 && summary.every((row) => !Object.keys(row).some((k) => k.startsWith("error:")) && row.turns !== null && row.sessions !== null && row.sops !== null) });
+writeReport("runtime", "Runtime desplegado: taller, censo, SOPs y alertas por empresa", lines, { connected, companies: summary, complete: connected && !collectionFailed && summary.length === allowedTenants.size && summary.length > 0 && summary.every((row) => !Object.keys(row).some((k) => k.startsWith("error:")) && row.turns !== null && row.sessions !== null && row.sops !== null) });
 
-writeReport("empresa-evolucion","Evolución empresarial y métodos",["- Comparación de observaciones diarias; no es una simulación C9 ni acredita causalidad.", "- Uso de métodos y cambios en respuestas: NO_VERIFICADO.", ...evolution],{snapshots,complete:connected&&summary.length>0&&snapshots.length===summary.length});
+writeReport("empresa-evolucion","Evolución empresarial y métodos",["- Comparación de observaciones diarias; no es una simulación C9 ni acredita causalidad.", "- Uso de métodos y cambios en respuestas: NO_VERIFICADO.", ...evolution],{snapshots,complete:connected&&!collectionFailed&&summary.length===allowedTenants.size&&summary.length>0&&snapshots.length===summary.length});
 
-writeReport("consumo-recibos","Consumo y recibos de negocio",["- Fuente: lentes canónicas del censo; no se ejecutan efectos ni se reconcilian automáticamente.", "- Consumo estimado no equivale a facturación. Los recibos y métodos pueden estar limitados por la consulta del servidor.", ...businessLines],{companies:business,complete:connected&&business.length>0&&business.length===summary.length&&business.every(x=>x.learning!==null&&x.effects!==null)});
+writeReport("consumo-recibos","Consumo y recibos de negocio",["- Fuente: lentes canónicas del censo; no se ejecutan efectos ni se reconcilian automáticamente.", "- Consumo estimado no equivale a facturación. Los recibos y métodos pueden estar limitados por la consulta del servidor.", ...businessLines],{companies:business,complete:connected&&!collectionFailed&&business.length===allowedTenants.size&&business.length>0&&business.length===summary.length&&business.every(x=>x.learning!==null&&x.effects!==null)});
 
-writeReport("instalaciones-runtime","Instalaciones observadas en API",["- Evidencia del proceso API, no del worker ni de autorización empresarial.", ...installations.flatMap(x=>["## Empresa "+x.tenantId, x.available ? "- Fuente disponible; registros observados: "+x.installed.length : "- NO_DATA: fuente no disponible", ...x.installed.map(i=>"- "+i.packageName+"@"+i.version+" · "+i.nativeId+" · "+i.state+" · artefacto "+(i.artifactDigest??"NO_DATA"))])],{companies:installations,complete:connected&&installations.length>0&&installations.every(x=>x.available)});
+writeReport("instalaciones-runtime","Instalaciones observadas en API",["- Evidencia del proceso API, no del worker ni de autorización empresarial.", ...installations.flatMap(x=>["## Empresa "+x.tenantId, x.available ? "- Fuente disponible; registros observados: "+x.installed.length : "- NO_DATA: fuente no disponible", ...x.installed.map(i=>"- "+i.packageName+"@"+i.version+" · "+i.nativeId+" · "+i.state+" · artefacto "+(i.artifactDigest??"NO_DATA"))])],{companies:installations,complete:connected&&!collectionFailed&&installations.length===allowedTenants.size&&installations.length>0&&installations.every(x=>x.available)});
