@@ -7,6 +7,8 @@ import type { BridgeSource, BridgeInput, BridgeSegment, BridgeOmission } from ".
 /** Must verify receipt against AG04 durable state for this authenticated actor. */
 export type VerifyTransfer = (identity: CognitiveIdentity,input: BridgeInput)=>Promise<boolean>;
 type Row = { event_id:string; run_id:string; persona_id:string|null; state:string; receipt_id:string|null; revoked:boolean };
+const MAX_PAIRS = 8;
+/** The target's own turns are excluded: they already come from its receipt-bound history. */
 export class JournalBridgeSource implements BridgeSource {
   constructor(private readonly db:Store,
     private readonly journal:Pick<HumanTurnJournal,"resolve"|"readCompletedResponse">,
@@ -23,12 +25,16 @@ export class JournalBridgeSource implements BridgeSource {
           WHERE e.tenant=$1 AND e.event->>'type'='cognition.v2.turn.admitted'
           AND e.event->>'owner'=$2 AND e.event->>'actorId'=$3
           AND r.actor=$3 AND e.event->'payload'->>'threadId'=$4
-          ORDER BY e.sequence DESC LIMIT 100`,
-        [identity.tenantId,identity.owner,identity.actorId,input.threadId]);
+          AND r.persona_id IS DISTINCT FROM $5
+          ORDER BY e.sequence DESC LIMIT 40`,
+        [identity.tenantId,identity.owner,identity.actorId,input.threadId,
+          input.receipt.to.kind==="persona" ? input.receipt.to.personaId : null]);
       const segments:BridgeSegment[]=[];
       const omitted:BridgeOmission[]=[];
       const retained:{row:Row;response:string;text:string}[]=[];
       for (const row of rows) {
+        // Sixteen segments are the whole bridge: do not resolve more pairs than can be carried.
+        if(retained.length>=MAX_PAIRS) {omitted.push({sourceRunId:row.run_id,reason:"budget"});continue;}
         if(row.revoked) {omitted.push({sourceRunId:row.run_id,reason:"revoked"});continue;}
         if(row.state!=="completed" || !row.receipt_id) {omitted.push({sourceRunId:row.run_id,reason:"not_completed"});continue;}
         const human=await this.journal.resolve(identity,input.threadId,row.event_id);

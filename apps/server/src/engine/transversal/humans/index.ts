@@ -19,6 +19,7 @@ export interface HumanChannelDependencies {
 }
 
 import { withCognitionTenant } from "../../cognition/v2/rls.ts";
+import { tenantPolicy } from "../rls.ts";
 import { createHash } from "node:crypto";
 
 export async function ensureSchema(db: Store): Promise<void> {
@@ -33,21 +34,7 @@ export async function ensureSchema(db: Store): Promise<void> {
       PRIMARY KEY(tenant,id), UNIQUE(tenant,sender,idem),
       FOREIGN KEY(tenant,conversation_id) REFERENCES transversal_ag10_conversations(tenant,id),
       CHECK(sender <> recipient))`);
-    if(db.backend==="postgres") {
-      for(const [table,a,b] of [
-        ["transversal_ag10_conversations","actor_a","actor_b"],
-        ["transversal_ag10_messages","sender","recipient"]
-      ]) {
-        const predicate = `tenant = nullif(current_setting('app.tenant_id',true),'') AND nullif(current_setting('app.transversal_actor_id',true),'') IN (${a},${b})`;
-        await db.rawQuery(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`);
-        const unexpected=await db.rawQuery("SELECT polname FROM pg_policy WHERE polrelid=$1::regclass AND polname <> 'ag10_participants'",[table]);
-        if(unexpected.length) throw Error("AG10_UNREVIEWED_POLICY:"+table);
-        await db.rawQuery(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
-        await db.rawQuery(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`);
-        await db.rawQuery(`DROP POLICY IF EXISTS ag10_participants ON ${table}`);
-        await db.rawQuery(`CREATE POLICY ag10_participants ON ${table} USING (${predicate}) WITH CHECK (${predicate})`);
-      }
-    }
+    for(const table of ["transversal_ag10_conversations","transversal_ag10_messages"] as const) await tenantPolicy(db,table);
   });
 }
 export class DurableHumanChannel implements HumanChannel {
@@ -60,10 +47,6 @@ export class DurableHumanChannel implements HumanChannel {
     const db=this.deps.db;
     if(db.inTransaction) throw Error("AG10_REQUIRES_TOP_LEVEL_TRANSACTION");
     return withCognitionTenant(db,identity.tenantId,()=>db.transaction(async()=>{
-      if(db.backend==="postgres") {
-        if(!db.recordsRls) throw Error("AG10_SHARED_RLS_REQUIRED");
-        await db.rawQuery("SELECT set_config('app.transversal_actor_id',$1,true)",[identity.actorId]);
-      }
       await this.authorize(identity);
       return fn();
     }));
@@ -98,7 +81,7 @@ export class DurableHumanChannel implements HumanChannel {
       await this.authorize(identity);
       if(!await this.deps.membership.isActive(identity,input.toActorId)) throw Error("TARGET_NOT_AUTHORIZED");
       const saved=humanMessageSchema.parse(rows[0]!.data);
-      if(!db.afterCommit(()=>events.emit(identity,"transversal.human_message.sent",{messageId:saved.messageId,conversationId:saved.conversationId,toActorId:saved.toActorId}))) throw Error("AG10_COMMIT_HOOK_REQUIRED");
+      if(!db.afterCommit(()=>events.emit(identity,"transversal.human_message.sent",{messageId:saved.messageId,conversationId:saved.conversationId,fromActorId:saved.fromActorId,toActorId:saved.toActorId,text:saved.text.slice(0,1000)}))) throw Error("AG10_COMMIT_HOOK_REQUIRED");
       return saved;
     });
   }
@@ -107,6 +90,19 @@ export class DurableHumanChannel implements HumanChannel {
     return this.scoped(identity,async()=>{
       const rows=await this.deps.db.select<{data:unknown}>("SELECT data FROM transversal_ag10_messages WHERE tenant=$1 AND recipient=$2 ORDER BY created_at DESC,id ASC LIMIT $3",[identity.tenantId,identity.actorId,limit]);
       return rows.map(row=>humanMessageSchema.parse(row.data));
+    });
+  }
+  /** The recipient opened it. Only the recipient can say so. */
+  async markRead(identity:CognitiveIdentity,messageId:string):Promise<HumanMessage|null> {
+    return this.scoped(identity,async()=>{
+      const [row]=await this.deps.db.rawQuery<{data:unknown}>("SELECT data FROM transversal_ag10_messages WHERE tenant=$1 AND recipient=$2 AND id=$3 FOR UPDATE",[identity.tenantId,identity.actorId,messageId]);
+      if(!row) return null;
+      const message=humanMessageSchema.parse(row.data);
+      if(message.readAt) return message;
+      const now=this.deps.clock.now().toISOString();
+      const next=humanMessageSchema.parse({...message,deliveredAt:message.deliveredAt??now,readAt:now});
+      await this.deps.db.rawQuery("UPDATE transversal_ag10_messages SET data=$4::jsonb WHERE tenant=$1 AND recipient=$2 AND id=$3",[identity.tenantId,identity.actorId,messageId,JSON.stringify(next)]);
+      return next;
     });
   }
 }

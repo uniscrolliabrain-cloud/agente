@@ -18,6 +18,9 @@ import type { SystemEvent } from "../types.ts";
 
   // NOTIFICATIONS_CONSUMER_EXCLUDES_KERNEL_V1
 const NOTIFY_TYPES: Record<string, (e: SystemEvent) => { title: string; body: string } | null> = {
+  // TRANSVERSAL_V3 - el evento pertenece a quien lo recibe, no a quien lo provoca.
+  "transversal.delivery.created": (e) => { const p = e.payload as { title: string; summary: string }; return { title: p.title, body: p.summary }; },
+  "transversal.human_message.sent": (e) => { const p = e.payload as { fromName: string; text: string }; return { title: `Mensaje de ${p.fromName}`, body: p.text }; },
   "action.outcome_unknown": (e) => ({
     title: "Acción con resultado incierto",
     body: String((e.payload as { title?: string }).title ?? "Revisa la acción."),

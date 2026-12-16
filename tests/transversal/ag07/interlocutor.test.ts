@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initialInterlocutorState, reduce, endInterlocutorRun, reconcileInterlocutor } from "../../../apps/web/src/transversal/interlocutor-reducer";
-import { parseInterlocutorEvent } from "../../../apps/web/src/transversal/custom-event";
-import type { InterlocutorPresentation } from "../../../packages/domain/src/transversal";
+import { initialInterlocutorState, reduce, endInterlocutorRun, reconcileInterlocutor } from "../../../apps/web/src/transversal/interlocutor-reducer.ts";
+import { parseInterlocutorEvent } from "../../../apps/web/src/transversal/custom-event.ts";
+import type { InterlocutorPresentation } from "../../../packages/domain/src/transversal.ts";
 const marcos = {kind:"persona",personaId:"marcos"} as const;
 const laia = {kind:"persona",personaId:"laia"} as const;
 const initial = () => initialInterlocutorState("thread1",laia,3);

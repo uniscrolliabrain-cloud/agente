@@ -1,8 +1,9 @@
 import type { ThreadInterlocutorStore } from "../ports.ts";
+import { canonicalJson } from "../../cognition/v2/storage.ts";
 import type { VerifyTransfer } from "./journal-source.ts";
 import { transferReceiptSchema } from "../../../../../../packages/domain/src/transversal.ts";
 
-const same = (a: unknown,b: unknown) => JSON.stringify(a)===JSON.stringify(b);
+const same = (a: unknown,b: unknown) => canonicalJson(a)===canonicalJson(b);
 /** Uses only the frozen AG04 port, not its storage internals. */
 export function verifyCurrentTransfer(store: Pick<ThreadInterlocutorStore,"read"|"history">): VerifyTransfer {
   return async(identity,input)=>{

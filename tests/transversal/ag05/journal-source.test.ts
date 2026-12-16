@@ -13,7 +13,7 @@ function fixture(options:{changed?:boolean;denied?:boolean;revokedLater?:boolean
  const db={
   async withRecordsTenant(tenant:string,fn:()=>Promise<unknown>){assert.equal(tenant,identity.tenantId);return fn()},
   async rawQuery(sql:string,params:unknown[]){
-   assert.deepEqual(params,["tenant-a","owner-a","actor-a","thread-a"]);
+   assert.deepEqual(params,["tenant-a","owner-a","actor-a","thread-a","ana"]);
    assert.match(sql,/e\.tenant=\$1/);assert.match(sql,/r\.actor=\$3/);
    assert.match(sql,/e\.event->'payload'->>'threadId'=\$4/);
    return [good,{...good,event_id:"e2",run_id:"revoked",revoked:true},{...good,event_id:"e3",run_id:"pending",state:"accepted",receipt_id:null}];

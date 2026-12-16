@@ -252,6 +252,7 @@ export const contextBridgeSegmentSchema = z.strictObject({
   text: z.string().max(4000),
   digest: hex64,
 });
+export type ContextBridgeSegment = z.infer<typeof contextBridgeSegmentSchema>;
 export const contextBridgeSchema = z.strictObject({
   schemaVersion: z.literal(1),
   tenantId: id,
@@ -260,7 +261,7 @@ export const contextBridgeSchema = z.strictObject({
   from: interlocutorRefSchema,
   to: interlocutorRefSchema,
   transferReceiptId: id,
-  segments: z.array(contextBridgeSegmentSchema).max(12),
+  segments: z.array(contextBridgeSegmentSchema).max(16),
   omitted: z.array(z.strictObject({
     sourceRunId: id,
     reason: z.enum(["budget", "restricted", "revoked", "not_completed"]),
@@ -339,7 +340,7 @@ export const transversalDeliverySchema = z.strictObject({
   source: interlocutorRefSchema,
   kind: z.enum(["errand_result", "human_message", "transfer_notice"]),
   errandId: id.nullable(),
-  summary: z.string().max(1000),
+  summary: z.string().max(8000),
   receiptId: id.nullable(),
   /** Nunca se presenta como hecho lo que no está confirmado. */
   effectState: z.enum(["confirmed", "accepted_unconfirmed", "uncertain", "failed", "not_applicable"]),
@@ -397,6 +398,11 @@ export const turnOrchestrationSchema = z.strictObject({
   humanMessage: humanMessageSchema.nullable(),
   /** true: Fast responde normalmente en este turno (como el nuevo interlocutor si cambió). */
   continueWithFast: z.boolean(),
+  /** Hechos comprobados por el servidor en este turno (encargo registrado, mensaje
+   * enviado, petición denegada...). Fast los cuenta; nunca los deduce ni los inventa. */
+  facts: z.array(z.string().min(1).max(1500)).max(16).default([]),
+  /** Respuesta literal del sistema cuando Fast no debe hablar (aclarar un destino). */
+  reply: z.string().max(1000).nullable().default(null),
   authority: z.literal("none"),
 });
 export type TurnOrchestration = z.infer<typeof turnOrchestrationSchema>;

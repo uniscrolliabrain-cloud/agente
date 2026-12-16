@@ -8,7 +8,7 @@ export function referenceOrchestrator(p: TransversalPorts): TransversalOrchestra
     const s=await p.threads.read(i,t.threadId);
     const candidates=await p.directory.list(i);
     const intent=await p.classifier.classify(i,{text:t.text,current:s.current,names:candidates.map(c=>c.display.displayName),signal:t.signal});
-    const result: TurnOrchestration={schemaVersion:1,intent,presentations:[],nextInterlocutor:s.current,revision:s.revision,profileDigest:s.profileDigest,bridge:null,errand:null,humanMessage:null,continueWithFast:true,authority:"none"};
+    const result: TurnOrchestration={schemaVersion:1,intent,presentations:[],nextInterlocutor:s.current,revision:s.revision,profileDigest:s.profileDigest,bridge:null,errand:null,humanMessage:null,continueWithFast:true,facts:[],reply:null,authority:"none"};
     const explicit=t.selectedPersonaId;
     if(!explicit && intent.kind==="none") return result;
     const target=explicit ? candidates.find(c=>c.ref.kind==="persona"&&c.ref.personaId===explicit) : undefined;

@@ -4,7 +4,6 @@ import { authorizedConversationProfile } from "../../agents/personas/conversatio
 import { readPublishedActorProfessionalContext } from "../../agents/personas/actor-knowledge.ts";
 import type { PersonaRegistry } from "../../agents/personas/registry.ts";
 import type { ContextServingFacade } from "../../cognition/v2/context.ts";
-import type { PolicyDecisionPoint, PolicyContext } from "../../authz/pdp.ts";
 import type { Store } from "../../../db.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 
@@ -12,8 +11,9 @@ export interface KernelAdapterDependencies {
   db: Pick<Store, "select">;
   registry: Pick<PersonaRegistry, "get" | "canStartWork">;
   context: Pick<ContextServingFacade, "assertAuthorized">;
-  pdp: Pick<PolicyDecisionPoint, "can">;
-  policyContext(identity: CognitiveIdentity): Promise<PolicyContext | null>;
+  /** Live company access of the human (tenantAccess + active account). The PDP has no
+   * "thread" policy for humans, so asking it denied every transfer in the real product. */
+  companyAccess(identity: CognitiveIdentity): Promise<boolean>;
   reconcile(tenantId: string): Promise<void>;
   activeHuman(tenantId: string, actorId: string): Promise<boolean>;
 }
@@ -24,9 +24,7 @@ export function kernelAuthorityChecks(d: KernelAdapterDependencies): Pick<Author
       try { await d.context.assertAuthorized(identity); return true; } catch { return false; }
     },
     async policy(identity, proposal) {
-      const ctx = await d.policyContext(identity);
-      if (!ctx || ctx.tenantId !== identity.tenantId || ctx.actor.id !== identity.actorId || ctx.actor.kind !== "human") return false;
-      return (await d.pdp.can(ctx, "update", "thread", undefined, { ownerId: identity.actorId, taskScope: proposal.threadId })) === "allow";
+      return identity.actorId === identity.owner && proposal.actorId === identity.actorId && await d.companyAccess(identity);
     },
     async target(identity, proposal) {
       if (proposal.to.kind === "default") return { status: "authorized", profileDigest: null };

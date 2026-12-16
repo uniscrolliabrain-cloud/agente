@@ -824,6 +824,11 @@ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
     correlationId: z.string().max(200).optional(),
     occurredAt: z.string().optional(),
   }).passthrough(),
+  // TRANSVERSAL_V3 - announcements of durable rows; none of them grants or proves an effect.
+  "transversal.transfer.decided": z.object({ proposalId: z.string().max(200), decisionId: z.string().max(200), status: z.enum(["allowed", "denied", "clarify"]), reason: z.string().max(60).optional() }),
+  "transversal.errand.updated": z.object({ errandId: z.string().max(200), threadId: z.string().max(200), state: z.string().max(40) }),
+  "transversal.delivery.created": z.object({ deliveryId: z.string().max(200), recipientActorId: z.string().max(200), tenantId: z.string().max(200), title: z.string().max(200), summary: z.string().max(8000) }),
+  "transversal.human_message.sent": z.object({ messageId: z.string().max(200), conversationId: z.string().max(200), fromActorId: z.string().max(200), toActorId: z.string().max(200), fromName: z.string().max(200), text: z.string().max(1000) }),
   "conversation.closed": z.object({
     tenantId: z.string().max(100).optional(),
     workspaceId: z.string().max(100).optional(),

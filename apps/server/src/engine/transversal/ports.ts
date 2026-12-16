@@ -1,8 +1,7 @@
 // TRANSVERSAL_V3_PORTS (MT00, 2026-12-16) - puertos CONGELADOS de la campaña.
 // Cada carril implementa exactamente un puerto en su propia carpeta y lo prueba
 // contra este contrato con dobles. El orquestador (AG11) solo conoce estas
-// interfaces. Nada aquí se monta en el runtime: el cableado es una fase posterior
-// (docs/operaciones/2026-12-16/transversal-v3/CABLEADO.md).
+// interfaces. La composición real está en compose.ts.
 import type { CognitiveIdentity } from "../../../../../packages/domain/src/cognition-v2.ts";
 import type {
   ContextBridge,
@@ -27,6 +26,8 @@ import type {
 export interface InterlocutorDirectory {
   /** Perfiles digitales activos y autorizados + humanos del tenant visibles para el actor. */
   list(identity: CognitiveIdentity): Promise<InterlocutorCandidate[]>;
+  /** Nombres, nombres de pila, oficios y alias con los que se puede pedir a alguien. */
+  names?(identity: CognitiveIdentity): Promise<string[]>;
   /** Resuelve una mención ("Marcos", "la publicista", "Juan") sin red ni LLM. */
   resolve(identity: CognitiveIdentity, mention: string): Promise<InterlocutorResolution>;
 }
@@ -111,6 +112,7 @@ export interface HumanChannel {
     draftedBy: InterlocutorRef | null;
   }): Promise<HumanMessage>;
   inbox(identity: CognitiveIdentity, limit: number): Promise<HumanMessage[]>;
+  markRead?(identity: CognitiveIdentity, messageId: string): Promise<HumanMessage | null>;
 }
 
 /** Emisor del bus. En el cableado se conecta al EventBus real; en tests, un doble. */
@@ -137,6 +139,8 @@ export interface TransversalPorts {
   humans: HumanChannel;
   events: TransversalEventSink;
   clock: TransversalClock;
+  /** Quién atiende un hilo sin transferencias (LAIA si está publicada; si no, Fast por defecto). */
+  home?(identity: CognitiveIdentity): Promise<InterlocutorRef>;
 }
 
 /** AG11 - el único punto que el runtime llamará en cada turno humano. */
@@ -147,6 +151,10 @@ export interface TransversalOrchestrator {
     text: string;
     /** Persona elegida a mano en el selector (si la hay); prevalece como petición explícita. */
     selectedPersonaId?: string;
+    /** Elección explícita de la web: selector o botón de aclaración. */
+    selected?: InterlocutorRef;
+    /** Cada fase sale hacia el chat cuando ocurre, no al final del turno. */
+    emit?: (presentation: InterlocutorPresentation) => void;
     signal?: AbortSignal;
   }): Promise<TurnOrchestration>;
 }

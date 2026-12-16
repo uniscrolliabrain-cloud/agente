@@ -2,8 +2,9 @@ import type { Store } from "../../../db.ts";
 import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { errandSchema, type Errand } from "../../../../../../packages/domain/src/transversal.ts";
 import { withCognitionTenant } from "../../cognition/v2/rls.ts";
+import { tenantPolicy } from "../rls.ts";
 
-const table = "transversal_ag08_errands";
+const table = "transversal_ag08_errands" as const;
 
 export async function ensureSchema(db: Store): Promise<void> {
   await db.transaction(async () => {
@@ -12,14 +13,7 @@ export async function ensureSchema(db: Store): Promise<void> {
       thread_id text NOT NULL, idem text NOT NULL, data jsonb NOT NULL,
       PRIMARY KEY (tenant,id), UNIQUE (tenant,actor,idem))`);
     await db.rawQuery(`CREATE INDEX IF NOT EXISTS transversal_ag08_errands_thread ON ${table}(tenant,actor,thread_id)`);
-    if (db.backend === "postgres") {
-      await db.rawQuery(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
-      await db.rawQuery(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`);
-      await db.rawQuery(`DROP POLICY IF EXISTS cognition_tenant_isolation ON ${table}`);
-      await db.rawQuery(`CREATE POLICY cognition_tenant_isolation ON ${table}
-        USING (tenant = nullif(current_setting('app.tenant_id', true), ''))
-        WITH CHECK (tenant = nullif(current_setting('app.tenant_id', true), ''))`);
-    }
+    await tenantPolicy(db, table);
   });
 }
 
@@ -67,6 +61,15 @@ export class ErrandStorage {
       const rows = await this.db.rawQuery(`UPDATE ${table} SET data=$1::jsonb WHERE tenant=$2 AND actor=$3 AND id=$4 AND data=$5::jsonb RETURNING id`,
         [JSON.stringify(e),identity.tenantId,identity.actorId,e.errandId,JSON.stringify(previous)]);
       return rows.length === 1;
+    });
+  }
+  /** Work still owed to a human, oldest first. Tenant worker only: each row is re-authorized
+   * for its own human before anything is read or done on its behalf. */
+  async pending(tenantId: string, limit: number): Promise<Errand[]> {
+    return withCognitionTenant(this.db, tenantId, async () => {
+      const rows = await this.db.select<{data:unknown}>(`SELECT data FROM ${table} WHERE tenant=$1
+        AND (data->>'state'='proposed' OR (data->>'state' IN ('accepted','running') AND data->'assignee'->>'kind'='persona')) ORDER BY data->>'updatedAt',id LIMIT $2`, [tenantId, limit]);
+      return rows.map(row=>errandSchema.parse(row.data));
     });
   }
 }

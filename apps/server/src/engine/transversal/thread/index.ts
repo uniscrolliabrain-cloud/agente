@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { ThreadInterlocutorStore, TransversalClock, TransversalEventSink } from "../ports.ts";
 import type { Store } from "../../../db.ts";
 import { withCognitionTenant } from "../../cognition/v2/rls.ts";
+import { tenantPolicy } from "../rls.ts";
 import { cognitiveIdentitySchema, type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { transferProposalSchema, transferDecisionSchema, transferReceiptSchema, threadInterlocutorStateSchema, type ThreadInterlocutorState, type TransferProposal, type TransferDecision, type TransferReceipt } from "../../../../../../packages/domain/src/transversal.ts";
 
@@ -12,7 +13,7 @@ function canonical(value:unknown):string {
   return "{"+Object.keys(obj).filter(k=>obj[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+canonical(obj[k])).join(",")+"}";
 }
 function fingerprint(value:unknown):string {return createHash("sha256").update(canonical(value)).digest("hex");}
-const states="transversal_ag04_thread_state", receipts="transversal_ag04_receipts";
+const states="transversal_ag04_thread_state" as const, receipts="transversal_ag04_receipts" as const;
 export async function ensureSchema(db: Store): Promise<void> {
   await db.transaction(async()=>{
     await db.rawQuery(`CREATE TABLE IF NOT EXISTS ${states} (
@@ -23,14 +24,7 @@ export async function ensureSchema(db: Store): Promise<void> {
       tenant text NOT NULL, actor text NOT NULL, thread text NOT NULL, proposal_id text NOT NULL, idempotency_key text NOT NULL, request_digest text NOT NULL,
       receipt_id text NOT NULL, revision integer NOT NULL, data jsonb NOT NULL,
       PRIMARY KEY(tenant,actor,thread,proposal_id), UNIQUE(tenant,actor,thread,receipt_id), UNIQUE(tenant,actor,thread,idempotency_key))`);
-    if(db.backend==="postgres" && db.recordsRls) for(const table of [states,receipts]){
-      await db.rawQuery(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
-      await db.rawQuery(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`);
-      await db.rawQuery(`DROP POLICY IF EXISTS cognition_tenant_isolation ON ${table}`);
-      await db.rawQuery(`CREATE POLICY cognition_tenant_isolation ON ${table}
-        USING (tenant = nullif(current_setting('app.tenant_id', true), ''))
-        WITH CHECK (tenant = nullif(current_setting('app.tenant_id', true), ''))`);
-    }
+    for(const table of [states,receipts] as const) await tenantPolicy(db,table);
   });
 }
 export class DurableThreadInterlocutorStore implements ThreadInterlocutorStore {

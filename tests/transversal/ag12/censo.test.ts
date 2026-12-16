@@ -17,11 +17,14 @@ test("baseline: history retains persona and digest isolation",()=>{
 test("baseline: conversation.routed has registered schema",()=>{
   assert.match(read("apps/server/src/engine/events/schemas.ts"),/"conversation\.routed"\s*:/);
 });
-// These are deliberately baseline assertions. After wiring, replace the
-// absence assertions with positive integration tests; do not weaken them silently.
-test("baseline: runtime does not reference the frozen transversal orchestrator",()=>{
-  assert.doesNotMatch(runtime(),/\b(?:orchestrateTurn|TransversalOrchestrator|TRANSVERSAL_V3)\b/);
+// Cableado (2026-12-16): lo que aquí se comprobaba como ausente ahora debe existir.
+test("cableado: el runtime llama a la composición real y mantiene la puerta de perfiles",()=>{
+  assert.match(runtime(),/this\.transversal\.orchestrate\(/);
+  assert.match(runtime(),/PERSONA_CONVERSATION_DENIED/);
 });
-test("baseline: web hook does not consume the transversal presentation event directly",()=>{
-  assert.doesNotMatch(chat(),/agntia\.interlocutor\.v1|INTERLOCUTOR_EVENT_NAME/);
+test("cableado: el chat web consume el evento transversal",()=>{
+  assert.match(chat(),/useInterlocutor/);
+});
+test("cableado: apagado por defecto",()=>{
+  assert.match(read("apps/server/src/engine/transversal/compose.ts"),/!== "1"\) return new Set\(\)/);
 });

@@ -7,6 +7,8 @@ import type { CognitiveIdentity } from "../../../../../../packages/domain/src/co
 export function transferProfileDigest(profile: unknown, professionalContext: unknown): string {
   return digest({ profile, professionalContext });
 }
+/** createdAt changes when an interrupted turn is retried; it is not part of what was decided. */
+function proposalDigest({ createdAt: _createdAt, ...stable }: TransferProposal): string { return digest(stable); }
 type Target = { status: "missing" | "disabled" | "unauthorized" } | { status: "authorized"; profileDigest: string | null };
 export interface AuthorityDependencies {
   clock: TransversalClock;
@@ -25,10 +27,10 @@ export function createTransferAuthority(deps?: AuthorityDependencies): TransferA
       const proposal = transferProposalSchema.parse(raw);
       const base = { proposalId: proposal.proposalId, decisionId: deps.clock.id("transfer"), decidedAt: deps.clock.now().toISOString() };
       const deny = (reason: TransversalErrorCode): TransferDecision => ({ ...base, status: "denied", reason });
-      const finish = async (decision: TransferDecision) => transferDecisionSchema.parse(await deps.record(identity, proposal.idempotencyKey, digest(proposal), transferDecisionSchema.parse(decision)));
-      // Reject mismatched scope before consulting any target or replay record.
-      if (proposal.tenantId !== identity.tenantId) return finish(deny("TENANT_MISMATCH"));
-      if (proposal.actorId !== identity.actorId) return finish(deny("POLICY_DENIED"));
+      const finish = async (decision: TransferDecision) => transferDecisionSchema.parse(await deps.record(identity, proposal.idempotencyKey, proposalDigest(proposal), transferDecisionSchema.parse(decision)));
+      // A foreign scope is refused without touching any target, idempotency key or record.
+      if (proposal.tenantId !== identity.tenantId) return transferDecisionSchema.parse(deny("TENANT_MISMATCH"));
+      if (proposal.actorId !== identity.actorId) return transferDecisionSchema.parse(deny("POLICY_DENIED"));
       let decision: TransferDecision;
       try {
         if (!await deps.current(identity)) decision = deny("IDENTITY_REVOKED");

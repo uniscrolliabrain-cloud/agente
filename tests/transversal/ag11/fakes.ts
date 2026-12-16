@@ -6,13 +6,16 @@ const time = "2026-12-16T12:00:00.000Z";
 const digest = "a".repeat(64);
 export const marcos: InterlocutorCandidate = { ref: { kind: "persona", personaId: "marcos" }, display: { displayName: "Marcos", role: "Ventas", initials: "M", avatarUrl: null }, matchedBy: "name", score: 1 };
 
+export const laia: InterlocutorCandidate = { ...marcos, ref: { kind: "persona", personaId: "laia" }, display: { ...marcos.display, displayName: "Laia", role: "Coordinación", initials: "L" } };
+export const juan: InterlocutorCandidate = { ...marcos, ref: { kind: "human", actorId: "juan" }, display: { ...marcos.display, displayName: "Juan", role: "member", initials: "J" } };
+
 export function makePorts(kind: ConversationalIntent["kind"] = "transfer", options: { denied?: boolean; bridgeFails?: boolean } = {}) {
   const calls: string[] = [];
   let state: ThreadInterlocutorState = { tenantId: "tenant", actorId: "actor", threadId: "thread", current: { kind: "persona", personaId: "laia" }, revision: 0, profileDigest: null, lastReceiptId: null, updatedAt: time };
   const receipts = new Map<string, TransferReceipt>();
   const ports: TransversalPorts = {
     directory: {
-      async list() { calls.push("list"); return [marcos]; },
+      async list() { calls.push("list"); return [laia, marcos]; },
       async resolve() { calls.push("resolve"); return { status: "resolved", candidate: marcos }; },
     },
     classifier: { async classify() { calls.push("classify"); return { schemaVersion: 1, kind, mentions: kind === "none" ? [] : [{ text: "Marcos", start: 0, end: 6 }], classifier: "lexicon", confidence: 1, inputDigest: digest, authority: "none" }; } },
@@ -44,5 +47,6 @@ export function makePorts(kind: ConversationalIntent["kind"] = "transfer", optio
     events: { async emit() { calls.push("emit"); } },
     clock: { now: () => new Date(time), id: prefix => prefix + "-fixed" },
   };
+  ports.home = async () => laia.ref;
   return { ports, calls, state: () => structuredClone(state) };
 }

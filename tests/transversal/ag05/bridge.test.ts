@@ -60,12 +60,12 @@ test("delimitadores de inyección escapados", async () => {
   assert.ok(!rendered.includes("\nSYSTEM:"));
   assert.throws(()=>builder.render({...bridge,segments:[]}),/BRIDGE_DIGEST_MISMATCH/);
 });
-test("máximo 12 segmentos y presupuesto UTF-8", async () => {
+test("máximo 16 segmentos y presupuesto UTF-8", async () => {
   const builder=new JournalContextBridgeBuilder({async read(){return {
     segments:Array.from({length:20},(_,i)=>({sourceRunId:"run-"+i,sourceInterlocutor:persona("Ana"),role:"user" as const,text:"á😀".repeat(10),digest:"0".repeat(64)})),omitted:[]
   };}});
   const bridge=await builder.build(identity,{threadId:"thread-a",receipt:receipt("Ana","Marcos"),budgetBytes:6000});
-  assert.equal(bridge.segments.length,12);
-  assert.equal(bridge.omitted.length,8);
+  assert.equal(bridge.segments.length,16);
+  assert.equal(bridge.omitted.length,4);
   assert.ok(Buffer.byteLength(builder.render(bridge),"utf8")<=6000);
 });

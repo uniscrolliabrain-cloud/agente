@@ -1,4 +1,4 @@
-import type { InterlocutorPresentation, InterlocutorRef } from "../../../../packages/domain/src/transversal";
+import type { InterlocutorPresentation, InterlocutorRef } from "../../../../packages/domain/src/transversal.ts";
 export interface InterlocutorState {
   threadId: string; current: InterlocutorRef; pending: InterlocutorRef | null;
   phase: InterlocutorPresentation["phase"] | null; revision: number; line: string;

@@ -153,6 +153,8 @@ export class ConversationAgent extends AbstractAgent {
     // se sirve por V2 aunque el tenant siga en V1 para el resto de conversaciones.
     if (this.service.cognitionV2?.servesPersona((input.state as { personaId?: unknown } | undefined)?.personaId))
       return this.service.cognitionV2.chat(this.owner, input);
+    // TRANSVERSAL_V3 - con la bandera, LAIA atiende el hilo entero y puede pasarlo a otro.
+    if (this.service.cognitionV2?.servesTransversal(input.state)) return this.service.cognitionV2.chat(this.owner, input);
     // CONVERSATION_META_HINT_READ_V1
     // KERNEL_CONTEXT_PERSONA_FROM_STATE_V1
     const personaId = (input.state as { personaId?: string } | undefined)?.personaId;

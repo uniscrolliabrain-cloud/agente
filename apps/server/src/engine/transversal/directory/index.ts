@@ -18,6 +18,21 @@ export interface DirectorySources {
   // Explicit publication evidence; never infer public visibility from a URL.
   publicAvatar?(identity: CognitiveIdentity, personaId: string): string | null;
   aliases?(identity: CognitiveIdentity, personaId: string): readonly string[];
+  /** Same published set the chat selector offers; absent means every authorized persona. */
+  selectable?(identity: CognitiveIdentity, personaId: string): boolean;
+}
+const PLAIN_WORDS = new Set(["digital","empresa","agente","equipo","persona","profesional","cliente","clientes","independiente","lanzamiento","directora","director","implementacion","propuestas","oportunidades"]);
+const TRADE_SYNONYMS: Record<string, readonly string[]> = {
+  comercial: ["ventas", "vendedor"], finanzas: ["contabilidad", "contable", "financiero"], tecnologia: ["tecnico", "informatico", "programador"],
+  gestoria: ["gestor", "gestora"], publicidad: ["publicista", "marketing"], coordinacion: ["coordinadora", "recepcion"],
+};
+/** Deterministic trade words («la publicista», «alguien de finanzas») from published profile data.
+ * A word shared by two people stays ambiguous and is asked, never guessed. */
+export function tradeAliases(personaId: string, displayName: string, role: string): string[] {
+  const own = normalizeMention(displayName).split(" ");
+  const words = normalizeMention(role).split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 6 && !PLAIN_WORDS.has(w) && !w.startsWith("agntia"));
+  const idWords = normalizeMention(personaId).split(" ").filter(w => w.length >= 5 && !own.includes(w) && !w.startsWith("agntia"));
+  return [...new Set([...words, ...idWords, ...words.flatMap(w => TRADE_SYNONYMS[w] ?? [])])];
 }
 export function normalizeMention(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
@@ -45,7 +60,8 @@ export function createInterlocutorDirectory(sources: DirectorySources): Interloc
     for (const {persona} of sources.registry.list(identity.tenantId)) {
       const profile = authorizedConversationProfile(sources.registry, identity, persona.id);
       if (!profile || !profile.displayName.trim()) continue;
-      const aliases = sources.aliases?.(identity, persona.id) ?? [];
+      if (sources.selectable && !sources.selectable(identity, persona.id)) continue;
+      const aliases = [...(sources.aliases?.(identity, persona.id) ?? []), ...tradeAliases(persona.id, profile.displayName, profile.role)];
       rows.push({id:persona.id, aliases, candidate:{ref:{kind:"persona",personaId:persona.id},
         display:display(profile.displayName,profile.role,publicUrl(sources.publicAvatar?.(identity,persona.id))),
         matchedBy:"id",score:1}});
@@ -59,6 +75,11 @@ export function createInterlocutorDirectory(sources: DirectorySources): Interloc
   }
   return {
     async list(identity) { return entries(identity).map(r=>r.candidate); },
+    async names(identity) {
+      return [...new Set(entries(identity).flatMap(({candidate,aliases}) =>
+        [candidate.display.displayName, candidate.display.displayName.trim().split(/\s+/)[0]!, candidate.display.role, ...aliases]
+          .filter(n=>n.trim().length>1 && n.length<=120)))];
+    },
     async resolve(identity, mention): Promise<InterlocutorResolution> {
       const q=normalizeMention(mention);
       const missing: InterlocutorResolution={status:"not_found",mention:mention.trim().slice(0,120)||"?"};
