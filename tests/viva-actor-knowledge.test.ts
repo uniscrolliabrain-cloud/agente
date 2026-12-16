@@ -115,3 +115,19 @@ test("actor screen does not use a stale cached persona if durable publication ch
   const identity={...f.scope,owner:f.scope.actorId,purpose:"chat" as const,policyRevision:"policy-1"};
   await assert.rejects(runInTenantScope(f.scope,()=>reader.read(identity,f.personaId,"perfil")),/ACTOR_CONTEXT_ACTIVATION_DRIFT|ACTOR_SCREEN_CHANGED_RETRY/);
 });
+
+test("zero professional context budget suppresses text but never skips publication binding integrity", async () => {
+  const f=fixture();
+  const plan={...f.row.staged.plan,cognition:{...f.row.staged.plan.cognition,requestedContextBudget:0}};
+  f.row.staged={...f.row.staged,plan};
+  f.row.publication={...f.row.publication,approvalDigest:sha256(canonical({purpose:"actor-publication",operationKey:"op",plan}))};
+  const read=()=>readPublishedActorProfessionalContext(f.db,f.registry,f.scope,f.personaId);
+  const valid=await read();
+  assert.ok(valid);
+  assert.equal(valid.context,null);
+  assert.equal(valid.authority,"none");
+  for (const mismatch of [{identityId:"actor-other"},{revision:2},{manifestDigest:"b".repeat(64)}]) {
+    f.row.context={...f.row.context,projection:{...projected,...mismatch}};
+    await assert.rejects(read(),/ACTOR_KNOWLEDGE_BINDING_MISMATCH/);
+  }
+});
