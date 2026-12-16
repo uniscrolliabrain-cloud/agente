@@ -18,3 +18,6 @@ Cada miniapp usa primitivas visuales existentes, estado explícito, estados vac�
 Siete miniapps montadas: campañas, repositorios, conversaciones, política, editor, ejecución, revisión. Contexto compartido repository/branch/expectedHead en studio-context.ts. Editor y revisión comparten borradores. studio-ports.ts define siete puertos propuestos (no implementados ni conectados). Se distingue selección de destino de observación verificada, propuesta de efecto de recibo confirmado, y resultado desconocido de fallo. El adaptador de confianza debe revalidar tenant, actor, versión y autorización; ningún tipo TS concede autoridad.
 
 Próximo paso: abrir PR de revisión y ejecutar CI, pruebas de interacción y revisión de aislamiento de borradores. Después cotejar cada puerto con el código existente en main y recovery; no imponer un nuevo contrato de servidor antes de ese cotejo.
+
+## MT10–MT11 — Certificación
+PR #147 draft. CI 49909978966 sobre 08daeafe: web typecheck PASS, worker typecheck PASS; unit FAIL en pnpm typecheck por TS2835 en tests/centro-mando-espacial.test.ts:3:58 (import sin extensión explícita). Archivo ajeno al piloto; no modificar desde esta rama. Mergeable true, unstable. QA de navegador todavía sin ejecución demostrada. No declarar frontend certificado íntegramente ni fusionar por estos resultados.
