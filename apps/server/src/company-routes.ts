@@ -15,6 +15,7 @@ import type { ConfirmedMethodStore } from "./engine/cognition/v2/longitudinal/me
 import { methodSourceDigest } from "./engine/cognition/v2/longitudinal/confirmed-method.ts";
 import { notebookMethodKey } from "./engine/cognition/v2/longitudinal/notebook-method-key.ts";
 import type { CognitiveIdentity } from "../../../packages/domain/src/cognition-v2.ts";
+import { agntiaInitialBlocks } from "./agntia-notebook-seed.ts";
 import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
 import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition, editorialSelectionsSchema, resolveEditorialDecision, assembleEditorialDefinition } from "./engine/business/notebook-definition.ts";
@@ -145,6 +146,28 @@ export function companyRoutes(
     if(record&&(record.tenantId!==ctx.tenantId||record.id!==id))throw new AppError("Documento fuera de ámbito",409);
     return c.json({tenantId:ctx.tenantId,id,version:record?.version??0,blocks:record?.blocks??null});
   });
+  // Explicit owner action; seed absent pages only. GET remains read-only.
+  app.post("/notebook/initialize-agntia",async c=>{
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"),owner=c.get("owner");
+    await notebookAccess(ctx,owner);
+    if(ctx.tenantId!=="agntia")throw new AppError("Inicialización no disponible para esta empresa",403);
+    let created=0,existing=0;
+    for(const category of ["informacion","identidad","objetivos","relaciones","equipo","procesos","recursos","resultados"]){
+      for(let index=1;index<=8;index++){
+        const id=notebookId.parse(category+"-0"+index);
+        const blocks=agntiaInitialBlocks(ctx.tenantId,id);
+        if(!blocks)throw new AppError("Ejercicio inicial no disponible",500);
+        const input=notebookInput.parse({expectedVersion:0,blocks});
+        const actorId=await notebookAccess(ctx,owner);
+        const saved=await withTenantRls(global,ctx.tenantId,()=>global.insertIfAbsent(notebookKey(ctx.tenantId),notebookKind,{id,tenantId:ctx.tenantId,version:1,blocks:input.blocks,updatedAt:new Date().toISOString(),updatedBy:actorId} satisfies NotebookRecord));
+        if(saved)created++;else existing++;
+      }
+    }
+    await notebookAccess(ctx,owner);
+    return c.json({tenantId:ctx.tenantId,created,existing});
+  });
+
   app.put("/notebook/:id",async c=>{
     c.header("Cache-Control","no-store");
     const ctx=c.get("ctx"),owner=c.get("owner"),id=notebookId.parse(c.req.param("id"));

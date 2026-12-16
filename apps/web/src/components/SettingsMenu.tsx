@@ -15,9 +15,7 @@ interface Props {
   tenantLabel: string;
   demo: boolean;
   onOpenProfile: () => void;
-  /** TU_EMPRESA_V1 - solo el clon demo pasa este prop: abre el estudio de
-   *  compilación a pantalla completa. Producción no lo recibe y el menú no
-   *  cambia. */
+  /** Abre Mi Empresa en la sesión activa. Demo solo identifica sesiones demo. */
   onOpenCompany?: () => void;
   /** AGNTIA_CODE_V1 - tercer clon del demo: plataforma de IA coding. Igual que
    *  Tu Empresa, solo se monta cuando el clon pasa el prop. */
@@ -91,8 +89,8 @@ export default function SettingsMenu({
               }}
             >
               <Compass size={15} />
-              <span>Tu Empresa</span>
-              <small>Demo</small>
+              <span>Mi Empresa</span>
+              {demo && <small>Demo</small>}
               <ChevronRight size={14} className="settings-chevron" />
             </button>
           )}

@@ -107,3 +107,12 @@ export async function notebookMethod(id:string,action?:MethodAction):Promise<Met
     result.current.revision!==result.head.revision||result.head.state!=="confirmed"))throw Error("Referencia de método no válida");
   return {head:result.head,current:result.current};
 }
+
+export async function initializeAgntiaNotebook(){
+  const session=captureSession();
+  if(isDemoSession()||session.session?.mode!=="live"||session.session?.tenantId!=="agntia")throw Error("Inicialización no disponible");
+  const result=await apiFetch<{tenantId:string;created:number;existing:number}>("/api/company/notebook/initialize-agntia",{method:"POST",body:{}});
+  session.assertCurrent();
+  if(result?.tenantId!=="agntia"||!Number.isSafeInteger(result.created)||!Number.isSafeInteger(result.existing)||result.created<0||result.existing<0||result.created+result.existing!==64)throw Error("Respuesta de inicialización no válida");
+  return result;
+}

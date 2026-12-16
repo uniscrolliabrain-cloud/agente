@@ -38,3 +38,13 @@ export function redoPage(h:PageHistory):PageHistory {
   if(!h.future.length)return h;
   return {past:[...h.past,h.present],present:h.future[0],future:h.future.slice(1)};
 }
+
+// Add missing answer fields to old saved notebooks without altering existing text,
+// IDs, order, or user-created blocks. At the storage limit leave the page intact.
+export function withAnswerSpaces(page:NotebookPage):NotebookPage {
+  const ids=new Set(page.blocks.map(block=>block.id));
+  const missing=page.blocks.filter(block=>/^guide-question-[0-2]$/.test(block.id)&&!ids.has(block.id.replace("question","answer")));
+  if(!missing.length||page.blocks.length+missing.length>256)return page;
+  const needs=new Set(missing.map(block=>block.id));
+  return {blocks:page.blocks.flatMap(block=>needs.has(block.id)?[block,{id:block.id.replace("question","answer"),kind:"text" as const,text:""}]:[block])};
+}
