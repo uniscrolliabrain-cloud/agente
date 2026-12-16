@@ -33,6 +33,9 @@ export async function readChatEventStream(
     if (!event || typeof event.type !== "string" || finished) throw Error("Evento de chat inválido");
     if ((event.type === "RUN_STARTED" || event.type === "RUN_FINISHED") &&
       (event.runId !== input.runId || (event.threadId !== undefined && event.threadId !== input.threadId) || (event.type === "RUN_STARTED" && event.threadId !== input.threadId))) throw Error("Respuesta de otra conversación");
+    // R3: reject explicit foreign correlation on every event before delivery.
+    if ((event.runId !== undefined && event.runId !== input.runId) ||
+        (event.threadId !== undefined && event.threadId !== input.threadId)) throw Error("Respuesta de otra conversación");
     // AG5_A10_SSE_LIFECYCLE_V1: a terminal requires a unique correlated start.
     if (event.type === "RUN_STARTED") {
       if (started) throw Error("Evento de inicio duplicado");

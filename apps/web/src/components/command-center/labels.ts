@@ -18,12 +18,14 @@ export function statusLabel(status: string): string {
   if (status === "paused") return "En pausa";
   if (status === "succeeded") return "Hecha";
   if (status === "failed") return "Error";
-  return "Cancelada";
+  if (status === "outcome_unknown") return "Resultado incierto";
+  if (status === "cancelled") return "Cancelada";
+  return "Estado no reconocido";
 }
 
 export function statusTone(status: string): "live" | "waiting" | "failed" | "done" | "idle" {
   if (status === "running") return "live";
-  if (status === "waiting_approval" || status === "waiting_input") return "waiting";
+  if (status === "waiting_approval" || status === "waiting_input" || status === "outcome_unknown") return "waiting";
   if (status === "failed") return "failed";
   if (status === "succeeded") return "done";
   return "idle";
@@ -44,7 +46,7 @@ export function isWaiting(status: string): boolean {
 
 /** Una tarea requiere al owner tanto si espera una decision como si fallo. */
 export function isAttention(status: string): boolean {
-  return isWaiting(status) || status === "failed";
+  return isWaiting(status) || status === "failed" || status === "outcome_unknown";
 }
 
 export function todayLabel(): string {

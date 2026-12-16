@@ -23,6 +23,7 @@ export function AttentionCard({
   onReviewTask?: ((taskId: string) => void) | undefined;
 }) {
   const failed = task.status === "failed";
+  const uncertain = String(task.status) === "outcome_unknown";
   const canReview = task.status === "waiting_approval" && Boolean(onReviewTask);
 
   return (
@@ -36,7 +37,7 @@ export function AttentionCard({
       <h3>{task.title}<ChangeMark observation={`task:${task.id}`} /></h3>
       <p className="cce-card-context">
         {humanKind(task.kind)} · {who}
-        {failed ? " · revisa el error antes de relanzar" : task.status === "waiting_approval" ? " · pendiente de autorización" : isWaiting(task.status) ? " · pendiente de información" : ""}
+        {uncertain ? " · verifica el efecto con el proveedor antes de reintentar" : failed ? " · revisa el error antes de relanzar" : task.status === "waiting_approval" ? " · pendiente de autorización" : isWaiting(task.status) ? " · pendiente de información" : ""}
       </p>
       <div className="cce-card-actions">
         {canReview && (

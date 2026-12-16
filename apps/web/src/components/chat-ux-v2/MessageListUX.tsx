@@ -2,7 +2,7 @@
 // Conserva tope de 50 mensajes, useTypewriter y ThinkingSpiral. Diferencia
 // solicitada: el autoscroll solo pega al fondo si el usuario ya estaba abajo,
 // para no perder la lectura del historial. El foco no se mueve.
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ThinkingSpiral } from "../../components/chat/ThinkingSpiral";
 import { useTypewriter } from "../../hooks/useTypewriter";
 import type { ToolCall } from "../../lib/toolsReducer";
@@ -42,7 +42,16 @@ export default function MessageListUX({ messages, streaming, streamBuf, tools, o
   const pinned = useRef(true);
   const initialIds = useRef(new Set(messages.map((m) => m.id)));
   const { text: typed, typing } = useTypewriter(streamBuf, !streaming);
-  const visibleMessages = messages.length > MAX_RENDERED_MESSAGES ? messages.slice(-MAX_RENDERED_MESSAGES) : messages;
+  const [limit, setLimit] = useState(MAX_RENDERED_MESSAGES);
+  const restore = useRef<{height:number;top:number}|null>(null);
+  const visibleMessages = messages.slice(-limit);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && restore.current) {
+      el.scrollTop = restore.current.top + el.scrollHeight - restore.current.height;
+      restore.current = null;
+    }
+  }, [limit]);
 
   useEffect(() => {
     const el = ref.current;
@@ -62,6 +71,12 @@ export default function MessageListUX({ messages, streaming, streamBuf, tools, o
         pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
       }}
     >
+      {messages.length > limit && <button type="button" className="v2-pill" onClick={() => {
+        const el = ref.current;
+        if (el) restore.current = {height:el.scrollHeight,top:el.scrollTop};
+        pinned.current = false;
+        setLimit(n => n + MAX_RENDERED_MESSAGES);
+      }}>Mostrar {Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} mensajes anteriores</button>}
       {visibleMessages.map((m) => (
         <MessageBubbleUX key={m.id} message={m} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
       ))}

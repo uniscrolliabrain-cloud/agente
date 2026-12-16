@@ -46,6 +46,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
   const [delegating, setDelegating] = useState(false);
   const [value, setValue] = useState("");
   const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const { attach, clear, pickFile, blocked } = useAttachment(upload);
 
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -67,6 +68,16 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     }
   }, [seed, onSeedConsumed]);
 
+  useEffect(() => () => {
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (!recognition) return;
+    recognition.onresult = null;
+    recognition.onend = null;
+    recognition.onerror = null;
+    try { recognition.stop(); } catch { /* already stopped */ }
+  }, []);
+
   const submit = () => {
     // CHAT_DRAFT_ADMISSION_V1 (core-07 PS-04, F35): keep draft until thread is ready.
     if (streaming || blocked || sendDisabled) return;
@@ -85,7 +96,11 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     }
     const speechWindow = window as SpeechWindow;
     const SpeechRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
-    if (!SpeechRecognition) return;
+    setVoiceError(null);
+    if (!SpeechRecognition) {
+      setVoiceError("El dictado no está disponible en este navegador.");
+      return;
+    }
 
     const recognition = new SpeechRecognition();
     recognition.lang = "es-ES";
@@ -93,6 +108,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     recognition.interimResults = true;
 
     recognition.onresult = (event) => {
+      if (recognitionRef.current !== recognition) return;
       let interim = "";
       let final = "";
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
@@ -109,10 +125,13 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
       setValue(base ? (tail ? `${base} ${tail}` : base) : tail);
     };
     recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return;
       setListening(false);
       recognitionRef.current = null;
     };
     recognition.onerror = () => {
+      if (recognitionRef.current !== recognition) return;
+      setVoiceError("No se pudo completar el dictado. Comprueba el permiso del micrófono.");
       setListening(false);
       recognitionRef.current = null;
     };
@@ -120,7 +139,13 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     recognitionRef.current = recognition;
     voiceBaseRef.current = value;
     setListening(true);
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      setVoiceError("No se pudo iniciar el dictado.");
+    }
   };
 
   const canSend = !sendDisabled && !blocked && (Boolean(value.trim()) || attach?.kind === "ready");
@@ -154,6 +179,8 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
         rows={2}
         disabled={streaming}
       />
+
+      {voiceError && <div role="status" className="cux-chat-error">{voiceError}</div>}
 
       {attach && (
         <div className="v2-composer-chip cux-attach" data-kind={attach.kind}>
