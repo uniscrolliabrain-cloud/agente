@@ -234,6 +234,7 @@ for (const change of ["target", "role", "input", "policy"] as const) {
     await assert.rejects(gate.decide(pending.reviewId, pending.revision, "approve", ctx), new RegExp(reasons[change]));
     assert.equal(m.enqueued.length, 1);
     assert.equal(m.released.length, 0);
+    assert.deepEqual(await gate.authorize(proposal(), ctx), pending);
     await assert.rejects(gate.decide(pending.reviewId, pending.revision, "approve", ctx), new RegExp(reasons[change]));
     assert.equal(m.released.length, 0);
     revoked = false;
