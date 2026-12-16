@@ -31,11 +31,11 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
       let state = await readState();
       check();
       const entries = await ports.directory.list(identity);
-      const home: InterlocutorRef = await ports.home?.(identity) ?? { kind: "default" };
+      const home: InterlocutorRef = await ports.home?.(identity) ?? { kind: "home" };
       check();
-      const actual = (ref: InterlocutorRef): InterlocutorRef => ref.kind === "default" ? home : ref;
+      const actual = (ref: InterlocutorRef): InterlocutorRef => ref.kind === "home" ? home : ref;
       const entry = (ref: InterlocutorRef) => entries.find(e => same(e.ref, ref));
-      const nameOf = (ref: InterlocutorRef) => entry(ref)?.display.displayName ?? (ref.kind === "default" ? "el asistente" : "ese interlocutor");
+      const nameOf = (ref: InterlocutorRef) => entry(ref)?.display.displayName ?? (ref.kind === "home" ? "el asistente" : "ese interlocutor");
       let current = actual(state.current);
 
       const presentations: InterlocutorPresentation[] = [];
@@ -132,10 +132,10 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
         check();
         if (!applied) {
           // Un interlocutor revocado o apagado no habla, y tampoco deja a la persona atrapada en el hilo.
-          if (current.kind !== "default" && !entry(current)) {
+          if (current.kind !== "home" && !entry(current)) {
             const gone = current;
             refuse("TARGET_DISABLED", "Quien te atendía ya no está disponible.");
-            const back: InterlocutorRef = entry(home) && !same(home, gone) ? home : { kind: "default" };
+            const back: InterlocutorRef = entry(home) && !same(home, gone) ? home : { kind: "home" };
             await transfer(back, "return_request", "recover");
           }
           const names = await ports.directory.names?.(identity) ?? entries.flatMap(e => [e.display.displayName, e.display.role]).filter(Boolean);

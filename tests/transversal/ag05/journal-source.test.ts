@@ -6,7 +6,7 @@ import { JournalBridgeSource } from "../../../apps/server/src/engine/transversal
 import type { BridgeInput } from "../../../apps/server/src/engine/transversal/bridge/index.ts";
 import type { CognitiveIdentity } from "../../../packages/domain/src/cognition-v2.ts";
 const identity={tenantId:"tenant-a",actorId:"actor-a",owner:"owner-a"} as CognitiveIdentity;
-const input:BridgeInput={threadId:"thread-a",budgetBytes:6000,receipt:{receiptId:"r",proposalId:"p",decisionId:"d",tenantId:"tenant-a",threadId:"thread-a",from:{kind:"default"},to:{kind:"persona",personaId:"ana"},revisionBefore:0,revisionAfter:1,state:"applied",appliedAt:"2026-12-16T00:00:00Z"}};
+const input:BridgeInput={threadId:"thread-a",budgetBytes:6000,receipt:{receiptId:"r",proposalId:"p",decisionId:"d",tenantId:"tenant-a",threadId:"thread-a",from:{kind:"home"},to:{kind:"persona",personaId:"ana"},revisionBefore:0,revisionAfter:1,state:"applied",appliedAt:"2026-12-16T00:00:00Z"}};
 const good={event_id:"e",run_id:"run",persona_id:"laia",state:"completed",receipt_id:"receipt",revoked:false};
 function fixture(options:{changed?:boolean;denied?:boolean;revokedLater?:boolean}={}) {
  let calls=0;

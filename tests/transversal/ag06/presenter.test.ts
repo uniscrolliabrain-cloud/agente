@@ -6,7 +6,7 @@ import { readChatEventStream } from "../../../apps/web/src/api/chat-stream.ts";
 const presenter = new DeterministicInterlocutorPresenter();
 const at = "2026-12-16T12:00:00Z";
 const target: InterlocutorCandidate = {ref:{kind:"persona",personaId:"marcos"},display:{displayName:"Marcos",role:"Ventas",initials:"M",avatarUrl:null},matchedBy:"name",score:1};
-const proposal: TransferProposal = {schemaVersion:1,proposalId:"p",idempotencyKey:"key",tenantId:"t",actorId:"a",threadId:"h",originRunId:"r",from:{kind:"default"},to:target.ref,reason:"human_request",intent:{schemaVersion:1,kind:"transfer",mentions:[],classifier:"jev",confidence:1,inputDigest:"a".repeat(64),authority:"none"},expectedRevision:0,createdAt:at,authority:"none"};
+const proposal: TransferProposal = {schemaVersion:1,proposalId:"p",idempotencyKey:"key",tenantId:"t",actorId:"a",threadId:"h",originRunId:"r",from:{kind:"home"},to:target.ref,reason:"human_request",intent:{schemaVersion:1,kind:"transfer",mentions:[],classifier:"jev",confidence:1,inputDigest:"a".repeat(64),authority:"none"},expectedRevision:0,createdAt:at,authority:"none"};
 const allowed: TransferDecision = {status:"allowed",proposalId:"p",decisionId:"d",policyRevision:"v",profileDigest:"b".repeat(64),decidedAt:at};
 const receipt: TransferReceipt = {receiptId:"x",proposalId:"p",decisionId:"d",tenantId:"t",threadId:"h",from:proposal.from,to:proposal.to,revisionBefore:0,revisionAfter:1,state:"applied",appliedAt:at};
 const base = {threadId:"h",proposal,target,decision:null,receipt:null};
@@ -61,7 +61,7 @@ test("latencia local del Presenter (1000 presentaciones)",()=>{
 });
 
 test("rechaza evidencias cruzadas y revisiones incoherentes",()=>{
-  for(const bad of [{...receipt,proposalId:"otro"},{...receipt,decisionId:"otro"},{...receipt,revisionAfter:8},{...receipt,to:{kind:"default" as const}}])
+  for(const bad of [{...receipt,proposalId:"otro"},{...receipt,decisionId:"otro"},{...receipt,revisionAfter:8},{...receipt,to:{kind:"home" as const}}])
     assert.throws(()=>presenter.present({...base,phase:"connected",decision:allowed,receipt:bad}));
   assert.throws(()=>presenter.present({...base,phase:"connecting",decision:{...allowed,proposalId:"otro"}}));
   assert.throws(()=>presenter.present({...base,phase:"connecting",decision:allowed,target:{...target,ref:{kind:"persona",personaId:"otro"}}}));

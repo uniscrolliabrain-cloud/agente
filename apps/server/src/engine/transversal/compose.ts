@@ -103,7 +103,7 @@ export class TransversalRuntime {
       }),
       home: async identity => {
         const lead = (await directory.list(identity)).filter(c => c.ref.kind === "persona" && normalizeMention(c.display.displayName) === "laia");
-        return lead.length === 1 ? lead[0]!.ref : { kind: "default" };
+        return lead.length === 1 ? lead[0]!.ref : { kind: "home" };
       },
     };
     this.orchestrator = createTransversalOrchestrator(this.ports);
@@ -119,7 +119,7 @@ export class TransversalRuntime {
   /** Is the thread with LAIA (or nobody in particular)? */
   async isHome(identity: CognitiveIdentity, threadId: string): Promise<boolean> {
     const state = await this.ports.threads.read(identity, threadId);
-    return state.current.kind === "default" || digest(state.current) === digest(await this.ports.home!(identity));
+    return state.current.kind === "home" || digest(state.current) === digest(await this.ports.home!(identity));
   }
   /** The chat's own history is one list of answers. Say which ones were someone else's. */
   attribute<M extends { role: string; content?: unknown }>(identity: CognitiveIdentity, messages: readonly M[], turn: TurnOrchestration): M[] {
@@ -143,7 +143,7 @@ export class TransversalRuntime {
     const state = await this.ports.threads.read(identity, threadId), entries = await this.ports.directory.list(identity);
     const home = await this.ports.home!(identity);
     const find = (ref: InterlocutorRef) => entries.find(e => digest(e.ref) === digest(ref));
-    const current = state.current.kind === "default" || !find(state.current) ? home : state.current;
+    const current = state.current.kind === "home" || !find(state.current) ? home : state.current;
     return { threadId, current, display: find(current)?.display ?? null, revision: state.revision };
   }
   /** Called by the existing Slow worker loop of this company. */

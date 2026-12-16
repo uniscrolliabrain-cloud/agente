@@ -92,7 +92,7 @@ export type TransversalErrorCode = z.infer<typeof transversalErrorCodeSchema>;
 export const interlocutorRefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("persona"), personaId: id }),
   z.strictObject({ kind: z.literal("human"), actorId: id }),
-  z.strictObject({ kind: z.literal("default") }),
+  z.strictObject({ kind: z.literal("home") }),
 ]);
 export type InterlocutorRef = z.infer<typeof interlocutorRefSchema>;
 

@@ -23,7 +23,7 @@ import type { CognitiveIdentity } from "../../../packages/domain/src/cognition-v
 const identity: CognitiveIdentity = { tenantId:"a", actorId:"u", owner:"u", purpose:"chat", policyRevision:"p1" };
 const proposal: TransferProposal = {
   schemaVersion:1, proposalId:"p", idempotencyKey:"k", tenantId:"a", actorId:"u", threadId:"t", originRunId:"r",
-  from:{kind:"default"}, to:{kind:"persona",personaId:"marcos"}, reason:"human_request",
+  from:{kind:"home"}, to:{kind:"persona",personaId:"marcos"}, reason:"human_request",
   intent:{schemaVersion:1,kind:"transfer",mentions:[],classifier:"lexicon",confidence:1,inputDigest:"a".repeat(64),authority:"none"},
   expectedRevision:0,createdAt:"2026-12-16T00:00:00Z",authority:"none"
 };

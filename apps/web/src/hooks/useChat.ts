@@ -49,7 +49,7 @@ export function useChat(
   // envía una elección cuando la persona la hace. Sin instantánea, todo sigue como antes.
   const [line, setLine] = useState<ThreadInterlocutor | null>(null);
   const [choice, setChoice] = useState<InterlocutorRef | null>(null);
-  const interlocutor = useInterlocutor(threadId ?? "", line?.current ?? { kind: "default" }, line?.revision ?? 0, revision);
+  const interlocutor = useInterlocutor(threadId ?? "", line?.current ?? { kind: "home" }, line?.revision ?? 0, revision);
   const onInterlocutorEvent = interlocutor.onAgUiEvent;
   const speaker = useRef<string | null>(null);
 

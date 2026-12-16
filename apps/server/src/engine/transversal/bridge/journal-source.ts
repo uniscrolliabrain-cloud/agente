@@ -42,7 +42,7 @@ export class JournalBridgeSource implements BridgeSource {
         if(!human || !completed || human.payload.runId!==row.run_id || completed.receipt.id!==row.receipt_id) {
           omitted.push({sourceRunId:row.run_id,reason:"restricted"});continue;
         }
-        const interlocutor=row.persona_id ? {kind:"persona" as const,personaId:row.persona_id} : {kind:"default" as const};
+        const interlocutor=row.persona_id ? {kind:"persona" as const,personaId:row.persona_id} : {kind:"home" as const};
         const base={sourceRunId:row.run_id,sourceInterlocutor:interlocutor,digest:"0".repeat(64)};
         segments.push({...base,role:"assistant",text:completed.response},{...base,role:"user",text:human.payload.text});
         retained.push({row,response:completed.response,text:human.payload.text});

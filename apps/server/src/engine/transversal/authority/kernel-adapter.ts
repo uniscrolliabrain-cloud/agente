@@ -27,7 +27,7 @@ export function kernelAuthorityChecks(d: KernelAdapterDependencies): Pick<Author
       return identity.actorId === identity.owner && proposal.actorId === identity.actorId && await d.companyAccess(identity);
     },
     async target(identity, proposal) {
-      if (proposal.to.kind === "default") return { status: "authorized", profileDigest: null };
+      if (proposal.to.kind === "home") return { status: "authorized", profileDigest: null };
       if (proposal.to.kind === "human") {
         return await d.activeHuman(identity.tenantId, proposal.to.actorId)
           ? { status: "authorized", profileDigest: null } : { status: "unauthorized" };

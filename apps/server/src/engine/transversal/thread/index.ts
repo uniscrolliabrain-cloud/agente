@@ -35,7 +35,7 @@ export class DurableThreadInterlocutorStore implements ThreadInterlocutorStore {
     return [identity.tenantId,identity.actorId,threadId];
   }
   private empty(identity:CognitiveIdentity,threadId:string):ThreadInterlocutorState {
-    return {tenantId:identity.tenantId,actorId:identity.actorId,threadId,current:{kind:"default"},revision:0,profileDigest:null,lastReceiptId:null,updatedAt:this.clock.now().toISOString()};
+    return {tenantId:identity.tenantId,actorId:identity.actorId,threadId,current:{kind:"home"},revision:0,profileDigest:null,lastReceiptId:null,updatedAt:this.clock.now().toISOString()};
   }
   private async load(identity:CognitiveIdentity,threadId:string,lock=false):Promise<ThreadInterlocutorState>{
     const [row]=await this.db.rawQuery(`SELECT tenant AS "tenantId",actor AS "actorId",thread AS "threadId",current,revision,profile_digest AS "profileDigest",last_receipt_id AS "lastReceiptId",updated_at AS "updatedAt" FROM ${states} WHERE tenant=$1 AND actor=$2 AND thread=$3${lock?" FOR UPDATE":""}`,this.keys(identity,threadId));
@@ -57,11 +57,11 @@ export class DurableThreadInterlocutorStore implements ThreadInterlocutorStore {
     return withCognitionTenant(this.db,identity.tenantId,()=>this.db.transaction(async()=>{
       const now=this.clock.now().toISOString();
       const initial=await this.load(identity,proposal.threadId);
-      if(initial.lastReceiptId===null && (proposal.expectedRevision!==0 || proposal.from.kind!=="default")){
+      if(initial.lastReceiptId===null && (proposal.expectedRevision!==0 || proposal.from.kind!=="home")){
         return transferReceiptSchema.parse({receiptId:this.clock.id("transfer"),proposalId:proposal.proposalId,decisionId:decision.decisionId,tenantId:identity.tenantId,threadId:proposal.threadId,from:proposal.from,to:proposal.to,revisionBefore:initial.revision,revisionAfter:initial.revision,state:"stale",appliedAt:now});
       }
       // Materialize the row inside the transaction so concurrent initial transfers share a lock.
-      await this.db.rawQuery(`INSERT INTO ${states}(tenant,actor,thread,current,revision,updated_at) VALUES($1,$2,$3,$4::jsonb,0,$5) ON CONFLICT(tenant,actor,thread) DO NOTHING`,[...keys,JSON.stringify({kind:"default"}),now]);
+      await this.db.rawQuery(`INSERT INTO ${states}(tenant,actor,thread,current,revision,updated_at) VALUES($1,$2,$3,$4::jsonb,0,$5) ON CONFLICT(tenant,actor,thread) DO NOTHING`,[...keys,JSON.stringify({kind:"home"}),now]);
       const current=await this.load(identity,proposal.threadId,true);
       const prior=await this.db.rawQuery<{data:unknown;request_digest:string}>(`SELECT data,request_digest FROM ${receipts} WHERE tenant=$1 AND actor=$2 AND thread=$3 AND (proposal_id=$4 OR idempotency_key=$5)`,[...keys,proposal.proposalId,proposal.idempotencyKey]);
       if(prior.length){

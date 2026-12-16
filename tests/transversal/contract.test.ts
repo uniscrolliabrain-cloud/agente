@@ -43,7 +43,7 @@ test("la presentación del chat es un evento CUSTOM con nombre fijo", () => {
 
 test("el resultado por turno del orquestador valida un turno normal", () => {
   const r = turnOrchestrationSchema.parse({ schemaVersion: 1, intent: { ...intent, kind: "none", mentions: [], classifier: "none", confidence: 1 },
-    presentations: [], nextInterlocutor: { kind: "default" }, revision: 0, profileDigest: null, bridge: null, errand: null, humanMessage: null,
+    presentations: [], nextInterlocutor: { kind: "home" }, revision: 0, profileDigest: null, bridge: null, errand: null, humanMessage: null,
     continueWithFast: true, authority: "none" });
   assert.equal(r.continueWithFast, true);
 });
@@ -64,5 +64,5 @@ test("versión del contrato", () => {
   assert.equal(TRANSVERSAL_CONTRACT_VERSION, "transversal-v3.1");
   // Huella del contrato congelado: si cambia, alguien editó el contrato fuera del cableado.
   const source = readFileSync(new URL("../../packages/domain/src/transversal.ts", import.meta.url), "utf8");
-  assert.equal(createHash("sha256").update(source).digest("hex"), "33f906a7786e224c68ea93f700c4c02b8ed872c29d97aa5792fa3ddeab9773ae");
+  assert.equal(createHash("sha256").update(source).digest("hex"), "304b6d522ed091b6d190bc405db7b70e6b19c5d8ee90a9930afd3e0a96ac43a5");
 });

@@ -56,7 +56,7 @@ export class TransversalErrandService implements ErrandService {
     }));
     if (inserted) await this.announce(identity, errand);
     if (errand.state !== "proposed") return errand;
-    const permitted = input.assignee.kind !== "default" && (await d.directory.list(identity)).some(c => digest(c.ref) === digest(input.assignee));
+    const permitted = input.assignee.kind !== "home" && (await d.directory.list(identity)).some(c => digest(c.ref) === digest(input.assignee));
     if (!permitted) return this.change(identity, errand, { state: "denied" });
     return errand.assignee.kind === "human" ? this.tell(identity, errand) : errand;
   }

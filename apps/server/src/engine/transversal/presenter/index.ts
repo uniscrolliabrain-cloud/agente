@@ -20,7 +20,7 @@ const reasons: Record<TransversalErrorCode,string> = {
 function same(a:InterlocutorRef,b:InterlocutorRef):boolean {
   if(a.kind==="persona") return b.kind==="persona" && a.personaId===b.personaId;
   if(a.kind==="human") return b.kind==="human" && a.actorId===b.actorId;
-  return b.kind==="default";
+  return b.kind==="home";
 }
 function requireFact(ok:unknown): asserts ok {
   if(!ok) throw Error("TRANSVERSAL_PRESENTATION_EVIDENCE_REQUIRED");
@@ -36,7 +36,7 @@ export class DeterministicInterlocutorPresenter implements InterlocutorPresenter
     if(decision) requireFact(proposal && decision.proposalId===proposal.proposalId);
     if(target && proposal) requireFact(same(target.ref,proposal.to));
     if(receipt) requireFact(proposal && decision && receipt.proposalId===proposal.proposalId && receipt.decisionId===decision.decisionId && receipt.tenantId===proposal.tenantId && receipt.threadId===threadId && same(receipt.from,proposal.from) && same(receipt.to,proposal.to));
-    const name=target?.display.displayName ?? (proposal?.to.kind==="default"?"el chat":"el interlocutor");
+    const name=target?.display.displayName ?? (proposal?.to.kind==="home"?"el chat":"el interlocutor");
     let line:string;
     let options:InterlocutorPresentation["options"]=[];
     let reason:InterlocutorPresentation["reason"]=null;
@@ -54,11 +54,11 @@ export class DeterministicInterlocutorPresenter implements InterlocutorPresenter
         requireFact(decision?.status==="denied" && !receipt);
         reason=decision.reason; line=reasons[reason]; break;
       case "connecting":
-        requireFact(decision?.status==="allowed" && !receipt && proposal && (target || proposal.to.kind==="default"));
+        requireFact(decision?.status==="allowed" && !receipt && proposal && (target || proposal.to.kind==="home"));
         line="Conectando con "+name+"…"; break;
       case "connected":
       case "returned":
-        requireFact(decision?.status==="allowed" && receipt?.state==="applied" && proposal && (target || proposal.to.kind==="default"));
+        requireFact(decision?.status==="allowed" && receipt?.state==="applied" && proposal && (target || proposal.to.kind==="home"));
         requireFact(receipt.revisionBefore===proposal.expectedRevision && receipt.revisionAfter===receipt.revisionBefore+1);
         requireFact(phase==="returned"?proposal.reason==="return_request":proposal.reason!=="return_request");
         revision=receipt.revisionAfter;
@@ -72,7 +72,7 @@ export class DeterministicInterlocutorPresenter implements InterlocutorPresenter
     const success=value.phase==="connected"||value.phase==="returned";
     const visible=success||value.phase==="connecting";
     requireFact(success ? value.revision!==null : value.revision===null);
-    requireFact(visible ? value.to!==null && value.proposalId!==null && (value.to.kind==="default" || value.display!==null) : value.to===null && value.display===null);
+    requireFact(visible ? value.to!==null && value.proposalId!==null && (value.to.kind==="home" || value.display!==null) : value.to===null && value.display===null);
     requireFact(value.phase==="denied" ? value.reason!==null : value.reason===null);
     requireFact(value.phase==="clarify" ? value.options.length>=2 : value.options.length===0);
     const event={type:EventType.CUSTOM,name:INTERLOCUTOR_EVENT_NAME,value} as const;

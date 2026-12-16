@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createIntentClassifier } from '../../../apps/server/src/engine/transversal/intent/index.ts';
 import type { CognitiveIdentity } from '../../../packages/domain/src/cognition-v2.ts';
 const identity = {tenantId:'tenant-test',actorId:'actor-test'} as CognitiveIdentity;
-const input = {text:'Marcos',names:['Marcos','LAIA'],current:{kind:'default'} as const};
+const input = {text:'Marcos',names:['Marcos','LAIA'],current:{kind:'home'} as const};
 test('normal y explícito no consultan JEV', async()=>{
  let calls=0;
  const c=createIntentClassifier({async choose(){calls++;return {kind:'none',confidence:1};}});

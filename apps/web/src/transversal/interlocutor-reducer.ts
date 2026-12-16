@@ -5,11 +5,11 @@ export interface InterlocutorState {
   presentation: InterlocutorPresentation | null;
   settledProposalIds: readonly string[];
 }
-export function initialInterlocutorState(threadId: string, current: InterlocutorRef = {kind:"default"}, revision = 0): InterlocutorState {
+export function initialInterlocutorState(threadId: string, current: InterlocutorRef = {kind:"home"}, revision = 0): InterlocutorState {
   return {threadId,current,pending:null,phase:null,revision,line:"",presentation:null,settledProposalIds:[]};
 }
 function sameRef(a: InterlocutorRef, b: InterlocutorRef): boolean {
-  return a.kind === "default" ? b.kind === "default" :
+  return a.kind === "home" ? b.kind === "home" :
     a.kind === "persona" ? b.kind === "persona" && a.personaId === b.personaId :
     b.kind === "human" && a.actorId === b.actorId;
 }

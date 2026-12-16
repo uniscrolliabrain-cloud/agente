@@ -9,7 +9,7 @@ import { corpus } from './corpus.ts';
 // Fixture for lexical-only tests; not an authenticated runtime identity.
 const identity = { tenantId: 'test-tenant', actorId: 'test-actor' } as CognitiveIdentity;
 const names = ['LAIA','Marcos','Ana','Pedro','Juan','Antonio','Lorena','la publicista'];
-const current = { kind: 'default' } as const;
+const current = { kind: 'home' } as const;
 for (const [kind, phrases] of Object.entries(corpus)) {
   for (const text of phrases) {
     test(`lexicon: ${kind}: ${text}`, async () => {
