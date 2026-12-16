@@ -104,7 +104,7 @@ test("notificaciones dirigidas por userId no llegan a otros", async () => {
   assert.equal(notif.assignedTo, "user-A");
 });
 
-test("presence: dos usuarios tocando el mismo thread se detectan", async () => {
+test("AG08: one authenticated actor cannot simulate two users via presence headers", async () => {
   const created = await server.app.request("/api/threads", {
     method: "POST",
     headers: headers(),
@@ -112,20 +112,22 @@ test("presence: dos usuarios tocando el mismo thread se detectan", async () => {
   });
   const thread = await created.json();
 
-  await server.app.request(`/api/threads/${thread.id}/presence`, {
+  const first = await server.app.request(`/api/threads/${thread.id}/presence`, {
     method: "POST",
     headers: { ...headers(), "x-user-id": "user-A" },
     body: "{}",
   });
+  assert.equal(first.status, 200);
+  assert.deepEqual((await first.json()).others, []);
 
   const touch = await server.app.request(`/api/threads/${thread.id}/presence`, {
     method: "POST",
     headers: { ...headers(), "x-user-id": "user-B" },
     body: "{}",
   });
+  assert.equal(touch.status, 200);
   const result = await touch.json();
-  assert.equal(result.others.length, 1);
-  assert.equal(result.others[0].userId, "user-A");
+  assert.deepEqual(result.others, []);
 });
 
  test("AG08: simultaneous replacements sharing a revision cannot both commit", async () => {
