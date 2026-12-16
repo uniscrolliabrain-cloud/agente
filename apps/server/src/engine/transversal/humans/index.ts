@@ -1,5 +1,5 @@
 import type { HumanChannel, TransversalClock, TransversalEventSink } from "../ports.ts";
-import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
+import { cognitiveIdentitySchema, type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { humanMessageSchema, humanAvailabilitySchema, type HumanAvailability, type HumanMessage } from "../../../../../../packages/domain/src/transversal.ts";
 import type { Store } from "../../../db.ts";
 
@@ -39,6 +39,9 @@ export async function ensureSchema(db: Store): Promise<void> {
         ["transversal_ag10_messages","sender","recipient"]
       ]) {
         const predicate = `tenant = nullif(current_setting('app.tenant_id',true),'') AND nullif(current_setting('app.transversal_actor_id',true),'') IN (${a},${b})`;
+        await db.rawQuery(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`);
+        const unexpected=await db.rawQuery("SELECT polname FROM pg_policy WHERE polrelid=$1::regclass AND polname <> 'ag10_participants'",[table]);
+        if(unexpected.length) throw Error("AG10_UNREVIEWED_POLICY:"+table);
         await db.rawQuery(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
         await db.rawQuery(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`);
         await db.rawQuery(`DROP POLICY IF EXISTS ag10_participants ON ${table}`);
@@ -50,10 +53,12 @@ export async function ensureSchema(db: Store): Promise<void> {
 export class DurableHumanChannel implements HumanChannel {
   constructor(protected readonly deps: HumanChannelDependencies) {}
   private async authorize(identity:CognitiveIdentity):Promise<void> {
+    cognitiveIdentitySchema.parse(identity);
     if(identity.actorId!==identity.owner || !await this.deps.membership.isActive(identity,identity.actorId)) throw Error("IDENTITY_REVOKED");
   }
   private async scoped<T>(identity:CognitiveIdentity, fn:()=>Promise<T>):Promise<T> {
     const db=this.deps.db;
+    if(db.inTransaction) throw Error("AG10_REQUIRES_TOP_LEVEL_TRANSACTION");
     return withCognitionTenant(db,identity.tenantId,()=>db.transaction(async()=>{
       if(db.backend==="postgres") {
         if(!db.recordsRls) throw Error("AG10_SHARED_RLS_REQUIRED");
@@ -66,7 +71,11 @@ export class DurableHumanChannel implements HumanChannel {
   async availability(identity:CognitiveIdentity, actorId:string):Promise<HumanAvailability> {
     await this.authorize(identity);
     const acceptsMessages=await this.deps.membership.isActive(identity,actorId);
-    return humanAvailabilitySchema.parse({actorId,acceptsMessages,state:acceptsMessages && this.deps.presence ? await this.deps.presence.state(identity,actorId):"unknown"});
+    let state: HumanAvailability["state"]="unknown";
+    if(acceptsMessages && this.deps.presence) {
+      try { state=await this.deps.presence.state(identity,actorId); } catch { state="unknown"; }
+    }
+    return humanAvailabilitySchema.parse({actorId,acceptsMessages,state});
   }
   async send(identity:CognitiveIdentity,input:Parameters<HumanChannel["send"]>[1]):Promise<HumanMessage> {
     if(input.toActorId===identity.actorId) throw Error("SAME_INTERLOCUTOR");
@@ -85,6 +94,9 @@ export class DurableHumanChannel implements HumanChannel {
         if(prior.toActorId!==message.toActorId || prior.text!==message.text || JSON.stringify(prior.draftedBy)!==JSON.stringify(message.draftedBy)) throw Error("IDEMPOTENCY_CONFLICT");
         return prior;
       }
+      // Recheck before commit; strict atomic revocation requires a shared membership lock at wiring.
+      await this.authorize(identity);
+      if(!await this.deps.membership.isActive(identity,input.toActorId)) throw Error("TARGET_NOT_AUTHORIZED");
       const saved=humanMessageSchema.parse(rows[0]!.data);
       if(!db.afterCommit(()=>events.emit(identity,"transversal.human_message.sent",{messageId:saved.messageId,conversationId:saved.conversationId,toActorId:saved.toActorId}))) throw Error("AG10_COMMIT_HOOK_REQUIRED");
       return saved;
