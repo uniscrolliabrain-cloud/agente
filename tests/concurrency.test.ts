@@ -199,3 +199,31 @@ test("AG08: thread presence read and leave require an existing scoped thread", a
   assert.equal((await server.app.request(missing, { headers: headers() })).status, 404);
   assert.equal((await server.app.request(missing + "/leave", { method: "POST", headers: headers(), body: "{}" })).status, 404);
 });
+
+
+test("AG08 C04: append preserves prior messages, replays idempotently and rejects conflicting IDs", async () => {
+  const created = await server.app.request("/api/threads", {
+    method: "POST", headers: headers(), body: JSON.stringify({ title: "Append" }),
+  });
+  assert.equal(created.status, 201);
+  const thread = await created.json();
+  const url = `/api/threads/${thread.id}/messages`;
+  const append = (messages: unknown[]) => server.app.request(url, {
+    method: "POST", headers: headers(), body: JSON.stringify({ messages }),
+  });
+  const a = { id: "a", role: "user", content: "first" };
+  const b = { id: "b", role: "assistant", content: "second" };
+  assert.equal((await append([a])).status, 200);
+  const second = await append([b]);
+  assert.equal(second.status, 200);
+  const committed = await second.json();
+  const replay = await append([a, b]);
+  assert.equal(replay.status, 200);
+  assert.equal((await replay.json()).updatedAt, committed.updatedAt);
+  assert.equal((await append([{ ...a, content: "altered" }])).status, 409);
+  const state = await server.app.request(`/api/threads/${thread.id}`, { headers: headers() });
+  assert.equal(state.status, 200);
+  const persisted = await state.json();
+  assert.deepEqual(persisted.messages, [a, b]);
+  assert.equal(persisted.messageCount, 2);
+});
