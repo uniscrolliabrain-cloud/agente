@@ -1,3 +1,4 @@
+import type { CanonicalCodeChat } from "../workspaces/code-v1/components/CodeChatShell";
 import { lazy, Suspense, type ReactNode } from "react";
 import type { CompanyNotebookProps } from "../workspaces/company-v2/CompanyNotebook";
 import type { AppView } from "../components/SidebarV2";
@@ -77,6 +78,6 @@ export const visualComposition = {
   communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
   companyArea: (props: CompanyNotebookProps) => <View><CompanyApp {...props} /></View>,
-  codeArea: ({ onClose, live = false, recoveryScope }: { onClose: () => void; live?: boolean; recoveryScope?: {tenantId:string;actorId:string} }) => <View><CodeApp key={JSON.stringify(recoveryScope ?? null)} onClose={onClose} live={live} recoveryScope={recoveryScope} /></View>,
+  codeArea: ({ onClose, live = false, recoveryScope, canonical }: { onClose: () => void; live?: boolean; canonical?:CanonicalCodeChat; recoveryScope?: {tenantId:string;actorId:string} }) => <View><CodeApp key={JSON.stringify(recoveryScope ?? null)} onClose={onClose} live={live} recoveryScope={recoveryScope} canonical={canonical} /></View>,
   observabilityArea: ({ onClose }: { onClose: () => void }) => <View><ObservabilityApp onClose={onClose} /></View>,
 };
