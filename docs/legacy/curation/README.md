@@ -34,3 +34,7 @@ Recorrer familias de documentos por materia, registrar fuentes y contradicciones
 ## MT02 — Fundamentos y whitepapers
 
 [Recuperación temática](01-FUNDAMENTOS-Y-WHITEPAPERS.md): estratos históricos, universalidad estructural, distinción realidad/representación, escala, compilación y metodología experimental. Se incorporan los principios pertinentes a Visión y Hoja de ruta. Lectura focal, no revisión exhaustiva de los tomos ni certificación de código.
+
+## MT03 — Arquitectura cognitiva
+
+[Continuidad, memorias y RAG profesional](02-ARQUITECTURA-COGNITIVA.md): contraste del MASTER y sus anexos con cinco archivos de implementación y contratos. Recuperación incorporada al capítulo 09. Próxima lectura: inferencia Fast, cola Slow y ledger de entrega; no se han certificado recorridos productivos.
