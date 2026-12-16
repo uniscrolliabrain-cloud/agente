@@ -338,3 +338,33 @@ test("AG12 Fast consumes prior scoped business receipts, never client-supplied o
     assert.ok(!f.observedPrompt()?.includes("ag12-claim"));
   }finally{await f.db.close();}
 });
+
+ test("AG08: retained history respects persona revision and publishes no partial origins after revocation", async () => {
+  const f = await fixture();
+  try {
+    assert.equal((await f.chat("alice", input("history-first"))).at(-1)?.type, EventType.RUN_FINISHED);
+    assert.equal((await f.chat("alice", input("history-second"))).at(-1)?.type, EventType.RUN_FINISHED);
+    const identity = await f.runtime.identity("A", "alice", "alice", "chat");
+    const journal = f.runtime.humanTurns;
+    const entries = await journal.thread(identity, "thread");
+    assert.equal(entries.length, 2);
+    const origins: {threadId:string;runId:string;inputEventId:string}[] = [];
+    assert.deepEqual(await journal.recentCompleted(identity, "thread", "new", "another-persona", "another-digest", 9, origins), []);
+    assert.deepEqual(origins, []);
+    const history = await journal.recentCompleted(identity, "thread", "new", null, null, 9, origins);
+    assert.equal(history.length, 4);
+    assert.equal(origins.length, 2);
+    assert.equal(origins[0].runId, "history-second");
+    const read = journal.readCompletedResponse.bind(journal);
+    let reads = 0;
+    journal.readCompletedResponse = async (...args) => {
+      const completed = await read(...args);
+      if (++reads === 2) await f.runtime.context.projections.revoke("A", entries[1].event.id);
+      return completed;
+    };
+    const failedOrigins: typeof origins = [];
+    await assert.rejects(journal.recentCompleted(identity, "thread", "new", null, null, 9, failedOrigins),
+      /HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE/);
+    assert.deepEqual(failedOrigins, []);
+  } finally { await f.db.close(); }
+});
