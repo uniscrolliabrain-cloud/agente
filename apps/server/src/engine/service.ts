@@ -593,6 +593,15 @@ export class AgentService {
           backgroundFailure(`maintain tenant ${tenant}`, error),
         );
       }
+      // R3 AG07: recover durable notification projections in the existing
+      // tenant maintenance rotation; no external effect is replayed.
+      if (this.bus && this.db instanceof TenantScopedStore) {
+        const { recoverNotifications } = await import("./events/consumers/notifications.ts");
+        for (const tenant of tenantsThisPass) {
+          await recoverNotifications(this.db, this.bus, tenant).catch(error =>
+            backgroundFailure(`recover notifications ${tenant}`, error));
+        }
+      }
       // SERVICE_ALERTS_WIRE_V1
     // SERVICE_ALERTS_V1 - alertas por tenant.
       for (const tenant of tenantsThisPass) {
