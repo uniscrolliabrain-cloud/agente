@@ -64,6 +64,10 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  const [composerEpoch,setComposerEpoch]=useState(0);
  const composerGeneration=useRef(0);
  const auto=false;
+ const [chainText,setChainText]=useState("");
+ const [chainConsent,setChainConsent]=useState(false);
+ const [autoConsent,setAutoConsent]=useState(false);
+ const [planResult,setPlanResult]=useState<string|null>(null);
  const [chrome,setChrome]=useState(true);
  const chromeTimer=useRef<number>();
  const menuRef=useRef<HTMLButtonElement>(null);
@@ -82,6 +86,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  const reply=current?.messages.at(-1);
  const thinking=busy&&state!=="approval"&&(remote.submitting||reply?.role!=="assistant");
  const canSend=!live||remote.canSend&&!!model?.configured&&model.engines.includes(selection.engine);
+ useEffect(()=>{setAutoConsent(false);setChainConsent(false);},[active,remote.chain?.predecessor,remote.chain?.runId,remote.chain?.prompts]);
 
  function showChrome(){
   window.clearTimeout(chromeTimer.current);
@@ -117,6 +122,9 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  },[messageCount,reply?.text,thinking]);
 
  function openChat(id:string|null){
+  setChainConsent(false);setAutoConsent(false);
+  remote.pauseChain();
+  setPlanResult(null);
   composerGeneration.current+=1;
   stickToBottom.current=true;
   setConsent(null);
@@ -169,6 +177,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
     </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>Agntia Code</h1></div>}
    </main>
    <footer className="agcode-bottom">
+    {live&&remote.chain?.sessionId===active&&<section className="agcode-card" aria-label="Cadena programada"><strong>Cadena · paso {remote.chain.index+1}/{remote.chain.prompts.length}</strong><p role="status">{({paused:"Preparada; en pausa",waiting:"Esperando recibo terminal",ready:"En pausa; paso anterior confirmado",blocked:"Bloqueada; revisar resultado antes de continuar",done:"Completada"})[remote.chain.status]}</p>{["paused","ready"].includes(remote.chain.status)&&<><p style={{whiteSpace:"pre-wrap"}}>{remote.chain.prompts[remote.chain.runId?remote.chain.index+1:remote.chain.index]}</p>{(remote.needsOpenHands||remote.needsContributor)&&<label><input type="checkbox" checked={chainConsent} onChange={event=>setChainConsent(event.target.checked)}/> Autorizo este paso y el tratamiento del proveedor seleccionado</label>}<button disabled={remote.chainAuto||!canSend||((remote.needsOpenHands||remote.needsContributor)&&!chainConsent)} onClick={()=>{setChainConsent(false);void remote.nextChain({trustedHeadless:chainConsent&&remote.needsOpenHands,contributorConsent:chainConsent&&remote.needsContributor});}}>Ejecutar siguiente paso</button>{!remote.chainAuto&&<details><summary>Automatizar pasos restantes</summary><ol>{remote.chain.prompts.slice(remote.chain.runId?remote.chain.index+1:remote.chain.index).map((prompt,index)=><li key={index} style={{whiteSpace:"pre-wrap"}}>{prompt}</li>)}</ol><p>Autorización para esta conversación y proveedor durante una hora como máximo. OpenHands puede actuar autónomamente y Contributor implica tratamiento de datos cuando corresponda.</p><label><input type="checkbox" checked={autoConsent} onChange={event=>setAutoConsent(event.target.checked)}/> Autorizo estas instrucciones exactas</label><button disabled={!autoConsent||!canSend||remote.chainUnconfirmed} onClick={()=>{setAutoConsent(false);remote.resumeChain();}}>Iniciar o reanudar secuencia</button></details>}</>}{remote.chainAuto&&<button onClick={remote.pauseChain}>Pausar después del paso actual</button>}{remote.chainUnconfirmed&&<p role="alert">Envío pendiente de confirmar. No se reenviará automáticamente. Reconecta para comprobar su recibo.</p>}<button disabled={remote.chain.status==="waiting"||remote.submitting||remote.chainUnconfirmed} onClick={remote.clearChain}>Cerrar cadena</button></section>}
     {live&&remote.error&&<div className="agcode-row agcode-connection">
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
      {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
@@ -178,10 +187,11 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {remote.recoverableAttachments.map(ref=><div key={ref.id}>Adjunto · {ref.id}</div>)}
      <button type="button" disabled={!canSend||remote.submitting||!!consent} onClick={()=>send(false,remote.recoverableAttachments)}>Reintentar envío original</button>
     </div>}
-    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!remote.recoverableAttachments?uploadCodeFile:undefined}
+    <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!remote.chainAuto&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!remote.recoverableAttachments?uploadCodeFile:undefined}
      canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(false,attachment)} onStop={()=>void remote.stop()}/>
    </footer>
   </section>
+  {planResult!==null&&<div className="agcode-permissions" role="dialog" aria-label="Plan de texto"><header className="agcode-perm-head"><h2>Plan · sin ejecución</h2><button onClick={()=>setPlanResult(null)} aria-label="Cerrar plan"><X size={20}/></button></header><div className="agcode-perm-body" style={{whiteSpace:"pre-wrap"}}>{planResult}</div><footer className="agcode-perm-footer"><button onClick={()=>{setDraft(planResult);setPlanResult(null);}}>Usar como borrador revisable</button></footer></div>}
   {consent&&<CodeRunConsent openHands={remote.needsOpenHands} contributor={remote.needsContributor}
    onCancel={()=>setConsent(null)} onConfirm={()=>{const pending=consent;setConsent(null);if(pending.session===active&&pending.draft===draft&&pending.engine===selection.engine&&pending.model===selection.model&&pending.auto===auto)send(true,pending.attachments);}}/>}
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
@@ -193,7 +203,19 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      onChange={event=>setSelection({...selection,engine:event.target.value as CodeEngine})}>
      {(model?.engines??[]).map(engine=><option key={engine} value={engine}>{engine==="openhands"?"OpenHands":engine==="opencode"?"OpenCode":"Pi"}</option>)}
     </select></label>
-    {active&&<p className="agcode-muted">Abre una conversación nueva para cambiar el modelo o el motor.</p>}
+    {active&&live&&<>
+     <button type="button" className="agcode-row" disabled={remote.handoffBlocked} onClick={()=>{
+      if(!remote.startHandoff())return;
+      composerGeneration.current++;
+      setConsent(null);setComposerEpoch(n=>n+1);stickToBottom.current=true;
+     }}>Continuar con otro motor o modelo</button>
+     <p className="agcode-muted">{remote.hasNewDraft
+      ?"Ya tienes un borrador en Nueva conversación. Guárdalo o vacíalo antes de continuar."
+      :"Se abrirá un borrador con el historial reciente. El chat original se conserva. Los adjuntos y permisos quedan fuera."}</p>
+    </>}
+    {live&&active&&<section aria-label="Programar cadena"><label>De 2 a 8 instrucciones, separadas por una línea ---<textarea rows={5} value={chainText} onChange={event=>setChainText(event.target.value)} /></label><button type="button" disabled={!canSend||!!draft.trim()||!!remote.chain&&!["done","blocked"].includes(remote.chain.status)} onClick={()=>{if(remote.prepareChain(chainText)){setChainText("");setSettings(false);}}}>Preparar cadena</button></section>}
+    {live&&<button type="button" disabled={!connected||remote.executionBusy||!draft.trim()||model?.provider!=="openrouter"} onClick={()=>{setSettings(false);const epoch=composerGeneration.current;void remote.planDraft().then(text=>{if(text&&epoch===composerGeneration.current)setPlanResult(text);});}}>Planificar texto (sin herramientas)</button>}
+    {!active&&live&&draft&&<p className="agcode-muted">Revisa el texto antes de enviarlo. El proveedor seleccionado recibirá el contenido del borrador.</p>}
    </section>}/>}
  </div>;
 }

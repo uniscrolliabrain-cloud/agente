@@ -6,8 +6,8 @@ RUN apt-get update \
     && mkdir -p /opt/agente /opt/wheels /workspace \
     && chown 1000:1000 /workspace
 
-COPY files.py /opt/agente/files.py
-RUN chmod 0555 /opt/agente/files.py
+COPY files.py verified_skill.py /opt/agente/
+RUN chmod 0555 /opt/agente/files.py /opt/agente/verified_skill.py
 
 # Offline wheels for skill dependencies. Add .whl files to apps/computer/wheels/ and
 # rebuild; ensureSkill installs them with pip install --no-index --find-links=/opt/wheels.

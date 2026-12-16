@@ -160,3 +160,23 @@ test("AG5 A15: cancellation during output drain suppresses queued voice chunks",
   await new Promise<void>(resolve => setImmediate(resolve));
   assert.deepEqual(delivered,["first"]);
 });
+
+test("P02 late cancellation never completes a durable voice turn",async()=>{
+ const db=await createStore();
+ try{
+  await installCognitionV2(db);await installVoiceV2(db);
+  const context=new ContextServingFacade(new CognitiveProjectionStore(db),{authorize:async()=>true});
+  const controller=new AbortController();
+  const provider:SharedFastVoicePort={stream:async(_i,_input,_signal,emit)=>{
+   await emit("texto");controller.abort(Error("late cancellation"));return {receiptId:"late",text:"texto"};
+  }};
+  const coordinator=new VoiceTurnCoordinator(db,context,authority,provider);
+  const snapshot=await context.getSnapshot(identity,{query:"",maxTokens:1000,maxRefs:5});
+  const consent=await coordinator.grantConsent(identity,{transcript:true,recording:false,purpose:"conversation"});
+  const session=await coordinator.create(identity,{agentId:"laia",roleId:"employee",threadId:"thread",consentReceiptId:consent.id,contextSnapshotId:snapshot.id});
+  const turn=(await coordinator.acceptTranscript(identity,session.sessionId,{utteranceId:"u",revision:1,status:"final",text:"hola"}))!;
+  await assert.rejects(coordinator.renderTurn(identity,session.sessionId,turn.turnId,"hola",controller.signal,async()=>{}),/late cancellation/);
+  const [stored]=await db.rawQuery<{data:{state:string;receiptId?:string}}>("SELECT data FROM cognition_v2_voice_turns WHERE tenant=$1 AND id=$2",["A",turn.turnId]);
+  assert.notEqual(stored.data.state,"completed");assert.equal(stored.data.receiptId,undefined);
+ }finally{await db.close();}
+});

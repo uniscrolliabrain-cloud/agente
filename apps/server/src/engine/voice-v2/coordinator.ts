@@ -183,8 +183,10 @@ export class VoiceTurnCoordinator {
   /** The supplied turn must already have a durable final-transcript receipt. */
   async renderTurn(identity: CognitiveIdentity, sessionId: string, turnId: string, transcript: string,
     signal: AbortSignal, onText: (text: string, epoch: number) => Promise<void>): Promise<VoiceTurnV2> {
+    signal.throwIfAborted();
     await this.authorize(identity);
     const { session, turn } = await this.db.transaction(async () => {
+      signal.throwIfAborted();
       const session = await this.locked(identity, sessionId); await this.assertLive(identity, session);
       const [row] = await this.db.rawQuery<{ data: VoiceTurnV2 }>(`SELECT data FROM cognition_v2_voice_turns WHERE tenant=$1 AND id=$2 AND session_id=$3 AND actor=$4 FOR UPDATE`, [identity.tenantId, turnId, sessionId, identity.actorId]);
       if (!row || row.data.state !== "accepted" || row.data.epoch !== session.epoch || row.data.transcriptDigest !== digest(transcript)) throw Error("VOICE_TURN_INVALID");
@@ -196,14 +198,17 @@ export class VoiceTurnCoordinator {
     let result: { receiptId: string; text: string };
     let emittedText = "";
     try {
+      signal.throwIfAborted();
       result = await this.fast.stream(identity, { threadId: session.threadId, turnId, text: transcript, contextSnapshotId: session.contextSnapshotId }, signal, async (text) => {
       signal.throwIfAborted();
       if (!turn.renderLeaseUntil || Date.parse(turn.renderLeaseUntil) <= this.clock()) throw Error("VOICE_RENDER_LEASE_EXPIRED");
       if (!await this.acceptsOutput(identity, sessionId, turn.epoch)) throw Error("VOICE_STALE_EPOCH");
+      signal.throwIfAborted();
       if (emittedText.length + text.length > 16000) throw Error("VOICE_OUTPUT_TOO_LARGE");
       await onText(text, turn.epoch);
       emittedText += text;
     });
+      signal.throwIfAborted();
       if (!result.receiptId || result.receiptId.length > 200 || result.text !== emittedText) throw Error("VOICE_OUTPUT_RECEIPT_MISMATCH");
     } catch (error) {
       await this.db.transaction(async () => {
@@ -221,6 +226,7 @@ export class VoiceTurnCoordinator {
       await this.authorize(identity);
       const current = await this.locked(identity, sessionId); await this.assertLive(identity, current);
       if (!await this.context.readSnapshot(identity, current.contextSnapshotId)) throw Error("VOICE_CONTEXT_REVOKED");
+      signal.throwIfAborted();
       if (current.epoch !== turn.epoch || !turn.renderLeaseUntil || Date.parse(turn.renderLeaseUntil) <= this.clock()) throw Error("VOICE_STALE_EPOCH");
       const completed: VoiceTurnV2 = { ...turn, state: "completed", receiptId: result.receiptId };
       const committed = await this.db.rawQuery(`UPDATE cognition_v2_voice_turns SET data=$3::jsonb WHERE tenant=$1 AND id=$2

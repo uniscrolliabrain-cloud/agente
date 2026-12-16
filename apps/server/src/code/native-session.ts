@@ -4,6 +4,7 @@
 // the machine (including another checkout or another founder session).
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 export type NativeEngine = "pi" | "opencode" | "openhands";
@@ -29,9 +30,21 @@ const accepted: Record<NativeEngine, RegExp> = {
 // Engine output is a JSONL stream on stdout; a chunk may split a line in half.
 export class NativeSessionScanner {
   private buffer = "";
+  private discarding = false;
   private openhandsSummary?: string;
   private openhandsId?: string;
-  finish(success: boolean) { if (success && this.engine === "openhands" && this.openhandsId) this.seen(this.openhandsId); }
+  finish(success: boolean) {
+    // AG4_NATIVE_SCANNER_EOF_V1: the CLI may exit without a final newline.
+    const final = this.buffer.trim();
+    this.buffer = "";
+    if (!this.discarding && final) this.inspect(final);
+    this.discarding = false;
+    if (success && this.engine === "openhands" && this.openhandsId) {
+      const id = this.openhandsId;
+      this.openhandsId = undefined;
+      this.seen(id);
+    }
+  }
   constructor(private readonly engine: NativeEngine, private readonly seen: (id: string) => void) {}
 
   push(chunk: Buffer | string) {
@@ -41,10 +54,14 @@ export class NativeSessionScanner {
     while ((end = this.buffer.indexOf("\n")) !== -1) {
       const line = this.buffer.slice(0, end).trim();
       this.buffer = this.buffer.slice(end + 1);
-      if (line) this.inspect(line);
+      if (!this.discarding && line && end <= 1_000_000) this.inspect(line);
+      this.discarding = false;
     }
-    // A single unterminated line larger than this is not a session event.
-    if (this.buffer.length > 1_000_000) this.buffer = "";
+    // Drop the ENTIRE oversized record, not only its current prefix.
+    if (this.buffer.length > 1_000_000) {
+      this.discarding = true;
+      this.buffer = "";
+    }
   }
 
   private inspect(line: string) {
@@ -80,32 +97,46 @@ export function withResume(engine: NativeEngine, args: readonly string[], id: st
   return [...flags, ...args];
 }
 
-const pathOf = (root: string, sessionId: string) => join(root, "sessions", sessionId, "native.json");
+const pathOf = (root: string, sessionId: string) => {
+  if (!/^[a-zA-Z0-9_-]{1,80}$/.test(sessionId)) throw Error("INVALID_SESSION");
+  return join(root, "sessions", sessionId, "native.json");
+};
 
-// A missing, unreadable or foreign binding is not an error: it means "start a new
-// conversation", and the next completed run rewrites the file for this identity.
-export async function readNativeBinding(root: string, identity: NativeIdentity): Promise<NativeBinding | undefined> {
+// AG4_NATIVE_STRICT_V1: inspection stays tolerant, execution may only start
+// fresh when the binding is absent. Never overwrite damaged continuity evidence.
+export async function readNativeBinding(root: string, identity: NativeIdentity, strict = false): Promise<NativeBinding | undefined> {
   try {
     const value = binding.parse(JSON.parse(await readFile(pathOf(root, identity.sessionId), "utf8")));
-    if (value.sessionId !== identity.sessionId || value.engine !== identity.engine || value.checkout !== identity.checkout) return undefined;
+    if (value.sessionId !== identity.sessionId || value.engine !== identity.engine || value.checkout !== identity.checkout || !accepted[value.engine].test(value.nativeId)) {
+      if (strict) throw Error("CODE_NATIVE_SESSION_CHANGED");
+      return undefined;
+    }
     return value;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT") return undefined;
+    if (strict) throw Error("CODE_NATIVE_SESSION_UNAVAILABLE");
     return undefined;
   }
 }
 
 export async function readSessionNative(root: string, sessionId: string): Promise<NativeBinding | undefined> {
-  try { return binding.parse(JSON.parse(await readFile(pathOf(root, sessionId), "utf8"))); }
+  try {
+    const row = binding.parse(JSON.parse(await readFile(pathOf(root, sessionId), "utf8")));
+    return row.sessionId === sessionId && accepted[row.engine].test(row.nativeId) ? row : undefined;
+  }
   catch { return undefined; }
 }
 
 export async function writeNativeBinding(root: string, value: Omit<NativeBinding, "updatedAt"> & { updatedAt?: string }) {
   const row = binding.parse({ ...value, updatedAt: value.updatedAt ?? new Date().toISOString() });
+  if (!accepted[row.engine].test(row.nativeId)) throw Error("CODE_NATIVE_SESSION_ID_INVALID");
+  // Called under the existing machine-wide writer lease; never rebind a valid native conversation.
+  const prior = await readNativeBinding(root, row, true);
+  if (prior && (prior.engine !== row.engine || prior.checkout !== row.checkout || prior.nativeId !== row.nativeId)) throw Error("CODE_NATIVE_SESSION_CHANGED");
   const directory = join(root, "sessions", row.sessionId);
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  const tmp = join(directory, `.native-${process.pid}-${Date.now()}.tmp`);
+  const tmp = join(directory, `.native-${randomUUID()}.tmp`);
   await writeFile(tmp, JSON.stringify(row), { mode: 0o600, flush: true });
   await rename(tmp, pathOf(root, row.sessionId));
   return row;

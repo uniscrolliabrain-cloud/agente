@@ -39,7 +39,9 @@ export async function readChatEventStream(
       started = true;
     }
     if (event.type === "RUN_FINISHED" && !started) throw Error("Respuesta sin evento de inicio");
+    // A consumer callback may synchronously change the active session.
     onEvent(event);
+    assertCurrent();
     if (event.type === "RUN_ERROR") throw Error(typeof event.message === "string" ? event.message : "Error del modelo");
     if (event.type === "RUN_FINISHED") finished = true;
   };
@@ -50,6 +52,7 @@ export async function readChatEventStream(
       buf += done ? decoder.decode() : decoder.decode(value, { stream: true });
       const blocks = buf.split(/\r?\n\r?\n/);
       buf = blocks.pop() ?? "";
+      if (buf.length > 1024 * 1024 || blocks.some(block => block.length > 1024 * 1024)) throw Error("Evento de chat demasiado grande");
       for (const block of blocks) consume(block);
       if (done) {
         if (buf.trim()) consume(buf);
