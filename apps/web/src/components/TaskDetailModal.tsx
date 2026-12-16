@@ -1,5 +1,6 @@
 // C1_TASKDETAIL_V2 - usa TaskTimeline para el plan.
 import { useEffect, useState } from "react";
+import { captureSession, subscribeToSessionChanges } from "../api/client";
 import { statusLabel } from "./command-center/labels";
 import { X } from "lucide-react";
 import { controlTask, getTaskDetail, answerTask } from "../api/tasks";
@@ -16,46 +17,64 @@ interface Props {
 type Tab = "plan" | "events" | "artifacts";
 
 export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
+  const [session] = useState(captureSession);
+  const [active, setActive] = useState(session.isCurrent);
   const [detail, setDetail] = useState<TaskDetail | null>(null);
   const [tab, setTab] = useState<Tab>("plan");
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const invalidate = () => { if (!session.isCurrent()) { setActive(false); setDetail(null); setAnswer(""); } };
+    const unsubscribe = subscribeToSessionChanges(invalidate);
+    invalidate();
+    return unsubscribe;
+  }, [session]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setDetail(null);
+    setAnswer("");
+    setError(null);
+    if (!session.isCurrent()) return;
     void (async () => {
       try {
-        setDetail(await getTaskDetail(taskId));
+        const next = await getTaskDetail(taskId);
+        if (!cancelled && session.isCurrent()) setDetail(next);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Error cargando detalle");
+        if (!cancelled && session.isCurrent()) setError(err instanceof Error ? err.message : "Error cargando detalle");
       }
     })();
-  }, [taskId]);
+    return () => { cancelled = true; };
+  }, [taskId, session]);
 
   const control = async (action: "pause" | "resume" | "cancel" | "retry") => {
+    if (!session.isCurrent() || detail?.task.id !== taskId) return;
     if (action === "retry" && String(detail?.task.status) === "outcome_unknown") {
       setError("Resultado incierto: concilia el efecto antes de reintentar.");
       return;
     }
     try {
       await controlTask(taskId, action);
-      onChanged();
-      onClose();
+      if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error en control");
     }
   };
 
   const submitAnswer = async () => {
+    if (!session.isCurrent() || detail?.task.id !== taskId || detail.task.status !== "waiting_input") return;
     try {
       await answerTask(taskId, answer);
-      onChanged();
-      onClose();
+      if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al responder");
     }
   };
 
   const task: AgentTask | null = detail?.task ?? null;
+
+  if (!active || !session.isCurrent()) return null;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
