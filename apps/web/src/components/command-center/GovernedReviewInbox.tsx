@@ -1,8 +1,12 @@
 import {useEffect,useRef,useState} from "react";
-import {captureSession,subscribeToSessionChanges} from "../../api/client";
+import {ApiError,captureSession,subscribeToSessionChanges} from "../../api/client";
 import {listOperationReviews,readOperationReview,rejectOperationReview,type ReviewCursor,type ReviewSnapshot} from "../../api/operations";
 import {DecisionCard} from "../../product/decisions/DecisionCard";
 
+/** Our own messages are already readable; schema errors are not and stay out of the screen. */
+function reviewError(error:unknown,fallback:string):string{
+ return error instanceof Error&&error.name==="Error"?error.message:error instanceof ApiError?error.message:fallback;
+}
 export default function GovernedReviewInbox(){
  const [session]=useState(captureSession);
  const [active,setActive]=useState(session.isCurrent);
@@ -38,7 +42,7 @@ export default function GovernedReviewInbox(){
    if(key&&seen.current.has(key))throw Error("Cursor repetido; actualiza la bandeja");
    if(key)seen.current.add(key);
    setRows(page.items);setCursor(page.nextCursor);setLoaded(true);
-  }catch(e){if(current(c)){setRows([]);setCursor(null);setLoaded(false);setError(e instanceof Error?e.message:"Revisiones no verificables");}}
+  }catch(e){if(current(c)){setRows([]);setCursor(null);setLoaded(false);setErrorreviewError(e,"Revisiones no verificables");}}
   finally{finish(c);}
  }
  async function open(row:ReviewSnapshot){
@@ -48,7 +52,7 @@ export default function GovernedReviewInbox(){
    if(!current(c))return;
    if(detail.revision!==row.revision||detail.proposalId!==row.proposalId)throw Error("La revisión cambió; actualiza la bandeja");
    setSelected(detail);
-  }catch(e){if(current(c))setError(e instanceof Error?e.message:"Revisión no disponible");}
+  }catch(e){if(current(c))setErrorreviewError(e,"Revisión no disponible");}
   finally{finish(c);}
  }
  async function reject(){
@@ -60,13 +64,13 @@ export default function GovernedReviewInbox(){
    if(!current(c))return;
    setSelected(null);setRows([]);setCursor(null);setLoaded(false);
    setMessage(result.status==="denied"?"Decisión devuelta: denegada. Actualiza la bandeja para comprobar el estado.":"Estado devuelto: "+result.status+". No confirma ningún efecto. Actualiza la bandeja.");
-  }catch(e){if(current(c)){setSelected(null);setRows([]);setCursor(null);setLoaded(false);setError((e instanceof Error?e.message:"Decisión no verificable")+". Consulta de nuevo; no se reenvía automáticamente.");}}
+  }catch(e){if(current(c)){setSelected(null);setRows([]);setCursor(null);setLoaded(false);setError(reviewError(e,"Decisión no verificable")+". Consulta de nuevo; no se reenvía automáticamente.");}}
   finally{finish(c);}
  }
  if(!active||!session.isCurrent()||session.session?.mode!=="live"||!session.session.tenantId)return null;
  return <section className="cce-section" aria-label="Revisiones gobernadas">
   <h3>Revisiones gobernadas</h3>
-  <p>Revisiones del Kernel, separadas de las acciones anteriores. Si la consulta no está disponible, se mostrará el error real.</p>
+  <p>Operaciones que esperan una decisión. Rechazar registra tu decisión; no confirma ningún otro efecto.</p>
   <button className="v2-pill" disabled={busy} onClick={()=>void load(null)}>{loaded?"Actualizar revisiones":"Consultar revisiones"}</button>
   {busy&&<p role="status">Consultando…</p>}{error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
   {loaded&&!rows.length&&<p>{cursor?"Esta página no contiene revisiones visibles. Puedes continuar.":"No hay revisiones visibles en esta página."}</p>}
