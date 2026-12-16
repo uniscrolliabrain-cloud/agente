@@ -43,3 +43,19 @@ export function reduce(state: InterlocutorState, p: InterlocutorPresentation): I
     settledProposalIds: retired.slice(-256),
   };
 }
+
+/** End a correlated stream without treating a pending transition as a receipt.
+ * A fresh authenticated snapshot is required before another turn on interruption. */
+export function endInterlocutorRun(state: InterlocutorState): InterlocutorState {
+  if (state.phase !== "connecting" && state.phase !== "resolving") return state;
+  const id = state.presentation?.proposalId;
+  return {...state,pending:null,phase:null,line:"",presentation:null,
+    settledProposalIds:id ? [...state.settledProposalIds,id].slice(-256) : state.settledProposalIds};
+}
+/** Reconcile only an authenticated, already scope-checked server snapshot. */
+export function reconcileInterlocutor(state: InterlocutorState, snapshot: {threadId:string;current:InterlocutorRef;revision:number}): InterlocutorState {
+  if (snapshot.threadId !== state.threadId || snapshot.revision < state.revision) return state;
+  if (snapshot.revision === state.revision && !sameRef(snapshot.current,state.current)) return state;
+  if (snapshot.revision === state.revision) return endInterlocutorRun(state);
+  return {...endInterlocutorRun(state),current:snapshot.current,revision:snapshot.revision,pending:null,phase:null,line:"",presentation:null};
+}
