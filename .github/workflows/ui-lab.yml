@@ -13,6 +13,7 @@ on:
     branches:
       - feat/ui-lab-main-isolated
       - fix/ui-lab-centro-tailwind-landing-studio
+      - feat/agntia-demo-ui-lab-preview
       - main
       - feat/comunicaciones-telefono-v1
       - feat/ui-lab-comunicaciones-whatsapp
