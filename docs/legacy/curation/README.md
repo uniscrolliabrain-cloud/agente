@@ -38,3 +38,14 @@ Recorrer familias de documentos por materia, registrar fuentes y contradicciones
 ## MT03 — Arquitectura cognitiva
 
 [Continuidad, memorias y RAG profesional](02-ARQUITECTURA-COGNITIVA.md): contraste del MASTER y sus anexos con cinco archivos de implementación y contratos. Recuperación incorporada al capítulo 09. Próxima lectura: inferencia Fast, cola Slow y ledger de entrega; no se han certificado recorridos productivos.
+
+## Mandato editorial prioritario — 16 de diciembre de 2026
+
+La recuperación histórica tiene como prioridad descubrir conceptos originales, combinaciones potencialmente disruptivas y activos reutilizables con valor comercial. No limitarse a reconstruir arquitectura ni a resumir campañas. Maximizar el número de candidatos diferenciados sin fabricar novedades ni duplicar productos artificialmente.
+
+Dos catálogos complementarios:
+
+- **Paper Archive**: conceptos, combinaciones, hipótesis, métodos, marcos conceptuales y experimentos. Cada entrada conserva fuente, formulación, aportación diferencial hipotética, antecedentes por investigar, grado de evidencia y posibilidades de evaluación. No afirmar originalidad científica ni eficacia sin contraste.
+- **Marketplace**: mini-ebooks, templates, boilerplates, pipelines, SOPs, patchsets y campañas listas para empaquetar. Cada producto define destinatario, problema, entregables, dependencias, instrucciones, evidencia, licencia, derechos de redistribución, seguridad y estado de preparación. Gumroad es un canal objetivo, no una publicación autorizada automáticamente.
+
+Clasificar cada hallazgo directamente al descubrirlo. Un concepto puede alimentar varios productos y una campaña puede combinar varios activos. Distinguir patrimonio interno, candidato comercial, paquete construido, paquete probado y producto publicado. No confundir un patchset histórico con uno instalable en versiones actuales. No publicar secretos, datos de clientes ni código sin revisar derechos.
