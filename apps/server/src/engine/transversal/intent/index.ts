@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { IntentClassifier } from '../ports.ts';
-import { conversationalIntentSchema, type ConversationalIntent, type ConversationalIntentKind } from '../../../../../../packages/domain/src/transversal.ts';
+import { conversationalIntentSchema, TRANSVERSAL_LATENCY_BUDGET_MS, type ConversationalIntent, type ConversationalIntentKind } from '../../../../../../packages/domain/src/transversal.ts';
 
 type Mention = ConversationalIntent['mentions'][number];
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -31,7 +31,7 @@ function mentionsOf(text: string, names: readonly string[]): Mention[] {
   return selected.slice(0,5);
 }
 
-export const intentClassifier: IntentClassifier = {
+const lexicalClassifier: IntentClassifier = {
   async classify(_identity, input) {
     input.signal?.throwIfAborted();
     const text = input.text;
@@ -72,3 +72,56 @@ export const intentClassifier: IntentClassifier = {
     });
   },
 };
+
+/** Implementations must authorize and account for egress before sending any text.
+ * No default network transport: the current JEV gate is ontology-specific.
+ */
+export interface GovernedIntentChoice {
+  choose(identity: Parameters<IntentClassifier['classify']>[0], text: string, signal: AbortSignal): Promise<unknown>;
+}
+
+export function createIntentClassifier(jev?: GovernedIntentChoice): IntentClassifier {
+  return {
+    async classify(identity,input) {
+      const lexical = await lexicalClassifier.classify(identity,input);
+      const normalized = fold(input.text.trim()).replace(/^[¿¡]+/u,'').trim();
+      const bareName = input.names.some(n=>fold(n)===normalized.replace(/[?!.,]+$/u,''));
+      const incomplete = /^(?:pasame|pasa|ponme|conectame|quiero hablar|dile|pidele|encargale|avisa|escribe)(?:\s+(?:a|con))?\s*[?!.,]*$/u.test(normalized);
+      if(lexical.kind!=='none' || (!bareName && !incomplete)) return lexical;
+      const fallback = {...lexical,confidence:0.2};
+      if(!jev) return fallback;
+      const controller = new AbortController();
+      const abort = ()=>controller.abort(input.signal?.reason);
+      input.signal?.addEventListener('abort',abort,{once:true});
+      if(input.signal?.aborted) abort();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let onAbort: (()=>void) | undefined;
+      try {
+        const deadline = new Promise<never>((_,reject)=>{
+          onAbort=()=>reject(controller.signal.reason ?? new Error('JEV_CANCELLED'));
+          controller.signal.addEventListener('abort',onAbort,{once:true});
+          timer=setTimeout(()=>controller.abort(new Error('JEV_TIMEOUT')),TRANSVERSAL_LATENCY_BUDGET_MS.jev);
+          if(controller.signal.aborted) onAbort();
+        });
+        controller.signal.throwIfAborted();
+        const raw = await Promise.race([deadline,Promise.resolve().then(()=>{controller.signal.throwIfAborted();return jev.choose(identity,input.text,controller.signal);})]);
+        controller.signal.throwIfAborted();
+        if(!raw || typeof raw!=='object') return fallback;
+        const answer=raw as Record<string,unknown>;
+        const allowed=['none','transfer','return','errand','human_contact','status'];
+        if(typeof answer.kind!=='string' || !allowed.includes(answer.kind) || typeof answer.confidence!=='number' || !Number.isFinite(answer.confidence) || answer.confidence<0.85 || answer.confidence>1) return fallback;
+        // A model cannot manufacture an actionable target or errand from an incomplete command.
+        if(answer.kind!=='none') return fallback;
+        return conversationalIntentSchema.parse({...fallback,classifier:'jev',confidence:answer.confidence});
+      } catch {
+        input.signal?.throwIfAborted();
+        return fallback;
+      } finally {
+        if(timer!==undefined) clearTimeout(timer);
+        if(onAbort) controller.signal.removeEventListener('abort',onAbort);
+        input.signal?.removeEventListener('abort',abort);
+      }
+    },
+  };
+}
+export const intentClassifier = createIntentClassifier();
