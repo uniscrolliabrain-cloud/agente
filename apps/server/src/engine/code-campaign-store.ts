@@ -35,6 +35,16 @@ export class CodeCampaignStore{
   if(!p||p.id!==projectId||p.status==="archived")throw Error("CODE_PROJECT_NOT_AVAILABLE");
   return p;
  }
+ async listCampaigns(){
+  this.scope();
+  const rows=await this.db.list(this.owner,campaignKind,{limit:200});
+  return rows.map(raw=>this.bound(campaignRow.parse(raw)));
+ }
+ async listMacroturns(campaignId:string){
+  const campaign=await this.getCampaign(campaignId);
+  const rows=await this.db.list(this.owner,turnKind,{limit:1000});
+  return rows.map(raw=>this.bound(turnRow.parse(raw))).filter(row=>row.campaignId===campaign.id&&row.projectId===campaign.projectId).sort((a,b)=>a.ordinal-b.ordinal);
+ }
  async getCampaign(campaignId:string){
   this.scope();
   const r=this.bound(campaignRow.parse(await this.db.get(this.owner,campaignKind,campaignId)));
