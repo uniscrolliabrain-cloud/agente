@@ -22,6 +22,7 @@ import Landing from "./landing/Landing.jsx";
 
 // TEAM_VIEW_V1 - "Equipo" sustituye a la antigua vista de agentes.
 import { demoEnabled, isDemoSession, isSyntheticWorkspace } from "./api/client";
+import { matchChatView } from "./lib/chat-view-match";
 import { DEMO_TENANT_NAME } from "./demo/tenant";
 import { visualComposition } from "./config/visual-composition";
 import { initAccent } from "./lib/accent";
@@ -187,15 +188,27 @@ export default function App() {
     }
   }, [auth.isAuthenticated, threads]);
 
+  const viewMatch = useRef<AbortController | null>(null);
   useEffect(() => {
+    viewMatch.current?.abort();
     clearView();
-  }, [threads.activeId, clearView]);
+    return () => viewMatch.current?.abort();
+  }, [threads.activeId, clearView, auth.user?.tenantId]);
 
   const handleResolveView = useCallback(
     (intent: string, messageId: string, threadId: string) => {
-      // The API only serves views bound to a workspace and a chat message names none:
-      // in a real session this always failed and opened an error panel on every turn.
-      if (!isDemoSession()) return;
+      // The API only serves views bound to a workspace. In a real session the server
+      // names one first (C09); without a match nothing opens.
+      if (!isDemoSession()) {
+        viewMatch.current?.abort();
+        const controller = new AbortController();
+        viewMatch.current = controller;
+        void matchChatView(intent, controller.signal).then((match) => {
+          if (match && !controller.signal.aborted)
+            void resolveView(intent, { workspaceId: match.workspaceId, viewId: match.viewId, messageId, threadId });
+        }).catch(() => { /* Una sugerencia fallida no interrumpe el chat. */ });
+        return;
+      }
       void resolveView(intent, {
         messageId,
         threadId,
