@@ -141,17 +141,27 @@ export class OperationExecutor {
     if (approvalId)
       await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
         { status: "succeeded", completedAt: new Date().toISOString() });
-    const summary = `Operacion ${op.procedure.name}: ${Object.keys(results).length} paso(s) con recibo.`;
+    const stepResults = op.procedure.steps.map(step => {
+      const row = results[step.id] as {skipped?:unknown;claimId?:unknown;contractDigest?:unknown};
+      return {stepId:step.id,capabilityId:step.capabilityId,
+        status:row?.skipped===true?"skipped":op.reads.includes(step.capabilityId)?"read_completed":"confirmed",
+        ...(typeof row?.claimId==="string"?{claimId:row.claimId}:{}),
+        ...(typeof row?.contractDigest==="string"?{contractDigest:row.contractDigest}:{})};
+    });
+    const executed=stepResults.filter(step=>step.status!=="skipped").length;
+    const operationOutcome={decisionId:op.decisionId,taskId:task.id,tenantId:task.tenantId,actorId,
+      kind:executed===0?"no_op":executed===stepResults.length?"completed":"partial",
+      executed,skipped:stepResults.length-executed,steps:stepResults};
+    const summary = `Operacion ${op.procedure.name}: ${executed} de ${stepResults.length} paso(s) ejecutados; ${operationOutcome.skipped} omitidos.`;
     await ctx.guard();
     await ctx.event("result", "Work completed", summary);
     return {
       status: "succeeded",
       result: summary,
-      evidence: [...current.evidence, ...Object.entries(results).map(([id, r]) => ({
-        id: `${task.id}:${id}`, kind: "user" as const, title: `Recibo ${id}`,
-        excerpt: op.procedure.steps.some(step => step.id === id && externalReadIds.has(step.capabilityId))
-          ? "External read completed; access to content requires fresh authorization."
-          : JSON.stringify(r).slice(0, 2000) }))],
+      state: {...current.state,operationOutcome},
+      evidence: [...current.evidence, ...Object.keys(results).map((id) => ({
+        id: `${task.id}:${id}`, kind: "user" as const, title: `Resultado ${id}`,
+        excerpt: JSON.stringify(stepResults.find(step=>step.stepId===id)).slice(0,2000) }))],
       plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const })),
     };
   }
