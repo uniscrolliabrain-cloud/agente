@@ -1,0 +1,3 @@
+# AG10 — MT2
+
+Implementados ensureSchema, envío transaccional, conversaciones por par, idempotencia por tenant/emisor/clave, inbox ordenado, evento afterCommit y RLS de participantes en Postgres. No se fabrican ACKs: deliveredAt/readAt quedan null. Tests con createStore; concurrencia TODO. Controles locales y tests NOT_RUN por excepción del founder. No se certifica el camino principal. Pendiente MT3: pruebas Postgres condicionadas, rol restringido, aislamiento y concurrencia, revisar scope actor anidado, fallo de evento tras commit y revocación concurrente. Adaptador real de membresías y rutas Hono pendientes de cableado. Sin cambios fuera del carril.
