@@ -16,7 +16,10 @@ const projections:Readonly<Record<string,ProjectionDefinition>>={
   "agent-artifacts":{resource:"artifact",fields:["id","title","kind","summary","taskId","createdAt"]},
   actions:{resource:"action",fields:["id","title","kind","status","amountEur","executeAt","createdAt","updatedAt"]},
   notifications:{resource:"notification",fields:["id","title","read","createdAt"]},
-  files:{resource:"file",fields:["id","name","mimeType","size","pageCount","source","createdAt"]},
+  // File source is free-form (e.g. "Filled from <parent filename>").
+  // Reading this file does not establish authority to disclose its parent.
+  // Never send that string, signed URLs, paths or bytes through this projection.
+  files:{resource:"file",fields:["id","name","mimeType","size","pageCount","createdAt"]},
 };
 type Dependencies=AuthzDeps & {
   db:Pick<TenantScopedStore,"scanByPrefix">;
