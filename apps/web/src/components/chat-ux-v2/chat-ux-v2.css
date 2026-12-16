@@ -1056,3 +1056,38 @@
     opacity: 0.5;
   }
 }
+
+/* Minimal conversation surface — neutral, compact, keyboard accessible. */
+.chat-ux-v2 {
+  --cux-paper: var(--v2-bg, #fdfdfd);
+  --cux-surface: var(--v2-surface, #fff);
+  --cux-ink: var(--v2-text, #242421);
+  --cux-muted: var(--v2-text-3, #686868);
+  --cux-line-strong: color-mix(in srgb, currentColor 18%, transparent);
+  background: var(--cux-paper);
+}
+.chat-ux-v2 .cux-greeting.v2-greeting {
+  background: transparent; border: 0; box-shadow: none; color: var(--cux-muted);
+}
+.chat-ux-v2 .cux-composer.v2-composer,
+.chat-ux-v2 .cux-composer.v2-composer:hover,
+.chat-ux-v2 .cux-composer.v2-composer:focus-within {
+  border: 1px solid var(--cux-line-strong); border-radius: 22px;
+  background: var(--cux-surface); box-shadow: none; padding: 8px 10px;
+}
+.chat-ux-v2 .cux-composer textarea,
+.chat-ux-v2 .cux-composer textarea:focus,
+.chat-ux-v2 .cux-composer textarea:focus-visible {
+  min-height: 28px; padding: 4px 6px; border: 0; outline: none;
+  box-shadow: none; background: transparent; font-size: 16px;
+}
+.chat-ux-v2 .cux-composer-bottom.v2-composer-bottom { padding-top: 2px; }
+.chat-ux-v2 .cux-tool.v2-composer-tool { width: 36px; height: 36px; flex-basis: 36px; color: var(--cux-muted); }
+.chat-ux-v2 .cux-send.v2-send,
+.chat-ux-v2 .cux-send.v2-send:hover:not(:disabled) {
+  width: 36px; height: 36px; flex-basis: 36px; border-radius: 50%;
+  background: var(--cux-ink); color: var(--cux-surface); box-shadow: none; transform: none;
+}
+.chat-ux-v2 .cux-send.v2-send:disabled { opacity: .35; }
+.chat-ux-v2 .cux-composer button:focus-visible { outline: 2px solid var(--cux-muted); outline-offset: 2px; }
+.chat-ux-v2 .cux-dock, .chat-ux-v2 .cux-dock[data-phase="conv"] { background: transparent; box-shadow: none; }
