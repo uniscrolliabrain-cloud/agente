@@ -269,7 +269,8 @@ export class AuthorityGate implements AuthorityPort {
         digest({ decisionId: record.id, requestDigest: record.requestDigest, principal: record.owner,
           target, input: proposal.input, roleId: record.roleId }) !== revision ||
         review.hash !== revision || review.principal !== record.owner ||
-        review.operationDecisionId !== record.id || digest(review.data) !== digest(proposal.input))
+        review.operationDecisionId !== record.id || review.capabilityId !== target.id ||
+        review.kind !== target.operation || digest(review.data) !== digest(proposal.input))
       return close("denied", "APPROVAL_BINDING_CHANGED");
     if (proposal.proposer.kind === "system") {
       const trigger = await p.trigger(record.tenantId, proposal.proposer.triggerId, proposal.target);
