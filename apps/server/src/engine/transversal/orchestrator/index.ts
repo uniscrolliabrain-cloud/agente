@@ -16,10 +16,12 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
       const presentations: InterlocutorPresentation[] = [];
       let intent: ConversationalIntent = { schemaVersion: 1, kind: "none", mentions: [], classifier: "none", confidence: 1, inputDigest: digest(turn.text), authority: "none" };
       let bridge: TurnOrchestration["bridge"] = null;
+      let errand: TurnOrchestration["errand"] = null;
+      let humanMessage: TurnOrchestration["humanMessage"] = null;
       const finish = (continueWithFast = true) => turnOrchestrationSchema.parse({
         schemaVersion: 1, intent, presentations, nextInterlocutor: state.current,
         revision: state.revision, profileDigest: state.profileDigest, bridge,
-        errand: null, humanMessage: null, continueWithFast, authority: "none",
+        errand, humanMessage, continueWithFast, authority: "none",
       });
       const manual = turn.selectedPersonaId && !(state.current.kind === "persona" && state.current.personaId === turn.selectedPersonaId);
       if (manual) {
@@ -31,7 +33,14 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
         check();
       }
       if (intent.kind === "none") return finish();
-      if (intent.kind !== "transfer" && intent.kind !== "return") return finish();
+      if (intent.kind === "status") {
+        // Frozen output has no status collection; do not pretend Fast receives these results.
+        await ports.errands.listForThread(identity, turn.threadId);
+        check();
+        await ports.deliveries.unread(identity, 20);
+        check();
+        return finish();
+      }
       const mention = intent.mentions[0]?.text ?? (intent.kind === "return" ? "LAIA" : "");
       const resolved = await ports.directory.resolve(identity, mention);
       check();
@@ -41,7 +50,15 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
       }
       const target = resolved.candidate;
       if (manual && (target.ref.kind !== "persona" || target.ref.personaId !== turn.selectedPersonaId)) throw Error("TARGET_NOT_AUTHORIZED");
-      if (target.ref.kind === "human") return finish();
+      if (intent.kind === "errand") {
+        if (!intent.errandText?.trim()) return finish();
+        errand = await ports.errands.propose(identity, {
+          threadId: turn.threadId, originRunId: turn.runId, from: state.current,
+          assignee: target.ref, instruction: intent.errandText, bridge: null,
+        });
+        check();
+        return finish();
+      }
       const key = digest(JSON.stringify([identity.tenantId, identity.actorId, turn.threadId, turn.runId]));
       const proposal: TransferProposal = { schemaVersion: 1, proposalId: key, idempotencyKey: key, tenantId: identity.tenantId, actorId: identity.actorId, threadId: turn.threadId, originRunId: turn.runId, from: state.current, to: target.ref, reason: intent.kind === "return" ? "return_request" : "human_request", intent, expectedRevision: state.revision, createdAt: ports.clock.now().toISOString(), authority: "none" };
       const decision = await ports.authority.decide(identity, proposal);
@@ -54,6 +71,22 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
         present(decision.status === "clarify" ? "clarify" : "denied");
         return finish(decision.status !== "clarify");
       }
+      if (target.ref.kind === "human") {
+        const availability = await ports.humans.availability(identity, target.ref.actorId);
+        check();
+        if (availability.actorId !== target.ref.actorId || !availability.acceptsMessages) {
+          presentations.push({ schemaVersion: 1, threadId: turn.threadId, proposalId: proposal.proposalId, phase: "denied", to: target.ref, display: target.display, line: "El interlocutor no admite mensajes.", options: [], reason: "HUMAN_UNAVAILABLE", revision: null, authority: "none" });
+          return finish();
+        }
+        // The frozen port has no open-channel operation. Send a durable contact request,
+        // not an assertion that the human has joined or read it.
+        humanMessage = await ports.humans.send(identity, {
+          toActorId: target.ref.actorId, text: "Solicitud de conversación", idempotencyKey: key, draftedBy: null,
+        });
+        check();
+        return finish();
+      }
+      if (intent.kind === "human_contact") return finish();
       present("connecting");
       check();
       const receipt = await ports.threads.apply(identity, proposal, decision);
