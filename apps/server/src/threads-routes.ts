@@ -1,3 +1,4 @@
+import { appendResponseRevision, type ResponseRevisionSeries } from "./engine/response-revisions.ts";
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -161,6 +162,64 @@ export function threadRoutes(
     return c.json({ ...thread, messages, automation });
   });
 
+  // CHAT_EDITABLE: presentation-only revisions, stored alongside but not in transcript.
+  app.get("/:id/response-revisions", async (c) => {
+    const owner = c.get("owner");
+    const id = c.req.param("id");
+    const { messages } = await readThreadSnapshot(owner, id);
+    const record = await db.get<{ id: string; series: ResponseRevisionSeries[] }>(owner, "response-revisions", id);
+    return c.json({ series: (record?.series ?? []).filter(s => messages.some(m =>
+      typeof m === "object" && m !== null && "id" in m && m.id === s.messageId &&
+      "role" in m && m.role === "assistant" && "content" in m && m.content === s.originalContent)) });
+  });
+
+  app.post("/:id/response-revisions", async (c) => {
+    const owner = c.get("owner");
+    const actorId = c.get("threadActorId");
+    const id = c.req.param("id");
+    // Restrict initial implementation to the authenticated owner.
+    if (!actorId || actorId !== owner) throw new AppError("Response edit forbidden", 403);
+    const verdict = limiter.takeForTenant(c.get("threadTenantId"), owner, "threads.response-edit");
+    if (!verdict.allowed) throw new AppError("Response edit rate limit", 429);
+    const body = z.object({
+      messageId: z.string().min(1).max(200),
+      revisionId: z.uuid(),
+      expectedContent: z.string().max(32000),
+      content: z.string().max(32000).refine(v => !!v.trim()),
+    }).strict().parse(await c.req.json());
+    const series = await db.transaction(async tx => {
+      const thread = await tx.get<Thread>(owner, "threads", id);
+      if (!thread) throw new AppError("Thread not found", 404);
+      const claimed = await tx.compareAndSwapExact<Thread>(owner, "threads", id, { ...thread }, {});
+      if (!claimed) throw new AppError("Thread conflict", 409);
+      const conversation = await tx.get<{ id: string; messages: unknown[] }>(owner, "conversations", id);
+      if (!conversation || !Array.isArray(conversation.messages) || conversation.messages.length !== thread.messageCount)
+        throw new AppError("Conversation unavailable", 409);
+      const matches = conversation.messages.filter(m => typeof m === "object" && m !== null && "id" in m && m.id === body.messageId);
+      const original = z.object({ id: z.string(), role: z.literal("assistant"), content: z.string().max(32000) }).safeParse(matches[0]);
+      if (matches.length !== 1 || !original.success) throw new AppError("Assistant response not found", 404);
+      const record = await tx.get<{ id: string; series: ResponseRevisionSeries[] }>(owner, "response-revisions", id);
+      const all = record?.series ?? [];
+      let next: ResponseRevisionSeries;
+      try {
+        next = appendResponseRevision(all.find(s => s.messageId === body.messageId), original.data, body.expectedContent,
+          { id: body.revisionId, actorId, createdAt: new Date().toISOString(), content: body.content });
+      } catch {
+        throw new AppError("Response revision conflict or limit exceeded", 409);
+      }
+      const updated = [...all.filter(s => s.messageId !== body.messageId), next];
+      if (Buffer.byteLength(JSON.stringify(updated), "utf8") > 2000000) throw new AppError("Revision storage limit exceeded", 413);
+      if (record) {
+        if (!await tx.compareAndSwapExact(owner, "response-revisions", id, { ...record }, { series: updated }))
+          throw new AppError("Response revision conflict", 409);
+      } else if (!await tx.insertIfAbsent(owner, "response-revisions", { id, series: updated })) {
+        throw new AppError("Response revision conflict", 409);
+      }
+      return next;
+    });
+    return c.json({ series });
+  });
+
   // C04: append presentation messages without replacing the existing transcript.
   // Client roles are display data, never verified cognitive authorship or authority.
   app.post("/:id/messages", async (c) => {
@@ -317,6 +376,7 @@ export function threadRoutes(
     await db.transaction(async (tx) => {
       await tx.remove(owner, "threads", id);
       await tx.remove(owner, "conversations", id);
+      await tx.remove(owner, "response-revisions", id);
     });
     // AUTOMATION_FORGET_V1 - un hilo borrado no deja vinculo reanudable.
     await automationThreads.forget({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
