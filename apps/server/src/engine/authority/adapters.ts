@@ -34,8 +34,8 @@ function describe(contract: CapabilityContract): Omit<ResolvedTarget, "kind" | "
 }
 /** El esquema de entrada del contrato manda; uno que no se puede leer, deniega. */
 function inputValid(contract: CapabilityContract | undefined, input: Record<string, unknown>): boolean {
-  if (!plainJson(input)) return false;
-  const declared = contract?.inputs ?? {};
+  if (!contract || !plainJson(input)) return false;
+  const declared = contract.inputs ?? {};
   const schema = typeof declared.schema === "object" ? declared.schema : declared.type === "object" ? declared : undefined;
   if (!schema) return true;
   try { return z.fromJSONSchema(schema as never).safeParse(input).success; } catch { return false; }
@@ -99,7 +99,8 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
     },
     async validateInput(tenantId, target, input) {
       if (target.kind === "sop") return plainJson(input);
-      return inputValid((await bundle(tenantId)).find((c) => c.id === target.id), input);
+      const contract = (await bundle(tenantId)).find((c) => c.id === target.id);
+      return Boolean(contract && describe(contract).digest === target.digest && inputValid(contract, input));
     },
     async member(tenantId, actorId) {
       const membership = await tenants.findMembership(actorId, tenantId);
