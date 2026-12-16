@@ -43,6 +43,24 @@ export function threadRoutes(
   });
   const resourceKey = (tenantId: string, owner: string, id: string) => JSON.stringify([tenantId, owner, id]);
 
+  // Read a stable thread revision around the history read. READ COMMITTED alone
+  // does not guarantee that two separate SELECTs observe the same commit.
+  async function readThreadSnapshot(owner: string, id: string) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const before = await db.get<Thread>(owner, "threads", id);
+      if (!before) throw new AppError("Thread not found", 404);
+      const conversation = await db.get<{ messages: unknown[] }>(owner, "conversations", id);
+      const after = await db.get<Thread>(owner, "threads", id);
+      if (!after) throw new AppError("Thread not found", 404);
+      if (before.updatedAt !== after.updatedAt) continue;
+      if (!conversation || !Array.isArray(conversation.messages) ||
+          conversation.messages.length !== after.messageCount)
+        throw new AppError("Conversation unavailable; reload required", 409);
+      return { thread: after, messages: conversation.messages };
+    }
+    throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+  }
+
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => {
     const owner = c.get("owner");
@@ -128,27 +146,19 @@ export function threadRoutes(
   app.get("/:id/state", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    const thread = await db.get<Thread>(owner, "threads", id);
-    if (!thread) throw new AppError("Thread not found", 404);
-    const conversation = await db.get<{ messages: unknown[] }>(owner, "conversations", id);
-    return c.json({
-      id,
-      updatedAt: thread.updatedAt,
-      messages: conversation?.messages ?? [],
-    });
+    const { thread, messages } = await readThreadSnapshot(owner, id);
+    return c.json({ id, updatedAt: thread.updatedAt, messages });
   });
 
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    const thread = await db.get<Thread>(owner, "threads", id);
-    if (!thread) throw new AppError("Thread not found", 404);
-    const conv = await db.get<{ messages: unknown[] }>(owner, "conversations", id);
+    const { thread, messages } = await readThreadSnapshot(owner, id);
     // AUTOMATION_THREAD_EXPOSE_V1 (campana 13) - el panel ve a que automatizacion
     // y ejecucion esta vinculado el hilo, para enlazar la evidencia.
     const automation = await automationThreads.get({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
-    return c.json({ ...thread, messages: conv?.messages ?? [], automation });
+    return c.json({ ...thread, messages, automation });
   });
 
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
