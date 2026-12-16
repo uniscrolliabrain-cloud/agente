@@ -193,9 +193,11 @@ export async function createApp(
   // resuelve el tenant real del owner en vez de usar owner como tenant.
   const cognitionV2Tenants = new Set(configuredTenants);
   const cognitionV2RuntimeTenants = new Set([...configuredTenants, ...personaTenants]);
+  const jevEgressPolicies = options.jevEgressPolicies ?? (cognitionV2RuntimeTenants.size
+    ? await (await import("./engine/cognition/v2/jev-consent.ts")).loadJevEgressPolicies(db, cognitionV2RuntimeTenants) : undefined);
   const cognitionV2 = cognitionV2RuntimeTenants.size
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2RuntimeTenants, tenantService, rag,
-      options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
+      jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
   if (cognitionV2) cognitionV2.fullTenants = cognitionV2Tenants;
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
@@ -957,7 +959,12 @@ app.get("/api/health", async (c) => {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
-    app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2, async (identity, origin, jobId) => {
+    // CIRCUITO_COMPLETO_V1 - hechos operativos (C03) y conocimiento profesional (C10).
+    const { createOperationalFacts } = await import("./engine/cognition/v2/operational-facts.ts");
+    const { createProfessionalKnowledge } = await import("./engine/cognition/v2/professional-knowledge.ts");
+    cognitionV2.operationalFacts = createOperationalFacts({ db: tdb });
+    cognitionV2.professionalKnowledge = createProfessionalKnowledge({ db, personas: personaRegistry, rag });
+    const admitSlowDrafts = async (identity: import("../../../packages/domain/src/cognition-v2.ts").CognitiveIdentity, origin: { threadId: string; runId: string; inputEventId: string }, jobId: string) => {
       const { tenantId, actorId } = identity;
       const executorRoleId = slowExecutorRole(tenantId, actorId);
       if (!executorRoleId) throw new AppError("SLOW_AUTHORITY_PORT_UNAVAILABLE", 503);
@@ -967,7 +974,10 @@ app.get("/api/health", async (c) => {
       if (!job) throw new AppError("SLOW_DRAFTS_NOT_AVAILABLE", 404);
       return runInTenantScope({ tenantId, actorId }, () => proposeFromSlow(authorityGate,
         { tenantId, actorId, jobId, executorRoleId }, job.drafts, { authorizedEvidence: job.authorizedEvidence }));
-    }));
+    };
+    const { slowDraftRoutes } = await import("./slow-draft-routes.ts");
+    app.route("/api/cognition-v2/slow-drafts", slowDraftRoutes({ runtime: cognitionV2, executorRole: slowExecutorRole, admit: admitSlowDrafts }));
+    app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2, admitSlowDrafts));
     if (process.env.OBSERVER_LLM_ENABLED === "true") {
       const { bindObserver } = await import("./engine/observer/runtime-binding.ts");
       const { observerRoutes } = await import("./routes/observer.ts");
@@ -1213,6 +1223,13 @@ app.post("/api/billing/customer", async (c) => {
   setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()], installed: () => observedInstallations });
   app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
   app.route("/api/operations", authorityRoutes(authorityGate));
+  // CIRCUITO_COMPLETO_V1 - equipo (C04), vistas desde el chat (C09) y capacidades (C12).
+  const { teamRoutes } = await import("./team-routes.ts");
+  app.route("/api/team", teamRoutes({ db: tdb, users, tenants: tenantService, personas: personaRegistry, authz: { pdp, fieldFilter }, authorizeRead: authorizeWorkspaceRead }));
+  const { viewMatchRoutes } = await import("./routes/view-match.ts");
+  app.route("/api/view-match", viewMatchRoutes(workspaceModuleRegistry, authorizeWorkspaceRead));
+  const { tenantCapabilityRoutes } = await import("./tenant-capability-routes.ts");
+  app.route("/api/tenant-capabilities", tenantCapabilityRoutes({ agent, tenants: tenantService, installed: installedCapabilityEvidence }));
   app.route("/api/agent-personas", personasRoutes({
     registry: personaRegistry,
     db,
