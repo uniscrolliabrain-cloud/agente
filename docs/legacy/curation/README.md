@@ -49,3 +49,7 @@ Dos catálogos complementarios:
 - **Marketplace**: mini-ebooks, templates, boilerplates, pipelines, SOPs, patchsets y campañas listas para empaquetar. Cada producto define destinatario, problema, entregables, dependencias, instrucciones, evidencia, licencia, derechos de redistribución, seguridad y estado de preparación. Gumroad es un canal objetivo, no una publicación autorizada automáticamente.
 
 Clasificar cada hallazgo directamente al descubrirlo. Un concepto puede alimentar varios productos y una campaña puede combinar varios activos. Distinguir patrimonio interno, candidato comercial, paquete construido, paquete probado y producto publicado. No confundir un patchset histórico con uno instalable en versiones actuales. No publicar secretos, datos de clientes ni código sin revisar derechos.
+
+## MT04 — Fábrica operativa y servicios
+
+[Expediente de recuperación](03-FACTORY-Y-SERVICIOS.md). 18 nuevos candidatos a papers y 50 activos/productos candidatos; seis combinaciones comerciales propuestas. Total acumulado: 30 papers candidatos y 66 productos candidatos. Lectura focal de fuentes históricas, no certificación de software ni publicación comercial.
