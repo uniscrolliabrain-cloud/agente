@@ -1,0 +1,15 @@
+diff --git a/apps/server/src/engine/events/schemas.ts b/apps/server/src/engine/events/schemas.ts
+--- a/apps/server/src/engine/events/schemas.ts
++++ b/apps/server/src/engine/events/schemas.ts
+@@ -38,2 +38,3 @@
+ export const payloadSchemas: Record<SystemEventType, z.ZodTypeAny> = {
++  "transversal.delivery.created": z.strictObject({ deliveryId: z.string().min(1).max(200), recipientActorId: z.string().min(1).max(200), tenantId: z.string().min(1).max(200) }),
+   "sop.pattern.activated": z.strictObject({ sopId: z.string().min(1).max(200), sopVersion: z.number().int().positive(), draftDigest: z.string().regex(/^[a-f0-9]{64}$/), activationDigest: z.string().regex(/^[a-f0-9]{64}$/), approvalId: z.string().min(1).max(200) }),
+diff --git a/apps/server/src/engine/events/types.ts b/apps/server/src/engine/events/types.ts
+--- a/apps/server/src/engine/events/types.ts
++++ b/apps/server/src/engine/events/types.ts
+@@ -96,3 +96,4 @@
+   // Posventa
+   "conversation.opened", "conversation.routed", "conversation.closed",
++  "transversal.delivery.created",
+   // Inventory
