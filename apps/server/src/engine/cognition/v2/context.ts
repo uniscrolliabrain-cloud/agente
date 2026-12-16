@@ -393,7 +393,7 @@ export class CardDeliveryLedger {
       await db.rawQuery(`INSERT INTO cognition_v2_deliveries(tenant,id,actor,card_id,revision,snapshot_id,status,consumer_ref)
         VALUES($1,$2,$3,$4,$5,$6,'pending',$7) ON CONFLICT DO NOTHING`, [identity.tenantId, id, identity.actorId, cardId, ref.revision, snapshotId, consumerRef ?? null]);
       const [lease] = await db.rawQuery<{ fence: string }>(`UPDATE cognition_v2_deliveries SET status='leased',fence=fence+1,lease_until=$4
-        WHERE tenant=$1 AND id=$2 AND actor=$3 AND status<>'acknowledged' AND (lease_until IS NULL OR lease_until<=$5) RETURNING fence`,
+        WHERE tenant=$1 AND id=$2 AND actor=$3 AND status IN ('pending','leased','rendered') AND (lease_until IS NULL OR lease_until<=$5) RETURNING fence`,
         [identity.tenantId, id, identity.actorId, new Date(this.clock() + leaseMs).toISOString(), new Date(this.clock()).toISOString()]);
       return lease ? { id, fence: Number(lease.fence), cardId, revision: ref.revision } : null;
     });
@@ -441,8 +441,8 @@ export class CardDeliveryLedger {
       await this.context.assertAuthorized(identity);
       const [delivery] = await db.rawQuery<{ snapshot_id: string; status: string; receipt_id: string; fence: string }>(`SELECT snapshot_id,status,receipt_id,fence FROM cognition_v2_deliveries WHERE tenant=$1 AND id=$2 AND actor=$3 FOR UPDATE`, [identity.tenantId, id, identity.actorId]);
       if (!delivery || Number(delivery.fence) !== fence) return false;
-      if (delivery.status === "acknowledged") return state === "acknowledged" && delivery.receipt_id === receiptId;
       if (!await this.context.readSnapshot(identity, delivery.snapshot_id)) return false;
+      if (delivery.status === "acknowledged") return state === "acknowledged" && delivery.receipt_id === receiptId;
       const rows = await db.rawQuery(`UPDATE cognition_v2_deliveries SET status=$5,receipt_id=$6 WHERE tenant=$1 AND id=$2 AND actor=$3
         AND fence=$4 AND lease_until>$7 AND status=$8 RETURNING id`,
       [identity.tenantId, id, identity.actorId, fence, state, receiptId ?? null, new Date(this.clock()).toISOString(), state === "rendered" ? "leased" : "rendered"]);
