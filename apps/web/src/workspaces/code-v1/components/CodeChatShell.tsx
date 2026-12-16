@@ -8,6 +8,7 @@ import { useCodeLive } from "../hooks/useCodeLive";
 import { CodeMessage, ApprovalCard } from "./CodeMessage";
 import { useCodePreview } from "../hooks/useCodePreview";
 import { CodeBrand } from "./CodeBrand";
+import { CodeCampaignStudio } from "./CodeCampaignStudio";
 import "../styles/code-shell.css";
 
 async function uploadCodeFile(file:File):Promise<ChatAttachment>{
@@ -58,6 +59,7 @@ function CodeRunConsent({openHands,contributor,onCancel,onConfirm}:{
 
 export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>void;live?:boolean;recoveryScope?:{tenantId:string;actorId:string}}) {
  const [rail,setRail]=useState(false);
+ const [studio,setStudio]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
  const [consent,setConsent]=useState<{attachments:readonly {id:string}[];session:string|null;draft:string;engine:string;model:string;auto:boolean}|null>(null);
@@ -117,6 +119,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  },[messageCount,reply?.text,thinking]);
 
  function openChat(id:string|null){
+  setStudio(false);
   composerGeneration.current+=1;
   stickToBottom.current=true;
   setConsent(null);
@@ -148,6 +151,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
    <div className="agcode-row"><CodeBrand size={44}/><div className="agcode-grow"><small>AgntiaPro</small><h2>Agntia Code</h2></div><button className="agcode-icon agcode-rail-close" aria-label="Cerrar menú" onClick={()=>setRail(false)}><X/></button></div>
    <div className="agcode-card agcode-row"><Github size={21}/><div className="agcode-grow"><strong>Repositorio</strong><div className="agcode-muted">{live?remote.checkout||"Sin repositorio conectado":"Vista previa"}</div></div></div>
    <nav className="agcode-nav" aria-label="Conversaciones"><button onClick={()=>openChat(null)}><Plus size={19}/> Nueva conversación</button><strong>Chats ({chats.length})</strong>{chats.map(chat=><button key={chat.id} aria-current={active===chat.id?"page":undefined} onClick={()=>openChat(chat.id)}><MessageSquare size={18}/><span className="agcode-chat-title">{chat.title}</span></button>)}</nav>
+   {!live&&<nav className="agcode-nav" aria-label="Herramientas de construcción"><button type="button" aria-pressed={studio} onClick={()=>{setStudio(v=>!v);setRail(false);}}>Campañas y macroturnos</button></nav>}
    <div className="agcode-grow"/><div className="agcode-card"><strong>{live?(connected?"Computer conectado":"Computer sin conectar"):"Demo"}</strong>{live&&remote.executionBusy&&<p className="agcode-muted">Ejecución activa</p>}</div>
    <button className="agcode-row" onClick={onClose}><ArrowLeft size={20}/> Volver a la app</button>
   </aside>
@@ -157,7 +161,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      onClick={()=>{if(window.matchMedia("(max-width:767px)").matches)setRail(value=>!value);else setDesktopRail(value=>!value);}}><Menu size={23}/></button>
     <button className="agcode-icon" aria-label="Configuración" onClick={()=>setSettings(true)}><Settings size={22}/></button>
    </header>
-   <main className="agcode-main" ref={scrollRef} onScroll={event=>{
+   <main className="agcode-main" hidden={studio} ref={scrollRef} onScroll={event=>{
     const main=event.currentTarget;
     stickToBottom.current=main.scrollHeight-main.scrollTop-main.clientHeight<80;
    }}>
@@ -168,7 +172,8 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {thinking&&<CodeThinking sending={remote.submitting}/>}
     </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>Agntia Code</h1></div>}
    </main>
-   <footer className="agcode-bottom">
+   {!live&&<div hidden={!studio} style={{flex:"1 1 0",minHeight:0,overflow:"auto"}}><CodeCampaignStudio/></div>}
+   <footer className="agcode-bottom" hidden={studio}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
      {!connected&&<button type="button" disabled={remote.reconnecting} onClick={remote.reconnect}>{remote.reconnecting?"Reconectando…":"Reconectar"}</button>}
