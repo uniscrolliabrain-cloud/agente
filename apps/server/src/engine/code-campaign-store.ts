@@ -43,7 +43,10 @@ export class CodeCampaignStore{
  async listMacroturns(campaignId:string){
   const campaign=await this.getCampaign(campaignId);
   const rows=await this.db.list(this.owner,turnKind,{limit:1000});
-  return rows.map(raw=>this.bound(turnRow.parse(raw))).filter(row=>row.campaignId===campaign.id&&row.projectId===campaign.projectId).sort((a,b)=>a.ordinal-b.ordinal);
+  const turns=rows.map(raw=>this.bound(turnRow.parse(raw))).filter(row=>row.campaignId===campaign.id&&row.projectId===campaign.projectId).sort((a,b)=>a.ordinal-b.ordinal);
+  // Canonical task records are the source of truth; recover links even after a crash between writes.
+  const tasks=await this.db.list<AgentTask>(this.owner,"tasks",{limit:1000});
+  return turns.map(turn=>({...turn,taskIds:[...new Set([...turn.taskIds,...tasks.filter(task=>task.tenantId===this.tenantId&&task.assignedBy===this.owner&&task.state.projectId===turn.projectId&&task.state.codeCampaignId===campaign.id&&task.state.codeMacroturnId===turn.id).map(task=>task.id)])]}));
  }
  async getCampaign(campaignId:string){
   this.scope();
