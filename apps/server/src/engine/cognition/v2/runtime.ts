@@ -28,6 +28,7 @@ import { recordFastTurnTiming } from "../../observation/fast-timing.ts";
 import { SlowObservationBridge } from "./slow-observation.ts";
 import { SlowCognitionQueue, type SlowProvider, type SemanticClassifier } from "./slow.ts";
 import { CopilotInferenceProvider, type StreamingProvider } from "./provider.ts";
+import { observeProviderCall } from "../../observation/provider-usage.ts";
 import { DeliveryRecoveryWorker } from "./delivery-recovery.ts";
 import { CardOntologyService } from "../chromatic/card-ontology.ts";
 import { LegacyCardBackfill, legacyEvidenceResolver } from "./legacy-backfill.ts";
@@ -108,7 +109,7 @@ export class CognitionV2Runtime {
     });
     this.projector = new CognitiveProjector(this.context.projections);
     this.kernelReceipts = new KernelReceiptProjector(db, records, tenants);
-    this.slow = new SlowCognitionQueue(db, this.sink, this.context, { infer: (input, signal) => provider.infer ? provider.infer(input, signal) : Promise.reject(Error("SLOW_PROVIDER_UNCONFIGURED")) }, typeof classifier === "function" ? classifier(this.context) : classifier);
+    this.slow = new SlowCognitionQueue(db, this.sink, this.context, { infer: (input, signal) => provider.infer ? observeProviderCall(db, {tenantId:input.identity.tenantId,lane:"slow",persona:null,correlation:input.origin?.inputEventId??null}, onUsage => provider.infer!(input, signal, onUsage)) : Promise.reject(Error("SLOW_PROVIDER_UNCONFIGURED")) }, typeof classifier === "function" ? classifier(this.context) : classifier);
     this.verifyHumanOrigin = async (identity, origin) => {
       const human = await this.humanTurns.resolve(identity, origin.threadId, origin.inputEventId);
       if (!human || human.payload.runId !== origin.runId) return false;
@@ -434,7 +435,7 @@ export class CognitionV2Runtime {
             let pendingDelivery = Promise.resolve();
             let deliveryFailed = false;
             let deliveryError: unknown;
-            const result = await this.provider.stream({
+            const result = await observeProviderCall(this.db,{tenantId:identity.tenantId,lane:"fast",persona:personaId??null,correlation:key},onUsage=>this.provider.stream({
               ...request, messages: dispatched, state: {}, tools: [], context: [], forwardedProps: {},
             }, prompt.text, "fast", signal, event => {
               if (signal.aborted || deliveryFailed) return;
@@ -454,7 +455,7 @@ export class CognitionV2Runtime {
                 deliveryFailed = true;
                 deliveryError = error;
               });
-            }).finally(() => pendingDelivery);
+            },onUsage)).finally(() => pendingDelivery);
             if (deliveryFailed) throw deliveryError;
             return result;
           }, controller.signal);

@@ -46,7 +46,6 @@ import { RateLimiter } from "./rate-limit.ts";
 import { requestLogger } from "./middleware/request-logger.ts";
 import { logContext } from "./log.ts";
 import { Files } from "./files.ts";
-import { transferCodeAttachments } from "./code/attachment-transfer.ts";
 import { GoogleAuth } from "./google-auth.ts";
 import { WorkspaceService } from "./workspace.ts";
 import { UserService } from "./users.ts";
@@ -1042,70 +1041,8 @@ app.get("/api/health", async (c) => {
       },
     });
   });
-  // Founder-only CODE PMV proxy. Browser credentials never reach Computer.
-  app.all("/api/code/*", bodyLimit({
-    maxSize: 160000,
-    onError: (c) => c.json({ error: "body_too_large" }, 413),
-  }), async (c) => {
-    const principal = c.get("ctx");
-    if (!await isFounder(principal)) return c.json({ error: "code_forbidden" }, 403);
-    const token = process.env.CODE_BRIDGE_TOKEN;
-    // Fixed private Fly address, not a user-selected upstream.
-    const base = CODE_BRIDGE_BASE;
-    if (!token || process.env.CODE_PROXY_ENABLED !== "1") return c.json({ error: "code_unavailable" }, 503);
-    const path = c.req.path.slice("/api/code".length);
-    const get = /^(?:\/(?:health|model-catalog|chats|tools|controls|loop)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:messages|events|native|notices|output\/[a-f0-9-]{36}))$/;
-    const post = /^(?:\/(?:runs|controls|tools\/policy|tools\/decision)|\/sessions\/[a-zA-Z0-9_-]{1,80}\/(?:cancel|loop\/stop))$/;
-    const method = c.req.method;
-    if (!(method === "GET" ? get.test(path) : method === "POST" && post.test(path))) {
-      return c.json({ error: "code_route_denied" }, 404);
-    }
-    // Execution remains disabled until effective isolation is deployed.
-    if (path === "/runs" && process.env.CODE_EXECUTION_CERTIFIED !== "1") return c.json({error:"code_isolation_pending"},503);
-    const safeCodeRunId = (value: unknown) =>
-      typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : undefined;
-    let codeRunId: string | undefined;
-    try {
-      const after = c.req.query("after");
-      const query = after !== undefined && /\/output\//.test(path) && /^\d{1,12}$/.test(after) ? "?after=" + after : "";
-      let body = method === "POST" ? await c.req.text() : undefined;
-      if (body !== undefined && Buffer.byteLength(body) > 160000) return c.json({error:"body_too_large"},413);
-      if (path === "/runs" && body !== undefined) {
-        try { codeRunId = safeCodeRunId(JSON.parse(body)?.requestId); }
-        catch { /* The bridge validates the request body. */ }
-      }
-      if(path==="/runs" && body!==undefined){
-        let parsed: any;
-        try { parsed=JSON.parse(body); } catch { return c.json({error:"invalid_json"},400); }
-        if(parsed?.attachments!==undefined){
-          if(process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1"||process.env.CODE_ATTACHMENT_TRANSFER_ENABLED!=="1")return c.json({error:"code_attachments_unavailable"},503);
-          const refs=z.array(z.strictObject({id:z.string().uuid()})).min(1).max(5).refine(items=>new Set(items.map(item=>item.id)).size===items.length).safeParse(parsed.attachments);
-          if(!refs.success||!codeRunId||typeof parsed.sessionId!=="string"||!/^[a-zA-Z0-9_-]{1,80}$/.test(parsed.sessionId)||parsed.loop||parsed.sprint)return c.json({error:"invalid_code_attachments"},400);
-          if(refs.data.length>1&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
-          const receipts=await transferCodeAttachments({files,owner:principal.owner,tenantId:principal.tenantId,sessionId:parsed.sessionId,runId:codeRunId.toLowerCase(),artifactIds:refs.data.map(ref=>ref.id),base,token});
-          body=JSON.stringify({...parsed,attachments:receipts.map(({id,sha256,name,mimeType,size})=>({id,sha256,metadata:{name,mimeType,size}}))});
-        }
-      }
-      const response = await fetch(base + path + query, {
-        method, headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        ...(body !== undefined ? {body} : {}), redirect: "error", signal: AbortSignal.timeout(15000)
-      });
-      if(path==="/runs"){
-        const runId=safeCodeRunId(response.headers.get("X-Code-Run-Id"))??codeRunId;
-        if(runId)console.info(JSON.stringify({event:"code_proxy_run",runId,status:response.status}));
-      }
-      if (response.status === 401) return c.json({error:"code_upstream_auth_failed"},502);
-      if(path==="/health"&&method==="GET"&&response.ok){
-        const health=await response.json();
-        const attachmentsEnabled=health.attachmentsEnabled===true&&process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1"&&process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1"&&process.env.CODE_EXECUTION_CERTIFIED==="1";
-        return c.json({...health,attachmentsEnabled,multipleAttachmentsEnabled:attachmentsEnabled&&health.multipleAttachmentsEnabled===true&&process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1"},200,{"cache-control":"no-store"});
-      }
-      return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
-    } catch {
-      if(codeRunId)console.warn(JSON.stringify({event:"code_proxy_run_unconfirmed",runId:codeRunId}));
-      return c.json({error:"code_unavailable"},503);
-    }
-  });
+  // FOUNDER_CODE_CHAT_REMOVED_V1 - el chat directo del fundador con el Computer se ha retirado.
+  // El trabajo de codigo pasa por el runtime gobernado (code_run / code_await).
   app.get("/api/workspace", async (c) => {
     const owner = c.get("owner");
     const snapshot = await workspace.snapshot(owner, c.req.query("q"));
@@ -1282,7 +1219,11 @@ app.post("/api/billing/customer", async (c) => {
   // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
   // OBSERVATION_ROUTES_V1 - informes de observacion (solo lectura, empresa de la sesion).
   // OBSERVATION_CAPABILITIES_V1 - la observacion lee el registro C8 y los ejecutores de este proceso.
-  setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()] });
+  // One installation receipt feeds cognition and observation; the census reports the
+  // package version (pin), not the contract version, and never invents a missing pin.
+  const observedInstallations = Object.freeze(installedCapabilityEvidence.map(entry => ({ ...entry,
+    version: entry.pin?.version ?? "NO_DATA", state: entry.pin ? "registered_with_pin" : "registered_unpinned" })));
+  setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()], installed: () => observedInstallations });
   app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
   app.route("/api/operations", authorityRoutes(authorityGate));
   app.route("/api/agent-personas", personasRoutes({

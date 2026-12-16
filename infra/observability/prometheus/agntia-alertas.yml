@@ -26,3 +26,24 @@ groups:
           severity: info
         annotations:
           summary: "No llegan metricas de observacion: revisa OBSERVATION_METRICS_REFRESH_MINUTES y METRICS_TOKEN"
+      - alert: AgntiaApiNoDisponible
+        expr: up{job="agntia-api"} == 0 or absent(up{job="agntia-api"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus no puede observar la API"
+      - alert: AgntiaExportadorConfiguracionInvalida
+        expr: agente_otel_config_invalid == 1 or agente_sentry_config_invalid == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Configuración de exportador rechazada"
+      - alert: AgntiaExportadorAtascado
+        expr: agente_otel_stalled == 1 or agente_sentry_stalled == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Exportador de telemetría atascado"

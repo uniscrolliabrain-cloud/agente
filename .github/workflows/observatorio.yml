@@ -5,7 +5,7 @@ name: Observatorio diario
 # señales de desvío). No toca main ni despliega nada. Lanzable a mano desde Actions.
 on:
   schedule:
-    - cron: "41 4 * * *"
+    - cron: "17 3 * * *"
   workflow_dispatch:
   # Para probar cambios del propio observatorio sin esperar a main.
   push:
@@ -43,7 +43,7 @@ jobs:
         run: |
           mkdir -p "$PREV"
           if git rev-parse -q --verify origin/observatorio >/dev/null; then
-            last=$(git ls-tree --name-only origin/observatorio informes/ | sort | tail -1)
+            last=$(git ls-tree --name-only origin/observatorio informes/ | awk -v today="informes/$(date -u +%F)" '$0 < today' | sort | tail -1)
             if [ -n "$last" ]; then git archive origin/observatorio "$last" | tar -x -C "$PREV" --strip-components=2; fi
             echo "previo: $last"
           fi
@@ -87,10 +87,23 @@ jobs:
       - name: Runtime desplegado
         continue-on-error: true
         env:
-          AGNTIA_API_URL: ${{ secrets.AGNTIA_API_URL }}
-          AGNTIA_OBS_EMAIL: ${{ secrets.AGNTIA_OBS_EMAIL }}
-          AGNTIA_OBS_PASSWORD: ${{ secrets.AGNTIA_OBS_PASSWORD }}
-        run: npx tsx scripts/observe/runtime-informes.ts --dir "$OUT" --days 1
+          AGNTIA_OBS_PRIVATE_OUTPUT: ${{ (github.event.repository.private == true || vars.AGNTIA_OBS_PUBLIC_OK == '1') && '1' || '0' }}
+          AGNTIA_OBS_TENANTS: ${{ vars.AGNTIA_OBS_TENANTS }}
+          AGNTIA_API_URL: ${{ (github.event.repository.private == true || vars.AGNTIA_OBS_PUBLIC_OK == '1') && secrets.AGNTIA_API_URL || '' }}
+          AGNTIA_OBS_EMAIL: ${{ (github.event.repository.private == true || vars.AGNTIA_OBS_PUBLIC_OK == '1') && secrets.AGNTIA_OBS_EMAIL || '' }}
+          AGNTIA_OBS_PASSWORD: ${{ (github.event.repository.private == true || vars.AGNTIA_OBS_PUBLIC_OK == '1') && secrets.AGNTIA_OBS_PASSWORD || '' }}
+        run: npx tsx scripts/observe/runtime-informes.ts --dir "$OUT" --previous "$PREV" --days 1
+
+      - name: Repositorios hijos
+        env:
+          AGNTIA_CHILDREN_TOKEN: ${{ (github.event.repository.private == true || vars.AGNTIA_OBS_PUBLIC_OK == '1') && secrets.AGNTIA_CHILDREN_TOKEN || '' }}
+        run: npx tsx scripts/observe/repos-hijos.ts --dir "$OUT"
+
+      - name: Infraestructura de observabilidad
+        env:
+          AGNTIA_API_URL: ${{ (github.event.repository.private == true || vars.AGNTIA_OBS_PUBLIC_OK == '1') && secrets.AGNTIA_API_URL || '' }}
+          METRICS_TOKEN: ${{ (github.event.repository.private == true || vars.AGNTIA_OBS_PUBLIC_OK == '1') && secrets.METRICS_TOKEN || '' }}
+        run: npx tsx scripts/observe/infra-observabilidad.ts --dir "$OUT"
 
       - name: Informes
         run: |
@@ -111,6 +124,7 @@ jobs:
           npx tsx scripts/observe/code-report.ts --days 1 --gates gates.json --out "$OUT/codigo.md"
           npx tsx scripts/observe/campaign-report.ts --days 1 --prs prs.json --out "$OUT/campanas.md" --json "$OUT/campanas.json"
           npx tsx scripts/observe/resumen.ts $A
+          npx tsx scripts/observe/direccion.ts $A
 
       - name: Publicar en la rama observatorio
         run: |
@@ -122,7 +136,28 @@ jobs:
           else
             git worktree add --detach /tmp/obs && (cd /tmp/obs && git checkout -q --orphan observatorio && git rm -rqf .)
           fi
-          mkdir -p "/tmp/obs/informes/$day" && cp -r "$OUT"/. "/tmp/obs/informes/$day/"
+          # Publicación compatible: conservar las rutas históricas y centralizar el día.
+          test -s "$OUT/README.md"
+          mkdir -p "/tmp/obs/informes" "/tmp/obs/docs/observabilidad"
+          for target in "/tmp/obs/informes/$day" "/tmp/obs/docs/observabilidad/$day"; do
+            rm -rf -- "$target"
+            mkdir -p "$target"
+            cp -r "$OUT"/. "$target/"
+          done
+          test -s "$OUT/00-resumen-ejecutivo.md"
+          cp "$OUT/00-resumen-ejecutivo.md" /tmp/obs/docs/observabilidad/ULTIMO-INFORME.md
+          cp "$OUT/ALERTAS.md" /tmp/obs/docs/observabilidad/ALERTAS.md
+          sed -i "s#](\([a-z0-9-]*\.md\))#]($day/\1)#g" /tmp/obs/docs/observabilidad/ULTIMO-INFORME.md
+          {
+            echo "# Observabilidad de AgntiaPro"
+            echo
+            echo "## Último informe: [$day]($day/00-resumen-ejecutivo.md)"
+            echo
+            echo "## Histórico centralizado"
+            find /tmp/obs/docs/observabilidad -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r | sed 's#.*#- [&]( &/README.md)#; s#( #(#'
+            echo
+            echo "[Histórico anterior y entradas originales](../../README.md)"
+          } > /tmp/obs/docs/observabilidad/README.md
           cd /tmp/obs
           {
             echo "# Observatorio de AgntiaPro"
@@ -137,7 +172,21 @@ jobs:
             echo "## Histórico"
             ls -1 informes | sort -r | sed 's#.*#- [&](informes/&/README.md)#'
           } > README.md
-          git add -A && git commit -qm "observatorio: $day" && git push -q origin observatorio
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -qm "observatorio: $day"
+            for attempt in 1 2 3 4; do
+              if git push -q origin observatorio; then exit 0; fi
+              git pull -q --rebase origin observatorio
+            done
+            echo "::error::No se ha podido publicar el informe diario"
+            exit 1
+          fi
+      - name: Aviso de fallo del observatorio
+        if: failure()
+        run: |
+          echo "::error::Observatorio diario fallido; revisar ejecución $GITHUB_RUN_ID"
+          echo "## Observatorio fallido: no considerar el día certificado" >> "$GITHUB_STEP_SUMMARY"
       # Aviso al móvil: las señales del día van a un issue fijo (la app de GitHub notifica).
       - name: Avisar si hay señales de desvío
         continue-on-error: true
@@ -147,12 +196,12 @@ jobs:
           n=$(grep -m1 -o 'Señales de desvío · [0-9]*' "$OUT/README.md" | grep -o '[0-9]*$' || echo 0)
           [ "${n:-0}" -gt 0 ] || exit 0
           title="Observatorio: señales de desvío"
-          body=$(sed -n '/^## Señales de desvío/,/^## Informes/p' "$OUT/README.md" | sed '$d'; echo; echo "Informes: https://github.com/${{ github.repository }}/tree/observatorio/informes/$(date -u +%F)")
+          body=$(sed -n '/^## Señales de desvío/,/^## Informes/p' "$OUT/README.md" | sed '$d'; echo; echo "Informes: https://github.com/${{ github.repository }}/tree/observatorio/docs/observabilidad/$(date -u +%F)")
           num=$(gh issue list -R "${{ github.repository }}" --state open --search "\"$title\" in:title" --json number --jq '.[0].number' 2>/dev/null)
           if [ -n "$num" ]; then gh issue comment "$num" -R "${{ github.repository }}" --body "$body"
           else gh issue create -R "${{ github.repository }}" --title "$title" --body "$body"; fi
       - name: Resumen en Actions
-        run: cat "$OUT/README.md" >> "$GITHUB_STEP_SUMMARY"
+        run: cat "$OUT/00-resumen-ejecutivo.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: observatorio-${{ github.run_id }}
