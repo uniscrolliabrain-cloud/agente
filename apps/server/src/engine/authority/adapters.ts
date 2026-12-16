@@ -146,14 +146,18 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
     },
     async release(owner, taskId, approvalId) {
       const task = await db.get<AgentTask>(owner, "tasks", taskId);
-      const review = await db.get<{ tenantId: string; status: string; taskId?: string; operationDecisionId: string; principal: string }>(owner, "actions", approvalId);
-      const decision = review && await db.get<{ status: string; owner: string; tenantId: string; taskId?: string; reviewId?: string }>(KERNEL_OWNER, "operation-decisions", review.operationDecisionId);
+      const review = await db.get<{ tenantId: string; status: string; taskId?: string; operationDecisionId: string; principal: string; hash?: string; revision?: string; kind?: string; data?: unknown }>(owner, "actions", approvalId);
+      const decision = review && await db.get<{ status: string; owner: string; tenantId: string; taskId?: string; reviewId?: string; revision?: string }>(KERNEL_OWNER, "operation-decisions", review.operationDecisionId);
       if (!task || !review || !decision || decision.status !== "accepted" || decision.owner !== owner ||
           review.principal !== owner || decision.tenantId !== task.tenantId || review.tenantId !== task.tenantId ||
           decision.taskId !== taskId || review.taskId !== taskId || decision.reviewId !== approvalId ||
+          !decision.revision || review.hash !== decision.revision || review.revision !== decision.revision ||
           (review.status !== "executing" && review.status !== "succeeded"))
         throw Error("OPERATION_RELEASE_BINDING_INVALID");
       if (task.kind === "operation") {
+        const op = task.state.operation as { decisionId?: string; operation?: string; input?: unknown } | undefined;
+        if (!op || op.decisionId !== review.operationDecisionId || op.operation !== review.kind ||
+            digest(op.input) !== digest(review.data)) throw Error("OPERATION_RELEASE_BINDING_INVALID");
         if (task.status !== "paused" && task.state.approvalId !== approvalId) throw Error("OPERATION_RELEASE_CONFLICT");
         if (task.status === "paused" && review.status !== "executing") throw Error("OPERATION_RELEASE_REVIEW_CLOSED");
         await service.releaseOperation(owner, taskId, approvalId);
