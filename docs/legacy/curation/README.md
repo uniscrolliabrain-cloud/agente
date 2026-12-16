@@ -53,3 +53,7 @@ Clasificar cada hallazgo directamente al descubrirlo. Un concepto puede alimenta
 ## MT04 — Fábrica operativa y servicios
 
 [Expediente de recuperación](03-FACTORY-Y-SERVICIOS.md). 18 nuevos candidatos a papers y 50 activos/productos candidatos; seis combinaciones comerciales propuestas. Total acumulado: 30 papers candidatos y 66 productos candidatos. Lectura focal de fuentes históricas, no certificación de software ni publicación comercial.
+
+## MT05 — Metaconocimiento, gramáticas y aprendizaje
+
+[Expediente MT05](04-METACONOCIMIENTO-Y-APRENDIZAJE.md). Recuperación de cinco fuentes, 22 nuevos conceptos, 59 productos candidatos y seis combinaciones comerciales. Acumulado: 52 conceptos y 125 candidatos de producto. Se preservan las doce skills originales y se distinguen frameworks conocidos de las combinaciones propias propuestas. No revisión científica de anterioridad ni paquetes terminados.
