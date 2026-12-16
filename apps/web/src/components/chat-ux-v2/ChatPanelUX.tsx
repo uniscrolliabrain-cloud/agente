@@ -86,19 +86,22 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
         <header className="cux-home" data-enter="true">
           <div className="v2-greeting cux-greeting">✦ {greetingFor(userName)}</div>
           <h1 className="v2-hero-title cux-title">¿En qué te ayudo hoy?</h1>
-          <PersonaSelector value={chat.personaId} onChange={chat.setPersonaId} />
+          <PersonaSelector value={chat.personaId} onChange={chat.streaming ? undefined : chat.setPersonaId} />
         </header>
       )}
 
       {!isEmpty && (
         <div className="cux-conv-top">
-          <PersonaSelector value={chat.personaId} onChange={chat.setPersonaId} />
-          <RoleSelector value={chat.roleId} onChange={chat.setRoleId} />
+          <PersonaSelector value={chat.personaId} onChange={chat.streaming ? undefined : chat.setPersonaId} />
+          <RoleSelector value={chat.roleId} onChange={chat.streaming ? undefined : chat.setRoleId} />
         </div>
       )}
 
+      {chat.streaming && <p role="status" className="cux-chat-status">Turno en curso. El interlocutor solicitado no acredita por sí solo la autoría de la respuesta.</p>}
+
       {!isEmpty && (
         <MessageListUX
+          key={chat.threadId ?? "no-thread"}
           messages={chat.messages}
           streaming={chat.streaming}
           streamBuf={chat.streamBuf}
