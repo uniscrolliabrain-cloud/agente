@@ -3,6 +3,7 @@
 // cada paso en `runStep` (el runner gobernado) y cada avance en `checkpoint`.
 // Las plantillas solo citan datos (`{{input.x}}`, `{{steps.id.x}}`): nunca codigo.
 import type { Procedure, ProcedureStep } from "../../../../../packages/domain/src/kernel-contracts.ts";
+import { runtimeFailureDisposition } from "../execution/outcome.ts";
 
 export interface TemplateScope { input: Record<string, unknown>; steps: Record<string, unknown> }
 const WHOLE = /^\{\{\s*([\w.-]+)\s*\}\}$/;
@@ -48,14 +49,6 @@ export interface ProcedureRun {
   checkpoint(next: number, results: Record<string, unknown>): Promise<void>;
 }
 
-/** Un fallo incierto (el efecto pudo ocurrir) nunca se convierte en "omitido". */
-const uncertain = (error: unknown) => {
-  const value = error as { code?: unknown; status?: unknown; outcome?: { status?: unknown } } | null;
-  return value?.code === "outcome_unknown" || value?.code === "outcome_accepted" ||
-    value?.status === "unknown" || value?.status === "accepted" ||
-    value?.outcome?.status === "unknown" || value?.outcome?.status === "accepted";
-};
-
 export async function runProcedure(procedure: Procedure, input: Record<string, unknown>, run: ProcedureRun) {
   if (!Number.isSafeInteger(run.start) || run.start < 0 || run.start > procedure.steps.length)
     throw Error("PROCEDURE_CHECKPOINT_INVALID");
@@ -71,7 +64,7 @@ export async function runProcedure(procedure: Procedure, input: Record<string, u
       try {
         results[step.id] = await run.runStep(step, resolved as Record<string, unknown>);
       } catch (error) {
-        if (step.required || uncertain(error)) throw error;
+        if (step.required || runtimeFailureDisposition(error) !== "retry_safe") throw error;
         results[step.id] = { skipped: true, reason: "optional step failed" };
       }
     }
