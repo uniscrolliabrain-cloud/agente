@@ -14,7 +14,7 @@ La referencia de variables es `.env.example`; la interpretación efectiva está 
 | AUTH_PROVIDER | Proveedor de autenticación |
 | FAST_LLM_PROVIDER / FAST_LLM_MODEL | Configuración Fast |
 | SLOW_LLM_PROVIDER / SLOW_LLM_MODEL | Configuración Slow |
-| TRANSVERSAL_V3 / TRANSVERSAL_V3_TENANTS | Conversación transversal: `1` y lista de empresas separadas por comas. Hacen falta las dos, y la empresa debe estar ya en Cognition V2 (completo o por personas). Ausente significa apagada. Al encenderla, LAIA atiende todo el chat de esa empresa por Cognition V2; solo un rol V1 elegido a mano conserva el camino anterior. |
+| TRANSVERSAL_V3 / TRANSVERSAL_V3_TENANTS | Conversación transversal: `1` y lista de empresas separadas por comas. Hacen falta las dos, y la empresa debe estar ya en Cognition V2 (completo o por personas). Ausente significa apagada. Encenderla no quita nada: cuando atiende LAIA responde el chat de siempre, con sus herramientas, roles, RAG y cuotas, y además puede pasar la conversación a otro profesional. |
 | COGNITION_V2_SLOW_EXECUTORS | JSON opcional con vínculos explícitos de `tenantId`, `actorId` y `roleId` previamente provisionados. Ausente significa que Slow no puede remitir borradores a revisión. |
 | EMBEDDINGS_LLM_PROVIDER / EMBEDDINGS_LLM_MODEL | Embeddings |
 | COMPUTER_ENABLED / BROWSER_WORKER_URL | Servicios auxiliares |

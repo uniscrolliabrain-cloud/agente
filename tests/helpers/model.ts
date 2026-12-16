@@ -64,6 +64,7 @@ export async function modelFixture(
     });
     response.end("data: [DONE]\n\n");
   });
+  server.keepAliveTimeout = 60_000; // Un turno lento no debe encontrarse la conexión recién cerrada.
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();

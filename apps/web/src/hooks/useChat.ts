@@ -174,7 +174,7 @@ export function useChat(
               i === history.length - 1
                 ? { id: m.id, role: m.role, content: llmContent }
                 : { id: m.id, role: m.role, content: m.content },
-            ).slice(personaId || line ? -16 : 0),
+            ).slice(personaId ? -16 : 0),
           },
           (event: AgUiEvent) => {
             if (!isCurrentRun()) return;

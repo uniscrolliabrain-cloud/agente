@@ -97,9 +97,10 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
         <div className="cux-conv-top">
           {chat.interlocutor ? (
             // En una conversación se pide hablando; la lista queda a mano sin tapar los mensajes.
-            <details>
+            <details style={{ width: "100%" }}>
               <summary style={{ fontSize: 12, cursor: "pointer", color: "var(--v2-text-3)" }}>Elegir con quién hablar</summary>
               <PersonaSelector value={chat.personaId} governed onChange={chat.streaming ? undefined : chat.setPersonaId} />
+              <RoleSelector value={chat.roleId} onChange={chat.streaming ? undefined : chat.setRoleId} />
             </details>
           ) : (<>
             <PersonaSelector value={chat.personaId} onChange={chat.streaming ? undefined : chat.setPersonaId} />

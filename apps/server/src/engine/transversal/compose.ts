@@ -116,6 +116,21 @@ export class TransversalRuntime {
     if (!this.enabledFor(identity.tenantId)) throw Error("TRANSVERSAL_DISABLED");
     return this.orchestrator.orchestrateTurn(identity, turn);
   }
+  /** Is the thread with LAIA (or nobody in particular)? */
+  async isHome(identity: CognitiveIdentity, threadId: string): Promise<boolean> {
+    const state = await this.ports.threads.read(identity, threadId);
+    return state.current.kind === "default" || digest(state.current) === digest(await this.ports.home!(identity));
+  }
+  /** The chat's own history is one list of answers. Say which ones were someone else's. */
+  attribute<M extends { role: string; content?: unknown }>(identity: CognitiveIdentity, messages: readonly M[], turn: TurnOrchestration): M[] {
+    const said = (turn.bridge?.segments ?? []).filter(s => s.role === "assistant");
+    return messages.map(m => {
+      const match = m.role === "assistant" && typeof m.content === "string" ? said.find(s => s.text.trim() === (m.content as string).trim()) : undefined;
+      if (match?.sourceInterlocutor.kind !== "persona") return m;
+      const name = this.d.registry.get(identity.tenantId, match.sourceInterlocutor.personaId)?.persona.displayName ?? "Otro profesional";
+      return { ...m, content: `[Respondió ${name}, no tú] ${m.content as string}` };
+    });
+  }
   /** Bounded, non-authoritative data for Fast. The bridge is data; the facts are server evidence. */
   render(turn: TurnOrchestration): { facts: string; bridge: string } {
     return {

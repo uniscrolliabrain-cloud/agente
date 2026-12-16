@@ -146,15 +146,22 @@ export class ConversationAgent extends AbstractAgent {
   }
 
   run(input: RunAgentInput): Observable<BaseEvent> {
+    // TRANSVERSAL_V3 - encender la conversacion transversal no apaga nada: cuando atiende
+    // LAIA responde este mismo chat, con sus herramientas, roles, RAG y kernel. V2 solo
+    // registra el turno, decide el interlocutor y aporta el contexto compartido.
+    if (this.service.cognitionV2?.servesTransversal(input))
+      return this.service.cognitionV2.chat(this.owner, input, undefined, (shared, messages) => this.speak({ ...input, messages }, shared));
+    return this.speak(input);
+  }
+
+  private speak(input: RunAgentInput, shared = ""): Observable<BaseEvent> {
     // C11_CONVERSATION_CUTOVER_V2: independently implemented path; V1 only
     // serves tenants outside the explicit synthetic allowlist.
-    if (this.service.cognitionV2?.enabledForRequest()) return this.service.cognitionV2.chat(this.owner, input);
+    if (!shared && this.service.cognitionV2?.enabledForRequest()) return this.service.cognitionV2.chat(this.owner, input);
     // COGNITION_V2_PERSONA_TENANTS_V1 - una persona gobernada elegida en el chat
     // se sirve por V2 aunque el tenant siga en V1 para el resto de conversaciones.
-    if (this.service.cognitionV2?.servesPersona((input.state as { personaId?: unknown } | undefined)?.personaId))
+    if (!shared && this.service.cognitionV2?.servesPersona((input.state as { personaId?: unknown } | undefined)?.personaId))
       return this.service.cognitionV2.chat(this.owner, input);
-    // TRANSVERSAL_V3 - con la bandera, LAIA atiende el hilo entero y puede pasarlo a otro.
-    if (this.service.cognitionV2?.servesTransversal(input.state)) return this.service.cognitionV2.chat(this.owner, input);
     // CONVERSATION_META_HINT_READ_V1
     // KERNEL_CONTEXT_PERSONA_FROM_STATE_V1
     const personaId = (input.state as { personaId?: string } | undefined)?.personaId;
@@ -1026,7 +1033,7 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           cognitionBlock = "";
         }
         const finalPromptWithCognition =
-          finalPromptWithUrgent + (cognitionBlock ? `\n\n${cognitionBlock}` : "");
+          finalPromptWithUrgent + (cognitionBlock ? `\n\n${cognitionBlock}` : "") + shared;
 
         // KERNEL_TURN_OPEN_V5_PROMISE_GATE - esperamos a que la IIFE haya
         // asignado kernelTurnId y kernelCtx antes de arrancar el modelo.
