@@ -7,7 +7,7 @@ import PersonaSelector from "../PersonaSelector";
 import RoleSelector from "../RoleSelector";
 import SuggestionChips from "../SuggestionChips";
 import SopCatalogChip from "./SopCatalogChip";
-import { CHIPS_BY_ROLE, CHIPS_DEFAULT } from "./content";
+import { CHIPS_BY_ROLE, CHIPS_DEFAULT, SIDE_CHAT_IDEAS } from "./content";
 import type { ChatUXState } from "./ChatPanelUX";
 
 export default function ChatOptions({ chat, onIdea }: { chat: ChatUXState; onIdea: (prompt: string) => void }) {
@@ -31,7 +31,7 @@ export default function ChatOptions({ chat, onIdea }: { chat: ChatUXState; onIde
           <PersonaSelector value={chat.personaId} governed={Boolean(chat.interlocutor)} onChange={chat.streaming ? undefined : chat.setPersonaId} />
           <RoleSelector value={chat.roleId} onChange={chat.streaming ? undefined : chat.setRoleId} />
           <p className="cux-options-label">Ideas para empezar</p>
-          <SuggestionChips chips={chips} onSelect={(prompt) => { onIdea(prompt); setOpen(false); }} />
+          <SuggestionChips chips={[...SIDE_CHAT_IDEAS, ...chips]} onSelect={(prompt) => { onIdea(prompt); setOpen(false); }} />
           <SopCatalogChip disabled={chat.streaming} />
           <CognitionTimeline refreshKey={`${chat.threadId}:${chat.messages.length}:${chat.streaming}`} />
         </div>

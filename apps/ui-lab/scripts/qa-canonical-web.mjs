@@ -191,8 +191,8 @@ try {
  await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
  await lp.locator(".settings-menu").getByText("owner@example.test",{exact:true}).waitFor();
  await lp.locator(".settings-menu").getByText("QA-TENANT",{exact:true}).waitFor();
- await lp.locator(".settings-menu").getByRole("button",{name:"Mi perfil"}).click();
- await lp.locator(".modal-sub").getByText("owner@example.test",{exact:true}).waitFor();
+ await lp.locator(".settings-menu").getByRole("button",{name:"Mi cuenta"}).click();
+ await lp.locator(".settings-menu").getByText("owner@example.test",{exact:true}).waitFor();
  // En una sesion real el perfil es editable; el QA lo cierra sin guardar.
  await lp.getByRole("button",{name:"Cerrar",exact:true}).click();
  assert.deepEqual(await lp.evaluate(()=>JSON.parse(localStorage.getItem("agente_user"))),user,"Real owner cache must remain unchanged");

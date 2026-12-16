@@ -1,6 +1,6 @@
 import { speechRecognitionConstructor,collectSpeech,type SpeechRecognitionLike } from "../ux/speech-recognition";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Phone, Plus, Square, Video, X } from "lucide-react";
+import { ArrowUp, Check, CodeXml, LoaderCircle, MessageCircle, Mic, Paperclip, Plus, Square, Video, X } from "lucide-react";
 import { uploadFile } from "../api/files";
 import type { ChatAttachment } from "../types/api";
 import MobileChatActions from "./MobileChatActions";
@@ -56,7 +56,8 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    // Vacío no se mide: al abrirse el panel aún es estrecho y salía una caja alta.
+    if (value) el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [value]);
 
   useEffect(() => {
@@ -182,6 +183,7 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
             else input.removeAttribute("capture");
             input.click();
           }}
+          onCall={(mode) => { closeActions(); openCall(mode); }}
           onDraft={(draft) => {
             setValue((previous) => previous.trim() ? `${previous}\n${draft}` : draft);
             closeActions();
@@ -274,12 +276,6 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
                 onDictate={startVoice}
                 onNote={multimodal.onNote}
               />
-              <button className="v2-composer-tool" type="button" aria-label="Conversación por voz" disabled={streaming} onClick={() => openCall("voice")}>
-                <Phone size={18} aria-hidden="true" />
-              </button>
-              <button className="v2-composer-tool" type="button" aria-label="Videollamada" disabled={streaming} onClick={() => openCall("video")}>
-                <Video size={19} aria-hidden="true" />
-              </button>
             </>
           ) : (
             <>
