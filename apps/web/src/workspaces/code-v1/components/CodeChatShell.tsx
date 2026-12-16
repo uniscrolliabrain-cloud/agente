@@ -11,7 +11,8 @@ import { useCodePreview } from "../hooks/useCodePreview";
 import { CodeBrand } from "./CodeBrand";
 import { CodeConversationStudio } from "./CodeConversationStudio";
 import { CodeExecutionStudio } from "./CodeExecutionStudio";
-import { CodeEditorStudio } from "./CodeEditorStudio";
+import { CodeEditorStudio, type DraftFile } from "./CodeEditorStudio";
+import { CodeReviewStudio } from "./CodeReviewStudio";
 import { CodeCampaignStudio } from "./CodeCampaignStudio";
 import { CodeRepositoryStudio, type CodeTargetDraft } from "./CodeRepositoryStudio";
 import "../styles/code-shell.css";
@@ -64,8 +65,9 @@ function CodeRunConsent({openHands,contributor,onCancel,onConfirm}:{
 
 export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>void;live?:boolean;recoveryScope?:{tenantId:string;actorId:string}}) {
  const [rail,setRail]=useState(false);
- const [studio,setStudio]=useState<"campaigns"|"repositories"|"conversations"|"policy"|"editor"|"execution"|null>(null);
+ const [studio,setStudio]=useState<"campaigns"|"repositories"|"conversations"|"policy"|"editor"|"execution"|"review"|null>(null);
  const [policyDraft,setPolicyDraft]=useState(emptyCodePolicy);
+ const [filesByTarget,setFilesByTarget]=useState<Record<string,DraftFile[]>>({});
  const [target,setTarget]=useState<CodeTargetDraft|null>(null);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
@@ -158,7 +160,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
    <div className="agcode-row"><CodeBrand size={44}/><div className="agcode-grow"><small>AgntiaPro</small><h2>Agntia Code</h2></div><button className="agcode-icon agcode-rail-close" aria-label="Cerrar menú" onClick={()=>setRail(false)}><X/></button></div>
    <div className="agcode-card agcode-row"><Github size={21}/><div className="agcode-grow"><strong>Repositorio</strong><div className="agcode-muted">{live?remote.checkout||"Sin repositorio conectado":target?target.repository+" · "+target.branch:"Vista previa"}</div></div></div>
    <nav className="agcode-nav" aria-label="Conversaciones"><button onClick={()=>openChat(null)}><Plus size={19}/> Nueva conversación</button><strong>Chats ({chats.length})</strong>{chats.map(chat=><button key={chat.id} aria-current={active===chat.id?"page":undefined} onClick={()=>openChat(chat.id)}><MessageSquare size={18}/><span className="agcode-chat-title">{chat.title}</span></button>)}</nav>
-   {!live&&<nav className="agcode-nav" aria-label="Herramientas de construcción"><button type="button" aria-pressed={studio==="campaigns"} onClick={()=>{setStudio(v=>v==="campaigns"?null:"campaigns");setRail(false);}}>Campañas y macroturnos</button><button type="button" aria-pressed={studio==="repositories"} onClick={()=>{setStudio(v=>v==="repositories"?null:"repositories");setRail(false);}}>Repositorios y ramas</button><button type="button" aria-pressed={studio==="conversations"} onClick={()=>{setStudio(v=>v==="conversations"?null:"conversations");setRail(false);}}>Historial de conversaciones</button><button type="button" aria-pressed={studio==="editor"} onClick={()=>{setStudio(v=>v==="editor"?null:"editor");setRail(false);}}>Editor de código</button><button type="button" aria-pressed={studio==="execution"} onClick={()=>{setStudio(v=>v==="execution"?null:"execution");setRail(false);}}>Terminal y ejecuciones</button></nav>}
+   {!live&&<nav className="agcode-nav" aria-label="Herramientas de construcción"><button type="button" aria-pressed={studio==="campaigns"} onClick={()=>{setStudio(v=>v==="campaigns"?null:"campaigns");setRail(false);}}>Campañas y macroturnos</button><button type="button" aria-pressed={studio==="repositories"} onClick={()=>{setStudio(v=>v==="repositories"?null:"repositories");setRail(false);}}>Repositorios y ramas</button><button type="button" aria-pressed={studio==="conversations"} onClick={()=>{setStudio(v=>v==="conversations"?null:"conversations");setRail(false);}}>Historial de conversaciones</button><button type="button" aria-pressed={studio==="editor"} onClick={()=>{setStudio(v=>v==="editor"?null:"editor");setRail(false);}}>Editor de código</button><button type="button" aria-pressed={studio==="execution"} onClick={()=>{setStudio(v=>v==="execution"?null:"execution");setRail(false);}}>Terminal y ejecuciones</button><button type="button" aria-pressed={studio==="review"} onClick={()=>{setStudio(v=>v==="review"?null:"review");setRail(false);}}>Revisión y entrega</button></nav>}
    <div className="agcode-grow"/><div className="agcode-card"><strong>{live?(connected?"Computer conectado":"Computer sin conectar"):"Demo"}</strong>{live&&remote.executionBusy&&<p className="agcode-muted">Ejecución activa</p>}</div>
    <button className="agcode-row" onClick={onClose}><ArrowLeft size={20}/> Volver a la app</button>
   </aside>
@@ -183,8 +185,9 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
    {!live&&<div hidden={studio!=="repositories"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="repositories"?"block":"none"}}><CodeRepositoryStudio target={target} onTarget={setTarget}/></div>}
    {!live&&<div hidden={studio!=="conversations"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="conversations"?"block":"none"}}><CodeConversationStudio chats={preview.chats} drafts={preview.drafts} onOpen={openChat}/></div>}
    {!live&&<div hidden={studio!=="policy"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="policy"?"block":"none"}}><CodePolicyStudio selection={selection} onSelection={setSelection} locked={!!active} draft={policyDraft} onDraft={setPolicyDraft}/></div>}
-   {!live&&<div hidden={studio!=="editor"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="editor"?"block":"none"}}><CodeEditorStudio target={target}/></div>}
+   {!live&&<div hidden={studio!=="editor"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="editor"?"block":"none"}}><CodeEditorStudio target={target} filesByTarget={filesByTarget} setFilesByTarget={setFilesByTarget}/></div>}
    {!live&&<div hidden={studio!=="execution"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="execution"?"block":"none"}}><CodeExecutionStudio target={target}/></div>}
+   {!live&&<div hidden={studio!=="review"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="review"?"block":"none"}}><CodeReviewStudio target={target} files={filesByTarget[JSON.stringify(target)]??[]}/></div>}
    <footer className="agcode-bottom" hidden={!!studio} style={studio?{display:"none"}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
