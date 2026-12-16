@@ -62,7 +62,9 @@ export function notificationsStreamRoutes(
     c.header("Cache-Control", "no-cache");
     c.header("Connection", "keep-alive");
 
+    let cancelStream: (() => void) | undefined;
     const stream = new ReadableStream({
+      cancel() { cancelStream?.(); },
       async start(controller) {
         const encoder = new TextEncoder();
         const lastSeen = new Set<string>();
@@ -81,10 +83,11 @@ export function notificationsStreamRoutes(
           if (closed) return;
           closed = true;
           clearInterval(timer);
+          c.req.raw.signal.removeEventListener("abort", close);
           try { controller.close(); } catch { /* already closed by the client */ }
         };
         const tick = async () => {
-          if (closed || ticking) return;
+          if (closed || ticking || (controller.desiredSize ?? 0) <= 0) return;
           ticking = true;
           try {
             if (stillAuthorized && !(await stillAuthorized(owner, requestTenantId).catch(() => false))) {
@@ -121,9 +124,10 @@ export function notificationsStreamRoutes(
         };
 
         const timer = setInterval(() => { void tick(); }, 3000);
-        void tick();
-
-        c.req.raw.signal.addEventListener("abort", () => close());
+        cancelStream = close;
+        c.req.raw.signal.addEventListener("abort", close, {once:true});
+        if(c.req.raw.signal.aborted) close();
+        else void tick();
       },
     });
 
