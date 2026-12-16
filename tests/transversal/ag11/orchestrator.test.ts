@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createTransversalOrchestrator } from "../../../apps/server/src/engine/transversal/orchestrator/index.ts";
 import type { TransversalPorts, TransversalOrchestrator } from "../../../apps/server/src/engine/transversal/ports.ts";
 
+import { identity, makePorts } from "./fakes.ts";
+
 type Identity = Parameters<TransversalOrchestrator["orchestrateTurn"]>[0];
 
 test("exports an orchestrator conforming to the frozen port", () => {
@@ -22,11 +24,8 @@ test("cancelled turn does not read thread state", async () => {
 });
 
 for (const scenario of [
-  "normal turn avoids authority and writes",
   "manual selector overrides classifier",
-  "authorized transfer returns durable receipt and bridge",
   "ambiguous target requires clarification",
-  "denied transfer preserves interlocutor",
   "stale revision reconciles durable state",
   "return to LAIA",
   "errand reports only confirmed state",
@@ -40,3 +39,49 @@ for (const scenario of [
     assert.fail("scenario not implemented");
   });
 }
+
+const turn = { threadId: "thread", runId: "run", text: "Pásame con Marcos" };
+
+test("normal turn avoids authority and writes", async () => {
+  const f = makePorts("none");
+  const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, turn);
+  assert.deepEqual(f.calls, ["read", "list", "classify"]);
+  assert.deepEqual(result.nextInterlocutor, { kind: "persona", personaId: "laia" });
+  assert.equal(result.continueWithFast, true);
+});
+
+test("authorized transfer returns durable receipt and bridge", async () => {
+  const f = makePorts();
+  const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, turn);
+  assert.deepEqual(f.calls, ["read", "list", "classify", "resolve", "decide", "connecting", "apply", "read", "bridge", "connected"]);
+  assert.deepEqual(result.nextInterlocutor, { kind: "persona", personaId: "marcos" });
+  assert.equal(result.revision, 1);
+  assert.equal(result.bridge?.transferReceiptId, "receipt");
+  assert.equal(result.continueWithFast, true);
+});
+
+test("denied transfer preserves interlocutor", async () => {
+  const f = makePorts("transfer", { denied: true });
+  const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, turn);
+  assert.equal(result.presentations[0]?.phase, "denied");
+  assert.equal(f.calls.includes("apply"), false);
+  assert.equal(result.revision, 0);
+});
+
+test("bridge failure reconciles durable state and blocks Fast", async () => {
+  const f = makePorts("transfer", { bridgeFails: true });
+  const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, turn);
+  assert.equal(result.revision, 1);
+  assert.deepEqual(result.nextInterlocutor, f.state().current);
+  assert.equal(result.continueWithFast, false);
+  assert.equal(result.bridge, null);
+  assert.equal(result.presentations.some(p => p.phase === "connected"), false);
+});
+
+test("duplicate run preserves durable revision", async () => {
+  const f = makePorts();
+  const orchestrator = createTransversalOrchestrator(f.ports);
+  await orchestrator.orchestrateTurn(identity, turn);
+  await orchestrator.orchestrateTurn(identity, turn);
+  assert.equal(f.state().revision, 1);
+});
