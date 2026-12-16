@@ -188,7 +188,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope,canonical}:{onCl
    {!live&&<div hidden={studio!=="conversations"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="conversations"?"block":"none"}}><CodeConversationStudio chats={preview.chats} drafts={preview.drafts} onOpen={openChat}/></div>}
    {!live&&<div hidden={studio!=="policy"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="policy"?"block":"none"}}><CodePolicyStudio selection={selection} onSelection={setSelection} locked={!!active} draft={policyDraft} onDraft={setPolicyDraft}/></div>}
    {!live&&<div hidden={studio!=="editor"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="editor"?"block":"none"}}><CodeEditorStudio target={target} filesByTarget={filesByTarget} setFilesByTarget={setFilesByTarget}/></div>}
-   {!live&&<div hidden={studio!=="execution"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="execution"?"block":"none"}}><CodeExecutionStudio target={target}/></div>}
+   {!live&&<div hidden={studio!=="execution"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="execution"?"block":"none"}}><CodeExecutionStudio target={target} connected={!!canonical&&studio==="execution"}/></div>}
    {!live&&<div hidden={studio!=="review"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="review"?"block":"none"}}><CodeReviewStudio target={target} files={filesByTarget[codeTargetKey(target)]??[]}/></div>}
    {!canonical&&<footer className="agcode-bottom" hidden={!!studio} style={studio?{display:"none"}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
