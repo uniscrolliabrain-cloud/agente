@@ -14,6 +14,8 @@ export function useCodeWork() {
   const refresh = useCallback(async () => {
     try {
       const view = await listCodeWork();
+      // La demo responde sin lista: sin esta comprobacion el chat tumbaba toda la app.
+      if (!Array.isArray(view?.items)) throw new Error("Respuesta de trabajos no valida");
       if (!mounted.current) return view.items;
       setEnabled(view.enabled);
       setItems(view.items);
