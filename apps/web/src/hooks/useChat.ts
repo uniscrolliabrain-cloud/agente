@@ -6,6 +6,7 @@ import { getThread, saveThreadMessages, type ThreadInterlocutor } from "../api/t
 import { useInterlocutor } from "../transversal/useInterlocutor";
 import { parseInterlocutorEvent } from "../transversal/custom-event";
 import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
+import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 
@@ -44,6 +45,8 @@ export function useChat(
   const [automation, setAutomation] = useState<ThreadAutomation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
+  const activeThreadRef = useRef(threadId);
+  activeThreadRef.current = threadId;
 
   // TRANSVERSAL_V3 - el servidor dice quién atiende este hilo; la web lo muestra y solo
   // envía una elección cuando la persona la hace. Sin instantánea, todo sigue como antes.
@@ -126,7 +129,7 @@ export function useChat(
 
       const controller = new AbortController();
       abortRef.current = controller;
-      const isCurrentRun = () => abortRef.current === controller && session.isCurrent();
+      const isCurrentRun = () => abortRef.current === controller && session.isCurrent() && activeThreadRef.current === threadId;
 
       const llmContent = attachment
         ? `${trimmed || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]`
@@ -256,12 +259,12 @@ export function useChat(
           if (isCurrentRun()) {
             threadVersion.current = null;
             setHistoryBlocked(true);
-            setError("Respuesta recibida; persistencia del historial no confirmada. Conserva el texto y vuelve a abrir el hilo antes de continuar.");
+            setError(HISTORY_NOT_SAVED);
           }
         }
       } catch (err) {
         if (!isCurrentRun()) return;
-        if (controller.signal.aborted) setError("Cancelado por el usuario");
+        if (controller.signal.aborted) setError(CANCELLED_BY_USER);
         else setError(err instanceof Error ? err.message : "Error en el stream");
       } finally {
         if (flushHandle !== null) clearTimeout(flushHandle);
@@ -273,7 +276,7 @@ export function useChat(
           abortRef.current = null;
           // Un turno cortado puede haber cambiado de interlocutor: se pregunta al servidor, no se supone.
           if (line && interrupted) void getThread(threadId).then((fresh) => {
-            if (session.isCurrent() && fresh.transversalInterlocutor?.threadId === threadId) { speaker.current = fresh.transversalInterlocutor.display?.displayName ?? null; setLine(fresh.transversalInterlocutor); }
+            if (session.isCurrent() && activeThreadRef.current === threadId && !abortRef.current && fresh.transversalInterlocutor?.threadId === threadId) { speaker.current = fresh.transversalInterlocutor.display?.displayName ?? null; setLine(fresh.transversalInterlocutor); }
           }).catch(() => undefined);
         }
       }

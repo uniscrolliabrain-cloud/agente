@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
+import { reconcileThreads, retryDelay } from "../lib/thread-list";
 import {
   createThread as apiCreateThread,
   deleteThread as apiDeleteThread,
+  getThread,
   listThreads,
   renameThread as apiRenameThread,
   updateThread as apiUpdateThread,
@@ -11,6 +14,8 @@ import {
 const ACTIVE_KEY = "agente_active_thread";
 
 export function useThreads(enabled: boolean) {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  const [verifiedRevision, setVerifiedRevision] = useState<number | null>(null);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [activeId, setActiveId] = useState<string | null>(() => {
     try {
@@ -25,23 +30,53 @@ export function useThreads(enabled: boolean) {
   // vacia por error no es "sin conversaciones".
   const [loaded, setLoaded] = useState(false);
   const mountedRef = useRef(true);
+  const verifiedRef = useRef<number | null>(null);
+  const activeRef = useRef(activeId);
+  activeRef.current = activeId;
+  // Conversaciones creadas aquí: una lista pedida antes de crearlas no las trae.
+  const created = useRef<Thread[]>([]);
+  const failures = useRef(0);
+  const [retry, setRetry] = useState(0);
+
+  // THREADS_SCOPE_V1 - lista y selección solo valen para la sesión que las comprobó.
+  const adopt = useCallback((next: Thread[], id: string | null, at: number) => {
+    verifiedRef.current = at;
+    setVerifiedRevision(at);
+    setThreads(next);
+    setActiveId(id);
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!enabled) return;
+    const session = captureSession();
+    const before = new Set(created.current.map(({ id }) => id));
     setLoading(true);
     try {
       const list = await listThreads();
-      if (!mountedRef.current) return;
-      setThreads(list);
+      if (!mountedRef.current || !session.isCurrent()) return;
+      const next = reconcileThreads(list, created.current.filter(({ id }) => !before.has(id)), activeRef.current);
+      adopt(next.threads, next.activeId, revision);
+      failures.current = 0;
       setLoaded(true);
       setError(null);
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || !session.isCurrent()) return;
       setError(err instanceof Error ? err.message : "Error cargando conversaciones");
+      setRetry((value) => value + 1);
+      // Sin lista, la conversación que estaba abierta se comprueba por su cuenta:
+      // un fallo del listado no puede dejar el chat inservible.
+      const cached = activeRef.current;
+      if (cached && verifiedRef.current !== revision) {
+        const own = await getThread(cached).catch(() => null);
+        if (mountedRef.current && session.isCurrent() && own?.id === cached && verifiedRef.current !== revision && activeRef.current === cached) {
+          setLoaded(false);
+          adopt([own], cached, revision);
+        }
+      }
     } finally {
-      if (mountedRef.current) setLoading(false);
+      if (mountedRef.current && session.isCurrent()) setLoading(false);
     }
-  }, [enabled]);
+  }, [enabled, revision, adopt]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -52,8 +87,16 @@ export function useThreads(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
+    created.current = [];
+    failures.current = 0;
     void refresh();
   }, [enabled, refresh]);
+
+  useEffect(() => {
+    if (!enabled || retry === 0) return;
+    const timer = setTimeout(() => void refresh(), retryDelay(failures.current++));
+    return () => clearTimeout(timer);
+  }, [enabled, retry, refresh]);
 
   useEffect(() => {
     try {
@@ -66,18 +109,29 @@ export function useThreads(enabled: boolean) {
 
   const createNew = useCallback(
     async (title?: string): Promise<Thread | null> => {
+      const session = captureSession();
       try {
         const thread = await apiCreateThread(title);
-        setThreads((current) => [thread, ...current]);
-        setActiveId(thread.id);
+        if (!session.isCurrent()) return null;
+        created.current = [thread, ...created.current];
+        const at = getSessionRevision();
+        if (verifiedRef.current === at) {
+          setThreads((current) => [thread, ...current]);
+          setActiveId(thread.id);
+        } else {
+          // La acaba de crear esta sesión: es válida aunque la lista no haya llegado.
+          setLoaded(false);
+          adopt([thread], thread.id, at);
+        }
         setError(null);
         return thread;
       } catch (err) {
+        if (!session.isCurrent()) return null;
         setError(err instanceof Error ? err.message : "Error creando conversación");
         return null;
       }
     },
-    [],
+    [adopt],
   );
 
   const rename = useCallback(async (id: string, title: string) => {
@@ -119,6 +173,7 @@ export function useThreads(enabled: boolean) {
     async (id: string) => {
       try {
         await apiDeleteThread(id);
+        created.current = created.current.filter((thread) => thread.id !== id);
         setThreads((current) => {
           const next = current.filter((t) => t.id !== id);
           if (id === activeId) {
@@ -151,11 +206,11 @@ export function useThreads(enabled: boolean) {
   }, []);
 
   return {
-    threads,
-    activeId,
+    threads: enabled && verifiedRevision === revision ? threads : [],
+    activeId: enabled && verifiedRevision === revision ? activeId : null,
     error,
     loading,
-    loaded,
+    loaded: enabled && loaded && verifiedRevision === revision,
     refresh,
     createNew,
     rename,

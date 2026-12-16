@@ -30,3 +30,10 @@ export const CHIPS_BY_ROLE: Record<string, ChatChip[]> = {
     { id: "doc", label: "Analizar un documento", prompt: "Analiza el ultimo documento que he subido." },
   ],
 };
+
+/** Ideas del panel lateral y de la hoja móvil. */
+export const SIDE_CHAT_IDEAS = [
+  "¿Qué tengo pendiente hoy?",
+  "Resume el estado del equipo",
+  "Prepara un email para un cliente",
+].map((prompt) => ({ id: prompt, label: prompt, prompt }));

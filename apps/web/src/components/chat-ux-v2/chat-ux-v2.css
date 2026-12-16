@@ -1056,3 +1056,75 @@
     opacity: 0.5;
   }
 }
+
+/* Minimal conversation surface — neutral, compact, keyboard accessible. */
+.chat-ux-v2 {
+  --cux-paper: var(--v2-bg, #fdfdfd);
+  --cux-surface: var(--v2-bg-card, #fff);
+  --cux-ink: var(--v2-text, #242421);
+  --cux-muted: var(--v2-text-3, #686868);
+  --cux-line-strong: color-mix(in srgb, currentColor 18%, transparent);
+  background: var(--cux-paper);
+}
+.chat-ux-v2 .cux-greeting.v2-greeting {
+  background: transparent; border: 0; box-shadow: none; color: var(--cux-muted);
+}
+.chat-ux-v2 .cux-composer.v2-composer,
+.chat-ux-v2 .cux-composer.v2-composer:hover,
+.chat-ux-v2 .cux-composer.v2-composer:focus-within {
+  border: 1px solid var(--cux-line-strong); border-radius: 22px;
+  background: var(--cux-surface); box-shadow: none; padding: 8px 10px;
+}
+.chat-ux-v2 .cux-composer textarea,
+.chat-ux-v2 .cux-composer textarea:focus,
+.chat-ux-v2 .cux-composer textarea:focus-visible {
+  min-height: 28px; padding: 4px 6px; border: 0; outline: none;
+  box-shadow: none; background: transparent; font-size: 16px;
+}
+.chat-ux-v2 .cux-composer-bottom.v2-composer-bottom { padding-top: 2px; }
+.chat-ux-v2 .cux-tool.v2-composer-tool { width: 36px; height: 36px; flex-basis: 36px; color: var(--cux-muted); }
+.chat-ux-v2 .cux-send.v2-send,
+.chat-ux-v2 .cux-send.v2-send:hover:not(:disabled) {
+  width: 36px; height: 36px; flex-basis: 36px; border-radius: 50%;
+  background: var(--cux-ink); color: var(--cux-surface); box-shadow: none; transform: none;
+}
+.chat-ux-v2 .cux-send.v2-send:disabled { opacity: .35; }
+.chat-ux-v2 .cux-composer button:focus-visible { outline: 2px solid var(--cux-muted); outline-offset: 2px; }
+.chat-ux-v2 .cux-dock, .chat-ux-v2 .cux-dock[data-phase="conv"] { background: transparent; box-shadow: none; }
+
+/* Transversal presentation: same neutral controls, retaining the sheet's geometry. */
+.minimal-side-chat { background: var(--v2-bg, #fdfdfd); color: var(--v2-text, #242421); }
+.minimal-side-chat .side-chat-head { background: transparent; box-shadow: none; }
+.minimal-side-chat .side-chat-empty { padding: 16px 8px; color: inherit; }
+.minimal-side-chat .side-chat-empty b { font-size: 16px; font-weight: 500; }
+.minimal-side-chat .side-chat-foot { background: transparent; box-shadow: none; min-width: 0; }
+.minimal-side-chat .v2-composer,
+.minimal-side-chat .v2-composer:hover,
+.minimal-side-chat .v2-composer:focus-within { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 22px; background: var(--v2-bg-card, #fff); box-shadow: none; padding: 8px 10px; }
+.minimal-side-chat .v2-composer textarea,
+.minimal-side-chat .v2-composer textarea:focus,
+.minimal-side-chat .v2-composer textarea:focus-visible { min-height: 28px; padding: 4px 6px; border: 0; outline: none; box-shadow: none; background: transparent; font-size: 16px; }
+.minimal-side-chat .v2-composer-bottom { padding-top: 2px; gap: 4px; }
+.minimal-side-chat .v2-composer-tools { min-width: 0; gap: 4px; flex-wrap: wrap; }
+.minimal-side-chat .v2-composer-tool { width: 36px; height: 36px; flex: 0 0 36px; }
+.minimal-side-chat .v2-send,
+.minimal-side-chat .v2-send:hover:not(:disabled) { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; background: var(--v2-text, #242421); color: var(--v2-bg-card, #fff); box-shadow: none; transform: none; }
+.minimal-side-chat .v2-send:disabled { opacity: .35; }
+.minimal-side-chat .v2-composer button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* CHAT_OPTIONS_V1 */
+.chat-ux-v2 .cux-options { position: relative; z-index: 3; align-self: flex-end; flex: none; }
+.chat-ux-v2 .cux-options summary { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 22px; color: var(--cux-muted); font-size: 14px; cursor: pointer; list-style: none; }
+.chat-ux-v2 .cux-options summary::-webkit-details-marker { display: none; }
+.chat-ux-v2 .cux-options summary:hover, .chat-ux-v2 .cux-options[open] summary { color: var(--cux-ink); background: color-mix(in srgb, currentColor 7%, transparent); }
+.chat-ux-v2 .cux-options summary:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.chat-ux-v2 .cux-options-body { position: absolute; top: 48px; right: 0; width: min(380px, calc(100vw - 32px)); max-height: min(62vh, 520px); overflow: auto; padding: 18px; border-radius: 22px; background: var(--cux-surface); color: var(--cux-ink); box-shadow: 0 18px 50px -18px rgba(58, 30, 84, .38), 0 0 0 1px color-mix(in srgb, currentColor 8%, transparent); }
+.chat-ux-v2 .cux-options-label { margin: 14px 0 8px; font-size: 14px; font-weight: 650; }
+.chat-ux-v2 .cux-options-body .chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin: 0 0 14px; }
+.chat-ux-v2 .cux-options-body :is(.chip, .v2-pill, .cux-sop) { min-height: 40px; font-size: 14px !important; }
+.minimal-side-chat .side-chat-empty .chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-top: 14px; }
+.minimal-side-chat .side-chat-empty .chip { min-height: 40px; font-size: 14px; }
+.chat-error-detail { margin-top: 4px; font-size: 13px; opacity: .8; }
+.chat-error-detail summary { cursor: pointer; }
+.cux-stage[data-phase="home"] .cux-options { position: absolute; top: 8px; right: clamp(8px, 3cqw, 24px); }
+html[data-theme="dark"] .chat-ux-v2 .cux-options-body .cux-sop { background: var(--v2-bg-soft); color: var(--cux-ink); border-color: var(--v2-border); }

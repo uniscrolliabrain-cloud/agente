@@ -40,5 +40,12 @@ html[data-agntia-visual] .v2-topbar .v2-btn-new { background: var(--themed-deep,
     display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: #fffdf9;
     box-shadow: inset 0 -3px 6px rgba(122, 82, 201, .14), 0 10px 20px -8px rgba(58, 30, 84, .42);
   }
-  html[data-theme="dark"]:not([data-agntia-visual]) .mnav { background: #1d1b22; }
+  html[data-theme="dark"] .mnav { background: #1d1b22; box-shadow: 0 -1px 0 rgba(255, 255, 255, .08); }
+  html[data-theme="dark"] .mnav button { background: transparent; border: 0; box-shadow: none; color: #bdb6c8; }
+  html[data-theme="dark"] .mnav .mnav-item[aria-current="page"] { background: rgba(255, 255, 255, .1); color: #fff; }
+  html[data-theme="dark"] .mnav .mnav-laia { color: #fff; }
 }
+
+/* LAIA también marca dónde estás cuando la conversación ocupa la pantalla. */
+html:not([data-theme="dark"]) .mnav .mnav-laia[aria-current="page"] { color: var(--themed-deep, #5a359e); }
+.mnav .mnav-laia[aria-current="page"] .mnav-orb { outline: 2px solid var(--themed-accent, #7a52c9); outline-offset: 1px; }
