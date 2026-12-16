@@ -3,3 +3,4 @@
 | Rama | Última certificación | Veredicto |
 | --- | --- | --- |
 | `campaign/dogfooding-02/cierre` | [2026-12-16-849e1383](campaign_dogfooding-02_cierre/2026-12-16-849e1383/CERTIFICADO.md) | ✅ APTA |
+| `campaign/ux-convergencia-mt26` | [2026-12-16-0c9b9c8d](campaign_ux-convergencia-mt26/2026-12-16-0c9b9c8d/CERTIFICADO.md) | ✅ APTA |
