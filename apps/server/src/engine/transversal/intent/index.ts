@@ -61,12 +61,21 @@ const lexicalClassifier: IntentClassifier = {
         if(name){kind='errand';errandText=indirect[1].slice(name.length).trim().slice(0,2000);}
       }
     }
+    // Never use a name from the instruction body as the recipient.
+    if(kind==='errand' && errandText){
+      const boundary=text.lastIndexOf(errandText);
+      if(boundary>=0) mentions=mentions.filter(m=>m.end<=boundary);
+    }
+    // Multiple possible recipients cannot be resolved by selecting the first.
+    const ambiguousTarget=kind!=='none' && mentions.length>1;
+    const missingTarget=(kind==='transfer'||kind==='human_contact'||kind==='errand') && mentions.length===0;
+    if(ambiguousTarget||missingTarget){kind='none';errandText=undefined;}
     input.signal?.throwIfAborted();
     return conversationalIntentSchema.parse({
       schemaVersion:1,kind,mentions,
       ...(kind==='errand' && errandText ? {errandText}:{}),
       classifier:kind==='none'?'none':'lexicon',
-      confidence:kind==='none'?0.9:0.95,
+      confidence:ambiguousTarget||missingTarget?0.2:kind==='none'?0.9:0.95,
       inputDigest:createHash('sha256').update(text).digest('hex'),
       authority:'none',
     });
