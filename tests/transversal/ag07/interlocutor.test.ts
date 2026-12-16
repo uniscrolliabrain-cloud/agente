@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initialInterlocutorState, reduce } from "../../../apps/web/src/transversal/interlocutor-reducer";
+import { initialInterlocutorState, reduce, endInterlocutorRun, reconcileInterlocutor } from "../../../apps/web/src/transversal/interlocutor-reducer";
 import { parseInterlocutorEvent } from "../../../apps/web/src/transversal/custom-event";
 import type { InterlocutorPresentation } from "../../../packages/domain/src/transversal";
 const marcos = {kind:"persona",personaId:"marcos"} as const;
@@ -28,3 +28,7 @@ test("confirmation cannot swap pending destination",()=>{const s=reduce(initial(
 test("newer durable confirmation recovers missed transition",()=>{const s=reduce(initial(),event());const next=reduce(s,event({proposalId:"p2",phase:"connected",revision:5,to:laia}));assert.equal(next.revision,5);assert.equal(reduce(next,event()),next)});
 test("malformed connecting ignored",()=>{const s=initial();assert.equal(reduce(s,event({to:null})),s)});
 test("returned confirmed",()=>{const s=reduce(initial(),event({phase:"connected",revision:4}));const next=reduce(s,event({phase:"returned",proposalId:"p2",revision:5,to:laia}));assert.deepEqual(next.current,laia)});
+
+test("interrupted connecting clears pending without claiming success",()=>{const s=endInterlocutorRun(reduce(initial(),event()));assert.deepEqual(s.current,laia);assert.equal(s.pending,null);assert.equal(s.presentation,null);assert.equal(s.revision,3)});
+test("authenticated newer snapshot reconciles missed confirmation",()=>{const s=reconcileInterlocutor(reduce(initial(),event()),{threadId:"thread1",current:marcos,revision:4});assert.deepEqual(s.current,marcos);assert.equal(s.revision,4);assert.equal(s.presentation,null)});
+test("snapshot cannot regress or change equal revision",()=>{const s=initial();assert.equal(reconcileInterlocutor(s,{threadId:"thread1",current:marcos,revision:2}),s);assert.equal(reconcileInterlocutor(s,{threadId:"thread1",current:marcos,revision:3}),s);assert.equal(reconcileInterlocutor(s,{threadId:"foreign",current:marcos,revision:4}),s)});
