@@ -25,6 +25,12 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
       try {
         const ws = await getWorkspace();
         const found = ws.actions.find((a) => a.taskId === taskId && a.status === "awaiting_review");
+        const uncertain = ws.actions.filter((a) => a.taskId === taskId && a.status === "outcome_unknown");
+        if (uncertain.length > 0) {
+          setError("Hay efectos inciertos en esta tarea. Verifica el resultado con el proveedor antes de aprobar otra operación.");
+          setAction(null);
+          return;
+        }
         if (!found) setError("No hay acción pendiente para esta tarea");
         else setAction(found);
       } catch (err) {
@@ -34,7 +40,11 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
   }, [taskId]);
 
   const decide = async (decision: "approve" | "deny") => {
-    if (!action) return;
+    if (!action || busy || action.status !== "awaiting_review") return;
+    if (action.expiresAt && Date.parse(action.expiresAt) <= Date.now()) {
+      setError("Revisión caducada. Solicita una propuesta nueva.");
+      return;
+    }
     setBusy(true);
     try {
       await decideAction(action.id, action.hash, decision);
