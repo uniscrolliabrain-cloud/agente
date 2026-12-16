@@ -1,5 +1,7 @@
 # Agentes — Campañas departamentales de AgntiaPro
 
+> **Entrada común de la campaña:** [Plan Maestro Integrado](../../agentes/PLAN-MAESTRO-INTEGRADO.md). Conserva este documento como fuente íntegra; seguir el plan integrado para coordinar constitución, incorporación, formación y actividad empresarial.
+
 **Decisión del fundador, 16 de diciembre de 2026.** El catálogo de agentes base no existe como organización vigente; es legacy y queda excluido. Las campañas válidas son las siguientes, aprobadas como planteamiento inicial, sin inferir que estén instaladas o ejecutadas.
 
 - [Marcos — Ventas y desarrollo empresarial](./marcos/README.md) · [Prompt de lanzamiento](./marcos/PROMPT.md)
