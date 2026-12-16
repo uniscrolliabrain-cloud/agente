@@ -54,13 +54,13 @@ try {
      await page.screenshot({path:dir+"/"+id+".png",fullPage:true});
      report.push(id+" mounted");
    }
-   for(const [name,root,back] of [["Tu Empresa",".cn-root",".cn-back"],["Agntia Code",".agcode-shell","button:has-text(\"Volver a la app\")"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
+   for(const [name,root,back] of [["Mi Empresa",".cn-root",".cn-back"],["Agntia Code",".agcode-shell","button:has-text(\"Volver a la app\")"],["Observabilidad y Ciberseguridad",".ob-root",".ob-back"]]){
      await page.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
      await page.locator(".settings-menu").getByRole("button",{name}).click();
      await page.locator(root).waitFor();
      await page.screenshot({path:dir+"/meta-"+root.slice(1)+".png"});
      report.push(name+" mounted");
-     if (name === "Tu Empresa") {
+     if (name === "Mi Empresa") {
        const notebook=page.getByRole("dialog",{name:"Mi Empresa",exact:true});
        await notebook.getByRole("heading",{name:"Fuentes",exact:true}).waitFor();
        assert.equal(await notebook.getByRole("navigation",{name:"Categorías"}).getByRole("button").count(),8);
@@ -131,7 +131,7 @@ try {
  const companyStatus=lp.waitForResponse(r=>new URL(r.url()).pathname===notebookPath&&r.request().method()==="GET",{timeout:20000});
  const [notebookResponse]=await Promise.all([
    companyStatus,
-   lp.locator(".settings-menu").getByRole("button",{name:"Tu Empresa"}).click(),
+   lp.locator(".settings-menu").getByRole("button",{name:"Mi Empresa",exact:true}).click(),
  ]);
  const notebook=lp.getByRole("dialog",{name:"Mi Empresa",exact:true});
  await notebook.waitFor();
