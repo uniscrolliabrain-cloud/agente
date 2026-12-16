@@ -47,6 +47,7 @@ export function createWorkspaceSharedProjectionReader(deps:Dependencies):Workspa
     const rows=await deps.db.scanByPrefix<Record<string,unknown>>(kind,tenantId,limit);
     if(rows.length>limit)throw Error("WORKSPACE_SHARED_RESULT_LIMIT");
     const result:{tenantId:string;value:Record<string,unknown>}[]=[];
+    const owners:string[]=[];
     for(const row of rows){
       await assertPrincipal();
       if(!row.owner||row.owner.includes(":")||!row.value||typeof row.value!=="object"||Array.isArray(row.value))
@@ -71,6 +72,19 @@ export function createWorkspaceSharedProjectionReader(deps:Dependencies):Workspa
       // Record-level revocation after asynchronous field decisions.
       if(await deps.pdp.can(ctx,"read",definition.resource,undefined,target)!=="allow")continue;
       result.push({tenantId,value});
+      owners.push(row.owner);
+    }
+    // Revalidate the complete bounded projection before disclosure: later
+    // asynchronous reads may have revoked an earlier record or field.
+    for(const [index,row] of result.entries()){
+      await assertPrincipal();
+      const target={ownerId:owners[index]!};
+      if(await deps.pdp.can(ctx,"read",definition.resource,undefined,target)!=="allow")
+        throw new AppError("Acceso revocado",403,{code:"WORKSPACE_SHARED_SCOPE_DENIED"});
+      for(const field of Object.keys(row.value)){
+        if(await deps.pdp.can(ctx,"read",definition.resource,field,target)!=="allow")
+          throw new AppError("Acceso revocado",403,{code:"WORKSPACE_SHARED_SCOPE_DENIED"});
+      }
     }
     await assertPrincipal();
     return result;
