@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ShieldCheck } from "lucide-react";
 import { CodeComposer, CodeModelSelect, previewModels, type CodeEngine } from "./CodeComposer";
 import { CodePermissions } from "./CodePermissions";
+import { CodePolicyStudio, emptyCodePolicy } from "./CodePolicyStudio";
 import { useCodeLive } from "../hooks/useCodeLive";
 import { CodeMessage, ApprovalCard } from "./CodeMessage";
 import { useCodePreview } from "../hooks/useCodePreview";
@@ -61,7 +62,8 @@ function CodeRunConsent({openHands,contributor,onCancel,onConfirm}:{
 
 export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>void;live?:boolean;recoveryScope?:{tenantId:string;actorId:string}}) {
  const [rail,setRail]=useState(false);
- const [studio,setStudio]=useState<"campaigns"|"repositories"|"conversations"|null>(null);
+ const [studio,setStudio]=useState<"campaigns"|"repositories"|"conversations"|"policy"|null>(null);
+ const [policyDraft,setPolicyDraft]=useState(emptyCodePolicy);
  const [target,setTarget]=useState<CodeTargetDraft|null>(null);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
@@ -162,7 +164,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
    <header className="agcode-top" data-quiet={!!current&&!chrome&&!rail&&!settings}>
     <button ref={menuRef} className="agcode-icon" aria-label="Alternar menú" aria-controls="agcode-navigation"
      onClick={()=>{if(window.matchMedia("(max-width:767px)").matches)setRail(value=>!value);else setDesktopRail(value=>!value);}}><Menu size={23}/></button>
-    <button className="agcode-icon" aria-label="Configuración" onClick={()=>setSettings(true)}><Settings size={22}/></button>
+    <button className="agcode-icon" aria-label="Configuración" onClick={()=>{if(live)setSettings(true);else setStudio(v=>v==="policy"?null:"policy");}}><Settings size={22}/></button>
    </header>
    <main className="agcode-main" hidden={!!studio} style={studio?{display:"none"}:undefined} ref={scrollRef} onScroll={event=>{
     const main=event.currentTarget;
@@ -178,6 +180,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
    {!live&&<div hidden={studio!=="campaigns"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="campaigns"?"block":"none"}}><CodeCampaignStudio/></div>}
    {!live&&<div hidden={studio!=="repositories"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="repositories"?"block":"none"}}><CodeRepositoryStudio target={target} onTarget={setTarget}/></div>}
    {!live&&<div hidden={studio!=="conversations"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="conversations"?"block":"none"}}><CodeConversationStudio chats={preview.chats} drafts={preview.drafts} onOpen={openChat}/></div>}
+   {!live&&<div hidden={studio!=="policy"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="policy"?"block":"none"}}><CodePolicyStudio selection={selection} onSelection={setSelection} locked={!!active} draft={policyDraft} onDraft={setPolicyDraft}/></div>}
    <footer className="agcode-bottom" hidden={!!studio} style={studio?{display:"none"}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
