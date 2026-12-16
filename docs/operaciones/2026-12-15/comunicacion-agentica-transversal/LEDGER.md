@@ -19,3 +19,5 @@ Estado: R2 provisional, NO_INICIADO, lanzamiento bloqueado hasta MT00. Base audi
 DOGFOODING-01 observado d7426827; DOGFOODING-02 observado 2f6dd444; main histórico 0ce7b12e. Codex no terminado según fundador. 63+6+1 MT provisionales. Ninguna misión inicia hasta acta MT00. Integración por ronda; registrar SHA candidato y equivalencias, no declarar certificación global.
 ## R3
 Estado sigue BLOQUEADO hasta MT00. Integración por circuito y candidato, no por entrega aislada. Ledger enlaza recibos únicos: circuito, productor/consumidor, commits, candidato SHA, prueba y coaceptación, estado, dueño del bloqueo. Ninguna misión se marca cerrada sin gate R3. Matriz inicial en MATRIZ-CIRCUITOS.md. 70 MT provisionales sin incremento automático.
+## Acta de lanzamiento vigente
+MT00 CERRADO para desarrollo, MT01 autorizado AG01–AG12. Base 849e1383f81d502411ae35a72a9a66781a822d09. 13 ramas creadas (12 agentes + candidato). Estado de ejecución individual: PENDIENTE de primer recibo, no afirmar trabajo realizado. PR122 patrimonio pendiente de reconciliación incremental. No GO productivo. Ver MT00-ACTA-LANZAMIENTO.md.
