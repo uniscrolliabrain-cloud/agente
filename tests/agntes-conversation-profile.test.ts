@@ -29,6 +29,7 @@ test("C02 profile boundary preserves stable selection and denies duplicate ident
   register(scope.tenantId,"ana-two","identity-two");
   register("company-b","ana-foreign","identity-one");
   assert.equal(authorizedConversationProfile(registry,scope,"ana-one")?.personaId,"ana-one");
+  assert.equal(authorizedConversationProfile({get:registry.get.bind(registry)},scope,"ana-one"),null,"read-only cache cannot establish governed identity uniqueness");
   assert.equal(authorizedConversationProfile(registry,scope,"ana-two")?.authority,"none");
   assert.equal(authorizedConversationProfile(registry,scope,"Ana"),null);
   assert.equal(authorizedConversationProfile(registry,scope,"ana-foreign"),null);
