@@ -142,9 +142,13 @@ test("view envelope fails closed on missing permission, false freshness or mixed
 });
 
 test("mounted views endpoint serves only an exact authorized entity result", async () => {
-  const original = ALL_WORKSPACES.find(m => m.manifest.id === "hubspot")!;
+  const normalized = new WorkspaceModuleRegistry();
+  normalized.register(ALL_WORKSPACES.find(m => m.manifest.id === "hubspot")!);
+  const original = normalized.get("hubspot")!;
   const declaration = original.views[0]!;
+  assert.ok(declaration);
   const handler = original.queries[declaration.query]!;
+  assert.ok(handler);
   const module: WorkspaceModule = {
     ...original,
     queries: {
