@@ -3,9 +3,12 @@
 // el mismo hook que la vista Chat, asi que la conversacion continua estes en la
 // pantalla que estes. En movil se monta como hoja a pantalla completa.
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, PanelLeftClose, Settings, Sparkles } from "lucide-react";
+import { Maximize2, PanelLeftClose, Settings } from "lucide-react";
 import MessageList from "./MessageList";
+import ChatErrorNotice from "./ChatErrorNotice";
 import ChatInput from "./ChatInput";
+import SuggestionChips from "./SuggestionChips";
+import { SIDE_CHAT_IDEAS } from "./chat-ux-v2/content";
 import CodeWorkDock from "./code-work/CodeWorkDock";
 import { useCodeWork } from "./code-work/useCodeWork";
 import MobileAudioNote, { type AudioNote } from "./MobileAudioNote";
@@ -14,6 +17,7 @@ import type { ChatAttachment, ChatMessage } from "../types/api";
 import type { ToolCall } from "../lib/toolsReducer";
 import { InterlocutorLine, type ChatInterlocutor } from "../transversal/InterlocutorLine";
 import TransversalInbox from "../transversal/TransversalInbox";
+import "./chat-ux-v2/chat-ux-v2.css";
 
 export interface DockChat {
   messages: ChatMessage[];
@@ -38,15 +42,8 @@ interface Props {
   onRevealMobileBody?: () => void;
 }
 
-const QUICK_PROMPTS = [
-  "¿Qué tengo pendiente hoy?",
-  "Resume el estado del equipo",
-  "Prepara un email para un cliente",
-];
-
 export default function SidebarChat({
   chat,
-  tenantLabel,
   variant = "dock",
   onClose,
   onOpenFullChat,
@@ -63,15 +60,17 @@ export default function SidebarChat({
   const threadRef = useRef(chat.threadId);
   threadRef.current = chat.threadId;
   const bodyRef = useRef<HTMLDivElement>(null);
+  const pinnedToBottom = useRef(true);
   const call = selectedCall?.thread === chat.threadId ? selectedCall : null;
 
   useEffect(() => {
     setCall((current) => current?.thread === chat.threadId ? current : null);
+    pinnedToBottom.current = true;
   }, [chat.threadId]);
 
   useEffect(() => {
     const node = bodyRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
+    if (node && pinnedToBottom.current) node.scrollTop = node.scrollHeight;
   }, [chat.messages.length, chat.streamBuf, chat.streaming, notes.length, reports.length, call]);
 
   useEffect(() => {
@@ -112,7 +111,11 @@ export default function SidebarChat({
       <ChatInput
         {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
         multimodal={multimodal}
-        onSend={chat.send}
+        onSend={(text, attachment) => {
+          pinnedToBottom.current = true;
+          onRevealMobileBody?.();
+          chat.send(text, attachment);
+        }}
         onCancel={chat.cancel}
         streaming={chat.streaming}
         sendDisabled={chat.sendDisabled}
@@ -123,18 +126,12 @@ export default function SidebarChat({
   );
 
   return (
-    <section className={`side-chat ${variant === "sheet" ? "sheet" : ""}`} aria-label="Chat con tu agente">
+    <section className={`side-chat minimal-side-chat ${variant === "sheet" ? "sheet" : ""}`} aria-label="Chat con tu agente">
       {/* MOBILE_SHEET_V2 - en la hoja los controles viven en la fila del tirador. */}
       {variant === "dock" && (
       <header className="side-chat-head">
         <div className="side-chat-identity">
-          <span className="side-chat-orb" aria-hidden="true">
-            <Sparkles size={14} />
-          </span>
-          <div>
-            <b>{chat.interlocutor?.name ?? "Tu agente"}</b>
-            <span>{tenantLabel} · en línea</span>
-          </div>
+          <div><b>{chat.interlocutor?.name ?? "Chat"}</b></div>
         </div>
         <div className="side-chat-actions">
           <button type="button" className="side-chat-icon" onClick={onOpenSettings} title="Ajustes" aria-label="Ajustes">
@@ -177,22 +174,12 @@ export default function SidebarChat({
           }}
         />
       )}
-      <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)}>
+      <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)} onScroll={() => {
+        const node = bodyRef.current;
+        if (node) pinnedToBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96;
+      }}>
         {chat.messages.length === 0 && !hasLocalEntries ? (
-          <div className="side-chat-empty">
-            <span className="side-chat-orb big" aria-hidden="true">
-              <Sparkles size={20} />
-            </span>
-            <b>Habla con tu equipo</b>
-            <p>Pregunta lo que quieras sin salir de la pantalla en la que estás.</p>
-            <div className="side-chat-chips">
-              {QUICK_PROMPTS.map((prompt) => (
-                <button key={prompt} type="button" onClick={() => setSeed(prompt)}>
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          </div>
+          <div className="side-chat-empty"><b>¿En qué te ayudo hoy?</b><SuggestionChips chips={SIDE_CHAT_IDEAS} onSelect={setSeed} /></div>
         ) : (
           <MessageList
             messages={chat.messages}
@@ -210,7 +197,7 @@ export default function SidebarChat({
             setCall({ thread: chat.threadId, mode: report.mode, report });
           }}>Ver informe de la {report.mode === "video" ? "videollamada" : "conversación por voz"}</button>
         ))}
-        {chat.error && <div className="chat-error">{chat.error}</div>}
+        {chat.error && <ChatErrorNotice error={chat.error} blocked={Boolean(chat.sendDisabled)} className="chat-error" />}
       </div>
 
       {footer}

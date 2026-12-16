@@ -9,6 +9,8 @@ import type { AppView } from "./SidebarV2";
 interface Props {
   activeView: AppView;
   chatOpen: boolean;
+  /** La conversación completa ya está en pantalla: el botón solo lleva el foco a ella. */
+  chatVisible: boolean;
   chatRef: Ref<HTMLButtonElement>;
   onSelectView: (view: AppView) => void;
   onToggleChat: () => void;
@@ -21,7 +23,7 @@ const ITEMS = [
   { id: "tasks", label: "Tareas", icon: ListChecks },
 ] as const;
 
-export default function MobileNav({ activeView, chatOpen, chatRef, onSelectView, onToggleChat }: Props) {
+export default function MobileNav({ activeView, chatOpen, chatVisible, chatRef, onSelectView, onToggleChat }: Props) {
   const item = ({ id, label, icon: Icon }: (typeof ITEMS)[number]) => (
     <button
       key={id}
@@ -42,8 +44,9 @@ export default function MobileNav({ activeView, chatOpen, chatRef, onSelectView,
         ref={chatRef}
         className={chatOpen ? "mnav-laia" : "mnav-laia chat-fab"}
         onClick={onToggleChat}
-        aria-label={chatOpen ? "Cerrar chat con LAIA" : "Hablar con LAIA"}
-        aria-expanded={chatOpen}
+        aria-label={chatOpen ? "Cerrar chat con LAIA" : chatVisible ? "Escribir a LAIA" : "Hablar con LAIA"}
+        aria-expanded={chatVisible ? undefined : chatOpen}
+        aria-current={chatVisible ? "page" : undefined}
       >
         <span className="mnav-orb"><BrandMark size={34} /></span>
         <span>LAIA</span>

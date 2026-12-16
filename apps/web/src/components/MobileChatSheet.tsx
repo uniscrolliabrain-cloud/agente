@@ -14,6 +14,7 @@ const SNAP_PERCENTS = [26, 45, 68, 100];
 // el safe-area de un iPhone suma ~34 px y el boton de enviar quedaba cortado.
 const MIN_VISIBLE_PX = 184;
 const MIN_GAP_PX = 12;
+const MIN_BODY_PX = 88;
 const TAP_SLOP_PX = 8;
 
 function viewportHeight(): number {
@@ -80,7 +81,11 @@ export default function MobileChatSheet({
       : "0";
     panel.style.setProperty("--sheet-visual-height", `${height}px`);
     const minPx = minVisible(panel);
-    const px = visiblePx(SNAP_PERCENTS[index] ?? 26, height, minPx);
+    const wanted = visiblePx(SNAP_PERCENTS[index] ?? 26, height, minPx);
+    // Con el compositor compacto, el primer peldaño dejaba una franja de mensaje
+    // cortado. Si no cabe una línea entera, la hoja se queda plegada del todo.
+    const foot = panel.querySelector<HTMLElement>(".side-chat-foot");
+    const px = index === 0 && foot?.offsetHeight && wanted - minPx < MIN_BODY_PX ? minPx : wanted;
     panel.style.height = `${px}px`;
     setPercent(Math.round(100 * px / height));
     // Plegada del todo solo queda el tirador y la caja de escribir: una franja de

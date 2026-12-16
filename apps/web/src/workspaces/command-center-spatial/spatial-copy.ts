@@ -1,5 +1,7 @@
 // Textos del Centro de Mando espacial. Solo frases derivadas de CompanyOverview.
-import type { CompanyOverview, CompanyTask } from "../../api/company";
+// Tipos estructurales mínimos: no depende del cliente HTTP (se prueba en Node).
+interface TaskCounts { total: number; running: number; waiting: number; failed: number }
+interface TaskLike { status: string; updatedAt: string }
 
 export function greetingFor(hour: number): string {
   if (hour >= 6 && hour < 13) return "Buenos días";
@@ -7,7 +9,7 @@ export function greetingFor(hour: number): string {
   return "Buenas noches";
 }
 
-export function attentionSentence({ tasks }: Pick<CompanyOverview, "tasks">): string {
+export function attentionSentence({ tasks }: { tasks: TaskCounts }): string {
   if (tasks.total === 0) return "Todavía no hay tareas registradas.";
   const pending = tasks.waiting + tasks.failed;
   const first =
@@ -28,8 +30,8 @@ export function attentionSentence({ tasks }: Pick<CompanyOverview, "tasks">): st
 const PRIORITY = ["waiting_approval", "waiting_input", "failed", "outcome_unknown"];
 
 /** Primero lo que solo puede decidir una persona; a igualdad, lo que más espera. */
-export function nextTask(tasks: readonly CompanyTask[]): CompanyTask | null {
-  const rank = (task: CompanyTask) => {
+export function nextTask<T extends TaskLike>(tasks: readonly T[]): T | null {
+  const rank = (task: T) => {
     const index = PRIORITY.indexOf(task.status);
     return index < 0 ? PRIORITY.length : index;
   };
