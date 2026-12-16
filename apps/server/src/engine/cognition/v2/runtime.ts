@@ -435,7 +435,9 @@ export class CognitionV2Runtime {
             let deliveryFailed = false;
             let deliveryError: unknown;
             const result = await this.provider.stream({
-              ...request, messages: dispatched, state: {}, tools: [], context: [], forwardedProps: {},
+              // Dispatch the durable, validated envelope messages, not a second
+              // in-memory representation of the same turn (C16 / R3 C01-C05).
+              ...request, messages: prompt.messages, state: {}, tools: [], context: [], forwardedProps: {},
             }, prompt.text, "fast", signal, event => {
               if (signal.aborted || deliveryFailed) return;
               if (event.type === EventType.RUN_ERROR) throw Error("PROVIDER_ERROR");
