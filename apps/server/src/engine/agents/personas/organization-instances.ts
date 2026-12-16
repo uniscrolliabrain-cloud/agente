@@ -32,6 +32,7 @@ export async function readOrganizationInstances(
   const ids = [...new Set(snapshot.positions.flatMap(p => p.occupants.flatMap(o => o.kind === "agent" ? [o.identityId] : [])))].sort();
   const instances = [];
   const observed = new Map<string, NonNullable<ReturnType<PersonaRegistry["describeIdentityInstance"]>>>();
+  const publications = new Map<string, { publicationId: string; activationRevision: number; activationReceiptId: string }>();
   for (const identityId of ids) {
     const pin = pins.get(identityId);
     if (!pin) { instances.push({ identityId, status: "unresolved" as const }); continue; }
@@ -41,6 +42,7 @@ export async function readOrganizationInstances(
     if (!instance.cachedEnabled) { instances.push({ identityId, status: "cache-disabled" as const }); continue; }
     const evidence = await readPublishedActorProfessionalContext(db, registry, scope, instance.personaId);
     if (!evidence) throw Error("AGNTES_ORG_PUBLICATION_REQUIRED");
+    publications.set(identityId, { publicationId: evidence.publicationId, activationRevision: evidence.activationRevision, activationReceiptId: evidence.activationReceiptId });
     instances.push({ identityId, personaId: instance.personaId, status: "publication-evidence" as const,
       publicationId: evidence.publicationId, activationRevision: evidence.activationRevision,
       activationReceiptId: evidence.activationReceiptId });
@@ -51,5 +53,14 @@ export async function readOrganizationInstances(
     if (!latest || latest.personaId !== prior.personaId || latest.cachedEnabled !== prior.cachedEnabled)
       throw Error("AGNTES_ORG_INSTANCE_CHANGED");
   }
+  // Cache identity and enabled state alone do not prove the durable activation is unchanged.
+  for (const [identityId, prior] of publications) {
+    const instance = observed.get(identityId)!;
+    const latest = await readPublishedActorProfessionalContext(db, registry, scope, instance.personaId);
+    if (!latest || latest.publicationId !== prior.publicationId ||
+        latest.activationRevision !== prior.activationRevision || latest.activationReceiptId !== prior.activationReceiptId)
+      throw Error("AGNTES_ORG_PUBLICATION_CHANGED");
+  }
+  if (publications.size > 0) await assertPrincipal();
   return { tenantId: scope.tenantId, compositionDigest: snapshot.digest, instances, authority: "none" as const };
 }

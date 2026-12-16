@@ -115,3 +115,34 @@ test("actor screen does not use a stale cached persona if durable publication ch
   const identity={...f.scope,owner:f.scope.actorId,purpose:"chat" as const,policyRevision:"policy-1"};
   await assert.rejects(runInTenantScope(f.scope,()=>reader.read(identity,f.personaId,"perfil")),/ACTOR_CONTEXT_ACTIVATION_DRIFT|ACTOR_SCREEN_CHANGED_RETRY/);
 });
+
+test("zero professional context budget suppresses text but never skips publication binding integrity", async () => {
+  const f=fixture();
+  const plan={...f.row.staged.plan,cognition:{...f.row.staged.plan.cognition,requestedContextBudget:0}};
+  f.row.staged={...f.row.staged,plan};
+  f.row.publication={...f.row.publication,approvalDigest:sha256(canonical({purpose:"actor-publication",operationKey:"op",plan}))};
+  const read=()=>readPublishedActorProfessionalContext(f.db,f.registry,f.scope,f.personaId);
+  const valid=await read();
+  assert.ok(valid);
+  assert.equal(valid.context,null);
+  assert.equal(valid.authority,"none");
+  for (const mismatch of [{identityId:"actor-other"},{revision:2},{manifestDigest:"b".repeat(64)}]) {
+    f.row.context={...f.row.context,projection:{...projected,...mismatch}};
+    await assert.rejects(read(),/ACTOR_KNOWLEDGE_BINDING_MISMATCH/);
+  }
+});
+
+test("organization instance projection rejects durable activation drift during principal revalidation", async () => {
+  const { readOrganizationInstances } = await import("../apps/server/src/engine/agents/personas/organization-instances.ts");
+  const f=fixture();
+  const input={tenantId:f.scope.tenantId,revision:1,positions:[{id:"operations",title:"Operations",parent:null,occupants:[{kind:"agent" as const,identityId:binding.identityId}]}]};
+  const catalogDigest="b".repeat(64),profileRevisions:Array<[string,number]>=[];
+  const composition={...input,kind:"mixed-organization-proposal" as const,catalogDigest,profileRevisions,
+    digest:sha256(canonical([input,catalogDigest,profileRevisions])),authority:"none" as const,installable:false as const};
+  const pins=new Map([[binding.identityId,{revision:binding.revision,digest:binding.manifestDigest}]]);
+  const read=(assertPrincipal:()=>Promise<void>)=>runInTenantScope(f.scope,()=>readOrganizationInstances(f.db,f.registry,f.scope,composition,pins,assertPrincipal));
+  const result=await read(async()=>{});
+  assert.equal(result.instances[0]?.status,"publication-evidence");
+  let checks=0;
+  await assert.rejects(read(async()=>{if(++checks===2)f.row.head.revision=2;}),/ACTOR_CONTEXT_ACTIVATION_DRIFT|AGNTES_ORG_PUBLICATION_CHANGED/);
+});
