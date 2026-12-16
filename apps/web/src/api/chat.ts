@@ -1,4 +1,5 @@
 // CHAT_RUN_ROLE_STATE_V1 - roleId viaja en state.
+import type { InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { streamDemoChat } from "../demo/chat";
 import { ApiError, captureSession, handleUnauthorized, isSyntheticWorkspace, subscribeToSessionChanges } from "./client";
 // CHAT_STREAM_MODULE_V1 (fix main verde): el lector SSE vive en un modulo puro
@@ -21,6 +22,8 @@ export interface RunInput {
   /** PERSONA_CHAT_SELECT_V1 - persona gobernada elegida; viaja en state.personaId. */
   personaId?: string;
   workspaceReference?: WorkspaceReferenceHint;
+  /** TRANSVERSAL_V3 - elección explícita en este turno; el servidor la decide. */
+  interlocutorChoice?: InterlocutorRef;
 }
 
 
@@ -80,6 +83,7 @@ async function streamForSession(
       state: {
         ...(input.roleId ? { roleId: input.roleId } : {}),
         ...(input.personaId ? { personaId: input.personaId } : {}),
+        ...(input.interlocutorChoice ? { interlocutorChoice: input.interlocutorChoice } : {}),
         ...(input.workspaceReference ? {workspaceReference: input.workspaceReference} : {}),
       },
     }),

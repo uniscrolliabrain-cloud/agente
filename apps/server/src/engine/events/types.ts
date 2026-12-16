@@ -95,6 +95,8 @@ export const SYSTEM_EVENT_TYPES = [
   "order.created", "order.fulfilled", "order.returned", "inventory.synced",
   // Posventa
   "conversation.opened", "conversation.routed", "conversation.closed",
+  // TRANSVERSAL_V3
+  "transversal.transfer.decided", "transversal.errand.updated", "transversal.delivery.created", "transversal.human_message.sent",
   // Inventory
   "stock.received", "stock.issued", "stock.transferred", "stock.adjusted", "stock.low",
   // Maintenance

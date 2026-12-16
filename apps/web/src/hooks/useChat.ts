@@ -2,7 +2,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { streamChat, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
-import { getThread, saveThreadMessages } from "../api/threads";
+import { getThread, saveThreadMessages, type ThreadInterlocutor } from "../api/threads";
+import { useInterlocutor } from "../transversal/useInterlocutor";
+import { parseInterlocutorEvent } from "../transversal/custom-event";
+import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 
@@ -42,7 +45,18 @@ export function useChat(
   const abortRef = useRef<AbortController | null>(null);
   const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
 
+  // TRANSVERSAL_V3 - el servidor dice quién atiende este hilo; la web lo muestra y solo
+  // envía una elección cuando la persona la hace. Sin instantánea, todo sigue como antes.
+  const [line, setLine] = useState<ThreadInterlocutor | null>(null);
+  const [choice, setChoice] = useState<InterlocutorRef | null>(null);
+  const interlocutor = useInterlocutor(threadId ?? "", line?.current ?? { kind: "home" }, line?.revision ?? 0, revision);
+  const onInterlocutorEvent = interlocutor.onAgUiEvent;
+  const speaker = useRef<string | null>(null);
+
   useEffect(() => {
+    setLine(null);
+    setChoice(null);
+    speaker.current = null;
     loadedRevision.current = null;
     threadVersion.current = null;
     setHistoryBlocked(false);
@@ -68,6 +82,7 @@ export function useChat(
         threadVersion.current = thread.updatedAt;
         setLoadedThreadId(threadId);
         setMessages(thread.messages ?? []);
+        setLine(thread.transversalInterlocutor?.threadId === threadId ? thread.transversalInterlocutor : null);
         setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
         setError(null);
       } catch (err) {
@@ -89,7 +104,7 @@ export function useChat(
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
   const send = useCallback(
-    async (text: string, attachment?: ChatAttachment) => {
+    async (text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef) => {
       if (loadedRevision.current !== getSessionRevision()) return;
       const session = captureSession();
       if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || !threadVersion.current) return;
@@ -118,6 +133,9 @@ export function useChat(
         : trimmed;
 
       let assistantText = "";
+      let author = speaker.current ?? line?.display?.displayName;
+      let interrupted = true;
+      const selection = line ? chosen ?? choice : null;
       let localTools: ToolCall[] = [];
       let runErrorMessage: string | null = null;
       // CHAT_STREAM_THROTTLE_V1 - un setState por token re-renderizaba toda la app
@@ -148,7 +166,7 @@ export function useChat(
             threadId,
             runId: uid(),
             ...(roleId ? { roleId } : {}),
-            ...(personaId ? { personaId } : {}),
+            ...(line ? (selection ? { interlocutorChoice: selection } : {}) : personaId ? { personaId } : {}),
             ...(workspaceReference ? { workspaceReference } : {}),
             // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
             // envia la cola reciente, el hilo completo sigue guardado.
@@ -161,6 +179,14 @@ export function useChat(
           (event: AgUiEvent) => {
             if (!isCurrentRun()) return;
             const at = Date.now();
+            if (line && event.type === "CUSTOM") {
+              const shown = parseInterlocutorEvent(event);
+              if (shown && (shown.phase === "connected" || shown.phase === "returned")) {
+                author = shown.display?.displayName ?? author;
+                speaker.current = author ?? null;
+              }
+              onInterlocutorEvent(event);
+            }
             if (
               (event.type === "TEXT_MESSAGE_CONTENT" || event.type === "TEXT_MESSAGE_CHUNK") &&
               typeof event.delta === "string"
@@ -209,7 +235,10 @@ export function useChat(
           content: assistantText.trim(),
           timestamp: now(),
           tools: localTools.length > 0 ? localTools : undefined,
+          ...(line && author ? { author } : {}),
         };
+        interrupted = false;
+        setChoice(null);
         const finalHistory = [...history, finalAssistant];
         setMessages(finalHistory);
         setStreamBuf("");
@@ -242,11 +271,21 @@ export function useChat(
           setStreamBuf("");
           setTools([]);
           abortRef.current = null;
+          // Un turno cortado puede haber cambiado de interlocutor: se pregunta al servidor, no se supone.
+          if (line && interrupted) void getThread(threadId).then((fresh) => {
+            if (session.isCurrent() && fresh.transversalInterlocutor?.threadId === threadId) { speaker.current = fresh.transversalInterlocutor.display?.displayName ?? null; setLine(fresh.transversalInterlocutor); }
+          }).catch(() => undefined);
         }
       }
     },
-    [messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference],
+    [line, choice, onInterlocutorEvent, messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference],
   );
+
+  // Botón de «¿a quién te refieres?»: repite la última petición ya con la persona elegida.
+  const clarify = useCallback((candidate: InterlocutorCandidate) => {
+    const last = messages.filter((m) => m.role === "user").at(-1);
+    if (last) void send(last.content, undefined, candidate.ref);
+  }, [messages, send]);
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
@@ -265,7 +304,15 @@ export function useChat(
     threadId,
     roleId: loadedRevision.current === revision ? roleId : undefined,
     setRoleId,
-    personaId: loadedRevision.current === revision ? personaId : undefined,
-    setPersonaId,
+    personaId: loadedRevision.current !== revision ? undefined
+      : line ? (choice ?? interlocutor.current).kind === "persona" ? ((choice ?? interlocutor.current) as { personaId: string }).personaId : undefined
+      : personaId,
+    setPersonaId: line ? (id: string | undefined) => setChoice(id ? { kind: "persona", personaId: id } : null) : setPersonaId,
+    /** TRANSVERSAL_V3 - null con la función apagada. */
+    interlocutor: line && loadedRevision.current === revision && loadedThreadId === threadId ? {
+      name: interlocutor.presentation?.display && interlocutor.presentation.revision !== null ? interlocutor.presentation.display.displayName
+        : interlocutor.revision === line.revision ? line.display?.displayName ?? null : null,
+      presentation: interlocutor.presentation, clarify,
+    } : null,
   };
 }

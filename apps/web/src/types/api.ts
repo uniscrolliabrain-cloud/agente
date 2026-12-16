@@ -160,4 +160,6 @@ export interface ChatMessage {
   tools?: { id: string; name: string; status: "running" | "done" | "error"; startedAt: number; endedAt?: number; args?: unknown }[];
   taskIdRef?: string;
   attachment?: ChatAttachment;
+  /** TRANSVERSAL_V3 - quién respondió, para mostrarlo. No acredita nada por sí mismo. */
+  author?: string;
 }

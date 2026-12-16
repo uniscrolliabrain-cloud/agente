@@ -12,6 +12,8 @@ import MobileAudioNote, { type AudioNote } from "./MobileAudioNote";
 import MobileChatCall, { type MobileCallMode, type MobileCallReport } from "./MobileChatCall";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 import type { ToolCall } from "../lib/toolsReducer";
+import { InterlocutorLine, type ChatInterlocutor } from "../transversal/InterlocutorLine";
+import TransversalInbox from "../transversal/TransversalInbox";
 
 export interface DockChat {
   messages: ChatMessage[];
@@ -23,6 +25,7 @@ export interface DockChat {
   send: (text: string, attachment?: ChatAttachment) => void;
   cancel: () => void;
   threadId: string | null;
+  interlocutor?: ChatInterlocutor | null;
 }
 
 interface Props {
@@ -103,6 +106,8 @@ export default function SidebarChat({
 
   const footer = (
     <div className="side-chat-foot" hidden={Boolean(call)}>
+      {chat.interlocutor && <TransversalInbox />}
+      {chat.interlocutor && <InterlocutorLine interlocutor={chat.interlocutor} streaming={chat.streaming} />}
       <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
       <ChatInput
         {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
@@ -127,7 +132,7 @@ export default function SidebarChat({
             <Sparkles size={14} />
           </span>
           <div>
-            <b>Tu agente</b>
+            <b>{chat.interlocutor?.name ?? "Tu agente"}</b>
             <span>{tenantLabel} · en línea</span>
           </div>
         </div>

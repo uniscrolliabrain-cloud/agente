@@ -65,14 +65,14 @@ test("C10/C11/C12 Fast path uses authorized snapshot while Slow is busy; receipt
     assert.equal(unauthorized.at(-1)?.type, EventType.RUN_ERROR); assert.equal(calls, 10);
     const large = input(); large.messages = [{ id: "large", role: "user", content: "x".repeat(50000) }];
     assert.equal((await collect(runInTenantScope({ tenantId: "A", actorId: "alice" }, () => runtime.chat("alice", large)))).at(-1)?.type, EventType.RUN_ERROR);
-    const ack = runtime.ledger.ack.bind(runtime.ledger);
-    runtime.ledger.ack = async () => false;
+    const ack = runtime.ledger.ackAll.bind(runtime.ledger);
+    runtime.ledger.ackAll = async () => false;
     const failedAck = await collect(runInTenantScope({ tenantId: "A", actorId: "alice" }, () => runtime.chat("alice", input())));
     assert.equal(failedAck.at(-1)?.type, EventType.RUN_ERROR);
     assert.equal((await db.rawQuery("SELECT id FROM cognition_v2_chat_runs WHERE tenant='A' AND state='completed'")).length,10,"failed ACK rolls back completion receipt");
     const [failed] = await db.rawQuery<{response:string|null;receipt_id:string|null}>("SELECT response,receipt_id FROM cognition_v2_chat_runs WHERE tenant='A' AND state='failed'");
     assert.equal(failed.response,null); assert.equal(failed.receipt_id,null);
-    runtime.ledger.ack = ack;
+    runtime.ledger.ackAll = ack;
     await db.put("system", "users", { id: "alice", data: { active: false } });
     await assert.rejects(runtime.identity("A", "alice", "alice", "chat"), /DENIED/, "deactivated actor remains blocked even with membership");
     await memberships.removeMembership("alice", "A"); await assert.rejects(runtime.context.readSnapshot(identity, "any"), /DENIED/);

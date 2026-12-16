@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 // C06_C09_C10_CONTEXT_V2: authorized projection reads and durable delivery.
 import { randomUUID } from "node:crypto";
 import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
@@ -187,7 +188,7 @@ export class ContextServingFacade {
     }
     if(ref.kind!=="event"||ref.revision!==1||!ref.id.startsWith("human:"))return null;
     if(!this.longitudinal?.resolveSegment){
-      const text=await this.completedHumanEvidence?.(identity,ref.id,completedTurn);
+      const text=await this.once(digest(["human-evidence",identity,ref.id,completedTurn??null]),async()=>this.completedHumanEvidence?.(identity,ref.id,completedTurn));
       if(!text?.trim()||Buffer.byteLength(text,"utf8")>16000)return null;
       await this.assertAuthorized(identity);
       if(await this.projections.revoked(identity.tenantId,ref.id))return null;
@@ -207,6 +208,18 @@ export class ContextServingFacade {
     return {id:ref.id,body,epistemic:"untrusted_journal_excerpt"};
   }
 
+  /** SINGLE_PASS_V1 - one snapshot read checks many cards that share the same human, profile and
+   * source turn. Inside that one read each of those facts is verified once; nothing survives
+   * it, and the next read (there are several per turn) verifies them again. */
+  private readonly pass = new AsyncLocalStorage<Map<string, Promise<unknown>>>();
+  private singlePass<T>(work: () => Promise<T>): Promise<T> { return this.pass.getStore() ? work() : this.pass.run(new Map(), work); }
+  once<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const pass = this.pass.getStore();
+    if (!pass) return work();
+    let known = pass.get(key) as Promise<T> | undefined;
+    if (!known) pass.set(key, known = work());
+    return known;
+  }
   async resolve(identity: CognitiveIdentity, id: string, revision?: number): Promise<CognitiveRecord | null> {
     await this.assertAuthorized(identity);
     // Query the latest revision directly. Never return a superseded historical
@@ -224,6 +237,11 @@ export class ContextServingFacade {
     return row.version;
   }
   async getSnapshot(identity: CognitiveIdentity, options: { query: string; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
+    const snapshot = await this.singlePass(() => this.selectSnapshot(identity, options));
+    await this.assertAuthorized(identity);
+    return snapshot;
+  }
+  private async selectSnapshot(identity: CognitiveIdentity, options: { query: string; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
     options = contextRequestV2Schema.parse(options);
     await this.assertAuthorized(identity);
     const sourceGeneration = await this.sourceGeneration(identity.tenantId);
@@ -299,7 +317,19 @@ export class ContextServingFacade {
     await this.projections.db.rawQuery(`INSERT INTO cognition_v2_snapshots(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb)`, [identity.tenantId, snapshot.id, identity.actorId, JSON.stringify(snapshot)]);
     return snapshot;
   }
+  /** CONTEXT_RETRY_V1 - the background worker may store a card while a turn is choosing its
+   * context. That is not a failure of the turn: choose again, validating everything from
+   * scratch. Bounded; a source that keeps changing still fails closed. */
   async prepared(identity: CognitiveIdentity, query: string, maxTokens = 4000, maxRefs = 10): Promise<ContextSnapshotV2> {
+    for (let attempt = 1; ; attempt++) {
+      try { return await this.prepareOnce(identity, query, maxTokens, maxRefs); }
+      catch (error) {
+        if (attempt >= 5 || !(error instanceof Error && error.message === "CONTEXT_CHANGED_RETRY")) throw error;
+        await new Promise(resolve => setTimeout(resolve, 40 * attempt));
+      }
+    }
+  }
+  private async prepareOnce(identity: CognitiveIdentity, query: string, maxTokens: number, maxRefs: number): Promise<ContextSnapshotV2> {
     await this.assertAuthorized(identity);
     contextRequestV2Schema.parse({query,maxTokens,maxRefs});
     if(this.longitudinal?.resolveSegment)return this.getSnapshot(identity,{query,maxTokens,maxRefs});
@@ -318,6 +348,11 @@ export class ContextServingFacade {
     return this.getSnapshot(identity, { query, maxTokens, maxRefs });
   }
   async readSnapshot(identity: CognitiveIdentity, id: string): Promise<ContextSnapshotV2 | null> {
+    const snapshot = await this.singlePass(() => this.readSnapshotOnce(identity, id));
+    if (snapshot) await this.assertAuthorized(identity); // Outside the pass: read again, not remembered.
+    return snapshot;
+  }
+  private async readSnapshotOnce(identity: CognitiveIdentity, id: string): Promise<ContextSnapshotV2 | null> {
     await this.assertAuthorized(identity);
     const [row] = await this.projections.db.rawQuery<{ data: ContextSnapshotV2 }>(`SELECT data FROM cognition_v2_snapshots WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, id, identity.actorId]);
     const s = row?.data;
@@ -401,6 +436,48 @@ export class CardDeliveryLedger {
         WHERE tenant=$1 AND id=$2 AND actor=$3 AND status IN ('pending','leased','rendered') AND (lease_until IS NULL OR lease_until<=$5) RETURNING fence`,
         [identity.tenantId, id, identity.actorId, new Date(this.clock() + leaseMs).toISOString(), new Date(this.clock()).toISOString()]);
       return lease ? { id, fence: Number(lease.fence), cardId, revision: ref.revision } : null;
+    });
+  }
+  /** DELIVERY_BATCH_V1 - every card of one turn in one transaction. Reserving one by one
+   * re-read the whole snapshot for each card (N cards x N validations): seconds of silence
+   * before the first word. Same checks, once before and once after, all or nothing. */
+  async reserveRendered(identity: CognitiveIdentity, snapshotId: string, cards: readonly { id: string; revision: number }[], consumerRef: string, leaseMs = 30000) {
+    if (!Number.isInteger(leaseMs) || leaseMs < 1 || leaseMs > 60000) throw Error("INVALID_DELIVERY_LEASE");
+    if (!consumerRef.trim() || consumerRef.length > 256) throw Error("INVALID_DELIVERY_CONSUMER");
+    if (!cards.length) return [];
+    const db = this.context.projections.db;
+    return db.transaction(async () => {
+      const snapshot = await this.context.readSnapshot(identity, snapshotId);
+      const leases: { id: string; fence: number }[] = [];
+      for (const card of cards) {
+        if (!snapshot?.refs.some(r => r.id === card.id && r.revision === card.revision && r.kind === undefined)) throw Error("SNAPSHOT_INVALID");
+        const id = digest([identity.tenantId, identity.actorId, identity.purpose, snapshotId, card.id, card.revision, "consumer", consumerRef]);
+        await db.rawQuery(`INSERT INTO cognition_v2_deliveries(tenant,id,actor,card_id,revision,snapshot_id,status,consumer_ref)
+          VALUES($1,$2,$3,$4,$5,$6,'pending',$7) ON CONFLICT DO NOTHING`, [identity.tenantId, id, identity.actorId, card.id, card.revision, snapshotId, consumerRef]);
+        const [lease] = await db.rawQuery<{ fence: string }>(`UPDATE cognition_v2_deliveries SET status='rendered',fence=fence+1,lease_until=$4
+          WHERE tenant=$1 AND id=$2 AND actor=$3 AND status IN ('pending','leased','rendered') AND (lease_until IS NULL OR lease_until<=$5) RETURNING fence`,
+          [identity.tenantId, id, identity.actorId, new Date(this.clock() + leaseMs).toISOString(), new Date(this.clock()).toISOString()]);
+        if (!lease) throw Error("DELIVERY_RESERVATION_UNAVAILABLE");
+        leases.push({ id, fence: Number(lease.fence) });
+      }
+      if (!await this.context.readSnapshot(identity, snapshotId)) throw Error("SNAPSHOT_INVALID");
+      return leases;
+    });
+  }
+  /** Acknowledge the cards of one completed turn together; any stale lease refuses them all. */
+  async ackAll(identity: CognitiveIdentity, snapshotId: string, leases: readonly { id: string; fence: number }[], receiptId: string): Promise<boolean> {
+    if (!leases.length) return true;
+    for (const lease of leases) deliveryAckV2Schema.parse({ deliveryId: lease.id, fence: lease.fence, receiptId });
+    const db = this.context.projections.db;
+    return db.transaction(async () => {
+      if (!await this.context.readSnapshot(identity, snapshotId)) return false;
+      for (const lease of leases) {
+        const rows = await db.rawQuery(`UPDATE cognition_v2_deliveries SET status='acknowledged',receipt_id=$5 WHERE tenant=$1 AND id=$2 AND actor=$3
+          AND fence=$4 AND snapshot_id=$6 AND status='rendered' AND lease_until>$7 RETURNING id`,
+          [identity.tenantId, lease.id, identity.actorId, lease.fence, receiptId, snapshotId, new Date(this.clock()).toISOString()]);
+        if (rows.length !== 1) return false;
+      }
+      return true;
     });
   }
   async rendered(identity: CognitiveIdentity, id: string, fence: number): Promise<boolean> {
