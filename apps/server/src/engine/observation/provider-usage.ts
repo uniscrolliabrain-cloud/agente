@@ -14,15 +14,16 @@ export async function observeProviderCall<T>(db:Store,scope:UsageScope,call:(obs
     outcome="returned";
     return result;
   }finally{
-    try{
-      const u=usage as ProviderUsage|null;
-      const valid=(x:unknown)=>typeof x==="number"&&Number.isSafeInteger(x)&&x>=0?x:null;
-      await withCognitionTenant(db,scope.tenantId,()=>db.put(scope.tenantId+":observation",PROVIDER_USAGE_KIND,{
-        id,tenantId:scope.tenantId,lane:scope.lane,persona:scope.persona,correlation:scope.correlation,
-        at:new Date().toISOString(),outcome,provider:u?.provider??null,model:u?.model??null,
-        inputTokens:valid(u?.inputTokens),outputTokens:valid(u?.outputTokens),
-      }));
-    }catch{console.warn("[observation] provider usage persistence failed")}
+    // OBSERVATION_USAGE_NON_BLOCKING_V1 - la telemetria nunca retrasa ni bloquea el turno: no se
+    // espera, y si hay una transaccion abierta se escribe despues del commit (fuera de ella).
+    const u=usage as ProviderUsage|null;
+    const valid=(x:unknown)=>typeof x==="number"&&Number.isSafeInteger(x)&&x>=0?x:null;
+    const record={id,tenantId:scope.tenantId,lane:scope.lane,persona:scope.persona,correlation:scope.correlation,
+      at:new Date().toISOString(),outcome,provider:u?.provider??null,model:u?.model??null,
+      inputTokens:valid(u?.inputTokens),outputTokens:valid(u?.outputTokens)};
+    const persist=()=>{void withCognitionTenant(db,scope.tenantId,()=>db.put(scope.tenantId+":observation",PROVIDER_USAGE_KIND,record))
+      .catch(()=>console.warn("[observation] provider usage persistence failed"));};
+    try{ if(!db.afterCommit(persist)) persist(); }catch{ console.warn("[observation] provider usage persistence failed"); }
   }
 }
 export async function providerUsageCensus(db:Store,tenantId:string,period:{from:string;until:string}){
