@@ -21,3 +21,6 @@ CI iniciado mediante PR #141; sin merge ni despliegue. Recuperación histórica 
 
 ## MT07
 Recuperado code-campaign-store.ts desde 7fcdbabe. Diferente de code/campaign.ts (lector de archivos de campaña, no almacén). Añadida comprobación assignedBy al vincular tareas. Conserva CAS, idempotencia y ausencia de autoridad ejecutora. Todavía sin rutas ni UI; pendiente pruebas y conexión a admisión canónica.
+
+## MT15 — bloqueo de lanzamiento por identidad Git
+Se ha comprobado el patrimonio de code-pmv/rama-por-encargo (a9b27b41): prepareWorkBranch crea una rama por tarea desde origin/main y rechaza checkout sucio. No satisface por sí solo el contrato de campaña (repositoryId, branch, expectedHead). No habilitar un botón de lanzamiento de macroturno que pueda ejecutar contra otro checkout o revisión. Recuperar la preparación y adaptar el puerto del bridge con comprobación efectiva de identidad de repositorio, rama y HEAD antes del dispatch; mantener autorización y recibos del runtime. La atribución organizativa existente no equivale a ese control.
