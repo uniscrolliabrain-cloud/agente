@@ -139,13 +139,14 @@ export function checkSteps(root = process.cwd()): StepSpec[] {
         // tests/auth.test.ts tarda 13 s solo (hash de password) y bajo carga de
         // suite completa pasa de 10 s. El fallo se veia como "test timed out",
         // no como un fallo de comportamiento.
-        "--test-timeout=30000",
+        "--test-timeout=60000",
         // GATE_TEST_FORCE_EXIT_V1 - sin esto el gate termina los tests y se
         // queda colgado con handles abiertos (timers, pools, sockets de los
         // dobles). No relaja nada: node sigue saliendo 1 si un test falla; solo
         // deja de esperar a que se cierren recursos que no afectan al veredicto.
         "--test-force-exit",
         "tests/**/*.test.ts",
+        "apps/web/tests/*.test.ts",
       ],
       counters: { pairs: /#\s*(tests|pass|fail|skipped|cancelled|todo)\s+(\d+)/g },
       proves: "node:test sale 1 si algun test falla; el glob es el de package.json",

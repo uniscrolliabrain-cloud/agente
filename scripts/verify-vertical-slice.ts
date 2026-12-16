@@ -89,7 +89,7 @@ function testsFocalizados(): StepResult {
     "--import",
     "./tests/setup.ts",
     "--test",
-    "--test-timeout=30000",
+    "--test-timeout=60000",
     "--test-force-exit",
     ...FOCUSED_TESTS,
   ]);

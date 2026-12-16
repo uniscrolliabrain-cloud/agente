@@ -178,6 +178,8 @@ export default function App() {
   // lectura correcta de la lista y una vez por sesion. Antes, si la lista o la
   // creacion fallaban, el efecto se repetia y creaba conversaciones en bucle.
   const autoCreatedThread = useRef(false);
+  const threadSessionKey = auth.isAuthenticated ? JSON.stringify([auth.user?.id, auth.user?.tenantId]) : null;
+  useEffect(() => { autoCreatedThread.current = false; }, [threadSessionKey]);
   useEffect(() => {
     if (!auth.isAuthenticated) return;
     if (threads.activeId) return;
@@ -207,6 +209,15 @@ export default function App() {
   );
 
   const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
+
+  // Entering an existing chat closes the alternate presentation rather than
+  // leaving a latent drawer that unexpectedly reopens on the next workspace.
+  useEffect(() => {
+    if (view === "chat" || split === "chat") {
+      setChatDock(false);
+      setMobileChat(false);
+    }
+  }, [view, split]);
 
   if (auth.booting) {
     return (
@@ -250,13 +261,14 @@ export default function App() {
     : (auth.user?.companies?.find((company) => company.tenantId === auth.user?.tenantId)?.displayName ?? auth.user?.tenantId ?? null);
   const sessionTenant = demoSession ? null : (auth.user?.tenantId ?? null);
   const contextLabel = demoSession ? DEMO_TENANT_NAME : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
-  const chatDockActive = chatDock && !isMobile && !companyOpen;
-  const mobileSheetOpen = isMobile && mobileChat && !companyOpen;
+  const chatSurfaceVisible = view === "chat" || split === "chat";
+  const chatDockActive = chatDock && !isMobile && !companyOpen && !chatSurfaceVisible;
+  const mobileSheetOpen = isMobile && mobileChat && !companyOpen && !chatSurfaceVisible;
   const chatOpen = chatDockActive || mobileSheetOpen;
   // MOBILE_SHEET_V2 - con la hoja abierta sus controles ya ofrecen cerrar; el boton
   // flotante solo hace falta cuando la hoja no esta (si no, queda encima y salta).
   // En móvil lo sustituye el botón central de MobileNav.
-  const showChatFab = !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen;
+  const showChatFab = !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen && !chatSurfaceVisible;
 
   const selectView = (next: AppView) => {
     const target = canonicalView(next);
@@ -284,6 +296,12 @@ export default function App() {
   };
 
   const toggleChat = () => {
+    // Ya estás en el chat: LAIA lleva el foco al mensaje. Abrir aquí el panel lo
+    // dejaría latente y aparecería solo al cambiar de vista.
+    if (chatSurfaceVisible) {
+      document.querySelector<HTMLTextAreaElement>(".cux-composer textarea, .chat textarea")?.focus();
+      return;
+    }
     if (isMobile) {
       setMobileChat((open) => !open);
       return;
@@ -493,6 +511,7 @@ export default function App() {
           <MobileNav
             activeView={view}
             chatOpen={mobileSheetOpen}
+            chatVisible={chatSurfaceVisible}
             chatRef={chatFabRef}
             onSelectView={selectView}
             onToggleChat={toggleChat}

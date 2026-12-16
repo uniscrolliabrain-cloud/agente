@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { attentionSentence, greetingFor, nextTask } from "../src/workspaces/command-center-spatial/spatial-copy.ts";
+import { attentionSentence, greetingFor, nextTask } from "../apps/web/src/workspaces/command-center-spatial/spatial-copy.ts";
 
 const counts = { total: 5, running: 0, waiting: 0, succeeded: 0, failed: 0, recent: [] };
 const task = (id: string, status: string, updatedAt: string) => ({ id, status, updatedAt, title: id, kind: "sop", owner: "o" });

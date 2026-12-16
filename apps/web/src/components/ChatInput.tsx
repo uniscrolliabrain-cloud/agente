@@ -205,8 +205,8 @@ export default function ChatInput({ onSend, onCancel, streaming, sendDisabled, s
             submit();
           }
         }}
-        placeholder="Pregunta lo que quieras o pide que ejecute un SOP..."
-        rows={2}
+        placeholder="Escribe un mensaje…"
+        rows={1}
         disabled={streaming}
       />
 

@@ -42,7 +42,7 @@ export default function GovernedReviewInbox(){
    if(key&&seen.current.has(key))throw Error("Cursor repetido; actualiza la bandeja");
    if(key)seen.current.add(key);
    setRows(page.items);setCursor(page.nextCursor);setLoaded(true);
-  }catch(e){if(current(c)){setRows([]);setCursor(null);setLoaded(false);setErrorreviewError(e,"Revisiones no verificables");}}
+  }catch(e){if(current(c)){setRows([]);setCursor(null);setLoaded(false);setError(reviewError(e,"Revisiones no verificables"));}}
   finally{finish(c);}
  }
  async function open(row:ReviewSnapshot){
@@ -52,7 +52,7 @@ export default function GovernedReviewInbox(){
    if(!current(c))return;
    if(detail.revision!==row.revision||detail.proposalId!==row.proposalId)throw Error("La revisión cambió; actualiza la bandeja");
    setSelected(detail);
-  }catch(e){if(current(c))setErrorreviewError(e,"Revisión no disponible");}
+  }catch(e){if(current(c))setError(reviewError(e,"Revisión no disponible"));}
   finally{finish(c);}
  }
  async function reject(){
