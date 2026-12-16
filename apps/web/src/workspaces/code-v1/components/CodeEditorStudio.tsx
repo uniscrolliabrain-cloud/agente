@@ -2,7 +2,7 @@ import { useState } from "react";
 import { WorkspacePage, WorkspaceSection, WorkspaceRow, WorkspaceAction, WorkspaceEmpty } from "./WorkspacePrimitives";
 import type { CodeTargetDraft } from "./CodeRepositoryStudio";
 
-interface DraftFile { path:string; original:string; text:string }
+export interface DraftFile { path:string; original:string; text:string }
 type DiffLine={kind:"same"|"removed"|"added";text:string};
 // Bounded line comparison, intentionally not a Git patch generator.
 export function compareDraft(original:string,updated:string):DiffLine[]{
@@ -12,9 +12,8 @@ export function compareDraft(original:string,updated:string):DiffLine[]{
  while(end<a.length-start&&end<b.length-start&&a[a.length-1-end]===b[b.length-1-end])end++;
  return [...a.slice(0,start).map(text=>({kind:"same" as const,text})),...a.slice(start,a.length-end).map(text=>({kind:"removed" as const,text})),...b.slice(start,b.length-end).map(text=>({kind:"added" as const,text})),...a.slice(a.length-end).map(text=>({kind:"same" as const,text}))];
 }
-export function CodeEditorStudio({target}:{target:CodeTargetDraft|null}){
+export function CodeEditorStudio({target,filesByTarget,setFilesByTarget}:{target:CodeTargetDraft|null;filesByTarget:Record<string,DraftFile[]>;setFilesByTarget:import("react").Dispatch<import("react").SetStateAction<Record<string,DraftFile[]>>>}){
  const scope=JSON.stringify(target);
- const [filesByTarget,setFilesByTarget]=useState<Record<string,DraftFile[]>>({});
  const [selection,setSelection]=useState<Record<string,string>>({});
  const [path,setPath]=useState("");
  const [error,setError]=useState("");
