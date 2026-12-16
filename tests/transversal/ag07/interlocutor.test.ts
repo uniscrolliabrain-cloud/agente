@@ -20,3 +20,11 @@ test("denied retains interlocutor",()=>{const s=reduce(reduce(initial(),event())
 test("clarify exposes options",()=>{const s=reduce(initial(),event({phase:"clarify",to:null,options:[{ref:marcos,display:{displayName:"Marcos",role:"Ventas",initials:"M",avatarUrl:null},matchedBy:"name",score:1}]}));assert.equal(s.presentation?.options.length,1);assert.deepEqual(s.current,laia)});
 test("duplicate confirmation",()=>{const p=event({phase:"connected",revision:4});const s=reduce(initial(),p);assert.deepEqual(s.current,marcos);assert.equal(reduce(s,p),s)});
 test("late connecting after confirmation",()=>{const s=reduce(initial(),event({phase:"connected",revision:4}));assert.deepEqual(s.current,marcos);assert.equal(reduce(s,event()),s)});
+
+test("confirmation requires revision and proposal",()=>{const s=initial();assert.equal(reduce(s,event({phase:"connected"})),s);assert.equal(reduce(s,event({phase:"connected",revision:4,proposalId:null})),s)});
+test("unrelated denial cannot interrupt active proposal",()=>{const s=reduce(initial(),event());assert.equal(reduce(s,event({proposalId:"p2",phase:"denied",reason:"POLICY_DENIED"})),s)});
+test("resolving cannot regress connecting",()=>{const s=reduce(initial(),event());assert.equal(reduce(s,event({phase:"resolving"})),s)});
+test("confirmation cannot swap pending destination",()=>{const s=reduce(initial(),event());assert.equal(reduce(s,event({phase:"connected",revision:4,to:laia})),s)});
+test("newer durable confirmation recovers missed transition",()=>{const s=reduce(initial(),event());const next=reduce(s,event({proposalId:"p2",phase:"connected",revision:5,to:laia}));assert.equal(next.revision,5);assert.equal(reduce(next,event()),next)});
+test("malformed connecting ignored",()=>{const s=initial();assert.equal(reduce(s,event({to:null})),s)});
+test("returned confirmed",()=>{const s=reduce(initial(),event({phase:"connected",revision:4}));const next=reduce(s,event({phase:"returned",proposalId:"p2",revision:5,to:laia}));assert.deepEqual(next.current,laia)});
