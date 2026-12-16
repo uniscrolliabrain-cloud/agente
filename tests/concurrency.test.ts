@@ -104,7 +104,7 @@ test("notificaciones dirigidas por userId no llegan a otros", async () => {
   assert.equal(notif.assignedTo, "user-A");
 });
 
-test("presence: dos usuarios tocando el mismo thread se detectan", async () => {
+test("AG08: one authenticated actor cannot simulate two users via presence headers", async () => {
   const created = await server.app.request("/api/threads", {
     method: "POST",
     headers: headers(),
@@ -112,18 +112,118 @@ test("presence: dos usuarios tocando el mismo thread se detectan", async () => {
   });
   const thread = await created.json();
 
-  await server.app.request(`/api/threads/${thread.id}/presence`, {
+  const first = await server.app.request(`/api/threads/${thread.id}/presence`, {
     method: "POST",
     headers: { ...headers(), "x-user-id": "user-A" },
     body: "{}",
   });
+  assert.equal(first.status, 200);
+  assert.deepEqual((await first.json()).others, []);
 
   const touch = await server.app.request(`/api/threads/${thread.id}/presence`, {
     method: "POST",
     headers: { ...headers(), "x-user-id": "user-B" },
     body: "{}",
   });
+  assert.equal(touch.status, 200);
   const result = await touch.json();
-  assert.equal(result.others.length, 1);
-  assert.equal(result.others[0].userId, "user-A");
+  assert.deepEqual(result.others, []);
+});
+
+ test("AG08: simultaneous replacements sharing a revision cannot both commit", async () => {
+  const created = await server.app.request("/api/threads", {
+    method: "POST", headers: headers(), body: JSON.stringify({ title: "Concurrent CAS" }),
+  });
+  assert.equal(created.status, 201);
+  const thread = await created.json();
+  const snapshots = ["a", "b"].map(id => [{ id, role: "user", content: id }]);
+  const writes = await Promise.all(snapshots.map(messages =>
+    server.app.request(`/api/threads/${thread.id}`, {
+      method: "PUT", headers: headers(),
+      body: JSON.stringify({ messages, expectedUpdatedAt: thread.updatedAt }),
+    })));
+  assert.deepEqual(writes.map(r => r.status).sort(), [200, 409]);
+  const winner = writes.findIndex(r => r.status === 200);
+  const confirmed = await writes[winner].json();
+  const state = await server.app.request(`/api/threads/${thread.id}/state`, { headers: headers() });
+  assert.equal(state.status, 200);
+  const persisted = await state.json();
+  assert.deepEqual(persisted.messages, snapshots[winner]);
+  assert.equal(persisted.updatedAt, confirmed.updatedAt);
+  assert.ok(Date.parse(persisted.updatedAt) > Date.parse(thread.updatedAt));
+});
+
+test("AG08: metadata edit and message replacement preserve committed fields or return conflict", async () => {
+  const created = await server.app.request("/api/threads", {
+    method: "POST", headers: headers(), body: JSON.stringify({ title: "Original" }),
+  });
+  assert.equal(created.status, 201);
+  const thread = await created.json();
+  const messages = [{ id: "m", role: "user", content: "persisted" }];
+  const [rename, save] = await Promise.all([
+    server.app.request(`/api/threads/${thread.id}`, {
+      method: "PATCH", headers: headers(), body: JSON.stringify({ title: "Renamed" }),
+    }),
+    server.app.request(`/api/threads/${thread.id}`, {
+      method: "PUT", headers: headers(), body: JSON.stringify({ messages, expectedUpdatedAt: thread.updatedAt }),
+    }),
+  ]);
+  assert.ok([200, 409].includes(rename.status));
+  assert.ok([200, 409].includes(save.status));
+  assert.ok(rename.status === 200 || save.status === 200);
+  const response = await server.app.request(`/api/threads/${thread.id}`, { headers: headers() });
+  assert.equal(response.status, 200);
+  const current = await response.json();
+  assert.equal(current.title, rename.status === 200 ? "Renamed" : "Original");
+  assert.deepEqual(current.messages, save.status === 200 ? messages : []);
+  assert.equal(current.messageCount, current.messages.length);
+  assert.ok(Date.parse(current.updatedAt) > Date.parse(thread.updatedAt));
+});
+
+
+test("AG08: thread presence read and leave require an existing scoped thread", async () => {
+  const created = await server.app.request("/api/threads", {
+    method: "POST", headers: headers(), body: JSON.stringify({ title: "Presence lifecycle" }),
+  });
+  assert.equal(created.status, 201);
+  const thread = await created.json();
+  const base = `/api/threads/${thread.id}/presence`;
+  const touch = await server.app.request(base, { method: "POST", headers: headers(), body: "{}" });
+  assert.equal(touch.status, 200);
+  const read = await server.app.request(base, { headers: headers() });
+  assert.equal(read.status, 200);
+  assert.deepEqual(await read.json(), { others: [] });
+  const leave = await server.app.request(base + "/leave", { method: "POST", headers: headers(), body: "{}" });
+  assert.equal(leave.status, 200);
+  const missing = "/api/threads/00000000-0000-4000-8000-000000000000/presence";
+  assert.equal((await server.app.request(missing, { headers: headers() })).status, 404);
+  assert.equal((await server.app.request(missing + "/leave", { method: "POST", headers: headers(), body: "{}" })).status, 404);
+});
+
+
+test("AG08 C04: append preserves prior messages, replays idempotently and rejects conflicting IDs", async () => {
+  const created = await server.app.request("/api/threads", {
+    method: "POST", headers: headers(), body: JSON.stringify({ title: "Append" }),
+  });
+  assert.equal(created.status, 201);
+  const thread = await created.json();
+  const url = `/api/threads/${thread.id}/messages`;
+  const append = (messages: unknown[]) => server.app.request(url, {
+    method: "POST", headers: headers(), body: JSON.stringify({ messages }),
+  });
+  const a = { id: "a", role: "user", content: "first" };
+  const b = { id: "b", role: "assistant", content: "second" };
+  assert.equal((await append([a])).status, 200);
+  const second = await append([b]);
+  assert.equal(second.status, 200);
+  const committed = await second.json();
+  const replay = await append([a, b]);
+  assert.equal(replay.status, 200);
+  assert.equal((await replay.json()).updatedAt, committed.updatedAt);
+  assert.equal((await append([{ ...a, content: "altered" }])).status, 409);
+  const state = await server.app.request(`/api/threads/${thread.id}`, { headers: headers() });
+  assert.equal(state.status, 200);
+  const persisted = await state.json();
+  assert.deepEqual(persisted.messages, [a, b]);
+  assert.equal(persisted.messageCount, 2);
 });

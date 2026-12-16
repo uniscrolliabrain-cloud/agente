@@ -163,6 +163,7 @@ export class HumanTurnJournal {
        ORDER BY e.sequence DESC LIMIT $7`,
       [identity.tenantId, identity.owner, identity.actorId, threadId, personaId, personaDigest, limit]);
     const pairs: { id: string; role: "user" | "assistant"; content: string }[][] = [];
+    const origins: { threadId: string; runId: string; inputEventId: string }[] = [];
     const seen = new Set<string>();
     let bytes = 2;
     for (const row of rows) {
@@ -181,10 +182,25 @@ export class HumanTurnJournal {
       if (bytes + size > 16000) break;
       bytes += size;
       pairs.push(pair);
-      retainedOrigins?.push({threadId,runId:human.payload.runId,inputEventId:human.id});
+      origins.push({threadId,runId:human.payload.runId,inputEventId:human.id});
       for (const message of pair) seen.add(message.id);
     }
+    // Do not publish partial origins if any retained pair becomes unavailable.
+    for (let i = 0; i < origins.length; i++) {
+      const origin = origins[i];
+      const completed = await this.readCompletedResponse(identity, threadId, origin.runId, origin.inputEventId);
+      const key = digest([identity.tenantId, identity.actorId, threadId, origin.runId]);
+      const [scoped] = await this.db.rawQuery<{ id: string }>(
+        `SELECT id FROM cognition_v2_chat_runs WHERE tenant=$1 AND id=$2 AND actor=$3
+         AND input_event_id=$4 AND state='completed'
+         AND persona_id IS NOT DISTINCT FROM $5 AND persona_digest IS NOT DISTINCT FROM $6`,
+        [identity.tenantId, key, identity.actorId, origin.inputEventId, personaId, personaDigest]);
+      if (!scoped || !completed || completed.receipt.id !== pairs[i][1].id ||
+          completed.response !== pairs[i][1].content)
+        throw Error("HUMAN_JOURNAL_EVIDENCE_UNAVAILABLE");
+    }
     await this.context.assertAuthorized(identity);
+    retainedOrigins?.push(...origins);
     return pairs.reverse().flat();
   }
 

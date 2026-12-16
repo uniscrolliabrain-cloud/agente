@@ -31,16 +31,35 @@ export function threadRoutes(
   automationThreads: AutomationThreads,
   authz?: AuthzDeps,
 ) {
-  const app = new Hono<{ Variables: { owner: string; threadTenantId: string } }>();
+  const app = new Hono<{ Variables: { owner: string; threadTenantId: string; threadActorId: string } }>();
   // THREAD_TENANT_SCOPE_V1 (A19 PS1): the selected session also partitions
   // rate limits, automation links, presence and edit locks.
   app.use("*", async (c, next) => {
     const scope = currentTenantScope();
     if (!scope) throw new AppError("Session required", 401);
     c.set("threadTenantId", scope.tenantId);
+    c.set("threadActorId", scope.actorId);
     await next();
   });
   const resourceKey = (tenantId: string, owner: string, id: string) => JSON.stringify([tenantId, owner, id]);
+
+  // Read a stable thread revision around the history read. READ COMMITTED alone
+  // does not guarantee that two separate SELECTs observe the same commit.
+  async function readThreadSnapshot(owner: string, id: string) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const before = await db.get<Thread>(owner, "threads", id);
+      if (!before) throw new AppError("Thread not found", 404);
+      const conversation = await db.get<{ messages: unknown[] }>(owner, "conversations", id);
+      const after = await db.get<Thread>(owner, "threads", id);
+      if (!after) throw new AppError("Thread not found", 404);
+      if (before.updatedAt !== after.updatedAt) continue;
+      if (!conversation || !Array.isArray(conversation.messages) ||
+          conversation.messages.length !== after.messageCount)
+        throw new AppError("Conversation unavailable; reload required", 409);
+      return { thread: after, messages: conversation.messages };
+    }
+    throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+  }
 
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/", async (c) => {
@@ -72,8 +91,10 @@ export function threadRoutes(
       updatedAt: now,
       messageCount: 0,
     };
-    await db.put(owner, "threads", thread);
-    await db.put(owner, "conversations", { id, messages: [] });
+    await db.transaction(async (tx) => {
+      await tx.put(owner, "threads", thread);
+      await tx.put(owner, "conversations", { id, messages: [] });
+    });
     return c.json(thread, 201);
   });
 
@@ -85,16 +106,27 @@ export function threadRoutes(
     const thread = await db.get(owner, "threads", id);
     if (!thread) throw new AppError("Thread not found", 404);
     // THREADS_USER_HEADER_VALIDATE_V1
-    const userId = c.req.header("x-user-id") ?? owner;
+    const userId = c.get("threadActorId");
     const result = globalPresence.touch(userId, "thread", resourceKey(c.get("threadTenantId"), owner, id));
     return c.json(result);
   });
 
   // PRESENCE_LEAVE_THREAD_V1 - desconexiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n explÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­cita.
+  // Read presence without renewing the caller's lease.
+  app.get("/:id/presence", async (c) => {
+    const owner = c.get("owner");
+    const id = c.req.param("id");
+    if (!await db.get(owner, "threads", id)) throw new AppError("Thread not found", 404);
+    const others = globalPresence.query("thread", resourceKey(c.get("threadTenantId"), owner, id))
+      .filter(entry => entry.userId !== c.get("threadActorId"));
+    return c.json({ others });
+  });
+
   app.post("/:id/presence/leave", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    const userId = c.req.header("x-user-id") ?? owner;
+    const userId = c.get("threadActorId");
+    if (!await db.get(owner, "threads", id)) throw new AppError("Thread not found", 404);
     globalPresence.leave(userId, "thread", resourceKey(c.get("threadTenantId"), owner, id));
     return c.json({ ok: true });
   });
@@ -114,27 +146,77 @@ export function threadRoutes(
   app.get("/:id/state", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    const thread = await db.get<Thread>(owner, "threads", id);
-    if (!thread) throw new AppError("Thread not found", 404);
-    const conversation = await db.get<{ messages: unknown[] }>(owner, "conversations", id);
-    return c.json({
-      id,
-      updatedAt: thread.updatedAt,
-      messages: conversation?.messages ?? [],
-    });
+    const { thread, messages } = await readThreadSnapshot(owner, id);
+    return c.json({ id, updatedAt: thread.updatedAt, messages });
   });
 
   // WITH_READ_WIRE_V1 - withRead aplica PDP + FieldFilter
   app.get("/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    const thread = await db.get<Thread>(owner, "threads", id);
-    if (!thread) throw new AppError("Thread not found", 404);
-    const conv = await db.get<{ messages: unknown[] }>(owner, "conversations", id);
+    const { thread, messages } = await readThreadSnapshot(owner, id);
     // AUTOMATION_THREAD_EXPOSE_V1 (campana 13) - el panel ve a que automatizacion
     // y ejecucion esta vinculado el hilo, para enlazar la evidencia.
     const automation = await automationThreads.get({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
-    return c.json({ ...thread, messages: conv?.messages ?? [], automation });
+    return c.json({ ...thread, messages, automation });
+  });
+
+  // C04: append presentation messages without replacing the existing transcript.
+  // Client roles are display data, never verified cognitive authorship or authority.
+  app.post("/:id/messages", async (c) => {
+    const owner = c.get("owner");
+    const id = c.req.param("id");
+    const messageSchema = z.object({
+      id: z.string().min(1).max(200),
+      role: z.enum(["user", "assistant"]),
+      content: z.string().max(32000),
+      timestamp: z.string().max(100).optional(),
+      attachment: z.object({ id: z.string().max(200), name: z.string().max(500), size: z.number().nonnegative().optional() }).optional(),
+    });
+    const incoming = z.object({ messages: z.array(messageSchema).min(1).max(1000) }).parse(await c.req.json()).messages;
+    if (Buffer.byteLength(JSON.stringify(incoming), "utf8") > 256000)
+      throw new AppError("Message batch exceeds budget", 413);
+    const updated = await db.transaction(async (tx) => {
+      const thread = await tx.get<Thread>(owner, "threads", id);
+      if (!thread) throw new AppError("Thread not found", 404);
+      // Claim the revision first, in the same lock order as replacement.
+      const claimed = await tx.compareAndSwapExact<Thread>(owner, "threads", id, { ...thread }, {});
+      if (!claimed) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+      const conversation = await tx.get<{ id: string; messages: unknown[] }>(owner, "conversations", id);
+      if (!conversation || !Array.isArray(conversation.messages) || conversation.messages.length !== thread.messageCount)
+        throw new AppError("Conversation unavailable; reload required", 409);
+      const messages = [...conversation.messages];
+      const byId = new Map<string, unknown>();
+      for (const value of messages) {
+        if (typeof value !== "object" || value === null || !("id" in value) || typeof value.id !== "string" || byId.has(value.id))
+          throw new AppError("Existing message identity unavailable", 409);
+        byId.set(value.id, value);
+      }
+      for (const message of incoming) {
+        if (byId.has(message.id)) {
+          const prior = messageSchema.safeParse(byId.get(message.id));
+          if (!prior.success || JSON.stringify(prior.data) !== JSON.stringify(message))
+            throw new AppError("Message identity conflict", 409);
+          continue;
+        }
+        messages.push(message);
+        byId.set(message.id, message);
+      }
+      if (messages.length > 1000) throw new AppError("Message limit exceeded", 413);
+      if (messages.length === conversation.messages.length) return thread;
+      const title = thread.title === "Nuevo chat"
+        ? incoming.find(m => m.role === "user")?.content.slice(0, 60).trim() || thread.title
+        : thread.title;
+      const next = await tx.compareAndSwapExact<Thread>(owner, "threads", id, { ...claimed }, {
+        title, messageCount: messages.length,
+        updatedAt: new Date(Math.max(Date.now(), Date.parse(thread.updatedAt) + 1)).toISOString(),
+      });
+      if (!next) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+      if (!await tx.compareAndSwapExact(owner, "conversations", id, { ...conversation }, { messages }))
+        throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+      return next;
+    });
+    return c.json(updated);
   });
 
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
@@ -142,66 +224,47 @@ export function threadRoutes(
     const owner = c.get("owner");
     const id = c.req.param("id");
     // THREAD_EDIT_LOCK_V1 - evita doble-tab del mismo usuario.
-    const lockUser: string = c.req.header("x-user-id") ?? owner;
+    const lockUser: string = c.get("threadActorId");
     const lockResource = resourceKey(c.get("threadTenantId"), owner, id);
     const lock = globalEditLock.acquire(lockUser, "thread", lockResource);
     if (!lock) throw new AppError("Ya estas editando este thread en otro tab.", 409);
     try {
-    const thread = await db.get<Thread>(owner, "threads", id);
-    if (!thread) throw new AppError("Thread not found", 404);
-    const body = await c.req.json();
-    const messages = z.array(z.unknown()).max(1000).parse(body.messages);
-    // THREADS_CAS_V1 ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â optimismo de concurrencia. El cliente envÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­a
-    // `expectedUpdatedAt` con la versiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n que leyÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³. Si el thread cambiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³
-    // desde entonces, devolvemos 409 y el cliente recarga.
-    // Ver: docs/audits/04-multi-usuario-concurrente/miniaudit.md.
-    const expected = z
-      .object({ expectedUpdatedAt: z.iso.datetime({ offset: true }).optional() })
-      .parse(body);
-    if (expected.expectedUpdatedAt !== undefined) {
-      const current = await db.get<Thread>(owner, "threads", id);
-      if (!current || current.updatedAt !== expected.expectedUpdatedAt) {
-        // THREAD_CONFLICT_DIFF_V1 - incluye current/expected en el 409.
-        throw new AppError(
-          "Otro usuario ha modificado esta conversaciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n. Recarga y vuelve a intentarlo.",
-          409,
-          { current: current?.updatedAt ?? "", expected: expected.expectedUpdatedAt },
-        );
-      }
-    }
-    // Escribir la conversaciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n con CAS: expected = updatedAt leÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­do, patch = messages.
-    const currentThread = await db.get<Thread>(owner, "threads", id);
-    if (!currentThread) throw new AppError("Thread not found", 404);
-    const swapped = await db.compareAndSwap<{ id: string; messages: unknown[] }>(
-      owner,
-      "conversations",
-      id,
-      {},
-      { messages },
-    );
-    if (!swapped) throw new AppError("Thread changed; refresh and try again", 409);
-    let title = thread.title;
-    if (title === "Nuevo chat" && messages.length > 0) {
-      const first = messages.find(
-        (m: unknown) =>
-          typeof m === "object" &&
-          m !== null &&
-          (m as { role?: string; content?: string }).role === "user" &&
-          typeof (m as { content?: string }).content === "string",
-      );
-      if (first) {
-        const content = (first as { content: string }).content;
-        title = content.slice(0, 60).trim() || "Nuevo chat";
-      }
-    }
-    const updated: Thread = {
-      ...thread,
-      title,
-      updatedAt: new Date().toISOString(),
-      messageCount: messages.length,
-    };
-    await db.put(owner, "threads", updated);
-    return c.json(updated);
+      const body = await c.req.json();
+      const messages = z.array(z.unknown()).max(1000).parse(body.messages);
+      const { expectedUpdatedAt } = z
+        .object({ expectedUpdatedAt: z.iso.datetime({ offset: true }).optional() })
+        .parse(body);
+      const updated = await db.transaction(async (tx) => {
+        const thread = await tx.get<Thread>(owner, "threads", id);
+        if (!thread) throw new AppError("Thread not found", 404);
+        if (expectedUpdatedAt !== undefined && thread.updatedAt !== expectedUpdatedAt) {
+          throw new AppError("Otro usuario ha modificado esta conversación. Recarga y vuelve a intentarlo.", 409,
+            { current: thread.updatedAt, expected: expectedUpdatedAt });
+        }
+        let title = thread.title;
+        if (title === "Nuevo chat") {
+          const first = messages.find((m): m is { role: string; content: string } =>
+            typeof m === "object" && m !== null &&
+            (m as { role?: unknown }).role === "user" &&
+            typeof (m as { content?: unknown }).content === "string");
+          if (first) title = first.content.slice(0, 60).trim() || title;
+        }
+        // Claim the exact thread snapshot before changing its conversation.
+        // Advance the timestamp even when two writes occur in the same millisecond.
+        const next = {
+          title,
+          updatedAt: new Date(Math.max(Date.now(), Date.parse(thread.updatedAt) + 1)).toISOString(),
+          messageCount: messages.length,
+        };
+        const claimed = await tx.compareAndSwapExact<Thread>(owner, "threads", id, { ...thread }, next);
+        if (!claimed) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+        const conversation = await tx.get<{ id: string; messages: unknown[] }>(owner, "conversations", id);
+        if (!conversation) throw new AppError("Conversation unavailable", 409);
+        const saved = await tx.compareAndSwapExact(owner, "conversations", id, { ...conversation }, { messages });
+        if (!saved) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+        return claimed;
+      });
+      return c.json(updated);
     } finally {
       // THREAD_EDIT_UNLOCK_V1 - libera el lock siempre.
       globalEditLock.release(lockUser, "thread", lockResource);
@@ -233,17 +296,17 @@ export function threadRoutes(
         { message: "Nada que actualizar" },
       )
       .parse(await c.req.json());
-    const updated: Thread = {
-      ...thread,
+    const patch = {
       ...(body.title !== undefined ? { title: body.title } : {}),
       ...(body.projectId !== undefined ? { projectId: body.projectId } : {}),
       ...(body.assignedTo !== undefined ? { assignedTo: body.assignedTo } : {}),
       ...(body.assignedKind !== undefined ? { assignedKind: body.assignedKind } : {}),
-      // Solo el titulo reordena la lista de recientes; mover a proyecto o poner
-      // responsable no debe mover el hilo de sitio.
-      updatedAt: body.title !== undefined ? new Date().toISOString() : thread.updatedAt,
+      ...(body.title !== undefined
+        ? { updatedAt: new Date(Math.max(Date.now(), Date.parse(thread.updatedAt) + 1)).toISOString() }
+        : {}),
     };
-    await db.put(owner, "threads", updated);
+    const updated = await db.compareAndSwapExact<Thread>(owner, "threads", id, { ...thread }, patch);
+    if (!updated) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
     return c.json(updated);
   });
 
@@ -251,8 +314,10 @@ export function threadRoutes(
   app.delete("/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    await db.remove(owner, "threads", id);
-    await db.remove(owner, "conversations", id);
+    await db.transaction(async (tx) => {
+      await tx.remove(owner, "threads", id);
+      await tx.remove(owner, "conversations", id);
+    });
     // AUTOMATION_FORGET_V1 - un hilo borrado no deja vinculo reanudable.
     await automationThreads.forget({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
     return c.json({ ok: true });

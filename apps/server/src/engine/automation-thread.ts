@@ -66,13 +66,11 @@ export class AutomationThreads {
   }
 
   async get(scope: AutomationScope, threadId: string): Promise<AutomationThreadLink | null> {
-    return (
-      (await this.db.get<AutomationThreadLink>(
-        this.key(scope),
-        AUTOMATION_THREADS,
-        threadId,
-      )) ?? null
-    );
+    const link = await this.db.get<AutomationThreadLink>(this.key(scope), AUTOMATION_THREADS, threadId);
+    if (!link) return null;
+    if (link.id !== threadId || link.tenantId !== scope.tenantId || link.actorId !== scope.actorId)
+      throw new AppError("Thread belongs to another session", 403);
+    return link;
   }
 
   /**
@@ -152,13 +150,14 @@ export class AutomationThreads {
     const task = link.executionId
       ? await this.db.get<AgentTask>(this.key(scope), "tasks", link.executionId)
       : null;
-    const visible = task && task.tenantId === scope.tenantId ? task : null;
+    const visible = task && task.id === link.executionId && task.tenantId === scope.tenantId &&
+      stateString(task, "sopId") === link.automationId ? task : null;
     const waiting = visible?.status === "waiting_input" || visible?.status === "waiting_approval";
     return {
       threadId: link.id,
       automationId: link.automationId,
       personaId: link.personaId,
-      entityId: link.entityId ?? (visible ? stateString(visible, "entityId") : null),
+      entityId: visible ? stateString(visible, "entityId") : null,
       executions: visible
         ? [
             {
@@ -172,7 +171,7 @@ export class AutomationThreads {
         : [],
       // AUTOMATION_NEXT_RESPONSIBLE_V1 - si la ejecucion espera respuesta, el
       // siguiente responsable es el humano asignado; si no, la persona.
-      nextResponsible: waiting
+      nextResponsible: !visible && link.executionId ? null : waiting
         ? { kind: "human", id: visible?.assignedTo ?? scope.actorId }
         : { kind: "persona", id: link.personaId },
     };
