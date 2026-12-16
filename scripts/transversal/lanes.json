@@ -1,6 +1,6 @@
 {
   "campaign": "transversal-v3",
-  "baseBranch": "campaign/transversal-v3",
+  "baseBranch": "campaign/transversal-v3/base",
   "docs": "docs/operaciones/2026-12-16/transversal-v3",
   "frozen": [
     "packages/domain/src/transversal.ts",

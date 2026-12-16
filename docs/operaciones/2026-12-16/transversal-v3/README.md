@@ -1,6 +1,6 @@
 # Comunicación transversal v3 — campaña de 12 carriles
 
-**Rama base:** `campaign/transversal-v3`. Contiene el MT00: contratos congelados y la regla de propiedad.
+**Rama base:** `campaign/transversal-v3/base`. Contiene el MT00: contratos congelados y la regla de propiedad.
 **Ramas de carril:** `campaign/transversal-v3/ag01` … `ag12`, creadas desde el MT00.
 **Base de código:** `main` en `410be41a` (16-12-2026).
 
