@@ -65,3 +65,60 @@ Ficha obligatoria: público, necesidad, entregables, fuentes y versión, instala
 | M050 | Template: estrategia bajo restricciones | P023 |
 | M051 | Template: revisión metacognitiva | P023 |
 | M052 | Template: feedback y propuesta de revisión | P023 |
+
+## MT04 — Fábrica operativa y servicios
+
+| ID | Formato | Producto candidato | Papers |
+|---|---|---|---|
+| M017 | Mini-ebook | Compila una empresa en siete etapas | P013 |
+| M018 | Template | Cuestionario y mapa de ontología empresarial | P013 |
+| M019 | Boilerplate | Bundle declarativo con validadores | P013 |
+| M020 | Campaña | Compilación de empresa piloto y cuatro pruebas | P013 |
+| M021 | Template | Matriz competencia profesional–operación técnica | P014 |
+| M022 | Template | Inventario de capacidades y residuales | P015 |
+| M023 | Pipeline | Reconciliación de inventario semántico | P015 |
+| M024 | Patchset candidato | OPS01: reconciliar catálogo | P015 |
+| M025 | Patchset candidato | OPS02: contratos de operaciones | P014 |
+| M026 | Boilerplate | Compilador secuencial con límites y digest | P016 |
+| M027 | Suite de pruebas | Ciclos, revisiones y límites de patrones | P016 |
+| M028 | SOP | Publicación y activación de patrones | P017 |
+| M029 | Patchset candidato | Staging, activación y fencing | P017 |
+| M030 | Pipeline | Experiencia a candidato de patrón | P018 |
+| M031 | Mini-ebook | Aprendizaje procedimental gobernado | P018 |
+| M032 | Campaña | Observador conversacional de ingeniería | P019 |
+| M033 | Template | Expediente causal de una interacción | P019 |
+| M034 | Mini-ebook | Arqueología de software sin reescribir el núcleo | P020 |
+| M035 | Template | Matriz preservar/completar/conectar/descartar | P020 |
+| M036 | Campaña | Auditoría, contraste y patchsets de delta mínimo | P020 |
+| M037 | Boilerplate | Schema y selector de tarjetas de comunicación | P021 |
+| M038 | Template | Tarjeta de estado operativo | P021 |
+| M039 | Template | Tarjeta de resumen de métricas | P021 |
+| M040 | Template | Tarjeta de cita propuesta | P021,P025 |
+| M041 | Template | Tarjeta de cita confirmada | P021,P025 |
+| M042 | Template | Tarjeta de reactivación | P021,P024 |
+| M043 | Template | Tarjeta de objeción sensible | P021,P026 |
+| M044 | Template | Tarjeta de entrega de lead | P021,P023 |
+| M045 | Template | Tarjeta de ausencia de evidencia | P021 |
+| M046 | Template | Tarjeta de transferencia de voz | P021,P026 |
+| M047 | Boilerplate | Máquina de estados de efectos externos | P022 |
+| M048 | Suite de pruebas | Callback duplicado, timeout y reconciliación | P022 |
+| M049 | SOP | Reconciliar efecto incierto | P022 |
+| M050 | Pipeline | Descubrimiento, dedupe y enriquecimiento B2B | P023 |
+| M051 | Template | Ficha comercial con evidencias por campo | P023 |
+| M052 | Campaña | Captación B2B con revisión humana | P023 |
+| M053 | SOP | Elegibilidad y exclusiones de contacto | P024 |
+| M054 | Pipeline | Reactivación con parada por respuesta | P024 |
+| M055 | Campaña | Reactivación de leads con control de cohorte | P024,P030 |
+| M056 | SOP | Recepción y propuesta de cita | P025 |
+| M057 | Boilerplate | SOP inactivo de preparación de evento | P025 |
+| M058 | Campaña | Recepción, agenda y confirmación verificable | P025 |
+| M059 | Pipeline | Voz, estados de proveedor y traspaso | P026 |
+| M060 | Suite de pruebas | Transferencia humana fallida y recuperación | P026 |
+| M061 | Template | Mapa evento–grafo–memoria–contexto | P027 |
+| M062 | Patchset candidato | A25: nutrición cognitiva | P027 |
+| M063 | Template | Crosswalk de identidades y consumidores | P028 |
+| M064 | SOP | Incorporación humana y accesos autorizados | P029 |
+| M065 | Template | Asignación humano-runtime y evidencias | P029 |
+| M066 | Template | Evaluación incremental de campañas | P030 |
+
+Procedencia y alcance: [expediente MT04](../03-FACTORY-Y-SERVICIOS.md). Los patchsets son especificaciones recuperables, no diffs certificados. Los ejemplos de código requieren adaptación, licencia, prueba y revisión de seguridad.
