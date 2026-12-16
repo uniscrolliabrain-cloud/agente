@@ -68,3 +68,32 @@ Fuente relativa a `docs/legacy/docs/`. Nuevas formulaciones editoriales candidat
 | P028 | Identidad semántica transversal | Resolver entidades desde consumidores sin duplicar registros | agntes/03-PATCHSETS.md A08,A37 |
 | P029 | Organización mixta humano-runtime | Competencia, asignación, espera y evidencia sin handlers ficticios | agntes/03-PATCHSETS.md A02–A05,A13,A20 |
 | P030 | Evaluación comercial con cohortes congeladas | Medición incremental, exclusiones y atribución acordada | operacion/PROPUESTA-PLAYBOOKS-LAIA-Y-SERVICIOS.md §5.3 |
+
+## MT05 — Metaconocimiento, gramáticas y aprendizaje
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P031 | Harness de consciencia sintética funcional | Sustrato persistente de estructuras y foco de atención, distinto de las APIs Fast/Slow |
+| P032 | Metaconocimiento ejecutable | Framework como conocimiento, organizador y operador |
+| P033 | Isomorfismo estructural entre dominios | Transferir estructuras, no contenido ni supuesta equivalencia demostrada |
+| P034 | Gramática de transformación A→C→T→A′ | Estado, perturbación, transformación y nuevo estado |
+| P035 | Ciclo estacional de conocimiento | Explorar, expandir, contrastar y consolidar con transiciones condicionales |
+| P036 | Matriz combinatoria de familias y operadores | Cuatro familias y doce operadores como hipótesis de diseño |
+| P037 | Frameworks anidados polimórficos | Composición de estructuras con slots, reglas y finalidad |
+| P038 | Extracción transdisciplinar de gramáticas | Fenómeno a abstracción, algoritmo, skill y evaluación |
+| P039 | Competencia y regulación de focos | Combinar resonancia, control, cooperación y presupuesto como investigación |
+| P040 | Selección cognitiva por señales y polaridades | Triggers, presupuesto, pesos y desconocido distinto de cero |
+| P041 | Corrección prioritaria sobre inferencia obsoleta | CAS y referencias de revisión frente a resultados Slow tardíos |
+| P042 | Estrategia cognitiva de seis marcos | Estrategia, diagnóstico, simulación, feedback, rediseño y ejecución documental |
+| P043 | Compilador narrativo de patrimonio humano | Extraer técnicas, relatos, analogías y evidencias como repertorios revisables |
+| P044 | Segmentación con procedencia exacta | Offsets, digest, solapamiento y revisión de fuentes |
+| P045 | Matching narrativo contextual y factual | Distinguir intención conversacional de estado acreditado |
+| P046 | Revocación de derivados narrativos | Invalidar publicaciones y contexto por cambios de derechos o fuente |
+| P047 | Equidad de presupuesto cognitivo | Evitar que extracción documental masiva bloquee continuidad |
+| P048 | Entrenamiento empresarial en cuatro líneas | Empresa, profesionales digitales, humanos y patrones |
+| P049 | Identidad portable entre modelos | Canon y experiencias autorizadas independientes de pesos |
+| P050 | Escalera de abstracción ORACLE | Caso, excepción, patrón, variante, familia, invariante, algoritmo, composición |
+| P051 | Redistribución gobernada del aprendizaje | Transferencia de abstracciones autorizadas entre empresas |
+| P052 | Economía del aprendizaje transversal | Medir composición frente a cambios de código y coste de reutilización |
+
+Fuentes por familia y límites: [expediente MT05](../04-METACONOCIMIENTO-Y-APRENDIZAJE.md).
