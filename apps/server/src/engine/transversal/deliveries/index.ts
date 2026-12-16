@@ -26,7 +26,7 @@ export async function ensureSchema(db: Store): Promise<void> {
 }
 type Row = { payload: unknown; read_at: Date | string | null };
 function decode(row: Row): TransversalDelivery {
-  return transversalDeliverySchema.parse({ ...(typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload as object), readAt: row.read_at === null ? null : new Date(row.read_at).toISOString() });
+  return transversalDeliverySchema.parse({ ...(typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload as object), readAt: row.read_at === null ? null : (row.read_at instanceof Date ? row.read_at : new Date(row.read_at)).toISOString() });
 }
 export class SqlDeliveryInbox implements DeliveryInbox {
   constructor(private readonly db: Store, private readonly clock: TransversalClock, private readonly events: TransversalEventSink) {}
@@ -75,6 +75,6 @@ export function renderPendingDeliveries(deliveries: readonly TransversalDelivery
   return JSON.stringify({ kind: "pending_delivery_data", authority: "none", deliveries: deliveries.map(d => ({ id: d.deliveryId, source: d.source, state: states[d.effectState], summary: d.summary, receiptId: d.receiptId })) });
 }
 export function toNotification(d: TransversalDelivery) {
-  return { id: "transversal:" + d.deliveryId, assignedTo: d.recipientActorId, tenantId: d.tenantId,
+  return { id: "transversal:" + encodeURIComponent(d.recipientActorId) + ":" + encodeURIComponent(d.deliveryId), assignedTo: d.recipientActorId, tenantId: d.tenantId,
     title: "Entrega transversal: " + states[d.effectState], body: renderPendingDeliveries([d]), read: d.readAt !== null, createdAt: d.createdAt };
 }
