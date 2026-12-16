@@ -1,9 +1,11 @@
 # Biopsia diaria · 30 dominios
-Generado 2026-12-16T00:35:10.227Z · main `e739864e`
+Generado 2026-12-16T14:49:40.695Z · main `410be41a`
 
 Los 30 dominios de la Biopsia-30 medidos sobre main. Cifras = hechos estáticos, no juicio de calidad; entre paréntesis, la diferencia con el día anterior.
 
 ## Señales del día
+- BIO-02: pierde 1 fichero(s) de test que lo importaban
+- BIO-23 Repos hijos, SDK, paquetes y autoinstalación: 1 fichero(s) nuevo(s) sin importadores
 - BIO-28: `any` sube de 0 a 12
 - BIO-30 Observabilidad, telemetría y supervisión: 8 fichero(s) nuevo(s) sin importadores
 - BIO-30: `any` sube de 0 a 15
@@ -12,35 +14,35 @@ Los 30 dominios de la Biopsia-30 medidos sobre main. Cifras = hechos estáticos,
 ## Anatomía, cableado y verificabilidad (B01, B03, B05, B07, B16)
 | BIO | Dominio | Ficheros | Líneas | Consumidores | Tests que lo importan | Sin importadores | Commits 1d/7d |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 01 | Kernel axiomático e invariantes | 59 | 6701 | 31 | 30 | 0 | 0/24 |
-| 02 | Identidad, autenticación, autoridad y PDP | 23 | 2890 | 30 | 29 | 2 | 0/30 |
-| 03 | Propuestas, decisiones, aprobaciones y recibos | 14 | 2653 | 7 | 24 | 1 | 0/41 |
-| 04 | Runtime, jobs, ejecución durable y recuperación | 19 | 3738 | 22 | 47 | 0 | 0/23 |
-| 05 | Bus de eventos, causalidad y comunicación | 28 | 3663 | 42 | 38 | 3 | 0/16 |
-| 06 | Fast, conversación y continuidad | 17 | 3431 (+1) | 14 | 30 | 0 | 1/21 |
-| 07 | Slow, deliberación y propuestas cognitivas | 5 | 695 | 10 | 17 | 0 | 1/22 |
-| 08 | JEV, metacognición y habilidades cognitivas | 5 | 345 | 3 | 4 | 0 | 0/8 |
-| 09 | Memorias, memoria longitudinal y aprendizaje | 14 | 2017 | 15 | 20 | 0 | 0/27 |
-| 10 | Global Attention Workspace y contexto | 10 | 1339 | 40 | 36 | 1 | 0/14 |
-| 11 | RAG, embeddings, ingesta y recuperación | 6 | 1294 | 10 | 16 | 0 | 0/19 |
+| 01 | Kernel axiomático e invariantes | 59 | 6701 | 31 | 31 (+1) | 0 | 0/24 |
+| 02 | Identidad, autenticación, autoridad y PDP | 23 | 2890 | 31 | 28 (-1) | 2 | 0/30 |
+| 03 | Propuestas, decisiones, aprobaciones y recibos | 14 | 2894 (+241) | 8 | 27 (+3) | 1 | 20/68 |
+| 04 | Runtime, jobs, ejecución durable y recuperación | 19 | 3740 (+2) | 27 | 57 (+10) | 0 | 1/24 |
+| 05 | Bus de eventos, causalidad y comunicación | 28 | 3726 (+63) | 42 | 39 (+1) | 3 | 4/19 |
+| 06 | Fast, conversación y continuidad | 17 | 3610 (+180) | 14 | 33 (+3) | 0 | 18/38 |
+| 07 | Slow, deliberación y propuestas cognitivas | 5 | 697 (+2) | 10 | 17 | 0 | 2/23 |
+| 08 | JEV, metacognición y habilidades cognitivas | 5 | 351 (+6) | 4 | 4 | 0 | 3/11 |
+| 09 | Memorias, memoria longitudinal y aprendizaje | 14 | 2017 | 15 | 21 (+1) | 0 | 0/27 |
+| 10 | Global Attention Workspace y contexto | 10 | 1349 (+10) | 40 | 38 (+2) | 1 | 4/18 |
+| 11 | RAG, embeddings, ingesta y recuperación | 6 | 1324 (+30) | 11 | 16 | 0 | 2/21 |
 | 12 | Grafo polimórfico y propagación | 16 | 2600 | 32 | 27 | 0 | 0/10 |
 | 13 | Observer, feedback y MetaHints | 10 | 767 | 5 | 8 | 1 | 0/4 |
 | 14 | Pattern Factory y aprendizaje procedimental | 5 | 393 | 3 | 4 | 0 | 0/4 |
-| 15 | Representaciones, intención y selección contextual | 5 | 808 | 5 | 7 | 0 | 0/3 |
-| 16 | Compilador empresarial, C9 y BuildApplier | 4 | 651 | 9 | 3 | 0 | 0/10 |
-| 17 | FRACTAL, AGNTES e identidades profesionales | 33 | 3095 | 16 | 29 | 0 | 0/9 |
+| 15 | Representaciones, intención y selección contextual | 5 | 883 (+75) | 5 | 9 (+2) | 0 | 5/8 |
+| 16 | Compilador empresarial, C9 y BuildApplier | 4 | 651 | 9 | 3 | 0 | 0/9 |
+| 17 | FRACTAL, AGNTES e identidades profesionales | 34 (+1) | 3259 (+164) | 15 | 34 (+5) | 0 | 14/23 |
 | 18 | Objetivos, planificación y replanificación | 5 | 566 | 1 | 4 | 0 | 0/1 |
-| 19 | Agenda, scheduler, recurrencias y disparadores | 5 | 1632 | 11 | 15 | 0 | 0/1 |
+| 19 | Agenda, scheduler, recurrencias y disparadores | 5 | 1630 (-2) | 11 | 15 | 0 | 1/4 |
 | 20 | Mi Empresa, documentos y estado empresarial | 26 | 4341 | 14 | 14 | 1 | 0/49 |
-| 21 | SOPs, intérprete de procedimientos y pipelines | 5 | 1551 | 4 | 8 | 0 | 0/7 |
-| 22 | Skills, registro de capacidades y CapabilityRunner | 11 | 1628 | 28 | 41 | 0 | 0/17 |
-| 23 | Repos hijos, SDK, paquetes y autoinstalación | 16 | 1038 (+1) | 16 | 26 | 2 | 1/24 |
-| 24 | Conectores, APIs, MCP, Composio y OAuth | 351 | 16826 | 22 | 32 | 32 | 0/379 |
+| 21 | SOPs, intérprete de procedimientos y pipelines | 5 | 1559 (+8) | 4 | 9 (+1) | 0 | 4/11 |
+| 22 | Skills, registro de capacidades y CapabilityRunner | 11 | 1630 (+2) | 47 | 58 (+17) | 0 | 0/21 |
+| 23 | Repos hijos, SDK, paquetes y autoinstalación | 33 (+17) | 2572 (+1535) | 20 | 46 (+20) | 3 (+1) | 29/96 |
+| 24 | Conectores, APIs, MCP, Composio y OAuth | 351 | 16837 (+11) | 25 | 36 (+4) | 32 | 1/382 |
 | 25 | Computer, sandboxes y ejecución remota | 16 | 2627 | 5 | 7 | 3 | 0/5 |
-| 26 | Agntia Code y motores de programación | 47 | 3937 | 6 | 24 | 9 | 0/11 |
-| 27 | Chat universal, voz, avatar y canales | 13 | 1440 | 3 | 6 | 0 | 0/6 |
-| 28 | Superficies, workspaces y aplicaciones | 358 (+2) | 33831 (+139) | 18 | 29 | 23 | 15/288 |
-| 29 | Persistencia, multitenancy y RLS | 14 | 2837 | 224 | 266 (+4) | 0 | 0/28 |
+| 26 | Agntia Code y motores de programación | 47 | 3945 (+8) | 6 | 24 | 9 | 1/12 |
+| 27 | Chat universal, voz, avatar y canales | 13 | 1458 (+18) | 3 | 7 (+1) | 0 | 3/9 |
+| 28 | Superficies, workspaces y aplicaciones | 360 (+4) | 34135 (+443) | 20 | 30 (+1) | 23 | 38/306 |
+| 29 | Persistencia, multitenancy y RLS | 14 | 2837 | 237 | 294 (+32) | 0 | 0/28 |
 | 30 | Observabilidad, telemetría y supervisión | 67 (+21) | 5263 (+1584) | 43 | 22 (+3) | 24 (+8) | 92/145 |
 
 ## Patología, legacy, contratos y observabilidad (B06, B08, B11, B12, B13, B17)
@@ -48,7 +50,7 @@ Los 30 dominios de la Biopsia-30 medidos sobre main. Cifras = hechos estáticos,
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 01 | 3 | 6 | 0 | 3 | 0 | 13 | 11 | 12 | 4 |
 | 02 | 0 | 14 | 0 | 0 | 0 | 1 | 9 | 6 | 0 |
-| 03 | 0 | 2 | 0 | 0 | 0 | 3 | 2 | 13 | 0 |
+| 03 | 0 | 3 | 0 | 0 | 0 | 2 (-1) | 2 | 13 | 0 |
 | 04 | 0 | 17 | 1 | 0 | 0 | 8 | 11 | 7 | 2 |
 | 05 | 0 | 1 | 1 | 0 | 0 | 15 | 2 | 7 | 0 |
 | 06 | 0 | 3 | 0 | 0 | 2 | 15 | 8 | 4 | 1 |
@@ -68,7 +70,7 @@ Los 30 dominios de la Biopsia-30 medidos sobre main. Cifras = hechos estáticos,
 | 20 | 0 | 4 | 0 | 0 | 0 | 1 | 0 | 5 | 0 |
 | 21 | 0 | 6 | 0 | 4 | 0 | 2 | 0 | 1 | 0 |
 | 22 | 1 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 23 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 23 | 0 | 10 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | 24 | 0 | 6 | 3 | 0 | 0 | 10 | 8 | 166 | 0 |
 | 25 | 0 | 0 | 0 | 0 | 0 | 10 | 15 | 0 | 23 |
 | 26 | 0 | 0 | 0 | 0 | 0 | 10 | 59 | 0 | 4 |
@@ -84,7 +86,7 @@ Los 30 dominios de la Biopsia-30 medidos sobre main. Cifras = hechos estáticos,
 - **BIO-10** `apps/server/src/engine/context/meta-hints-prompt.ts`
 - **BIO-13** `apps/server/src/engine/context/meta-hints-prompt.ts`
 - **BIO-20** `apps/web/src/workspaces/company-v2/CompanyApp.tsx`
-- **BIO-23** `apps/server/src/engine/capabilities/child-bindings.ts`, `scripts/capability-pins.ts`
+- **BIO-23** `apps/server/src/engine/capabilities/branding-source.ts`, `apps/server/src/engine/capabilities/child-bindings.ts`, `scripts/capability-pins.ts`
 - **BIO-24** `packages/integrations/src/stubs/gmb.ts`, `packages/integrations/src/stubs/social.ts`, `packages/workspaces/02-whatsapp/src/domain/entities.ts`, `packages/workspaces/03-hubspot/src/domain/entities.ts`, `packages/workspaces/04-holded/src/domain/entities.ts`, `packages/workspaces/05-google-drive/src/domain/entities.ts`, `packages/workspaces/06-google-calendar/src/domain/entities.ts`, `packages/workspaces/08-chatgpt/src/domain/entities.ts`, `packages/workspaces/09-airtable/src/domain/entities.ts`, `packages/workspaces/10-perdoo/src/domain/entities.ts`, `packages/workspaces/11-holded-tesoreria/src/domain/entities.ts`, `packages/workspaces/12-odoo-purchase/src/domain/entities.ts` … y 20 más
 - **BIO-25** `apps/worker/code-browser-smoke.mjs`, `apps/worker/om-chat-acceptance.mjs`, `apps/worker/tests/run-docker.mjs`
 - **BIO-26** `apps/server/src/code/cli.ts`, `apps/server/src/code/inspect.ts`, `apps/server/src/code/mcp-probe.mjs`, `apps/server/src/code/tool-client.mjs`, `apps/web/src/workspaces/code-v1/components/BuildWorkspace.tsx`, `apps/web/src/workspaces/code-v1/components/LearningWorkspace.tsx`, `apps/web/src/workspaces/code-v1/components/PublishWorkspace.tsx`, `apps/web/src/workspaces/code-v1/components/QualityWorkspace.tsx`, `apps/web/src/workspaces/code-v1/components/TechnicalWorkspace.tsx`
@@ -92,20 +94,20 @@ Los 30 dominios de la Biopsia-30 medidos sobre main. Cifras = hechos estáticos,
 - **BIO-30** `scripts/observe/api.ts`, `scripts/observe/arquitectura.ts`, `scripts/observe/auditorias.ts`, `scripts/observe/biopsia-diaria.ts`, `scripts/observe/campaign-report.ts`, `scripts/observe/capacidades.ts`, `scripts/observe/certificado.ts`, `scripts/observe/chat-sonda.ts`, `scripts/observe/code-report.ts`, `scripts/observe/configuracion.ts`, `scripts/observe/convergencias.ts`, `scripts/observe/dependencias.ts` … y 12 más
 
 ## Ficheros de más de 800 líneas (B14, B15)
-- **BIO-03** `apps/server/src/actions.ts (1316)`
+- **BIO-03** `apps/server/src/actions.ts (1361)`
 - **BIO-04** `apps/server/src/engine/worker.ts (1170)`
 - **BIO-05** `apps/server/src/engine/events/schemas.ts (1173)`
 - **BIO-06** `apps/server/src/engine/conversation.ts (1455)`
-- **BIO-19** `apps/server/src/workspace.ts (994)`
+- **BIO-19** `apps/server/src/workspace.ts (993)`
 - **BIO-20** `apps/web/src/workspaces/company-v2/CompanyApp.tsx (1000)`, `apps/web/src/workspaces/company-v2/company-data.ts (839)`
-- **BIO-21** `apps/server/src/engine/sop-executor.ts (1327)`
-- **BIO-24** `packages/integrations/src/google.ts (1039)`
+- **BIO-21** `apps/server/src/engine/sop-executor.ts (1330)`
+- **BIO-24** `packages/integrations/src/google.ts (1045)`
 - **BIO-25** `apps/server/src/computer.ts (912)`
 - **BIO-26** `apps/web/src/workspaces/code-v1/code-data.ts (855)`
 - **BIO-28** `apps/web/src/workspaces/code-v1/code-data.ts (855)`, `apps/web/src/workspaces/company-v2/CompanyApp.tsx (1000)`, `apps/web/src/workspaces/company-v2/company-data.ts (839)`
 - **BIO-29** `apps/server/src/db.ts (858)`
 
-## Código sin dominio asignado · 148
+## Código sin dominio asignado · 156
 Ficheros de servidor o paquetes que no caen en ninguno de los 30 dominios (ajustar `scripts/observe/lib/domains.ts`).
 - `apps/server/src/acme-owner.ts`
 - `apps/server/src/admin-clients.ts`
@@ -138,13 +140,13 @@ Ficheros de servidor o paquetes que no caen en ninguno de los 30 dominios (ajust
 - `apps/server/src/engine/form-builder.ts`
 - `apps/server/src/engine/guardrails/service.ts`
 - `apps/server/src/engine/handoff/service.ts`
+- `apps/server/src/engine/iamotion-v2/contracts.ts`
+- `apps/server/src/engine/iamotion-v2/install.ts`
+- `apps/server/src/engine/iamotion-v2/sdk-adapter.ts`
 - `apps/server/src/engine/language-model.ts`
 - `apps/server/src/engine/leads.ts`
 - `apps/server/src/engine/log-reexport.ts`
+- `apps/server/src/engine/marketing-v2/contracts.ts`
 - `apps/server/src/engine/model-chain.ts`
 - `apps/server/src/engine/model.ts`
-- `apps/server/src/engine/notifications-stream.ts`
-- `apps/server/src/engine/policy/engine.ts`
-- `apps/server/src/engine/policy/expression.ts`
-- `apps/server/src/engine/policy/state-machine.ts`
-- … y 108 más
+- … y 116 más

@@ -1,4 +1,4 @@
 # Consumo y recibos de negocio
-Generado 2026-12-16T00:35:08.145Z · main `e739864e`
+Generado 2026-12-16T14:49:38.038Z · main `410be41a`
 
 - NO_DATA: producción no conectada.

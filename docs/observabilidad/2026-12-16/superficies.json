@@ -1,7 +1,7 @@
 {
   "report": "superficies",
-  "generatedAt": "2026-12-16T00:35:14.244Z",
-  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "generatedAt": "2026-12-16T14:49:45.947Z",
+  "sha": "410be41a962fd566844ac7ff350326c4a1e6c5fe",
   "data": {
     "rows": [
       [
@@ -104,6 +104,17 @@
         }
       ],
       [
+        "components/command-center",
+        {
+          "files": 10,
+          "api": 11,
+          "lorem": 0,
+          "building": 0,
+          "demo": 1,
+          "mock": 0
+        }
+      ],
+      [
         "components/chat-ux-v2",
         {
           "files": 9,
@@ -111,17 +122,6 @@
           "lorem": 0,
           "building": 0,
           "demo": 0,
-          "mock": 0
-        }
-      ],
-      [
-        "components/command-center",
-        {
-          "files": 9,
-          "api": 9,
-          "lorem": 0,
-          "building": 0,
-          "demo": 1,
           "mock": 0
         }
       ],
@@ -305,7 +305,7 @@
         "components/ApprovalModal.tsx",
         {
           "files": 1,
-          "api": 2,
+          "api": 3,
           "lorem": 0,
           "building": 0,
           "demo": 0,
@@ -591,7 +591,7 @@
         "components/MobileVoiceButton.tsx",
         {
           "files": 1,
-          "api": 0,
+          "api": 1,
           "lorem": 0,
           "building": 0,
           "demo": 0,
@@ -756,7 +756,7 @@
         "components/TaskDetailModal.tsx",
         {
           "files": 1,
-          "api": 1,
+          "api": 2,
           "lorem": 0,
           "building": 0,
           "demo": 0,

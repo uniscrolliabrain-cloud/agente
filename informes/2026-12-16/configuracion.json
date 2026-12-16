@@ -1,7 +1,7 @@
 {
   "report": "configuracion",
-  "generatedAt": "2026-12-16T00:35:13.310Z",
-  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "generatedAt": "2026-12-16T14:49:44.763Z",
+  "sha": "410be41a962fd566844ac7ff350326c4a1e6c5fe",
   "data": {
     "used": [
       "ACME_ADMIN_PASSWORD",
@@ -133,6 +133,7 @@
       "GOOGLE_MAPS_API_KEY",
       "HOME",
       "HOST",
+      "IAMOTION_ASSET_GRANTS",
       "KERNEL_AUDIT_MAX_LIST",
       "LEARNING_FACTS_TTL_MS",
       "LLM_BULKHEAD_PER_PROVIDER",
@@ -182,6 +183,9 @@
       "RAG_VECTOR_DIMENSIONS",
       "RECORD_HISTORY_ENABLED",
       "RESEND_API_KEY",
+      "RESEND_BUSINESS_SENDERS",
+      "RESEND_WEBHOOK_SECRET",
+      "SALES_QUOTE_SNAPSHOTS",
       "SESSION_TTL_MS",
       "SHEET_CDP_URL",
       "SHEET_EXPECTED_SHA",
@@ -292,6 +296,7 @@
       "COGNITION_V2_TENANTS",
       "DATABASE_CA_FILE",
       "HOST",
+      "IAMOTION_ASSET_GRANTS",
       "MAITREYA_EMAIL_FROM",
       "MAITREYA_OWNER_EMAIL",
       "MAITREYA_RECOVERY_EMAIL",
@@ -310,6 +315,9 @@
       "PMV_PORT",
       "PMV_TENANT",
       "PORT",
+      "RESEND_BUSINESS_SENDERS",
+      "RESEND_WEBHOOK_SECRET",
+      "SALES_QUOTE_SNAPSHOTS",
       "SHEET_CDP_URL",
       "SHEET_EXPECTED_SHA",
       "SHEET_PLAYWRIGHT_MODULE",
@@ -321,6 +329,10 @@
       "WORKER_AUTHZ_CACHE_MS"
     ],
     "newVars": [
+      "RESEND_BUSINESS_SENDERS",
+      "RESEND_WEBHOOK_SECRET",
+      "IAMOTION_ASSET_GRANTS",
+      "SALES_QUOTE_SNAPSHOTS",
       "OBSERVATION_MODEL_PRICES",
       "AGNTIA_PROBE_AUTOMATIC",
       "GITHUB_RUN_ID",

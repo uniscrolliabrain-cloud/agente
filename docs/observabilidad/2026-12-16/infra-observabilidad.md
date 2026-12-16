@@ -1,5 +1,5 @@
 # Infraestructura de observabilidad
-Generado 2026-12-16T00:35:08.914Z · main `e739864e`
+Generado 2026-12-16T14:49:39.002Z · main `410be41a`
 
 - Scrape API: NO_DATA · CONFIG_MISSING
 - Prometheus externo, Grafana y entrega a Sentry/OTLP: NO_VERIFICADO por esta sonda.

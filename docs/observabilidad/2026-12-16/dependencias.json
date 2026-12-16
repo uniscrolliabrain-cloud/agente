@@ -1,7 +1,7 @@
 {
   "report": "dependencias",
-  "generatedAt": "2026-12-16T00:35:14.924Z",
-  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "generatedAt": "2026-12-16T14:49:46.822Z",
+  "sha": "410be41a962fd566844ac7ff350326c4a1e6c5fe",
   "data": {
     "auditComplete": true,
     "outdatedComplete": true,
@@ -407,8 +407,8 @@
         "title": "Hono: `serveStatic` decodes the request path a second time, leading to bypass of middleware on static paths",
         "url": "https://github.com/advisories/GHSA-5r4p-p66f-jhc7",
         "paths": [
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+          ".>@copilotkit/runtime>@hono/node-server>hono",
+          ".>@copilotkit/runtime>hono"
         ]
       },
       {
@@ -577,8 +577,8 @@
         "title": "Hono: `mount()` and `app.mount()` can forward a path that bypasses middleware scoped inside the mount prefix",
         "url": "https://github.com/advisories/GHSA-4m76-xfj5-7975",
         "paths": [
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+          ".>@copilotkit/runtime>@hono/node-server>hono",
+          ".>@copilotkit/runtime>hono"
         ]
       },
       {
@@ -587,8 +587,8 @@
         "title": "Hono: RegExpRouter skips wildcard middleware for some route sets and for paths with an encoded line terminator",
         "url": "https://github.com/advisories/GHSA-h7mg-cq63-vhpq",
         "paths": [
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+          ".>@copilotkit/runtime>@hono/node-server>hono",
+          ".>@copilotkit/runtime>hono"
         ]
       },
       {
@@ -597,8 +597,8 @@
         "title": "Hono: `csrf()` does not check requests sent by hyperlink auditing (`text/ping`)",
         "url": "https://github.com/advisories/GHSA-46wx-v44x-9hh2",
         "paths": [
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+          ".>@copilotkit/runtime>@hono/node-server>hono",
+          ".>@copilotkit/runtime>hono"
         ]
       },
       {
@@ -607,8 +607,8 @@
         "title": "Hono: `validator('form')` skips validation for `multipart/form-data` requests with extra parameters",
         "url": "https://github.com/advisories/GHSA-4h7h-rv7c-7m2v",
         "paths": [
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+          ".>@copilotkit/runtime>@hono/node-server>hono",
+          ".>@copilotkit/runtime>hono"
         ]
       },
       {
@@ -725,8 +725,8 @@
         "title": "Hono: `css` helper does not escape a closing tag split between the template and an interpolated value, allowing HTML injection",
         "url": "https://github.com/advisories/GHSA-3gg2-335m-rxc6",
         "paths": [
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
-          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+          ".>@copilotkit/runtime>@hono/node-server>hono",
+          ".>@copilotkit/runtime>hono"
         ]
       }
     ],
@@ -794,7 +794,7 @@
       {
         "name": "@copilotkit/aimock",
         "current": "1.42.0",
-        "latest": "1.59.0",
+        "latest": "1.59.1",
         "wanted": "1.42.0",
         "major": false,
         "dependents": [
@@ -874,7 +874,7 @@
       {
         "name": "@hono/node-server",
         "current": "1.19.17",
-        "latest": "2.1.12",
+        "latest": "2.1.13",
         "wanted": "1.19.17",
         "major": true,
         "dependents": [
@@ -1012,7 +1012,7 @@
       {
         "name": "vite",
         "current": "5.4.21",
-        "latest": "8.4.3",
+        "latest": "8.4.4",
         "wanted": "5.4.21",
         "major": true,
         "dependents": [
@@ -1052,7 +1052,7 @@
       {
         "name": "lucide-react",
         "current": "0.460.0",
-        "latest": "1.91.0",
+        "latest": "1.92.0",
         "wanted": "0.460.0",
         "major": true,
         "dependents": [

@@ -1,9 +1,13 @@
 {
   "report": "api",
-  "generatedAt": "2026-12-16T00:35:12.928Z",
-  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "generatedAt": "2026-12-16T14:49:44.290Z",
+  "sha": "410be41a962fd566844ac7ff350326c4a1e6c5fe",
   "data": {
     "mounts": [
+      {
+        "prefix": "/api/resend",
+        "factory": "resendDeliveryRoutes"
+      },
       {
         "prefix": "/api/whatsapp",
         "factory": "whatsappWebhookRoutes"
@@ -353,11 +357,6 @@
         "file": "apps/server/src/app.ts",
         "method": "GET",
         "path": "/api/observer/status"
-      },
-      {
-        "file": "apps/server/src/app.ts",
-        "method": "ALL",
-        "path": "/api/code/*"
       },
       {
         "file": "apps/server/src/app.ts",
@@ -1201,6 +1200,16 @@
       },
       {
         "file": "apps/server/src/engine/authority/routes.ts",
+        "method": "GET",
+        "path": "/reviews"
+      },
+      {
+        "file": "apps/server/src/engine/authority/routes.ts",
+        "method": "GET",
+        "path": "/reviews/:reviewId"
+      },
+      {
+        "file": "apps/server/src/engine/authority/routes.ts",
         "method": "POST",
         "path": "/reviews/:reviewId/decide"
       },
@@ -1895,6 +1904,11 @@
         "path": "/source/:id"
       },
       {
+        "file": "apps/server/src/resend-delivery.ts",
+        "method": "POST",
+        "path": "/webhook"
+      },
+      {
         "file": "apps/server/src/routes/analytics.ts",
         "method": "GET",
         "path": "/overview"
@@ -2056,6 +2070,11 @@
       },
       {
         "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/:id/presence"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
         "method": "POST",
         "path": "/:id/presence/leave"
       },
@@ -2073,6 +2092,11 @@
         "file": "apps/server/src/threads-routes.ts",
         "method": "GET",
         "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "POST",
+        "path": "/:id/messages"
       },
       {
         "file": "apps/server/src/threads-routes.ts",
@@ -2172,6 +2196,16 @@
     ],
     "added": [
       {
+        "file": "apps/server/src/engine/authority/routes.ts",
+        "method": "GET",
+        "path": "/reviews"
+      },
+      {
+        "file": "apps/server/src/engine/authority/routes.ts",
+        "method": "GET",
+        "path": "/reviews/:reviewId"
+      },
+      {
         "file": "apps/server/src/engine/observation/routes.ts",
         "method": "GET",
         "path": "/sops"
@@ -2220,8 +2254,29 @@
         "file": "apps/server/src/engine/observation/routes.ts",
         "method": "GET",
         "path": "/graph/:id"
+      },
+      {
+        "file": "apps/server/src/resend-delivery.ts",
+        "method": "POST",
+        "path": "/webhook"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/:id/presence"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "POST",
+        "path": "/:id/messages"
       }
     ],
-    "removed": []
+    "removed": [
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "ALL",
+        "path": "/api/code/*"
+      }
+    ]
   }
 }

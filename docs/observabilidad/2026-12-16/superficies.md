@@ -1,7 +1,7 @@
 # Superficies: real frente a demo
-Generado 2026-12-16T00:35:14.242Z · main `e739864e`
+Generado 2026-12-16T14:49:45.943Z · main `410be41a`
 
-- Superficies: 119 · sin API 73 · real 44 · mixta 2
+- Superficies: 119 · sin API 72 · real 45 · mixta 2
 - Texto de relleno total: 11 · avisos «en construcción»: 8
 
 | Superficie | Estado | Ficheros | Llamadas API | Relleno | En construcción | Datos simulados |
@@ -15,8 +15,8 @@ Generado 2026-12-16T00:35:14.242Z · main `e739864e`
 | `components/command-center-editorial-legacy` | real | 13 | 7 | 0 | 0 | 5 |
 | `workspaces/company-v2` | real | 11 | 9 | 0 | 0 | 3 |
 | `workspaces/observability-v1` | mixta | 11 | 15 (+4) | 11 | 3 | 2 |
+| `components/command-center` | real | 10 | 11 (+2) | 0 | 0 | 0 |
 | `components/chat-ux-v2` | real | 9 | 4 | 0 | 0 | 0 |
-| `components/command-center` | real | 9 | 9 | 0 | 0 | 0 |
 | `workspaces/knowledge-v1` | real | 8 | 5 | 0 | 0 | 0 |
 | `workspaces/documents-explorer` | real | 7 | 5 | 0 | 0 | 0 |
 | `workspaces/tasks-automations-v1` | real | 7 | 5 | 0 | 0 | 0 |
@@ -33,7 +33,7 @@ Generado 2026-12-16T00:35:14.242Z · main `e739864e`
 | `workspaces/chat-transversal-v3` | sin API | 2 | 0 | 0 | 0 | 0 |
 | `components/AgentCreateModal.tsx` | real | 1 | 2 | 0 | 0 | 0 |
 | `components/AppShell.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
-| `components/ApprovalModal.tsx` | real | 1 | 2 | 0 | 0 | 0 |
+| `components/ApprovalModal.tsx` | real | 1 | 3 (+1) | 0 | 0 | 0 |
 | `components/AttachmentPreview.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
 | `components/BrandMark.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
 | `components/ChatInput.tsx` | mixta | 1 | 1 | 0 | 5 | 0 |
@@ -59,7 +59,7 @@ Generado 2026-12-16T00:35:14.242Z · main `e739864e`
 | `components/MobileChatCall.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
 | `components/MobileChatSheet.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
 | `components/MobileSheetDiagnostics.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
-| `components/MobileVoiceButton.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
+| `components/MobileVoiceButton.tsx` | real | 1 | 1 (+1) | 0 | 0 | 0 |
 | `components/NotificationsDropdown.tsx` | real | 1 | 8 | 0 | 0 | 0 |
 | `components/PersonaSelector.tsx` | real | 1 | 4 | 0 | 0 | 0 |
 | `components/ProfileModal.tsx` | real | 1 | 3 | 0 | 0 | 0 |
@@ -74,7 +74,7 @@ Generado 2026-12-16T00:35:14.242Z · main `e739864e`
 | `components/SpaceNotConnected.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
 | `components/Sparkline.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
 | `components/SuggestionChips.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
-| `components/TaskDetailModal.tsx` | real | 1 | 1 | 0 | 0 | 0 |
+| `components/TaskDetailModal.tsx` | real | 1 | 2 (+1) | 0 | 0 | 0 |
 | `components/TaskTimeline.tsx` | sin API | 1 | 0 | 0 | 0 | 0 |
 | `components/TasksView.tsx` | real | 1 | 1 | 0 | 0 | 0 |
 | `components/TeamView.tsx` | real | 1 | 7 | 0 | 0 | 0 |

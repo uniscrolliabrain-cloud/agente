@@ -1,10 +1,14 @@
 # Configuración y variables de entorno
-Generado 2026-12-16T00:35:13.307Z · main `e739864e`
+Generado 2026-12-16T14:49:44.760Z · main `410be41a`
 
-- Variables que lee el código: 240 (+9)
-- Sin documentar: 73 (de ellas parecen secretos: 5)
+- Variables que lee el código: 244 (+13)
+- Sin documentar: 77 (+4) (de ellas parecen secretos: 6)
 
-## Variables nuevas desde ayer · 9
+## Variables nuevas desde ayer · 13
+- `RESEND_BUSINESS_SENDERS` — sin documentar
+- `RESEND_WEBHOOK_SECRET` — sin documentar
+- `IAMOTION_ASSET_GRANTS` — sin documentar
+- `SALES_QUOTE_SNAPSHOTS` — sin documentar
 - `OBSERVATION_MODEL_PRICES`
 - `AGNTIA_PROBE_AUTOMATIC`
 - `GITHUB_RUN_ID`
@@ -27,18 +31,18 @@ Generado 2026-12-16T00:35:13.307Z · main `e739864e`
 | `CHAT_TOTAL_MS` |  | `apps/server/src/engine/conversation.ts` |
 | `CHROMIUM_PATH` |  | `scripts/check-cognition-timeline.mjs` |
 | `CODE_ALLOWED_CHECKOUT` |  | `apps/server/src/code/bridge.ts` |
-| `CODE_ATTACHMENT_EXECUTION_ENABLED` |  | `apps/server/src/app.ts`, `apps/server/src/code/bridge.ts` |
+| `CODE_ATTACHMENT_EXECUTION_ENABLED` |  | `apps/server/src/code/bridge.ts` |
 | `CODE_ATTACHMENT_ID` |  | `apps/server/src/code/cli.ts` |
 | `CODE_ATTACHMENT_REFS` |  | `apps/server/src/code/cli.ts` |
 | `CODE_ATTACHMENT_SHA256` |  | `apps/server/src/code/cli.ts` |
-| `CODE_ATTACHMENT_TRANSFER_ENABLED` |  | `apps/server/src/app.ts`, `apps/server/src/code/bridge.ts` |
+| `CODE_ATTACHMENT_TRANSFER_ENABLED` |  | `apps/server/src/code/bridge.ts` |
 | `CODE_BRIDGE_HOST` |  | `apps/server/src/code/state.ts` |
 | `CODE_BRIDGE_PORT` |  | `apps/server/src/code/state.ts` |
 | `CODE_BRIDGE_TOKEN` | sí | `apps/server/src/app.ts`, `apps/server/src/code/bridge.ts` |
 | `CODE_CHAT_RUN_ID` |  | `apps/server/src/code/cli.ts` |
 | `CODE_CHROMIUM_PATH` |  | `apps/worker/code-browser-smoke.mjs` |
 | `CODE_EXECUTION_CERTIFIED` |  | `apps/server/src/app.ts` |
-| `CODE_MULTIPLE_ATTACHMENTS_ENABLED` |  | `apps/server/src/app.ts`, `apps/server/src/code/bridge.ts`, `apps/server/src/code/cli.ts` |
+| `CODE_MULTIPLE_ATTACHMENTS_ENABLED` |  | `apps/server/src/code/bridge.ts`, `apps/server/src/code/cli.ts` |
 | `CODE_MUSE_CHECKOUT` |  | `apps/server/src/code/bridge.ts` |
 | `CODE_MUSE_ENABLED` |  | `apps/server/src/code/bridge.ts` |
 | `CODE_OPENCODE_MODEL` |  | `apps/server/src/code/bridge.ts` |
@@ -64,6 +68,7 @@ Generado 2026-12-16T00:35:13.307Z · main `e739864e`
 | `COGNITION_V2_TENANTS` |  | `apps/server/src/app.ts` |
 | `DATABASE_CA_FILE` |  | `apps/server/src/db.ts` |
 | `HOST` |  | `apps/server/src/config.ts`, `scripts/verify-vertical-slice.ts` |
+| `IAMOTION_ASSET_GRANTS` |  | `apps/server/src/engine/capabilities/final-child-packages.ts`, `apps/server/src/engine/iamotion-v2/install.ts` |
 | `MAITREYA_EMAIL_FROM` |  | `apps/server/src/maitreya-signup.ts` |
 | `MAITREYA_OWNER_EMAIL` |  | `apps/server/src/maitreya-signup.ts` |
 | `MAITREYA_RECOVERY_EMAIL` |  | `apps/server/src/maitreya-signup.ts` |
@@ -82,6 +87,9 @@ Generado 2026-12-16T00:35:13.307Z · main `e739864e`
 | `PMV_PORT` |  | `scripts/pmv-agentes.ts` |
 | `PMV_TENANT` |  | `scripts/pmv-agentes.ts` |
 | `PORT` |  | `apps/server/src/config.ts`, `apps/worker/src/demo-entry.ts`, `scripts/run-demo.ts` |
+| `RESEND_BUSINESS_SENDERS` |  | `apps/server/src/app.ts` |
+| `RESEND_WEBHOOK_SECRET` | sí | `apps/server/src/app.ts` |
+| `SALES_QUOTE_SNAPSHOTS` |  | `apps/server/src/engine/capabilities/sales-bootstrap.ts` |
 | `SHEET_CDP_URL` |  | `apps/web/tests/mobile-sheet-playwright.mjs`, `apps/web/tests/mobile-sheet.mjs` |
 | `SHEET_EXPECTED_SHA` |  | `apps/web/tests/mobile-sheet.mjs` |
 | `SHEET_PLAYWRIGHT_MODULE` |  | `apps/web/tests/mobile-sheet-playwright.mjs` |

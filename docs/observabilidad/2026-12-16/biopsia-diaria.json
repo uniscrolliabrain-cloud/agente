@@ -1,7 +1,7 @@
 {
   "report": "biopsia-diaria",
-  "generatedAt": "2026-12-16T00:35:10.231Z",
-  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "generatedAt": "2026-12-16T14:49:40.699Z",
+  "sha": "410be41a962fd566844ac7ff350326c4a1e6c5fe",
   "data": {
     "rows": [
       {
@@ -10,7 +10,7 @@
         "agent": "AG1",
         "files": 59,
         "loc": 6701,
-        "tests": 30,
+        "tests": 31,
         "consumers": 31,
         "orphans": [],
         "big": [],
@@ -34,8 +34,8 @@
         "agent": "AG1",
         "files": 23,
         "loc": 2890,
-        "tests": 29,
-        "consumers": 30,
+        "tests": 28,
+        "consumers": 31,
         "orphans": [
           "apps/server/src/engine/authz/with-read.ts",
           "apps/server/src/middleware/user-header.ts"
@@ -60,37 +60,37 @@
         "title": "Propuestas, decisiones, aprobaciones y recibos",
         "agent": "AG1",
         "files": 14,
-        "loc": 2653,
-        "tests": 24,
-        "consumers": 7,
+        "loc": 2894,
+        "tests": 27,
+        "consumers": 8,
         "orphans": [
           "apps/server/src/engine/provenance.ts"
         ],
         "big": [
-          "apps/server/src/actions.ts (1316)"
+          "apps/server/src/actions.ts (1361)"
         ],
         "markers": {
           "todo": 0,
-          "legacy": 2,
+          "legacy": 3,
           "stub": 0,
           "any": 0,
           "suppress": 0,
-          "emptyCatch": 3,
+          "emptyCatch": 2,
           "env": 2,
           "instrumentation": 13,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 41
+        "churn1": 20,
+        "churn7": 68
       },
       {
         "id": "04",
         "title": "Runtime, jobs, ejecución durable y recuperación",
         "agent": "AG2",
         "files": 19,
-        "loc": 3738,
-        "tests": 47,
-        "consumers": 22,
+        "loc": 3740,
+        "tests": 57,
+        "consumers": 27,
         "orphans": [],
         "big": [
           "apps/server/src/engine/worker.ts (1170)"
@@ -106,16 +106,16 @@
           "instrumentation": 7,
           "console": 2
         },
-        "churn1": 0,
-        "churn7": 23
+        "churn1": 1,
+        "churn7": 24
       },
       {
         "id": "05",
         "title": "Bus de eventos, causalidad y comunicación",
         "agent": "AG2",
         "files": 28,
-        "loc": 3663,
-        "tests": 38,
+        "loc": 3726,
+        "tests": 39,
         "consumers": 42,
         "orphans": [
           "apps/server/src/engine/events/exporters/kafka.ts",
@@ -136,16 +136,16 @@
           "instrumentation": 7,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 16
+        "churn1": 4,
+        "churn7": 19
       },
       {
         "id": "06",
         "title": "Fast, conversación y continuidad",
         "agent": "AG2",
         "files": 17,
-        "loc": 3431,
-        "tests": 30,
+        "loc": 3610,
+        "tests": 33,
         "consumers": 14,
         "orphans": [],
         "big": [
@@ -162,15 +162,15 @@
           "instrumentation": 4,
           "console": 1
         },
-        "churn1": 1,
-        "churn7": 21
+        "churn1": 18,
+        "churn7": 38
       },
       {
         "id": "07",
         "title": "Slow, deliberación y propuestas cognitivas",
         "agent": "AG3",
         "files": 5,
-        "loc": 695,
+        "loc": 697,
         "tests": 17,
         "consumers": 10,
         "orphans": [],
@@ -186,17 +186,17 @@
           "instrumentation": 9,
           "console": 0
         },
-        "churn1": 1,
-        "churn7": 22
+        "churn1": 2,
+        "churn7": 23
       },
       {
         "id": "08",
         "title": "JEV, metacognición y habilidades cognitivas",
         "agent": "AG3",
         "files": 5,
-        "loc": 345,
+        "loc": 351,
         "tests": 4,
-        "consumers": 3,
+        "consumers": 4,
         "orphans": [],
         "big": [],
         "markers": {
@@ -210,8 +210,8 @@
           "instrumentation": 0,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 8
+        "churn1": 3,
+        "churn7": 11
       },
       {
         "id": "09",
@@ -219,7 +219,7 @@
         "agent": "AG3",
         "files": 14,
         "loc": 2017,
-        "tests": 20,
+        "tests": 21,
         "consumers": 15,
         "orphans": [],
         "big": [],
@@ -242,8 +242,8 @@
         "title": "Global Attention Workspace y contexto",
         "agent": "AG4",
         "files": 10,
-        "loc": 1339,
-        "tests": 36,
+        "loc": 1349,
+        "tests": 38,
         "consumers": 40,
         "orphans": [
           "apps/server/src/engine/context/meta-hints-prompt.ts"
@@ -260,17 +260,17 @@
           "instrumentation": 1,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 14
+        "churn1": 4,
+        "churn7": 18
       },
       {
         "id": "11",
         "title": "RAG, embeddings, ingesta y recuperación",
         "agent": "AG4",
         "files": 6,
-        "loc": 1294,
+        "loc": 1324,
         "tests": 16,
-        "consumers": 10,
+        "consumers": 11,
         "orphans": [],
         "big": [],
         "markers": {
@@ -284,8 +284,8 @@
           "instrumentation": 1,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 19
+        "churn1": 2,
+        "churn7": 21
       },
       {
         "id": "12",
@@ -366,8 +366,8 @@
         "title": "Representaciones, intención y selección contextual",
         "agent": "AG5",
         "files": 5,
-        "loc": 808,
-        "tests": 7,
+        "loc": 883,
+        "tests": 9,
         "consumers": 5,
         "orphans": [],
         "big": [],
@@ -382,8 +382,8 @@
           "instrumentation": 2,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 3
+        "churn1": 5,
+        "churn7": 8
       },
       {
         "id": "16",
@@ -407,16 +407,16 @@
           "console": 0
         },
         "churn1": 0,
-        "churn7": 10
+        "churn7": 9
       },
       {
         "id": "17",
         "title": "FRACTAL, AGNTES e identidades profesionales",
         "agent": "AG6",
-        "files": 33,
-        "loc": 3095,
-        "tests": 29,
-        "consumers": 16,
+        "files": 34,
+        "loc": 3259,
+        "tests": 34,
+        "consumers": 15,
         "orphans": [],
         "big": [],
         "markers": {
@@ -430,8 +430,8 @@
           "instrumentation": 5,
           "console": 5
         },
-        "churn1": 0,
-        "churn7": 9
+        "churn1": 14,
+        "churn7": 23
       },
       {
         "id": "18",
@@ -462,12 +462,12 @@
         "title": "Agenda, scheduler, recurrencias y disparadores",
         "agent": "AG7",
         "files": 5,
-        "loc": 1632,
+        "loc": 1630,
         "tests": 15,
         "consumers": 11,
         "orphans": [],
         "big": [
-          "apps/server/src/workspace.ts (994)"
+          "apps/server/src/workspace.ts (993)"
         ],
         "markers": {
           "todo": 0,
@@ -480,8 +480,8 @@
           "instrumentation": 0,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 1
+        "churn1": 1,
+        "churn7": 4
       },
       {
         "id": "20",
@@ -517,12 +517,12 @@
         "title": "SOPs, intérprete de procedimientos y pipelines",
         "agent": "AG7",
         "files": 5,
-        "loc": 1551,
-        "tests": 8,
+        "loc": 1559,
+        "tests": 9,
         "consumers": 4,
         "orphans": [],
         "big": [
-          "apps/server/src/engine/sop-executor.ts (1327)"
+          "apps/server/src/engine/sop-executor.ts (1330)"
         ],
         "markers": {
           "todo": 0,
@@ -535,17 +535,17 @@
           "instrumentation": 1,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 7
+        "churn1": 4,
+        "churn7": 11
       },
       {
         "id": "22",
         "title": "Skills, registro de capacidades y CapabilityRunner",
         "agent": "AG8",
         "files": 11,
-        "loc": 1628,
-        "tests": 41,
-        "consumers": 28,
+        "loc": 1630,
+        "tests": 58,
+        "consumers": 47,
         "orphans": [],
         "big": [],
         "markers": {
@@ -560,43 +560,44 @@
           "console": 0
         },
         "churn1": 0,
-        "churn7": 17
+        "churn7": 21
       },
       {
         "id": "23",
         "title": "Repos hijos, SDK, paquetes y autoinstalación",
         "agent": "AG8",
-        "files": 16,
-        "loc": 1038,
-        "tests": 26,
-        "consumers": 16,
+        "files": 33,
+        "loc": 2572,
+        "tests": 46,
+        "consumers": 20,
         "orphans": [
+          "apps/server/src/engine/capabilities/branding-source.ts",
           "apps/server/src/engine/capabilities/child-bindings.ts",
           "scripts/capability-pins.ts"
         ],
         "big": [],
         "markers": {
           "todo": 0,
-          "legacy": 6,
+          "legacy": 10,
           "stub": 0,
           "any": 0,
           "suppress": 0,
           "emptyCatch": 0,
-          "env": 0,
+          "env": 2,
           "instrumentation": 0,
           "console": 0
         },
-        "churn1": 1,
-        "churn7": 24
+        "churn1": 29,
+        "churn7": 96
       },
       {
         "id": "24",
         "title": "Conectores, APIs, MCP, Composio y OAuth",
         "agent": "AG8",
         "files": 351,
-        "loc": 16826,
-        "tests": 32,
-        "consumers": 22,
+        "loc": 16837,
+        "tests": 36,
+        "consumers": 25,
         "orphans": [
           "packages/integrations/src/stubs/gmb.ts",
           "packages/integrations/src/stubs/social.ts",
@@ -632,7 +633,7 @@
           "packages/workspaces/33-langsmith/src/domain/entities.ts"
         ],
         "big": [
-          "packages/integrations/src/google.ts (1039)"
+          "packages/integrations/src/google.ts (1045)"
         ],
         "markers": {
           "todo": 0,
@@ -645,8 +646,8 @@
           "instrumentation": 166,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 379
+        "churn1": 1,
+        "churn7": 382
       },
       {
         "id": "25",
@@ -683,7 +684,7 @@
         "title": "Agntia Code y motores de programación",
         "agent": "AG9",
         "files": 47,
-        "loc": 3937,
+        "loc": 3945,
         "tests": 24,
         "consumers": 6,
         "orphans": [
@@ -711,16 +712,16 @@
           "instrumentation": 0,
           "console": 4
         },
-        "churn1": 0,
-        "churn7": 11
+        "churn1": 1,
+        "churn7": 12
       },
       {
         "id": "27",
         "title": "Chat universal, voz, avatar y canales",
         "agent": "AG9",
         "files": 13,
-        "loc": 1440,
-        "tests": 6,
+        "loc": 1458,
+        "tests": 7,
         "consumers": 3,
         "orphans": [],
         "big": [],
@@ -735,17 +736,17 @@
           "instrumentation": 0,
           "console": 0
         },
-        "churn1": 0,
-        "churn7": 6
+        "churn1": 3,
+        "churn7": 9
       },
       {
         "id": "28",
         "title": "Superficies, workspaces y aplicaciones",
         "agent": "AG10",
-        "files": 358,
-        "loc": 33831,
-        "tests": 29,
-        "consumers": 18,
+        "files": 360,
+        "loc": 34135,
+        "tests": 30,
+        "consumers": 20,
         "orphans": [
           "apps/web/src/components/CommandCenterView.tsx",
           "apps/web/src/components/ControlCenterView.tsx",
@@ -787,8 +788,8 @@
           "instrumentation": 0,
           "console": 0
         },
-        "churn1": 15,
-        "churn7": 288
+        "churn1": 38,
+        "churn7": 306
       },
       {
         "id": "29",
@@ -796,8 +797,8 @@
         "agent": "AG10",
         "files": 14,
         "loc": 2837,
-        "tests": 266,
-        "consumers": 224,
+        "tests": 294,
+        "consumers": 237,
         "orphans": [],
         "big": [
           "apps/server/src/db.ts (858)"
@@ -898,9 +899,13 @@
       "apps/server/src/engine/form-builder.ts",
       "apps/server/src/engine/guardrails/service.ts",
       "apps/server/src/engine/handoff/service.ts",
+      "apps/server/src/engine/iamotion-v2/contracts.ts",
+      "apps/server/src/engine/iamotion-v2/install.ts",
+      "apps/server/src/engine/iamotion-v2/sdk-adapter.ts",
       "apps/server/src/engine/language-model.ts",
       "apps/server/src/engine/leads.ts",
       "apps/server/src/engine/log-reexport.ts",
+      "apps/server/src/engine/marketing-v2/contracts.ts",
       "apps/server/src/engine/model-chain.ts",
       "apps/server/src/engine/model.ts",
       "apps/server/src/engine/notifications-stream.ts",
@@ -917,6 +922,8 @@
       "apps/server/src/engine/verification/disagreement.ts",
       "apps/server/src/engine/verification/llm-verifier.ts",
       "apps/server/src/engine/verification/verifier.ts",
+      "apps/server/src/engine/video-v2/contracts.ts",
+      "apps/server/src/engine/video-v2/sdk-adapter.ts",
       "apps/server/src/errors.ts",
       "apps/server/src/form-routes.ts",
       "apps/server/src/index.ts",
@@ -929,6 +936,8 @@
       "apps/server/src/portfolio-routes.ts",
       "apps/server/src/projects-routes.ts",
       "apps/server/src/rate-limit.ts",
+      "apps/server/src/resend-delivery.ts",
+      "apps/server/src/resend-workspace.ts",
       "apps/server/src/routes/analytics.ts",
       "apps/server/src/routes/observer.ts",
       "apps/server/src/routes/views.ts",
@@ -1017,6 +1026,8 @@
       "packages/domain/src/workspace-spec.ts"
     ],
     "signals": [
+      "BIO-02: pierde 1 fichero(s) de test que lo importaban",
+      "BIO-23 Repos hijos, SDK, paquetes y autoinstalación: 1 fichero(s) nuevo(s) sin importadores",
       "BIO-28: `any` sube de 0 a 12",
       "BIO-30 Observabilidad, telemetría y supervisión: 8 fichero(s) nuevo(s) sin importadores",
       "BIO-30: `any` sube de 0 a 15",

@@ -1,5 +1,5 @@
 # Informe de desarrollo del código · últimos 1 día(s)
-Generado 2026-12-16T00:35:22.739Z · desde 2026-12-15T00:35:22.448Z
+Generado 2026-12-16T14:50:00.624Z · desde 2026-12-15T14:49:59.796Z
 
 ## Gates
 - ✅ typecheck
@@ -16,7 +16,13 @@ Generado 2026-12-16T00:35:22.739Z · desde 2026-12-15T00:35:22.448Z
 - ✅ build web
 - ❌ lint (biome)
 
-## main · 10 commit(s)
+## main · 16 commit(s)
+- `410be41a` docs: guardar informe diario de observabilidad 2026-12-16 (uniscrolliabrain-cloud)
+- `913e3e19` Merge pull request #139 from uniscrolliabrain-cloud/fix/web-publicacion-y-panel (uniscrolliabrain-cloud)
+- `484a32c9` Merge pull request #138 from uniscrolliabrain-cloud/campaign/comunicacion-transversal/rescate (uniscrolliabrain-cloud)
+- `84200af4` chore(legacy): retirar catálogo y perfiles base sin regeneración automática (uniscrolliabrain-cloud)
+- `67e4fc4d` docs(operaciones): preparar campañas completas de las siete inteligencias departamentales (uniscrolliabrain-cloud)
+- `de079fd1` feat(code): remove the founder direct chat with the Computer (Claude)
 - `e739864e` merge: observabilidad operativa (PR #122) — certificada (Claude)
 - `3cdc3587` docs(observatorio): handoff integral para Claude Code y cierre del PR 122 (uniscrolliabrain-cloud)
 - `329f6d60` feat(observation): circuito determinista — bus, cadena causal, Slow, JEV, thoughts y grafo (Claude)
@@ -28,53 +34,67 @@ Generado 2026-12-16T00:35:22.739Z · desde 2026-12-15T00:35:22.448Z
 - `0ce7b12e` docs(marcos): preserve venture studio ideation and two-project mandate (uniscrolliabrain-cloud)
 - `033e84c6` feat(agntes): add Ana advertising and launch director (uniscrolliabrain-cloud)
 
-## Ramas activas con trabajo fuera de main · 18
+## Ramas activas con trabajo fuera de main · 32
 | Rama | Commits en el periodo | Por delante | Por detrás |
 | --- | --- | --- | --- |
-| `observatorio` | 2 | 3 | 4201 ⚠️ |
-| `comunicacion-agentica-transversal` | 84 | 84 | 57 |
-| `campaign/dogfooding-02/cierre` | 179 | 236 | 51 |
-| `campaign/observabilidad-operativa` | 29 | 29 | 53 |
-| `obs/campanas-operativas` | 1 | 4 | 63 |
-| `obs/certificacion` | 1 | 4 | 63 |
-| `campaign/dogfooding-02/convergencia-sales` | 162 | 219 | 59 |
-| `campaign/dogfooding-02/ag11` | 71 | 128 | 59 |
-| `campaign/dogfooding-02/ag12` | 82 | 139 | 59 |
-| `campaign/dogfooding-02/ag07` | 67 | 124 | 59 |
-| `campaign/dogfooding-02/convergencia-resend` | 2 | 2 | 57 |
-| `fix/resend-integration` | 2 | 2 | 57 |
-| `campaign/dogfooding-01/ag12` | 14 | 174 | 61 |
-| `campaign/dogfooding-01/entrega` | 62 | 119 | 59 |
-| `feat/avatar-engine-install` | 13 | 13 | 59 |
-| `campaign/dogfooding-01/reconcile-ag07` | 61 | 118 | 59 |
-| `campaign/dogfooding-01/ag07` | 7 | 42 | 97 |
-| `campaign/dogfooding-01/ag11` | 15 | 29 | 69 |
+| `campaign/circuito-completo/base` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c01` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c02` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c03` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c04` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c05` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c06` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c07` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c08` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c09` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c10` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c11` | 1 | 1 | 0 |
+| `campaign/circuito-completo/c12` | 1 | 1 | 0 |
+| `campaign/transversal-v3/ag01` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag02` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag03` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag04` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag05` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag06` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag07` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag08` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag09` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag10` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag11` | 3 | 3 | 0 |
+| `campaign/transversal-v3/ag12` | 3 | 3 | 0 |
+| `campaign/transversal-v3/base` | 3 | 3 | 0 |
+| `comunicacion-agentica-transversal` | 140 | 140 | 442 ⚠️ |
+| `prueba-ag4` | 1 | 82 | 385 ⚠️ |
+| `observatorio` | 3 | 4 | 4586 ⚠️ |
+| `campaign/observabilidad-operativa` | 29 | 29 | 438 ⚠️ |
+| `obs/campanas-operativas` | 1 | 4 | 448 ⚠️ |
+| `obs/certificacion` | 1 | 4 | 448 ⚠️ |
 
 ## Zonas más tocadas
-- `docs/operaciones/2026-12-15`: 177
+- `clientes/agntia/personas`: 231
+- `docs/operaciones/2026-12-15`: 231
+- `apps/web/src`: 61
+- `docs/observabilidad/2026-12-16`: 47
+- `clientes/default/personas`: 37
 - `apps/server/src/engine/observation`: 37
-- `docs/operaciones/2026-12-14`: 36
-- `clientes/agntia/personas`: 33
-- `apps/web/src`: 32
+- `apps/server/src/engine/cognition`: 34
+- `apps/server/src`: 33
+- `docs/operaciones/2026-12-16`: 31
 - `apps/server/src/engine/capabilities`: 22
-- `apps/server/src`: 21
+- `docs/operaciones/agentes`: 20
+- `apps/server/src/engine/authority`: 17
 - `.github/workflows/observatorio.yml`: 14
 - `scripts/observe/resumen.ts`: 14
-- `apps/server/src/engine/cognition`: 13
 - `scripts/observe/runtime-informes.ts`: 10
-- `.github/workflows/observatorio-vigilancia.yml`: 9
-- `certificaciones/campaign_dogfooding-02_cierre/2026-12-16-849e1383`: 8
-- `certificaciones/campaign_dogfooding-02_cierre/2026-12-15-3b8d899f`: 8
-- `infra/observability/README.md`: 7
 
 ## Autores
-- uniscrolliabrain-cloud: 362
-- Claude: 12
+- uniscrolliabrain-cloud: 457
+- Claude: 38
 - Alfonso Luna de Prado: 5
-- observatorio[bot]: 2
+- observatorio[bot]: 3
 
 ## Salud de pruebas
-- Ficheros de test ejecutados por la suite: 469
+- Ficheros de test ejecutados por la suite: 500
 - Tests fuera de `tests/` (no se ejecutan): 28
   - `apps/server/src/code/attachment-metadata.test.ts`
   - `apps/server/src/code/attachment-source.test.ts`

@@ -1,11 +1,819 @@
 {
   "report": "convergencias",
-  "generatedAt": "2026-12-16T00:35:22.063Z",
-  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "generatedAt": "2026-12-16T14:49:59.289Z",
+  "sha": "410be41a962fd566844ac7ff350326c4a1e6c5fe",
   "data": {
-    "branches": [],
+    "branches": [
+      {
+        "ref": "campaign/transversal-v3/ag01",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag02",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag03",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag04",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag05",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag06",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag07",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag08",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag09",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag10",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag11",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag12"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/ag12",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/base",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11"
+        ]
+      },
+      {
+        "ref": "campaign/transversal-v3/base",
+        "sha": "3f3880b3",
+        "behind": 0,
+        "codeCommits": 3,
+        "byScope": {
+          "transversal-v3": 3
+        },
+        "files": 5,
+        "areas": [
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/transversal/check-ownership.mjs",
+            1
+          ],
+          [
+            "scripts/transversal/lanes.json",
+            1
+          ],
+          [
+            "tests/transversal/contract.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/transversal/contract.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12",
+          "campaign/transversal-v3/ag01",
+          "campaign/transversal-v3/ag02",
+          "campaign/transversal-v3/ag03",
+          "campaign/transversal-v3/ag04",
+          "campaign/transversal-v3/ag05",
+          "campaign/transversal-v3/ag06",
+          "campaign/transversal-v3/ag07",
+          "campaign/transversal-v3/ag08",
+          "campaign/transversal-v3/ag09",
+          "campaign/transversal-v3/ag10",
+          "campaign/transversal-v3/ag11",
+          "campaign/transversal-v3/ag12"
+        ]
+      }
+    ],
     "pairs": [],
     "pending": [],
-    "agentRefs": []
+    "agentRefs": [
+      "campaign/transversal-v3/ag01",
+      "campaign/transversal-v3/ag02",
+      "campaign/transversal-v3/ag03",
+      "campaign/transversal-v3/ag04",
+      "campaign/transversal-v3/ag05",
+      "campaign/transversal-v3/ag06",
+      "campaign/transversal-v3/ag07",
+      "campaign/transversal-v3/ag08",
+      "campaign/transversal-v3/ag09",
+      "campaign/transversal-v3/ag10",
+      "campaign/transversal-v3/ag11",
+      "campaign/transversal-v3/ag12"
+    ]
   }
 }

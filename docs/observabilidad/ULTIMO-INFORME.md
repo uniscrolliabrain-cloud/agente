@@ -1,11 +1,11 @@
 # Informe diario de dirección · 2026-12-16
-Generado: 2026-12-16T00:35:25.392Z · SHA: e739864ef4318ad1800b682b5e4713cc8db1c05c · Run: 49682975528
+Generado: 2026-12-16T14:50:06.219Z · SHA: 410be41a962fd566844ac7ff350326c4a1e6c5fe · Run: 49821249997
 
 ## 1. Estado ejecutivo
 | Ámbito | Evidencia |
 | --- | --- |
 | Gates | 12/13 |
-| Tests | TAP completo · pasan 1740 · fallan 0 |
+| Tests | TAP completo · pasan 1869 · fallan 0 |
 | Producción | INCOMPLETO · cobertura NO_DATA |
 | Repos hijos | INCOMPLETO |
 | Empresa y métodos | INCOMPLETO |
@@ -29,9 +29,9 @@ Son propuestas de revisión, no órdenes de ejecución ni certificaciones.
 | P1 | Verificar métricas de producción | [infra-observabilidad](2026-12-16/infra-observabilidad.md) |
 
 ## 3. Desarrollo, campañas y convergencia
-- Commits recientes en el SHA observado (últimas 24 h): 59
-- Ramas activas observadas: 32
-- Archivos en colisión: 127
+- Commits recientes en el SHA observado (últimas 24 h): 325
+- Ramas activas observadas: 42
+- Archivos en colisión: 95
 - Agentes con entregas catalogadas (histórico, no entregas de ayer): 12
 - Convergencias con pendientes: 1
 - Ramas con conflictos: 0
@@ -48,14 +48,20 @@ Son propuestas de revisión, no órdenes de ejecución ni certificaciones.
 - [Dependencias](2026-12-16/dependencias.md) · [Repos hijos](2026-12-16/repos-hijos.md) · [Infraestructura](2026-12-16/infra-observabilidad.md)
 
 ## 6. Señales de desvío
+- **biopsia** · BIO-02: pierde 1 fichero(s) de test que lo importaban
+- **biopsia** · BIO-23 Repos hijos, SDK, paquetes y autoinstalación: 1 fichero(s) nuevo(s) sin importadores
 - **biopsia** · BIO-28: `any` sube de 0 a 12
 - **biopsia** · BIO-30 Observabilidad, telemetría y supervisión: 8 fichero(s) nuevo(s) sin importadores
 - **biopsia** · BIO-30: `any` sube de 0 a 15
 - **biopsia** · BIO-30: 4 catch vacío(s) nuevo(s)
-- **arquitectura** · 1 ciclo(s) de imports nuevo(s)
+- **arquitectura** · 2 ciclo(s) de imports nuevo(s)
 - **dependencias** · 2 críticas y 26 altas
-- **api** · 10 endpoint(s) nuevos, 0 retirados
-- **campañas** · 127 archivos de código tocados por varios PR activos
+- **configuración** · variable nueva sin documentar: RESEND_BUSINESS_SENDERS
+- **configuración** · variable nueva sin documentar: RESEND_WEBHOOK_SECRET
+- **configuración** · variable nueva sin documentar: IAMOTION_ASSET_GRANTS
+- **configuración** · variable nueva sin documentar: SALES_QUOTE_SNAPSHOTS
+- **api** · 15 endpoint(s) nuevos, 1 retirados
+- **campañas** · 95 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING

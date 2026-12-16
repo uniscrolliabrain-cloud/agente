@@ -1,7 +1,7 @@
 {
   "report": "documentacion",
-  "generatedAt": "2026-12-16T00:35:13.886Z",
-  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "generatedAt": "2026-12-16T14:49:45.491Z",
+  "sha": "410be41a962fd566844ac7ff350326c4a1e6c5fe",
   "data": {
     "issues": [
       {
@@ -37,13 +37,13 @@
         "staleDays": 2
       },
       {
-        "doc": "docs/manual/13-API.md",
-        "refs": 2,
+        "doc": "docs/manual/14-OPERACIONES.md",
+        "refs": 3,
         "staleDays": 2
       },
       {
-        "doc": "docs/manual/14-OPERACIONES.md",
-        "refs": 3,
+        "doc": "docs/manual/15-ROADMAP.md",
+        "refs": 1,
         "staleDays": 2
       },
       {
@@ -82,11 +82,11 @@
         "staleDays": 0
       },
       {
-        "doc": "docs/manual/15-ROADMAP.md",
-        "refs": 1,
+        "doc": "docs/manual/13-API.md",
+        "refs": 2,
         "staleDays": 0
       }
     ],
-    "legacy": 4069
+    "legacy": 4070
   }
 }

@@ -1,5 +1,5 @@
 # Dependencias y vulnerabilidades
-Generado 2026-12-16T00:35:14.920Z · main `e739864e`
+Generado 2026-12-16T14:49:46.817Z · main `410be41a`
 
 - Vulnerabilidades: critical 2 · high 26 · moderate 37 · low 7 · info 0
 - Paquetes desactualizados: 32 (saltos de versión mayor: 20)
@@ -50,7 +50,7 @@ Generado 2026-12-16T00:35:14.920Z · main `e739864e`
 | moderate | `undici` | undici vulnerable to CRLF Injection via blob-like body 'type' property | `.>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici` `.>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici` |
 | moderate | `undici` | undici vulnerable to cookie attribute injection via unsanitized domain and unparsed setCookie fields | `.>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici` `.>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici` |
 | moderate | `@fastify/busboy` | @fastify/busboy vulnerable to CRLF injection via multipart Content-Disposition filename and name | `.>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici>@fastify/busboy` `.>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici>@fastify/busboy` |
-| moderate | `hono` | Hono: `serveStatic` decodes the request path a second time, leading to bypass of middleware on static paths | `.>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono` `.>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono` |
+| moderate | `hono` | Hono: `serveStatic` decodes the request path a second time, leading to bypass of middleware on static paths | `.>@copilotkit/runtime>@hono/node-server>hono` `.>@copilotkit/runtime>hono` |
 
 ## Desactualizados (mayores primero)
 | Paquete | Actual | Última | Usado en |
@@ -58,7 +58,7 @@ Generado 2026-12-16T00:35:14.920Z · main `e739864e`
 | `@ai-sdk/anthropic` | 3.0.121 | 4.0.120 ⚠️ | agente |
 | `@ai-sdk/google` | 3.0.126 | 4.0.139 ⚠️ | agente |
 | `@ai-sdk/openai` | 3.0.116 | 4.0.134 ⚠️ | agente |
-| `@hono/node-server` | 1.19.17 | 2.1.12 ⚠️ | agente |
+| `@hono/node-server` | 1.19.17 | 2.1.13 ⚠️ | agente |
 | `@types/node` | 24.13.6 | 26.6.12 ⚠️ | agente, @agente/browser-worker |
 | `@types/react` | 18.3.31 | 19.3.4 ⚠️ | @agente/ui-lab, @agente/web |
 | `@types/react-dom` | 18.3.7 | 19.3.0 ⚠️ | @agente/ui-lab, @agente/web |
@@ -71,17 +71,17 @@ Generado 2026-12-16T00:35:14.920Z · main `e739864e`
 | `react-dom` | 18.3.1 | 19.3.1 ⚠️ | @agente/ui-lab, @agente/web |
 | `tailwindcss` | 3.4.19 | 4.3.5 ⚠️ | @agente/web |
 | `typescript` | 5.9.3 | 7.0.2 ⚠️ | agente, @agente/ui-lab, @agente/web, @agente/browser-worker |
-| `vite` | 5.4.21 | 8.4.3 ⚠️ | @agente/web |
+| `vite` | 5.4.21 | 8.4.4 ⚠️ | @agente/web |
 | `@ag-ui/client` | 0.0.59 | 1.0.5 ⚠️ | agente |
 | `@ag-ui/core` | 0.0.59 | 1.0.5 ⚠️ | agente |
-| `lucide-react` | 0.460.0 | 1.91.0 ⚠️ | @agente/ui-lab, @agente/web |
+| `lucide-react` | 0.460.0 | 1.92.0 ⚠️ | @agente/ui-lab, @agente/web |
 | `pg` | 8.23.0 | 8.23.1 | agente |
 | `postcss` | 8.5.28 | 8.5.35 | @agente/web |
 | `rxjs` | 7.8.1 | 7.8.2 | agente |
 | `tsx` | 4.23.15 | 4.23.16 | agente |
 | `zod` | 4.6.5 | 4.6.7 | agente |
 | `@biomejs/biome` | 2.5.14 | 2.6.11 | agente |
-| `@copilotkit/aimock` | 1.42.0 | 1.59.0 | agente |
+| `@copilotkit/aimock` | 1.42.0 | 1.59.1 | agente |
 | `@copilotkit/core` | 1.70.1 | 1.92.1 | agente |
 | `@copilotkit/runtime` | 1.70.1 | 1.92.1 | agente |
 | `autoprefixer` | 10.6.1 | 10.7.1 | @agente/web |

@@ -1,23 +1,23 @@
 # Gates y auditorías
-Generado 2026-12-16T00:35:09.310Z · main `e739864e`
+Generado 2026-12-16T14:49:39.504Z · main `410be41a`
 
 - 12 de 13 en verde
 
 | Gate | Hoy | Ayer | Segundos |
 | --- | --- | --- | --- |
-| typecheck | ✅ | ✅ | 16 |
-| web typecheck | ✅ | ✅ | 10 |
-| arquitectura | ✅ | ✅ | 7 |
-| capacidades | ✅ | ✅ | 33 |
-| audit contratos | ✅ | ✅ | 14 |
+| typecheck | ✅ | ✅ | 21 |
+| web typecheck | ✅ | ✅ | 13 |
+| arquitectura | ✅ | ✅ | 10 |
+| capacidades | ✅ | ✅ | 60 |
+| audit contratos | ✅ | ✅ | 18 |
 | audit idempotencia | ✅ | ✅ | 1 |
 | audit anclas | ✅ | ✅ | 1 |
 | audit tenant-default | ✅ | ✅ | 1 |
-| audit coherencia | ✅ | ✅ | 16 |
+| audit coherencia | ✅ | ✅ | 21 |
 | secretos | ✅ | ✅ | 1 |
-| build servidor | ✅ | ✅ | 12 |
-| build web | ✅ | ✅ | 5 |
-| lint (biome) | ❌ | ❌ | 4 |
+| build servidor | ✅ | ✅ | 17 |
+| build web | ✅ | ✅ | 7 |
+| lint (biome) | ❌ | ❌ | 5 |
 
 ## ❌ lint (biome)
 ```

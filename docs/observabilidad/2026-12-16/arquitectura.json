@@ -1,7 +1,7 @@
 {
   "report": "arquitectura",
-  "generatedAt": "2026-12-16T00:35:10.641Z",
-  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "generatedAt": "2026-12-16T14:49:41.211Z",
+  "sha": "410be41a962fd566844ac7ff350326c4a1e6c5fe",
   "data": {
     "cycles": [
       [
@@ -63,6 +63,10 @@
         "apps/server/src/engine/cognition/v2/graph.ts"
       ],
       [
+        "apps/server/src/capability-installations.ts",
+        "apps/server/src/engine/capabilities/final-child-packages.ts"
+      ],
+      [
         "apps/web/src/api/chat.ts",
         "apps/web/src/demo/chat.ts"
       ]
@@ -111,31 +115,31 @@
       ],
       [
         "apps/web/src/api/client.ts",
-        76
+        81
       ],
       [
         "apps/server/src/errors.ts",
-        71
+        73
       ],
       [
         "apps/server/src/engine/cognition/v2/storage.ts",
-        58
+        64
       ],
       [
         "apps/server/src/tenant-scope.ts",
-        54
+        59
       ],
       [
         "apps/server/src/db-tenant.ts",
-        44
+        50
       ],
       [
         "packages/domain/src/cognition-v2.ts",
-        42
+        43
       ],
       [
         "packages/domain/src/agent.ts",
-        35
+        36
       ],
       [
         "apps/server/src/engine/events/types.ts",
@@ -150,38 +154,38 @@
         30
       ],
       [
-        "apps/web/src/api/company.ts",
+        "packages/domain/src/index.ts",
         29
       ],
       [
-        "apps/server/src/engine/authz/pdp.ts",
-        27
+        "packages/domain/src/capability.ts",
+        29
       ],
       [
-        "packages/domain/src/index.ts",
-        26
+        "apps/web/src/api/company.ts",
+        29
       ]
     ],
     "fanOut": [
       [
         "apps/server/src/app.ts",
-        122
+        124
       ],
       [
         "apps/server/src/engine/service.ts",
-        86
+        87
       ],
       [
         "packages/workspaces/src/index.ts",
         38
       ],
       [
-        "apps/web/src/App.tsx",
+        "apps/server/src/engine/cognition/v2/runtime.ts",
         37
       ],
       [
-        "apps/server/src/engine/cognition/v2/runtime.ts",
-        35
+        "apps/web/src/App.tsx",
+        37
       ],
       [
         "apps/server/src/kernel/index.ts",
@@ -193,18 +197,22 @@
       ],
       [
         "apps/server/src/index.ts",
-        27
+        25
       ],
       [
         "apps/server/src/engine/conversation.ts",
         24
       ],
       [
-        "apps/server/src/engine/sop-executor.ts",
-        21
+        "apps/server/src/capability-installations.ts",
+        22
       ],
       [
         "apps/web/src/workspaces/command-center-editorial/CommandCenterEditorial.tsx",
+        22
+      ],
+      [
+        "apps/server/src/engine/sop-executor.ts",
         21
       ],
       [
@@ -218,20 +226,16 @@
       [
         "apps/web/src/workspaces/35-centro-mando/CentroMandoWorkspace.tsx",
         17
-      ],
-      [
-        "apps/web/src/workspaces/company-v2/CompanyNotebook.tsx",
-        17
       ]
     ],
     "external": [
       [
         "zod",
-        317
+        335
       ],
       [
         "react",
-        187
+        188
       ],
       [
         "lucide-react",
@@ -239,23 +243,23 @@
       ],
       [
         "node:crypto",
-        110
+        119
       ],
       [
         "hono",
-        56
+        58
       ],
       [
         "node:fs",
-        42
+        44
       ],
       [
         "node:path",
-        33
+        35
       ],
       [
         "@agente/domain",
-        17
+        18
       ],
       [
         "@ag-ui/core",
@@ -267,18 +271,18 @@
       ],
       [
         "node:url",
-        8
+        9
       ],
       [
         "node:child_process",
         8
       ],
       [
-        "node:util",
-        7
+        "@agente/workspaces",
+        8
       ],
       [
-        "@agente/workspaces",
+        "node:util",
         7
       ],
       [
@@ -314,11 +318,31 @@
         3
       ],
       [
+        "@agntia/motion",
+        3
+      ],
+      [
+        "@agntia/ciberseguridad",
+        3
+      ],
+      [
         "pg",
         2
       ],
       [
-        "@agntia/ciberseguridad",
+        "@agntia-branding/domain",
+        2
+      ],
+      [
+        "@agntia/marketing-sdk",
+        2
+      ],
+      [
+        "agntia-redes",
+        2
+      ],
+      [
+        "@agntia-ventas/sales",
         2
       ],
       [
@@ -347,6 +371,14 @@
       ],
       [
         "@copilotkit/aimock",
+        1
+      ],
+      [
+        "node:zlib",
+        1
+      ],
+      [
+        "@agntia/webstudio-capabilities",
         1
       ],
       [
@@ -387,7 +419,7 @@
       ]
     ],
     "signals": [
-      "1 ciclo(s) de imports nuevo(s)"
+      "2 ciclo(s) de imports nuevo(s)"
     ]
   }
 }

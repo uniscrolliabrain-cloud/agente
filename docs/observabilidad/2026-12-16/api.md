@@ -1,10 +1,12 @@
 # Superficie HTTP
-Generado 2026-12-16T00:35:12.925Z · main `e739864e`
+Generado 2026-12-16T14:49:44.287Z · main `410be41a`
 
-- Prefijos montados en `app.ts`: 42
-- Endpoints declarados: 399 (+10) (198 mutan estado)
+- Prefijos montados en `app.ts`: 43 (+1)
+- Endpoints declarados: 403 (+14) (199 mutan estado)
 
-## Altas desde ayer · 10
+## Altas desde ayer · 15
+- `GET /reviews` en `apps/server/src/engine/authority/routes.ts`
+- `GET /reviews/:reviewId` en `apps/server/src/engine/authority/routes.ts`
 - `GET /sops` en `apps/server/src/engine/observation/routes.ts`
 - `GET /sops/:id` en `apps/server/src/engine/observation/routes.ts`
 - `POST /snapshots` en `apps/server/src/engine/observation/routes.ts`
@@ -15,13 +17,17 @@ Generado 2026-12-16T00:35:12.925Z · main `e739864e`
 - `GET /jev` en `apps/server/src/engine/observation/routes.ts`
 - `GET /thoughts` en `apps/server/src/engine/observation/routes.ts`
 - `GET /graph/:id` en `apps/server/src/engine/observation/routes.ts`
+- `POST /webhook` en `apps/server/src/resend-delivery.ts`
+- `GET /:id/presence` en `apps/server/src/threads-routes.ts`
+- `POST /:id/messages` en `apps/server/src/threads-routes.ts`
 
-## Bajas desde ayer · 0
-- ninguna
+## Bajas desde ayer · 1
+- `ALL /api/code/*` en `apps/server/src/app.ts`
 
 ## Prefijos montados
 | Prefijo | Fábrica |
 | --- | --- |
+| `/api/resend` | `resendDeliveryRoutes` |
 | `/api/whatsapp` | `whatsappWebhookRoutes` |
 | `/api/cognition-v2` | `cognitionV2Routes` |
 | `/api/observer` | `observerRoutes` |
@@ -69,7 +75,7 @@ Generado 2026-12-16T00:35:12.925Z · main `e739864e`
 | Fichero | Endpoints |
 | --- | --- |
 | `apps/server/src/engine/routes.ts` | 49 |
-| `apps/server/src/app.ts` | 48 |
+| `apps/server/src/app.ts` | 47 |
 | `apps/server/src/code/bridge.ts` | 30 |
 | `apps/server/src/cognition-v2-routes.ts` | 25 |
 | `apps/server/src/kernel-routes.ts` | 24 |
@@ -77,11 +83,11 @@ Generado 2026-12-16T00:35:12.925Z · main `e739864e`
 | `apps/server/src/business-routes.ts` | 18 |
 | `apps/server/src/engine/observation/routes.ts` | 18 |
 | `apps/server/src/projects-routes.ts` | 13 |
+| `apps/server/src/threads-routes.ts` | 12 |
 | `apps/server/src/whatsapp-routes.ts` | 12 |
 | `apps/server/src/auth-routes.ts` | 11 |
 | `apps/server/src/computer-routes.ts` | 11 |
 | `apps/server/src/admin-tenants.ts` | 10 |
-| `apps/server/src/threads-routes.ts` | 10 |
 | `apps/server/src/engine/agents/personas/routes.ts` | 9 |
 | `apps/server/src/routes/workspaces.ts` | 8 |
 | `apps/server/src/engine/assignments/routes.ts` | 7 |
@@ -90,6 +96,6 @@ Generado 2026-12-16T00:35:12.925Z · main `e739864e`
 | `apps/server/src/company-routes.ts` | 6 |
 | `apps/server/src/rag-routes.ts` | 6 |
 | `apps/server/src/skills/routes.ts` | 6 |
+| `apps/server/src/engine/authority/routes.ts` | 4 |
 | `apps/server/src/maitreya-signup.ts` | 4 |
 | `apps/server/src/voice-routes.ts` | 4 |
-| `apps/server/src/form-routes.ts` | 3 |
