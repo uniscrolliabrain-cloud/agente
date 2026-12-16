@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { captureSession, getSessionRevision, subscribeToSessionChanges, isSyntheticWorkspace } from "../api/client";
+import { isSpaceConnected, SPACE_LABELS } from "../lib/connected-spaces";
+import { searchEntries, validateHits, destinationFor } from "../product/navigation/search";
 import { globalSearch } from "../api/search";
 // COMMAND_PALETTE_WORKSPACES_V1
 import { WORKSPACE_ENTRIES } from "../workspaces/registry";
@@ -21,9 +24,15 @@ interface Option {
 }
 
 export default function CommandPalette({ open, onClose, onSelectView, onNewChat }: Props) {
+  const revision = useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+  return <ScopedPalette key={revision} open={open} onClose={onClose} onSelectView={onSelectView} onNewChat={onNewChat}/>;
+}
+function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
+  const [session]=useState(captureSession);
   const [query, setQuery] = useState("");
+  const [searchState,setSearchState]=useState<"idle"|"loading"|"ready"|"failed">("idle");
   // COMMAND_PALETTE_SEARCH_V1 - hits de la busqueda global.
-  const [hits, setHits] = useState<Array<{ kind: string; id: string; title: string; excerpt: string }>>([]);
+  const [hits, setHits] = useState<ReturnType<typeof validateHits>>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -31,7 +40,8 @@ export default function CommandPalette({ open, onClose, onSelectView, onNewChat 
     if (open) {
       setQuery("");
       dialogRef.current?.showModal();
-      setTimeout(() => inputRef.current?.focus(), 30);
+      const timer=window.setTimeout(() => inputRef.current?.focus(), 30);
+      return ()=>window.clearTimeout(timer);
     } else {
       dialogRef.current?.close();
     }
@@ -105,35 +115,29 @@ export default function CommandPalette({ open, onClose, onSelectView, onNewChat 
     })),
   ];
 
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
+  const canNavigate=(view:AppView)=>session.isCurrent()&&(isSyntheticWorkspace()||isSpaceConnected(view));
   // COMMAND_PALETTE_SEARCH_V1 - busqueda global con debounce 200ms.
-  useEffect(() => {
-    if (query.trim().length < 2) {
-      setHits([]);
-      return;
-    }
-    const handle = window.setTimeout(() => {
-      void globalSearch(query.trim(), 10)
-        .then((list) => setHits(list.slice(0, 10)))
-        .catch(() => setHits([]));
-    }, 200);
-    return () => window.clearTimeout(handle);
-  }, [query]);
+  useEffect(()=>{
+    let active=true;
+    setHits([]);setSearchState("idle");
+    if(!open||q.length<2||!session.isCurrent())return;
+    setSearchState("loading");
+    const handle=window.setTimeout(()=>{
+      void globalSearch(q,10).then(list=>{if(active&&session.isCurrent()){setHits(validateHits(list));setSearchState("ready");}}).catch(()=>{if(active&&session.isCurrent()){setHits([]);setSearchState("failed");}});
+    },200);
+    return ()=>{active=false;window.clearTimeout(handle);};
+  },[q,open,session]);
 
-  const filtered = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+  const filtered = searchEntries(options.filter(o=>o.id==="new-chat"?canNavigate("chat"):canNavigate((o.id==="ws:centro-mando"?"centro-mando":o.id) as AppView)),q);
   // COMMAND_PALETTE_SEARCH_V1 - los hits de busqueda global se ofrecen como
   // opciones navegables. Antes se calculaban y se descartaban (import sin usar).
-  const searchOptions: Option[] = hits.map((h) => ({
-    id: `search:${h.kind}:${h.id}`,
-    label: h.title,
-    hint: h.kind,
-    icon: <Search size={14} />,
-    run: () => { close(); onSelectView(h.kind as never); },
-  }));
+  const searchOptions:Option[]=hits.flatMap(h=>{const dest=destinationFor(h.kind);if(!dest||!canNavigate(dest))return [];return [{id:`search:${h.kind}:${h.id}`,label:h.title,hint:"Ir a "+(SPACE_LABELS[dest]??"la sección"),icon:<Search size={14}/>,run:()=>{if(canNavigate(dest)){close();onSelectView(dest);}}}];});
   const visible = [...filtered, ...searchOptions];
 
+  if(!session.isCurrent())return null;
   return (
-    <dialog className="palette" ref={dialogRef} aria-label="Buscar o ejecutar una accion">
+    <dialog className="palette" ref={dialogRef} aria-label="Buscar o abrir una sección">
       <div className="palette__search">
         <Search size={15} aria-hidden="true" />
         <input
@@ -142,7 +146,7 @@ export default function CommandPalette({ open, onClose, onSelectView, onNewChat 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && visible[0]) {
+            if (e.key === "Enter" && visible[0] && session.isCurrent()) {
               e.preventDefault();
               visible[0].run();
             }
@@ -151,7 +155,9 @@ export default function CommandPalette({ open, onClose, onSelectView, onNewChat 
         />
       </div>
       <div className="palette__list scroll" role="listbox">
-        {visible.length === 0 ? (
+        {searchState==="loading"&&<p role="status">Buscando…</p>}
+        {searchState==="failed"&&<p role="status">No se pudo completar la búsqueda de información.</p>}
+        {visible.length === 0 && searchState!=="loading" ? (
           <p className="palette__group">Sin resultados</p>
         ) : (
           visible.map((o) => (
@@ -159,7 +165,7 @@ export default function CommandPalette({ open, onClose, onSelectView, onNewChat 
               key={o.id}
               className="palette__opt"
               role="option"
-              onClick={o.run}
+              onClick={()=>{if(session.isCurrent())o.run();}}
             >
               {o.icon}
               <span>{o.label}</span>
