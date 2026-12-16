@@ -62,8 +62,9 @@ export function useChat(
       try {
         const thread = await getThread(threadId);
         if (cancelled || !session.isCurrent()) return;
+        if (thread.id !== threadId || !thread.updatedAt) throw new Error("Identidad o versión del hilo no verificable");
         loadedRevision.current = revision;
-        threadVersion.current = thread.updatedAt || null;
+        threadVersion.current = thread.updatedAt;
         setLoadedThreadId(threadId);
         setMessages(thread.messages ?? []);
         setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
@@ -215,7 +216,8 @@ export function useChat(
           session.assertCurrent();
           const saved = await saveThreadMessages(threadId, finalHistory, expectedUpdatedAt);
           if (isCurrentRun()) {
-            threadVersion.current = saved.updatedAt || null;
+            if (saved.id !== threadId || !saved.updatedAt) throw new Error("Recibo de historial no verificable");
+            threadVersion.current = saved.updatedAt;
             if (!threadVersion.current) setHistoryBlocked(true);
             onSaved?.(threadId);
           }
@@ -249,13 +251,13 @@ export function useChat(
   }, []);
 
   return {
-    messages: loadedRevision.current === revision ? messages : [],
-    streaming: loadedRevision.current === revision && streaming,
+    messages: loadedRevision.current === revision && loadedThreadId === threadId ? messages : [],
+    streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming,
     sendDisabled: !enabled || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
-    streamBuf: loadedRevision.current === revision ? streamBuf : "",
-    tools: loadedRevision.current === revision ? tools : [],
+    streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
+    tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
     error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
-    automation: loadedRevision.current === revision ? automation : null,
+    automation: loadedRevision.current === revision && loadedThreadId === threadId ? automation : null,
     send,
     cancel,
     threadId,
