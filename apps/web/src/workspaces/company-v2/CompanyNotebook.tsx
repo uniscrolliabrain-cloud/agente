@@ -71,7 +71,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const category=companyCategories.find(c=>c.id===categoryId)??companyCategories[0];
   const exercise=category.exercises.find(e=>e.id===selection[category.id])??category.exercises[0];
   const guide=exerciseGuides[exercise.id];
-  const starter=():NotebookPage=>({blocks:[{id:"guide-intro",kind:"text",text:guide.intro},...guide.questions.map((text,index)=>({id:"guide-question-"+index,kind:"text" as const,text})),{id:"initial-text",kind:"text",text:""}]});
+  const starter=():NotebookPage=>({blocks:[{id:"guide-intro",kind:"text",text:guide.intro},...guide.questions.flatMap((text,index)=>[{id:"guide-question-"+index,kind:"heading" as const,text},{id:"guide-answer-"+index,kind:"text" as const,text:""}])]});
   const history=pages[exercise.id]??createHistory(starter());
   const id=exercise.id;
   useEffect(()=>{scrollRef.current?.scrollTo({top:0});},[id]);
