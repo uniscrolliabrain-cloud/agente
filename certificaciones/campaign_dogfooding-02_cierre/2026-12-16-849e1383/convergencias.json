@@ -1,0 +1,147 @@
+{
+  "report": "convergencias",
+  "generatedAt": "2026-12-16T00:22:06.081Z",
+  "sha": "849e1383f81d502411ae35a72a9a66781a822d09",
+  "data": {
+    "branches": [
+      {
+        "ref": "campaign/dogfooding-02/cierre",
+        "sha": "849e1383",
+        "behind": 1,
+        "codeCommits": 87,
+        "byScope": {
+          "ag7": 24,
+          "ag12": 19,
+          "c8": 15,
+          "convergence": 11,
+          "dogfooding-ag07": 6,
+          "(sin scope)": 4,
+          "dogfooding-02-ag07": 4,
+          "sales": 1,
+          "dogfooding-02": 1,
+          "webstudio": 1,
+          "composition": 1
+        },
+        "files": 110,
+        "areas": [
+          [
+            "apps/server/src/engine/capabilities",
+            21
+          ],
+          [
+            "apps/server/src",
+            6
+          ],
+          [
+            "apps/server/src/engine/cognition",
+            4
+          ],
+          [
+            "apps/server/src/engine/authority",
+            3
+          ],
+          [
+            "apps/server/src/engine/iamotion-v2",
+            3
+          ],
+          [
+            "packages/domain/src",
+            3
+          ],
+          [
+            "apps/server/src/engine/video-v2",
+            2
+          ],
+          [
+            "apps/web/src",
+            2
+          ],
+          [
+            "packages/integrations/src",
+            2
+          ],
+          [
+            "apps/server/src/engine/execution",
+            1
+          ],
+          [
+            "apps/server/src/engine/marketing-v2",
+            1
+          ],
+          [
+            "apps/server/src/engine/service.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/actions/resend-workspace.test.ts",
+          "tests/ag12-business-summary.test.ts",
+          "tests/ag12-professional-projection.test.ts",
+          "tests/capacidades/ag8-marketing-governed.test.ts",
+          "tests/capacidades/ag9-redes-vertical.test.ts",
+          "tests/capacidades/branding-package.test.ts",
+          "tests/capacidades/branding-vertical.test.ts",
+          "tests/capacidades/clientes-package.test.ts",
+          "tests/capacidades/dogfooding-final-packages.test.ts",
+          "tests/capacidades/google-read-authorization.test.ts",
+          "tests/capacidades/google-read-cancellation.test.ts",
+          "tests/capacidades/google-read-pin-cli.test.ts",
+          "tests/capacidades/google-read-vertical.test.ts",
+          "tests/capacidades/iamotion-package.test.ts",
+          "tests/capacidades/iamotion-real.test.ts",
+          "tests/capacidades/marketing-package.test.ts",
+          "tests/capacidades/redes-package.test.ts",
+          "tests/capacidades/sales-package.test.ts",
+          "tests/capacidades/webstudio-package.test.ts",
+          "tests/capacidades/webstudio-vertical.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": [
+          "campaign/dogfooding-01/ag07",
+          "campaign/dogfooding-01/ag11",
+          "campaign/dogfooding-01/reconcile-ag07",
+          "campaign/dogfooding-02/ag07",
+          "campaign/dogfooding-02/ag11",
+          "campaign/dogfooding-02/ag12"
+        ]
+      }
+    ],
+    "pairs": [],
+    "pending": [
+      "campaign/direccion-sistemica-ag1",
+      "campaign/direccion-sistemica-ag10",
+      "campaign/direccion-sistemica-ag11",
+      "campaign/direccion-sistemica-ag12",
+      "campaign/direccion-sistemica-ag2",
+      "campaign/direccion-sistemica-ag3",
+      "campaign/direccion-sistemica-ag4",
+      "campaign/direccion-sistemica-ag5",
+      "campaign/direccion-sistemica-ag6",
+      "campaign/direccion-sistemica-ag7",
+      "campaign/direccion-sistemica-ag8",
+      "campaign/direccion-sistemica-ag9",
+      "campaign/dogfooding-01/ag12"
+    ],
+    "agentRefs": [
+      "campaign/direccion-sistemica-ag1",
+      "campaign/direccion-sistemica-ag10",
+      "campaign/direccion-sistemica-ag11",
+      "campaign/direccion-sistemica-ag12",
+      "campaign/direccion-sistemica-ag2",
+      "campaign/direccion-sistemica-ag3",
+      "campaign/direccion-sistemica-ag4",
+      "campaign/direccion-sistemica-ag5",
+      "campaign/direccion-sistemica-ag6",
+      "campaign/direccion-sistemica-ag7",
+      "campaign/direccion-sistemica-ag8",
+      "campaign/direccion-sistemica-ag9",
+      "campaign/dogfooding-01/ag07",
+      "campaign/dogfooding-01/ag11",
+      "campaign/dogfooding-01/ag12",
+      "campaign/dogfooding-01/reconcile-ag07",
+      "campaign/dogfooding-02/ag07",
+      "campaign/dogfooding-02/ag11",
+      "campaign/dogfooding-02/ag12"
+    ]
+  }
+}
