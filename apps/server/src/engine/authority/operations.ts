@@ -164,9 +164,12 @@ export class OperationExecutor {
       status: "succeeded",
       result: summary,
       state: {...current.state,operationOutcome},
-      evidence: [...current.evidence, ...Object.keys(results).map((id) => ({
-        id: `${task.id}:${id}`, kind: "user" as const, title: `Resultado ${id}`,
-        excerpt: JSON.stringify(stepResults.find(step=>step.stepId===id)).slice(0,2000) }))],
+      // operationOutcome is the structured outcome; evidence keeps the receipt a human reads.
+      evidence: [...current.evidence, ...Object.entries(results).map(([id, r]) => ({
+        id: `${task.id}:${id}`, kind: "user" as const, title: `Recibo ${id}`,
+        excerpt: op.procedure.steps.some(step => step.id === id && externalReadIds.has(step.capabilityId))
+          ? "External read completed; access to content requires fresh authorization."
+          : JSON.stringify(r).slice(0, 2000) }))],
       plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const })),
     };
   }

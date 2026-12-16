@@ -84,7 +84,7 @@ test("Fast no llega al modelo con una referencia denegada, ajena o sin resolvedo
 });
 
 test("la referencia comparte el presupuesto global: se omite entera y con aviso, sin tumbar el turno", () => {
-  const identity = { tenantId: "A", actorId: "alice", owner: "alice", purpose: "chat", policyRevision: "1" };
+  const identity = { tenantId: "A", actorId: "alice", owner: "alice", purpose: "chat" as const, policyRevision: "1" };
   const reference = renderAuthorizedWorkspaceReference(identity, view("A", new Date().toISOString()));
   const messages = [{ role: "user", content: "hola" }];
   const used = Buffer.byteLength(JSON.stringify(messages));
