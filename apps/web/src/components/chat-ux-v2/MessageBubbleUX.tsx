@@ -1,3 +1,4 @@
+import ResponseActions from "../chat/ResponseActions";
 // CHAT_UX_V2_MESSAGE_BUBBLE - copia adaptada de MessageBubble.tsx (main
 // d7260009). Conserva copiar, quick actions, herramientas y adjunto. Unica
 // diferencia visual: el texto del asistente se lee como markdown seguro.
@@ -75,6 +76,7 @@ export default function MessageBubbleUX({ message, onQuickAction, enter }: Props
             >
               {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
             </button>
+            <ResponseActions text={message.content} />
             {onQuickAction && (
               <>
                 <button
