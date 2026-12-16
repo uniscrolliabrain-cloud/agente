@@ -13,7 +13,7 @@ import { can } from "../authz/tenant-permissions.ts";
 import type { AgentService } from "../service.ts";
 import type { TenantService } from "../tenant.ts";
 import type { UserService } from "../../users.ts";
-import { KERNEL_OWNER, digest, type GatePorts, type ResolvedTarget } from "./gate.ts";
+import { KERNEL_OWNER, digest, type GatePorts, type ResolvedTarget, type ReviewConnection, type ReviewConnectionRequest } from "./gate.ts";
 import { singleStep } from "./operations.ts";
 import type { Risk } from "./policy.ts";
 
@@ -45,12 +45,26 @@ export interface AuthorityAdapterDeps {
   service: AgentService;
   tenants: TenantService;
   users: Pick<UserService, "getById">;
+  /** Trusted host adapter for credential binding, never package-supplied identity.
+   * Select the credential actually used by the registered executor or return null. */
+  resolveExternalReviewConnection?: (request: ReviewConnectionRequest) => Promise<ReviewConnection | null>;
 }
 
-export function createGatePorts({ service, tenants, users }: AuthorityAdapterDeps): GatePorts {
+export function createGatePorts({ service, tenants, users, resolveExternalReviewConnection }: AuthorityAdapterDeps): GatePorts {
   const db = service.db;
   const bundle = async (tenantId: string) => (await service.tenantCapabilities.resolveBundle(tenantId, true)).capabilities;
   return {
+    async resolveReviewConnection(request) {
+      const { tenantId, principal, target } = request;
+      if (target.kind !== "capability" || !target.requiresApproval ||
+          !target.effects.includes("external_write")) return null;
+      const member = await tenants.findMembership(principal, tenantId);
+      if (!member || (await tenants.tenantState(tenantId)).suspended) return null;
+      // Availability must include the actual host executor, not merely a
+      // published descriptive capability or an installed read-only adapter.
+      if (!service.toolExecutors.get(target.id)?.runReviewed) return null;
+      return (await resolveExternalReviewConnection?.(request)) ?? null;
+    },
     async slowTargets(tenantId) {
       return (await bundle(tenantId)).map(contract => ({ kind: "capability", id: contract.id, ...describe(contract) }));
     },
@@ -74,7 +88,7 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
         const list = used as CapabilityContract[];
         // Una revision liga un solo contenido: un proceso con pasos que exigen
         // aprobacion propia aun no se admite (fail-closed).
-        if (list.some((c) => c.requiresApproval)) return null;
+        if (list.some((c) => c.requiresApproval || c.sideEffects.some(e => e.kind === "external_write"))) return null;
         // Match the runtime's standalone-only boundary for protected external reads.
         if(p.steps.some(step=>step.capabilityId==="read_drive_file"||step.capabilityId==="search_drive_files") &&
           (p.steps.length!==1||!p.steps[0]!.required||!isRead(list[0]!)))return null;

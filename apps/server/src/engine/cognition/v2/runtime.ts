@@ -14,15 +14,18 @@ import { currentTenantScope } from "../../../tenant-scope.ts";
 import type { TenantService } from "../../tenant.ts";
 import { type CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
 import { interlocutorRefSchema, type TurnOrchestration } from "../../../../../../packages/domain/src/transversal.ts";
-import { CognitiveProjectionStore, DurableEventSink, digest, installCognitionV2 } from "./storage.ts";
+import { CognitiveProjectionStore, DurableEventSink, digest, prepareCognitionStorage } from "./storage.ts";
+import { assertCognitionRuntimeUnshared } from "./rls.ts";
+import { createIsolatedCognitionIdentityPort, type CognitionIdentityPort } from "./identity-port.ts";
 import { ContextServingFacade, CardDeliveryLedger } from "./context.ts";
+import { parseTurnNavigation } from "./context.ts";
 import { CognitiveProjector } from "./projector.ts";
 import { PreparedRagContext, type PreparedRagPort } from "./rag.ts";
 import { FiveMemories } from "./memory.ts";
 import { ReceiptMemoryProjector } from "./receipt-memory.ts";
-import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
+import { LongitudinalMemory } from "./longitudinal/memory.ts";
 import { GlobalAttentionWorkspace } from "./attention.ts";
-import { professionalContextQuery, renderAuthenticatedHumanContext, renderAuthorizedWorkspaceReference, renderPublishedProfessionalContext } from "./professional-prompt.ts";
+import { professionalContextQuery, renderAuthenticatedHumanContext, renderAuthorizedWorkspaceReference, renderPublishedProfessionalContext, prepareFastTransversalPrompt, type TurnPromptPorts } from "./professional-prompt.ts";
 import { prepareProfessionalProjection, type ProfessionalProjectionPorts } from "../../capabilities/professional-projection.ts";
 import { InferenceLane } from "./inference.ts";
 import { recordFastTurnTiming } from "../../observation/fast-timing.ts";
@@ -68,12 +71,16 @@ export class CognitionV2Runtime {
   preparedRag?: PreparedRagContext;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
   resolveWorkspaceReference?: ReturnType<typeof import("../../views/authorized-reference.ts").createAuthorizedWorkspaceReferenceResolver>;
+  turnPromptPorts?: TurnPromptPorts;
   personaRegistry?: Pick<PersonaRegistry, "get">;
   reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
   /** TRANSVERSAL_V3 - who is on the line. Absent or disabled: chat behaves exactly as before. */
   transversal?: import("../../transversal/compose.ts").TransversalRuntime;
+  private readonly identityPort: CognitionIdentityPort;
   constructor(readonly db: Store, records: Store | TenantScopedStore, readonly tenants: ReadonlySet<string>,
     readonly memberships: TenantService, readonly provider: StreamingProvider & Partial<SlowProvider> = new CopilotInferenceProvider(), classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier), longitudinalEnabled = false) {
+    assertCognitionRuntimeUnshared(db);
+    this.identityPort = createIsolatedCognitionIdentityPort(db, memberships);
     this.sink = new DurableEventSink(db, records, tenants);
     if(!this.sink.usesTransactionStore(db))throw Error("COGNITION_V2_TRANSACTION_STORE_MISMATCH");
     this.ontology = new CardOntologyService(db);
@@ -171,11 +178,12 @@ export class CognitionV2Runtime {
   static async create(db: Store, records: Store | TenantScopedStore, tenants: ReadonlySet<string>, memberships: TenantService, rag?: PreparedRagPort, classifier?: SemanticClassifier | ((context: ContextServingFacade) => SemanticClassifier), provider?:StreamingProvider & Partial<SlowProvider>) {
     // Shared Postgres tables require a verified RLS migration and separate
     // restricted-role integration gate. Until then the feature fails closed.
-    if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_V2_SHARED_RLS_NOT_CERTIFIED");
-    await installCognitionV2(db);
-    await new CardOntologyService(db).install();
+    assertCognitionRuntimeUnshared(db);
     const longitudinalEnabled = process.env.COGNITION_V2_LONGITUDINAL_ENABLED === "true";
-    if (longitudinalEnabled) await installLongitudinal(db);
+    await prepareCognitionStorage(db, { longitudinal: longitudinalEnabled });
+    // The ontology bootstrap is still isolated-profile DDL. It must not be
+    // moved behind the shared fence until its own schema is inventoried.
+    await new CardOntologyService(db).install();
     const runtime = new CognitionV2Runtime(db, records, tenants, memberships, provider, classifier, longitudinalEnabled);
     if (rag) runtime.preparedRag = new PreparedRagContext(runtime.context, runtime.sink, rag);
     return runtime;
@@ -231,10 +239,8 @@ export class CognitionV2Runtime {
   }
   async identity(tenantId: string, actorId: string, owner: string, purpose: CognitiveIdentity["purpose"]): Promise<CognitiveIdentity> {
     if (!this.tenants.has(tenantId) || actorId !== owner) throw Error("DENIED");
-    const membership = await this.memberships.findMembership(actorId, tenantId);
-    const state = await this.memberships.tenantState(tenantId);
-    const user = await this.db.get<{ data: { active: boolean } }>("system", "users", actorId);
-    if (!membership || state.suspended || user?.data.active !== true) throw Error("DENIED");
+    const membership = await this.identityPort.readActiveMembership(tenantId, actorId);
+    if (!membership) throw Error("DENIED");
     return { tenantId, actorId, owner, purpose, policyRevision: digest(membership) };
   }
   /** Tenants whose whole chat is served by V2. Unset means every runtime tenant. */
@@ -271,6 +277,18 @@ export class CognitionV2Runtime {
       if (signal.aborted) stop(); else signal.addEventListener("abort", stop, { once: true });
     });
   }
+  /** The same screen context for the company's other chat path. Never breaks the turn: without
+   * it the person is still answered, only with the name of the screen. */
+  async screenContext(owner: string, state: unknown, query: string): Promise<string> {
+    const scope = currentTenantScope();
+    let navigation: ReturnType<typeof parseTurnNavigation>;
+    try { navigation = parseTurnNavigation(state); } catch { return ""; }
+    if (!scope || !navigation) return "";
+    try {
+      const identity = await this.identity(scope.tenantId, scope.actorId, owner, "chat");
+      return (await prepareFastTransversalPrompt(this.context, identity, { navigationContext: navigation }, query, this.turnPromptPorts, 8000))?.text ?? "";
+    } catch { return ""; }
+  }
   chat(owner: string, input: RunAgentInput, prepared?: {
     contextSnapshotId: string;
     personaId?: string;
@@ -278,6 +296,13 @@ export class CognitionV2Runtime {
   }, /** The company's existing chat, with its tools. It speaks for LAIA; governed personas speak through Fast. */
   speaker?: (shared: string, messages: RunAgentInput["messages"]) => Observable<BaseEvent>): Observable<BaseEvent> {
     const scope = currentTenantScope();
+    // DIRECCION_SISTEMICA: freeze the caller's turn at the invocation boundary,
+    // before subscription/stream work. Navigation for a later turn must not
+    // change this turn's identifiers, messages or selected persona.
+    // Other client context is deliberately not forwarded to the provider.
+    const envelope = { ...input, messages: structuredClone(input.messages),
+      state: structuredClone(input.state) };
+    const preparedTurn = prepared ? { ...prepared } : undefined;
     return new Observable<BaseEvent>((subscriber) => {
       const controller = new AbortController();
       let ended = false;
@@ -289,7 +314,7 @@ export class CognitionV2Runtime {
         const timing: { routeMs?: number; admitMs?: number; snapshotMs?: number; dispatchMs?: number; firstTokenMs?: number; totalMs?: number } = {};
         try {
           if (!scope) throw Error("AUTHENTICATED_SCOPE_REQUIRED");
-          const request = { ...input, messages: structuredClone(input.messages) };
+          const request = { ...envelope, messages: structuredClone(envelope.messages) };
           const routed = Boolean(this.transversal?.enabledFor(scope.tenantId) && !prepared);
           if (routed) {
             // Only the current turn is taken from the client here; earlier turns come from the journal.
@@ -318,7 +343,7 @@ export class CognitionV2Runtime {
           const humanText = latest.content;
           const requestedPersona = (request.state as { personaId?: unknown } | undefined)?.personaId;
           if (requestedPersona !== undefined && (typeof requestedPersona !== "string" || !requestedPersona.trim() || requestedPersona.length > 200)) throw Error("PERSONA_CONVERSATION_DENIED");
-          if (prepared?.personaId && requestedPersona !== undefined && prepared.personaId !== requestedPersona) throw Error("PERSONA_CONVERSATION_DENIED");
+          if (preparedTurn?.personaId && requestedPersona !== undefined && preparedTurn.personaId !== requestedPersona) throw Error("PERSONA_CONVERSATION_DENIED");
           // TRANSVERSAL_V3 - the interlocutor is decided by durable thread state, before any
           // prompt is composed. The profile gate below still applies to whoever results.
           let turn: TurnOrchestration | undefined;
@@ -333,7 +358,7 @@ export class CognitionV2Runtime {
               emit: presentation => subscriber.next(this.transversal!.ports.presenter.toAgUi(presentation) as BaseEvent) });
             timing.routeMs = Date.now() - turnStartedAt;
           }
-          const personaId = turn ? (turn.nextInterlocutor.kind === "persona" ? turn.nextInterlocutor.personaId : undefined) : prepared?.personaId ?? requestedPersona;
+          const personaId = turn ? (turn.nextInterlocutor.kind === "persona" ? turn.nextInterlocutor.personaId : undefined) : preparedTurn?.personaId ?? requestedPersona;
           const resolveAuthorizedProfile = async () => {
             if (!personaId || !this.personaRegistry) return null;
             await this.reconcilePersonaActivation?.(identity.tenantId);
@@ -376,8 +401,8 @@ export class CognitionV2Runtime {
           if (!started) subscriber.next({ type: EventType.RUN_STARTED, threadId: request.threadId, runId: request.runId });
           const query=professionalContextQuery(typeof latest?.content === "string" ? latest.content : "",
             professionalContext?.context?.topics??[]);
-          const snapshot = prepared
-            ? await this.context.readSnapshot(identity, prepared.contextSnapshotId)
+          const snapshot = preparedTurn
+            ? await this.context.readSnapshot(identity, preparedTurn.contextSnapshotId)
             : await this.context.prepared(identity,query);
           if (!snapshot) throw Error("CONTEXT_REVOKED_BEFORE_DISPATCH");
           // Navigation hints never confer authority. Resolve on the server for this exact actor.
@@ -415,8 +440,11 @@ export class CognitionV2Runtime {
             return {origin:previousOrigin,summary:summarizeBusinessTurn(result,2000),revision:digest(result)};
           };
           const previousBusiness=await readPreviousBusiness();
+          // What the person has open (notebook page, confirmed method, exact citation), resolved here.
+          const turnContext = await prepareFastTransversalPrompt(this.context,identity,request.state,humanText,this.turnPromptPorts,8000);
           const assertTurnContextCurrent = async () => {
             await assertPersonaCurrent();
+            await turnContext?.assertCurrent();
             await professionalProjection?.assertCurrent();
             if (workspaceReference && (await readWorkspaceReference())?.digest !== workspaceReference.digest) throw Error("WORKSPACE_REFERENCE_CHANGED");
             if(previousBusiness && digest(await readPreviousBusiness())!==digest(previousBusiness))throw Error("BUSINESS_CONTEXT_CHANGED");
@@ -480,7 +508,7 @@ export class CognitionV2Runtime {
           // No legacy context, memory scan, Slow fallback, role override or
           // tool execution is on this path. Business actions remain in runtime V1
           // until their governed V2 capability migration is certified.
-          const promptText = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText]);
+          const promptText = assembleFastPromptWithinBudget(basePromptText, request.messages, [turnContext?.text ?? "", transversalText?.bridge ?? "", workspaceText, businessText, projectionText]);
           const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {
             if (message.role !== "user" && message.role !== "assistant") return [];
@@ -495,6 +523,7 @@ export class CognitionV2Runtime {
           const prompt = await this.prompts.record(identity, {
             lane: "fast", runKey: key, threadId: request.threadId, runId: request.runId,
             snapshot, text: promptText, messages: promptMessages,
+            ...(turnContext ? {turnContext:turnContext.evidence} : {}),
           });
           await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET snapshot_id=$3,prompt_id=$4 WHERE tenant=$1 AND id=$2`,
             [identity.tenantId, key, snapshot.id, prompt.id]);
@@ -580,7 +609,7 @@ export class CognitionV2Runtime {
             if(!completed.length) throw Error("CHAT_RECEIPT_BINDING_CHANGED");
             if (!await this.ledger.ackAll(identity, snapshot.id, deliveries, receiptId)) throw Error("DELIVERY_ACK_UNAVAILABLE");
           });
-          prepared?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
+          preparedTurn?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
           timing.totalMs = Date.now() - turnStartedAt;
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));

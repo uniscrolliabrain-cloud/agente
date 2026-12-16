@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ChatNavigationAnchor from "./ChatNavigationAnchor";
 import { CognitionTimeline } from "./chat/CognitionTimeline";
 import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
@@ -22,6 +23,8 @@ async function uploadForChat(file: File): Promise<ChatAttachment> {
 }
 
 interface ChatState {
+  navigationContext?: import("../api/chat").ChatNavigationContext;
+  lastTurnNavigation?: {context: import("../api/chat").ChatNavigationContext; messageId:string} | null;
   roleId?: string;
   setRoleId?: (id: string | undefined) => void;
   personaId?: string;
@@ -88,6 +91,7 @@ export default function ChatPanel({ chat, userName }: Props) {
   if (USE_CHAT_UX_V2) {
     return (
       <ChatUXFrame>
+        <ChatNavigationAnchor current={chat.navigationContext} />
         <ChatPanelUX chat={chat} upload={uploadForChat} {...(userName ? { userName } : {})} />
       </ChatUXFrame>
     );
@@ -96,6 +100,7 @@ export default function ChatPanel({ chat, userName }: Props) {
   if (isEmpty) {
     return (
       <div className="v2-home">
+        <ChatNavigationAnchor current={chat.navigationContext} />
         <div className="v2-greeting">✦ {greetingFor(userName)}</div>
         <h1 className="v2-hero-title">¿En qué te ayudo hoy?</h1>
         <ChatInput
@@ -113,6 +118,7 @@ export default function ChatPanel({ chat, userName }: Props) {
 
   return (
     <div className="v2-conv">
+      <ChatNavigationAnchor current={chat.navigationContext} />
       <PersonaSelector value={chat.personaId} onChange={chat.setPersonaId} />
       <RoleSelector value={chat.roleId} onChange={chat.setRoleId} />
       <MessageList

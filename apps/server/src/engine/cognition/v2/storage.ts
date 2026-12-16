@@ -1,6 +1,7 @@
 // C02_DURABLE_PROJECTIONS_V2: additive storage; source remains the existing EventBus.
 import { createHash, randomUUID } from "node:crypto";
 import { currentTenantScope, runInTenantScope } from "../../../tenant-scope.ts";
+import { DEFAULT_TENANT_ID } from "../../tenant.ts";
 import type { Store } from "../../../db.ts";
 import { TenantScopedStore } from "../../../db-tenant.ts";
 import type { EventSink, SystemEvent } from "../../events/types.ts";
@@ -25,7 +26,27 @@ export async function prepareCognitionStorage(db: Store, modules: import("./rls.
     return;
   }
   if (process.env.MULTI_TENANT_SHARED === "true") throw Error("COGNITION_RLS_REQUIRES_SHARED_POSTGRES");
+  await installCognitionSchema(db, modules);
+}
+
+/** Schema bootstrap for isolated profiles or a separately authorized migrator.
+ * The shared runtime calls only prepareCognitionStorage (metadata verification).
+ * Module selection comes from trusted composition, never a request.
+ */
+export async function installCognitionSchema(db: Store, modules: import("./rls.ts").CognitionRlsModules = {}): Promise<void> {
   await installCognitionV2(db);
+  if (modules.longitudinal) {
+    const { installLongitudinal } = await import("./longitudinal/memory.ts");
+    await installLongitudinal(db);
+  }
+  if (modules.voice) {
+    const { installVoiceV2 } = await import("../../voice-v2/coordinator.ts");
+    await installVoiceV2(db);
+  }
+  if (modules.cyber) {
+    const { installSecurityBridgeV2 } = await import("../../security-v2/event-relay.ts");
+    await installSecurityBridgeV2(db);
+  }
 }
 
 export async function installCognitionV2(db: Store): Promise<void> {
@@ -289,8 +310,16 @@ export class DurableProjector {
 }
 export class CognitiveProjectionStore {
   constructor(readonly db: Store) {}
+  /** Internal storage boundary, not a grant of actor authority. */
+  private assertTenant(tenant: string): void {
+    const scope = currentTenantScope();
+    if (!tenant || (scope && scope.tenantId !== tenant) ||
+        (this.db.recordsRls && (!scope || tenant === "system" || tenant === DEFAULT_TENANT_ID)))
+      throw Error("COGNITION_PROJECTION_SCOPE_MISMATCH");
+  }
   async apply(raw: unknown, sequence: string, projectionEventId?:string): Promise<void> {
     const record = cognitiveRecordSchema.parse(raw);
+    this.assertTenant(record.tenantId);
     return this.db.transaction(async()=>{
     await this.lock(record.tenantId);
     const dependencies = [record.id, record.sourceEventId, ...(projectionEventId?[projectionEventId]:[]), ...[...record.evidence, ...(record.inferenceDependencies ?? [])].map((e) => e.id)];
@@ -330,6 +359,7 @@ export class CognitiveProjectionStore {
   }
   /** One typed derived edge from a proposal; no arbitrary relation writer. */
   async projectEvidenceEdges(record:CognitiveRecord,event:SystemEvent,sequence:string):Promise<void>{
+    this.assertTenant(record.tenantId);
     await this.db.transaction(async()=>{
       await this.lock(record.tenantId);
       if(event.tenantId!==record.tenantId||event.type!=="cognition.v2.record.proposed"||
@@ -364,6 +394,7 @@ export class CognitiveProjectionStore {
     });
   }
   async revoke(tenant: string, source: string): Promise<void> {
+    this.assertTenant(tenant);
     await this.db.transaction(async () => {
       await this.lock(tenant);
       await this.db.rawQuery(`INSERT INTO cognition_v2_revocations(tenant,source) VALUES($1,$2) ON CONFLICT DO NOTHING`, [tenant, source]);
@@ -378,10 +409,13 @@ export class CognitiveProjectionStore {
     });
   }
   async revoked(tenant: string, source: string): Promise<boolean> {
+    this.assertTenant(tenant);
     return (await this.db.rawQuery(`SELECT source FROM cognition_v2_revocations WHERE tenant=$1 AND source=$2`, [tenant, source])).length > 0;
   }
   async latest(tenant: string, limit = 500, actor?: string,
     options: { query?: string; memoryKind?: CognitiveRecord["memoryKind"]; policyRevision?: string; now?: string; publicOnly?: boolean } = {}): Promise<CognitiveRecord[]> {
+    this.assertTenant(tenant);
+    if (options.publicOnly && !actor) throw Error("COGNITION_PROJECTION_ACTOR_REQUIRED");
     const words = (options.query ?? "").toLocaleLowerCase().split(/\W+/u).filter(Boolean);
     const rows = await this.db.rawQuery<{ data: CognitiveRecord }>(`SELECT latest.data FROM (
       SELECT DISTINCT ON (id) id,data FROM cognition_v2_objects WHERE tenant=$1 ORDER BY id,revision DESC

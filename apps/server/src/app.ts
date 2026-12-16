@@ -37,6 +37,7 @@ import type { Store } from "./db.ts";
 import { agentRoutes } from "./engine/routes.ts";
 import { skillsRoutes } from "./skills/routes.ts";
 import { sopRoutes } from "./skills/sop-routes.ts";
+import { PatternLifecycle } from "./engine/execution/pattern-lifecycle.ts";
 import { AgentService } from "./engine/service.ts";
 import {capabilityScopeMode,capabilityRunnerProfile} from "./engine/capabilities/registry.ts";
 import { EventBus } from "./engine/events/index.ts";
@@ -197,7 +198,21 @@ export async function createApp(
     ? await (await import("./engine/cognition/v2/runtime.ts")).CognitionV2Runtime.create(db, tdb, cognitionV2RuntimeTenants, tenantService, rag,
       options.jevEgressPolicies ? (await import("./engine/cognition/v2/jev-composition.ts")).openRouterJevFactory(options.jevEgressPolicies, process.env, options.jevTransport) : undefined, options.cognitionProvider)
     : undefined;
-  if (cognitionV2) cognitionV2.fullTenants = cognitionV2Tenants;
+  let companyMethods: import("./engine/cognition/v2/longitudinal/method-store.ts").ConfirmedMethodStore | undefined;
+  if (cognitionV2) {
+    cognitionV2.fullTenants = cognitionV2Tenants;
+    const { createTurnPorts } = await import("./engine/cognition/v2/turn-ports.ts");
+    const { ports, methods } = createTurnPorts({ db, records: tdb, cognition: cognitionV2, isOwner: async (identity) => {
+      // Current session, membership, account and policy. No legacy admin fallback.
+      const scope = currentTenantScope();
+      if (!scope || scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId || identity.actorId !== identity.owner || identity.purpose !== "chat") return false;
+      const membership = await tenantService.findMembership(identity.actorId, identity.tenantId);
+      return membership?.role === "owner" && tenantAccess({ membership, state: await tenantService.tenantState(identity.tenantId), permission: "records.read" }).ok &&
+        await cognitionV2.identity(identity.tenantId, identity.actorId, identity.owner, "chat").then(fresh => fresh.policyRevision === identity.policyRevision).catch(() => false);
+    } });
+    cognitionV2.turnPromptPorts = ports;
+    companyMethods = methods;
+  }
   const bus = new EventBus(tdb, cognitionV2?.sink, undefined, {
     tenantForOwner: (owner) => tenantService.tenantIdFor(owner),
   });
@@ -492,8 +507,13 @@ export async function createApp(
       slowExecutorRole(tenantId, proposer.actorId) === executorRoleId &&
       await cognitionV2.slow.verifiesPublishedProposal(proposal));
   };
-  const authorityGate = new AuthorityGate({ ...createGatePorts({ service: agent, tenants: tenantService, users }), slowProposalCurrent });
+  const authorityPorts = createGatePorts({
+    service: agent, tenants: tenantService, users,
+    resolveExternalReviewConnection: ({ principal, target }) => workspace.reviewConnection(principal, target.id),
+  });
+  const authorityGate = new AuthorityGate({ ...authorityPorts, slowProposalCurrent });
   agent.slowProposalCurrent = slowProposalCurrent;
+  agent.assertReleasedReview = request => authorityGate.assertReleasedReview(request);
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
     if (!roleId) return [];
@@ -1084,8 +1104,45 @@ app.post("/api/billing/customer", async (c) => {
   // Montadas con el store crudo, el panel de un tenant provisionado listaba 0.
   app.route("/api/skills", skillsRoutes(tdb));
   const { chatSopCatalogRoutes } = await import("./chat-sop-catalog-routes.ts");
-  app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
-  app.route("/api/sops", sopRoutes(tdb, agent));
+  const { describeInspectionCapability } = await import("./engine/authority/inspection.ts");
+  const inspectionCatalog = {
+    installed:()=>agent.capabilities.list(),
+    bundle:(tenantId:string)=>agent.tenantCapabilities.resolveBundle(tenantId,true),
+    mode:agent.capabilityMode,
+    hasExecutor:(id:string)=>agent.toolExecutors.has(id),
+  };
+  app.route("/api/chat-sop-catalog", chatSopCatalogRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead, {
+    inspection:{
+      member:authorityPorts.member,resolveTarget:authorityPorts.resolveTarget,
+      validateInput:authorityPorts.validateInput,executorRole:authorityPorts.executorRole,rules:authorityPorts.rules,
+    },
+    catalog:inspectionCatalog,
+    authorizeReference:async(ctx,target,listed)=>{
+      // Restrict full contract inspection metadata to a fresh company owner.
+      // SOP/procedure metadata has no equivalent exact-reference ACL yet.
+      if(ctx.actor.kind!=="human"||target.kind!=="capability")return false;
+      const owner=ctx.actor.id;
+      const membership=await tenantService.findMembership(owner,ctx.tenantId);
+      if(membership?.role!=="owner"||!await authorityPorts.member(ctx.tenantId,owner))return false;
+      if(await pdp.can(ctx,"read","sop",undefined,{ownerId:owner,capabilityId:target.capabilityId})!=="allow")return false;
+      // The catalog route filters the same three fields itself and guards the owner again at the end.
+      if(listed)return true;
+      const contract=await describeInspectionCapability(inspectionCatalog,ctx,target);
+      if(!contract)return false;
+      const dto={id:contract.id,name:contract.name,version:contract.version};
+      const safe=await fieldFilter.filter(ctx,"sop",dto,{ownerId:owner});
+      return safe.id===dto.id&&safe.name===dto.name&&safe.version===dto.version&&
+        (await tenantService.findMembership(owner,ctx.tenantId))?.role==="owner";
+    },
+  }));
+  // Pattern-specific approval adapter is deliberately absent until AG03
+  // supplies the exact-purpose authority contract. Reconciliation is read-only.
+  const patternLifecycle = new PatternLifecycle(db,tdb,agent.patternCompiler,bus,async scope=>{
+    const membership=await tenantService.findMembership(scope.actorId,scope.tenantId);
+    if(membership?.role!=="owner" || (await tenantService.tenantState(scope.tenantId)).suspended)
+      throw new AppError("Acceso denegado",403);
+  });
+  app.route("/api/sops", sopRoutes(tdb, agent, undefined, patternLifecycle));
   // TENANT_SWITCH_PRINCIPAL_V1 - misma decision que el middleware con la empresa
   // destino como eleccion de sesion: membership vigente, compat legacy,
   // suspension y 403/503 coinciden con la peticion siguiente.
@@ -1132,7 +1189,23 @@ app.post("/api/billing/customer", async (c) => {
       return cognitionV2.transversal.snapshot(await cognitionV2.identity(scope.tenantId, scope.actorId, scope.actorId, "chat"), threadId);
     }));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
-  app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
+  const confirmedMethods = async (ctx: { tenantId: string; actor: { kind: string; id: string } }) => {
+    if (!cognitionV2?.tenants.has(ctx.tenantId) || !companyMethods || ctx.actor.kind !== "human") return [];
+    const identity = await cognitionV2.identity(ctx.tenantId, ctx.actor.id, ctx.actor.id, "chat");
+    return (await companyMethods.listCurrent(identity)).map(m => ({ methodId: m.methodId, purpose: m.purpose, revision: m.revision,
+      documentId: m.source.documentId, sourceRevision: m.source.revision, blockId: m.source.blockId, sourceDigest: m.sourceDigest }));
+  };
+  app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead,
+    cognitionV2 && companyMethods ? {
+      resolveConfirmedMethod:async(ctx,ref)=>(await confirmedMethods(ctx)).find(m=>m.methodId===ref.methodId&&m.purpose===ref.purpose)??null,
+      listMethods:async ctx=>confirmedMethods(ctx),
+      // Whoever may prepare work in this company may say what they did. The PDP has no human
+      // "update project" policy, so asking it kept this closed for everybody.
+      canRecord:async ctx=>{
+        const membership=await tenantService.findMembership(ctx.actor.id,ctx.tenantId), user=await users.getById(ctx.actor.id);
+        return user?.active===true&&tenantAccess({membership,state:await tenantService.tenantState(ctx.tenantId),permission:"actions.prepare"}).ok;
+      },
+    } : undefined));
   // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
   // proyectos se guardaban bajo el usuario y no bajo la empresa: el mismo
   // proyecto aparecia en todas sus empresas y Cartera (que lee por empresa) no
@@ -1240,7 +1313,7 @@ app.post("/api/billing/customer", async (c) => {
   // por parte de su owner (rol de empresa, no rol de plataforma).
   {
     const { companyRoutes } = await import("./company-routes.ts");
-    app.route("/api/company", companyRoutes(agent, users, db, config));
+    app.route("/api/company", companyRoutes(agent, users, db, config, cognitionV2 && companyMethods ? {store:companyMethods,identity:(tenantId,actorId)=>cognitionV2.identity(tenantId,actorId,actorId,"chat")} : undefined));
   }
   // APP_ASSIGNMENT_WIRE_V1 - rutas de delegacion controlada (F3).
   {

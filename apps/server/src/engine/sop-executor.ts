@@ -11,7 +11,7 @@ import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { z } from "zod";
 import type { AgentTask } from "../../../../packages/domain/src/agent.ts";
 import { emailDraftSchema, eventDraftSchema } from "../../../../packages/domain/src/index.ts";
-import { sopSchema, type SOP, type SOPStep } from "../../../../packages/domain/src/sop.ts";
+import { sopSchema, extensionSopToolSchema, type SOP, type SOPStep } from "../../../../packages/domain/src/sop.ts";
 import { AppError } from "../errors.ts";
 import { chainApiKeys, envApiKeyFor, modelChain, normalizeModelSpec, runWithModelFallback } from "./model-chain.ts";
 import type { AgentService } from "./service.ts";
@@ -26,9 +26,11 @@ import { agentActor } from "../../../../packages/domain/src/actor.ts";
 import { digest as canonicalDigest } from "./cognition/v2/storage.ts";
 import { parseCodeDecision } from "./execution/code-run.ts";
 import { hasExplicitUncertainty, runtimeFailureDisposition, RuntimeStepFailure } from "./execution/outcome.ts";
-import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter } from "./execution/sop-fence.ts";
+import { sopCapabilityFence,assertSopFence,assertPatternProcedure,assertDirectSopStepSupported,isGovernedSopAdapter,isGovernedSopRead } from "./execution/sop-fence.ts";
 import type { capabilityScopeMode } from "./capabilities/registry.ts";
 import type { CapabilityRunner } from "./execution/capability-runner.ts";
+import { resolveTemplate, canSkipOptionalProcedureFailure, summarizeProcedureResults } from "./authority/procedure.ts";
+import { PatternPersistence } from "./execution/pattern-persistence.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const interpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>) => {
@@ -58,6 +60,14 @@ const interpolate = (value: unknown, task: AgentTask, results: Record<string, un
         : JSON.stringify(current);
   });
 };
+// A deferred code_await may have durably saved its terminal observation before advancing.
+function strictCheckpointMismatch(sop:SOP,index:number,results:Record<string,unknown>,state:Record<string,unknown>) {
+  if(state.sopCapabilityFence===undefined)return false;
+  const prefix=sop.steps.slice(0,index).map(step=>step.id);
+  const deferred=sop.steps[index]?.tool==="code_await"?sop.steps[index]?.id:undefined;
+  return prefix.some(id=>!Object.hasOwn(results,id)||results[id]===undefined)||
+    Object.keys(results).some(id=>!prefix.includes(id)&&id!==deferred);
+}
 const deepInterpolate = (value: unknown, task: AgentTask, results: Record<string, unknown>): unknown => {
   if (typeof value === "string") return interpolate(value, task, results);
   if (Array.isArray(value)) return value.map((x) => deepInterpolate(x, task, results));
@@ -74,7 +84,7 @@ export class SOPExecutor {
     private readonly graph?: BusinessGraph,
     private readonly stateMachines?: StateMachineRegistry,
     private readonly scopeMode: ReturnType<typeof capabilityScopeMode> = "legacy",
-    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult">,
+    private readonly capabilityRunner?: Pick<CapabilityRunner,"runWithResult"> & Partial<Pick<CapabilityRunner,"readWithResult">>,
   ) {}
 
   /**
@@ -256,6 +266,8 @@ export class SOPExecutor {
     const stepIndex = Number(task.state.sopStepIndex ?? 0);
     if (!Number.isSafeInteger(stepIndex) || stepIndex < 0 || stepIndex > sop.steps.length)
       throw new AppError("Invalid SOP checkpoint index", 409);
+    if(strictCheckpointMismatch(sop,stepIndex,results,task.state))
+      throw new AppError("SOP_CHECKPOINT_RESULTS_MISMATCH",409);
     if (task.plan.length && (task.plan.length !== sop.steps.length ||
         task.plan.some((entry, index) => entry.id !== sop.steps[index].id)))
       throw new AppError("SOP checkpoint plan does not match procedure", 409);
@@ -268,13 +280,13 @@ export class SOPExecutor {
     const tenantId=task.tenantId;
     const actorId=task.assignedBy??owner;
     const roleId=typeof task.state.roleId==="string"?task.state.roleId:undefined;
-    const readPublications=async()=>this.service.db.select<{data:unknown}>(
-      `SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
-       AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[tenantId,owner,sop.id]);
+    const readPublications=()=>new PatternPersistence(this.service.db, tenantId).listPublications(owner,sop.id);
     // Production mounts the catalog; minimal historical unit fixtures do not.
     const publications=this.service.patternCatalog?await readPublications():[];
     if(publications.length>1)throw new AppError("SOP_PATTERN_PUBLICATION_AMBIGUOUS",409);
     const strict=this.scopeMode!=="legacy"||publications.length>0;
+    if(this.scopeMode==="legacy"&&sop.steps.some(step=>extensionSopToolSchema.safeParse(step.tool).success))
+      throw new AppError("SOP_EXTENSION_GOVERNED_ONLY",409);
     if(strict&&!this.service.patternCatalog)throw new AppError("SOP_CAPABILITY_REGISTRY_REQUIRED",503);
     if(this.scopeMode!=="legacy"&&(storedVersion===undefined||pinnedDigest===undefined||task.state.sopCapabilityFence===undefined||task.state.sopPublicationDigest===undefined))
       throw new AppError("SOP_ADMISSION_FENCE_REQUIRED",409);
@@ -302,6 +314,9 @@ export class SOPExecutor {
         throw new AppError("SOP_PRINCIPAL_DENIED",403);
       const role=await this.service.db.get<import("../../../../packages/domain/src/agent.ts").AgentRole>(tenantId,"agent-roles",roleId);
       if(!role||role.id!==roleId||role.active===false)throw new AppError("SOP_ROLE_DENIED",403);
+      if(sop.steps.some(s=>extensionSopToolSchema.safeParse(s.tool).success)&&
+        (!role.sops.includes(sop.id)||sop.steps.some(s=>!role.allowedTools?.includes(s.tool))))
+        throw new AppError("SOP_TOOL_DENIED",403);
       const live=await this.service.patternCatalog.snapshot(tenantId);
       assertSopFence(fence!,sopCapabilityFence(current,live));
       const latest=await readPublications();
@@ -310,7 +325,9 @@ export class SOPExecutor {
       if(step){
         const entry=live.entries.find(c=>c.capabilityId===step.tool);
         if(!entry)throw new AppError("SOP_CAPABILITY_UNAVAILABLE",409);
-        if(isGovernedSopAdapter(entry)){
+        if(isGovernedSopRead(entry)){
+          if(!this.capabilityRunner?.readWithResult)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+        }else if(isGovernedSopAdapter(entry)){
           if(!this.capabilityRunner)throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
         }else assertDirectSopStepSupported(entry);
         const actor=agentActor({tenantId,actorId,roleId,name:role.name});
@@ -388,7 +405,8 @@ export class SOPExecutor {
         const raw = interpolate(step.when, task, results);
         const condition = (typeof raw === "string" ? raw : String(raw ?? "")).trim().toLowerCase();
         const falsy = condition === "" || condition === "0" || condition === "false";
-        if (falsy && task.state.pendingInputStepId !== step.id && task.state.pendingApprovalStepId !== step.id) {
+        if (falsy && task.state.pendingInputStepId !== step.id && task.state.pendingApprovalStepId !== step.id &&
+          !(step.tool==="code_await"&&(task.state.codeAwait!==undefined||Object.hasOwn(results,step.id)))) {
           results[step.id] = { skipped: true, reason: `when: ${step.when}` };
           await ctx.busEvent("sop.step_skipped", {
             sopId: sop.id,
@@ -425,7 +443,7 @@ export class SOPExecutor {
       // CODE_AWAIT_SCHEDULE_V1 - esperar un run largo no ocupa el lease: mientras
       // el run sigue vivo la tarea se reprograma y el siguiente tick vuelve aqui.
       if(strict&&step.tool==="code_await"){
-        const awaited=await this.awaitCodeRun(sop,step,index,task,ctx,results);
+        const awaited=await this.awaitCodeRun(sop,step,index,task,ctx,results,()=>assertCurrent(step));
         if(awaited.kind==="pending")return awaited.patch;
         task=awaited.task;
       }
@@ -478,6 +496,29 @@ export class SOPExecutor {
               signal:ctx.signal, beforeDispatch:async()=>{await (ctx.guardEffect?ctx.guardEffect():ctx.guard());await assertCurrent(step);}});
           // No fabricated success; retain a link to the durable claim.
           outcome={...z.object({id:z.string().min(1)}).parse(receipt.value),claimId:receipt.claimId,receiptDigest:canonicalDigest(receipt)};
+        }else if(strict&&extensionSopToolSchema.safeParse(step.tool).success){
+          if(!this.capabilityRunner?.readWithResult||!roleId||!fence)
+            throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+          const currentEntry=(await this.service.patternCatalog.snapshot(tenantId)).entries.find(c=>c.capabilityId===step.tool);
+          if(!currentEntry||!isGovernedSopRead(currentEntry))throw new AppError("SOP_GOVERNED_ADAPTER_REQUIRED",409);
+          // New steps use the Procedure V2 typed data templates, not the legacy switch.
+          const input=z.record(z.string(),z.unknown()).parse(resolveTemplate(step.params,{input:task.input,steps:results}));
+          if(Buffer.byteLength(JSON.stringify(input),"utf8")>64*1024)throw new AppError("SOP_EXTENSION_INPUT_BUDGET",422);
+          const declared=currentEntry.inputs;
+          const jsonSchema=typeof declared.schema==="object"?declared.schema:declared.type==="object"?declared:undefined;
+          if(jsonSchema!==undefined&&!z.fromJSONSchema(jsonSchema as never).safeParse(input).success)
+            throw new AppError("SOP_EXTENSION_INPUT_INVALID",422);
+          const read=await this.capabilityRunner.readWithResult(
+            {tenantId,owner,actorId,roleId,role:"agent",requestId:task.requestId??task.id,taskId:task.id},
+            {id:step.id,title:step.title,capabilityId:step.tool,dependsOn:[],status:"pending",inputs:input},
+            {expectedContractDigest:fence.capabilityDigests.find(([id])=>id===step.tool)![1]!,
+              signal:ctx.signal,beforeDispatch:async()=>{await (ctx.guardEffect?ctx.guardEffect():ctx.guard());await assertCurrent(step);}});
+          const outputDeclaration=currentEntry.outputs;
+          const outputSchema=typeof outputDeclaration.schema==="object"?outputDeclaration.schema:
+            outputDeclaration.type==="object"?outputDeclaration:undefined;
+          if(outputSchema!==undefined&&!z.fromJSONSchema(outputSchema as never).safeParse(read.value).success)
+            throw new AppError("SOP_EXTENSION_OUTPUT_INVALID",422);
+          outcome={value:read.value,contractDigest:read.contractDigest};
         }else outcome = consumingApproval
           ? approvalResult
           : await this.runStep(owner, sop, step, task, ctx, results);
@@ -582,7 +623,7 @@ export class SOPExecutor {
         "recall_memory",
         "query_business",
       ]);
-      const thoughtRole: "observation" | "action" = readOnlyTools.has(step.tool)
+      const thoughtRole: "observation" | "action" = (readOnlyTools.has(step.tool)||extensionSopToolSchema.safeParse(step.tool).success)
         ? "observation"
         : "action";
       const outcomeText =
@@ -684,7 +725,7 @@ export class SOPExecutor {
    * `results[step.id]`. Un run fallido, cancelado o fuera de plazo falla el paso.
    */
   private async awaitCodeRun(sop: SOP, step: SOPStep, index: number, task: AgentTask, ctx: TaskContext,
-    results: Record<string, unknown>): Promise<{ kind: "pending"; patch: Partial<AgentTask> } | { kind: "done"; task: AgentTask }> {
+    results: Record<string, unknown>, assertCurrent:()=>Promise<void>): Promise<{ kind: "pending"; patch: Partial<AgentTask> } | { kind: "done"; task: AgentTask }> {
     const params = z.object({
       from: z.string().min(1).max(100).optional(),
       maxMinutes: z.number().int().min(1).max(240).default(60),
@@ -699,6 +740,8 @@ export class SOPExecutor {
     const launched = z.object({ runId: z.string().min(1), sessionId: z.string().min(1), claimId: z.string().min(1) })
       .safeParse(results[sourceStep.id]);
     if (!launched.success) throw new AppError("CODE_AWAIT_RUN_MISSING", 409);
+    await ctx.guard();
+    await assertCurrent();
     const bridge = this.service.codeBridge;
     if (!bridge) throw new AppError("CODE_BRIDGE_UNCONFIGURED", 503);
     const previous = z.object({ runId: z.string(), startedAt: z.iso.datetime({ offset: true }), seen: z.number().int().nonnegative(),
@@ -728,9 +771,11 @@ export class SOPExecutor {
       if (!pendingNow.some(p => p.id === pending.data.requestId && p.operation === pending.data.operation))
         throw new RuntimeStepFailure("CODE_APPROVAL_NO_LONGER_VERIFIABLE", "reconcile");
       await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+      await assertCurrent();
       let result: Awaited<ReturnType<typeof bridge.decide>>;
       try { result = await bridge.decide(pending.data.requestId, decision); }
       catch (error) { throw new RuntimeStepFailure("CODE_APPROVAL_OUTCOME_UNKNOWN", "reconcile", { cause: error }); }
+      if(result!=="decided")throw new RuntimeStepFailure("CODE_APPROVAL_OUTCOME_UNVERIFIED","reconcile");
       await ctx.event("step", decision ? `Approved coding tool ${pending.data.operation}` : `Denied coding tool ${pending.data.operation}`,
         result === "decided" ? "Decision delivered to the coding agent" : "The request was no longer pending (expired or already decided)");
       task = await ctx.checkpoint({ state: cleared });
@@ -744,6 +789,8 @@ export class SOPExecutor {
       return { kind: "pending", patch: this.codeAwaitPatch(task, index, results, { ...tracking, failures: tracking.failures + 1 },
         params.data.pollSeconds, `sin noticias del coder: ${error instanceof Error ? error.message.slice(0, 120) : "error"}`) };
     }
+    await ctx.guard();
+    await assertCurrent();
     if (status.progress.length < tracking.seen) throw new RuntimeStepFailure("CODE_BRIDGE_JOURNAL_REGRESSED", "reconcile");
     const fresh = status.progress.slice(tracking.seen);
     for (const event of fresh.slice(-10))
@@ -755,6 +802,7 @@ export class SOPExecutor {
     if (status.state === "running") {
       if (Date.now() - Date.parse(tracking.startedAt) >= params.data.maxMinutes * 60_000) {
         await (ctx.guardEffect ? ctx.guardEffect() : ctx.guard());
+        await assertCurrent();
         try { await bridge.cancel(launched.data.sessionId, launched.data.runId); }
         catch (error) { throw new RuntimeStepFailure("CODE_RUN_CANCEL_UNKNOWN", "reconcile", { cause: error }); }
         // A cancellation request is not a terminal journal receipt.
@@ -777,7 +825,8 @@ export class SOPExecutor {
       events: status.progress.length, ...(last ? { last: last.message } : {}),
       // El proceso termino bien; la aceptacion del trabajo (tests, revision) es otro paso.
       acceptance: "not_verified" };
-    const updated = await ctx.checkpoint({ state: { ...task.state, codeAwait: undefined, sopResults: results } });
+    // The outer SOP checkpoint advances the step and persists its terminal observation together.
+    const updated = { ...task, state: { ...task.state, codeAwait: undefined } };
     return { kind: "done", task: updated };
   }
 

@@ -33,14 +33,14 @@ export class SlowObservationBridge {
     const receipt = await journal.readReceipt(identity, origin.threadId, origin.runId, origin.inputEventId);
     if (!receipt || !await verifyOrigin(identity, origin)) return null;
     const evidence = { tenantId: identity.tenantId, kind: "event" as const, id: origin.inputEventId, revision: 1 };
-    const source = await this.context.resolveInferenceEvidence?.(identity, evidence);
+    const source = await this.context.resolveInferenceEvidence?.(identity, evidence, origin);
     if (!source?.body.trim()) return null;
     const key = digest(["completed-turn-observation-v1", identity.tenantId, identity.actorId, origin, receipt.id]);
     const skill = selectJournalSkill(source.body);
     // Freeze selection in the durable job prompt; a retry cannot switch skills.
     const guidance = skill ? ` Procedimiento cognitivo informativo: ${skill.id}@${skill.version}. Método: ${journalSkillGuidance(skill)} Criterio de parada: ${skill.stop}. Catálogo: ${cognitiveSkillCatalogDigest}. Devuelve el esquema de card existente, no un delta longitudinal ni una acción.` : "";
     await this.context.assertAuthorized(identity);
-    const current = await this.context.resolveInferenceEvidence?.(identity, evidence);
+    const current = await this.context.resolveInferenceEvidence?.(identity, evidence, origin);
     if (!current || digest(current) !== digest(source) || !await verifyOrigin(identity, origin)) return null;
     return this.slow.enqueue({ identity, origin, evidence: [evidence],
       ...(skill?{skill:{id:skill.id,version:skill.version,catalogDigest:cognitiveSkillCatalogDigest}}:{}),

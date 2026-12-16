@@ -11,9 +11,14 @@
 // fija su empresa de entrada para que no tenga que hacer `switch-tenant`.
 
 import { Hono } from "hono";
+import type { ConfirmedMethodStore } from "./engine/cognition/v2/longitudinal/method-store.ts";
+import { methodSourceDigest } from "./engine/cognition/v2/longitudinal/confirmed-method.ts";
+import { notebookMethodKey } from "./engine/cognition/v2/longitudinal/notebook-method-key.ts";
+import type { CognitiveIdentity } from "../../../packages/domain/src/cognition-v2.ts";
 import { agntiaInitialBlocks } from "./agntia-notebook-seed.ts";
-import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
+import {assertDomainPublicationScope, readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
+import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition, editorialSelectionsSchema, resolveEditorialDecision, assembleEditorialDefinition } from "./engine/business/notebook-definition.ts";
 import type { AgentRole } from "../../../packages/domain/src/agent.ts";
 import {
   resolveTenantCapabilityBundle,
@@ -72,6 +77,7 @@ export function companyRoutes(
   users: UserService,
   global: Store,
   config: Config,
+  methods?: {store:ConfirmedMethodStore;identity:(tenantId:string,actorId:string)=>Promise<CognitiveIdentity>},
 ) {
   const app = new Hono<{ Variables: { owner: string; ctx: CompanyCtx } }>();
 
@@ -178,6 +184,142 @@ export function companyRoutes(
     return c.json({tenantId:ctx.tenantId,id,version:saved.version,blocks:saved.blocks});
   });
 
+  // Explicit human-only method actions; no chat/tool mutation path.
+  const methodContext=async(ctx:CompanyCtx,owner:string,id:string)=>{
+    const actor=await notebookAccess(ctx,owner);
+    if(!methods)throw new AppError("Confirmación de método no disponible",503);
+    return {store:methods.store,identity:await methods.identity(ctx.tenantId,actor),key:notebookMethodKey(id)};
+  };
+  app.get("/notebook/:id/method",async c=>{
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"),owner=c.get("owner"),id=notebookId.parse(c.req.param("id"));
+    const {store,identity,key}=await methodContext(ctx,owner,id);
+    const head=await store.readHead(identity,key);
+    const current=await store.readCurrent(identity,key);
+    await notebookAccess(ctx,owner);
+    return c.json({tenantId:ctx.tenantId,id,head,current:current?{source:current.source,revision:current.revision}:null});
+  });
+  app.post("/notebook/:id/method",async c=>{
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"),owner=c.get("owner"),id=notebookId.parse(c.req.param("id"));
+    const {store,identity,key}=await methodContext(ctx,owner,id);
+    const input=z.discriminatedUnion("action",[
+      z.strictObject({action:z.literal("confirm_method"),expectedRevision:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER-1),
+        sourceRevision:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),blockId:notebookBlock.shape.id,text:z.string().min(1).max(20000)}),
+      z.strictObject({action:z.literal("withdraw_method"),expectedRevision:z.number().int().positive().max(Number.MAX_SAFE_INTEGER-1)}),
+    ]).parse(await c.req.json());
+    try{
+      if(input.action==="withdraw_method")await store.withdraw(identity,{...key,...input});
+      else {
+        const {text,sourceRevision,blockId,expectedRevision}=input;
+        // The digest binds the literal reviewed UI text; Store independently
+        // resolves the persisted block and rejects any mismatch.
+        await store.confirm(identity,{...key,action:"confirm_method",documentId:id,sourceRevision,blockId,expectedRevision,
+          sourceDigest:methodSourceDigest({tenantId:ctx.tenantId,documentId:id,revision:sourceRevision,blockId,text})});
+      }
+    }catch(error){
+      if(error instanceof Error && /^METHOD_/.test(error.message))
+        throw new AppError("El método, sus permisos o su fuente cambiaron; vuelve a leer antes de confirmar",409);
+      throw error;
+    }
+    await notebookAccess(ctx,owner);
+    return c.json({tenantId:ctx.tenantId,id,head:await store.readHead(identity,key)});
+  });
+
+  // Read-only editorial evidence for a specific saved revision. No publication.
+  app.get("/notebook/:id/definition-source", async c => {
+    c.header("Cache-Control", "no-store");
+    const ctx = c.get("ctx"), owner = c.get("owner");
+    await notebookAccess(ctx, owner);
+    const input = definitionSourceRequest.parse({
+      exerciseId: c.req.param("id"), revision: Number(c.req.query("revision")),
+    });
+    const read = () => withTenantRls(global, ctx.tenantId, () =>
+      global.get<NotebookRecord>(notebookKey(ctx.tenantId), notebookKind, input.exerciseId));
+    const first = await read();
+    await notebookAccess(ctx, owner);
+    const latest = await read();
+    await notebookAccess(ctx, owner);
+    let source, verified;
+    try {
+      source = inspectDefinitionSource(first, ctx.tenantId, input.exerciseId, input.revision);
+      verified = inspectDefinitionSource(latest, ctx.tenantId, input.exerciseId, input.revision);
+    } catch {
+      throw new AppError("La revisión del documento no está disponible o ha cambiado", 409);
+    }
+    if (JSON.stringify(source) !== JSON.stringify(verified))
+      throw new AppError("La revisión del documento cambió", 409);
+    return c.json({tenantId:ctx.tenantId, ...verified});
+  });
+
+  // Explicit editorial preview; the client cannot supply the trusted catalog.
+  app.post("/notebook/:id/definition-preview", async c => {
+    c.header("Cache-Control", "no-store");
+    const ctx = c.get("ctx"), owner = c.get("owner");
+    await notebookAccess(ctx, owner);
+    const input = z.strictObject({
+      revision:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+      sourceDigest:z.string().regex(/^[a-f0-9]{64}$/),
+      definition:z.unknown(),
+      selections:editorialSelectionsSchema.default([]),
+    }).parse(await c.req.json());
+    const exerciseId = notebookId.parse(c.req.param("id"));
+    const readSource = async () => {
+      const row = await withTenantRls(global,ctx.tenantId,()=>global.get<NotebookRecord>(
+        notebookKey(ctx.tenantId),notebookKind,exerciseId));
+      try {
+        const source = inspectDefinitionSource(row,ctx.tenantId,exerciseId,input.revision);
+        if (!("sourceDigest" in source) || source.sourceDigest !== input.sourceDigest)
+          throw Error("SOURCE_CHANGED");
+        return source;
+      } catch {
+        throw new AppError("La revisión del documento cambió o no está disponible",409);
+      }
+    };
+    const readDomain = async () => {
+      try {
+        const record = await readPublishedDomain(global,ctx.tenantId);
+        return {id:record.id,revision:record.version,digest:record.digest,kind:"native_domain" as const};
+      } catch(error) {
+        if(error instanceof Error && error.message==="VIVA_DOMAIN_PUBLICATION_REQUIRED") return null;
+        throw error;
+      }
+    };
+    const source = await readSource();
+    const effectiveDomain = await readDomain();
+    const readCatalog = async () => {
+      const decisions = [];
+      for(const selection of input.selections){
+        const row = await withTenantRls(global,ctx.tenantId,()=>global.get<NotebookRecord>(
+          notebookKey(ctx.tenantId),notebookKind,selection.exerciseId));
+        try { decisions.push(resolveEditorialDecision(row,ctx.tenantId,selection)); }
+        catch { throw new AppError("Una decisión seleccionada no está disponible o ha cambiado",409); }
+      }
+      return decisions;
+    };
+    const decisions = await readCatalog();
+    const verifiedCatalog = decisions.map(d=>d.entry);
+    let preview;
+    try {
+      const candidate = assembleEditorialDefinition(input.definition,ctx.tenantId,decisions);
+      preview = previewNotebookDefinition({source,tenantId:ctx.tenantId,
+        definition:candidate,verifiedCatalog,effectiveDomain});
+    } catch {
+      throw new AppError("Definición fuera de ámbito o inválida",422);
+    }
+    await notebookAccess(ctx,owner);
+    await readSource();
+    const latestDomain = await readDomain();
+    const latestDecisions = await readCatalog();
+    await notebookAccess(ctx,owner);
+    if(JSON.stringify(decisions)!==JSON.stringify(latestDecisions))
+      throw new AppError("Las decisiones cambiaron durante la revisión",409);
+    if(JSON.stringify(effectiveDomain)!==JSON.stringify(latestDomain))
+      throw new AppError("La publicación efectiva cambió durante la revisión",409);
+    return c.json({tenantId:ctx.tenantId,preview,
+      catalogCoverage:"editorial-selected-only",decisions,publicationChanged:false});
+  });
+
   app.put("/capability-bundle", async (c) => {
     const ctx = c.get("ctx");
     if (!ctx || ctx.actor.kind !== "human") throw new AppError("Acceso denegado", 403);
@@ -209,6 +351,13 @@ export function companyRoutes(
     await global.transaction(async (tx) => {
       const actorId = await authorize();
       if (service.capabilityMode === "published") throw new AppError("CAPABILITY_BUNDLE_PUBLICATION_REQUIRED", 409);
+      assertDomainPublicationScope(global,ctx.tenantId);
+      // Serialize with the existing publication writer even when this process
+      // runs in a legacy/tenant profile: a published head cannot be detached.
+      await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["viva-domain:"+ctx.tenantId]);
+      if (await tx.get<unknown>(ctx.tenantId,"domain-publications","active"))
+        throw new AppError("CAPABILITY_BUNDLE_PUBLICATION_REQUIRED",409);
+      if (await authorize() !== actorId) throw new AppError("Acceso denegado",403);
       const saved = input.expectedVersion === 0
         ? await tx.insertIfAbsent(ctx.tenantId, "capability-bundles", bundle)
         : await tx.compareAndSwap<TenantCapabilityBundle>(ctx.tenantId, "capability-bundles", "active",
@@ -223,22 +372,39 @@ export function companyRoutes(
 
   // Read-only pilot: descriptive publication metadata, not execution eligibility.
   app.get("/compilation-status", async (c) => {
-    const ctx=c.get("ctx");
-    if(!ctx||ctx.actor.kind!=="human")throw new AppError("Acceso denegado",403);
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"), scope=currentTenantScope();
+    if(!ctx||ctx.actor.kind!=="human"||!scope||scope.tenantId!==ctx.tenantId||scope.actorId!==ctx.actor.id||c.get("owner")!==(ctx.actor.userId??ctx.actor.id))throw new AppError("Acceso denegado",403);
     const before=await requireMembership(ctx);
     if(!before.membership||before.membership.role!=="owner")throw new AppError("Acceso denegado",403);
     let publication:{state:"published";version:number;digest:string;capabilityCount:number}|{state:"unavailable"};
+    let catalog: {state:"not_checked"|"unavailable"|"inconsistent"} | {state:"resolved"|"incomplete";version:number;publicationDigest:string;contractCount:number;executorCount:number} = {state:"not_checked"};
     try{
       const record=await readPublishedDomain(global,ctx.tenantId);
       publication={state:"published",version:record.version,digest:record.digest,capabilityCount:record.plan.capabilityBundle.capabilityIds.length};
+      if(service.capabilityMode==="published"){
+        try {
+          const bundle=await service.tenantCapabilities.resolveBundle(ctx.tenantId,true);
+          if(bundle.version!==record.version||bundle.publicationDigest!==record.digest)throw Error("VIVA_DOMAIN_CHANGED");
+          const contractCount=bundle.capabilities.length;
+          const executorCount=bundle.capabilities.filter(cap=>typeof service.toolExecutors.get(cap.id)?.run==="function").length;
+          catalog={state:contractCount===executorCount?"resolved":"incomplete",version:bundle.version,publicationDigest:record.digest,contractCount,executorCount};
+        } catch(error) {
+          if(!(error instanceof Error)||!["VIVA_DOMAIN_CONTRACT_DIGEST_REQUIRED","VIVA_DOMAIN_CONTRACT_DRIFT","TENANT_CAPABILITY_UNKNOWN","TENANT_CAPABILITY_REGISTRY_DUPLICATE"].includes(error.message))throw error;
+          catalog={state:"inconsistent"};
+        }
+        // Also fence the negative result against a concurrent new publication.
+        if((await readPublishedDomain(global,ctx.tenantId)).digest!==record.digest)throw Error("VIVA_DOMAIN_CHANGED");
+      }
     }catch(error){
       if(!(error instanceof Error)||error.message!=="VIVA_DOMAIN_PUBLICATION_REQUIRED")throw error;
       publication={state:"unavailable"};
+      catalog={state:"unavailable"};
     }
     const after=await requireMembership(ctx);
     if(!after.membership||after.membership.role!=="owner"||after.actorUserId!==before.actorUserId)throw new AppError("Acceso denegado",403);
     c.header("Cache-Control","no-store");
-    return c.json({tenantId:ctx.tenantId,authority:"none",publication,activation:"unknown",readiness:"unknown"});
+    return c.json({tenantId:ctx.tenantId,authority:"none",publication,catalog,activation:"unknown",readiness:"unknown"});
   });
 
   // GET /api/company -> estado de la empresa para el espacio "Hoy".
