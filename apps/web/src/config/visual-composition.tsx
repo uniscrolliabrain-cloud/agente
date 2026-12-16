@@ -2,7 +2,9 @@ import { lazy, Suspense, type ReactNode } from "react";
 import type { CompanyNotebookProps } from "../workspaces/company-v2/CompanyNotebook";
 import type { AppView } from "../components/SidebarV2";
 
-const CommandCenterV5 = lazy(() => import("../workspaces/command-center-editorial/CommandCenterEditorial"));
+// CENTRO_DE_MANDO_ESPACIAL_V1 - la vista anterior sigue en
+// ../workspaces/command-center-editorial/CommandCenterEditorial (mismo contrato).
+const CommandCenterV5 = lazy(() => import("../workspaces/command-center-spatial/CommandCenterSpatial"));
 const KnowledgeWorkspace = lazy(() => import("../workspaces/knowledge-v1/KnowledgeWorkspace"));
 const DocumentsExplorer = lazy(() => import("../workspaces/documents-explorer/DocumentsExplorer"));
 const ComunicacionesWorkspace = lazy(() => import("../workspaces/comunicaciones/ComunicacionesWorkspace"));

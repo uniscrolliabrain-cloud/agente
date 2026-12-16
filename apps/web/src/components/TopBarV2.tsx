@@ -80,7 +80,7 @@ export default function TopBarV2({
               onClick={() => setOpen((value) => !value)}
             >
               <span style={{ width: 8, height: 8, borderRadius: 999, background: dotColor }} />
-              <span className="v2-status-label">{contextLabel} · {statusLabel}</span>
+              <span className="v2-status-label">{contextLabel}<span className="v2-status-state"> · {statusLabel}</span></span>
               <ChevronDown size={14} aria-hidden="true" />
             </button>
             {open && (
@@ -106,7 +106,7 @@ export default function TopBarV2({
         ) : (
           <span className="v2-status-pill">
             <span style={{ width: 8, height: 8, borderRadius: 999, background: dotColor }} />
-            <span className="v2-status-label">{contextLabel} · {statusLabel}</span>
+            <span className="v2-status-label">{contextLabel}<span className="v2-status-state"> · {statusLabel}</span></span>
           </span>
         )}
       </div>

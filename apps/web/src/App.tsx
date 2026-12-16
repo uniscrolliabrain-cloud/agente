@@ -28,6 +28,7 @@ import { initAccent } from "./lib/accent";
 import "./design-system/visual-composition.css";
 // BRANDING_V1 - pasada general hacia el patron de Agntia Code; va la ultima.
 import "./design-system/branding-v1.css";
+import "./design-system/spatial-shell.css";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import ProfileModal from "./components/ProfileModal";
@@ -40,6 +41,7 @@ import ContextualPanel from "./components/ContextualPanel";
 import SidebarChat from "./components/SidebarChat";
 import SettingsMenu from "./components/SettingsMenu";
 import { MessageSquare, X } from "lucide-react";
+import MobileNav from "./components/MobileNav";
 import MobileChatSheet from "./components/MobileChatSheet";
 import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
@@ -253,7 +255,8 @@ export default function App() {
   const chatOpen = chatDockActive || mobileSheetOpen;
   // MOBILE_SHEET_V2 - con la hoja abierta sus controles ya ofrecen cerrar; el boton
   // flotante solo hace falta cuando la hoja no esta (si no, queda encima y salta).
-  const showChatFab = !companyOpen && !mobileNav && !mobileSheetOpen;
+  // En móvil lo sustituye el botón central de MobileNav.
+  const showChatFab = !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen;
 
   const selectView = (next: AppView) => {
     const target = canonicalView(next);
@@ -486,6 +489,15 @@ export default function App() {
             renderViewContent(view)
           )}
         </div>
+        {isMobile && !companyOpen && (
+          <MobileNav
+            activeView={view}
+            chatOpen={mobileSheetOpen}
+            chatRef={chatFabRef}
+            onSelectView={selectView}
+            onToggleChat={toggleChat}
+          />
+        )}
       </AppShell>
 
       {/* SIDEBAR_CHAT_V1 - boton flotante persistente: el agente esta siempre a

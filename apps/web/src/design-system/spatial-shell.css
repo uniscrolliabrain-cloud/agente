@@ -1,0 +1,44 @@
+/* SPATIAL_SHELL_V1 - ajustes del marco que acompañan al Centro de Mando espacial. */
+
+/* Nuevo chat: violeta de marca en lugar de negro. */
+html[data-agntia-visual] .v2-topbar .v2-btn-new { background: var(--themed-deep, #5a359e); border-color: transparent; color: #fff; }
+
+.mnav { display: none; }
+
+@media (max-width: 900px) {
+  /* El menú cerrado proyectaba su sombra sobre el borde izquierdo. */
+  .shell:not([data-mobile-open="true"]) .shell__left { box-shadow: none; }
+
+  /* La empresa cede ancho: la campana y la lupa ya no la tapan. */
+  .v2-topbar { flex-basis: 64px; height: 64px; }
+  .v2-topbar-left { flex: 1 1 0; }
+  .v2-company { min-width: 0; }
+  .v2-topbar .v2-status-pill { max-width: 100%; min-height: 40px; padding: 5px 12px; gap: 8px; font-size: 15px; }
+  .v2-topbar .v2-status-pill svg { flex: none; }
+  .v2-topbar .v2-status-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .v2-company-menu { max-width: calc(100vw - 24px); }
+  .v2-company-menu button { min-height: 48px; font-size: 16px; }
+
+  .mnav {
+    position: relative; order: 3; z-index: 4; flex: none;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: #fff; box-shadow: 0 -12px 30px -20px rgba(58, 30, 84, .32);
+    font-family: Manrope, system-ui, sans-serif;
+  }
+  .mnav button {
+    position: relative; inset: auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px;
+    width: auto; height: 54px; min-width: 0; padding: 0 0 5px;
+    border: 0; border-radius: 18px; background: transparent; box-shadow: none; animation: none;
+    color: #655a70; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .mnav button:is(:hover, :active) { transform: none; background: transparent; box-shadow: none; }
+  .mnav .mnav-item[aria-current="page"] { color: var(--themed-deep, #5a359e); font-weight: 750; background: var(--themed-soft, #f6f2fc); }
+  .mnav .mnav-laia { color: #28112e; font-weight: 750; }
+  .mnav-orb {
+    position: absolute; bottom: 25px; left: 50%; translate: -50% 0;
+    display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: #fffdf9;
+    box-shadow: inset 0 -3px 6px rgba(122, 82, 201, .14), 0 10px 20px -8px rgba(58, 30, 84, .42);
+  }
+  html[data-theme="dark"]:not([data-agntia-visual]) .mnav { background: #1d1b22; }
+}
