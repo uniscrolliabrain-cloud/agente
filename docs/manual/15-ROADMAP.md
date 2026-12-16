@@ -37,3 +37,9 @@ Véase [Visión](01-VISION.md), [Cognición](09-COGNICION.md) y [Operaciones](14
 ## Transición mediante utilización real
 
 La evolución puede comenzar con trabajo humano aumentado por IA y recorridos parciales de la plataforma, sin esperar una autonomía completa. Las necesidades empresariales revelan qué capacidades mejorar, qué procedimientos formalizar y qué conocimiento conservar. Una intervención humana debe quedar diferenciada de una ejecución autónoma. Delegar progresivamente exige capacidades verificadas y autoridad explícita; la experiencia acumulada puede convertirse en patrones y datos de evaluación autorizados. No confundir este método con una garantía de madurez comercial.
+
+## Investigación de primitivas organizativas
+
+La utilización de empresas diferentes ofrece un método para identificar regularidades y decidir cuáles merecen formalización. El objetivo es una gramática más pequeña y consistente, no ampliar automáticamente el kernel. Los operadores de polaridad contextual, las geometrías recursivas y las escalas propuestas históricamente son hipótesis: requieren comparación, evidencia y revisión antes de convertirse en contratos ejecutables.
+
+Consultar [fundamentos históricos y límites](../legacy/curation/01-FUNDAMENTOS-Y-WHITEPAPERS.md). La investigación no condiciona por sí sola el despliegue de recorridos empresariales útiles.
