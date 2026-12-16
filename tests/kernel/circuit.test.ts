@@ -211,3 +211,18 @@ test("proceso como datos: un procedimiento v2 guardado encadena dos capacidades 
   assert.deepEqual(saved, [{ texto: "Hola ANA" }]);
   assert.equal(task?.evidence.length, 2);
 });
+
+test("adaptador: valida entrada solo contra el contrato instalado y fijado", async (t) => {
+  modoGobernado(t);
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await preparar(h, ["save_artifact"]);
+  const ports = createGatePorts({ service: h.server.agent, tenants: new TenantService(h.db, testConfig()), users: h.server.users });
+  const digest = await digestDe(h, "save_artifact");
+  const target = await ports.resolveTarget(EMPRESAS.a, h.ownerId, { kind: "capability", capabilityId: "save_artifact", contractDigest: digest });
+  assert.ok(target);
+  const input = { title: "Resumen", summary: "Todo en orden", data: { ok: true } };
+  assert.equal(await ports.validateInput(EMPRESAS.a, target, input), true);
+  assert.equal(await ports.validateInput(EMPRESAS.a, { ...target, digest: "0".repeat(64) }, input), false);
+  assert.equal(await ports.validateInput(EMPRESAS.a, { ...target, id: "missing-capability" }, input), false);
+});
