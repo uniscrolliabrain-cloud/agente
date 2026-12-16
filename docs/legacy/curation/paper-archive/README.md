@@ -43,3 +43,28 @@ Candidatos conceptuales, no papers terminados ni novedad científica demostrada.
 | P028 | Control de interferencia entre cargas cognitivas | Presupuesto diferenciado para compilación masiva y continuidad |
 | P029 | Patchsets por contratos y ownership | Granularidad de cambios con aceptación, evidencia y rollback |
 | P030 | Migración aditiva con equivalencia desactivada | Validar nuevo carril sin degradar baseline |
+
+## MT04 — Fábrica operativa y servicios
+
+Fuente relativa a `docs/legacy/docs/`. Nuevas formulaciones editoriales candidatas, no reivindicaciones de novedad científica.
+
+| ID | Concepto | Diferencial candidato | Fuente |
+|---|---|---|---|
+| P013 | Compilación de empresa en siete etapas | Separación motor/bundle, ontología a pruebas | vertical_slice/06-COMPILADOR-METODO.md §§1–7 |
+| P014 | Capacidad profesional frente a operación técnica | Separar resultado útil, competencia humana y contrato ejecutable | agntes/design/04-CAPACIDADES-PROCEDIMIENTOS.md |
+| P015 | Inventario semántico sin autoridad | Reconciliación de declaraciones, candidatos y residuales | biopsia-30/INFORMES/14.md §3 |
+| P016 | Compilación determinista de patrones versionados | Composición secuencial acotada y dependencias fijadas | biopsia-30/INFORMES/14.md §3 |
+| P017 | Publicación y activación independientes | Dos decisiones, digest, fencing y revalidación | biopsia-30/INFORMES/14.md §3 |
+| P018 | Aprendizaje procedimental sin autoactivación | Experiencias verificadas generan candidatos, no permisos | biopsia-30/INFORMES/14.md §§1–3 |
+| P019 | Observador cognitivo independiente | Tercer carril para diagnóstico conversacional con evidencia | viva/01-VISION-CONCEPTUAL.md §§2–3,13 |
+| P020 | Arqueología de software orientada a resultados | Contraste visión/código, delta mínimo y clasificación de reutilización | agntes/03-PATCHSETS.md; viva/01-VISION-CONCEPTUAL.md §11 |
+| P021 | Tarjetas de comunicación gobernadas | Separación de estilo, SOP, política y hechos | operacion/PROPUESTA-PLAYBOOKS-LAIA-Y-SERVICIOS.md §4 |
+| P022 | Máquina de efectos con incertidumbre explícita | Reserva, aprobación ligada a revisión y reconciliación | operacion/PROPUESTA-PLAYBOOKS-LAIA-Y-SERVICIOS.md §5.6 |
+| P023 | Enriquecimiento de leads por campo y coste | Procedencia, discrepancias y consultas escalonadas | operacion/PROPUESTA-PLAYBOOKS-LAIA-Y-SERVICIOS.md §§2,5.4 |
+| P024 | Cadencia comercial revocable en tiempo real | Elegibilidad revalidada y cancelación ante respuesta | operacion/PROPUESTA-PLAYBOOKS-LAIA-Y-SERVICIOS.md §5.3 |
+| P025 | Confirmación de agenda basada en evidencia | Diferenciar disponibilidad, propuesta y reserva | operacion/PROPUESTA-PLAYBOOKS-LAIA-Y-SERVICIOS.md §5.2 |
+| P026 | Handoff humano verificable | Separar transferencia iniciada, conectada y abandonada | operacion/PROPUESTA-PLAYBOOKS-LAIA-Y-SERVICIOS.md §5.5 |
+| P027 | Nutrición cognitiva de actividad empresarial | Proyección selectiva de trabajo y evidencia | agntes/03-PATCHSETS.md A24–A26 |
+| P028 | Identidad semántica transversal | Resolver entidades desde consumidores sin duplicar registros | agntes/03-PATCHSETS.md A08,A37 |
+| P029 | Organización mixta humano-runtime | Competencia, asignación, espera y evidencia sin handlers ficticios | agntes/03-PATCHSETS.md A02–A05,A13,A20 |
+| P030 | Evaluación comercial con cohortes congeladas | Medición incremental, exclusiones y atribución acordada | operacion/PROPUESTA-PLAYBOOKS-LAIA-Y-SERVICIOS.md §5.3 |
