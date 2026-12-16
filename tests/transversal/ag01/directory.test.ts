@@ -63,3 +63,19 @@ test("50 interlocutors: local resolution budget (test doubles only)",async()=>{
   assert.equal(result.status,"resolved");
   assert.ok(performance.now()-start<TRANSVERSAL_LATENCY_BUDGET_MS.lexicon);
 });
+
+test("duplicate membership and non-chat principals are denied",async()=>{
+  const directory=setup([persona("marcos","Marcos","Ventas")],[member("founder","Founder"),member("duplicate","Duplicate"),member("duplicate","Duplicate")]);
+  assert.equal((await directory.resolve(identity,"Duplicate")).status,"not_found");
+  assert.deepEqual(await directory.list({...identity,owner:"other"}),[]);
+  assert.deepEqual(await directory.list({...identity,purpose:"task"}),[]);
+});
+test("revocation between directory calls is reflected in the next lookup",async()=>{
+  const humans=[member("founder","Founder"),member("juan","Juan")];
+  const directory=setup([persona("marcos","Marcos","Ventas")],humans);
+  assert.equal((await directory.resolve(identity,"Juan")).status,"resolved");
+  humans[1]!.active=false;
+  assert.equal((await directory.resolve(identity,"Juan")).status,"not_found");
+  humans[0]!.active=false;
+  assert.equal((await directory.resolve(identity,"Marcos")).status,"not_found");
+});
