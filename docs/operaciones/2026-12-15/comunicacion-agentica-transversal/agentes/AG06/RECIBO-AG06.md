@@ -1,0 +1,11 @@
+# AG06 — Recibo acumulado MT01–MT04 y continuación
+Estado PARCIAL / CODIGO_ENTREGADO, no certificado. Base 849e1383f81d502411ae35a72a9a66781a822d09; rama campaign/comunicacion-transversal/ag06; HEAD 86ea5f174b80dbd3f4d378385e0e1bd840c12225; PR #136 https://github.com/uniscrolliabrain-cloud/agente/pull/136 hacia campaign/comunicacion-transversal/integracion. Orden correctiva suspende esperas y coaceptaciones, no invariantes.
+| MT | Cambio | Commits |
+|---|---|---|
+|01|Intérprete procedure.ts usa runtimeFailureDisposition para fallo opcional, solo retry_safe; 5 regresiones|9df456a3,69e54c04|
+|02|sop-executor.ts impide omisión de efectos ambiguos y cierre sin resultados|e13b57fe|
+|03|procedure.ts valida prefijo exacto, IDs y resultado; aislamiento checkpoint; 6 regresiones|fb337acc,2d3fbb72|
+|04|operations.ts proyecta operationOutcome estructural, distingue skipped/read_completed/confirmed y no_op/partial/completed; evidencia sin payload; valida digest y claim antes de cierre de revisión|3bc8caac,86ea5f17|
+Circuitos C08/C09; escenarios de misión E07/E08/E09/E10/E12. Equivalencia parcial: OperationExecutor, CapabilityRunner, SOPExecutor, publicación y scheduling ya existen, preservados. Productor AG06: authority/operations.ts, authority/procedure.ts, sop-executor.ts; consumidor AG07 service.ts y proyección del padre; autoridad AG05, montaje AG11/12/convergencia. No nuevos permisos, enum global, instalador ni runtime.
+Pruebas: 11 casos añadidos en apps/server/src/engine/authority/procedure-runtime-fence.test.ts; ejecución NOT_RUN por agente. CI exacto HEAD: https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49701087823 y RLS https://github.com/uniscrolliabrain-cloud/agente/actions/runs/49701087710, ambos queued al consultar. No PASS ni prueba integrada. Candidato no verificado; PR draft.
+Conexiones pendientes: AG07 valida humanOrigin en admisión de SOP, no se sintetiza ni se considera propagado en operaciones; consumidor debe contrastar operationOutcome y estado/evidencia; verificar no pérdida de fuentes descriptivas autorizadas. Revisar checkpoint/recibo real, ejecución diferida y regresión de aprobación. Sin efectos externos, merge main ni despliegue. Rollback: revertir commits individuales en candidato si fallan gates, preservar claims y recibos, nunca reenviar efecto incierto.
