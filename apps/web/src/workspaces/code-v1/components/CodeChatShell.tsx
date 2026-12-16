@@ -183,7 +183,7 @@ export function CodeChatShell({onClose,live=false,recoveryScope,canonical}:{onCl
      {thinking&&<CodeThinking sending={remote.submitting}/>}
     </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>Agntia Code</h1></div>}
    </main>}
-   {!live&&<div hidden={studio!=="campaigns"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="campaigns"?"block":"none"}}><CodeCampaignStudio target={target} onTarget={setTarget}/></div>}
+   {!live&&<div hidden={studio!=="campaigns"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="campaigns"?"block":"none"}}><CodeCampaignStudio target={target} onTarget={setTarget} connected={!!canonical&&studio==="campaigns"}/></div>}
    {!live&&<div hidden={studio!=="repositories"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="repositories"?"block":"none"}}><CodeRepositoryStudio target={target} onTarget={setTarget}/></div>}
    {!live&&<div hidden={studio!=="conversations"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="conversations"?"block":"none"}}><CodeConversationStudio chats={preview.chats} drafts={preview.drafts} onOpen={openChat}/></div>}
    {!live&&<div hidden={studio!=="policy"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="policy"?"block":"none"}}><CodePolicyStudio selection={selection} onSelection={setSelection} locked={!!active} draft={policyDraft} onDraft={setPolicyDraft}/></div>}
