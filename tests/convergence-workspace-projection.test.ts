@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ALL_WORKSPACES } from "../packages/workspaces/src/index.ts";
+import { WorkspaceDispatcher } from "../apps/server/src/engine/workspaces/dispatcher.ts";
+import { adaptWorkspaceView } from "../apps/server/src/engine/views/workspace-adapter.ts";
 import { createWorkspaceSharedProjectionReader } from "../apps/server/src/engine/workspaces/shared-projection.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import type { AuthzDeps } from "../apps/server/src/engine/authz/pdp.ts";
@@ -47,4 +50,31 @@ test("shared reader denies disclosure when an earlier field is revoked during la
  }};
  const read=createWorkspaceSharedProjectionReader({db,pdp,fieldFilter,authorizeRead:async()=>true});
  await assert.rejects(run(()=>read(req)),/Acceso revocado/);
+});
+
+test("real supply workspace query and view never expose unverified file origin, URL or bytes",async()=>{
+ const module=ALL_WORKSPACES.find(m=>m.manifest.id==="acme-suministros")!;
+ const declaration=module.views.find(v=>v.id==="documentos")!;
+ assert.ok(declaration);
+ const file={id:"file-1",tenantId:"tenant-a",name:"Shared.pdf",mimeType:"application/pdf",size:123,pageCount:1,
+   source:"Filled from private-parent.pdf",url:"https://private.invalid/?signature=secret",
+   path:"/private/files/a.bin",bytes:"private-binary"};
+ const files={scanByPrefix:async <T>()=>[{owner:"colleague",value:file as unknown as T}]};
+ const pdp:AuthzDeps["pdp"]={can:async()=>"allow"};
+ const read=createWorkspaceSharedProjectionReader({db:files,pdp,fieldFilter,authorizeRead:async()=>true});
+ const unused=async()=>{throw Error("UNEXPECTED_RAW_STORE");};
+ const dispatcher=new WorkspaceDispatcher({db:{get:unused,list:unused,put:unused,insertIfAbsent:unused,remove:unused}},{authorizeRead:async()=>true,readSharedProjection:read});
+ const context={...req,workspaceId:module.manifest.id,actorKind:"user" as const,permissions:[],correlationId:"file-query"};
+ const {kind:_kind,limit:_limit,queryId:_queryId,queryVersion:_queryVersion,...workspaceContext}=context;
+ const query={id:"q-file",workspaceId:module.manifest.id,query:declaration.query,version:1,parameters:{},limit:10};
+ const result=await run(()=>dispatcher.dispatchQuery(module,workspaceContext,query));
+ assert.equal(result.status,"ok");
+ assert.equal(result.items.length,1);
+ const view=adaptWorkspaceView({tenantId:req.tenantId,workspaceId:module.manifest.id,declaration,result});
+ assert.ok(view);
+ assert.equal(view.freshness.stale,true);
+ const serialized=JSON.stringify(view);
+ assert.match(serialized,/Shared\.pdf/);
+ for(const secret of ["private-parent.pdf","signature=secret","/private/files/a.bin","private-binary"])
+  assert.equal(serialized.includes(secret),false);
 });
