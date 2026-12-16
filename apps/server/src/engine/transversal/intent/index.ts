@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { IntentClassifier } from '../ports.ts';
-import { conversationalIntentSchema, type ConversationalIntent, type ConversationalIntentKind } from '../../../../../../../packages/domain/src/transversal.ts';
+import { conversationalIntentSchema, type ConversationalIntent, type ConversationalIntentKind } from '../../../../../../packages/domain/src/transversal.ts';
 
 type Mention = ConversationalIntent['mentions'][number];
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
