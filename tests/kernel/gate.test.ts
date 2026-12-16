@@ -243,3 +243,19 @@ for (const change of ["target", "role", "input", "policy"] as const) {
     assert.equal(m.released.length, 1);
   });
 }
+
+for (const field of ["capabilityId", "kind"] as const) {
+  test("puerta: deniega revisión con destino alterado: " + field, async () => {
+    const m = memoryPorts();
+    m.ports.resolveTarget = async () => ({ ...m.target, requiresApproval: true });
+    const gate = new AuthorityGate(m.ports);
+    const pending = await gate.authorize(proposal(), ctx);
+    assert.equal(pending.status, "pending_approval");
+    const row = [...m.rows.values()].find(r => r.id === pending.reviewId)!;
+    row[field] = "altered";
+    const result = await gate.decide(pending.reviewId, pending.revision, "approve", ctx);
+    assert.deepEqual(result, { status: "denied", proposalId: "p1", reason: "APPROVAL_BINDING_CHANGED" });
+    assert.equal(m.enqueued.length, 0);
+    assert.equal(m.released.length, 0);
+  });
+}
