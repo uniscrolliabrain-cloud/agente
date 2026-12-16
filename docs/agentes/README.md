@@ -1,4 +1,6 @@
 # AGENTES — Constitución, incorporación y formación experiencial
+
+> **Entrada común de la campaña:** [Plan Maestro Integrado](PLAN-MAESTRO-INTEGRADO.md). Conserva este documento como fuente íntegra; seguir el plan integrado para coordinar constitución, incorporación, formación y actividad empresarial.
 Fecha: 2026-12-16. Mandato fundador. Estado: lanzamiento documental, no certificación funcional.
 
 ## Finalidad
