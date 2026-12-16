@@ -1,3 +1,4 @@
+import type { ChatNavigationContext } from "../../api/chat-navigation";
 import { useState, useSyncExternalStore, useEffect, useRef } from "react";
 import { ArrowLeft, Menu, MessageSquare, X, BookOpen, Fingerprint, Target, Handshake, Users, Workflow, Boxes, ChartNoAxesCombined } from "lucide-react";
 import { BrandLockup } from "../../components/BrandMark";
@@ -12,11 +13,14 @@ import MetaChats from "../smart-ux/MetaChats";
 import { companyCategories } from "./company-exercises";
 import { exerciseGuides } from "./company-exercise-guides";
 import NotebookCanvas from "./NotebookCanvas";
-import { loadNotebookPage,saveNotebookPage,initializeAgntiaNotebook } from "../../api/company-notebook";
-import { ApiError } from "../../api/client";
+import { loadNotebookPage,saveNotebookPage,initializeAgntiaNotebook,NotebookVersionConflict } from "../../api/company-notebook";
+import MethodConfirmationPanel from "./MethodConfirmationPanel";
+import DefinitionReviewPanel from "./DefinitionReviewPanel";
+import OperationInspector from "./OperationInspector";
 import FloatingDictation from "../../components/FloatingDictation";
 import { resolveNotebookDrop } from "./notebook-dictation-target";
 import { createHistory,commitPage,undoPage,redoPage,insertDictation,withAnswerSpaces,type PageHistory,type NotebookPage,type DictationTarget } from "./notebook-model";
+import {readDraft,writeDraft,notebookSource} from "./notebook-draft";
 import "./company-notebook.css";
 
 export interface CompanyNotebookProps {
@@ -40,11 +44,15 @@ const examples = [
 
 export default function CompanyNotebook(props:CompanyNotebookProps) {
   const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
-  return <ScopedNotebook key={revision} {...props}/>;
+  return <ScopedNotebook key={JSON.stringify([revision,props.actorId])} {...props}/>;
 }
 function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenSettings}:CompanyNotebookProps) {
   const [session]=useState(captureSession);
   const demo=isDemoSession();
+  const tenant=session.session?.tenantId;
+  const draftScope=!demo&&tenant&&actorId?{tenant,actor:actorId}:null;
+  const [storageFailed,setStorageFailed]=useState(false);
+  const [restored,setRestored]=useState<Record<string,boolean>>({});
   const mobile=useMediaQuery("(max-width: 900px)");
   const [categoryId,setCategoryId]=useState(companyCategories[0].id);
   const [selection,setSelection]=useState<Record<string,string>>({});
@@ -81,20 +89,29 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
   const ready=demo||Boolean(saved[id]);
   const dirty=ready&&!demo&&JSON.stringify(history.present)!==saved[id]?.signature;
   useEffect(()=>{
-    if(demo||saved[id]||initializing)return;
+    if(demo||!draftScope||saved[id]||initializing)return;
     let active=true;
     setErrors(p=>({...p,[id]:""}));
     loadNotebookPage(id).then(record=>{
       if(!active||!session.isCurrent())return;
-      const page=record.blocks?{blocks:record.blocks}:starter();
-      setPages(p=>({...p,[id]:createHistory(withAnswerSpaces(page))}));
-      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(withAnswerSpaces(page))}}));
+      const page=withAnswerSpaces(record.blocks?{blocks:record.blocks}:starter());
+      const draft=draftScope?readDraft(draftScope.tenant,draftScope.actor,id):null;
+      const different=draft&&JSON.stringify(draft.page)!==JSON.stringify(page);
+      setPages(p=>({...p,[id]:createHistory(different?draft.page:page)}));
+      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(page)}}));
+      if(different){
+        // Recovery never silently writes: even a matching base requires explicit confirmation.
+        const conflict=draft.baseVersion!==record.version;
+        setRestored(p=>({...p,[id]:true}));
+        setConflicts(p=>({...p,[id]:conflict}));
+        setErrors(p=>({...p,[id]:conflict?"La versión guardada cambió. Tu borrador recuperado sigue aquí.":"Borrador recuperado. Revisa y pulsa Guardar borrador."}));
+      }
     }).catch(e=>{if(active&&session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo cargar"}));});
     return ()=>{active=false;};
-  },[id,demo,retry,session,saved,initializing]);
+  },[id,demo,retry,session,saved,initializing,tenant,actorId]);
   const save=async(pageId:string)=>{
     const base=saved[pageId],page=pages[pageId]?.present;
-    if(demo||!base||!page||inflight.current.has(pageId)||!session.isCurrent())return;
+    if(demo||!base||!page||conflicts[pageId]||inflight.current.has(pageId)||!session.isCurrent())return;
     const signature=JSON.stringify(page);
     if(signature===base.signature)return;
     inflight.current.add(pageId);setBusy(p=>({...p,[pageId]:true}));setErrors(p=>({...p,[pageId]:""}));
@@ -102,8 +119,10 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       const result=await saveNotebookPage(pageId,base.version,page);
       if(!session.isCurrent())return;
       setSaved(p=>({...p,[pageId]:{version:result.version,signature}}));
+      setConflicts(p=>({...p,[pageId]:false}));
+      setRestored(p=>({...p,[pageId]:false}));
     }catch(e){if(session.isCurrent()){
-      const conflict=e instanceof ApiError&&e.status===409;
+      const conflict=e instanceof NotebookVersionConflict;
       setConflicts(p=>({...p,[pageId]:conflict}));
       setErrors(p=>({...p,[pageId]:conflict?"Otra sesión guardó una versión diferente. Tu borrador sigue aquí.":e instanceof Error?e.message:"No se pudo guardar"}));
     }}
@@ -122,20 +141,30 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     try{
       const record=await loadNotebookPage(id);
       if(!session.isCurrent())return;
-      const page=record.blocks?{blocks:record.blocks}:starter();
-      setPages(p=>({...p,[id]:createHistory(withAnswerSpaces(page))}));
-      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(withAnswerSpaces(page))}}));
-      setErrors(p=>({...p,[id]:""}));setConflicts(p=>({...p,[id]:false}));setDictationTarget(null);
+      const page=withAnswerSpaces(record.blocks?{blocks:record.blocks}:starter());
+      setPages(p=>({...p,[id]:createHistory(page)}));
+      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(page)}}));
+      setErrors(p=>({...p,[id]:""}));setConflicts(p=>({...p,[id]:false}));setRestored(p=>({...p,[id]:false}));setDictationTarget(null);
     }catch(e){if(session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo recuperar"}));}
     finally{inflight.current.delete(id);if(session.isCurrent()){setBusy(p=>({...p,[id]:false}));setRecovering(p=>({...p,[id]:false}));}}
   };
   useEffect(()=>{
     if(demo)return;
-    const pending=Object.keys(pages).filter(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature&&!busy[k]&&!errors[k]);
+    const pending=Object.keys(pages).filter(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature&&!busy[k]&&!errors[k]&&!conflicts[k]&&!restored[k]);
     if(!pending.length)return;
     const timer=window.setTimeout(()=>{pending.forEach(k=>void save(k));},700);
     return ()=>window.clearTimeout(timer);
-  },[pages,saved,busy,errors,demo]);
+  },[pages,saved,busy,errors,conflicts,restored,demo]);
+  useEffect(()=>{
+    if(!draftScope||!session.isCurrent())return;
+    for(const [pageId,h] of Object.entries(pages)){
+      const base=saved[pageId];if(!base)continue;
+      // Preserve original version on conflict, not the newer remote base.
+      const prior=readDraft(draftScope.tenant,draftScope.actor,pageId);
+      const draft=JSON.stringify(h.present)===base.signature?null:{baseVersion:conflicts[pageId]?(prior?.baseVersion??base.version):base.version,page:h.present};
+      if(!writeDraft(draftScope.tenant,draftScope.actor,pageId,draft))setStorageFailed(true);
+    }
+  },[pages,saved,conflicts,tenant,actorId,session]);
   const unsaved=demo?Object.values(pages).some(h=>h.past.length||h.future.length):Object.keys(pages).some(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature)||Object.values(busy).some(Boolean);
   useEffect(()=>{
     if(!unsaved)return;
@@ -148,7 +177,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     try{
       const result=await initializeAgntiaNotebook();
       if(!session.isCurrent())return;
-      setPages({});setSaved({});setErrors({});setConflicts({});setDictationTarget(null);
+      setPages({});setSaved({});setErrors({});setConflicts({});setRestored({});setDictationTarget(null);
       setInitializationMessage(result.created+" ejercicios incorporados; "+result.existing+" existentes conservados.");
     }catch(e){if(session.isCurrent())setInitializationMessage(e instanceof Error?e.message:"No se pudo completar; puedes reintentar sin sobrescribir páginas.");}
     finally{initializationLock.current=false;if(session.isCurrent())setInitializing(false);}
@@ -169,7 +198,7 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     if(changed)setDictationTarget({...destination,start:destination.start+text.length,end:destination.start+text.length,original:changed.text});
     return true;
   };
-  const leave=(action:()=>void)=>{if(!unsaved||window.confirm("Hay cambios sin guardar. ¿Salir y perder los borradores pendientes?"))action();};
+  const leave=(action:()=>void)=>{if(!unsaved||window.confirm(storageFailed||demo?"Hay cambios sin guardar. ¿Salir y perder los borradores pendientes?":"Hay cambios sin guardar. ¿Salir? Los borradores recuperables permanecen en esta pestaña."))action();};
   const scope=demo?"sample":JSON.stringify([session.session?.tenantId??"",actorId??""]);
   const namespace="agntia_notebook_v1_"+scope;
   useRailSwipe({open:rail,onOpen:()=>setRail(true),onClose:closeRail,enabled:mobile});
@@ -189,9 +218,15 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     if(mobile)closeRail();
   };
   const sample=examples.find(e=>e.id===exampleId);
-  const contextualChat:DockChat={...chat,send:(text,attachment)=>{
+  const source = !demo && ready && !dirty && !recovering[id] && !busy[id] && !conflicts[id]
+    ? notebookSource(id,saved[id]?.version??0) : null;
+  const navigationContext:ChatNavigationContext={
+    surfaceId:"company",sectionId:category.id,exerciseId:exercise.id,
+    ...(source?{resource:{id:source.id,revision:String(source.revision)}}:{}),
+  };
+  const contextualChat:DockChat={...chat,navigationContext,send:(text,attachment)=>{
     if(!session.isCurrent()||chat.streaming||chat.sendDisabled)return;
-    chat.send("Estoy en Mi Empresa, sección "+category.label+", ejercicio "+exercise.title+" ("+exercise.id+").\n\n"+text,attachment);
+    chat.send(text,attachment,navigationContext);
   }};
   return <div className="cn-root" data-chat-open={chatOpen} role="dialog" aria-modal="true" aria-label="Mi Empresa">
     {mobile&&rail&&<button className="cn-scrim" aria-label="Cerrar menú" onClick={closeRail}/>}
@@ -218,7 +253,8 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
         <span className="cn-breadcrumb"><span className="v2-status-pill">{tenantLabel}</span><span>{category.label} / {String(exercise.number).padStart(2,"0")}</span></span>
         <button className="v2-search-pill" type="button" onClick={()=>setChatOpen(v=>!v)} aria-expanded={chatOpen} aria-label="Chat transversal"><MessageSquare size={18}/><span>Chat</span></button>
       </header>
-      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{!demo&&session.session?.tenantId==="agntia"&&<div className="cn-recovery"><button type="button" disabled={initializing||unsaved} onClick={()=>void initialize()}>{initializing?"Incorporando respuestas…":"Incorporar respuestas de AgntiaPro"}</button>{initializationMessage&&<p role="status">{initializationMessage}</p>}</div>}{ready&&!recovering[id]&&!initializing?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{recovering[id]?"Recuperando documento…":errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado")}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>Reintentar</button>}</div>}</article></div>
+      <div className="cn-scroll" ref={scrollRef}><article className="cn-page"><small>Ejercicio {String(exercise.number).padStart(2,"0")}</small><h1>{exercise.title}</h1>{!demo&&session.session?.tenantId==="agntia"&&<div className="cn-recovery"><button type="button" disabled={initializing||unsaved} onClick={()=>void initialize()}>{initializing?"Incorporando respuestas…":"Incorporar respuestas de AgntiaPro"}</button>{initializationMessage&&<p role="status">{initializationMessage}</p>}</div>}{ready&&!recovering[id]&&!initializing?<NotebookCanvas key={exercise.id} pageId={exercise.id} page={history.present} onChange={editPage} onUndo={()=>updateHistory(undoPage)} onRedo={()=>updateHistory(redoPage)} canUndo={history.past.length>0} canRedo={history.future.length>0} onTargetChange={setDictationTarget}/>:<p role="status">{recovering[id]?"Recuperando documento…":errors[id]||"Cargando documento…"}</p>}{ready&&<small role="status">{demo?"Demo · borrador de sesión":busy[id]?"Guardando…":errors[id]|| (dirty?"Cambios pendientes":saved[id]?.version===0?"Documento inicial":"Guardado · v"+saved[id]?.version)}</small>}{!demo&&errors[id]&&<div className="cn-recovery">{ready&&<button type="button" onClick={copyDraft}>Descargar borrador</button>}{conflicts[id]?<button type="button" disabled={busy[id]} onClick={()=>void recover()}>Cargar versión guardada</button>:<button type="button" disabled={busy[id]} onClick={()=>ready?void save(id):setRetry(v=>v+1)}>{ready?"Guardar borrador":"Reintentar"}</button>}</div>}{!demo&&ready&&!dirty&&!busy[id]&&!conflicts[id]&&!recovering[id]&&(saved[id]?.version??0)>0&&<DefinitionReviewPanel key={id+":"+saved[id].version} exerciseId={id} revision={saved[id].version}/>}{source&&<MethodConfirmationPanel key={"method:"+id+":"+source.revision} exerciseId={id} revision={source.revision} blocks={history.present.blocks}/>}
+        {!demo&&category.id==="procesos"&&<OperationInspector/>}{storageFailed&&<p role="status">No se pudo conservar el borrador en esta pestaña. Descárgalo antes de salir.</p>}</article></div>
       <FloatingDictation surface={surface} target={ready&&!recovering[id]&&!initializing?target:null} onTarget={setDictationTarget} resolveDrop={(x,y)=>ready&&!recovering[id]&&!initializing&&surface.current?resolveNotebookDrop(surface.current,exercise.id,x,y):null} onInsert={insertVoice}/>
       {sample&&<section className="cn-example" aria-label="Conversación de demostración">
         <header><strong>{sample.title}</strong><button type="button" onClick={()=>setExampleId(null)} aria-label="Cerrar ejemplo"><X size={16}/></button></header>

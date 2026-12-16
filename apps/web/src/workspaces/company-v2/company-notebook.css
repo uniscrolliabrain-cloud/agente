@@ -56,3 +56,12 @@
 .cn-top .v2-search-pill[aria-expanded=true]{background:var(--v2-purple-soft);color:var(--v2-purple)}
 .cn-recovery{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .cn-recovery button{border:1px solid var(--v2-border);background:var(--v2-bg-card);color:var(--v2-text);padding:7px 12px;border-radius:9px;font:inherit;font-size:12px;cursor:pointer}
+/* Paneles del ejercicio: definición, método confirmado y ensayo. */
+.cn-page>section{margin-top:20px;padding:16px;border:1px solid var(--v2-border);border-radius:16px;background:var(--v2-surface,transparent)}
+.cn-page>section h3{margin:0 0 4px;font-size:15px;font-weight:700}
+.cn-page>section p{margin:0 0 10px}
+.cn-page>section label{display:block;margin:0 0 10px;font-size:13px}
+.cn-page>section :is(select,textarea){display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--v2-border-strong);border-radius:10px;background:transparent;color:inherit;font:inherit}
+.cn-page>section button{margin:0 8px 8px 0;padding:8px 14px;border:1px solid var(--v2-border-strong);border-radius:999px;font-weight:600;cursor:pointer}
+.cn-page>section button:disabled{opacity:.5;cursor:default}
+.cn-page>section ul{margin:0 0 10px;padding-left:18px;list-style:disc}

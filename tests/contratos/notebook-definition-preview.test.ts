@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { inspectDefinitionSource, previewNotebookDefinition, resolveEditorialDecision, assembleEditorialDefinition } from "../../apps/server/src/engine/business/notebook-definition.ts";
+const tenantId="empresa-a", exerciseId="relaciones-01";
+const page={tenantId,id:exerciseId,version:2,updatedBy:"owner",updatedAt:"2026-12-14T00:00:00Z",blocks:[{id:"b1",kind:"text",text:"Evaluar oportunidades"}]};
+const pin=(id:string)=>({id,revision:1,digest:"a".repeat(64)});
+const definition={schemaVersion:"1.0",tenantId,revision:1,authority:"none",profile:pin("p"),businessSchema:pin("s"),enterpriseDomain:pin("d"),organization:pin("o"),processes:[]};
+const catalog=[{...pin("p"),tenantId,kind:"profile"},{...pin("s"),tenantId,kind:"businessSchema"},{...pin("d"),tenantId,kind:"enterpriseDomain"},{...pin("o"),tenantId,kind:"organization",positionIds:[]}];
+test("notebook source rejects stale and cross tenant revision",()=>{
+ assert.throws(()=>inspectDefinitionSource(page,tenantId,exerciseId,1),/STALE/);
+ assert.throws(()=>inspectDefinitionSource(page,"empresa-b",exerciseId,2),/SCOPE/);
+ assert.equal(inspectDefinitionSource(null,tenantId,exerciseId,2).state,"absent");
+});
+test("C9 preview is deterministic, read only and fail closed",()=>{
+ const source=inspectDefinitionSource(page,tenantId,exerciseId,2);
+ const input={source,tenantId,definition,verifiedCatalog:catalog,effectiveDomain:{...pin("d"),kind:"editorial_enterprise_domain" as const}};
+ const a=previewNotebookDefinition(input);
+ assert.equal(a.state,"resolved_preview");
+ if(a.state==="resolved_preview")assert.equal(a.domainChange,"unchanged");
+ const native=previewNotebookDefinition({...input,effectiveDomain:{...pin("d"),kind:"native_domain"}});
+ if(native.state==="resolved_preview")assert.equal(native.domainChange,"unknown");
+ assert.deepEqual(a,previewNotebookDefinition({...input,verifiedCatalog:[...catalog].reverse()}));
+ assert.equal(a.installable,false);
+ assert.equal(a.authority,"none");
+ assert.equal(previewNotebookDefinition({...input,verifiedCatalog:[]}).state,"unresolved");
+ assert.equal(previewNotebookDefinition({...input,definition:{}}).state,"incomplete");
+});
+
+test("selected stored decisions resolve a complete editorial proposal, not runtime authority",()=>{
+ const kinds=["profile","businessSchema","enterpriseDomain","organization"] as const;
+ const stored={...page,blocks:kinds.map(kind=>({id:kind,kind:"text",text:JSON.stringify({kind,description:"Decision "+kind,...(kind==="organization"?{positionIds:["sales"]}:{})})}))};
+ const decisions=kinds.map(kind=>resolveEditorialDecision(stored,tenantId,{kind,exerciseId,revision:2,blockId:kind}));
+ const raw={revision:1,processes:[]};
+ const assembled=assembleEditorialDefinition(raw,tenantId,decisions);
+ const input={source:inspectDefinitionSource(stored,tenantId,exerciseId,2),tenantId,definition:assembled,verifiedCatalog:decisions.map(d=>d.entry),effectiveDomain:null};
+ const result=previewNotebookDefinition(input);
+ assert.equal(result.state,"resolved_preview");
+ assert.equal(result.authority,"none");
+ assert.equal(result.installable,false);
+ assert.deepEqual(result,previewNotebookDefinition({...input,verifiedCatalog:[...input.verifiedCatalog].reverse()}));
+ assert.equal(previewNotebookDefinition({...input,definition:assembleEditorialDefinition({revision:1},tenantId,decisions)}).state,"incomplete");
+ assert.throws(()=>assembleEditorialDefinition({...raw,tenantId:"other"},tenantId,decisions),/TENANT_MISMATCH/);
+ assert.throws(()=>assembleEditorialDefinition(raw,tenantId,[...decisions,decisions[0]!]),/AMBIGUOUS/);
+ assert.throws(()=>resolveEditorialDecision(stored,"other",{kind:"profile",exerciseId,revision:2,blockId:"profile"}),/SCOPE/);
+ assert.throws(()=>resolveEditorialDecision(stored,tenantId,{kind:"profile",exerciseId,revision:1,blockId:"profile"}),/STALE/);
+ assert.throws(()=>resolveEditorialDecision(page,tenantId,{kind:"profile",exerciseId,revision:2,blockId:"b1"}),/NOT_STRUCTURED/);
+ const changed={...stored,blocks:stored.blocks.map(b=>b.id==="profile"?{...b,text:JSON.stringify({kind:"profile",description:"Changed"})}:b)};
+ const altered=resolveEditorialDecision(changed,tenantId,{kind:"profile",exerciseId,revision:2,blockId:"profile"});
+ assert.notEqual(altered.pin.digest,decisions[0]!.pin.digest);
+ assert.equal(previewNotebookDefinition({...input,verifiedCatalog:[altered.entry,...input.verifiedCatalog.slice(1)]}).state,"unresolved");
+});

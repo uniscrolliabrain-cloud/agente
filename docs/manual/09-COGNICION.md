@@ -30,6 +30,12 @@ El [runtime cognitivo V2](../../apps/server/src/engine/cognition/v2/runtime.ts) 
 
 La evidencia cognitiva y su interpretación no son intercambiables: una puntuación de confianza no cambia por sí sola la categoría epistemológica. La selección de contexto, la elaboración de una hipótesis y la admisión de una operación son decisiones distintas. El catálogo de habilidades define contratos informativos; su presencia no demuestra eficacia cognitiva general ni ejecución autónoma.
 
+## Contexto de pantalla y método confirmado
+
+La web envía en cada turno una referencia a lo que la persona tiene abierto: pantalla, ejercicio del cuaderno, proyecto o memoria, con su revisión. El servidor la resuelve contra el registro real y los permisos vigentes ([turn-ports](../../apps/server/src/engine/cognition/v2/turn-ports.ts)); los nombres que ve LAIA salen del catálogo del producto, no del navegador. Vale para los dos caminos de chat. Si la revisión ya cambió, se declara la ausencia y el turno continúa.
+
+Guardar el cuaderno no confirma un método. La persona dueña confirma un bloque concreto; esa confirmación conserva autor, revisión y huella, y sigue vigente mientras el texto del bloque no cambie. Es una referencia descriptiva, nunca una autorización. En Cartera puede registrar lo que hizo siguiendo un método vigente: queda como declaración humana, no como recibo de ejecución. El ensayo de operaciones recorre las comprobaciones del kernel y se detiene antes de la admisión.
+
 ## Conversación transversal
 
 Con `TRANSVERSAL_V3` activa en una empresa, la persona pide con sus palabras hablar con otro («pásame con Marcos», «vuelve», «dile a Ana que…», «avisa a Lorena de que…») y el [runtime](../../apps/server/src/engine/transversal/compose.ts) cambia de interlocutor antes de componer el prompt de Fast.

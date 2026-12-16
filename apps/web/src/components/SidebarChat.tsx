@@ -10,6 +10,8 @@ import CodeWorkDock from "./code-work/CodeWorkDock";
 import { useCodeWork } from "./code-work/useCodeWork";
 import MobileAudioNote, { type AudioNote } from "./MobileAudioNote";
 import MobileChatCall, { type MobileCallMode, type MobileCallReport } from "./MobileChatCall";
+import type { ChatNavigationContext } from "../api/chat";
+import ChatNavigationAnchor from "./ChatNavigationAnchor";
 import type { ChatAttachment, ChatMessage } from "../types/api";
 import type { ToolCall } from "../lib/toolsReducer";
 import { InterlocutorLine, type ChatInterlocutor } from "../transversal/InterlocutorLine";
@@ -22,7 +24,9 @@ export interface DockChat {
   streamBuf: string;
   tools: ToolCall[];
   error: string | null;
-  send: (text: string, attachment?: ChatAttachment) => void;
+  send: (text: string, attachment?: ChatAttachment, navigationOverride?: ChatNavigationContext) => void;
+  navigationContext?: ChatNavigationContext;
+  lastTurnNavigation?: { context: ChatNavigationContext; messageId: string } | null;
   cancel: () => void;
   threadId: string | null;
   interlocutor?: ChatInterlocutor | null;
@@ -162,6 +166,7 @@ export default function SidebarChat({
       </header>
       )}
 
+      <ChatNavigationAnchor current={chat.navigationContext} />
       {call && (
         <MobileChatCall
           mode={call.mode}

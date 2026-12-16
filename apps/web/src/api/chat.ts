@@ -9,8 +9,11 @@ import { readChatEventStream, type AgUiEvent } from "./chat-stream";
 export { readChatEventStream, type AgUiEvent } from "./chat-stream";
 
 export type WorkspaceReferenceHint = {workspaceId: string; viewId: string; entityId?: string};
+import { snapshotChatNavigation, type ChatNavigationContext } from "./chat-navigation";
+export { snapshotChatNavigation, type ChatNavigationContext } from "./chat-navigation";
 
 export interface RunInput {
+  navigationContext?: ChatNavigationContext;
   threadId: string;
   runId: string;
   messages: { id: string; role: string; content: string }[];
@@ -85,6 +88,7 @@ async function streamForSession(
         ...(input.personaId ? { personaId: input.personaId } : {}),
         ...(input.interlocutorChoice ? { interlocutorChoice: input.interlocutorChoice } : {}),
         ...(input.workspaceReference ? {workspaceReference: input.workspaceReference} : {}),
+        ...(input.navigationContext ? { navigationContext: snapshotChatNavigation(input.navigationContext) } : {}),
       },
     }),
     signal,

@@ -1,7 +1,7 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
-import { streamChat, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
+import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
 import { getThread, saveThreadMessages, type ThreadInterlocutor } from "../api/threads";
 import { useInterlocutor } from "../transversal/useInterlocutor";
 import { parseInterlocutorEvent } from "../transversal/custom-event";
@@ -30,6 +30,7 @@ export function useChat(
   threadId: string | null,
   onSaved?: (id: string) => void,
   onUserIntent?: (text: string, messageId: string, threadId: string) => void,
+  navigationContext?: ChatNavigationContext,
   workspaceReference?: WorkspaceReferenceHint,
 ) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
@@ -44,6 +45,7 @@ export function useChat(
   const [automation, setAutomation] = useState<ThreadAutomation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
+  const [lastTurnNavigation, setLastTurnNavigation] = useState<{threadId:string; sessionRevision:number; messageId:string; context:ChatNavigationContext} | null>(null);
 
   // TRANSVERSAL_V3 - el servidor dice quién atiende este hilo; la web lo muestra y solo
   // envía una elección cuando la persona la hace. Sin instantánea, todo sigue como antes.
@@ -60,6 +62,7 @@ export function useChat(
     loadedRevision.current = null;
     threadVersion.current = null;
     setHistoryBlocked(false);
+    setLastTurnNavigation(null);
     setRoleId(undefined);
     setPersonaId(undefined);
     setMessages([]);
@@ -104,11 +107,13 @@ export function useChat(
   const [personaId, setPersonaId] = useState<string | undefined>(undefined);
 
   const send = useCallback(
-    async (text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef) => {
+    async (text: string, attachment?: ChatAttachment, navigationOverride?: ChatNavigationContext, chosen?: InterlocutorRef) => {
       if (loadedRevision.current !== getSessionRevision()) return;
       const session = captureSession();
       if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || !threadVersion.current) return;
       const expectedUpdatedAt = threadVersion.current;
+      const proposed = navigationOverride ?? navigationContext;
+      const turnNavigation = proposed ? snapshotChatNavigation(proposed) : undefined;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
         id: uid(),
@@ -117,6 +122,7 @@ export function useChat(
         timestamp: now(),
         attachment,
       };
+      setLastTurnNavigation(turnNavigation ? {threadId, sessionRevision:getSessionRevision(), messageId:userMsg.id, context:turnNavigation} : null);
       const history = [...messages, userMsg];
       setMessages(history);
       setStreaming(true);
@@ -165,6 +171,7 @@ export function useChat(
           {
             threadId,
             runId: uid(),
+            ...(turnNavigation ? { navigationContext: turnNavigation } : {}),
             ...(roleId ? { roleId } : {}),
             ...(line ? (selection ? { interlocutorChoice: selection } : {}) : personaId ? { personaId } : {}),
             ...(workspaceReference ? { workspaceReference } : {}),
@@ -278,13 +285,13 @@ export function useChat(
         }
       }
     },
-    [line, choice, onInterlocutorEvent, messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference],
+    [line, choice, onInterlocutorEvent, messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
   );
 
   // Botón de «¿a quién te refieres?»: repite la última petición ya con la persona elegida.
   const clarify = useCallback((candidate: InterlocutorCandidate) => {
     const last = messages.filter((m) => m.role === "user").at(-1);
-    if (last) void send(last.content, undefined, candidate.ref);
+    if (last) void send(last.content, undefined, undefined, candidate.ref);
   }, [messages, send]);
 
   const cancel = useCallback(() => {
@@ -292,6 +299,8 @@ export function useChat(
   }, []);
 
   return {
+    navigationContext: loadedRevision.current === revision ? navigationContext : undefined,
+    lastTurnNavigation: loadedRevision.current === revision && lastTurnNavigation?.threadId === threadId && lastTurnNavigation.sessionRevision === revision ? lastTurnNavigation : null,
     messages: loadedRevision.current === revision && loadedThreadId === threadId ? messages : [],
     streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming,
     sendDisabled: !enabled || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
