@@ -161,6 +161,64 @@ export function threadRoutes(
     return c.json({ ...thread, messages, automation });
   });
 
+  // C04: append presentation messages without replacing the existing transcript.
+  // Client roles are display data, never verified cognitive authorship or authority.
+  app.post("/:id/messages", async (c) => {
+    const owner = c.get("owner");
+    const id = c.req.param("id");
+    const messageSchema = z.object({
+      id: z.string().min(1).max(200),
+      role: z.enum(["user", "assistant"]),
+      content: z.string().max(32000),
+      timestamp: z.string().max(100).optional(),
+      attachment: z.object({ id: z.string().max(200), name: z.string().max(500), size: z.number().nonnegative().optional() }).optional(),
+    });
+    const incoming = z.object({ messages: z.array(messageSchema).min(1).max(1000) }).parse(await c.req.json()).messages;
+    if (Buffer.byteLength(JSON.stringify(incoming), "utf8") > 256000)
+      throw new AppError("Message batch exceeds budget", 413);
+    const updated = await db.transaction(async (tx) => {
+      const thread = await tx.get<Thread>(owner, "threads", id);
+      if (!thread) throw new AppError("Thread not found", 404);
+      // Claim the revision first, in the same lock order as replacement.
+      const claimed = await tx.compareAndSwapExact<Thread>(owner, "threads", id, { ...thread }, {});
+      if (!claimed) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+      const conversation = await tx.get<{ id: string; messages: unknown[] }>(owner, "conversations", id);
+      if (!conversation || !Array.isArray(conversation.messages) || conversation.messages.length !== thread.messageCount)
+        throw new AppError("Conversation unavailable; reload required", 409);
+      const messages = [...conversation.messages];
+      const byId = new Map<string, unknown>();
+      for (const value of messages) {
+        if (typeof value !== "object" || value === null || !("id" in value) || typeof value.id !== "string" || byId.has(value.id))
+          throw new AppError("Existing message identity unavailable", 409);
+        byId.set(value.id, value);
+      }
+      for (const message of incoming) {
+        if (byId.has(message.id)) {
+          const prior = messageSchema.safeParse(byId.get(message.id));
+          if (!prior.success || JSON.stringify(prior.data) !== JSON.stringify(message))
+            throw new AppError("Message identity conflict", 409);
+          continue;
+        }
+        messages.push(message);
+        byId.set(message.id, message);
+      }
+      if (messages.length > 1000) throw new AppError("Message limit exceeded", 413);
+      if (messages.length === conversation.messages.length) return thread;
+      const title = thread.title === "Nuevo chat"
+        ? incoming.find(m => m.role === "user")?.content.slice(0, 60).trim() || thread.title
+        : thread.title;
+      const next = await tx.compareAndSwapExact<Thread>(owner, "threads", id, { ...claimed }, {
+        title, messageCount: messages.length,
+        updatedAt: new Date(Math.max(Date.now(), Date.parse(thread.updatedAt) + 1)).toISOString(),
+      });
+      if (!next) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+      if (!await tx.compareAndSwapExact(owner, "conversations", id, { ...conversation }, { messages }))
+        throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+      return next;
+    });
+    return c.json(updated);
+  });
+
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.put("/:id", async (c) => {
     const owner = c.get("owner");
