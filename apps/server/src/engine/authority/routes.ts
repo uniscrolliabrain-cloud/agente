@@ -28,6 +28,11 @@ export function authorityRoutes(gate: AuthorityGate) {
       proposer: { kind: "human", actorId: ctx.actor.id, surface }, createdAt: new Date().toISOString() });
     return c.json(await gate.authorize(proposal, { tenantId: ctx.tenantId, actor: ctx.actor }));
   });
+  app.get("/reviews/:reviewId", async (c) => {
+    const ctx = c.get("ctx")!;
+    c.header("Cache-Control", "no-store");
+    return c.json(await gate.reviewStatus(c.req.param("reviewId"), ctx));
+  });
   app.post("/reviews/:reviewId/decide", async (c) => {
     const ctx = c.get("ctx")!;
     const body = decideSchema.parse(await c.req.json());
