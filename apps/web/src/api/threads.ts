@@ -87,3 +87,11 @@ export function touchThreadPresence(id: string): Promise<ThreadPresence> {
 export async function leaveThreadPresence(id: string): Promise<void> {
   await apiFetch(`/api/threads/${encodeURIComponent(id)}/presence/leave`, { method: "POST", body: {} });
 }
+
+
+/** Append visible transcript messages; this is not a cognitive receipt. */
+export function appendThreadMessages(id: string, messages: ChatMessage[]): Promise<Thread> {
+  return apiFetch<Thread>(`/api/threads/${encodeURIComponent(id)}/messages`, {
+    method: "POST", body: { messages },
+  });
+}
