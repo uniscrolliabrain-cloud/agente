@@ -89,7 +89,8 @@ export async function recordProfessionalPrompt(
   const remaining = input.maxBytes - Buffer.byteLength(header,"utf8");
   if (remaining < 64) throw Error("AGNTES_PROMPT_BUDGET");
   const snapshot = await context.prepared(identity,input.query,Math.min(4000,remaining),10);
-  const text = header + JSON.stringify(snapshot.segments.map(s=>({refId:s.refId,text:s.text,trust:s.trust})));
+  // Fast must retain the exact served segment text, as runtime.chat does.
+  const text = header + (input.lane === "fast" ? snapshot.segments.map(s=>s.text).join("\n") : JSON.stringify(snapshot.segments.map(s=>({refId:s.refId,text:s.text,trust:s.trust}))));
   if (Buffer.byteLength(text,"utf8") > input.maxBytes) throw Error("AGNTES_PROMPT_BUDGET");
   const current = await context.readSnapshot(identity,snapshot.id);
   if (!current || current.digest !== snapshot.digest) throw Error("AGNTES_PROMPT_SNAPSHOT_CHANGED");

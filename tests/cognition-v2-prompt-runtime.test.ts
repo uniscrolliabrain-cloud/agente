@@ -79,6 +79,9 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     assert.equal(envelope.text, delivered.prompt, "el proveedor recibe el texto registrado, no una copia");
     assert.equal(envelope.digest, digest({ text: envelope.text, messages: envelope.messages }));
     assert.deepEqual(envelope.messages, delivered.messages);
+    assert.equal(envelope.tokens, Buffer.byteLength(delivered.prompt,"utf8"));
+    assert.equal(envelope.messageTokens, Buffer.byteLength(JSON.stringify(delivered.messages),"utf8"));
+    assertFastPromptBudget(delivered.prompt, delivered.messages);
     assert.equal(envelope.messages.at(-1)?.content, "Hola");
     assert.equal(envelope.snapshotId, run.snapshot_id);
     assert.equal(envelope.segments.length, 1);
