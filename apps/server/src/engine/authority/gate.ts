@@ -217,6 +217,23 @@ export class AuthorityGate implements AuthorityPort {
     });
   }
 
+  /** Read-only review metadata; never expose arbitrary proposal input via this endpoint. */
+  async reviewStatus(reviewId: string, ctx: PolicyContext) {
+    const p = this.ports;
+    if (ctx.actor.kind !== "human" || !ctx.actor.active || ctx.actor.tenantId !== ctx.tenantId ||
+        ctx.actor.id !== ctx.actor.userId || !(await p.member(ctx.tenantId, ctx.actor.id))?.canApprove)
+      throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    const pointer = await p.store.get<{ decisionId: string; owner: string }>(KERNEL_OWNER, "operation-reviews", reviewId);
+    const record = pointer && await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", pointer.decisionId);
+    const review = pointer && await p.store.get<ReviewRecord>(pointer.owner, "actions", reviewId);
+    if (!pointer || !record || !review || record.tenantId !== ctx.tenantId || review.tenantId !== ctx.tenantId ||
+        record.reviewId !== reviewId || record.owner !== pointer.owner || review.principal !== record.owner ||
+        review.operationDecisionId !== record.id || review.revision !== record.revision || review.hash !== record.revision)
+      throw new AppError("Review not found", 404);
+    return { decision: this.view(record), reviewStatus: review.status, expiresAt: review.expiresAt,
+      capabilityId: record.target.id, operation: record.target.operation };
+  }
+
   async decide(reviewId: string, revision: string, decision: "approve" | "reject", ctx: PolicyContext): Promise<AuthorityDecision> {
     const p = this.ports;
     const pointer = await p.store.get<{ decisionId: string; owner: string }>(KERNEL_OWNER, "operation-reviews", reviewId);
