@@ -55,9 +55,10 @@ export default function MessageBubbleUX({ message, onQuickAction, enter }: Props
       data-enter={enter ? "true" : undefined}
     >
       <div className="v2-assistant-avatar cux-avatar" aria-hidden="true">
-        IA
+        {message.author ? message.author.trim().slice(0, 1).toUpperCase() : "IA"}
       </div>
       <div className="v2-assistant-body cux-assistant-body">
+        {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)", marginBottom: 2 }}>{message.author}</div>}
         {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
         <div className="v2-assistant-text cux-assistant-text">
           <Markdown text={message.content} />

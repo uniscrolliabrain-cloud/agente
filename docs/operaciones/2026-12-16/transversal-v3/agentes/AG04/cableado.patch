@@ -1,0 +1,22 @@
+diff --git a/apps/server/src/engine/cognition/v2/storage.ts b/apps/server/src/engine/cognition/v2/storage.ts
+--- a/apps/server/src/engine/cognition/v2/storage.ts
++++ b/apps/server/src/engine/cognition/v2/storage.ts
+@@ -4,1 +4,2 @@
+ import type { Store } from "../../../db.ts";
++import { ensureSchema as ensureTransversalAg04Schema } from "../../transversal/thread/index.ts";
+@@ -31,3 +32,4 @@
+ export async function installCognitionV2(db: Store): Promise<void> {
++  await ensureTransversalAg04Schema(db);
+   // No destructive changes; event source records and legacy readers remain intact.
+   for (const sql of [
+diff --git a/apps/server/src/engine/cognition/v2/rls.ts b/apps/server/src/engine/cognition/v2/rls.ts
+--- a/apps/server/src/engine/cognition/v2/rls.ts
++++ b/apps/server/src/engine/cognition/v2/rls.ts
+@@ -4,5 +4,5 @@
+-export const cognitionTables = [
++export const cognitionTables = [...[
+   "egress_quotas", "egress_receipts", "rag_refs", "import_plans", "import_receipts", "attention", "chat_runs", "lane_locks", "lane_slots", "lane_usage",
+   "slow_jobs", "sequences", "events", "cursors", "inbox", "objects", "edges",
+   "revocations", "deliveries", "delivery_recoveries", "snapshots", "prompts",
+-].map((name) => `cognition_v2_${name}`);
++].map((name) => `cognition_v2_${name}`), "transversal_ag04_thread_state", "transversal_ag04_receipts"];

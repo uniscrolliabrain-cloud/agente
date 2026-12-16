@@ -94,6 +94,11 @@ const minimalPayload: Record<string, Record<string, unknown>> = {
   "kernel.turn.opened": { turnId: "t1" },
   "build.applied": { buildId: "b1", kind: "workspace", target: "w1" },
   "message.edited": { messageId: "m1" },
+  // TRANSVERSAL_V3 - anuncios de filas durables.
+  "transversal.transfer.decided": { proposalId: "p1", decisionId: "d1", status: "allowed" },
+  "transversal.errand.updated": { errandId: "e1", threadId: "t1", state: "proposed" },
+  "transversal.delivery.created": { deliveryId: "d1", recipientActorId: "a1", tenantId: "t1", title: "Un encargo ha terminado", summary: "Texto" },
+  "transversal.human_message.sent": { messageId: "m1", conversationId: "c1", fromActorId: "a1", toActorId: "a2", fromName: "Ana", text: "Hola" },
   // COGNITION_CARD_EVENTS_V1 - payloads minimos de la tarjeta cognitiva.
   "cognition.card.created": {
     cardId: "card-1",

@@ -1,0 +1,27 @@
+{
+  "campaign": "transversal-v3",
+  "baseBranch": "campaign/transversal-v3/base",
+  "docs": "docs/operaciones/2026-12-16/transversal-v3",
+  "frozen": [
+    "packages/domain/src/transversal.ts",
+    "apps/server/src/engine/transversal/ports.ts",
+    "scripts/transversal/lanes.json",
+    "scripts/transversal/check-ownership.mjs",
+    "tests/transversal/contract.test.ts"
+  ],
+  "lanes": {
+    "AG01": { "name": "Directorio de interlocutores", "paths": ["apps/server/src/engine/transversal/directory/**", "tests/transversal/ag01/**"] },
+    "AG02": { "name": "Intención conversacional (léxico + JEV)", "paths": ["apps/server/src/engine/transversal/intent/**", "tests/transversal/ag02/**"] },
+    "AG03": { "name": "Autoridad de transferencia (kernel)", "paths": ["apps/server/src/engine/transversal/authority/**", "tests/transversal/ag03/**"] },
+    "AG04": { "name": "Estado durable del interlocutor del hilo (runtime)", "paths": ["apps/server/src/engine/transversal/thread/**", "tests/transversal/ag04/**"] },
+    "AG05": { "name": "Puente de contexto (continuidad)", "paths": ["apps/server/src/engine/transversal/bridge/**", "tests/transversal/ag05/**"] },
+    "AG06": { "name": "Presentación al chat (AG-UI)", "paths": ["apps/server/src/engine/transversal/presenter/**", "tests/transversal/ag06/**"] },
+    "AG07": { "name": "Chat web: interlocutor y transición", "paths": ["apps/web/src/transversal/**", "tests/transversal/ag07/**"] },
+    "AG08": { "name": "Encargos entre profesionales", "paths": ["apps/server/src/engine/transversal/errands/**", "tests/transversal/ag08/**"] },
+    "AG09": { "name": "Entrega asíncrona transversal", "paths": ["apps/server/src/engine/transversal/deliveries/**", "tests/transversal/ag09/**"] },
+    "AG10": { "name": "Comunicación con humanos", "paths": ["apps/server/src/engine/transversal/humans/**", "tests/transversal/ag10/**"] },
+    "AG11": { "name": "Orquestador del turno (el circuito vertical)", "paths": ["apps/server/src/engine/transversal/orchestrator/**", "tests/transversal/ag11/**"] },
+    "AG12": { "name": "Certificación E2E y censo de cableado", "paths": ["tests/transversal/ag12/**", "scripts/transversal/ag12/**"] }
+  },
+  "sharedPerLane": ["docs/operaciones/2026-12-16/transversal-v3/agentes/{lane}/**"]
+}

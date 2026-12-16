@@ -1,0 +1,9 @@
+# AG04 — Cableado
+Base 410be41a; aplicar solamente en fase de convergencia.
+1. storage.ts:31 installCognitionV2: importar ensureSchema desde ../../transversal/thread/index.ts y llamarlo al inicio de la instalación por propietario. prepareCognitionStorage:20 mantiene la rama restringida sin DDL.
+2. rls.ts:4 cognitionTables: añadir las dos tablas AG04 al inventario (fuera del map de prefijo cognition_v2). Así installCognitionRls y assertCognitionRls las incluyen. Instalar antes de habilitar tráfico. Revisar grants y políticas no esperadas; no ejecutar DDL desde el runtime restringido.
+3. En el futuro engine/transversal/index.ts, construir threads: new DurableThreadInterlocutorStore(db, clock, events), con Store existente y reloj e EventSink comunes. El evento conversation.routed ya está registrado en schemas.ts:820. Adaptador real debe aceptar receiptId como correlación y respetar tenant/actor.
+4. runtime.ts:272–282: AG11 controla el circuito antes de la selección de perfil; debe leer el estado incluso en turnos sin transferencia y conservar authorizedConversationProfile. No aceptar identidad del cliente. Revalidar actor/persona y política antes de apply; no presentar connected para stale o decisión denegada. AG07 debe hidratar UI del estado servidor al recargar.
+5. Flag TRANSVERSAL_V3=1 y tenant en TRANSVERSAL_V3_TENANTS para ejecución; migración previa independiente.
+6. Ejecutar ownership, typecheck, contrato, tests AG04, Postgres/RLS restringido, E02/E04/E09 según AG12. Verificar reinicio real, dos conexiones, pérdida de bus y revalidación; no confundir reconstrucción de instancia con reinicio de DB.
+Parche textual preparado con contexto real leído por GitHub; no generado ni validado mediante git diff por falta de checkout. No incluye el constructor compartido aún inexistente ni patch AG11. No aplicar sin revisar.

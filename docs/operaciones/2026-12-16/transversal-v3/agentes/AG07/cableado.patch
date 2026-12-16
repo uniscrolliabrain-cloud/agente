@@ -1,0 +1,851 @@
+diff --git a/apps/web/src/hooks/useChat.ts b/apps/web/src/hooks/useChat.ts
+--- a/apps/web/src/hooks/useChat.ts
++++ b/apps/web/src/hooks/useChat.ts
+@@ -1,271 +1,292 @@
+-// BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
+-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+-import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
+-import { streamChat, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
+-import { getThread, saveThreadMessages } from "../api/threads";
+-import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
+-import type { ChatAttachment, ChatMessage } from "../types/api";
+-
+-// AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
+-// y ejecucion esta vinculado el hilo que esta mirando.
+-interface ThreadAutomation {
+-  automationId: string;
+-  personaId: string;
+-  executionId?: string;
+-  entityId?: string;
+-}
+-
+-function uid(): string {
+-  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+-}
+-function now(): string {
+-  return new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+-}
+-
+-export function useChat(
+-  enabled: boolean,
+-  threadId: string | null,
+-  onSaved?: (id: string) => void,
+-  onUserIntent?: (text: string, messageId: string, threadId: string) => void,
+-  workspaceReference?: WorkspaceReferenceHint,
+-) {
+-  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+-  const loadedRevision = useRef<number | null>(null);
+-  const threadVersion = useRef<string | null>(null);
+-  const [historyBlocked, setHistoryBlocked] = useState(false);
+-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+-  const [streaming, setStreaming] = useState(false);
+-  const [streamBuf, setStreamBuf] = useState("");
+-  const [tools, setTools] = useState<ToolCall[]>([]);
+-  const [error, setError] = useState<string | null>(null);
+-  const [automation, setAutomation] = useState<ThreadAutomation | null>(null);
+-  const abortRef = useRef<AbortController | null>(null);
+-  const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
+-
+-  useEffect(() => {
+-    loadedRevision.current = null;
+-    threadVersion.current = null;
+-    setHistoryBlocked(false);
+-    setRoleId(undefined);
+-    setPersonaId(undefined);
+-    setMessages([]);
+-    setAutomation(null);
+-    setStreaming(false);
+-    setStreamBuf("");
+-    setTools([]);
+-    setError(null);
+-    setLoadedThreadId(null);
+-    if (!enabled || !threadId) return;
+-
+-    const session = captureSession();
+-    let cancelled = false;
+-    void (async () => {
+-      try {
+-        const thread = await getThread(threadId);
+-        if (cancelled || !session.isCurrent()) return;
+-        if (thread.id !== threadId || !thread.updatedAt) throw new Error("Identidad o versión del hilo no verificable");
+-        loadedRevision.current = revision;
+-        threadVersion.current = thread.updatedAt;
+-        setLoadedThreadId(threadId);
+-        setMessages(thread.messages ?? []);
+-        setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
+-        setError(null);
+-      } catch (err) {
+-        if (cancelled || !session.isCurrent()) return;
+-        setError(err instanceof Error ? err.message : "No se pudo cargar la conversación");
+-      }
+-    })();
+-    return () => {
+-      cancelled = true;
+-      const previousRun = abortRef.current;
+-      abortRef.current = null;
+-      previousRun?.abort();
+-    };
+-  }, [enabled, threadId, revision]);
+-
+-  const [roleId, setRoleId] = useState<string | undefined>(undefined);
+-  // PERSONA_CHAT_SELECT_V1 - profesional digital elegido (LAIA, Marcos...). El
+-  // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
+-  const [personaId, setPersonaId] = useState<string | undefined>(undefined);
+-
+-  const send = useCallback(
+-    async (text: string, attachment?: ChatAttachment) => {
+-      if (loadedRevision.current !== getSessionRevision()) return;
+-      const session = captureSession();
+-      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || !threadVersion.current) return;
+-      const expectedUpdatedAt = threadVersion.current;
+-      const trimmed = text.trim();
+-      const userMsg: ChatMessage = {
+-        id: uid(),
+-        role: "user",
+-        content: trimmed || `Adjunto: ${attachment?.name ?? "archivo"}`,
+-        timestamp: now(),
+-        attachment,
+-      };
+-      const history = [...messages, userMsg];
+-      setMessages(history);
+-      setStreaming(true);
+-      setStreamBuf("");
+-      setTools([]);
+-      setError(null);
+-
+-      const controller = new AbortController();
+-      abortRef.current = controller;
+-      const isCurrentRun = () => abortRef.current === controller && session.isCurrent();
+-
+-      const llmContent = attachment
+-        ? `${trimmed || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]`
+-        : trimmed;
+-
+-      let assistantText = "";
+-      let localTools: ToolCall[] = [];
+-      let runErrorMessage: string | null = null;
+-      // CHAT_STREAM_THROTTLE_V1 - un setState por token re-renderizaba toda la app
+-      // (barra, vista activa, sidebar y chat). Se agrupa a ~12 pintados por segundo;
+-      // el typewriter interpola igual y el texto sigue saliendo fluido.
+-      let pendingText = "";
+-      let flushHandle: ReturnType<typeof setTimeout> | null = null;
+-      let lastFlush = 0;
+-      const flushText = () => {
+-        flushHandle = null;
+-        lastFlush = Date.now();
+-        if (isCurrentRun()) setStreamBuf(pendingText);
+-      };
+-      const pushText = (text: string) => {
+-        pendingText = text;
+-        const elapsed = Date.now() - lastFlush;
+-        if (elapsed >= 80) {
+-          flushText();
+-          return;
+-        }
+-        if (flushHandle === null) flushHandle = setTimeout(flushText, 80 - elapsed);
+-      };
+-
+-      try {
+-        if (trimmed) onUserIntent?.(trimmed, userMsg.id, threadId);
+-        await streamChat(
+-          {
+-            threadId,
+-            runId: uid(),
+-            ...(roleId ? { roleId } : {}),
+-            ...(personaId ? { personaId } : {}),
+-            ...(workspaceReference ? { workspaceReference } : {}),
+-            // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
+-            // envia la cola reciente, el hilo completo sigue guardado.
+-            messages: history.map((m, i) =>
+-              i === history.length - 1
+-                ? { id: m.id, role: m.role, content: llmContent }
+-                : { id: m.id, role: m.role, content: m.content },
+-            ).slice(personaId ? -16 : 0),
+-          },
+-          (event: AgUiEvent) => {
+-            if (!isCurrentRun()) return;
+-            const at = Date.now();
+-            if (
+-              (event.type === "TEXT_MESSAGE_CONTENT" || event.type === "TEXT_MESSAGE_CHUNK") &&
+-              typeof event.delta === "string"
+-            ) {
+-              assistantText += event.delta;
+-              pushText(assistantText);
+-            } else if (event.type === "RUN_STARTED") {
+-              localTools = toolsReducer(localTools, { type: "RUN_STARTED" });
+-              setTools([...localTools]);
+-            } else if (event.type === "TOOL_CALL_START" && typeof event.toolCallName === "string") {
+-              localTools = toolsReducer(localTools, {
+-                type: "TOOL_CALL_START",
+-                id: String(event.toolCallId ?? uid()),
+-                name: event.toolCallName,
+-                at,
+-              });
+-              setTools([...localTools]);
+-            } else if (event.type === "TOOL_CALL_END") {
+-              localTools = toolsReducer(localTools, {
+-                type: "TOOL_CALL_END",
+-                id: String(event.toolCallId ?? ""),
+-                at,
+-              });
+-              setTools([...localTools]);
+-            } else if (event.type === "RUN_ERROR") {
+-              runErrorMessage = String(event.message ?? "Error del modelo");
+-            }
+-          },
+-          controller.signal,
+-        );
+-
+-        if (!isCurrentRun()) return;
+-        // CHAT_NO_PARTIAL_COMMIT_V1 (core-07 PS-03, F29): error always defeats partial text.
+-        if (runErrorMessage) {
+-          setError(runErrorMessage);
+-          return;
+-        }
+-
+-        if (!assistantText.trim()) {
+-          setError("La respuesta terminó sin texto");
+-          return;
+-        }
+-        const finalAssistant: ChatMessage = {
+-          id: uid(),
+-          role: "assistant",
+-          content: assistantText.trim(),
+-          timestamp: now(),
+-          tools: localTools.length > 0 ? localTools : undefined,
+-        };
+-        const finalHistory = [...history, finalAssistant];
+-        setMessages(finalHistory);
+-        setStreamBuf("");
+-        setTools([]);
+-        try {
+-          session.assertCurrent();
+-          const saved = await saveThreadMessages(threadId, finalHistory, expectedUpdatedAt);
+-          if (isCurrentRun()) {
+-            if (saved.id !== threadId || !saved.updatedAt) throw new Error("Recibo de historial no verificable");
+-            threadVersion.current = saved.updatedAt;
+-            if (!threadVersion.current) setHistoryBlocked(true);
+-            onSaved?.(threadId);
+-          }
+-        } catch {
+-          if (isCurrentRun()) {
+-            threadVersion.current = null;
+-            setHistoryBlocked(true);
+-            setError("Respuesta recibida; persistencia del historial no confirmada. Conserva el texto y vuelve a abrir el hilo antes de continuar.");
+-          }
+-        }
+-      } catch (err) {
+-        if (!isCurrentRun()) return;
+-        if (controller.signal.aborted) setError("Cancelado por el usuario");
+-        else setError(err instanceof Error ? err.message : "Error en el stream");
+-      } finally {
+-        if (flushHandle !== null) clearTimeout(flushHandle);
+-        flushHandle = null;
+-        if (isCurrentRun()) {
+-          setStreaming(false);
+-          setStreamBuf("");
+-          setTools([]);
+-          abortRef.current = null;
+-        }
+-      }
+-    },
+-    [messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference],
+-  );
+-
+-  const cancel = useCallback(() => {
+-    abortRef.current?.abort();
+-  }, []);
+-
+-  return {
+-    messages: loadedRevision.current === revision && loadedThreadId === threadId ? messages : [],
+-    streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming,
+-    sendDisabled: !enabled || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+-    streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
+-    tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
+-    error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
+-    automation: loadedRevision.current === revision && loadedThreadId === threadId ? automation : null,
+-    send,
+-    cancel,
+-    threadId,
+-    roleId: loadedRevision.current === revision ? roleId : undefined,
+-    setRoleId,
+-    personaId: loadedRevision.current === revision ? personaId : undefined,
+-    setPersonaId,
+-  };
+-}
++// BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
++import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
++import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
++import { streamChat, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
++import { getThread, saveThreadMessages } from "../api/threads";
++import { useInterlocutor } from "../transversal/useInterlocutor";
++import { threadInterlocutorStateSchema, type ThreadInterlocutorState } from "../../../../packages/domain/src/transversal";
++import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
++import type { ChatAttachment, ChatMessage } from "../types/api";
++
++// AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
++// y ejecucion esta vinculado el hilo que esta mirando.
++interface ThreadAutomation {
++  automationId: string;
++  personaId: string;
++  executionId?: string;
++  entityId?: string;
++}
++
++function uid(): string {
++  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
++}
++function now(): string {
++  return new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
++}
++
++export function useChat(
++  enabled: boolean,
++  threadId: string | null,
++  onSaved?: (id: string) => void,
++  onUserIntent?: (text: string, messageId: string, threadId: string) => void,
++  workspaceReference?: WorkspaceReferenceHint,
++) {
++  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
++  const [snapshot, setSnapshot] = useState<ThreadInterlocutorState | null>(null);
++  const [manualSelection, setManualSelection] = useState(false);
++  const [snapshotSession, setSnapshotSession] = useState<number | null>(null);
++  const transversal = snapshot && snapshot.threadId === threadId && snapshotSession === revision ? snapshot : null;
++  const interlocutor = useInterlocutor(threadId ?? "", transversal?.current ?? {kind:"default"}, transversal?.revision ?? 0, revision);
++  const loadedRevision = useRef<number | null>(null);
++  const threadVersion = useRef<string | null>(null);
++  const [historyBlocked, setHistoryBlocked] = useState(false);
++  const [messages, setMessages] = useState<ChatMessage[]>([]);
++  const [streaming, setStreaming] = useState(false);
++  const [streamBuf, setStreamBuf] = useState("");
++  const [tools, setTools] = useState<ToolCall[]>([]);
++  const [error, setError] = useState<string | null>(null);
++  const [automation, setAutomation] = useState<ThreadAutomation | null>(null);
++  const abortRef = useRef<AbortController | null>(null);
++  const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
++
++  useEffect(() => {
++    loadedRevision.current = null;
++    threadVersion.current = null;
++    setHistoryBlocked(false);
++    setRoleId(undefined);
++    setPersonaId(undefined);
++    setManualSelection(false);
++    setSnapshot(null);
++    setSnapshotSession(null);
++    setMessages([]);
++    setAutomation(null);
++    setStreaming(false);
++    setStreamBuf("");
++    setTools([]);
++    setError(null);
++    setLoadedThreadId(null);
++    if (!enabled || !threadId) return;
++
++    const session = captureSession();
++    let cancelled = false;
++    void (async () => {
++      try {
++        const thread = await getThread(threadId);
++        if (cancelled || !session.isCurrent()) return;
++        if (thread.id !== threadId || !thread.updatedAt) throw new Error("Identidad o versión del hilo no verificable");
++        const raw = (thread as { transversalInterlocutor?: unknown }).transversalInterlocutor;
++        if (raw !== undefined) {
++          const parsed = threadInterlocutorStateSchema.safeParse(raw);
++          if (!parsed.success || parsed.data.threadId !== threadId) throw Error("Estado del interlocutor no verificable");
++          setSnapshot(parsed.data);
++          setSnapshotSession(revision);
++        }
++        loadedRevision.current = revision;
++        threadVersion.current = thread.updatedAt;
++        setLoadedThreadId(threadId);
++        setMessages(thread.messages ?? []);
++        setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
++        setError(null);
++      } catch (err) {
++        if (cancelled || !session.isCurrent()) return;
++        setError(err instanceof Error ? err.message : "No se pudo cargar la conversación");
++      }
++    })();
++    return () => {
++      cancelled = true;
++      const previousRun = abortRef.current;
++      abortRef.current = null;
++      previousRun?.abort();
++    };
++  }, [enabled, threadId, revision]);
++
++  const [roleId, setRoleId] = useState<string | undefined>(undefined);
++  // PERSONA_CHAT_SELECT_V1 - profesional digital elegido (LAIA, Marcos...). El
++  // servidor lo sirve por Cognition V2 solo si esta publicado y activado para ti.
++  const [personaId, setPersonaId] = useState<string | undefined>(undefined);
++
++  const send = useCallback(
++    async (text: string, attachment?: ChatAttachment) => {
++      if (loadedRevision.current !== getSessionRevision()) return;
++      const session = captureSession();
++      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || !threadVersion.current) return;
++      const expectedUpdatedAt = threadVersion.current;
++      const effectivePersonaId = transversal && !manualSelection ? interlocutor.personaIdForNextTurn : personaId;
++      const trimmed = text.trim();
++      const userMsg: ChatMessage = {
++        id: uid(),
++        role: "user",
++        content: trimmed || `Adjunto: ${attachment?.name ?? "archivo"}`,
++        timestamp: now(),
++        attachment,
++      };
++      const history = [...messages, userMsg];
++      setMessages(history);
++      setStreaming(true);
++      setStreamBuf("");
++      setTools([]);
++      setError(null);
++
++      const controller = new AbortController();
++      abortRef.current = controller;
++      const isCurrentRun = () => abortRef.current === controller && session.isCurrent();
++
++      const llmContent = attachment
++        ? `${trimmed || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]`
++        : trimmed;
++
++      let assistantText = "";
++      let localTools: ToolCall[] = [];
++      let runErrorMessage: string | null = null;
++      // CHAT_STREAM_THROTTLE_V1 - un setState por token re-renderizaba toda la app
++      // (barra, vista activa, sidebar y chat). Se agrupa a ~12 pintados por segundo;
++      // el typewriter interpola igual y el texto sigue saliendo fluido.
++      let pendingText = "";
++      let flushHandle: ReturnType<typeof setTimeout> | null = null;
++      let lastFlush = 0;
++      const flushText = () => {
++        flushHandle = null;
++        lastFlush = Date.now();
++        if (isCurrentRun()) setStreamBuf(pendingText);
++      };
++      const pushText = (text: string) => {
++        pendingText = text;
++        const elapsed = Date.now() - lastFlush;
++        if (elapsed >= 80) {
++          flushText();
++          return;
++        }
++        if (flushHandle === null) flushHandle = setTimeout(flushText, 80 - elapsed);
++      };
++
++      try {
++        if (trimmed) onUserIntent?.(trimmed, userMsg.id, threadId);
++        await streamChat(
++          {
++            threadId,
++            runId: uid(),
++            ...(roleId ? { roleId } : {}),
++            ...(effectivePersonaId ? { personaId: effectivePersonaId } : {}),
++            ...(workspaceReference ? { workspaceReference } : {}),
++            // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
++            // envia la cola reciente, el hilo completo sigue guardado.
++            messages: history.map((m, i) =>
++              i === history.length - 1
++                ? { id: m.id, role: m.role, content: llmContent }
++                : { id: m.id, role: m.role, content: m.content },
++            ).slice(effectivePersonaId ? -16 : 0),
++          },
++          (event: AgUiEvent) => {
++            if (!isCurrentRun()) return;
++            if (transversal && event.type === "CUSTOM") interlocutor.onAgUiEvent(event);
++            const at = Date.now();
++            if (
++              (event.type === "TEXT_MESSAGE_CONTENT" || event.type === "TEXT_MESSAGE_CHUNK") &&
++              typeof event.delta === "string"
++            ) {
++              assistantText += event.delta;
++              pushText(assistantText);
++            } else if (event.type === "RUN_STARTED") {
++              localTools = toolsReducer(localTools, { type: "RUN_STARTED" });
++              setTools([...localTools]);
++            } else if (event.type === "TOOL_CALL_START" && typeof event.toolCallName === "string") {
++              localTools = toolsReducer(localTools, {
++                type: "TOOL_CALL_START",
++                id: String(event.toolCallId ?? uid()),
++                name: event.toolCallName,
++                at,
++              });
++              setTools([...localTools]);
++            } else if (event.type === "TOOL_CALL_END") {
++              localTools = toolsReducer(localTools, {
++                type: "TOOL_CALL_END",
++                id: String(event.toolCallId ?? ""),
++                at,
++              });
++              setTools([...localTools]);
++            } else if (event.type === "RUN_ERROR") {
++              runErrorMessage = String(event.message ?? "Error del modelo");
++            }
++          },
++          controller.signal,
++        );
++
++        if (!isCurrentRun()) return;
++        if (transversal) setManualSelection(false);
++        // CHAT_NO_PARTIAL_COMMIT_V1 (core-07 PS-03, F29): error always defeats partial text.
++        if (runErrorMessage) {
++          setError(runErrorMessage);
++          return;
++        }
++
++        if (!assistantText.trim()) {
++          setError("La respuesta terminó sin texto");
++          return;
++        }
++        const finalAssistant: ChatMessage = {
++          id: uid(),
++          role: "assistant",
++          content: assistantText.trim(),
++          timestamp: now(),
++          tools: localTools.length > 0 ? localTools : undefined,
++        };
++        const finalHistory = [...history, finalAssistant];
++        setMessages(finalHistory);
++        setStreamBuf("");
++        setTools([]);
++        try {
++          session.assertCurrent();
++          const saved = await saveThreadMessages(threadId, finalHistory, expectedUpdatedAt);
++          if (isCurrentRun()) {
++            if (saved.id !== threadId || !saved.updatedAt) throw new Error("Recibo de historial no verificable");
++            threadVersion.current = saved.updatedAt;
++            if (!threadVersion.current) setHistoryBlocked(true);
++            onSaved?.(threadId);
++          }
++        } catch {
++          if (isCurrentRun()) {
++            threadVersion.current = null;
++            setHistoryBlocked(true);
++            setError("Respuesta recibida; persistencia del historial no confirmada. Conserva el texto y vuelve a abrir el hilo antes de continuar.");
++          }
++        }
++      } catch (err) {
++        if (!isCurrentRun()) return;
++        if (controller.signal.aborted) setError("Cancelado por el usuario");
++        else setError(err instanceof Error ? err.message : "Error en el stream");
++      } finally {
++        if (flushHandle !== null) clearTimeout(flushHandle);
++        flushHandle = null;
++        if (isCurrentRun()) {
++          setStreaming(false);
++          setStreamBuf("");
++          setTools([]);
++          abortRef.current = null;
++        }
++      }
++    },
++    [messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference, transversal, manualSelection, interlocutor],
++  );
++
++  const cancel = useCallback(() => {
++    abortRef.current?.abort();
++  }, []);
++
++  return {
++    messages: loadedRevision.current === revision && loadedThreadId === threadId ? messages : [],
++    streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming,
++    sendDisabled: !enabled || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
++    streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
++    tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
++    error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
++    automation: loadedRevision.current === revision && loadedThreadId === threadId ? automation : null,
++    send,
++    cancel,
++    threadId,
++    roleId: loadedRevision.current === revision ? roleId : undefined,
++    setRoleId,
++    personaId: loadedRevision.current === revision ? (transversal && !manualSelection ? interlocutor.personaIdForNextTurn : personaId) : undefined,
++    setPersonaId: (id: string | undefined) => { setPersonaId(id); setManualSelection(true); },
++    interlocutorPresentation: transversal && loadedThreadId === threadId ? interlocutor.presentation : null,
++  };
++}
+diff --git a/apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx b/apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx
+--- a/apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx
++++ b/apps/web/src/components/chat-ux-v2/ChatPanelUX.tsx
+@@ -1,138 +1,142 @@
+-// CHAT_UX_V2_PANEL - estructura de ChatPanel.tsx (main d7260009).
+-// Conserva saludo, titular, chips por rol, selector, timeline, lista y
+-// compositor. El compositor es un unico nodo estable en ambas fases: no se
+-// remonta, no pierde borrador ni foco, y se desplaza con continuidad espacial
+-// (FLIP) al pasar de portada a conversacion. Sin cambios de contrato.
+-import { useLayoutEffect, useRef, useState } from "react";
+-import SuggestionChips from "../../components/SuggestionChips";
+-import { useReducedMotion } from "../../hooks/useReducedMotion";
+-import type { ToolCall } from "../../lib/toolsReducer";
+-import type { ChatAttachment, ChatMessage } from "../../types/api";
+-import ChatComposerUX from "./ChatComposerUX";
+-import { CognitionTimeline } from "../chat/CognitionTimeline";
+-import RoleSelector from "../RoleSelector";
+-import PersonaSelector from "../PersonaSelector";
+-import { CHIPS_BY_ROLE, CHIPS_DEFAULT } from "./content";
+-import MessageListUX from "./MessageListUX";
+-import CodeWorkDock from "../code-work/CodeWorkDock";
+-import { useCodeWork } from "../code-work/useCodeWork";
+-
+-export interface ChatUXState {
+-  roleId?: string;
+-  setRoleId?: (id: string | undefined) => void;
+-  personaId?: string;
+-  setPersonaId?: (id: string | undefined) => void;
+-  messages: ChatMessage[];
+-  streaming: boolean;
+-  sendDisabled?: boolean;
+-  streamBuf: string;
+-  tools: ToolCall[];
+-  error: string | null;
+-  send: (text: string, attachment?: ChatAttachment) => void;
+-  cancel: () => void;
+-  threadId: string | null;
+-}
+-
+-interface Props {
+-  chat: ChatUXState;
+-  userName?: string;
+-  upload: (file: File) => Promise<ChatAttachment>;
+-}
+-
+-function greetingFor(name?: string): string {
+-  const hour = new Date().getHours();
+-  const salutation = hour < 6 || hour >= 21 ? "Buenas noches" : hour < 13 ? "Buenos días" : "Buenas tardes";
+-  const firstName = (name ?? "").trim().split(" ")[0];
+-  return firstName ? `${salutation}, ${firstName}` : salutation;
+-}
+-
+-export default function ChatPanelUX({ chat, userName, upload }: Props) {
+-  const [seed, setSeed] = useState("");
+-  // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
+-  const codeWork = useCodeWork();
+-  const isEmpty = chat.messages.length === 0 && !chat.streaming;
+-  const phase = isEmpty ? "home" : "conv";
+-  const reduced = useReducedMotion();
+-  const dockRef = useRef<HTMLDivElement>(null);
+-  const lastRect = useRef<DOMRect | null>(null);
+-  const lastPhase = useRef(phase);
+-  const [seeded] = useState(chat.messages.length > 0);
+-
+-  // Continuidad portada -> conversacion: medimos el compositor y lo llevamos
+-  // desde su posicion central con una animacion breve. Si no hay soporte o se
+-  // prefiere menos movimiento, no se anima nada.
+-  useLayoutEffect(() => {
+-    const el = dockRef.current;
+-    if (!el) return;
+-    const rect = el.getBoundingClientRect();
+-    if (lastPhase.current !== phase && lastRect.current && !reduced) {
+-      const delta = lastRect.current.top - rect.top;
+-      if (Math.abs(delta) > 8 && typeof el.animate === "function") {
+-        el.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], {
+-          duration: 560,
+-          easing: "cubic-bezier(.22,1,.36,1)",
+-        });
+-      }
+-    }
+-    lastRect.current = rect;
+-    lastPhase.current = phase;
+-  }, [phase, reduced]);
+-
+-  const chips = chat.roleId ? (CHIPS_BY_ROLE[chat.roleId] ?? CHIPS_DEFAULT) : CHIPS_DEFAULT;
+-
+-  return (
+-    <div className="cux-stage" data-phase={phase}>
+-      {isEmpty && (
+-        <header className="cux-home" data-enter="true">
+-          <div className="v2-greeting cux-greeting">✦ {greetingFor(userName)}</div>
+-          <h1 className="v2-hero-title cux-title">¿En qué te ayudo hoy?</h1>
+-          <PersonaSelector value={chat.personaId} onChange={chat.streaming ? undefined : chat.setPersonaId} />
+-        </header>
+-      )}
+-
+-      {!isEmpty && (
+-        <div className="cux-conv-top">
+-          <PersonaSelector value={chat.personaId} onChange={chat.streaming ? undefined : chat.setPersonaId} />
+-          <RoleSelector value={chat.roleId} onChange={chat.streaming ? undefined : chat.setRoleId} />
+-        </div>
+-      )}
+-
+-      {chat.streaming && <p role="status" className="cux-chat-status">Turno en curso. El interlocutor solicitado no acredita por sí solo la autoría de la respuesta.</p>}
+-
+-      {!isEmpty && (
+-        <MessageListUX
+-          key={chat.threadId ?? "no-thread"}
+-          messages={chat.messages}
+-          streaming={chat.streaming}
+-          streamBuf={chat.streamBuf}
+-          tools={chat.tools}
+-          seeded={seeded}
+-        />
+-      )}
+-
+-      {!isEmpty && (
+-        <CognitionTimeline refreshKey={`${chat.threadId}:${chat.messages.length}:${chat.streaming}`} />
+-      )}
+-
+-      <div className="cux-dock" ref={dockRef} data-phase={phase}>
+-        {chat.error && <div role="alert" className="cux-chat-error">{chat.error}</div>}
+-        <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
+-        <ChatComposerUX
+-          {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
+-          onSend={chat.send}
+-          onCancel={chat.cancel}
+-          streaming={chat.streaming}
+-          sendDisabled={chat.sendDisabled}
+-          seed={isEmpty ? seed : ""}
+-          onSeedConsumed={() => setSeed("")}
+-          upload={upload}
+-        />
+-        {isEmpty && (
+-          <div className="cux-chips">
+-            <SuggestionChips chips={chips} onSelect={(prompt) => setSeed(prompt)} />
+-          </div>
+-        )}
+-      </div>
+-    </div>
+-  );
+-}
++// CHAT_UX_V2_PANEL - estructura de ChatPanel.tsx (main d7260009).
++// Conserva saludo, titular, chips por rol, selector, timeline, lista y
++// compositor. El compositor es un unico nodo estable en ambas fases: no se
++// remonta, no pierde borrador ni foco, y se desplaza con continuidad espacial
++// (FLIP) al pasar de portada a conversacion. Sin cambios de contrato.
++import { useLayoutEffect, useRef, useState } from "react";
++import SuggestionChips from "../../components/SuggestionChips";
++import { useReducedMotion } from "../../hooks/useReducedMotion";
++import type { ToolCall } from "../../lib/toolsReducer";
++import type { ChatAttachment, ChatMessage } from "../../types/api";
++import ChatComposerUX from "./ChatComposerUX";
++import { CognitionTimeline } from "../chat/CognitionTimeline";
++import RoleSelector from "../RoleSelector";
++import PersonaSelector from "../PersonaSelector";
++import { InterlocutorTransition } from "../../transversal/InterlocutorTransition";
++import type { InterlocutorPresentation } from "../../../../../packages/domain/src/transversal";
++import { CHIPS_BY_ROLE, CHIPS_DEFAULT } from "./content";
++import MessageListUX from "./MessageListUX";
++import CodeWorkDock from "../code-work/CodeWorkDock";
++import { useCodeWork } from "../code-work/useCodeWork";
++
++export interface ChatUXState {
++  roleId?: string;
++  setRoleId?: (id: string | undefined) => void;
++  personaId?: string;
++  setPersonaId?: (id: string | undefined) => void;
++  interlocutorPresentation?: InterlocutorPresentation | null;
++  messages: ChatMessage[];
++  streaming: boolean;
++  sendDisabled?: boolean;
++  streamBuf: string;
++  tools: ToolCall[];
++  error: string | null;
++  send: (text: string, attachment?: ChatAttachment) => void;
++  cancel: () => void;
++  threadId: string | null;
++}
++
++interface Props {
++  chat: ChatUXState;
++  userName?: string;
++  upload: (file: File) => Promise<ChatAttachment>;
++}
++
++function greetingFor(name?: string): string {
++  const hour = new Date().getHours();
++  const salutation = hour < 6 || hour >= 21 ? "Buenas noches" : hour < 13 ? "Buenos días" : "Buenas tardes";
++  const firstName = (name ?? "").trim().split(" ")[0];
++  return firstName ? `${salutation}, ${firstName}` : salutation;
++}
++
++export default function ChatPanelUX({ chat, userName, upload }: Props) {
++  const [seed, setSeed] = useState("");
++  // CODE_WORK_UI_V1 - trabajos de codigo encargados desde este chat.
++  const codeWork = useCodeWork();
++  const isEmpty = chat.messages.length === 0 && !chat.streaming;
++  const phase = isEmpty ? "home" : "conv";
++  const reduced = useReducedMotion();
++  const dockRef = useRef<HTMLDivElement>(null);
++  const lastRect = useRef<DOMRect | null>(null);
++  const lastPhase = useRef(phase);
++  const [seeded] = useState(chat.messages.length > 0);
++
++  // Continuidad portada -> conversacion: medimos el compositor y lo llevamos
++  // desde su posicion central con una animacion breve. Si no hay soporte o se
++  // prefiere menos movimiento, no se anima nada.
++  useLayoutEffect(() => {
++    const el = dockRef.current;
++    if (!el) return;
++    const rect = el.getBoundingClientRect();
++    if (lastPhase.current !== phase && lastRect.current && !reduced) {
++      const delta = lastRect.current.top - rect.top;
++      if (Math.abs(delta) > 8 && typeof el.animate === "function") {
++        el.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], {
++          duration: 560,
++          easing: "cubic-bezier(.22,1,.36,1)",
++        });
++      }
++    }
++    lastRect.current = rect;
++    lastPhase.current = phase;
++  }, [phase, reduced]);
++
++  const chips = chat.roleId ? (CHIPS_BY_ROLE[chat.roleId] ?? CHIPS_DEFAULT) : CHIPS_DEFAULT;
++
++  return (
++    <div className="cux-stage" data-phase={phase}>
++      {isEmpty && (
++        <header className="cux-home" data-enter="true">
++          <div className="v2-greeting cux-greeting">✦ {greetingFor(userName)}</div>
++          <h1 className="v2-hero-title cux-title">¿En qué te ayudo hoy?</h1>
++          <PersonaSelector value={chat.personaId} onChange={chat.streaming ? undefined : chat.setPersonaId} />
++        </header>
++      )}
++
++      {!isEmpty && (
++        <div className="cux-conv-top">
++          <PersonaSelector value={chat.personaId} onChange={chat.streaming ? undefined : chat.setPersonaId} />
++          <RoleSelector value={chat.roleId} onChange={chat.streaming ? undefined : chat.setRoleId} />
++        </div>
++      )}
++
++      <InterlocutorTransition presentation={chat.interlocutorPresentation ?? null} />
++      {chat.streaming && <p role="status" className="cux-chat-status">Turno en curso. El interlocutor solicitado no acredita por sí solo la autoría de la respuesta.</p>}
++
++      {!isEmpty && (
++        <MessageListUX
++          key={chat.threadId ?? "no-thread"}
++          messages={chat.messages}
++          streaming={chat.streaming}
++          streamBuf={chat.streamBuf}
++          tools={chat.tools}
++          seeded={seeded}
++        />
++      )}
++
++      {!isEmpty && (
++        <CognitionTimeline refreshKey={`${chat.threadId}:${chat.messages.length}:${chat.streaming}`} />
++      )}
++
++      <div className="cux-dock" ref={dockRef} data-phase={phase}>
++        {chat.error && <div role="alert" className="cux-chat-error">{chat.error}</div>}
++        <CodeWorkDock items={codeWork.items} busy={codeWork.busy} error={codeWork.error} onDecide={codeWork.decide} />
++        <ChatComposerUX
++          {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
++          onSend={chat.send}
++          onCancel={chat.cancel}
++          streaming={chat.streaming}
++          sendDisabled={chat.sendDisabled}
++          seed={isEmpty ? seed : ""}
++          onSeedConsumed={() => setSeed("")}
++          upload={upload}
++        />
++        {isEmpty && (
++          <div className="cux-chips">
++            <SuggestionChips chips={chips} onSelect={(prompt) => setSeed(prompt)} />
++          </div>
++        )}
++      </div>
++    </div>
++  );
++}

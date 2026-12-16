@@ -1,0 +1,8 @@
+export const corpus = {
+ transfer: ['Pásame con Marcos','pasame con Marcos','PASA CON ANA','Ponme con Pedro','Conéctame con Juan','Quiero hablar con Ana','LAIA, pásame con Marcos','Marcos, ponme con Ana','Pásame con la publicista','Por favor, pásame con Antonio'],
+ return: ['Vuelve','Devuélveme a LAIA','Vuelve a ponerme con LAIA','vuelve con Marcos','DEVUELVEME A ANA','Regresa con Pedro','Quiero volver con LAIA','Por favor vuelve','Volvamos con Ana','Vuelve a LAIA'],
+ errand: ['Dile a Ana que prepare la campaña','Pídele a Marcos que revise las ventas','Encárgale a Pedro que revise el código','Que Ana revise esto','dile a Juan que prepare el informe','PIDELE A ANA QUE ESCRIBA','Que Marcos llame al cliente','LAIA, dile a Ana que lo prepare','Encargale a Antonio que revise los datos','Dile a Pedro que compruebe el resultado'],
+ human_contact: ['Avisa a Juan','Escribe a Lorena','avisa a Ana','ESCRIBE A PEDRO','Avisa a Antonio','Por favor avisa a Marcos','LAIA, avisa a Juan','Escríbele a Lorena','Avisa a Pedro de esto','Escribe a Juan sobre la reunión'],
+ status: ['¿Cómo va lo de Ana?','como va lo de Marcos','¿Cómo va lo que le pedí a Pedro?','COMO VA LO DE JUAN','¿Cómo va el encargo de Ana?','¿En qué estado está lo de Antonio?','LAIA, ¿cómo va lo de Marcos?','¿Qué tal va lo de Pedro?','¿Cómo va la tarea de Ana?','¿Hay novedades sobre el encargo de Juan?'],
+ none: ['Marcos dijo que pasaría mañana','Ana es publicista','Pedro revisó el código','No me pases con Marcos','Si quisiera hablar con Ana te avisaría','¿Qué significa pásame con Marcos?','La frase «pásame con Ana» es un ejemplo','Estoy hablando de Juan','Buenos días','Quiero preparar una campaña','Marcos me pidió que revise esto','No quiero volver con LAIA'],
+} as const;

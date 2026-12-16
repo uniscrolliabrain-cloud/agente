@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import type { ChatMessage } from "../types/api";
+import type { InterlocutorDisplay, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 
 export interface Thread {
   id: string;
@@ -15,6 +16,14 @@ export interface Thread {
 
 export interface ThreadWithMessages extends Thread {
   messages: ChatMessage[];
+  /** TRANSVERSAL_V3 - quién atiende el hilo según el servidor. Ausente: función apagada. */
+  transversalInterlocutor?: ThreadInterlocutor;
+}
+export interface ThreadInterlocutor {
+  threadId: string;
+  current: InterlocutorRef;
+  display: InterlocutorDisplay | null;
+  revision: number;
 }
 
 export async function listThreads(): Promise<Thread[]> {

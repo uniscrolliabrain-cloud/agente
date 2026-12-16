@@ -30,6 +30,8 @@ export function threadRoutes(
   limiter: RateLimiter,
   automationThreads: AutomationThreads,
   authz?: AuthzDeps,
+  /** TRANSVERSAL_V3 - quien atiende el hilo segun el servidor; null con la funcion apagada. */
+  interlocutor?: (threadId: string) => Promise<unknown>,
 ) {
   const app = new Hono<{ Variables: { owner: string; threadTenantId: string; threadActorId: string } }>();
   // THREAD_TENANT_SCOPE_V1 (A19 PS1): the selected session also partitions
@@ -158,7 +160,8 @@ export function threadRoutes(
     // AUTOMATION_THREAD_EXPOSE_V1 (campana 13) - el panel ve a que automatizacion
     // y ejecucion esta vinculado el hilo, para enlazar la evidencia.
     const automation = await automationThreads.get({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
-    return c.json({ ...thread, messages, automation });
+    const transversalInterlocutor = await interlocutor?.(id) ?? null;
+    return c.json({ ...thread, messages, automation, ...(transversalInterlocutor ? { transversalInterlocutor } : {}) });
   });
 
   // C04: append presentation messages without replacing the existing transcript.

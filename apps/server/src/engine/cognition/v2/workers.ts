@@ -52,7 +52,10 @@ export async function runCognitionWorkers(runtime: CognitionV2Runtime, signal: A
         throw observationError;
       }
       if (signal.aborted) return false;
-      return runtime.slow.tick(tenant, signal);
+      const worked = await runtime.slow.tick(tenant, signal);
+      // TRANSVERSAL_V3 - errands move with the queue that does their work.
+      if (!signal.aborted) await runtime.transversal?.tick(tenant);
+      return worked;
     },
     delivery: (tenant) => runtime.deliveryRecovery.tick(tenant),
     receipts: async (tenant) => {

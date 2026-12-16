@@ -957,6 +957,16 @@ app.get("/api/health", async (c) => {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
     cognitionV2.personaRegistry = personaRegistry;
     cognitionV2.reconcilePersonaActivation = reconcilePersonaActivation;
+    // TRANSVERSAL_V3 - comunicación natural entre interlocutores. Apagada por defecto.
+    const { transversalTenants, installTransversal, TransversalRuntime } = await import("./engine/transversal/compose.ts");
+    const transversal = new Set([...transversalTenants(process.env)].filter(tenant => cognitionV2.tenants.has(tenant)));
+    if (transversal.size) {
+      await installTransversal(db);
+      cognitionV2.transversal = new TransversalRuntime({ db, tenants: transversal, cognition: cognitionV2, registry: personaRegistry,
+        reconcile: reconcilePersonaActivation, users, memberships: tenantService, bus });
+      const { transversalRoutes } = await import("./transversal-routes.ts");
+      app.route("/api/transversal", transversalRoutes(cognitionV2));
+    }
     app.route("/api/cognition-v2", cognitionV2Routes(cognitionV2, async (identity, origin, jobId) => {
       const { tenantId, actorId } = identity;
       const executorRoleId = slowExecutorRole(tenantId, actorId);
@@ -1115,7 +1125,12 @@ app.post("/api/billing/customer", async (c) => {
   // TENANT_LIMITER_WIRE_ROUTES_V1 — rag recibe tenantService para rate limit real.
   app.route("/api/rag", ragRoutes(rag, db, files, tenantLimiter, tenantService, { pdp, fieldFilter }));
   // TENANT_LIMITER_WIRE_ROUTES_V1 — threads recibe tenantService para rate limit real.
-  app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter }));
+  app.route("/api/threads", threadRoutes(tdb, tenantLimiter, automationThreads, { pdp, fieldFilter },
+    async (threadId) => {
+      const scope = currentTenantScope();
+      if (!scope || !cognitionV2?.transversal?.enabledFor(scope.tenantId)) return null;
+      return cognitionV2.transversal.snapshot(await cognitionV2.identity(scope.tenantId, scope.actorId, scope.actorId, "chat"), threadId);
+    }));
   const { portfolioRoutes } = await import("./portfolio-routes.ts");
   app.route("/api/portfolio", portfolioRoutes(tdb, { pdp, fieldFilter }, authorizeWorkspaceRead));
   // PROJECTS_TENANT_STORE_V1 (integracion conexion-20): con el store crudo los
