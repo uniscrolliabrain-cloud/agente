@@ -31,3 +31,11 @@ Véase [Producto](02-PRODUCTO.md), [Arquitectura](03-ARQUITECTURA.md) y [Hoja de
 ## Una arquitectura finita para una realidad abierta
 
 El producto no pretende programar de antemano todas las empresas posibles. Define una gramática delimitada de entidades, relaciones, estados, acontecimientos, capacidades y procedimientos con la que representar realidades abiertas. El núcleo, sus invariantes y sus mecanismos de composición pueden estabilizarse; las empresas, el conocimiento y las combinaciones de patrones siguen siendo extensibles. Ampliar el repertorio no exige modificar las primitivas en cada ocasión.
+
+## Universalidad estructural y diversidad semántica
+
+La especialización profesional reside en el conocimiento, los procedimientos, las capacidades y el contexto, no en un kernel distinto para cada actividad. Conviene distinguir las primitivas comunes, la configuración empresarial y las circunstancias de cada situación. El lenguaje permite interpretar aquello que no necesita formalizarse como una regla determinista.
+
+La infraestructura organiza representaciones de la realidad sin sustituir sus registros autorizados: una card sobre una factura no es la factura. Relevancia, evidencia, viabilidad y autoridad son dimensiones independientes. Una propuesta puede ser útil y estar prohibida, o estar permitida y no ser viable.
+
+Antecedentes y límites de esta formulación: [recuperación de los whitepapers](../legacy/curation/01-FUNDAMENTOS-Y-WHITEPAPERS.md).
