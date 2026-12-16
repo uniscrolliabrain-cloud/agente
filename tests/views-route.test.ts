@@ -140,3 +140,59 @@ test("view envelope fails closed on missing permission, false freshness or mixed
   assert.equal(parseViewEnvelope({...base,freshness:{generatedAt:now,stale:false}}),null);
   assert.equal(parseViewEnvelope({...base,permissions:{canView:false,canAct:["write"]}}),null);
 });
+
+test("mounted views endpoint serves only an exact authorized entity result", async () => {
+  const original = ALL_WORKSPACES.find(m => m.manifest.id === "hubspot")!;
+  const declaration = original.views[0]!;
+  const handler = original.queries[declaration.query]!;
+  const module: WorkspaceModule = {
+    ...original,
+    queries: {
+      ...original.queries,
+      [declaration.query]: {
+        ...handler,
+        handle: async (_services, _context, envelope) => {
+          const id = envelope.parameters.entityId;
+          if (id === "missing") return { status: "empty", items: [], total: 0 };
+          if (id === "foreign") return { status: "forbidden", items: [] };
+          const row = { id: "entity-1", name: "Authorized entity", tenantId: "tenant-1" };
+          if (id === "aggregate") return { status: "ok", items: [{ ...row, id }], total: 2 };
+          if (id === "paged") return { status: "ok", items: [{ ...row, id }], nextCursor: "next" };
+          return { status: "ok", items: [row], total: 1 };
+        },
+      },
+    },
+  };
+  const registry = new WorkspaceModuleRegistry();
+  registry.register(module);
+  let active = true;
+  const dispatcher = new WorkspaceDispatcher({ db: store as never }, { authorizeRead: async () => active });
+  const app = new Hono<{ Variables: { owner: string; ctx: { tenantId: string; actorId: string } } }>();
+  app.use("*", async (c, next) => {
+    c.set("owner", "owner-1");
+    c.set("ctx", { tenantId: "tenant-1", actorId: "owner-1" });
+    await runInTenantScope({ tenantId: "tenant-1", actorId: "owner-1" }, next);
+  });
+  app.route("/api/views", viewsRoutes(registry, dispatcher));
+  const resolve = (entityId: string) => app.request("/api/views/resolve", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ workspaceId: module.manifest.id, viewId: declaration.id, entityId }),
+  });
+  const positive = await resolve("entity-1");
+  assert.equal(positive.status, 200);
+  const served = parseViewEnvelope((await positive.json() as { view: unknown }).view);
+  assert.equal(served?.source.entityId, "entity-1");
+  assert.equal(served?.tenantId, "tenant-1");
+  assert.equal(served?.permissions.canView, true);
+  assert.deepEqual(served?.permissions.canAct, []);
+  for (const id of ["missing", "other", "aggregate", "paged", " "]) {
+    const response = await resolve(id);
+    assert.equal(response.status, 422, id);
+    const body = await response.json() as { view?: unknown };
+    assert.equal(body.view, undefined);
+  }
+  assert.equal((await resolve("foreign")).status, 403);
+  active = false;
+  assert.equal((await resolve("entity-1")).status, 403);
+});
