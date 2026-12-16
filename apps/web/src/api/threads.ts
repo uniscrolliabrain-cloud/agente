@@ -95,3 +95,21 @@ export function appendThreadMessages(id: string, messages: ChatMessage[]): Promi
     method: "POST", body: { messages },
   });
 }
+
+export interface ResponseRevisionSeries {
+  messageId: string;
+  originalContent: string;
+  revisions: { id: string; actorId: string; createdAt: string; content: string }[];
+}
+export interface ResponseEditRequest {
+  messageId: string;
+  revisionId: string;
+  expectedContent: string;
+  content: string;
+}
+export function getResponseRevisions(threadId: string) {
+  return apiFetch<{ series: ResponseRevisionSeries[] }>(`/api/threads/${encodeURIComponent(threadId)}/response-revisions`);
+}
+export function commitResponseRevision(threadId: string, edit: ResponseEditRequest) {
+  return apiFetch<{ series: ResponseRevisionSeries }>(`/api/threads/${encodeURIComponent(threadId)}/response-revisions`, { method: "POST", body: edit });
+}
