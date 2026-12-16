@@ -10,6 +10,7 @@ import { TenantService } from "../apps/server/src/engine/tenant.ts";
 import { sopRoutes } from "../apps/server/src/skills/sop-routes.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { testConfig } from "./helpers/config.ts";
+import { arrancar, EMPRESAS } from "./capacidades/harness.ts";
 
 test("SOP compilation serves an inactive draft only within the owner's active tenant", async () => {
   const db = await createStore();
@@ -54,4 +55,17 @@ test("SOP compilation serves an inactive draft only within the owner's active te
   } finally {
     await db.close();
   }
+});
+
+
+test("the app rejects pattern publication until its exact-purpose approval port is wired", async t => {
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  const request = { input: {}, draftDigest: "a".repeat(64), approvalId: "untrusted-review-id" };
+  for (const action of ["stage", "activate"]) {
+    const response = await h.pedir("a", `/api/sops/patterns/${action}`, { method: "POST", body: request });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error, "PATTERN_APPROVAL_UNAVAILABLE");
+  }
+  assert.deepEqual(await h.db.list(`${EMPRESAS.a}:${EMPRESAS.a}`, "pattern-publications"), []);
 });

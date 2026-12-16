@@ -66,6 +66,7 @@ export class DurableJevEgressGate implements JevEgressGate {
     const grant: JevEgressGrant = { ...target, receiptId: randomUUID(), text, sourceDigest: digest(body),
       contextDigest: scope.contextDigest, evidenceDigest: digest(scope.evidence), policyRevision: scope.identity.policyRevision,
       expiresAt: new Date(Math.min(this.clock() + 30000, Date.parse(decision.expiresAt))).toISOString() };
+    // Stable across reconstructed context and policy/target revisions: never dispatch a second request for the same job.
     const operation = digest(["jev-operation-v2", this.tenant, scope.identity.actorId, scope.operationId]);
     const legacyOperation = digest({ scope, target, sourceDigest: grant.sourceDigest });
     const day = new Date(this.clock()).toISOString().slice(0, 10);
@@ -118,6 +119,7 @@ export async function reconcileExpiredJevEgress(db: Store, tenant: string, limit
     const now = new Date(clock()).toISOString();
     const rows = await db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_egress_receipts WHERE tenant=$1 AND state='reserved' AND expires_at<=$2 ORDER BY expires_at,id LIMIT $3 FOR UPDATE SKIP LOCKED`, [tenant, now, limit]);
     for (const row of rows) await db.rawQuery(`UPDATE cognition_v2_egress_receipts SET state='uncertain',finished_at=$3 WHERE tenant=$1 AND id=$2`, [tenant, row.id, now]);
+    // No quota refund: network timeout is not proof of zero provider billing.
     return rows.length;
   });
 }

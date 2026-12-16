@@ -1,7 +1,10 @@
 import { resolvePublishedDomainCapabilities } from "./capabilities/domain-publication.ts";
 import { resolveTenantCapabilityBundle } from "../../../../packages/domain/src/capability.ts";
+import { isGoogleDriveReadCapability } from "./capabilities/google-read-package.ts";
 import { PatternCatalog } from "./execution/pattern-catalog.ts";
 import { PatternCompiler } from "./execution/pattern-compiler.ts";
+import { PatternDraftStore } from "./execution/pattern-drafts.ts";
+import { PatternPersistence } from "./execution/pattern-persistence.ts";
 import type {
   GoalConstraint,
   GoalPriority,
@@ -134,6 +137,7 @@ import {
 } from "./worker.ts";
 import { currentTenantScope, runInTenantScope } from "../tenant-scope.ts";
 import type { EventBus } from "./events/index.ts";
+import { TASK_OUTCOME_PUBLICATIONS, casTaskWithOutcome, outcomeEvent, outcomePayload, publishTaskOutcomeIntent, type OutcomeMarkedTask, type TaskOutcomePublication } from "./events/task-outcome-publication.ts";
 import {sopSchema,type SOP} from "../../../../packages/domain/src/sop.ts";
 import {sopCapabilityFence} from "./execution/sop-fence.ts";
 import {digest as canonicalDigest} from "./cognition/v2/storage.ts";
@@ -178,6 +182,7 @@ export class AgentService {
   /** KERNEL_OPERATIONS_V1 - ejecuta las decisiones aceptadas por la puerta. */
   readonly operations: OperationExecutor;
   slowProposalCurrent?: NonNullable<import("./authority/operations.ts").OperationDeps["slowProposalCurrent"]>;
+  assertReleasedReview?: NonNullable<import("./authority/operations.ts").OperationDeps["assertReleasedReview"]>;
   /** Ejecutores del runner; los paquetes C8 se instalan aqui (installCapabilityPackages). */
   readonly toolExecutors: Map<string, import("./execution/tool-executors.ts").ToolExecutor>;
   // CODE_RUN_GOVERNED_V1 - puerto hacia el bridge del Computer; lo monta app.ts
@@ -232,6 +237,7 @@ export class AgentService {
   readonly patternCatalog: PatternCatalog;
   readonly capabilityMode: ReturnType<typeof capabilityScopeMode>;
   readonly patternCompiler: PatternCompiler;
+  readonly patternDrafts: PatternDraftStore;
   // PLANNER_V1 - genera planes.
   // PLANNER_VERIFIER_TYPES_FIX_V1 - antes eran StubPlanner/DeterministicVerifier
   // con cast, pero la instancia real es LlmPlanner/LlmVerifier. Declaramos la
@@ -310,6 +316,15 @@ export class AgentService {
     this.tenantCapabilities = new TenantScopedCapabilityRegistry(bundleResolver, capabilityMode !== "legacy" ? 0 : undefined);
     this.patternCatalog = new PatternCatalog(this.tenantCapabilities);
     this.patternCompiler = new PatternCompiler(this.patternCatalog);
+    this.patternDrafts = new PatternDraftStore(db, this.patternCompiler, async (tenantId, actorId) => {
+      const scope = currentTenantScope();
+      const tenants = this.tenantService;
+      if (!scope || scope.tenantId !== tenantId || scope.actorId !== actorId || !tenants)
+        throw new AppError("Acceso denegado", 403);
+      const membership = await tenants.findMembership(actorId, tenantId);
+      if (membership?.role !== "owner" || (await tenants.tenantState(tenantId)).suspended)
+        throw new AppError("Acceso denegado", 403);
+    });
     // PLANNER_WIRE_V1 - LLM planner como primera capa, stub como fallback.
     // PLANNER_VERIFIER_TYPES_FIX_V1 - sin cast. Los tipos declarados ya son
     // las interfaces, asi que las instancias concretas encajan sin `as unknown as`.
@@ -370,6 +385,10 @@ export class AgentService {
     // externo o aprobacion ya son gobernadas en cualquier perfil.
     const capabilityProfile=capabilityRunnerProfile(capabilityMode);
     if(capabilityMode!=="legacy"&&(!this.tenantService||!this.kernel||!this.governance||!this.bus))throw Error("CAPABILITY_GOVERNED_COMPOSITION_REQUIRED");
+    const assertReleasedReview: NonNullable<import("./authority/operations.ts").OperationDeps["assertReleasedReview"]> = async request => {
+      if (!this.assertReleasedReview) throw Error("OPERATION_REVIEW_VERIFIER_REQUIRED");
+      return this.assertReleasedReview(request);
+    };
     const capabilityRunner = new CapabilityRunner(
       this.capabilities,
       toolExecutors,
@@ -390,11 +409,14 @@ export class AgentService {
         },
       },
       dispatchCapabilityProvider(capabilityMode,this.tenantCapabilities),
+      assertReleasedReview,
     );
     this.executor = new Executor(capabilityRunner);
     this.learning = new LearningService(this.memory);
     this.sopExecutor = new SOPExecutor(this, this.bus, this.graph, this.stateMachineRegistry,capabilityMode,capabilityRunner);
     this.operations = new OperationExecutor({ runner: capabilityRunner, store: db,
+      requiresFreshReadAuthorization: isGoogleDriveReadCapability,
+      assertReleasedReview,
       slowProposalCurrent: async proposal => await this.slowProposalCurrent?.(proposal) === true });
     this.worker = new TaskWorker(db, (owner, task, context) => this.execute(owner, task, context), {
       requireDurableScope:capabilityMode!=="legacy",
@@ -609,6 +631,7 @@ export class AgentService {
           backgroundFailure(`alerts tenant ${tenant}`, error),
         );
       }
+      await this.reconcileTaskOutcomePublications();
       const taskStatusPage = await this.maintenanceRows<AgentTask>("tasks", 200, ["queued", "scheduled", "running"]);
       for (const row of taskStatusPage) {
         await this.inMaintenanceRow(row, () => this.publishOutcome(row.owner, row.value)).catch(error =>
@@ -1533,10 +1556,7 @@ export class AgentService {
       throw new AppError("El usuario destino no existe o esta inactivo", 422);
     const trimmed = reason.trim().slice(0, 2000);
     if (!trimmed) throw new AppError("Falta el motivo del escalado", 422);
-    const updated = await this.db.compareAndSwap<AgentTask>(
-      owner,
-      "tasks",
-      taskId,
+    const updated = await casTaskWithOutcome(this.db, owner, taskId,
       { status: task.status, leaseId: task.leaseId ?? null },
       {
         assignedTo: toUserId,
@@ -1550,7 +1570,7 @@ export class AgentService {
         leaseId: null,
         leaseUntil: null,
         updatedAt: new Date().toISOString(),
-      },
+      }, Boolean(this.bus && currentTenantScope()),
     );
     if (!updated) throw new AppError("La tarea cambio; refresca e intentalo de nuevo", 409);
     // ESCALATE_ABORT_ORDER_FIX_V1 - antes se abortaba el worker antes del CAS.
@@ -1613,10 +1633,7 @@ export class AgentService {
           409,
         );
     }
-    const updated = await this.db.compareAndSwap<AgentTask>(
-      owner,
-      "tasks",
-      id,
+    const updated = await casTaskWithOutcome(this.db, owner, id,
       { status: task.status, leaseId: task.leaseId ?? null },
       {
         status,
@@ -1633,7 +1650,7 @@ export class AgentService {
         ...(task.kind === "monitor" && action === "resume"
           ? { state: { ...task.state, failures: 0, notice: null } }
           : {}),
-      },
+      }, Boolean(this.bus && currentTenantScope()),
     );
     if (!updated) throw new AppError("Task changed; refresh and try again", 409);
     this.worker.abort(id,owner,task.tenantId);
@@ -1648,7 +1665,7 @@ export class AgentService {
           nextCheckAt: date(),
         },
       );
-    let finalTask = updated;
+    let finalTask: AgentTask = updated;
     if (action === "cancel" && task.actionId) {
       const proposal = await this.db.get<ActionProposal>(owner, "actions", task.actionId);
       if (proposal?.status === "awaiting_review")
@@ -2700,14 +2717,27 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
       plan: task.plan.map((s) => ({ ...s, status: "succeeded" as const })),
     };
   }
+  /** Serialize CRUD with Pattern Factory staging/activation on the same lock.
+   * Scope and publication presence are checked inside the transaction. */
+  async withUnpublishedSop<T>(owner: string, sopId: string, fn: () => Promise<T>): Promise<T> {
+    const scope = currentTenantScope();
+    if (!scope) throw new AppError("Acceso denegado", 403);
+    const records = new PatternPersistence(this.db, scope.tenantId);
+    return records.transaction(async tx => {
+      await tx.lockSopOwner(owner);
+      if ((await tx.listPublications(owner, sopId)).length > 0)
+        throw new AppError("SOP_PATTERN_PUBLISHED: el SOP aprobado no se edita por CRUD", 409);
+      return fn();
+    });
+  }
+
   /**
    * SOP_CRUD_LIFECYCLE_V1 (core-05 PS-03) - publicaciones Pattern Factory de un
    * SOP (como mucho 2, para detectar ambiguedad). Una sola consulta compartida
    * por la admision gobernada y por el CRUD, que no puede tocar un SOP aprobado.
    */
   async sopPatternPublications(tenantId: string, owner: string, sopId: string): Promise<{ data: unknown }[]> {
-    return this.db.select<{data:unknown}>(`SELECT data FROM records WHERE owner=$1 AND kind='pattern-publications'
-        AND data->>'owner'=$2 AND data->>'sopId'=$3 LIMIT 2`,[tenantId,owner,sopId]);
+    return new PatternPersistence(this.db, tenantId).listPublications(owner, sopId);
   }
   /**
    * SOP_TRIGGER_DURABLE_OWNER_V1 (core-05 PS-01, S28/S29) - evalua los
@@ -3030,38 +3060,57 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     void owner;
   }
 
-  private async publishOutcome(owner: string, saved: AgentTask) {
-    const task = await this.getTask(owner, saved.id);
+  // Scan only pending intents in physical tenant scope. A failed row is
+  // moved to the tail by CAS; it does not block unrelated publications.
+  private async reconcileTaskOutcomePublications() {
+    if (!this.bus) return;
+    const rows = await this.maintenanceRows<TaskOutcomePublication>(TASK_OUTCOME_PUBLICATIONS, 200, ["pending"]);
+    for (const row of rows) {
+      await this.inMaintenanceRow(row, async () => {
+        const intent = row.value;
+        try {
+          await publishTaskOutcomeIntent(this.db, this.bus!, row.owner, intent);
+          const current = await this.db.get<OutcomeMarkedTask>(row.owner, "tasks", intent.taskId);
+          if (current?.outcomePublicationId === intent.id && outcomeEvent(current.status) === intent.type)
+            await this.publishOutcome(row.owner, current);
+        } catch (error) {
+          await this.db.compareAndSwap(row.owner, TASK_OUTCOME_PUBLICATIONS, intent.id,
+            { status: "pending", failures: intent.failures }, { failures: intent.failures + 1 })
+            .catch(e => backgroundFailure("task outcome retry bookkeeping", e));
+          backgroundFailure("reconcile task outcome publication", error);
+        }
+      }).catch(error => backgroundFailure("task outcome scope", error));
+    }
+  }
+
+  private async publishOutcome(owner: string, saved: OutcomeMarkedTask) {
+    const task = await this.getTask(owner, saved.id) as OutcomeMarkedTask;
     const scope = currentTenantScope();
     if (!saved.tenantId || saved.tenantId !== task.tenantId || (scope && saved.tenantId !== scope.tenantId))
       throw Error("MAINTENANCE_TASK_TENANT_MISMATCH");
-    // CORE12 recovery: acknowledge the persisted transition, not a later read.
-    const transition = saved;
-    const type = transition.status === "succeeded" ? "task.completed"
-      : transition.status === "failed" ? "task.failed"
-      : transition.status === "waiting_input" ? "task.waiting_input"
-      : transition.status === "waiting_approval" ? "task.waiting_approval"
-      : undefined;
-    if (type) {
-      if (!this.bus) throw Error("TASK_OUTCOME_BUS_UNAVAILABLE");
-      const publicationKey = "task-outcome:v1:" + canonicalDigest([
-        transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt,
-      ]);
-      const payload = {
-        taskId: transition.id,
-        title: transition.title.slice(0, 200),
-        ...(type === "task.completed" && transition.result ? { result: transition.result.slice(0, 2000) } : {}),
-        ...(type === "task.failed" && transition.error ? { error: transition.error.slice(0, 2000) } : {}),
-        ...(type === "task.waiting_input" && transition.question ? { question: transition.question.slice(0, 2000) } : {}),
-      };
-      const receipt = await this.bus.emit(owner, type, { kind: "task", id: transition.id }, payload, {
-        tenantId: transition.tenantId, publicationKey,
-      });
-      if (!receipt.persisted || !receipt.id || receipt.tenantId !== transition.tenantId ||
-          receipt.pendingCommit || receipt.commitOutcome === "unknown")
-        throw Error("TASK_OUTCOME_PUBLICATION_UNACKNOWLEDGED");
-      if (task.status !== transition.status || task.updatedAt !== transition.updatedAt ||
-          task.attempts !== transition.attempts) return;
+    const type = outcomeEvent(saved.status);
+    if (type && this.bus) {
+      if (saved.outcomePublicationId) {
+        const intent = await this.db.get<TaskOutcomePublication>(owner, TASK_OUTCOME_PUBLICATIONS, saved.outcomePublicationId);
+        if (!intent || intent.taskId !== saved.id || intent.type !== type || intent.tenantId !== saved.tenantId)
+          throw Error("TASK_OUTCOME_INTENT_MISMATCH");
+        await publishTaskOutcomeIntent(this.db, this.bus, owner, intent);
+      } else {
+        // Historical/unscoped snapshots predate the atomic transition marker.
+        const publicationKey = "task-outcome:v1:" + canonicalDigest([
+          saved.id, saved.createdAt, saved.attempts, saved.status, saved.updatedAt,
+        ]);
+        const receipt = await this.bus.emit(owner, type, { kind: "task", id: saved.id }, outcomePayload(saved, type), {
+          tenantId: saved.tenantId, publicationKey,
+        });
+        if (!receipt.persisted || !receipt.id || receipt.tenantId !== saved.tenantId ||
+            receipt.pendingCommit || receipt.commitOutcome === "unknown")
+          throw Error("TASK_OUTCOME_PUBLICATION_UNACKNOWLEDGED");
+      }
+      if (task.status !== saved.status || task.updatedAt !== saved.updatedAt ||
+          task.attempts !== saved.attempts || task.outcomePublicationId !== saved.outcomePublicationId) return;
+    } else if (type && this.capabilityMode !== "legacy") {
+      throw Error("TASK_OUTCOME_BUS_UNAVAILABLE");
     }
     if (task.status === "succeeded") {
       await this.notify(

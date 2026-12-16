@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { buildCapabilityInstallations } from "../../apps/server/src/capability-installations.ts";
 import { test } from "node:test";
 import { CapabilityRegistry, TenantScopedCapabilityRegistry } from "../../apps/server/src/engine/capabilities/registry.ts";
-import { createGoogleReadPackage, type GoogleReadAuthorization } from "../../apps/server/src/engine/capabilities/google-read-package.ts";
+import { isGoogleDriveReadCapability, createGoogleReadPackage, type GoogleReadAuthorization } from "../../apps/server/src/engine/capabilities/google-read-package.ts";
 import { installGoogleReadPackage } from "../../apps/server/src/engine/capabilities/google-read-install.ts";
 import { CapabilityRunner } from "../../apps/server/src/engine/execution/capability-runner.ts";
 import { OperationExecutor, singleStep } from "../../apps/server/src/engine/authority/operations.ts";
@@ -56,7 +56,7 @@ test("installed Drive read passes the existing governed operation circuit, with 
   const ctx:TaskContext={signal:new AbortController().signal,async guard(){},async guardEffect(){},
     async checkpoint(patch){task={...task,...patch};return task;},
     async event(kind){events.push(kind);},async busEvent(){}};
-  const op=new OperationExecutor({runner,store:{
+  const op=new OperationExecutor({runner,requiresFreshReadAuthorization:isGoogleDriveReadCapability,store:{
     async get<T>(){return {status:"accepted",taskId:"task-a",tenantId:"a",owner:"alice",roleId:"reader"} as T;},
     async compareAndSwap<T>(){return null as T|null;},
   }});
@@ -108,7 +108,7 @@ test("Drive operation denies downstream consumption and optional bypass before d
  const contractId="read_drive_file";
  let calls=0;
  const runner={async readWithResult(){calls++;throw Error("unexpected");},async runWithResult(){calls++;throw Error("unexpected");}};
- const op=new OperationExecutor({runner,store:{
+ const op=new OperationExecutor({runner,requiresFreshReadAuthorization:isGoogleDriveReadCapability,store:{
    async get<T>(){return {status:"accepted",taskId:"t",tenantId:"a",owner:"alice",roleId:"reader"} as T;},
    async compareAndSwap<T>(){return null as T|null;},
  }});

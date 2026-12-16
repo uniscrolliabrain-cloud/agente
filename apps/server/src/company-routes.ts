@@ -16,7 +16,7 @@ import { methodSourceDigest } from "./engine/cognition/v2/longitudinal/confirmed
 import { notebookMethodKey } from "./engine/cognition/v2/longitudinal/notebook-method-key.ts";
 import type { CognitiveIdentity } from "../../../packages/domain/src/cognition-v2.ts";
 import { agntiaInitialBlocks } from "./agntia-notebook-seed.ts";
-import {readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
+import {assertDomainPublicationScope, readPublishedDomain} from "./engine/capabilities/domain-publication.ts";
 import { z } from "zod";
 import { definitionSourceRequest, inspectDefinitionSource, previewNotebookDefinition, editorialSelectionsSchema, resolveEditorialDecision, assembleEditorialDefinition } from "./engine/business/notebook-definition.ts";
 import type { AgentRole } from "../../../packages/domain/src/agent.ts";
@@ -351,6 +351,13 @@ export function companyRoutes(
     await global.transaction(async (tx) => {
       const actorId = await authorize();
       if (service.capabilityMode === "published") throw new AppError("CAPABILITY_BUNDLE_PUBLICATION_REQUIRED", 409);
+      assertDomainPublicationScope(global,ctx.tenantId);
+      // Serialize with the existing publication writer even when this process
+      // runs in a legacy/tenant profile: a published head cannot be detached.
+      await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", ["viva-domain:"+ctx.tenantId]);
+      if (await tx.get<unknown>(ctx.tenantId,"domain-publications","active"))
+        throw new AppError("CAPABILITY_BUNDLE_PUBLICATION_REQUIRED",409);
+      if (await authorize() !== actorId) throw new AppError("Acceso denegado",403);
       const saved = input.expectedVersion === 0
         ? await tx.insertIfAbsent(ctx.tenantId, "capability-bundles", bundle)
         : await tx.compareAndSwap<TenantCapabilityBundle>(ctx.tenantId, "capability-bundles", "active",
@@ -365,22 +372,39 @@ export function companyRoutes(
 
   // Read-only pilot: descriptive publication metadata, not execution eligibility.
   app.get("/compilation-status", async (c) => {
-    const ctx=c.get("ctx");
-    if(!ctx||ctx.actor.kind!=="human")throw new AppError("Acceso denegado",403);
+    c.header("Cache-Control","no-store");
+    const ctx=c.get("ctx"), scope=currentTenantScope();
+    if(!ctx||ctx.actor.kind!=="human"||!scope||scope.tenantId!==ctx.tenantId||scope.actorId!==ctx.actor.id||c.get("owner")!==(ctx.actor.userId??ctx.actor.id))throw new AppError("Acceso denegado",403);
     const before=await requireMembership(ctx);
     if(!before.membership||before.membership.role!=="owner")throw new AppError("Acceso denegado",403);
     let publication:{state:"published";version:number;digest:string;capabilityCount:number}|{state:"unavailable"};
+    let catalog: {state:"not_checked"|"unavailable"|"inconsistent"} | {state:"resolved"|"incomplete";version:number;publicationDigest:string;contractCount:number;executorCount:number} = {state:"not_checked"};
     try{
       const record=await readPublishedDomain(global,ctx.tenantId);
       publication={state:"published",version:record.version,digest:record.digest,capabilityCount:record.plan.capabilityBundle.capabilityIds.length};
+      if(service.capabilityMode==="published"){
+        try {
+          const bundle=await service.tenantCapabilities.resolveBundle(ctx.tenantId,true);
+          if(bundle.version!==record.version||bundle.publicationDigest!==record.digest)throw Error("VIVA_DOMAIN_CHANGED");
+          const contractCount=bundle.capabilities.length;
+          const executorCount=bundle.capabilities.filter(cap=>typeof service.toolExecutors.get(cap.id)?.run==="function").length;
+          catalog={state:contractCount===executorCount?"resolved":"incomplete",version:bundle.version,publicationDigest:record.digest,contractCount,executorCount};
+        } catch(error) {
+          if(!(error instanceof Error)||!["VIVA_DOMAIN_CONTRACT_DIGEST_REQUIRED","VIVA_DOMAIN_CONTRACT_DRIFT","TENANT_CAPABILITY_UNKNOWN","TENANT_CAPABILITY_REGISTRY_DUPLICATE"].includes(error.message))throw error;
+          catalog={state:"inconsistent"};
+        }
+        // Also fence the negative result against a concurrent new publication.
+        if((await readPublishedDomain(global,ctx.tenantId)).digest!==record.digest)throw Error("VIVA_DOMAIN_CHANGED");
+      }
     }catch(error){
       if(!(error instanceof Error)||error.message!=="VIVA_DOMAIN_PUBLICATION_REQUIRED")throw error;
       publication={state:"unavailable"};
+      catalog={state:"unavailable"};
     }
     const after=await requireMembership(ctx);
     if(!after.membership||after.membership.role!=="owner"||after.actorUserId!==before.actorUserId)throw new AppError("Acceso denegado",403);
     c.header("Cache-Control","no-store");
-    return c.json({tenantId:ctx.tenantId,authority:"none",publication,activation:"unknown",readiness:"unknown"});
+    return c.json({tenantId:ctx.tenantId,authority:"none",publication,catalog,activation:"unknown",readiness:"unknown"});
   });
 
   // GET /api/company -> estado de la empresa para el espacio "Hoy".

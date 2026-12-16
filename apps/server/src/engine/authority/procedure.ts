@@ -49,6 +49,17 @@ export interface ProcedureRun {
   checkpoint(next: number, results: Record<string, unknown>): Promise<void>;
 }
 
+/** Only the runtime can attest a positively established no-effect failure.
+ * Generic errors (including policy, lease and checkpoint failures) stop. */
+export function canSkipOptionalProcedureFailure(error: unknown): boolean {
+  return runtimeFailureDisposition(error) === "retry_safe";
+}
+export function summarizeProcedureResults(stepIds: readonly string[], results: Record<string, unknown>) {
+  const skippedStepIds = stepIds.filter(id => Object.hasOwn(results, id) && (results[id] as { skipped?: unknown } | null)?.skipped === true);
+  const completedStepIds = stepIds.filter(id => Object.hasOwn(results, id) && !skippedStepIds.includes(id));
+  return { kind: completedStepIds.length === 0 ? "no_op" as const : skippedStepIds.length ? "partial" as const : "completed" as const,
+    executed: completedStepIds.length, skipped: skippedStepIds.length, skippedStepIds, completedStepIds };
+}
 export async function runProcedure(procedure: Procedure, input: Record<string, unknown>, run: ProcedureRun) {
   if (!Number.isSafeInteger(run.start) || run.start < 0 || run.start > procedure.steps.length)
     throw Error("PROCEDURE_CHECKPOINT_INVALID");
@@ -75,7 +86,7 @@ export async function runProcedure(procedure: Procedure, input: Record<string, u
       try {
         results[step.id] = await run.runStep(step, resolved as Record<string, unknown>);
       } catch (error) {
-        if (step.required || runtimeFailureDisposition(error) !== "retry_safe") throw error;
+        if (step.required || !canSkipOptionalProcedureFailure(error)) throw error;
         results[step.id] = { skipped: true, reason: "optional step failed" };
       }
     }

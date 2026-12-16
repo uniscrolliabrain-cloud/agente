@@ -23,6 +23,8 @@ const searchOutput=z.strictObject({source:provenance,files:z.array(metadata).max
 const fileOutput=z.strictObject({source:provenance,file:metadata,text:z.string().optional(),note:z.string().max(4096).optional()});
 const ids = ["search_drive_files","read_drive_file"] as const;
 type Operation = typeof ids[number];
+/** Drive content must be authorized again at the moment it is served. */
+export const isGoogleDriveReadCapability = (id: string): boolean => ids.some(capabilityId => capabilityId === id);
 type Scope = {operation:Operation;input:unknown};
 export interface GoogleReadConnection {
   tenantId:string; actorId:string; connectionId:string; revision:string;

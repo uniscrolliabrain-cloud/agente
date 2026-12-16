@@ -8,8 +8,8 @@ import { operationProposalSchema, type OperationProposal } from "../../../../../
 import type { AgentTask } from "../../../../../packages/domain/src/agent.ts";
 import type { CapabilityRunner } from "../execution/capability-runner.ts";
 import type { TaskContext } from "../worker.ts";
-import { runProcedure } from "./procedure.ts";
-import { digest as authorityDigest, KERNEL_OWNER } from "./gate.ts";
+import { runProcedure, summarizeProcedureResults } from "./procedure.ts";
+import { digest as authorityDigest, KERNEL_OWNER, type ReleasedReviewRequest, type ReviewConnection } from "./gate.ts";
 
 export const operationStateSchema = z.strictObject({
   decisionId: z.string().min(1),
@@ -29,7 +29,9 @@ export type OperationState = z.infer<typeof operationStateSchema>;
 
 export interface OperationDeps {
   runner: Pick<CapabilityRunner, "runWithResult" | "readWithResult">;
+  requiresFreshReadAuthorization(capabilityId: string): boolean;
   slowProposalCurrent?(proposal: OperationProposal): Promise<boolean>;
+  assertReleasedReview?(request: ReleasedReviewRequest): Promise<ReviewConnection | null>;
   store: {
     get<T>(owner: string, kind: string, id: string): Promise<T | null>;
     compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
@@ -57,6 +59,13 @@ export class OperationExecutor {
       if (!decision || decision.status !== "accepted" || decision.taskId !== task.id || decision.tenantId !== task.tenantId || decision.owner !== owner || decision.owner !== actorId || decision.roleId !== roleId)
         throw Error("OPERATION_DECISION_REVOKED");
       if (decision.reviewId && task.state.approvalId !== decision.reviewId) throw Error("OPERATION_REVIEW_BINDING_MISMATCH");
+      if (decision.reviewId) {
+        if (!this.deps.assertReleasedReview) throw Error("OPERATION_REVIEW_VERIFIER_REQUIRED");
+        await this.deps.assertReleasedReview({ tenantId: task.tenantId!, principal: owner, roleId,
+          taskId: task.id, reviewId: decision.reviewId, decisionId: op.decisionId, input: op.input });
+      } else if (op.requiresApproval || task.state.approvalId) {
+        throw Error("OPERATION_REVIEW_BINDING_MISMATCH");
+      }
       if (decision.proposerKind === "slow") {
         if (!decision.reviewId || !decision.revision) throw Error("SLOW_PROVENANCE_DENIED");
         const review = await this.deps.store.get<{ status: string; tenantId: string; taskId: string; operationDecisionId: string; principal: string;
@@ -83,20 +92,21 @@ export class OperationExecutor {
     // fresh evidence after a restart. Until a fresh resource-level replay
     // authorization port exists, fail closed instead of reusing or silently
     // refreshing a completed external read (later effects may depend on it).
-    const externalReadIds = new Set(["search_drive_files","read_drive_file"]);
     // Until resource-level reauthorization exists for downstream consumers,
     // a protected external read must be a standalone operation. A later step could copy
     // protected content into an artifact or dispatch an effect after revocation.
-    if(op.procedure.steps.some(step=>externalReadIds.has(step.capabilityId)) &&
-      (op.procedure.steps.length!==1 || op.procedure.steps.some(step=>externalReadIds.has(step.capabilityId)&&
+    if(op.procedure.steps.some(step=>this.deps.requiresFreshReadAuthorization(step.capabilityId)) &&
+      (op.procedure.steps.length!==1 || op.procedure.steps.some(step=>this.deps.requiresFreshReadAuthorization(step.capabilityId)&&
         (!step.required || !op.reads.includes(step.capabilityId)))))
       throw Error("EXTERNAL_READ_STANDALONE_REQUIRED");
     for (const step of op.procedure.steps.slice(0,op.step)) {
-      if (!externalReadIds.has(step.capabilityId)) continue;
+      if (!this.deps.requiresFreshReadAuthorization(step.capabilityId)) continue;
       const saved = op.results[step.id] as {skipped?:unknown;reason?:unknown} | undefined;
       if (saved?.skipped === true && !Object.hasOwn(saved,"value")) continue;
       throw Error("EXTERNAL_READ_CHECKPOINT_REAUTH_REQUIRED");
     }
+    // Parent approval cannot be borrowed by multiple individual effects.
+    if(op.requiresApproval&&op.procedure.steps.length!==1)throw Error("OPERATION_STEP_APPROVAL_BINDING_REQUIRED");
     let current = task;
     const results = await runProcedure(op.procedure, op.input, {
       start: op.step,
@@ -105,7 +115,8 @@ export class OperationExecutor {
         await ctx.guard();
         await assertDecision();
         const data = Object.keys(raw).length === 1 && "*" in raw ? raw["*"] : raw;
-        const digest = op.digests[step.capabilityId];
+        if(!data||typeof data!=="object"||Array.isArray(data))throw Error("OPERATION_STEP_INPUT_INVALID");
+        const digest = Object.hasOwn(op.digests,step.capabilityId)?op.digests[step.capabilityId]:undefined;
         if (!digest) throw Error("OPERATION_CONTRACT_NOT_PINNED");
         if (op.reads?.includes(step.capabilityId)) {
           const read = await this.deps.runner.readWithResult(
@@ -149,13 +160,16 @@ export class OperationExecutor {
         ...(typeof row?.claimId==="string"?{claimId:row.claimId}:{}),
         ...(typeof row?.contractDigest==="string"?{contractDigest:row.contractDigest}:{})};
     });
+    const outcome = summarizeProcedureResults(op.procedure.steps.map(step => step.id), results);
+    // A reviewed effect cannot be settled as successful if its step was omitted.
+    if (op.requiresApproval && outcome.kind !== "completed") throw Error("OPERATION_APPROVED_EFFECT_NOT_EXECUTED");
     // Do not mark the review complete before validating the result projection.
     if (approvalId)
       await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
         { status: "succeeded", completedAt: new Date().toISOString() });
     const executed=stepResults.filter(step=>step.status!=="skipped").length;
     const operationOutcome={decisionId:op.decisionId,taskId:task.id,tenantId:task.tenantId,actorId,
-      kind:executed===0?"no_op":executed===stepResults.length?"completed":"partial",
+      kind:outcome.kind,
       executed,skipped:stepResults.length-executed,steps:stepResults};
     const summary = `Operacion ${op.procedure.name}: ${executed} de ${stepResults.length} paso(s) ejecutados; ${operationOutcome.skipped} omitidos.`;
     await ctx.guard();
@@ -165,12 +179,13 @@ export class OperationExecutor {
       result: summary,
       state: {...current.state,operationOutcome},
       // operationOutcome is the structured outcome; evidence keeps the receipt a human reads.
-      evidence: [...current.evidence, ...Object.entries(results).map(([id, r]) => ({
+      evidence: [...current.evidence, ...outcome.completedStepIds.map(id => [id, results[id]] as const).map(([id, r]) => ({
         id: `${task.id}:${id}`, kind: "user" as const, title: `Recibo ${id}`,
-        excerpt: op.procedure.steps.some(step => step.id === id && externalReadIds.has(step.capabilityId))
+        excerpt: op.procedure.steps.some(step => step.id === id && this.deps.requiresFreshReadAuthorization(step.capabilityId))
           ? "External read completed; access to content requires fresh authorization."
           : JSON.stringify(r).slice(0, 2000) }))],
-      plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const })),
+      plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const,
+        ...(outcome.skippedStepIds.includes(s.id) ? { detail: "Omitido (sin recibo)" } : {}) })),
     };
   }
 }

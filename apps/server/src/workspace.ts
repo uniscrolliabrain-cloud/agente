@@ -125,6 +125,13 @@ export class WorkspaceService {
         }
       : null;
   }
+  async reviewConnection(owner: string, capabilityId: string) {
+    if (capabilityId !== "send_email" && capabilityId !== "create_calendar_event") return null;
+    const connection = await this.connection(owner);
+    if (!connection?.id || !connection.account || !("generation" in connection) || !connection.generation) return null;
+    return { provider: "google", account: connection.account, connectionId: connection.id,
+      connectionGeneration: connection.generation };
+  }
   async connected(owner: string) {
     return this.config.mode === "sample"
       ? (await this.db.get<{ enabled: boolean }>(owner, "settings", "google"))?.enabled !== false
