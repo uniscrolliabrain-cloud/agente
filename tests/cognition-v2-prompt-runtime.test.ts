@@ -10,6 +10,7 @@ import { CognitionV2Runtime } from "../apps/server/src/engine/cognition/v2/runti
 import { digest, installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { record } from "./fixtures/cognition-v2/record.ts";
+import { assembleFastPromptWithinBudget, assertFastPromptBudget, FAST_GLOBAL_INPUT_BYTES } from "../apps/server/src/engine/cognition/v2/prompts.ts";
 
 const collect = (events: Observable<BaseEvent>) =>
   new Promise<BaseEvent[]>((resolve, reject) => {
@@ -133,4 +134,21 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
   } finally {
     await db.close();
   }
+});
+
+test("Fast byte budget reserves one honest omission notice and never slices evidence",()=>{
+ const messages=[{id:"m",role:"user",content:"á😀"}];
+ const size=Buffer.byteLength(JSON.stringify(messages),"utf8");
+ const base="á".repeat(15000);
+ const tooLarge="😀".repeat(600);
+ const small="\nRecibo: pendiente";
+ const text=assembleFastPromptWithinBudget(base,messages,[tooLarge,small]);
+ assert.ok(text.startsWith(base));assert.ok(text.includes(small));assert.ok(!text.includes(tooLarge));
+ assert.equal(text.split("Contexto complementario omitido").length-1,1);
+ assertFastPromptBudget(text,messages);
+ assert.equal(assembleFastPromptWithinBudget("base",messages,[" a"," b"]),"base a b");
+ const exact="x".repeat(FAST_GLOBAL_INPUT_BYTES-size);
+ assertFastPromptBudget(exact,messages);
+ assert.throws(()=>assertFastPromptBudget(exact+"á",messages),/CHAT_GLOBAL_INPUT_BUDGET/);
+ assert.throws(()=>assembleFastPromptWithinBudget(exact,messages,["required notice cannot fit"]),/CHAT_GLOBAL_INPUT_BUDGET/);
 });

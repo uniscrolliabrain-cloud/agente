@@ -89,6 +89,32 @@ export interface PromptInput {
   messages: PromptMessageV2[];
 }
 
+/** Existing Fast global input ceiling: UTF-8 bytes, not provider tokenizer usage.
+ * Preserve the conservative runtime accounting; do not silently truncate evidence. */
+export const FAST_GLOBAL_INPUT_BYTES = 32000;
+export function assertFastPromptBudget(text: string, messages: readonly unknown[]): void {
+  if (Buffer.byteLength(text, "utf8") + Buffer.byteLength(JSON.stringify(messages), "utf8") > FAST_GLOBAL_INPUT_BYTES)
+    throw Error("CHAT_GLOBAL_INPUT_BUDGET");
+}
+
+/** Compose whole optional blocks in existing order. Reserve a truthful omission
+ * notice before selecting them; if even that cannot fit, fail closed. */
+export function assembleFastPromptWithinBudget(base: string, messages: readonly unknown[], supplements: readonly string[]): string {
+  assertFastPromptBudget(base, messages);
+  const optional = supplements.filter(Boolean);
+  if (!optional.length) return base;
+  const all = base + optional.join("");
+  const fits = (text: string) => Buffer.byteLength(text, "utf8") + Buffer.byteLength(JSON.stringify(messages), "utf8") <= FAST_GLOBAL_INPUT_BYTES;
+  if (fits(all)) return all;
+  const notice = "\nContexto complementario omitido por límite de tamaño; no inferir ausencia de capacidades ni de resultados.";
+  assertFastPromptBudget(base + notice, messages);
+  let text = base;
+  for (const supplement of optional) {
+    if (fits(text + supplement + notice)) text += supplement;
+  }
+  return text + notice;
+}
+
 export class PromptRegistry {
   constructor(
     private readonly db: SqlStore,
@@ -109,6 +135,7 @@ export class PromptRegistry {
    */
   async record(identity: CognitiveIdentity, input: PromptInput): Promise<PromptEnvelopeV2> {
     await this.context.assertAuthorized(identity);
+    if (input.lane === "fast") assertFastPromptBudget(input.text, input.messages);
     const seenRefs = new Set<string>();
     const segments = input.snapshot.segments.map((segment, index) => {
       const ref = input.snapshot.refs[index];
