@@ -27,7 +27,7 @@ export class JournalBridgeSource implements BridgeSource {
         [identity.tenantId,identity.owner,identity.actorId,input.threadId]);
       const segments:BridgeSegment[]=[];
       const omitted:BridgeOmission[]=[];
-      const retained:Row[]=[];
+      const retained:{row:Row;response:string;text:string}[]=[];
       for (const row of rows) {
         if(row.revoked) {omitted.push({sourceRunId:row.run_id,reason:"revoked"});continue;}
         if(row.state!=="completed" || !row.receipt_id) {omitted.push({sourceRunId:row.run_id,reason:"not_completed"});continue;}
@@ -39,11 +39,12 @@ export class JournalBridgeSource implements BridgeSource {
         const interlocutor=row.persona_id ? {kind:"persona" as const,personaId:row.persona_id} : {kind:"default" as const};
         const base={sourceRunId:row.run_id,sourceInterlocutor:interlocutor,digest:"0".repeat(64)};
         segments.push({...base,role:"assistant",text:completed.response},{...base,role:"user",text:human.payload.text});
-        retained.push(row);
+        retained.push({row,response:completed.response,text:human.payload.text});
       }
-      for(const row of retained) {
+      for(const {row,response:original,text} of retained) {
         const response=await this.journal.readCompletedResponse(identity,input.threadId,row.run_id,row.event_id);
-        if(!response || response.receipt.id!==row.receipt_id) throw Error("BRIDGE_ORIGIN_CHANGED");
+        const human=await this.journal.resolve(identity,input.threadId,row.event_id);
+        if(!human || human.payload.text!==text || !response || response.response!==original || response.receipt.id!==row.receipt_id) throw Error("BRIDGE_ORIGIN_CHANGED");
       }
       if(!await this.verifyTransfer(identity,input)) throw Error("BRIDGE_RECEIPT_NOT_AUTHORIZED");
       return {segments,omitted};
