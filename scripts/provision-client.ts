@@ -2,7 +2,7 @@
 // Provisiona un cliente nuevo en un deployment ya arrancado.
 // Uso: pnpm provision-client clientes/empresa-x
 
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -148,17 +148,8 @@ async function main() {
     }
   }
 
-  // PROVISION_SEED_16_ROLES_V1 - si el cliente no trae agentes.json,
-  // se copia el catalogo base y se seedean los 16 roles.
+  // No implicit base agents: import only an explicitly supplied client configuration.
   const agentesPath = join(baseDir, "agentes.json");
-  if (!existsSync(agentesPath)) {
-    const baseCatalog = join(root, "clientes", "_base", "agentes.json");
-    if (existsSync(baseCatalog)) {
-      const baseContent = await readFile(baseCatalog, "utf8");
-      await writeFile(agentesPath, baseContent, "utf8");
-      console.log(`  + agentes.json copiado del catalogo base`);
-    }
-  }
   if (existsSync(agentesPath)) {
     const catalog = JSON.parse(await readFile(agentesPath, "utf8")) as { agentes?: Array<Record<string, unknown>> };
     const roles = catalog.agentes ?? [];
