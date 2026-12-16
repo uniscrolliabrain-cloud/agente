@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { WorkspacePage, WorkspaceSection, WorkspaceRow, WorkspaceEmpty, WorkspaceAction, WorkspaceSplit, WorkspaceStatus } from "./WorkspacePrimitives";
 
+import { GovernedCampaigns } from "./GovernedCampaigns";
 import type { CodeTargetDraft } from "../studio-context";
 
 export type CampaignState = "planned" | "active" | "paused" | "closed";
@@ -11,7 +12,7 @@ export const campaignTransitions: Record<CampaignState, readonly CampaignState[]
 const stateLabel: Record<CampaignState,string> = { planned:"Planificada",active:"Activa",paused:"En pausa",closed:"Cerrada" };
 
 // UI-only working drafts. No request, task admission, Git write or execution.
-export function CodeCampaignStudio({target,onTarget}:{target:CodeTargetDraft|null;onTarget:(value:CodeTargetDraft)=>void}){
+export function CodeCampaignStudio({target,onTarget,connected=false}:{target:CodeTargetDraft|null;onTarget:(value:CodeTargetDraft)=>void;connected?:boolean}){
  const [campaigns,setCampaigns]=useState<StudioCampaign[]>([]);
  const [selected,setSelected]=useState("");
  const [creating,setCreating]=useState(false);
@@ -47,5 +48,6 @@ export function CodeCampaignStudio({target,onTarget}:{target:CodeTargetDraft|nul
  <p>No se han creado tareas del Runtime ni ramas Git.</p>
  </WorkspaceSection>:<WorkspaceEmpty title="Selecciona una campaña"/>}
  </WorkspaceSplit>
+ {connected&&<WorkspaceSection title="Registro persistente"><GovernedCampaigns/></WorkspaceSection>}
  </WorkspacePage>;
 }
