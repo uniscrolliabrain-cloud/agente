@@ -109,9 +109,14 @@ export class PromptRegistry {
    */
   async record(identity: CognitiveIdentity, input: PromptInput): Promise<PromptEnvelopeV2> {
     await this.context.assertAuthorized(identity);
+    const seenRefs = new Set<string>();
     const segments = input.snapshot.segments.map((segment, index) => {
       const ref = input.snapshot.refs[index];
-      if (!ref || segment.refId !== ref.id || segment.trust !== "untrusted_data") throw Error("PROMPT_SEGMENT_UNANCHORED");
+      if (!ref || segment.refId !== ref.id || segment.trust !== "untrusted_data" || seenRefs.has(ref.id)) throw Error("PROMPT_SEGMENT_UNANCHORED");
+      seenRefs.add(ref.id);
+      // A Fast envelope may not claim a served source omitted from the actual prompt.
+      // Slow has its own cognitive skill rendering; preserve its existing contract.
+      if (input.lane === "fast" && (!segment.text || !input.text.includes(segment.text))) throw Error("PROMPT_SEGMENT_UNANCHORED");
       return {
         id: ref.id,
         revision: ref.revision,

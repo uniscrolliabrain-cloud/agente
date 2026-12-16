@@ -83,6 +83,15 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     assert.equal(envelope.segments.length, 1);
     assert.equal(envelope.segments[0].id, source.id);
     assert.equal(envelope.segments[0].revision, source.revision);
+    const snapshot = await runtime.context.readSnapshot(identity, run.snapshot_id);
+    assert.ok(snapshot);
+    const segment = snapshot.segments[0];
+    assert.ok(segment?.text);
+    assert.equal(envelope.text.split(segment.text).length - 1, 1, "the selected source is rendered once");
+    const candidate = {lane:"fast" as const,runKey:randomUUID(),threadId:envelope.threadId,runId:randomUUID(),snapshot,text:envelope.text,messages:envelope.messages};
+    await assert.rejects(runtime.prompts.record(identity,{...candidate,text:"missing selected source"}),/PROMPT_SEGMENT_UNANCHORED/);
+    await assert.rejects(runtime.prompts.record(identity,{...candidate,snapshot:{...snapshot,refs:[snapshot.refs[0],snapshot.refs[0]],segments:[segment,segment]}}),/PROMPT_SEGMENT_UNANCHORED/);
+
 
     const published = await db.rawQuery<{ event: { type: string; payload: { promptId: string; digest: string } } }>(
       "SELECT event FROM cognition_v2_events WHERE tenant='A' AND event->>'type'='cognition.v2.prompt.rendered'",
