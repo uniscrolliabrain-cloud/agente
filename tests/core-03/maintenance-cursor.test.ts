@@ -42,3 +42,29 @@ test("R21: a failed outcome publication is retried instead of skipped by the cur
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("persisted outcome is acknowledged once across worker and maintenance publication", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "agente-outcome-"));
+  const db = await createStore({ dataDir: join(directory, "db") });
+  const server = await createApp(db, testConfig({ dataDir: directory }));
+  try {
+    const agent = server.agent as unknown as Maintainer;
+    const owner = "maint-outcome-owner";
+    const at = new Date().toISOString();
+    const task = { id:"outcome-fixture",tenantId:"default",title:"Fixture",prompt:"Fixture",kind:"agent",status:"succeeded",
+      plan:[],evidence:[],input:{},state:{},createdAt:at,updatedAt:at,attempts:1,leaseId:null,leaseUntil:null,artifactIds:[],result:"Synthetic result" } as AgentTask;
+    await agent.db.put(owner,"tasks",task);
+    await agent.publishOutcome(owner,task);
+    await agent.publishOutcome(owner,task);
+    const rows=await db.select<{data:{id:string;payload:{taskId?:string}}}>(
+      "SELECT data FROM records WHERE kind='system-events' AND data->>'type'='task.completed' AND data->'payload'->>'taskId'=$1",[task.id]);
+    assert.equal(rows.length,1);
+    const receipts=await db.select<{data:{eventId:string}}>("SELECT data FROM records WHERE kind='event-publications' AND data->>'eventId'=$1",[rows[0]!.data.id]);
+    assert.equal(receipts.length,1);
+  } finally {
+    await server.agent.stop();
+    await db.close();
+    await rm(directory,{recursive:true,force:true});
+  }
+});

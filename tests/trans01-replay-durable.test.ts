@@ -195,3 +195,19 @@ test("el fallback sin SQL no finge una recuperacion completa", async () => {
   );
   assert.equal(await fallback.replayTenant(tenant, {}, () => {}), 0);
 });
+
+
+test("stable publication ACK survives a new bus instance without duplicating journal or accepting changed payload",async()=>{
+ const tenantId="tenant-publication",src={kind:"task" as const,id:"task-stable"};
+ const opts={tenantId,publicationKey:"transition:1"};
+ const first=await bus.emit(owner,"task.created",src,{title:"fixture",kind:"agent"},opts);
+ assert.equal(first.persisted,true);assert.ok(first.id);
+ const restarted=new EventBus(db);
+ const retry=await restarted.emit(owner,"task.created",src,{title:"fixture",kind:"agent"},opts);
+ assert.deepEqual(retry,{id:first.id,tenantId,persisted:true,delivered:0,duplicate:true});
+ const conflict=await restarted.emit(owner,"task.created",src,{title:"changed",kind:"agent"},opts);
+ assert.equal(conflict.persisted,false);assert.equal(conflict.error,"EVENT_PUBLICATION_CONFLICT");
+ const seen:SystemEvent[]=[];
+ await restarted.replayTenant(tenantId,{},e=>{seen.push(e);});
+ assert.deepEqual(seen.map(e=>e.id),[first.id]);
+});

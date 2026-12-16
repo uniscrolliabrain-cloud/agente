@@ -11,6 +11,9 @@
 import { globalSubscribers } from "../subscriber.ts";
 import { backgroundFailure } from "../../../log.ts";
 import type { Store } from "../../../db.ts";
+import { TenantScopedStore } from "../../../db-tenant.ts";
+import { currentTenantScope, runInTenantScope } from "../../../tenant-scope.ts";
+import type { EventBus } from "../bus.ts";
 import type { SystemEvent } from "../types.ts";
 
   // NOTIFICATIONS_CONSUMER_EXCLUDES_KERNEL_V1
@@ -33,35 +36,61 @@ export interface NotificationsConsumerHandle {
   stop(): void;
 }
 
+/** Same idempotent projection for live dispatch and durable replay. */
+export async function projectNotificationEvent(db: Store | TenantScopedStore, event: SystemEvent): Promise<void> {
+  const builder = Object.prototype.hasOwnProperty.call(NOTIFY_TYPES,event.type) ? NOTIFY_TYPES[event.type] : undefined;
+  if (!builder || !event.owner || !event.tenantId || !event.id) return;
+  const content = builder(event);
+  if (!content) return;
+  const scope = currentTenantScope();
+  if (scope && scope.tenantId !== event.tenantId) throw Error("NOTIFICATION_TENANT_MISMATCH");
+  const storageOwner = db instanceof TenantScopedStore ? event.owner : db.recordsRls ? `${event.tenantId}:${event.owner}` : event.owner;
+  const apply = async () => {
+    const prefs = await db.get<{disabled:string[]}>(storageOwner,"notification-prefs","default");
+    if (prefs?.disabled.includes(event.type)) return;
+    await db.insertIfAbsent(storageOwner,"notifications",{
+      id: `bus-notif-${event.id}`,
+      tenantId:event.tenantId, assignedTo:event.owner, eventId:event.id,
+      ...(event.correlationId ? {correlationId:event.correlationId}:{}),
+      ...(event.causationId ? {causationId:event.causationId}:{}),
+      title:content.title.slice(0,200), body:content.body.slice(0,2000),
+      createdAt:event.emittedAt, read:false,
+    });
+  };
+  if (db instanceof TenantScopedStore) await runInTenantScope({tenantId:event.tenantId,actorId:event.owner},apply);
+  else if (db.recordsRls) await db.withRecordsTenant(event.tenantId,apply);
+  else await apply();
+}
+
+/** Bounded recovery of committed events, independent of live subscribers.
+ * Advance only after successful projection; concurrent recovery may repeat
+ * a projection but cannot repeat an external action. A missing cursor fails
+ * closed through EventBus.replayTenant rather than skipping history.
+ */
+export async function recoverNotifications(db: TenantScopedStore, bus: Pick<EventBus,"replayTenant">, tenantId:string):Promise<number> {
+  return runInTenantScope({tenantId,actorId:tenantId},async()=>{
+    const kind="maintain-cursor", id="business-notification-replay-v1";
+    const cursor=await db.get<{lastEventId:string}>(tenantId,kind,id);
+    let lastEventId=cursor?.lastEventId;
+    const count=await bus.replayTenant(tenantId,{...(lastEventId?{sinceId:lastEventId}:{}),limit:200},async event=>{
+      if(event.tenantId!==tenantId)throw Error("NOTIFICATION_TENANT_MISMATCH");
+      await projectNotificationEvent(db,event);
+      lastEventId=event.id;
+    });
+    if(lastEventId && lastEventId!==cursor?.lastEventId)
+      await db.put(tenantId,kind,{id,lastEventId});
+    return count;
+  });
+}
+
 export function startNotificationsConsumer(
   owners: string[],
-  db: Store,
+  db: Store | TenantScopedStore,
 ): NotificationsConsumerHandle {
   const allowedOwners = new Set(owners);
   const handle = globalSubscribers.subscribeAll((event: SystemEvent) => {
-      if (!allowedOwners.has(event.owner)) return;
-      // EVENTS_CONSUMERS_NOTIFY_SKIP_KERNEL_V1
-      const builder = NOTIFY_TYPES[event.type];
-      if (!builder) return;
-      const content = builder(event);
-      if (!content) return;
-      const storageOwner = db.recordsRls ? `${event.tenantId}:${event.owner}` : event.owner;
-      const apply = async () => {
-        await db.insertIfAbsent(storageOwner, "notifications", {
-          id: `bus-notif-${event.id}`,
-          title: content.title.slice(0, 200),
-          body: content.body.slice(0, 2000),
-          createdAt: event.emittedAt,
-          read: false,
-        });
-      };
-      void (db.recordsRls ? db.withRecordsTenant(event.tenantId, apply) : apply())
-        .catch(error => backgroundFailure("event.notification.projection", error));
-    });
-
-  return {
-    stop() {
-      handle.unsubscribe();
-    },
-  };
+    if (!allowedOwners.has(event.owner)) return;
+    return projectNotificationEvent(db,event).catch(error=>backgroundFailure("event.notification.projection",error));
+  });
+  return {stop(){handle.unsubscribe();}};
 }

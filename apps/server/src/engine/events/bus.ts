@@ -30,6 +30,7 @@ import { currentServicePrincipal } from "./service-principal.ts";
 
 const KIND = "system-events";
 const DEDUPE_KIND = "dedupe-state";
+const PUBLICATION_KIND = "event-publications";
 // EVENTBUS_DEDUPE_TTL_V1 - TTL configurable.
 const DEDUPE_TTL_MS = Math.max(1, Math.min(86_400_000, Number(process.env.EVENTBUS_DEDUPE_TTL_MS) || 60_000));
 // EVENTBUS_DEDUPE_LRU_V1 - LRU configurable.
@@ -68,6 +69,8 @@ export interface EmitOptions {
    * event log factual.
    */
   dedupeKey?: string;
+  /** Stable producer transition key, independent of the TTL noise filter. */
+  publicationKey?: string;
   /** MULTI_TENANT_V1 - tenantId. Si no se pasa, se usa owner. */
   tenantId?: string;
   notify?: { title: string; body: string; key: string };
@@ -122,6 +125,12 @@ export class EventBus {
     try {
       // EVENTS_BUS_EMIT_VALIDATES_TENANT_V1
       // EVENTBUS_METRIC_ERRORS_V1
+      if(options.publicationKey!==undefined){
+        if(!options.publicationKey.trim()||options.publicationKey.length>1024||options.dedupeKey!==undefined||!options.tenantId||options.notify)
+          throw Error("EVENT_PUBLICATION_KEY_INVALID");
+        if(this.db.inTransaction||this.sink.sharesTransactionWith?.(this.db)!==true)
+          throw Error("EVENT_PUBLICATION_TRANSACTION_REQUIRED");
+      }
       eventTypeSchema.parse(type);
       source=eventSourceSchema.parse(source);
       if(options.causal!==undefined)causalLinkSchema.parse(options.causal);
@@ -243,19 +252,38 @@ export class EventBus {
       proposedEvent = { id: durableEvent.id, tenantId };
       // Dedupe and journal append must commit or roll back together.
       // No process-local cache may suppress an event after a rolled-back reservation.
+      let previousPublication:string|undefined;
       const append = async () => {
+        if(options.publicationKey!==undefined){
+          const receiptId=createHash("sha256").update(JSON.stringify([tenantId,owner,options.publicationKey])).digest("hex");
+          const binding=createHash("sha256").update(JSON.stringify([type,source,parsed,options.correlationId??null,options.causationId??null,options.actorId??null,actorKind??null,causal??null])).digest("hex");
+          const reserved=await this.db.insertIfAbsent(owner,PUBLICATION_KIND,{id:receiptId,eventId:durableEvent.id,binding});
+          if(!reserved){
+            const receipt=await this.db.get<{id:string;eventId:string;binding:string}>(owner,PUBLICATION_KIND,receiptId);
+            if(!receipt||receipt.binding!==binding)throw Error("EVENT_PUBLICATION_CONFLICT");
+            const prior=await this.db.get<SystemEvent>(owner,KIND,receipt.eventId);
+            if(!prior||prior.id!==receipt.eventId||prior.tenantId!==tenantId||prior.owner!==owner||prior.type!==type||!Number.isSafeInteger(prior.seq)||prior.seq!<1)
+              throw Error("EVENT_PUBLICATION_EVIDENCE_MISSING");
+            previousPublication=prior.id;
+            return false;
+          }
+        }
         if (options.dedupeKey !== undefined) {
           if (this.sink.sharesTransactionWith?.(this.db) !== true)
             throw Error("EVENT_DEDUPE_TRANSACTION_MISMATCH");
           if (!await this.reserveDedupe(tenantId, owner, options.dedupeKey)) return false;
         }
         await this.sink.write(durableEvent);
+        if(options.publicationKey!==undefined&&(!Number.isSafeInteger(durableEvent.seq)||durableEvent.seq!<1))
+          throw Error("EVENT_PUBLICATION_SEQUENCE_REQUIRED");
         return true;
       };
-      const appended = await emitInTenant(() => options.dedupeKey === undefined
+      const appended = await emitInTenant(() => options.dedupeKey === undefined && options.publicationKey === undefined
         ? append()
         : this.db.transaction(append));
-      if (!appended) return { id: "", tenantId, persisted: false, delivered: 0, duplicate: true };
+      if(!appended)return previousPublication
+        ?{id:previousPublication,tenantId,persisted:true,delivered:0,duplicate:true}
+        :{id:"",tenantId,persisted:false,delivered:0,duplicate:true};
       const result: EmitResult = { id: event.id, tenantId, persisted: !this.db.inTransaction, delivered: 0,
         ...(this.db.inTransaction ? { pendingCommit: true } : {}) };
       committed = result;
