@@ -152,3 +152,30 @@ test("AG08: one authenticated actor cannot simulate two users via presence heade
   assert.equal(persisted.updatedAt, confirmed.updatedAt);
   assert.ok(Date.parse(persisted.updatedAt) > Date.parse(thread.updatedAt));
 });
+
+test("AG08: metadata edit and message replacement preserve committed fields or return conflict", async () => {
+  const created = await server.app.request("/api/threads", {
+    method: "POST", headers: headers(), body: JSON.stringify({ title: "Original" }),
+  });
+  assert.equal(created.status, 201);
+  const thread = await created.json();
+  const messages = [{ id: "m", role: "user", content: "persisted" }];
+  const [rename, save] = await Promise.all([
+    server.app.request(`/api/threads/${thread.id}`, {
+      method: "PATCH", headers: headers(), body: JSON.stringify({ title: "Renamed" }),
+    }),
+    server.app.request(`/api/threads/${thread.id}`, {
+      method: "PUT", headers: headers(), body: JSON.stringify({ messages, expectedUpdatedAt: thread.updatedAt }),
+    }),
+  ]);
+  assert.ok([200, 409].includes(rename.status));
+  assert.ok([200, 409].includes(save.status));
+  assert.ok(rename.status === 200 || save.status === 200);
+  const response = await server.app.request(`/api/threads/${thread.id}`, { headers: headers() });
+  assert.equal(response.status, 200);
+  const current = await response.json();
+  assert.equal(current.title, rename.status === 200 ? "Renamed" : "Original");
+  assert.deepEqual(current.messages, save.status === 200 ? messages : []);
+  assert.equal(current.messageCount, current.messages.length);
+  assert.ok(Date.parse(current.updatedAt) > Date.parse(thread.updatedAt));
+});
