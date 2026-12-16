@@ -39,7 +39,7 @@ export function startNotificationsConsumer(
 ): NotificationsConsumerHandle {
   const allowedOwners = new Set(owners);
   const handle = globalSubscribers.subscribeAll((event: SystemEvent) => {
-      if (!allowedOwners.has(event.owner)) return;
+      if (!allowedOwners.has(event.owner) || !event.tenantId || !event.id) return;
       // EVENTS_CONSUMERS_NOTIFY_SKIP_KERNEL_V1
       const builder = NOTIFY_TYPES[event.type];
       if (!builder) return;
@@ -47,8 +47,15 @@ export function startNotificationsConsumer(
       if (!content) return;
       const storageOwner = db.recordsRls ? `${event.tenantId}:${event.owner}` : event.owner;
       const apply = async () => {
+        const prefs = await db.get<{disabled:string[]}>(storageOwner,"notification-prefs","default");
+        if(prefs?.disabled.includes(event.type))return;
         await db.insertIfAbsent(storageOwner, "notifications", {
           id: `bus-notif-${event.id}`,
+          tenantId: event.tenantId,
+          assignedTo: event.owner,
+          eventId: event.id,
+          ...(event.correlationId ? {correlationId:event.correlationId}:{}),
+          ...(event.causationId ? {causationId:event.causationId}:{}),
           title: content.title.slice(0, 200),
           body: content.body.slice(0, 2000),
           createdAt: event.emittedAt,
