@@ -1,3 +1,4 @@
+import { codeTargetKey } from "../studio-context";
 import { useState } from "react";
 import { WorkspacePage, WorkspaceSection, WorkspaceRow, WorkspaceAction, WorkspaceEmpty } from "./WorkspacePrimitives";
 import type { CodeTargetDraft } from "./CodeRepositoryStudio";
@@ -13,7 +14,7 @@ export function compareDraft(original:string,updated:string):DiffLine[]{
  return [...a.slice(0,start).map(text=>({kind:"same" as const,text})),...a.slice(start,a.length-end).map(text=>({kind:"removed" as const,text})),...b.slice(start,b.length-end).map(text=>({kind:"added" as const,text})),...a.slice(a.length-end).map(text=>({kind:"same" as const,text}))];
 }
 export function CodeEditorStudio({target,filesByTarget,setFilesByTarget}:{target:CodeTargetDraft|null;filesByTarget:Record<string,DraftFile[]>;setFilesByTarget:import("react").Dispatch<import("react").SetStateAction<Record<string,DraftFile[]>>>}){
- const scope=JSON.stringify(target);
+ const scope=codeTargetKey(target);
  const [selection,setSelection]=useState<Record<string,string>>({});
  const [path,setPath]=useState("");
  const [error,setError]=useState("");
