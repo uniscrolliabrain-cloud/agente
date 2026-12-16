@@ -1,0 +1,8 @@
+# AG09 — MT01 recibo parcial
+Base: 849e1383f81d502411ae35a72a9a66781a822d09. Rama campaign/comunicacion-transversal/ag09. Commit 2e16864af15d7422d3ee98d3ed934c34a395c065; PR https://github.com/uniscrolliabrain-cloud/agente/pull/129 (draft).
+## Equivalencias
+ChatPanel/ChatPanelUX/ChatUXFrame y useChat: reutilización parcial del patrimonio visual, mismo chat real; App.tsx conserva instancia compartida, propietario AG12. ChatComposerUX conserva subida real y dictado nativo; no importar chat-data ni llamadas simuladas de UI Lab. Handoff 04/06/08 contrastado; resto de investigación pendiente.
+## Delta y frontera
+C12/E11: ChatComposerUX consume SpeechRecognition del navegador; comunica falta de soporte y errores, libera reconocimiento al desmontar y descarta callbacks obsoletos. No modifica DTO, autoridad ni backend. AG10 contraparte para sesión voz y multimedia; acuerdo bilateral y prueba padre pendientes. El dictado local no acredita voz V2. C02/C04/C07/C10/C11/C13/C15 pendientes según matriz y rondas. No recuperación masiva CORE12; siete commits reservados para contraste MT04.
+## Gates
+Typecheck, regresión focal de navegador y prueba integrada padre: NOT_RUN (sin checkout ejecutable acreditado). Sin evidencia negativa ejecutada. Sin coaceptación ni SHA integrado; PR draft, mergeability inicial false sin diagnóstico. Estado PARCIAL, no cierre C12. Próximo: validar regresión, revisar selector/compositor compartido con AG01/08/10 y acordar pruebas. No merge ni deploy.
