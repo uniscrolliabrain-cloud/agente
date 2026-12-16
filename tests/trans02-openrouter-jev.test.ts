@@ -230,6 +230,19 @@ test("OpenRouter uses the existing durable gate and replay never bills the same 
     );
     assert.equal(row.state, "succeeded");
     assert.equal(row.result.usage.cost, 0.00001);
+    // AG04: the same operation with a changed context is still the same billable call.
+    await assert.rejects(adapter.classify("changed body", new AbortController().signal,
+      { ...scoped, contextDigest: "f".repeat(64) }), /EGRESS_DENIED/);
+    assert.equal(calls, 1);
+    await adapter.classify("fixture", new AbortController().signal, { ...scoped, operationId: "another-operation" });
+    assert.equal(calls, 2);
+    // Accounting recovery needs neither provider credentials nor an active policy.
+    const { reconcileExpiredJevEgress } = await import("../apps/server/src/engine/cognition/v2/jev-egress.ts");
+    await db.rawQuery("UPDATE cognition_v2_egress_receipts SET state='reserved',expires_at='2000-01-01T00:00:00Z' WHERE tenant='A'");
+    assert.equal(await reconcileExpiredJevEgress(db, "B"), 0);
+    assert.equal(await reconcileExpiredJevEgress(db, "A"), 2);
+    const states = await db.rawQuery<{ state: string }>("SELECT DISTINCT state FROM cognition_v2_egress_receipts WHERE tenant='A'");
+    assert.deepEqual(states.map((r) => r.state), ["uncertain"]);
   } finally {
     await db.close();
   }
