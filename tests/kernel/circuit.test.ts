@@ -155,6 +155,24 @@ test("circuito con revision: un paquete instalado con aprobacion queda pendiente
     h.pedir(empresa, `/api/operations/reviews/${pending.reviewId}/decide`, { method: "POST", body: { revision, decision: "approve" } });
   assert.equal((await decide("b", pending.revision)).status, 404, "otra empresa no ve la revision");
   assert.equal((await decide("a", "0".repeat(64))).status, 409, "hash distinto");
+  const agentDb = h.server.agent.db;
+  const cas = agentDb.compareAndSwap.bind(agentDb);
+  let altered = false;
+  t.mock.method(agentDb, "compareAndSwap", async <T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>) => {
+    const result = await cas<T>(owner, kind, id, expected, patch);
+    if (!altered && kind === "operation-decisions" && patch.status === "accepted" && result) {
+      altered = true;
+      await cas(h.ownerId, "actions", pending.reviewId, { status: "executing" }, { data: { texto: "alterado" } });
+    }
+    return result;
+  });
+  assert.ok((await decide("a", pending.revision)).status >= 400);
+  assert.equal(altered, true);
+  assert.deepEqual(calls, []);
+  const held = await h.db.list<AgentTask>(owner, "tasks");
+  assert.equal(held.length, 1);
+  assert.equal(held[0]?.status, "paused");
+  await cas(h.ownerId, "actions", pending.reviewId, { status: "executing" }, { data: { texto: "hola" } });
   const approved = await (await decide("a", pending.revision)).json() as { status: string; taskId: string };
   assert.equal(approved.status, "accepted");
 
