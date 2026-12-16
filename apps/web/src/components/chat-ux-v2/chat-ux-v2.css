@@ -1128,3 +1128,53 @@
 .chat-error-detail summary { cursor: pointer; }
 .cux-stage[data-phase="home"] .cux-options { position: absolute; top: 8px; right: clamp(8px, 3cqw, 24px); }
 html[data-theme="dark"] .chat-ux-v2 .cux-options-body .cux-sop { background: var(--v2-bg-soft); color: var(--cux-ink); border-color: var(--v2-border); }
+
+/* CHAT_LIMPIO_V1 - el lenguaje de la portada de Agntia Code en los dos chats:
+   papel blanco, emblema, y una sola píldora para escribir. */
+html[data-agntia-visual]:not([data-theme="dark"]) .v2-content:has(.chat-ux-v2) { background: #fff; }
+html:not([data-theme="dark"]) :is(.chat-ux-v2, .minimal-side-chat) { --cux-paper: #fff; background: #fff; }
+.cux-stage[data-phase="home"] { justify-content: flex-start; padding-block: 0 14px; }
+.cux-stage[data-phase="home"] .cux-home { flex: 1; justify-content: center; margin-bottom: 0; }
+.cux-home > svg { display: block; filter: drop-shadow(0 14px 14px rgba(58, 20, 90, .18)); }
+.cux-home .cux-title.v2-hero-title { margin: 14px 0 0; font-size: clamp(36px, 5cqw, 48px); letter-spacing: -.045em; }
+html:not([data-theme="dark"]) .cux-home .cux-title.v2-hero-title { color: #28112e; }
+.cux-home p { margin: 6px 0 0; font-size: 16px; color: var(--cux-muted); }
+.cux-stage .cux-dock { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer,
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer:hover {
+  display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 0 2px;
+  width: 100%; max-width: 760px; min-height: 58px; margin-inline: auto; padding: 6px !important;
+  border: 1px solid #e8e1ed !important; border-radius: 29px !important; background: var(--v2-bg-card, #fff) !important;
+  box-shadow: 0 4px 18px rgba(48, 23, 72, .06) !important;
+}
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer:focus-within { border-color: var(--themed-accent, #b79edb) !important; }
+html[data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer { border-color: var(--v2-border-strong) !important; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer > textarea { grid-column: 2; grid-row: 2; width: 100%; min-height: 44px !important; padding: 10px 6px !important; font-size: 16px !important; line-height: 24px !important; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer > :not(textarea):not(.v2-composer-bottom) { grid-column: 1 / -1; grid-row: 1; margin: 4px 6px 6px !important; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-bottom { display: contents; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tools { position: static; grid-column: 1; grid-row: 2; display: flex; flex-wrap: nowrap; gap: 0; }
+.minimal-side-chat .v2-composer { position: relative; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool { width: 42px !important; height: 44px !important; flex: 0 0 42px !important; border: 0 !important; border-radius: 22px !important; background: transparent !important; color: #655a70 !important; box-shadow: none !important; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool:hover { background: #f4eef9 !important; }
+html[data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-composer-tool { color: var(--v2-text-2) !important; background: transparent !important; }
+.side-chat .multimodal-composer .mobile-voice-button.active { background: #a82037 !important; color: #fff !important; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send { grid-column: 3; grid-row: 2; width: 44px !important; height: 44px !important; border-radius: 50% !important; background: var(--themed-deep, #5a359e) !important; color: #fff !important; opacity: 1 !important; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send:disabled { background: #f1ebfa !important; color: #8d78b3 !important; }
+html[data-theme="dark"] :is(.chat-ux-v2, .minimal-side-chat) .v2-composer .v2-send:disabled { background: var(--bg-hover) !important; color: var(--text-3) !important; }
+
+/* Conversación: texto directo, sin avatar negro. */
+:is(.chat-ux-v2, .minimal-side-chat) .v2-assistant-avatar { display: none; }
+:is(.chat-ux-v2, .minimal-side-chat) .v2-assistant-text { font-size: 16px !important; line-height: 1.65; margin-top: 0 !important; }
+
+/* Panel: cabecera fina y conversación vacía con el emblema. */
+.minimal-side-chat .side-chat-foot { padding: 8px 12px max(12px, env(safe-area-inset-bottom)) !important; border-top: 0 !important; }
+.minimal-side-chat .side-chat-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100%; padding: 0 !important; }
+.minimal-side-chat .side-chat-empty b { font-size: 26px; font-weight: 700; letter-spacing: -.045em; }
+html:not([data-theme="dark"]) .mobile-chat-sheet, html:not([data-theme="dark"]) .mobile-chat-sheet .side-chat { background: #fff; }
+.mobile-chat-sheet .mobile-sheet-bar { height: 30px; padding: 0 8px; border-bottom: 0; background: transparent; box-shadow: none; }
+.mobile-chat-sheet .mobile-sheet-bar .side-chat-icon { position: relative; width: 36px; height: 30px; background: transparent; }
+.mobile-chat-sheet .mobile-sheet-bar .side-chat-icon::after { content: ""; position: absolute; inset: 0 0 -14px; }
+.mobile-chat-sheet .mobile-sheet-grip { min-width: 120px; min-height: 30px; }
+.mobile-chat-sheet .mobile-sheet-grip::before { width: 20px; height: 3px; }
+.mobile-chat-sheet.dragging .mobile-sheet-grip::before { width: 28px; }

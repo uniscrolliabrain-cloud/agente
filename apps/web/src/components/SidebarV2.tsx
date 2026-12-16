@@ -17,6 +17,8 @@ import {
   MessageSquareText,
   PanelsTopLeft,
   PanelLeftClose,
+  Plus,
+  Search,
   Settings,
   UserCog,
   Users,
@@ -28,8 +30,6 @@ import type { Thread } from "../api/threads";
 // SIDEBAR_THREADS_V2 - filas compactas con menu por conversacion.
 import SidebarListPanel, { SIDEBAR_LIST_MIN_HEIGHT } from "./SidebarListPanel";
 import SidebarThreads, { type ThreadPatch } from "./SidebarThreads";
-// BRAND_MARK_V1 - la marca AgntiaPro tambien en la barra lateral.
-import { BrandLockup } from "./BrandMark";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
@@ -47,19 +47,14 @@ interface Props {
   onRenameThread: (id: string, title: string) => Promise<unknown> | void;
   onPatchThread: (id: string, patch: ThreadPatch) => Promise<unknown> | void;
   onDeleteThread?: (id: string) => Promise<unknown> | void;
-  userName: string;
-  userRole: string;
-  onOpenProfile: () => void;
+  /** Búsqueda y conversación nueva, arriba del menú. */
+  onOpenPalette?: () => void;
+  onNewChat?: () => void;
   /** DEMO_TENANT_V1 - aviso y salida del tenant sintetico. */
   demo?: { active: boolean; onExit: () => void };
-  /** SESSION_TENANT_NOTICE_V1 - empresa resuelta por /api/auth/me para esta sesion. */
-  tenant?: { id: string } | null;
   /** SIDEBAR_RAIL_V1 - plegada deja solo los iconos. */
   collapsed: boolean;
   onToggleCollapsed?: () => void;
-  /** DOCK_RAIL_TOGGLE_V1 - barra de accesos visible y su interruptor. */
-  dockOpen?: boolean;
-  onToggleDock?: () => void;
   /** SIDEBAR_SETTINGS_V1 - menu de cuenta y cierre de sesion. */
   onOpenSettings: () => void;
   /** DEMO_VIEWS_V1 - el clon de demostracion anade la entrada Apps; en
@@ -157,15 +152,11 @@ export default function SidebarV2({
   onRenameThread,
   onPatchThread,
   onDeleteThread,
-  userName,
-  userRole,
-  onOpenProfile,
+  onOpenPalette,
+  onNewChat,
   demo,
-  tenant,
   collapsed,
   onToggleCollapsed,
-  dockOpen = false,
-  onToggleDock,
   onOpenSettings,
   showApps,
   showFormation,
@@ -282,7 +273,6 @@ export default function SidebarV2({
     };
   })();
 
-  const initials = userName.split(" ").map((s) => s[0]).slice(0, 2).join("").toUpperCase();
   // SIDEBAR_THREADS_V2 - todos los hilos, en una lista que ya hace scroll con
   // la columna. Antes solo se veían tres y los demás desaparecían sin aviso.
   const hasPendingTasks = false;
@@ -319,39 +309,20 @@ export default function SidebarV2({
       data-split={navOver || chatsOver ? "true" : undefined}
     >
       <div className="v2-sidebar-top">
-        <div className="v2-sidebar-head">
-          <button
-            type="button"
-            className="v2-sidebar-brand"
-            onClick={() => onSelectView("today")}
-            aria-label="Ir al inicio"
-          >
-            <BrandLockup compact={collapsed} />
-          </button>
-          {onToggleCollapsed && <button
-            type="button"
-            className="v2-rail-toggle"
-            onClick={onToggleCollapsed}
-            aria-label={collapsed ? "Desplegar menú" : "Plegar menú"}
-            aria-expanded={!collapsed}
-            title={collapsed ? "Desplegar menú" : "Plegar menú"}
-          >
-            {collapsed ? <ChevronsRight size={15} /> : <PanelLeftClose size={15} />}
-          </button>}
-          {/* DOCK_RAIL_TOGGLE_V1 - abre y cierra la barra de accesos (megamenu
-              de trabajo en varios espacios con panel dividido). */}
-          {onToggleDock && <button
-            type="button"
-            className="v2-rail-toggle"
-            data-active={dockOpen ? "true" : undefined}
-            onClick={onToggleDock}
-            aria-label={dockOpen ? "Ocultar barra de accesos" : "Mostrar barra de accesos"}
-            aria-pressed={dockOpen}
-            title={dockOpen ? "Ocultar barra de accesos" : "Mostrar barra de accesos"}
-          >
-            <LayoutGrid size={15} />
-          </button>}
-        </div>
+        {/* SIDEBAR_LIMPIA_V1 - sin marca, empresa ni usuario: solo buscar, navegar y
+            los chats. La empresa activa vive arriba y la cuenta, en Ajustes. */}
+        {!collapsed && onOpenPalette && (
+          <div className="v2-sidebar-head">
+            <button type="button" className="v2-sidebar-search" onClick={onOpenPalette}>
+              <Search size={17} aria-hidden="true" /> Buscar
+            </button>
+            {onNewChat && (
+              <button type="button" className="v2-sidebar-new" onClick={onNewChat} aria-label="Nueva conversación" title="Nueva conversación">
+                <Plus size={19} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
 
         {!collapsed && demo?.active && (
           <div className="v2-demo-notice" role="status">
@@ -363,16 +334,6 @@ export default function SidebarV2({
             <button type="button" className="v2-demo-exit" onClick={demo.onExit}>
               Salir
             </button>
-          </div>
-        )}
-
-        {!collapsed && !demo?.active && tenant?.id && (
-          <div className="v2-demo-notice" role="status">
-            <span className="v2-demo-dot" aria-hidden="true" />
-            <div style={{ minWidth: 0 }}>
-              <div className="v2-demo-title">Empresa · {tenant.id.toUpperCase()}</div>
-              <div className="v2-demo-sub">Sesión verificada</div>
-            </div>
           </div>
         )}
 
@@ -482,49 +443,28 @@ export default function SidebarV2({
       </div>
 
       <div className="v2-sidebar-footer">
-        {collapsed ? (
-          <div className="v2-rail-actions">
-            <button
-              type="button"
-              className="v2-rail-action accent"
-              onClick={onOpenSettings}
-              onMouseEnter={showTip("Ajustes")}
-              onMouseLeave={hideTip}
-              aria-label="Ajustes"
-            >
-              <Settings size={17} />
-            </button>
-            <button type="button" className="v2-rail-avatar" onClick={onOpenProfile} title={userName} aria-label="Mi perfil">
-              {initials || "?"}
-            </button>
-          </div>
-        ) : (
-          <div className="v2-footer-row">
-            <button
-              type="button"
-              className="v2-user-chip"
-              onClick={onOpenProfile}
-              style={{ flex: 1, minWidth: 0, border: 0, background: "transparent", cursor: "pointer" }}
-            >
-              <div className="v2-user-chip-avatar">{initials || "?"}</div>
-              <div style={{ textAlign: "left", minWidth: 0 }}>
-                <div className="v2-user-chip-name">{userName}</div>
-                <div className="v2-user-chip-role">
-                  <span className="v2-status-dot" />
-                  {userRole === "admin" ? "Admin" : "Usuario"}
-                </div>
-              </div>
-            </button>
-            <button
-              type="button"
-              className="v2-gear"
-              onClick={onOpenSettings}
-              aria-label="Ajustes y cuenta"
-              title="Ajustes y cuenta"
-            >
-              <Settings size={16} />
-            </button>
-          </div>
+        <button
+          type="button"
+          className="v2-foot-btn"
+          onClick={onOpenSettings}
+          onMouseEnter={showTip("Ajustes")}
+          onMouseLeave={hideTip}
+          aria-label="Ajustes y cuenta"
+        >
+          <Settings size={20} aria-hidden="true" />
+          {!collapsed && <span>Ajustes</span>}
+        </button>
+        {onToggleCollapsed && (
+          <button
+            type="button"
+            className="v2-foot-btn v2-foot-btn--fold"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? "Desplegar menú" : "Plegar menú"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Desplegar menú" : "Plegar menú"}
+          >
+            {collapsed ? <ChevronsRight size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+          </button>
         )}
       </div>
 

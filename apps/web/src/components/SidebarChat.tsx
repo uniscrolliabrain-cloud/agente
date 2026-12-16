@@ -7,8 +7,7 @@ import { Maximize2, PanelLeftClose, Settings } from "lucide-react";
 import MessageList from "./MessageList";
 import ChatErrorNotice from "./ChatErrorNotice";
 import ChatInput from "./ChatInput";
-import SuggestionChips from "./SuggestionChips";
-import { SIDE_CHAT_IDEAS } from "./chat-ux-v2/content";
+import { BrandMark } from "./BrandMark";
 import CodeWorkDock from "./code-work/CodeWorkDock";
 import { useCodeWork } from "./code-work/useCodeWork";
 import MobileAudioNote, { type AudioNote } from "./MobileAudioNote";
@@ -50,7 +49,6 @@ export default function SidebarChat({
   onOpenSettings,
   onRevealMobileBody,
 }: Props) {
-  const [seed, setSeed] = useState("");
   const [selectedCall, setCall] = useState<{ thread: string | null; mode: MobileCallMode; report?: MobileCallReport } | null>(null);
   const [notes, setNotes] = useState<{ thread: string | null; after: number; note: AudioNote }[]>([]);
   const [reports, setReports] = useState<{ thread: string | null; report: MobileCallReport }[]>([]);
@@ -119,8 +117,6 @@ export default function SidebarChat({
         onCancel={chat.cancel}
         streaming={chat.streaming}
         sendDisabled={chat.sendDisabled}
-        seed={seed}
-        onSeedConsumed={() => setSeed("")}
       />
     </div>
   );
@@ -179,7 +175,7 @@ export default function SidebarChat({
         if (node) pinnedToBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96;
       }}>
         {chat.messages.length === 0 && !hasLocalEntries ? (
-          <div className="side-chat-empty"><b>¿En qué te ayudo hoy?</b><SuggestionChips chips={SIDE_CHAT_IDEAS} onSelect={setSeed} /></div>
+          <div className="side-chat-empty"><BrandMark size={60} /><b>{chat.interlocutor?.name ?? "LAIA"}</b></div>
         ) : (
           <MessageList
             messages={chat.messages}

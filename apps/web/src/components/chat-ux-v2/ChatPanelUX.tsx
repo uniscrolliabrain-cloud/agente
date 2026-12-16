@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import type { ToolCall } from "../../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../../types/api";
+import { BrandMark } from "../BrandMark";
 import ChatErrorNotice from "../ChatErrorNotice";
 import ChatComposerUX from "./ChatComposerUX";
 import ChatOptions from "./ChatOptions";
@@ -84,8 +85,9 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
       <ChatOptions chat={chat} onIdea={setSeed} />
       {isEmpty && (
         <header className="cux-home" data-enter="true">
-          <div className="v2-greeting cux-greeting">{greetingFor(userName)}</div>
-          <h1 className="v2-hero-title cux-title">¿En qué te ayudo hoy?</h1>
+          <BrandMark size={92} />
+          <h1 className="v2-hero-title cux-title">{chat.interlocutor?.name ?? "LAIA"}</h1>
+          <p>{greetingFor(userName)}</p>
         </header>
       )}
 

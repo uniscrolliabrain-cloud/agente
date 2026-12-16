@@ -1,6 +1,6 @@
 // B1_TOPBAR_V1
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Menu, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, Menu, Plus, Search, Settings } from "lucide-react";
 import NotificationsDropdown from "./NotificationsDropdown";
 
 interface Props {
@@ -8,6 +8,10 @@ interface Props {
   statusLabel: string;
   onNewChat: () => void;
   onOpenPalette: () => void;
+  /** Tuerca fija arriba a la derecha. */
+  onOpenSettings: () => void;
+  /** En móvil «Nuevo chat» solo aparece dentro del chat. */
+  inChat: boolean;
   /** Etiqueta corta del espacio activo (tenant). Por defecto, "MI". */
   contextLabel?: string;
   /** TOPBAR_MENU_V1 - en movil abre el drawer de navegacion. */
@@ -23,6 +27,8 @@ export default function TopBarV2({
   statusLabel,
   onNewChat,
   onOpenPalette,
+  onOpenSettings,
+  inChat,
   contextLabel = "MI",
   onOpenMenu,
   companies = [],
@@ -57,7 +63,7 @@ export default function TopBarV2({
     status === "working" ? "var(--v2-purple)" : status === "ok" ? "var(--v2-green)" : "var(--v2-text-3)";
 
   return (
-    <div className="v2-topbar">
+    <div className="v2-topbar" data-in-chat={inChat || undefined}>
       <div className="v2-topbar-left">
         {onOpenMenu && (
           <button
@@ -120,6 +126,9 @@ export default function TopBarV2({
         <button className="v2-btn-new" onClick={onNewChat} aria-label="Nuevo chat">
           <Plus size={16} />
           <span className="v2-topbar-action-label">Nuevo chat</span>
+        </button>
+        <button type="button" className="v2-topbar-gear" onClick={onOpenSettings} aria-label="Ajustes" title="Ajustes">
+          <Settings size={20} aria-hidden="true" />
         </button>
       </div>
     </div>

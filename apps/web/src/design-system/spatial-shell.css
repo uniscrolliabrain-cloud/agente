@@ -49,3 +49,43 @@ html[data-agntia-visual] .v2-topbar .v2-btn-new { background: var(--themed-deep,
 /* LAIA también marca dónde estás cuando la conversación ocupa la pantalla. */
 html:not([data-theme="dark"]) .mnav .mnav-laia[aria-current="page"] { color: var(--themed-deep, #5a359e); }
 .mnav .mnav-laia[aria-current="page"] .mnav-orb { outline: 2px solid var(--themed-accent, #7a52c9); outline-offset: 1px; }
+
+/* SIDEBAR_LIMPIA_V1 */
+.v2-sidebar .v2-sidebar-head { gap: 8px; min-height: 44px; margin-bottom: 14px; padding: 0 12px; }
+.v2-sidebar-search, .v2-sidebar-new { display: flex; align-items: center; gap: 10px; height: 44px; border: 0; border-radius: 22px; background: color-mix(in srgb, var(--themed-accent, #7a52c9) 8%, transparent); color: var(--v2-text-2); font: 600 15px Manrope, system-ui, sans-serif; cursor: pointer; }
+.v2-sidebar-search { flex: 1; min-width: 0; padding: 0 16px; }
+.v2-sidebar-new { flex: 0 0 44px; justify-content: center; color: var(--themed-deep, #5a359e); }
+html[data-theme="dark"] .v2-sidebar-new { color: var(--v2-text); }
+.v2-sidebar .v2-sidebar-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; border-top: 0; background: transparent; padding: 4px 12px calc(8px + env(safe-area-inset-bottom)); }
+.v2-sidebar[data-collapsed="true"] .v2-sidebar-footer { flex-direction: column; }
+.v2-foot-btn { display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: transparent; color: var(--v2-text-2); font: 600 15px Manrope, system-ui, sans-serif; cursor: pointer; }
+.v2-foot-btn:hover { background: color-mix(in srgb, var(--themed-accent, #7a52c9) 9%, transparent); }
+.v2-topbar-gear { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--v2-text-2); cursor: pointer; }
+.v2-topbar-gear:hover { background: color-mix(in srgb, var(--themed-accent, #7a52c9) 10%, transparent); }
+@media (max-width: 900px) {
+  .shell__left .v2-sidebar .v2-sidebar-head { padding-inline-start: 64px; margin-bottom: 10px; }
+  .shell__left .v2-foot-btn--fold { display: none; }
+  .v2-topbar .v2-search-pill, .v2-topbar:not([data-in-chat]) .v2-btn-new { display: none; }
+  html[data-agntia-visual] .v2-topbar { height: 56px; flex-basis: 56px; border-bottom: 0; background: transparent; }
+  .shell__main:has(.cms-view) { background: color-mix(in srgb, var(--themed-accent, #7a52c9) 4%, #fffefc); }
+  .v2-topbar :is(.v2-topbar-menu, .v2-topbar-gear, .v2-notifications-trigger, .v2-btn-new) { width: 44px; height: 44px; border: 0; background: transparent; box-shadow: none; color: var(--v2-text); }
+  html[data-agntia-visual] .v2-topbar .v2-btn-new { background: transparent; color: var(--themed-deep, #5a359e); }
+  .v2-topbar .v2-status-pill { border: 0; background: transparent; padding-inline: 4px; font-weight: 600; }
+  /* En la conversación la esfera no se monta sobre el cuadro de escribir. */
+  .mnav .mnav-laia[aria-current="page"] .mnav-orb { width: 34px; height: 34px; bottom: 23px; outline: 0; box-shadow: none; background: transparent; }
+  .mnav .mnav-laia[aria-current="page"] .mnav-orb svg { width: 27px; height: 27px; }
+}
+@media (max-width: 900px) {
+  .shell__left .v2-sidebar .v2-nav-item { min-height: 42px; padding: 9px 12px; font-size: 16px; }
+  .shell__left .v2-sidebar .v2-nav-label { font-size: 16px; }
+  .shell__left .v2-sidebar .v2-sidebar-recent-block { max-height: 30%; }
+  .shell__left .v2-sidebar .conv-title { font-size: 15px; }
+  .shell__left .v2-sidebar .conv-meta { font-size: 13px; }
+}
+@media (min-width: 901px) { .v2-sidebar .v2-sidebar-head { display: none; } }
+html[data-theme="dark"] :is(.shell__left, .v2-sidebar) { background: var(--bg); }
+html[data-theme="dark"] :is(.v2-sidebar-search, .v2-sidebar-new) { background: var(--bg-hover); color: var(--text); }
+@media (max-width: 900px) {
+  /* El Centro de mando es claro también en oscuro: la cabecera lo acompaña. */
+  html[data-theme="dark"] .shell__main:has(.cms-view) .v2-topbar :is(.v2-topbar-menu, .v2-topbar-gear, .v2-notifications-trigger, .v2-status-pill) { background: transparent; color: #28112e; }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Camera, CodeXml, FileUp, FolderKanban, Image, ListChecks, Search, UserRound, Video, WandSparkles, X } from "lucide-react";
+import { ArrowLeft, Camera, CodeXml, FileUp, FolderKanban, Image, ListChecks, Phone, Search, UserRound, Video, WandSparkles, X } from "lucide-react";
 
 const actions = [
   { label: "Subir archivo", icon: FileUp, accept: "", capture: false },
@@ -17,11 +17,12 @@ interface Props {
   onClose: () => void;
   onPick: (accept: string, capture: boolean) => void;
   onDraft: (text: string) => void;
+  onCall: (mode: "voice" | "video") => void;
   /** CODE_WORK_UI_V1 - presente si el tenant tiene agente de codigo; undefined = sin borrador que encargar. */
   onDelegate?: (() => void) | undefined;
 }
 
-export default function MobileChatActions({ onClose, onPick, onDraft, ...rest }: Props) {
+export default function MobileChatActions({ onClose, onPick, onDraft, onCall, ...rest }: Props) {
   const delegateAvailable = "onDelegate" in rest;
   const onDelegate = rest.onDelegate;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -85,6 +86,8 @@ export default function MobileChatActions({ onClose, onPick, onDraft, ...rest }:
                 <Icon size={20} aria-hidden="true" />{action.label}
               </button>
             ))}
+            <button type="button" onClick={() => { dialog.current?.close(); onCall("voice"); }}><Phone size={20} aria-hidden="true" />Llamada de voz</button>
+            <button type="button" onClick={() => { dialog.current?.close(); onCall("video"); }}><Video size={20} aria-hidden="true" />Videollamada</button>
             {delegateAvailable && (
               <button
                 type="button"

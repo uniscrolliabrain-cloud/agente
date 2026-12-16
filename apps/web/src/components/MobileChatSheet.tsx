@@ -12,9 +12,9 @@ const SNAP_PERCENTS = [26, 45, 68, 100];
 // En un movil de 623 px el 26% son 162 px y el compositor se corta. El minimo no
 // es un numero fijo: se mide la fila del tirador y el compositor reales, porque
 // el safe-area de un iPhone suma ~34 px y el boton de enviar quedaba cortado.
-const MIN_VISIBLE_PX = 184;
-const MIN_GAP_PX = 12;
-const MIN_BODY_PX = 88;
+const MIN_VISIBLE_PX = 104;
+const MIN_GAP_PX = 2;
+const MIN_BODY_PX = 140;
 const TAP_SLOP_PX = 8;
 
 function viewportHeight(): number {

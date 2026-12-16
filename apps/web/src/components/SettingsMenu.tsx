@@ -1,168 +1,288 @@
-// SIDEBAR_SETTINGS_V1 - menu de ajustes y cuenta del pie de la barra lateral.
-// Antes el icono de engranaje no hacia nada y no habia forma de cerrar sesion
-// desde el panel: solo borrando el almacenamiento del navegador.
-import { useEffect } from "react";
-import { Building2, ChevronRight, Code2, Compass, LogOut, ShieldCheck, Sparkles, UserRound } from "lucide-react";
-import { BrandLockup } from "./BrandMark";
-import { initialsOf } from "./team/data";
+// AJUSTES_V2 - un solo sitio para cuenta, color, conexiones y cierre de sesión.
+// Reúne el menú del engranaje y el antiguo modal «Mi perfil»: mismas operaciones
+// y mismos contratos, con una portada corta y una página por tarea.
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft, Building2, ChevronRight, Code2, Compass, LogOut, Mail, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { updateMe, type AuthUser } from "../api/auth";
+import { ApiError } from "../api/client";
+import { connectGoogle, disconnectGoogle, googleStatus, type GoogleStatus } from "../api/google";
+import { ACCENTS, applyAccent, readAccent, type AccentId } from "../lib/accent";
+import "./SettingsMenu.css";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  userName: string;
-  userEmail: string | null;
-  userRole: string;
+  user: AuthUser | null;
   tenantLabel: string;
   demo: boolean;
-  onOpenProfile: () => void;
+  /** La identidad real nunca se sobrescribe con una respuesta sintética. */
+  identityReadOnly?: boolean;
+  onSaved: (user: AuthUser) => void;
   /** Abre Mi Empresa en la sesión activa. Demo solo identifica sesiones demo. */
   onOpenCompany?: () => void;
-  /** AGNTIA_CODE_V1 - tercer clon del demo: plataforma de IA coding. Igual que
-   *  Tu Empresa, solo se monta cuando el clon pasa el prop. */
   onOpenCode?: () => void;
-  /** OBSERVABILITY_METAAPP_V1 - cuarto clon del demo: observabilidad y
-   *  ciberseguridad con 18 workspaces. Sin el prop, producción no cambia. */
   onOpenObservability?: () => void;
   onExitDemo: () => void;
   onLogout: () => void;
 }
 
-export default function SettingsMenu({
-  open,
-  onClose,
-  userName,
-  userEmail,
-  userRole,
-  tenantLabel,
-  demo,
-  onOpenProfile,
-  onOpenCompany,
-  onOpenCode,
-  onOpenObservability,
-  onExitDemo,
-  onLogout,
-}: Props) {
+type Page = "home" | "account" | "google";
+const TITLES: Record<Page, string> = { home: "Ajustes", account: "Mi cuenta", google: "Google" };
+
+export default function SettingsMenu({ open, ...props }: Props) {
+  return open && props.user ? <SettingsDialog {...props} user={props.user} /> : null;
+}
+
+function SettingsDialog({
+  onClose, user, tenantLabel, demo, identityReadOnly = false, onSaved,
+  onOpenCompany, onOpenCode, onOpenObservability, onExitDemo, onLogout,
+}: Omit<Props, "open" | "user"> & { user: AuthUser }) {
+  const [page, setPage] = useState<Page>("home");
+  const [accent, setAccent] = useState<AccentId>(readAccent);
+  const [google, setGoogle] = useState<GoogleStatus | null>(null);
+  const [googleFailed, setGoogleFailed] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+
+  const refreshGoogle = async () => {
+    const status = await googleStatus();
+    setGoogle(status);
+    setGoogleFailed(false);
+  };
+
   useEffect(() => {
-    if (!open) return;
+    let cancelled = false;
+    void googleStatus()
+      .then((status) => { if (!cancelled) setGoogle(status); })
+      .catch(() => { if (!cancelled) setGoogleFailed(true); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => previous?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => { panel.current?.focus({ preventScroll: true }); }, [page]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") return page === "home" ? onClose() : setPage("home");
+      if (event.key !== "Tab" || !panel.current) return;
+      const items = [...panel.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")];
+      const first = items[0], last = items.at(-1);
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [onClose, page]);
 
-  if (!open) return null;
+  const leave = (action: () => void) => () => { onClose(); action(); };
+  const googleHint = googleFailed ? "No se pudo comprobar" : !google ? "Comprobando…" : google.connected ? google.account ?? "Conectado" : "Sin conectar";
+
+  const row = (icon: ReactNode, label: string, action: () => void, hint?: string) => (
+    <button type="button" className="aj-row" onClick={action}>
+      {icon}
+      <span>{label}</span>
+      {hint && <small>{hint}</small>}
+      <ChevronRight size={17} aria-hidden="true" />
+    </button>
+  );
 
   return (
     <>
-      <button type="button" className="settings-backdrop" aria-label="Cerrar ajustes" onClick={onClose} />
-      <div className="settings-menu" role="dialog" aria-modal="false" aria-label="Ajustes y cuenta">
-        <div className="settings-head">
-          <div className="settings-avatar">{initialsOf(userName) || "?"}</div>
-          <div className="settings-id">
-            <b>{userName}</b>
-            <span>{userEmail ?? "Sesión local"}</span>
-            <small>{userRole === "admin" ? "Administrador" : "Usuario"}</small>
-          </div>
-        </div>
+      <button type="button" className="settings-backdrop aj-backdrop" aria-label="Cerrar ajustes" tabIndex={-1} onClick={onClose} />
+      <div className="settings-menu aj" role="dialog" aria-modal="true" aria-label="Ajustes y cuenta" tabIndex={-1} ref={panel}>
+        <header className="aj-head">
+          {page !== "home" && (
+            <button type="button" className="aj-icon" aria-label="Volver a ajustes" onClick={() => setPage("home")}><ArrowLeft size={20} aria-hidden="true" /></button>
+          )}
+          <h2>{TITLES[page]}</h2>
+          <button type="button" className="aj-icon" aria-label="Cerrar" onClick={onClose}><X size={20} aria-hidden="true" /></button>
+        </header>
 
-        <div className="settings-section">
-          <button
-            type="button"
-            className="settings-item"
-            onClick={() => {
-              onClose();
-              onOpenProfile();
-            }}
-          >
-            <UserRound size={15} />
-            <span>Mi perfil</span>
-            <ChevronRight size={14} className="settings-chevron" />
-          </button>
-          {onOpenCompany && (
-            <button
-              type="button"
-              className="settings-item"
-              onClick={() => {
-                onClose();
-                onOpenCompany();
-              }}
-            >
-              <Compass size={15} />
-              <span>Mi Empresa</span>
-              {demo && <small>Demo</small>}
-              <ChevronRight size={14} className="settings-chevron" />
-            </button>
-          )}
-          {onOpenCode && (
-            <button
-              type="button"
-              className="settings-item"
-              onClick={() => {
-                onClose();
-                onOpenCode();
-              }}
-            >
-              <Code2 size={15} />
-              <span>Agntia Code</span>
-              <small>Demo</small>
-              <ChevronRight size={14} className="settings-chevron" />
-            </button>
-          )}
-          {onOpenObservability && (
-            <button
-              type="button"
-              className="settings-item"
-              onClick={() => {
-                onClose();
-                onOpenObservability();
-              }}
-            >
-              <ShieldCheck size={15} />
-              <span>Observabilidad y Ciberseguridad</span>
-              <small>Demo</small>
-              <ChevronRight size={14} className="settings-chevron" />
-            </button>
-          )}
-          <div className="settings-item static">
-            <Building2 size={15} />
-            <span>{tenantLabel}</span>
-            <small>{demo ? "Demo" : "Empresa"}</small>
-          </div>
-        </div>
-
-        {demo && (
-          <div className="settings-section">
-            <button
-              type="button"
-              className="settings-item"
-              onClick={() => {
-                onClose();
-                onExitDemo();
-              }}
-            >
-              <Sparkles size={15} />
-              <span>Salir del tenant demo</span>
-            </button>
+        {page === "home" && (
+          <div className="aj-body">
+            <div className="aj-group">
+              {row(<UserRound size={20} aria-hidden="true" />, "Mi cuenta", () => setPage("account"), user.name)}
+              {row(<Mail size={20} aria-hidden="true" />, "Google", () => setPage("google"), googleHint)}
+              <div className="aj-row aj-row--static">
+                <span className="aj-swatch" aria-hidden="true" />
+                <span>Color</span>
+                <div className="aj-colors" role="radiogroup" aria-label="Color de la aplicación">
+                  {ACCENTS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={accent === option.id}
+                      aria-label={option.label}
+                      title={option.label}
+                      onClick={() => { setAccent(option.id); applyAccent(option.id); }}
+                    >
+                      <i style={{ background: option.swatch[0] }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="aj-group">
+              {onOpenCompany && row(<Compass size={20} aria-hidden="true" />, "Mi Empresa", leave(onOpenCompany), demo ? "Demo" : undefined)}
+              {onOpenCode && row(<Code2 size={20} aria-hidden="true" />, "Agntia Code", leave(onOpenCode))}
+              {onOpenObservability && row(<ShieldCheck size={20} aria-hidden="true" />, "Observabilidad y Ciberseguridad", leave(onOpenObservability))}
+            </div>
+            <div className="aj-group">
+              {demo && row(<Sparkles size={20} aria-hidden="true" />, "Salir de la demo", leave(onExitDemo))}
+              <button type="button" className="aj-row aj-row--out" onClick={leave(onLogout)}>
+                <LogOut size={20} aria-hidden="true" /><span>Cerrar sesión</span>
+              </button>
+            </div>
+            <p className="aj-foot"><Building2 size={15} aria-hidden="true" /> <span>{tenantLabel}</span> · <span>{user.email}</span></p>
           </div>
         )}
 
-        <div className="settings-section">
-          <button
-            type="button"
-            className="settings-item danger"
-            onClick={() => {
-              onClose();
-              onLogout();
-            }}
-          >
-            <LogOut size={15} />
-            <span>Cerrar sesión</span>
-          </button>
-        </div>
-
-        <div className="settings-foot"><BrandLockup markSize={24} /></div>
+        {page === "account" && <AccountPage user={user} readOnly={identityReadOnly} onSaved={onSaved} />}
+        {page === "google" && <GooglePage status={google} failed={googleFailed} onRefresh={refreshGoogle} />}
       </div>
     </>
+  );
+}
+
+function Field({ label, error, ...input }: { label: string; error?: string | undefined } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="aj-field">
+      <span>{label}</span>
+      <input {...input} aria-invalid={Boolean(error)} />
+      {error && <em role="alert">{error}</em>}
+    </label>
+  );
+}
+
+function AccountPage({ user, readOnly, onSaved }: { user: AuthUser; readOnly: boolean; onSaved: (user: AuthUser) => void }) {
+  const [name, setName] = useState(user.name);
+  const [changing, setChanging] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const edit = (field: string, set: (value: string) => void) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    set(event.target.value);
+    setMessage(null);
+    setErrors(({ [field]: _removed, ...rest }) => rest);
+  };
+  const dirty = name.trim() !== user.name || Boolean(current || next || confirm);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (readOnly || busy || !dirty) return;
+    const found: Record<string, string> = {};
+    if (!name.trim()) found.name = "Escribe tu nombre.";
+    if (current || next || confirm) {
+      if (!current) found.currentPassword = "Escribe tu contraseña actual.";
+      if (next.length < 8) found.newPassword = "Usa al menos 8 caracteres.";
+      if (next !== confirm) found.confirmPassword = "Las contraseñas no coinciden.";
+    }
+    setErrors(found);
+    if (Object.keys(found).length) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const updated = await updateMe({
+        ...(name.trim() !== user.name ? { name: name.trim() } : {}),
+        ...(next ? { currentPassword: current, newPassword: next } : {}),
+      });
+      setCurrent(""); setNext(""); setConfirm(""); setChanging(false);
+      setMessage({ text: "Cambios guardados.", ok: true });
+      onSaved(updated);
+    } catch (error) {
+      if (error instanceof ApiError && error.fields) {
+        setErrors(error.fields);
+        if (error.fields.currentPassword || error.fields.newPassword) setChanging(true);
+      } else setMessage({ text: error instanceof Error ? error.message : "No se pudo guardar.", ok: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="aj-body" onSubmit={(event) => void submit(event)} noValidate>
+      {readOnly && <p className="aj-text">Aquí no se puede editar esta cuenta.</p>}
+      <Field label="Nombre" value={name} readOnly={readOnly} autoComplete="name" onChange={edit("name", setName)} error={errors.name} />
+      <div className="aj-field"><span>Correo</span><p>{user.email}</p></div>
+      {!readOnly && (changing ? (
+        <>
+          <Field label="Contraseña actual" type="password" autoComplete="current-password" value={current} onChange={edit("currentPassword", setCurrent)} error={errors.currentPassword} />
+          <Field label="Contraseña nueva" type="password" autoComplete="new-password" value={next} onChange={edit("newPassword", setNext)} error={errors.newPassword} />
+          <Field label="Repite la contraseña nueva" type="password" autoComplete="new-password" value={confirm} onChange={edit("confirmPassword", setConfirm)} error={errors.confirmPassword} />
+        </>
+      ) : (
+        <button type="button" className="aj-link" onClick={() => setChanging(true)}>Cambiar contraseña</button>
+      ))}
+      {message && <p className="aj-message" data-ok={message.ok} role="status">{message.text}</p>}
+      {!readOnly && <button type="submit" className="aj-primary" disabled={!dirty || busy}>{busy ? "Guardando…" : "Guardar"}</button>}
+    </form>
+  );
+}
+
+function GooglePage({ status, failed, onRefresh }: { status: GoogleStatus | null; failed: boolean; onRefresh: () => Promise<void> }) {
+  const [busy, setBusy] = useState<"read" | "write" | "disconnect" | "retry" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = (kind: NonNullable<typeof busy>, work: () => Promise<void>) => async () => {
+    setBusy(kind);
+    setError(null);
+    try {
+      await work();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo completar.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const connect = (capability: "read" | "write") => run(capability, async () => {
+    const result = await connectGoogle(capability);
+    if (result.url) window.location.assign(result.url);
+    else await onRefresh();
+  });
+  const missing = Boolean(status && !status.sample && !status.configured);
+
+  return (
+    <div className="aj-body">
+      <p className="aj-text">
+        {status?.connected
+          ? `Conectado como ${status.account ?? "cuenta desconocida"}. ${status.write ? "LAIA puede leer y preparar correos y eventos." : "LAIA solo puede leer."}`
+          : status?.sample
+            ? "Sin conectar. En este modo, el correo y el calendario son de ejemplo."
+            : "Conecta Gmail, Calendar y Drive para que LAIA pueda leer tu correo y preparar respuestas y eventos."}
+      </p>
+      {missing && <p className="aj-message" data-ok="false" role="status">Google todavía no está configurado en el servidor: faltan GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET o TOKEN_ENCRYPTION_KEY.</p>}
+      {failed && !status && <p className="aj-message" data-ok="false" role="status">No se pudo comprobar la conexión. <button type="button" className="aj-link" disabled={busy !== null} onClick={() => void run("retry", onRefresh)()}>Reintentar</button></p>}
+      {error && <p className="aj-message" data-ok="false" role="alert">{error}</p>}
+      {!(status?.connected && status.write) && (
+        <button type="button" className="aj-primary" disabled={busy !== null} onClick={() => void connect("write")()}>
+          {busy === "write" ? "Abriendo Google…" : status?.connected ? "Permitir preparar correos y eventos" : "Conectar para leer y preparar"}
+        </button>
+      )}
+      {!status?.connected && (
+        <button type="button" className="aj-secondary" disabled={busy !== null} onClick={() => void connect("read")()}>
+          {busy === "read" ? "Abriendo Google…" : "Conectar solo para leer"}
+        </button>
+      )}
+      {status?.connected && status.write && (
+        <button type="button" className="aj-secondary" disabled={busy !== null} onClick={() => void connect("read")()}>
+          {busy === "read" ? "Abriendo Google…" : "Volver a conectar solo para leer"}
+        </button>
+      )}
+      {status?.connected && (
+        <button type="button" className="aj-link aj-link--out" disabled={busy !== null} onClick={() => void run("disconnect", async () => { await disconnectGoogle(); await onRefresh(); })()}>
+          {busy === "disconnect" ? "Desconectando…" : "Desconectar Google"}
+        </button>
+      )}
+    </div>
   );
 }

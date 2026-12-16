@@ -31,7 +31,7 @@ export const CHIPS_BY_ROLE: Record<string, ChatChip[]> = {
   ],
 };
 
-/** Ideas del panel lateral y de la hoja móvil. */
+/** Ideas rápidas que antes ocupaban el panel: viven en Opciones del chat. */
 export const SIDE_CHAT_IDEAS = [
   "¿Qué tengo pendiente hoy?",
   "Resume el estado del equipo",

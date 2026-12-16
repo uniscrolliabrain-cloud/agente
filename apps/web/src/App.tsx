@@ -10,7 +10,6 @@ import { useMediaQuery } from "./hooks/useMediaQuery";
 import { useRailSwipe } from "./ux/useRailSwipe";
 import SidebarV2, { type AppView } from "./components/SidebarV2";
 // DOCK_RAIL_V1 - barra de accesos independiente, solo en el clon de demostración.
-import DockRail from "./components/DockRail";
 import { SpaceNotConnected } from "./components/SpaceNotConnected";
 import { switchCompany } from "./api/auth";
 import { isSpaceConnected, isMetaappConnected, isPilotSpace, isPilotMetaapp, SPACE_LABELS } from "./lib/connected-spaces";
@@ -31,7 +30,6 @@ import "./design-system/branding-v1.css";
 import "./design-system/spatial-shell.css";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
-import ProfileModal from "./components/ProfileModal";
 import TaskDetailModal from "./components/TaskDetailModal";
 import ApprovalModal from "./components/ApprovalModal";
 import CommandPalette from "./components/CommandPalette";
@@ -126,7 +124,6 @@ export default function App() {
   // COMMAND_CENTER_VIEW_V1 - la sesion abre en el centro de mando, no en el chat vacio.
   const [view, setView] = useState<AppView>("today");
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   // SIDEBAR_RAIL_V1 - barra plegada y drawer movil.
@@ -134,7 +131,6 @@ export default function App() {
   const [collapsed, setCollapsed] = usePanel("ui.left.collapsed", false);
   // DOCK_RAIL_TOGGLE_V1 - la barra de accesos sale cerrada por defecto y se
   // recuerda abierta o cerrada entre sesiones.
-  const [dockOpen, setDockOpen] = usePanel("ui.dock.open", false);
   const [mobileNav, setMobileNav] = useState(false);
   useRailSwipe({
     open: mobileNav,
@@ -410,14 +406,12 @@ export default function App() {
       onRenameThread={(id, title) => threads.rename(id, title)}
       onPatchThread={(id, patch) => threads.patch(id, patch)}
       onDeleteThread={(id) => threads.remove(id)}
-      userName={auth.user?.name ?? "Usuario"}
-      userRole={auth.user?.role ?? "user"}
-      onOpenProfile={() => setProfileOpen(true)}
+      onOpenPalette={() => { setMobileNav(false); setPaletteOpen(true); }}
+      onNewChat={() => { setMobileNav(false); handleNewChat(); }}
       demo={{
         active: demoSession,
         onExit: () => { void auth.logout(); },
       }}
-      tenant={sessionTenant ? { id: sessionTenant } : null}
       showApps
       showFormation
       projectsLabel="Cartera"
@@ -427,9 +421,7 @@ export default function App() {
       onSplitDrop={openSplit}
       collapsed={chatDockActive || (collapsed && !isMobile)}
       onToggleCollapsed={chatDockActive ? undefined : () => setCollapsed((value) => !value)}
-      dockOpen={dockOpen}
-      onToggleDock={() => setDockOpen((value) => !value)}
-      onOpenSettings={() => setSettingsOpen(true)}
+      onOpenSettings={() => { setMobileNav(false); setSettingsOpen(true); }}
     />
   );
 
@@ -449,7 +441,6 @@ export default function App() {
         panel={panel}
         collapsed={collapsed && !isMobile}
         chatDock={dockedChat}
-        dock={dockOpen ? <DockRail activeView={view} onSelectView={selectView} /> : undefined}
         mobileOpen={mobileNav}
         onCloseMobile={() => setMobileNav(false)}
       >
@@ -459,6 +450,8 @@ export default function App() {
           contextLabel={companyName ?? contextLabel}
           onNewChat={handleNewChat}
           onOpenPalette={() => setPaletteOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          inChat={chatSurfaceVisible}
           onOpenMenu={() => setMobileNav(true)}
           // USER_COMPANIES_V1 - el cambio de empresa emite una sesion nueva y
           // recarga la app: ninguna vista, cache ni stream de la empresa
@@ -557,12 +550,13 @@ export default function App() {
       <SettingsMenu
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        userName={auth.user?.name ?? "Usuario"}
-        userEmail={auth.user?.email ?? null}
-        userRole={auth.user?.role ?? "user"}
+        user={auth.user ?? null}
+        identityReadOnly={!demoSession && isSyntheticWorkspace()}
+        onSaved={(u) => {
+          if (u.id === auth.user?.id && u.email === auth.user?.email) localStorage.setItem("agente_user", JSON.stringify(u));
+        }}
         tenantLabel={demoSession ? `${DEMO_TENANT_NAME} · demo` : contextLabel}
         demo={demoSession}
-        onOpenProfile={() => setProfileOpen(true)}
         onOpenCompany={() => setCompanyOpen(true)}
         onOpenCode={() => setCodeOpen(true)}
         onOpenObservability={() => setObservabilityOpen(true)}
@@ -582,18 +576,6 @@ export default function App() {
           taskId={openTaskId}
           onClose={() => setOpenTaskId(null)}
           onChanged={tasks.refresh}
-        />
-      )}
-
-      {profileOpen && auth.user && (
-        <ProfileModal
-          appearance
-          identityReadOnly={!demoSession && isSyntheticWorkspace()}
-          user={auth.user}
-          onClose={() => setProfileOpen(false)}
-          onSaved={(u) => {
-            if (u.id === auth.user?.id && u.email === auth.user?.email) localStorage.setItem("agente_user", JSON.stringify(u));
-          }}
         />
       )}
 
