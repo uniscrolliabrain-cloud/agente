@@ -358,6 +358,10 @@ export class AuthorityGate implements AuthorityPort {
     return this.view(existing);
   }
   private view(r: DecisionRecord): AuthorityDecision {
+    // An explicitly unreleased reviewed decision is not yet executable.
+    // Preserve legacy accepted records without a release marker.
+    if (r.status === "accepted" && r.releasedAt === null && r.reviewId && r.revision)
+      return { status: "pending_approval", proposalId: r.proposalId, reviewId: r.reviewId, revision: r.revision };
     if (r.status === "accepted") return { status: "accepted", proposalId: r.proposalId, receiptId: r.id, taskId: r.taskId };
     if (r.status === "pending_approval") return { status: "pending_approval", proposalId: r.proposalId, reviewId: r.reviewId!, revision: r.revision! };
     return { status: "denied", proposalId: r.proposalId, reason: r.reason ?? "DENIED" };
