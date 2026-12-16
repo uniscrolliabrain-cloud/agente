@@ -494,7 +494,7 @@ export class SOPExecutor {
         // (outcome_unknown) no se convierte en "skipped"; la tarea falla y queda
         // para conciliacion en vez de declararse completada.
         const uncertain = hasExplicitUncertainty(error);
-        if (!uncertain && step.required === false && (!strict || ["ask_user","read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
+        if (!uncertain && step.required === false && (runtimeFailureDisposition(error) === "retry_safe" || ["read_workspace","read_mail_thread","inspect_pdf","recall_memory","query_business"].includes(step.tool))) {
           const detail = error instanceof Error ? error.message : "Step failed";
           await ctx.event("step", `SOP step skipped: ${step.title}`, detail.slice(0, 500));
           results[step.id] = { skipped: true, error: detail.slice(0, 500) };
@@ -636,6 +636,8 @@ export class SOPExecutor {
     const skippedIds = sop.steps
       .filter((step) => (results[step.id] as { skipped?: unknown } | undefined)?.skipped === true)
       .map((step) => step.id);
+    if (sop.steps.some(step => !Object.hasOwn(results, step.id)))
+      throw new RuntimeStepFailure("SOP_CHECKPOINT_RESULT_MISSING", "reconcile");
     const executedSteps = sop.steps.filter((step) => !skippedIds.includes(step.id));
     const sopOutcome = {
       kind: executedSteps.length === 0 ? "no_op" as const : skippedIds.length > 0 ? "partial" as const : "completed" as const,
