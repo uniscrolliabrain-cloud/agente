@@ -19,11 +19,11 @@ export function conversationProfile(registry: Pick<PersonaRegistry, "get">, tena
 }
 
 /** Trusted presentation selection only; caller must resolve the authenticated actor first. */
-export function authorizedConversationProfile(registry: Pick<PersonaRegistry, "get">,
+export function authorizedConversationProfile(registry: Pick<PersonaRegistry, "get" | "canStartWork">,
   scope: { tenantId: string; actorId: string }, personaId: string) {
   if (!scope.actorId || !scope.tenantId || scope.tenantId === "system" || scope.tenantId.includes(":")) throw Error("PERSONA_SCOPE_REQUIRED");
   const entry = registry.get(scope.tenantId, personaId);
-  if (!entry || !entry.activation.enabled || !entry.activation.owners.includes(scope.actorId)) return null;
+  if (!entry || !registry.canStartWork(scope.tenantId, personaId, { owner: scope.actorId }).allowed) return null;
   return conversationProfile({get: () => entry}, scope.tenantId, personaId);
 }
 
