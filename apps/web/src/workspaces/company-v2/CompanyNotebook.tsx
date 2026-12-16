@@ -16,7 +16,7 @@ import { loadNotebookPage,saveNotebookPage,initializeAgntiaNotebook } from "../.
 import { ApiError } from "../../api/client";
 import FloatingDictation from "../../components/FloatingDictation";
 import { resolveNotebookDrop } from "./notebook-dictation-target";
-import { createHistory,commitPage,undoPage,redoPage,insertDictation,type PageHistory,type NotebookPage,type DictationTarget } from "./notebook-model";
+import { createHistory,commitPage,undoPage,redoPage,insertDictation,withAnswerSpaces,type PageHistory,type NotebookPage,type DictationTarget } from "./notebook-model";
 import "./company-notebook.css";
 
 export interface CompanyNotebookProps {
@@ -87,8 +87,8 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
     loadNotebookPage(id).then(record=>{
       if(!active||!session.isCurrent())return;
       const page=record.blocks?{blocks:record.blocks}:starter();
-      setPages(p=>({...p,[id]:createHistory(page)}));
-      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(page)}}));
+      setPages(p=>({...p,[id]:createHistory(withAnswerSpaces(page))}));
+      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(withAnswerSpaces(page))}}));
     }).catch(e=>{if(active&&session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo cargar"}));});
     return ()=>{active=false;};
   },[id,demo,retry,session,saved,initializing]);
@@ -123,8 +123,8 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       const record=await loadNotebookPage(id);
       if(!session.isCurrent())return;
       const page=record.blocks?{blocks:record.blocks}:starter();
-      setPages(p=>({...p,[id]:createHistory(page)}));
-      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(page)}}));
+      setPages(p=>({...p,[id]:createHistory(withAnswerSpaces(page))}));
+      setSaved(p=>({...p,[id]:{version:record.version,signature:JSON.stringify(withAnswerSpaces(page))}}));
       setErrors(p=>({...p,[id]:""}));setConflicts(p=>({...p,[id]:false}));setDictationTarget(null);
     }catch(e){if(session.isCurrent())setErrors(p=>({...p,[id]:e instanceof Error?e.message:"No se pudo recuperar"}));}
     finally{inflight.current.delete(id);if(session.isCurrent()){setBusy(p=>({...p,[id]:false}));setRecovering(p=>({...p,[id]:false}));}}
