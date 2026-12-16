@@ -43,10 +43,15 @@ export default function PersonaSelector({ value, onChange }: Props) {
 
   if (failedRevision === revision) return <div role="status">No se pudo consultar la lista de profesionales.</div>;
   if (loadedRevision !== revision || personas.length === 0) return null;
+  const selected = personas.find((p) => p.personaId === value);
+  const selectionLabel = value
+    ? selected ? `Interlocutor seleccionado: ${selected.displayName}. La autorización se comprueba al enviar.` : "La selección actual no figura en el catálogo disponible."
+    : "Asistente seleccionado.";
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }} aria-label="Profesional digital">
       <span style={{ fontSize: 11, color: "var(--v2-text-3)" }}>Hablar con:</span>
+      <span role="status" style={{ flexBasis: "100%", fontSize: 11, color: "var(--v2-text-3)" }}>{selectionLabel}</span>
       <button
         type="button"
         className="v2-pill"
