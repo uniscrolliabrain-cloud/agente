@@ -147,61 +147,42 @@ export function threadRoutes(
     const lock = globalEditLock.acquire(lockUser, "thread", lockResource);
     if (!lock) throw new AppError("Ya estas editando este thread en otro tab.", 409);
     try {
-    const thread = await db.get<Thread>(owner, "threads", id);
-    if (!thread) throw new AppError("Thread not found", 404);
-    const body = await c.req.json();
-    const messages = z.array(z.unknown()).max(1000).parse(body.messages);
-    // THREADS_CAS_V1 ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â optimismo de concurrencia. El cliente envÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­a
-    // `expectedUpdatedAt` con la versiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n que leyÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³. Si el thread cambiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³
-    // desde entonces, devolvemos 409 y el cliente recarga.
-    // Ver: docs/audits/04-multi-usuario-concurrente/miniaudit.md.
-    const expected = z
-      .object({ expectedUpdatedAt: z.iso.datetime({ offset: true }).optional() })
-      .parse(body);
-    if (expected.expectedUpdatedAt !== undefined) {
-      const current = await db.get<Thread>(owner, "threads", id);
-      if (!current || current.updatedAt !== expected.expectedUpdatedAt) {
-        // THREAD_CONFLICT_DIFF_V1 - incluye current/expected en el 409.
-        throw new AppError(
-          "Otro usuario ha modificado esta conversaciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n. Recarga y vuelve a intentarlo.",
-          409,
-          { current: current?.updatedAt ?? "", expected: expected.expectedUpdatedAt },
-        );
-      }
-    }
-    // Escribir la conversaciÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n con CAS: expected = updatedAt leÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­do, patch = messages.
-    const currentThread = await db.get<Thread>(owner, "threads", id);
-    if (!currentThread) throw new AppError("Thread not found", 404);
-    const swapped = await db.compareAndSwap<{ id: string; messages: unknown[] }>(
-      owner,
-      "conversations",
-      id,
-      {},
-      { messages },
-    );
-    if (!swapped) throw new AppError("Thread changed; refresh and try again", 409);
-    let title = thread.title;
-    if (title === "Nuevo chat" && messages.length > 0) {
-      const first = messages.find(
-        (m: unknown) =>
-          typeof m === "object" &&
-          m !== null &&
-          (m as { role?: string; content?: string }).role === "user" &&
-          typeof (m as { content?: string }).content === "string",
-      );
-      if (first) {
-        const content = (first as { content: string }).content;
-        title = content.slice(0, 60).trim() || "Nuevo chat";
-      }
-    }
-    const updated: Thread = {
-      ...thread,
-      title,
-      updatedAt: new Date().toISOString(),
-      messageCount: messages.length,
-    };
-    await db.put(owner, "threads", updated);
-    return c.json(updated);
+      const body = await c.req.json();
+      const messages = z.array(z.unknown()).max(1000).parse(body.messages);
+      const { expectedUpdatedAt } = z
+        .object({ expectedUpdatedAt: z.iso.datetime({ offset: true }).optional() })
+        .parse(body);
+      const updated = await db.transaction(async (tx) => {
+        const thread = await tx.get<Thread>(owner, "threads", id);
+        if (!thread) throw new AppError("Thread not found", 404);
+        if (expectedUpdatedAt !== undefined && thread.updatedAt !== expectedUpdatedAt) {
+          throw new AppError("Otro usuario ha modificado esta conversación. Recarga y vuelve a intentarlo.", 409,
+            { current: thread.updatedAt, expected: expectedUpdatedAt });
+        }
+        let title = thread.title;
+        if (title === "Nuevo chat") {
+          const first = messages.find((m): m is { role: string; content: string } =>
+            typeof m === "object" && m !== null &&
+            (m as { role?: unknown }).role === "user" &&
+            typeof (m as { content?: unknown }).content === "string");
+          if (first) title = first.content.slice(0, 60).trim() || title;
+        }
+        // Claim the exact thread snapshot before changing its conversation.
+        // Advance the timestamp even when two writes occur in the same millisecond.
+        const next = {
+          title,
+          updatedAt: new Date(Math.max(Date.now(), Date.parse(thread.updatedAt) + 1)).toISOString(),
+          messageCount: messages.length,
+        };
+        const claimed = await tx.compareAndSwapExact<Thread>(owner, "threads", id, { ...thread }, next);
+        if (!claimed) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+        const conversation = await tx.get<{ id: string; messages: unknown[] }>(owner, "conversations", id);
+        if (!conversation) throw new AppError("Conversation unavailable", 409);
+        const saved = await tx.compareAndSwapExact(owner, "conversations", id, { ...conversation }, { messages });
+        if (!saved) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
+        return claimed;
+      });
+      return c.json(updated);
     } finally {
       // THREAD_EDIT_UNLOCK_V1 - libera el lock siempre.
       globalEditLock.release(lockUser, "thread", lockResource);
