@@ -73,3 +73,24 @@ test("adapter maps queue statuses and keeps empty results empty", () => {
   if (empty.spec.kind !== "queue") assert.fail("expected queue");
   assert.deepEqual(empty.spec.items, []);
 });
+
+test("entity view requires a single matching non-paginated result", () => {
+  const declaration: WorkspaceViewDeclaration = {
+    id: "detail", intent: "detail", kind: "detail", title: "Detalle", query: "crm.detail", actions: [],
+  };
+  const entity = { id: "entity-1", tenantId: "tenant-1", name: "Authorized" };
+  const adapt = (result: QueryResult<unknown>, entityId = "entity-1") => adaptWorkspaceView({
+    tenantId: "tenant-1", workspaceId: "hubspot", declaration, result, entityId, now,
+  });
+  const result: QueryResult<unknown> = { status: "ok", items: [entity], total: 1 };
+  const view = adapt(result);
+  assert.equal(view?.source.entityId, "entity-1");
+  assert.equal(view?.freshness.stale, true);
+  assert.deepEqual(view?.permissions.canAct, []);
+  assert.equal(adapt({ status: "empty", items: [], total: 0 }), null);
+  assert.equal(adapt({ ...result, total: 2 }), null);
+  assert.equal(adapt({ ...result, nextCursor: "another-page" }), null);
+  assert.equal(adapt({ ...result, items: [{ ...entity, id: "other-entity" }] }), null);
+  assert.equal(adapt({ ...result, items: [{ ...entity, tenantId: "tenant-2" }] }), null);
+  assert.equal(adapt(result, " "), null);
+});

@@ -203,7 +203,13 @@ export function adaptWorkspaceView(input: AdaptWorkspaceViewInput): ViewEnvelope
   const rows = input.result.status === "empty" ? [] : input.result.items.map(asRow);
   if(rows.some(row=>(row.tenantId!==undefined&&row.tenantId!==input.tenantId)||(row.workspaceId!==undefined&&row.workspaceId!==input.workspaceId)))return null;
   // A requested entity is not evidence that the query actually filtered it.
-  if(input.entityId&&rows.length&&(rows.length!==1||rows[0]?.id!==input.entityId))return null;
+  // Never publish an empty/list/aggregate envelope as a resolved entity.
+  if(input.entityId!==undefined&&(
+    !input.entityId.trim()||input.result.status!=="ok"||rows.length!==1||
+    rows[0]?.id!==input.entityId||
+    (input.result.total!==undefined&&input.result.total!==1)||
+    input.result.nextCursor!==undefined
+  ))return null;
   const spec = parseRuntimeViewSpec(buildSpec(input.declaration, rows, input.result));
   if (!spec) return null;
   const generatedAt = (input.now ?? new Date()).toISOString();

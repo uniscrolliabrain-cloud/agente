@@ -16,7 +16,10 @@ const projections:Readonly<Record<string,ProjectionDefinition>>={
   "agent-artifacts":{resource:"artifact",fields:["id","title","kind","summary","taskId","createdAt"]},
   actions:{resource:"action",fields:["id","title","kind","status","amountEur","executeAt","createdAt","updatedAt"]},
   notifications:{resource:"notification",fields:["id","title","read","createdAt"]},
-  files:{resource:"file",fields:["id","name","mimeType","size","pageCount","source","createdAt"]},
+  // File source is free-form (e.g. "Filled from <parent filename>").
+  // Reading this file does not establish authority to disclose its parent.
+  // Never send that string, signed URLs, paths or bytes through this projection.
+  files:{resource:"file",fields:["id","name","mimeType","size","pageCount","createdAt"]},
 };
 type Dependencies=AuthzDeps & {
   db:Pick<TenantScopedStore,"scanByPrefix">;
@@ -47,6 +50,7 @@ export function createWorkspaceSharedProjectionReader(deps:Dependencies):Workspa
     const rows=await deps.db.scanByPrefix<Record<string,unknown>>(kind,tenantId,limit);
     if(rows.length>limit)throw Error("WORKSPACE_SHARED_RESULT_LIMIT");
     const result:{tenantId:string;value:Record<string,unknown>}[]=[];
+    const owners:string[]=[];
     for(const row of rows){
       await assertPrincipal();
       if(!row.owner||row.owner.includes(":")||!row.value||typeof row.value!=="object"||Array.isArray(row.value))
@@ -71,6 +75,19 @@ export function createWorkspaceSharedProjectionReader(deps:Dependencies):Workspa
       // Record-level revocation after asynchronous field decisions.
       if(await deps.pdp.can(ctx,"read",definition.resource,undefined,target)!=="allow")continue;
       result.push({tenantId,value});
+      owners.push(row.owner);
+    }
+    // Revalidate the complete bounded projection before disclosure: later
+    // asynchronous reads may have revoked an earlier record or field.
+    for(const [index,row] of result.entries()){
+      await assertPrincipal();
+      const target={ownerId:owners[index]!};
+      if(await deps.pdp.can(ctx,"read",definition.resource,undefined,target)!=="allow")
+        throw new AppError("Acceso revocado",403,{code:"WORKSPACE_SHARED_SCOPE_DENIED"});
+      for(const field of Object.keys(row.value)){
+        if(await deps.pdp.can(ctx,"read",definition.resource,field,target)!=="allow")
+          throw new AppError("Acceso revocado",403,{code:"WORKSPACE_SHARED_SCOPE_DENIED"});
+      }
     }
     await assertPrincipal();
     return result;

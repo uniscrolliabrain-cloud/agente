@@ -7,6 +7,8 @@ import { ApiError, captureSession, handleUnauthorized, isSyntheticWorkspace, sub
 import { readChatEventStream, type AgUiEvent } from "./chat-stream";
 export { readChatEventStream, type AgUiEvent } from "./chat-stream";
 
+export type WorkspaceReferenceHint = {workspaceId: string; viewId: string; entityId?: string};
+
 export interface RunInput {
   threadId: string;
   runId: string;
@@ -18,6 +20,7 @@ export interface RunInput {
   roleId?: string;
   /** PERSONA_CHAT_SELECT_V1 - persona gobernada elegida; viaja en state.personaId. */
   personaId?: string;
+  workspaceReference?: WorkspaceReferenceHint;
 }
 
 
@@ -77,6 +80,7 @@ async function streamForSession(
       state: {
         ...(input.roleId ? { roleId: input.roleId } : {}),
         ...(input.personaId ? { personaId: input.personaId } : {}),
+        ...(input.workspaceReference ? {workspaceReference: input.workspaceReference} : {}),
       },
     }),
     signal,

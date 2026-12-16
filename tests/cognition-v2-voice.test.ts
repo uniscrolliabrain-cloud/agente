@@ -160,3 +160,29 @@ test("AG5 A15: cancellation during output drain suppresses queued voice chunks",
   await new Promise<void>(resolve => setImmediate(resolve));
   assert.deepEqual(delivered,["first"]);
 });
+
+test("voice coordinator rejects a receipt returned after cancellation by an uncooperative Fast port", async () => {
+  const db = await createStore();
+  try {
+    await installCognitionV2(db); await installVoiceV2(db);
+    const context = new ContextServingFacade(new CognitiveProjectionStore(db), { authorize: async () => true });
+    const abort = new AbortController();
+    const provider: SharedFastVoicePort = {
+      stream: async () => {
+        abort.abort();
+        return { receiptId: "late-receipt", text: "" };
+      },
+    };
+    const coordinator = new VoiceTurnCoordinator(db, context, authority, provider);
+    const snapshot = await context.getSnapshot(identity, { query: "", maxTokens: 1000, maxRefs: 5 });
+    const consent = await coordinator.grantConsent(identity, { transcript: true, recording: false, purpose: "conversation" });
+    const session = await coordinator.create(identity, { agentId: "laia", roleId: "employee", threadId: "thread", consentReceiptId: consent.id, contextSnapshotId: snapshot.id });
+    const turn = (await coordinator.acceptTranscript(identity, session.sessionId, { utteranceId: "u", revision: 1, status: "final", text: "hola" }))!;
+    await assert.rejects(coordinator.renderTurn(identity, session.sessionId, turn.turnId, "hola", abort.signal, async () => { assert.fail("unexpected text"); }), { name: "AbortError" });
+    const [stored] = await db.rawQuery<{data: {state: string; receiptId?: string}}>("SELECT data FROM cognition_v2_voice_turns WHERE tenant=$1 AND id=$2", ["A", turn.turnId]);
+    assert.equal(stored.data.state, "failed");
+    assert.equal(stored.data.receiptId, undefined);
+    const receipts = await db.rawQuery("SELECT id FROM cognition_v2_voice_receipts WHERE tenant=$1 AND session_id=$2 AND event='fast_output_completed'", ["A", session.sessionId]);
+    assert.equal(receipts.length, 0);
+  } finally { await db.close(); }
+});

@@ -204,6 +204,7 @@ export class VoiceTurnCoordinator {
       await onText(text, turn.epoch);
       emittedText += text;
     });
+      signal.throwIfAborted();
       if (!result.receiptId || result.receiptId.length > 200 || result.text !== emittedText) throw Error("VOICE_OUTPUT_RECEIPT_MISMATCH");
     } catch (error) {
       await this.db.transaction(async () => {
@@ -218,10 +219,12 @@ export class VoiceTurnCoordinator {
       throw error;
     }
     return this.db.transaction(async () => {
+      signal.throwIfAborted();
       await this.authorize(identity);
       const current = await this.locked(identity, sessionId); await this.assertLive(identity, current);
       if (!await this.context.readSnapshot(identity, current.contextSnapshotId)) throw Error("VOICE_CONTEXT_REVOKED");
       if (current.epoch !== turn.epoch || !turn.renderLeaseUntil || Date.parse(turn.renderLeaseUntil) <= this.clock()) throw Error("VOICE_STALE_EPOCH");
+      signal.throwIfAborted();
       const completed: VoiceTurnV2 = { ...turn, state: "completed", receiptId: result.receiptId };
       const committed = await this.db.rawQuery(`UPDATE cognition_v2_voice_turns SET data=$3::jsonb WHERE tenant=$1 AND id=$2
         AND data->>'state'='rendering' AND (data->>'renderFence')::integer=$4 RETURNING id`, [identity.tenantId, turnId, JSON.stringify(completed), turn.renderFence]);
