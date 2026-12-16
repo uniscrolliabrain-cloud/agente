@@ -1,0 +1,72 @@
+# MT14 — Agntia Code
+Base fija 410be41a962fd566844ac7ff350326c4a1e6c5fe. Auditoría estática del UX actual y código recuperable en esa revisión, no arqueología exhaustiva de todas las ramas. Sin Spatial, cambios funcionales ni nuevas ramas.
+
+## 1. Causa constatada
+App.tsx 580 monta codeArea con live y recoveryScope tenant/actor. visual-composition.tsx monta code-v1/CodeApp.tsx. Este archivo contiene FOUNDER_CODE_CHAT_REMOVED_V1: si live devuelve exclusivamente cartel de retirada del chat directo y botón Cerrar; CodeChatShell solo se monta con live=false. app.ts 1031 documenta retirada del chat directo con Computer; no se localiza montaje /api/code en esa revisión. No confundir retirada de acceso directo con desaparición de la función empresarial de desarrollo.
+No reactivar endpoint antiguo ni cambiar live a false en producción. La intención del fundador es mantener UX de Code y delegar por Slow → Kernel → Runtime → Fast, con trabajo gobernado y recibos. La auditoría separada de arqueología de ramas puede aportar recuperación adicional; no se ha consultado ni sustituido aquí.
+
+## 2. Inventario de interfaz y reutilización
+| Archivo | Existe | Brecha |
+|---|---|---|
+| CodeApp.tsx | guard de retirada | no superficie funcional live |
+| components/CodeChatShell.tsx | conversaciones, repositorio, compositor, estados, aprobaciones, configuración, consentimiento | adaptador directo retirado; requiere nuevo enlace gobernado |
+| hooks/useCodeLive.ts | recuperación de borradores y envío pendiente en sessionStorage por tenant/actor; polling, journal, replay, cancelación | depende de /api/code; no reutilizar transporte directo |
+| adapters/CodeTransport.ts | contrato de sesiones, mensajes, herramientas, control y runs | antiguo protocolo, no contrato público actual |
+| hooks/useCodePreview.ts | UX de prueba | no hechos reales |
+| CodeComposer/CodeMessage/CodePermissions | composición, adjuntos, selección motor/modelo, mensajes y aprobaciones | adaptar a permisos y catálogo real; no activar controles antiguos indiscriminadamente |
+| BuildWorkspace | proyectos, conversaciones, actividad, repositorios y pruebas de ejemplo | fuente real no conectada; montaje activo no acreditado |
+| QualityWorkspace | entornos, variables, pruebas, observabilidad | inventario sintético, sin resultados ni valores secretos |
+| PublishWorkspace | despliegues, infraestructura, DNS y datos | recursos/hosts ficticios, acciones deshabilitadas |
+| LearningWorkspace/TechnicalWorkspace | componentes recuperables de diseño | contenido y conexiones no auditados exhaustivamente en MT14 |
+No contar superficies alternativas como workspaces actuales. Conservar diseño simple de chat y reutilizar componentes que satisfagan circuito nuevo.
+
+## 3. Circuito real localizado
+apps/server/src/engine/execution/code-run.ts: codeRunInputSchema prompt 1–32000, checkout slug, engine opencode/pi/openhands, model opcional; CodeBridgePort privado start/status/cancel/pendingApprovals/decide. codeRunRequestId deriva UUID estable de claimKey; codeSessionId deriva de taskId. codeRunExecutor exige taskId y key; arranque confirmado significa aceptación de ejecución, no resultado final.
+HttpCodeBridge.start POST privado /runs, token servidor, timeout; distingue rechazo explícito previo a lanzamiento y resultado desconocido. Valida runId=requestId y sessionId. status consulta journal privado; deriveCodeRunStatus filtra runId/sessionId, exige cierre bridge_exit o bridge_cancelled, rechaza conflicto terminal. No devolver salida cruda al cliente.
+tool-executors.ts registra code_run para CapabilityRunner. sop-executor.ts 421–480 rechaza code_run/code_await fuera de circuito strict; arranque usa runWithResult y claim, registra digest de recibo. code_await reprograma tarea en lugar de ocupar lease, maxMinutes 1–240 default60, pollSeconds 5–300 default30; guarda tracking y emite code.run.progress. Cinco errores de consulta -> reconciliar; regresión journal -> reconciliar. Al vencer solicita cancelación, no acredita cancelación terminal. Al finalizar succeeded escribe acceptance:not_verified. Por tanto proceso terminado no equivale a código correcto, tests aprobados, commit o despliegue.
+Aprobación: codeApprovalPatch transforma petición de herramienta en waiting_input; parseCodeDecision acepta campo exacto requestId o texto libre afirmativo/negativo inicial. Revalida petición pendiente y guardEffect antes de decidir. Para UX preferir tarjeta estructurada ligada a petición exacta, mostrar alcance concreto autorizado y no aprobar por coincidencia de texto de conversación ajeno; verificar que input de tarea se vincule a revisión/actor. Puerto devuelve operación e ID, no diff íntegro: no presentar una autorización informada sobre contenido que no existe. No ampliar permisos por mera selección de motor. HttpCodeBridge agrega trustedHeadless:true para OpenHands: verificar política/consentimiento actual en servidor y bridge antes de permitirlo desde UX, no recuperar bypass.
+computer-routes.ts conserva /api/computer con comandos y archivos; no usar como sustituto del chat de Code ni como vía de evasión de autorización. Verificar controles y scope de esas rutas en auditoría separada.
+Pendiente certificar SOP concreto publicado, binding a contexto Chat, disponibilidad de bridge en tenant, registro de checkout permitido, catálogo real de motores/modelos, pruebas E2E y publicación de resultados. No afirmar que código ya funciona en producción.
+
+## 4. Defectos priorizados
+P0: UX retirado en live aun cuando existe capacidad gobernada. Recuperar entrada desde Chat/Code con referencia de proyecto y tarea admitida, no crear ejecución directa. P0: protocolo histórico /api/code y permisos globales no pueden reutilizarse como autoridad. P0: distinguir aceptación, progreso, espera, cierre del proceso, aceptación de cambios y efecto externo. P0: nunca enviar logs crudos, claves, prompts internos ni razonamiento privado al UX normal; resultados técnicos autorizados se muestran en detalle específico.
+P1: useCodeLive reconstruye texto de formatos de stdout con buffer y cursor, dedup parcial por MessageEvent ID; no es contrato de conversación canónica. Aprovechar patrón de recuperación, no decodificar stdout como mensajes de LAIA. Validar secuencia y terminación; identidad compuesta tenant/actor/task/run. SessionStorage puede contener prompts y referencias de adjuntos: minimizar, limpiar al revocar/cambiar ámbito, no persistir secretos. No reintentar mediante nueva clave ante resultado incierto.
+P1: polling de seis endpoints históricos y replay de todos los turnos puede ser costoso; usar proyección de tarea y eventos existentes, actualización acotada y cancelación de suscripciones. P1: modelo/checkout de demo no acreditan elección efectiva. P1: código antiguo muestra IDs de adjunto y errores técnicos, recuperación por texto de prompt en ausencia requestId; sustituir por identidad y recibo.
+P1: code_await usa cantidad de eventos como cursor, no acredita identidad de cada evento frente a reordenación; comprobar consistencia del journal y dedup; fallo de pendingApprovals se convierte en [] en una rama, no afirmar ausencia de decisiones cuando consulta falla. Cancelación solicitada no es resultado final. P2: inventario de repos, pruebas, entornos, dominios y despliegues demo no puede mostrarse como real.
+
+## 5. Capacidades granulares
+| ID | Capacidad | Materialización |
+|---|---|---|
+| AC01 | Acceso al espacio | recuperar CodeApp live con guard real de disponibilidad y permisos, no demo |
+| AC02 | Conversación de desarrollo | reutilizar Chat y CodeChatShell, hilo persistente y contexto autorizado |
+| AC03 | Selección de proyecto/repositorio | identidad canónica, checkout y revisión permitidos, catálogo real; no texto libre como autoridad |
+| AC04 | Encargar trabajo | intención, alcance y SOP gobernado vía Slow/Kernel/Runtime; sin acceso directo a Computer |
+| AC05 | Motor y modelo | catálogo permitido por ejecución, configuración versionada, consentimiento cuando proceda |
+| AC06 | Adjuntos | fuente autorizada, límites y referencia verificable; confirmar soporte en nuevo contrato, compartir DO02/CH08 |
+| AC07 | Borradores y continuidad | recuperación aislada por tenant/actor/hilo, sin secretos, mantener borrador ante rechazo |
+| AC08 | Seguimiento | tarea, run, eventos seguros y estado real; compartir TA04/CH10/CM03 |
+| AC09 | Autorizaciones | solicitud exacta, operación y alcance disponibles, decisión estructurada vinculada, revalidación; compartir TA07/CH06 |
+| AC10 | Cancelación y recuperación | circuito real de task/run, estado solicitado vs confirmado, replay mismo claim, reconciliación |
+| AC11 | Historial de trabajo | correlación hilo/tarea/run/recibo, mensajes públicos canónicos, no stdout convertido en conversación |
+| AC12 | Cambios y entregables | diff, archivos, commit y rama solo con evidencia autorizada; compartir DO08/CH07 |
+| AC13 | Pruebas y revisión | ejecución real, revisión exacta, PASS/FAIL/no ejecutada; aceptación independiente del exit |
+| AC14 | Publicación y despliegues | proveedor y revisión exacta, decisión independiente, recibo y salud; condicionado a capacidad instalada |
+| AC15 | Entornos y recursos | inventario autorizado, nombres de variables sin valores, estado real, sin terminal directo |
+| AC16 | Aprendizaje y documentación | documentación vinculada y formación, compartir KN/FO, no aprendizaje ficticio |
+| AC17 | Observación de desarrollo | métricas y eventos autorizados, compartir MT15, no pensamientos internos |
+| AC18 | Presentación y navegación | chat simple, panel contextual de cambios/pruebas/decisiones, enlaces seguros, controles técnicos solo cuando útiles |
+Agrupación preliminar: conversación y encargo gobernado (01–07), seguimiento y decisiones (08–11), revisión de entregables (12–13), publicación/recursos condicionados (14–15), conocimiento y observación compartidos (16–18). No 18 programas ni ramas. Prioridad reabrir UX real con circuito gobernado, no construir IDE completo ni automatización avanzada.
+
+## 6. Reglas de impresión
+1. Sin acceso: explicación breve y alternativa real. 2. Proyecto autorizado: nombre/repositorio y revisión cuando relevante. 3. Encargo admitido: «Trabajo solicitado». 4. Claim aceptado: «Preparando el trabajo», no terminado. 5. Run vivo: «Trabajando en [objetivo]» con evidencia de progreso. 6. Espera programada: próxima comprobación si conocida. 7. Petición vigente: «Necesito tu autorización» y alcance exacto. 8. Decisión entregada: no afirmar herramienta ejecutada. 9. Petición ambigua: pedir confirmación exacta. 10. Consulta fallida: «No he podido actualizar el estado», no run fallido. 11. Resultado incierto: comprobar antes de repetir. 12. Reenvío original: misma identidad de intención. 13. Cancelación solicitada: «Deteniendo el trabajo». 14. Cancelación terminal: «Trabajo cancelado». 15. Exit exitoso: «Ejecución finalizada, pendiente de revisión». 16. Cambios registrados: archivos y diff autorizado. 17. Commit confirmado: rama/revisión exacta. 18. Pruebas no ejecutadas: «Sin comprobar». 19. Pruebas aprobadas: suite y revisión verificadas. 20. Fallos: resumen y detalle útil. 21. Despliegue solicitado: no publicado. 22. Despliegue verificado: versión, entorno y enlace permitido. 23. Secreto: nunca valor. 24. Historial parcial: cobertura explícita. 25. Cambio de empresa: limpiar datos y cancelar peticiones. 26. Resultado empresarial: no inferir por exit. 27. Modelo no disponible: explicar y ofrecer elección autorizada. 28. Referencia adjunta: nombre y disponibilidad, no ID crudo.
+Ejemplo hipotético: «LAIA, arregla el formulario». Slow propone encargo autorizado de código, Kernel valida, Runtime admite tarea y lanza capacidad, Fast imprime estado. Agntia Code muestra conversación, trabajo y solicitud de decisión si existe. Al finalizar muestra cambios y resultados de pruebas si hay recibos; publicación requiere autorización independiente. No ejecutar nada en este MT.
+
+## 7. Lenguaje y UX
+CodeApp: retirar cartel permanente solo al certificar montaje gobernado; no ocultar indisponibilidad. CodeChatShell: «Computer conectado» → «Entorno de trabajo disponible» si probado; «Computer sin conectar» → «No puedo iniciar trabajos de desarrollo ahora»; «Adjunto · [ID]» → nombre real; errores code_* → explicación accionable. No rotar «Pensando...» como evidencia de progreso; mostrar fase confirmada o estado genérico de espera. Conservar términos repositorio, rama, commit, pruebas, despliegue y modelo en este espacio profesional de programación: aquí sí son lenguaje de negocio del desarrollador. Mantener chat simple, un botón enviar/detener según estado, panel contextual y configuración secundaria. Evitar exponer claim, digest, lease, PDP, bridge o raw journal en interfaz general. No Spatial.
+
+## 8. Implementación posterior
+A. Coordinar con auditoría arqueológica independiente de Agntia Code y verificar main vigente antes de recuperar archivos, no pisar trabajo de recuperación. B. Certificar SOP code_run/code_await publicado, autoridad, checkout, proveedor, aislamiento y recibos. C. Adaptar CodeApp/CodeChatShell y hooks al Chat y proyección de tareas existentes; retirar dependencia del transporte histórico sin reactivar rutas directas. D. Conectar estados, autorizaciones exactas, continuidad y reconciliación; pruebas reales controladas. E. Incorporar cambios/pruebas/commit y despliegues solo con fuentes certificadas; reusar presentador común. F. Recuperar superficies auxiliares solo cuando tengan fuente y función real.
+Aceptación: sesión founder y tenant autorizado, tenant no autorizado, dos actores, selección válida/inválida de checkout, modelo no permitido, falta bridge, claim duplicado, respuesta perdida, replay, tarea reprogramada, aprobación exacta/ambigua/caducada, autorización revocada, fallo de consulta, journal regresivo, cancelación pendiente y terminal, proceso exitoso sin aceptación, prueba fallida, commit y despliegue independientes, adjuntos según contrato, no secretos ni pensamiento interno, cambio sesión, móvil/teclado, no fixtures ni acceso directo. No pruebas ejecutadas.
+
+## Cierre
+18 capacidades y 28 reglas; acumulado 170 capacidades, no programas independientes. Desconexión deliberada comprobada en base auditada, circuito gobernado localizado. No se verificó despliegue, ramas alternativas, disponibilidad efectiva ni comunicación E2E. Sin cambios funcionales ni nuevas ramas. Siguiente MT15 Observabilidad.

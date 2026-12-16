@@ -5,7 +5,7 @@ export function operationalCounts(data:AnalyticsOverview,tenant:string,range:Ana
  const row=(label:string,value:number,source:"tasks"|"business"|"projects"|"actions",period:string)=>{
   const coverage=data.coverage?.[source];
   const known= data.coverage?.kind==="bounded-scan"&&coverage&&valid(coverage.scanned)&&valid(coverage.limit)&&coverage.limit>0&&coverage.scanned<=coverage.limit&&coverage.possiblyTruncated===(coverage.scanned>=coverage.limit)&&valid(value)&&value<=coverage.scanned;
-  return {label,value:known?value:null,scope:known?(coverage.possiblyTruncated?"Muestra posiblemente truncada":"Registros del escaneo; cobertura global no certificada"):"Cobertura desconocida",period};
+  return {label,value:known?value:null,truncated:known?coverage.possiblyTruncated:false,scope:known?(coverage.possiblyTruncated?"Muestra posiblemente truncada":"Registros del escaneo; cobertura global no certificada"):"Cobertura desconocida",period};
  };
  return [row("Tareas con estado completado",data.kpis.done,"tasks",range+" · por última actualización"),row("Tareas abiertas",data.kpis.openTasks,"tasks","Estado actual"),row("Leads registrados",data.kpis.leads,"business","Estado actual"),row("Proyectos activos",data.kpis.activeProjects,"projects","Estado actual"),row("Decisiones pendientes",data.kpis.pendingActions,"actions","Estado actual")];
 }
