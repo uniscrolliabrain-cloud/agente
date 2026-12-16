@@ -10,7 +10,6 @@ const proposal: TransferProposal = {schemaVersion:1,proposalId:"p",idempotencyKe
 const allowed: TransferDecision = {status:"allowed",proposalId:"p",decisionId:"d",policyRevision:"v",profileDigest:"b".repeat(64),decidedAt:at};
 const receipt: TransferReceipt = {receiptId:"x",proposalId:"p",decisionId:"d",tenantId:"t",threadId:"h",from:proposal.from,to:proposal.to,revisionBefore:0,revisionAfter:1,state:"applied",appliedAt:at};
 const base = {threadId:"h",proposal,target,decision:null,receipt:null};
-const todo = {todo:true};
 test("resolving solo con JEV",()=>{
   const p=presenter.present({...base,phase:"resolving"});
   assert.equal(p.phase,"resolving");
@@ -36,7 +35,7 @@ test("clarify conserva opciones",()=>{
   const p=presenter.present({...base,phase:"clarify",decision:{status:"clarify",proposalId:"p",decisionId:"d",options,decidedAt:at}});
   assert.equal(p.options.length,2);
 });
-for(const reason of transversalErrorCodeSchema.options) test("denied "+reason,todo,()=>{
+for(const reason of transversalErrorCodeSchema.options) test("denied "+reason,()=>{
   const p=presenter.present({...base,phase:"denied",decision:{status:"denied",proposalId:"p",decisionId:"d",reason,decidedAt:at}});
   assert.equal(p.reason,reason); assert.ok(p.line.length>0&&p.line.length<=160); assert.ok(!p.line.includes(reason));
 });
@@ -59,4 +58,26 @@ test("latencia local del Presenter (1000 presentaciones)",()=>{
   const elapsed=performance.now()-start;
   console.log("AG06 presenter ms/op:",elapsed/1000);
   assert.ok(Number.isFinite(elapsed));
+});
+
+test("rechaza evidencias cruzadas y revisiones incoherentes",()=>{
+  for(const bad of [{...receipt,proposalId:"otro"},{...receipt,decisionId:"otro"},{...receipt,revisionAfter:8},{...receipt,to:{kind:"default" as const}}])
+    assert.throws(()=>presenter.present({...base,phase:"connected",decision:allowed,receipt:bad}));
+  assert.throws(()=>presenter.present({...base,phase:"connecting",decision:{...allowed,proposalId:"otro"}}));
+  assert.throws(()=>presenter.present({...base,phase:"connecting",decision:allowed,target:{...target,ref:{kind:"persona",personaId:"otro"}}}));
+  assert.throws(()=>presenter.present({...base,phase:"returned",decision:allowed,receipt}));
+});
+test("denegación no revela perfil ni datos de autoridad",()=>{
+  const p=presenter.present({...base,phase:"denied",decision:{status:"denied",proposalId:"p",decisionId:"d",reason:"TARGET_NOT_AUTHORIZED",decidedAt:at}});
+  assert.equal(p.display,null); assert.equal(p.to,null); assert.equal(p.revision,null);
+  assert.ok(!JSON.stringify(p).includes("Marcos"));
+});
+test("no acepta alternativas duplicadas",()=>{
+  assert.throws(()=>presenter.present({...base,phase:"clarify",decision:{status:"clarify",proposalId:"p",decisionId:"d",options:[target,target],decidedAt:at}}));
+});
+test("serialización rechaza estados semánticamente inválidos",()=>{
+  const p=presenter.present({...base,phase:"connected",decision:allowed,receipt});
+  assert.throws(()=>presenter.toAgUi({...p,revision:null}));
+  assert.throws(()=>presenter.toAgUi({...p,reason:"POLICY_DENIED"}));
+  assert.throws(()=>presenter.toAgUi({...p,phase:"denied"}));
 });
