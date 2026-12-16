@@ -1,12 +1,16 @@
 import type { ChatNavigationContext } from "../api/chat";
-function describe(c:ChatNavigationContext) {
-  return [c.surfaceId, c.workspaceId, c.sectionId, c.exerciseId, c.resource ? c.resource.id+" · rev "+c.resource.revision : undefined].filter(Boolean).join(" / ");
+import { SPACE_LABELS } from "../lib/connected-spaces";
+import { companyCategories } from "../workspaces/company-v2/company-exercises";
+
+const METAAPPS: Record<string, string> = { company: "Mi Empresa", code: "Agntia Code", observability: "Observabilidad" };
+function describe(c: ChatNavigationContext): string {
+  const category = companyCategories.find(item => item.id === c.sectionId);
+  return [METAAPPS[c.surfaceId] ?? SPACE_LABELS[c.surfaceId as keyof typeof SPACE_LABELS], category?.label,
+    category?.exercises.find(item => item.id === c.exerciseId)?.title].filter(Boolean).join(" · ");
 }
-export default function ChatNavigationAnchor({current,sent}:{current?:ChatNavigationContext;sent?:ChatNavigationContext}) {
-  if (!current && !sent) return null;
-  return <div className="chat-navigation-anchor" aria-label="Contexto de navegación" style={{padding:"6px 12px",fontSize:"0.75rem",overflowWrap:"anywhere"}}>
-    {current && <div>Ubicación actual: {describe(current)}</div>}
-    {sent && <div>Último turno enviado: {describe(sent)}{sent.selection ? " · bloque seleccionado" : ""}{sent.pinnedSources?.length ? " · fuentes fijadas: "+sent.pinnedSources.length : ""}</div>}
-    <small>Referencias propuestas; autorización pendiente del servidor.</small>
-  </div>;
+/** Qué pantalla acompaña a la próxima pregunta. El servidor decide después qué se puede leer. */
+export default function ChatNavigationAnchor({ current }: { current?: ChatNavigationContext }) {
+  const label = current && current.surfaceId !== "chat" ? describe(current) : "";
+  if (!label) return null;
+  return <p aria-label="Contexto de navegación" style={{ margin: 0, padding: "6px 12px", fontSize: "0.75rem", opacity: 0.75, overflowWrap: "anywhere" }}>Laia tiene en cuenta: {label}</p>;
 }

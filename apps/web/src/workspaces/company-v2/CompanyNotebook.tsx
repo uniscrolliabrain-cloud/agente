@@ -20,7 +20,7 @@ import OperationInspector from "./OperationInspector";
 import FloatingDictation from "../../components/FloatingDictation";
 import { resolveNotebookDrop } from "./notebook-dictation-target";
 import { createHistory,commitPage,undoPage,redoPage,insertDictation,type PageHistory,type NotebookPage,type DictationTarget } from "./notebook-model";
-import {readDraft,writeDraft,notebookSource,type NotebookSourceReference} from "./notebook-draft";
+import {readDraft,writeDraft,notebookSource} from "./notebook-draft";
 import "./company-notebook.css";
 
 export interface CompanyNotebookProps {
@@ -30,7 +30,6 @@ export interface CompanyNotebookProps {
   actorId?: string;
   onOpenFullChat: () => void;
   onOpenSettings: () => void;
-  onNotebookContext?: (context: {categoryId:string;exerciseId:string;source:NotebookSourceReference|null;dirty:boolean}|null)=>void;
 }
 
 const categoryIcons = {informacion:BookOpen,identidad:Fingerprint,objetivos:Target,relaciones:Handshake,equipo:Users,procesos:Workflow,recursos:Boxes,resultados:ChartNoAxesCombined};
@@ -47,7 +46,7 @@ export default function CompanyNotebook(props:CompanyNotebookProps) {
   const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
   return <ScopedNotebook key={JSON.stringify([revision,props.actorId])} {...props}/>;
 }
-function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenSettings,onNotebookContext}:CompanyNotebookProps) {
+function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenSettings}:CompanyNotebookProps) {
   const [session]=useState(captureSession);
   const demo=isDemoSession();
   const tenant=session.session?.tenantId;
@@ -163,11 +162,6 @@ function ScopedNotebook({onClose,chat,tenantLabel,actorId,onOpenFullChat,onOpenS
       if(!writeDraft(draftScope.tenant,draftScope.actor,pageId,draft))setStorageFailed(true);
     }
   },[pages,saved,conflicts,tenant,actorId,session]);
-  useEffect(()=>{
-    if(!onNotebookContext)return;
-    onNotebookContext(session.isCurrent()&&!demo&&ready?{categoryId:category.id,exerciseId:id,source:notebookSource(id,saved[id]?.version??0),dirty}:null);
-    return ()=>onNotebookContext(null);
-  },[onNotebookContext,session,demo,ready,category.id,id,saved[id]?.version,dirty]);
   const unsaved=demo?Object.values(pages).some(h=>h.past.length||h.future.length):Object.keys(pages).some(k=>saved[k]&&JSON.stringify(pages[k].present)!==saved[k].signature)||Object.values(busy).some(Boolean);
   useEffect(()=>{
     if(!unsaved)return;

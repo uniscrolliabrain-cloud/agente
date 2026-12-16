@@ -166,7 +166,7 @@ export default function SidebarChat({
       </header>
       )}
 
-      <ChatNavigationAnchor current={chat.navigationContext} sent={chat.lastTurnNavigation?.context} />
+      <ChatNavigationAnchor current={chat.navigationContext} />
       {call && (
         <MobileChatCall
           mode={call.mode}

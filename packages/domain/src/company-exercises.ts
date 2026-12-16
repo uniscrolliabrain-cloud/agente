@@ -15,5 +15,3 @@ export const companyCategories = definitions.map(([id,label,titles]) => ({
     number: index+1, title,
   })),
 }));
-export type CompanyCategory = typeof companyCategories[number];
-export type CompanyExercise = CompanyCategory["exercises"][number];

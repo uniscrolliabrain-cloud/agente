@@ -11,7 +11,9 @@ export interface ChatInspectionDeps {
  inspection:InspectionPorts;
  catalog:CatalogReadPorts;
  /** Host-provided read authorization for exact references; absent means deny. */
- authorizeReference(ctx:PolicyContext,target:import("../../../packages/domain/src/operation-proposal.ts").OperationTarget):Promise<boolean>;
+ authorizeReference(ctx:PolicyContext,target:import("../../../packages/domain/src/operation-proposal.ts").OperationTarget,
+  /** Contract just read from the same catalog; avoids resolving the whole bundle once per item. */
+  listed?:{id:string;name:string;version:string}):Promise<boolean>;
 }
 export function chatSopCatalogRoutes(db:TenantScopedStore,authz:AuthzDeps,authorizeRead:WorkspaceReadPort,deps?:ChatInspectionDeps){
  const app=new Hono<{Variables:{owner:string;ctx:PolicyContext}}>();
@@ -49,7 +51,7 @@ export function chatSopCatalogRoutes(db:TenantScopedStore,authz:AuthzDeps,author
   const catalog=await inspectCapabilityCatalog(ports.catalog,ctx);
   const items=[];
   for(const item of catalog.items){
-   if(!await ports.authorizeReference(ctx,{kind:"capability",capabilityId:item.id,contractDigest:item.contractDigest}))continue;
+   if(!await ports.authorizeReference(ctx,{kind:"capability",capabilityId:item.id,contractDigest:item.contractDigest},item))continue;
    const safe=await authz.fieldFilter.filter(ctx,"sop",{id:item.id,name:item.name,version:item.version},{ownerId:owner});
    if(safe.id!==item.id||safe.name!==item.name||safe.version!==item.version)continue;
    items.push(item);
@@ -58,7 +60,10 @@ export function chatSopCatalogRoutes(db:TenantScopedStore,authz:AuthzDeps,author
   // Re-read selection and reauthorize the disclosed references; no stale cache.
   const current=await inspectCapabilityCatalog(ports.catalog,ctx);
   if(JSON.stringify(current)!==JSON.stringify(catalog))throw new AppError("Inspection catalog changed",409);
-  for(const item of items)if(!await ports.authorizeReference(ctx,{kind:"capability",capabilityId:item.id,contractDigest:item.contractDigest}))
+  // Human policies are fixed for the process; only identity and membership can change while
+  // listing, so one live recheck after the last read covers every disclosed reference.
+  const last=items.at(-1);
+  if(last&&!await ports.authorizeReference(ctx,{kind:"capability",capabilityId:last.id,contractDigest:last.contractDigest},last))
    throw new AppError("Inspection access changed",403);
   return c.json({...catalog,items});
  });

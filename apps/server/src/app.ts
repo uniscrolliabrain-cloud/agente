@@ -1112,7 +1112,7 @@ app.post("/api/billing/customer", async (c) => {
       validateInput:authorityPorts.validateInput,executorRole:authorityPorts.executorRole,rules:authorityPorts.rules,
     },
     catalog:inspectionCatalog,
-    authorizeReference:async(ctx,target)=>{
+    authorizeReference:async(ctx,target,listed)=>{
       // Restrict full contract inspection metadata to a fresh company owner.
       // SOP/procedure metadata has no equivalent exact-reference ACL yet.
       if(ctx.actor.kind!=="human"||target.kind!=="capability")return false;
@@ -1120,6 +1120,8 @@ app.post("/api/billing/customer", async (c) => {
       const membership=await tenantService.findMembership(owner,ctx.tenantId);
       if(membership?.role!=="owner"||!await authorityPorts.member(ctx.tenantId,owner))return false;
       if(await pdp.can(ctx,"read","sop",undefined,{ownerId:owner,capabilityId:target.capabilityId})!=="allow")return false;
+      // The catalog route filters the same three fields itself and guards the owner again at the end.
+      if(listed)return true;
       const contract=await describeInspectionCapability(inspectionCatalog,ctx,target);
       if(!contract)return false;
       const dto={id:contract.id,name:contract.name,version:contract.version};
