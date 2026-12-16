@@ -4,6 +4,7 @@ import type { installCapabilityPackages } from "./engine/capabilities/package-to
 
 export interface CapabilityInstallation {
   packageName: string;
+  pin?: Readonly<CapabilityPackagePin>;
   install(target: Parameters<typeof installCapabilityPackages>[0]): Promise<string[]>;
 }
 
@@ -43,6 +44,6 @@ export function buildCapabilityInstallations(
     const installer = trustedInstallers.get(pin.packageName);
     if (!installer) throw Error("CHILD_PACKAGE_UNSUPPORTED: " + pin.packageName);
     if (!installer.native && !pin.artifactDigest) throw Error("CHILD_ARTIFACT_DIGEST_REQUIRED");
-    return { packageName: pin.packageName, install: target => installer.install(target, pin) };
+    return { packageName: pin.packageName, pin: Object.freeze({ ...pin }), install: target => installer.install(target, pin) };
   });
 }

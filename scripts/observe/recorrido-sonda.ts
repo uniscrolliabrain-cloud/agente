@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { RuntimeClient } from "./lib/runtime-client.ts";
 import { arg, writeReport } from "./lib/common.ts";
 
-type Step = { mensaje: string; estado?: Record<string, unknown>; esperado?: { location?: Record<string, string>; metodo?: boolean; fuentes?: number } };
+type Step = { mensaje: string; estado?: Record<string, unknown>; esperado?: { location?: Record<string, string>; metodo?: boolean | { methodId: string; revision: number }; fuentes?: number; documentos?: {documentId:string;revision:string}[]; respuestaContiene?: string[] } };
 const DEFAULT: Step[] = [
   { mensaje: "Este es mi método para el seguimiento de clientes: primero reviso el último contacto y luego propongo el siguiente paso. Aplícalo a partir de ahora.",
     estado: { navigation: { surfaceId: "company", workspaceId: "company-v2", exerciseId: "procesos-01" } }, esperado: { location: { exerciseId: "procesos-01" } } },
@@ -20,9 +20,10 @@ const plan: Step[] = arg("plan-json") ? JSON.parse(arg("plan-json")!) : arg("pla
 const client = RuntimeClient.fromEnv();
 if (!client) { console.error("Faltan AGNTIA_API_URL, AGNTIA_OBS_EMAIL y AGNTIA_OBS_PASSWORD"); process.exit(1); }
 await client.login();
-const tenantId = arg("tenant") || (await client.companies())[0]?.tenantId;
-if (!tenantId) { console.error("Sin empresa"); process.exit(1); }
-const personaId = arg("persona") || undefined;
+const tenantId = arg("tenant");
+const personaId = arg("persona");
+if (!tenantId || !personaId || !(await client.companies()).some(c=>c.tenantId===tenantId && ["owner","admin"].includes(c.role))) throw Error("PROBE_FIXTURE_NOT_AUTHORIZED");
+if (!Array.isArray(plan) || plan.length<2 || plan.length>10 || plan.some(s=>typeof s.mensaje!=="string"||!s.mensaje.trim()||s.mensaje.length>4000)) throw Error("PROBE_PLAN_INVALID");
 const threadId = randomUUID();
 const history: { id: string; role: string; content: string }[] = [];
 const md: string[] = [`- Empresa \`${tenantId}\` · persona ${personaId ?? "(ninguna)"} · hilo \`${threadId}\` · ${plan.length} turnos`, ""];
@@ -33,30 +34,38 @@ for (const [i, step] of plan.entries()) {
   const runId = randomUUID(), started = Date.now();
   history.push({ id: randomUUID(), role: "user", content: step.mensaje });
   let text = "", error = "";
+  let began=false, ended=false;
   try {
     const r = await client.request("/api/copilotkit/run", tenantId, { method: "POST", headers: { Accept: "text/event-stream" },
       body: JSON.stringify({ threadId, runId, messages: history, tools: [], context: [], state: { ...(step.estado ?? {}), ...(personaId ? { personaId } : {}) } }) });
     if (!r.ok || !r.body) error = `HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`;
-    else for (const block of (await r.text()).split("\n\n")) {
+    else for (const block of (await r.text()).replace(/\r\n/g,"\n").split("\n\n")) {
       const payload = block.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
       if (!payload || payload === "[DONE]") continue;
-      try { const ev = JSON.parse(payload); if (ev.delta) text += ev.delta; if (ev.type === "RUN_ERROR") error = ev.message ?? "RUN_ERROR"; } catch { /* */ }
+      try { const ev = JSON.parse(payload); if (ev.type==="RUN_STARTED") began=ev.runId===runId&&ev.threadId===threadId; if(ev.type==="RUN_FINISHED") ended=ev.runId===runId&&(ev.threadId===undefined||ev.threadId===threadId); if (ev.delta) text += ev.delta; if (ev.type === "RUN_ERROR") error = ev.message ?? "RUN_ERROR"; } catch { /* */ }
     }
   } catch (e) { error = String(e); }
+  if (!error && (!began || !ended)) error="STREAM_INCOMPLETE_OR_UNCORRELATED";
   if (text) history.push({ id: randomUUID(), role: "assistant", content: text });
   const turns = await client.json<{ turns: { inputEventId: string; at: string }[] }>("/api/observation/turns?limit=5", tenantId).catch(() => ({ turns: [] }));
-  const turn = turns.turns.find((t) => Date.parse(t.at) >= started - 5000);
-  const trace = turn ? await client.json<{ prompts?: { lane: string; messages: number; turnContext: { location: Record<string, unknown> | null; method: Record<string, unknown> | null; sources: { documentId: string; revision: string | null }[]; omitted: string[] } | null }[] }>(
-    `/api/observation/turns/${encodeURIComponent(turn.inputEventId)}`, tenantId).catch(() => null) : null;
-  const fast = trace?.prompts?.find((p) => p.lane === "fast") ?? null;
+  type Trace = {inputEventId:string;fast?:{state:string;receiptId:string|null;persona:string|null};prompts?:{lane:string;threadId:string;clientRunId:string;messages:number;turnContext:{location:Record<string,unknown>|null;method:Record<string,unknown>|null;sources:{documentId:string;revision:string|null}[];omitted:string[]}|null}[]};
+  let trace: Trace|null = null;
+  for (const candidate of turns.turns.filter(t=>Date.parse(t.at)>=started-5000)) {
+    const found=await client.json<Trace>("/api/observation/turns/"+encodeURIComponent(candidate.inputEventId),tenantId).catch(()=>null);
+    if(found?.prompts?.some(p=>p.lane==="fast"&&p.threadId===threadId&&p.clientRunId===runId)){trace=found;break}
+  }
+  const fast=trace?.prompts?.find(p=>p.lane==="fast"&&p.threadId===threadId&&p.clientRunId===runId)??null;
   const tc = fast?.turnContext ?? null;
   const checks: [string, boolean, string][] = [
     ["responde", !error && text.length > 0, error || `${text.length} caracteres`],
-    ["pasa por Cognition V2", !!turn, turn ? turn.inputEventId : "sin turno registrado"],
+    ["pasa por Cognition V2", !!fast, trace?.inputEventId ?? "sin traza correlacionada"],
+    ["recibo durable y persona", trace?.fast?.state==="completed" && !!trace.fast.receiptId && trace.fast.persona===personaId, trace?.fast?.state??"NO_DATA"],
     ...(i > 0 ? [["conserva el hilo", !!fast && fast.messages > prevMessages, `${fast?.messages ?? "?"} mensajes (antes ${prevMessages})`] as [string, boolean, string]] : []),
     ...Object.entries(step.esperado?.location ?? {}).map(([k, v]): [string, boolean, string] => [`reconoce ${k}=${v}`, tc?.location?.[k] === v, `vio ${String(tc?.location?.[k] ?? "nada")}`]),
-    ...(step.esperado?.metodo ? [["aplica un método confirmado", !!tc?.method, tc?.method ? `${String(tc.method.methodId)} rev ${String(tc.method.revision)}` : "ninguno"] as [string, boolean, string]] : []),
-    ...(step.esperado?.fuentes ? [[`cita ≥${step.esperado.fuentes} fuente(s)`, (tc?.sources.length ?? 0) >= step.esperado.fuentes, `${tc?.sources.length ?? 0}`] as [string, boolean, string]] : []),
+    ...(step.esperado?.metodo ? [["aplica un método confirmado", (typeof step.esperado.metodo==="object" ? tc?.method?.methodId===step.esperado.metodo.methodId && tc?.method?.revision===step.esperado.metodo.revision : !!tc?.method), tc?.method ? `${String(tc.method.methodId)} rev ${String(tc.method.revision)}` : "ninguno"] as [string, boolean, string]] : []),
+    ...(step.esperado?.fuentes ? [[`recibe ≥${step.esperado.fuentes} fuente(s) en prompt`, (tc?.sources.length ?? 0) >= step.esperado.fuentes, `${tc?.sources.length ?? 0}`] as [string, boolean, string]] : []),
+    ...(step.esperado?.documentos??[]).map((d):[string,boolean,string]=>["fuente exacta "+d.documentId+" r"+d.revision,tc?.sources.some(s=>s.documentId===d.documentId&&s.revision===d.revision)??false,"evidencia de prompt"]),
+    ...(step.esperado?.respuestaContiene??[]).map((needle):[string,boolean,string]=>["respuesta contiene marcador esperado",text.includes(needle),"comprobación literal, no semántica"]),
   ];
   prevMessages = fast?.messages ?? prevMessages;
   allOk &&= checks.every((c) => c[1]);
@@ -68,4 +77,4 @@ for (const [i, step] of plan.entries()) {
 }
 md.splice(1, 0, `## Resultado: ${allOk ? "✅ recorrido superado" : "❌ recorrido con fallos"}`, "");
 writeReport("recorrido-sonda", "Sonda del recorrido decisivo", md, { threadId, ok: allOk, results });
-process.exit(0);
+process.exitCode = allOk ? 0 : 1;

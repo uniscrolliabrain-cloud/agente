@@ -60,7 +60,7 @@ test("web chat: governed founder personas via V2, everything else stays on V1", 
     assert.equal(list.status, 200);
     const personas = (await list.json() as { personas: { personaId: string; displayName: string; chatSelectable?: boolean }[] }).personas;
     const selectable = personas.filter(p => p.chatSelectable).map(p => p.personaId).sort();
-    assert.deepEqual(selectable, ["agntia-antonio", "agntia-juan-gestoria", "agntia-laia", "agntia-marcos", "agntia-pedro"]);
+    assert.deepEqual(selectable, ["agntia-ana-publicista", "agntia-antonio", "agntia-juan-gestoria", "agntia-laia", "agntia-marcos", "agntia-pedro"]);
 
     const run = async (state: Record<string, unknown>, text: string) => {
       const res = await app.request("/api/copilotkit/run", { method: "POST", headers, body: JSON.stringify({

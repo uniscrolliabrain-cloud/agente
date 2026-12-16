@@ -1,0 +1,40 @@
+name: Vigilancia de entrega del observatorio
+on:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: observatorio
+          fetch-depth: 1
+      - name: Comprobar entrega de hoy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day=$(date -u +%F)
+          dir="docs/observabilidad/$day"
+          missing=0
+          for report in 00-resumen-ejecutivo README auditorias tests-salud biopsia-diaria arquitectura rumbo api configuracion documentacion superficies capacidades dependencias ramas convergencias codigo campanas runtime repos-hijos empresa-evolucion consumo-recibos infra-observabilidad instalaciones-runtime circuito-determinista ALERTAS; do
+            if ! test -s "$dir/$report.md"; then
+              echo "::error::Falta $dir/$report.md"
+              missing=$((missing+1))
+            fi
+          done
+          if (( missing > 0 )); then
+            echo "## Entrega incompleta: $missing documentos ausentes para $day" >> "$GITHUB_STEP_SUMMARY"
+            # Recuperación automática: relanza el observatorio una vez (llega antes de las 09:00 UTC).
+            gh workflow run observatorio.yml -R "${{ github.repository }}" --ref main && echo "Observatorio relanzado automáticamente." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "## Entrega documental presente: $day" >> "$GITHUB_STEP_SUMMARY"
+          echo "La presencia de informes no acredita que sus gates ni la conexión a producción estén en verde." >> "$GITHUB_STEP_SUMMARY"
+          cat "$dir/00-resumen-ejecutivo.md" >> "$GITHUB_STEP_SUMMARY"
