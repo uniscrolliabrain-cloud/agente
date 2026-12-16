@@ -79,10 +79,14 @@ export async function prepareProfessionalProjection(identity:CognitiveIdentity,p
       const identityKey = r.nativeId && JSON.stringify([r.semantic, r.nativeId, r.contractDigest]);
       if (identityKey && displayed.has(identityKey)) continue;
       if (identityKey) displayed.add(identityKey);
+      // Requirements are carried by the existing authorized inventory and
+      // bound to its digest. Only an exact disclosed proposal candidate may
+      // present them. No second contract reader or composition port.
+      const requirements=candidate ? r.requirements : undefined;
       rows.push({declarationId:r.id,semantic:r.semantic,nativeId:r.nativeId,
         state:candidate?"proposal-candidate":r.status==="unresolved"?"unresolved":"not-confirmed",
         installationState:installationConfirmed?"installed":"not-confirmed",
-        contractDigest:r.contractDigest});
+        contractDigest:r.contractDigest,...(requirements?{requirements}:{})});
     }
     const bounded=rows.slice(0,20);
     while(bounded.length && Buffer.byteLength(JSON.stringify(bounded),"utf8")>6000) bounded.pop();
