@@ -131,3 +131,18 @@ test("zero professional context budget suppresses text but never skips publicati
     await assert.rejects(read(),/ACTOR_KNOWLEDGE_BINDING_MISMATCH/);
   }
 });
+
+test("organization instance projection rejects durable activation drift during principal revalidation", async () => {
+  const { readOrganizationInstances } = await import("../apps/server/src/engine/agents/personas/organization-instances.ts");
+  const f=fixture();
+  const input={tenantId:f.scope.tenantId,revision:1,positions:[{id:"operations",title:"Operations",parent:null,occupants:[{kind:"agent" as const,identityId:binding.identityId}]}]};
+  const catalogDigest="b".repeat(64),profileRevisions:Array<[string,number]>=[];
+  const composition={...input,kind:"mixed-organization-proposal" as const,catalogDigest,profileRevisions,
+    digest:sha256(canonical([input,catalogDigest,profileRevisions])),authority:"none" as const,installable:false as const};
+  const pins=new Map([[binding.identityId,{revision:binding.revision,digest:binding.manifestDigest}]]);
+  const read=(assertPrincipal:()=>Promise<void>)=>runInTenantScope(f.scope,()=>readOrganizationInstances(f.db,f.registry,f.scope,composition,pins,assertPrincipal));
+  const result=await read(async()=>{});
+  assert.equal(result.instances[0]?.status,"publication-evidence");
+  let checks=0;
+  await assert.rejects(read(async()=>{if(++checks===2)f.row.head.revision=2;}),/ACTOR_CONTEXT_ACTIVATION_DRIFT|AGNTES_ORG_PUBLICATION_CHANGED/);
+});
