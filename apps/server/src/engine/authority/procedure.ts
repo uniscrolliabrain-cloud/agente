@@ -52,6 +52,17 @@ export interface ProcedureRun {
 export async function runProcedure(procedure: Procedure, input: Record<string, unknown>, run: ProcedureRun) {
   if (!Number.isSafeInteger(run.start) || run.start < 0 || run.start > procedure.steps.length)
     throw Error("PROCEDURE_CHECKPOINT_INVALID");
+  // A checkpoint is the exact completed prefix, never a set of arbitrary
+  // results. Missing, duplicate or future entries must not authorize work.
+  const ids = procedure.steps.map(step => step.id);
+  if (new Set(ids).size !== ids.length ||
+      ids.some(id => ["__proto__", "constructor", "prototype"].includes(id)))
+    throw Error("PROCEDURE_STEP_ID_INVALID");
+  const prefix = new Set(ids.slice(0, run.start));
+  if (Object.keys(run.results).length !== prefix.size ||
+      Object.keys(run.results).some(id => !prefix.has(id)) ||
+      [...prefix].some(id => !Object.hasOwn(run.results, id) || run.results[id] === undefined))
+    throw Error("PROCEDURE_CHECKPOINT_RESULTS_INVALID");
   const results = { ...run.results };
   for (let index = run.start; index < procedure.steps.length; index++) {
     const step = procedure.steps[index]!;
@@ -68,7 +79,8 @@ export async function runProcedure(procedure: Procedure, input: Record<string, u
         results[step.id] = { skipped: true, reason: "optional step failed" };
       }
     }
-    await run.checkpoint(index + 1, results);
+    if (results[step.id] === undefined) throw Error("PROCEDURE_STEP_RESULT_MISSING");
+    await run.checkpoint(index + 1, structuredClone(results));
   }
   return results;
 }
