@@ -94,10 +94,21 @@ export function threadRoutes(
   });
 
   // PRESENCE_LEAVE_THREAD_V1 - desconexiÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n explÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­cita.
+  // Read presence without renewing the caller's lease.
+  app.get("/:id/presence", async (c) => {
+    const owner = c.get("owner");
+    const id = c.req.param("id");
+    if (!await db.get(owner, "threads", id)) throw new AppError("Thread not found", 404);
+    const others = globalPresence.query("thread", resourceKey(c.get("threadTenantId"), owner, id))
+      .filter(entry => entry.userId !== c.get("threadActorId"));
+    return c.json({ others });
+  });
+
   app.post("/:id/presence/leave", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
     const userId = c.get("threadActorId");
+    if (!await db.get(owner, "threads", id)) throw new AppError("Thread not found", 404);
     globalPresence.leave(userId, "thread", resourceKey(c.get("threadTenantId"), owner, id));
     return c.json({ ok: true });
   });
