@@ -138,16 +138,21 @@ export class OperationExecutor {
     });
     await ctx.guard();
     await assertDecision();
-    if (approvalId)
-      await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
-        { status: "succeeded", completedAt: new Date().toISOString() });
     const stepResults = op.procedure.steps.map(step => {
       const row = results[step.id] as {skipped?:unknown;claimId?:unknown;contractDigest?:unknown};
+      if (!row || (row.skipped!==true &&
+          (row.contractDigest!==op.digests[step.capabilityId] ||
+           (!op.reads.includes(step.capabilityId) && (typeof row.claimId!=="string" || !row.claimId.trim())))))
+        throw Error("OPERATION_RESULT_RECEIPT_INVALID");
       return {stepId:step.id,capabilityId:step.capabilityId,
         status:row?.skipped===true?"skipped":op.reads.includes(step.capabilityId)?"read_completed":"confirmed",
         ...(typeof row?.claimId==="string"?{claimId:row.claimId}:{}),
         ...(typeof row?.contractDigest==="string"?{contractDigest:row.contractDigest}:{})};
     });
+    // Do not mark the review complete before validating the result projection.
+    if (approvalId)
+      await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
+        { status: "succeeded", completedAt: new Date().toISOString() });
     const executed=stepResults.filter(step=>step.status!=="skipped").length;
     const operationOutcome={decisionId:op.decisionId,taskId:task.id,tenantId:task.tenantId,actorId,
       kind:executed===0?"no_op":executed===stepResults.length?"completed":"partial",
