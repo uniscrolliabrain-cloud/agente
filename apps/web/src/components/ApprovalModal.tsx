@@ -32,21 +32,26 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
   useEffect(() => {
     let cancelled = false;
     setAction(null);
+    setReconcileNote("");
     setError(null);
     if (!session.isCurrent()) return;
     void (async () => {
       try {
         const ws = await getWorkspace();
         if (cancelled || !session.isCurrent()) return;
-        const found = ws.actions.find((a) => a.taskId === taskId && a.status === "awaiting_review");
+        const pending = ws.actions.filter((a) => a.taskId === taskId && a.status === "awaiting_review");
         const uncertain = ws.actions.filter((a) => a.taskId === taskId && a.status === "outcome_unknown");
-        if (uncertain.length > 0) {
+        if (uncertain.length === 1) {
+          setAction(uncertain[0]!);
+          return;
+        }
+        if (uncertain.length > 1) {
           setError("Hay efectos inciertos en esta tarea. Verifica el resultado con el proveedor antes de aprobar otra operación.");
           setAction(null);
           return;
         }
-        if (!found) setError("No hay acción pendiente para esta tarea");
-        else setAction(found);
+        if (pending.length !== 1) setError(pending.length ? "Hay varias revisiones; selecciona una acción concreta en la bandeja." : "No hay acción pendiente para esta tarea");
+        else setAction(pending[0]!);
       } catch (err) {
         if (!cancelled && session.isCurrent()) setError(err instanceof Error ? err.message : "Error cargando acción");
       }
@@ -73,7 +78,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
 
   // RECONCILE_MODAL_V1 — handler de reconciliación.
   const reconcile = async (outcome: "executed" | "not_executed") => {
-    if (!session.isCurrent() || !action || busy || action.taskId !== taskId) return;
+    if (!session.isCurrent() || !action || busy || action.taskId !== taskId || action.status !== "outcome_unknown") return;
     setBusy(true);
     try {
       await reconcileAction(action.id, outcome, reconcileNote || undefined);
@@ -176,7 +181,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
               </div>
             </>
           )}
-          {action && action.status === "outcome_unknown" && (
+          {action && action.taskId === taskId && action.status === "outcome_unknown" && (
             <>
               {/* RECONCILE_UI_V1 — UI de reconciliación. */}
               <div className="chat-error" style={{ marginBottom: 12 }}>
@@ -213,7 +218,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
               </button>
             </div>
           )}
-          {action && action.status !== "outcome_unknown" && action.status !== "expired" && action.status !== "failed" && (
+          {action && action.taskId === taskId && action.status === "awaiting_review" && (
             <>
               <div className="v2-suggestion-card" style={{ cursor: "default", marginBottom: 12 }}>
                 <div className="v2-suggestion-icon">!</div>
