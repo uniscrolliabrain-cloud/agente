@@ -31,13 +31,14 @@ export function threadRoutes(
   automationThreads: AutomationThreads,
   authz?: AuthzDeps,
 ) {
-  const app = new Hono<{ Variables: { owner: string; threadTenantId: string } }>();
+  const app = new Hono<{ Variables: { owner: string; threadTenantId: string; threadActorId: string } }>();
   // THREAD_TENANT_SCOPE_V1 (A19 PS1): the selected session also partitions
   // rate limits, automation links, presence and edit locks.
   app.use("*", async (c, next) => {
     const scope = currentTenantScope();
     if (!scope) throw new AppError("Session required", 401);
     c.set("threadTenantId", scope.tenantId);
+    c.set("threadActorId", scope.actorId);
     await next();
   });
   const resourceKey = (tenantId: string, owner: string, id: string) => JSON.stringify([tenantId, owner, id]);
@@ -85,7 +86,7 @@ export function threadRoutes(
     const thread = await db.get(owner, "threads", id);
     if (!thread) throw new AppError("Thread not found", 404);
     // THREADS_USER_HEADER_VALIDATE_V1
-    const userId = c.req.header("x-user-id") ?? owner;
+    const userId = c.get("threadActorId");
     const result = globalPresence.touch(userId, "thread", resourceKey(c.get("threadTenantId"), owner, id));
     return c.json(result);
   });
@@ -94,7 +95,7 @@ export function threadRoutes(
   app.post("/:id/presence/leave", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    const userId = c.req.header("x-user-id") ?? owner;
+    const userId = c.get("threadActorId");
     globalPresence.leave(userId, "thread", resourceKey(c.get("threadTenantId"), owner, id));
     return c.json({ ok: true });
   });
@@ -142,7 +143,7 @@ export function threadRoutes(
     const owner = c.get("owner");
     const id = c.req.param("id");
     // THREAD_EDIT_LOCK_V1 - evita doble-tab del mismo usuario.
-    const lockUser: string = c.req.header("x-user-id") ?? owner;
+    const lockUser: string = c.get("threadActorId");
     const lockResource = resourceKey(c.get("threadTenantId"), owner, id);
     const lock = globalEditLock.acquire(lockUser, "thread", lockResource);
     if (!lock) throw new AppError("Ya estas editando este thread en otro tab.", 409);
