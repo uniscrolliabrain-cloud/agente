@@ -1,5 +1,5 @@
 import type { InterlocutorPresenter } from "../ports.ts";
-import type { BaseEvent } from "@ag-ui/core";
+import { EventType, type BaseEvent } from "@ag-ui/core";
 import { INTERLOCUTOR_EVENT_NAME, interlocutorPresentationSchema, transferProposalSchema, transferDecisionSchema, transferReceiptSchema, interlocutorCandidateSchema, type InterlocutorRef, type TransversalErrorCode, type InterlocutorPresentation } from "../../../../../../packages/domain/src/transversal.ts";
 
 const reasons: Record<TransversalErrorCode,string> = {
@@ -47,6 +47,7 @@ export class DeterministicInterlocutorPresenter implements InterlocutorPresenter
         line="Identificando interlocutor…"; break;
       case "clarify":
         requireFact(decision?.status==="clarify" && !receipt);
+        requireFact(decision.options.every((option,i,all)=>all.findIndex(other=>same(other.ref,option.ref))===i));
         options=decision.options;
         line="¿Con quién quieres hablar?"; break;
       case "denied":
@@ -67,7 +68,14 @@ export class DeterministicInterlocutorPresenter implements InterlocutorPresenter
     return interlocutorPresentationSchema.parse({schemaVersion:1,threadId,proposalId:proposal?.proposalId??null,phase,to:showTarget?proposal?.to??null:null,display:showTarget?target?.display??null:null,line,options,reason,revision,authority:"none"});
   }
   toAgUi(presentation:InterlocutorPresentation): ReturnType<InterlocutorPresenter["toAgUi"]> {
-    const event={type:"CUSTOM" as const,name:INTERLOCUTOR_EVENT_NAME,value:interlocutorPresentationSchema.parse(presentation)};
+    const value=interlocutorPresentationSchema.parse(presentation);
+    const success=value.phase==="connected"||value.phase==="returned";
+    const visible=success||value.phase==="connecting";
+    requireFact(success ? value.revision!==null : value.revision===null);
+    requireFact(visible ? value.to!==null && value.proposalId!==null && (value.to.kind==="default" || value.display!==null) : value.to===null && value.display===null);
+    requireFact(value.phase==="denied" ? value.reason!==null : value.reason===null);
+    requireFact(value.phase==="clarify" ? value.options.length>=2 : value.options.length===0);
+    const event={type:EventType.CUSTOM,name:INTERLOCUTOR_EVENT_NAME,value} as const;
     const checked:BaseEvent=event;
     void checked;
     return event;
