@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
+import { useSyncExternalStore } from "react";
 import {
   createThread as apiCreateThread,
   deleteThread as apiDeleteThread,
@@ -11,6 +13,8 @@ import {
 const ACTIVE_KEY = "agente_active_thread";
 
 export function useThreads(enabled: boolean) {
+  const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
+  const [verifiedRevision, setVerifiedRevision] = useState<number | null>(null);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [activeId, setActiveId] = useState<string | null>(() => {
     try {
@@ -28,20 +32,23 @@ export function useThreads(enabled: boolean) {
 
   const refresh = useCallback(async () => {
     if (!enabled) return;
+    const session = captureSession();
     setLoading(true);
     try {
       const list = await listThreads();
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || !session.isCurrent()) return;
       setThreads(list);
+      setActiveId((id) => id && list.some((thread) => thread.id === id) ? id : list[0]?.id ?? null);
+      setVerifiedRevision(revision);
       setLoaded(true);
       setError(null);
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || !session.isCurrent()) return;
       setError(err instanceof Error ? err.message : "Error cargando conversaciones");
     } finally {
-      if (mountedRef.current) setLoading(false);
+      if (mountedRef.current && session.isCurrent()) setLoading(false);
     }
-  }, [enabled]);
+  }, [enabled, revision]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -66,13 +73,16 @@ export function useThreads(enabled: boolean) {
 
   const createNew = useCallback(
     async (title?: string): Promise<Thread | null> => {
+      const session = captureSession();
       try {
         const thread = await apiCreateThread(title);
+        if (!session.isCurrent()) return null;
         setThreads((current) => [thread, ...current]);
         setActiveId(thread.id);
         setError(null);
         return thread;
       } catch (err) {
+        if (!session.isCurrent()) return null;
         setError(err instanceof Error ? err.message : "Error creando conversación");
         return null;
       }
@@ -151,11 +161,11 @@ export function useThreads(enabled: boolean) {
   }, []);
 
   return {
-    threads,
-    activeId,
+    threads: enabled && verifiedRevision === revision ? threads : [],
+    activeId: enabled && verifiedRevision === revision ? activeId : null,
     error,
     loading,
-    loaded,
+    loaded: enabled && loaded && verifiedRevision === revision,
     refresh,
     createNew,
     rename,
