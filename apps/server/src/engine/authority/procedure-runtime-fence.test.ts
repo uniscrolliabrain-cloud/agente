@@ -32,3 +32,31 @@ describe("procedure optional step runtime fence",()=>{
     expect(result.next).toEqual({value:"confirmed"});
   });
 });
+
+describe("procedure checkpoint recovery",()=>{
+  for (const [start,results] of [[1,{}],[0,{next:{value:1}}],[1,{optional:undefined}],[2,{optional:{value:1}}]] as [number,Record<string,unknown>][]) {
+    it("rejects malformed completed prefix "+JSON.stringify([start,results]),async()=>{
+      let dispatched=0;
+      await expect(runProcedure(procedure,{},{
+        start,results,runStep:async()=>{dispatched++;return {};},checkpoint:async()=>{},
+      })).rejects.toThrow("PROCEDURE_CHECKPOINT_RESULTS_INVALID");
+      expect(dispatched).toBe(0);
+    });
+  }
+  it("resumes only the remaining step",async()=>{
+    const calls:string[]=[];
+    const result=await runProcedure(procedure,{},{
+      start:1,results:{optional:{value:1}},runStep:async step=>{calls.push(step.id);return {value:2};},
+      checkpoint:async(_next,snapshot)=>{snapshot.optional=null;},
+    });
+    expect(calls).toEqual(["next"]);
+    expect(result).toEqual({optional:{value:1},next:{value:2}});
+  });
+  it("does not checkpoint a missing step result",async()=>{
+    let checkpoints=0;
+    await expect(runProcedure(procedure,{},{
+      start:0,results:{},runStep:async()=>undefined,checkpoint:async()=>{checkpoints++;},
+    })).rejects.toThrow("PROCEDURE_STEP_RESULT_MISSING");
+    expect(checkpoints).toBe(0);
+  });
+});
