@@ -119,7 +119,7 @@ export function personasRoutes(deps: PersonaRoutesDeps) {
         chatSelectable: (() => {
           const entry = deps.registry.get(tenantId, skin.personaId);
           return Boolean(entry && typeof entry.persona.metadata.identityId === "string" &&
-            entry.activation.enabled && entry.activation.owners.includes(owner));
+            deps.registry.canStartWork(tenantId, skin.personaId, { owner }).allowed);
         })(),
       })),
     });
