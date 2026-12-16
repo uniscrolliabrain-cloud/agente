@@ -1,5 +1,6 @@
 // C1_TASKDETAIL_V2 - usa TaskTimeline para el plan.
 import { useEffect, useState } from "react";
+import { statusLabel } from "./command-center/labels";
 import { X } from "lucide-react";
 import { controlTask, getTaskDetail, answerTask } from "../api/tasks";
 // WIRE_TASKDETAIL_TIMELINE_V1
@@ -31,6 +32,10 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
   }, [taskId]);
 
   const control = async (action: "pause" | "resume" | "cancel" | "retry") => {
+    if (action === "retry" && String(detail?.task.status) === "outcome_unknown") {
+      setError("Resultado incierto: concilia el efecto antes de reintentar.");
+      return;
+    }
     try {
       await controlTask(taskId, action);
       onChanged();
@@ -58,7 +63,7 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
         <div className="modal-head">
           <div>
             <div className="modal-title">{task?.title ?? "Cargando⬦"}</div>
-            <div className="modal-sub">{task?.id.slice(0, 12)} · {task?.status}</div>
+            <div className="modal-sub">{task?.id.slice(0, 12)} · {task ? statusLabel(task.status) : ""}</div>
           </div>
           <button className="ghost-icon-button" onClick={onClose}><X size={17} /></button>
         </div>
@@ -86,13 +91,14 @@ export default function TaskDetailModal({ taskId, onClose, onChanged }: Props) {
                   <div style={{ marginTop: 6, fontSize: 13 }}>{task!.error}</div>
                 </div>
               )}
+              {String(task!.status) === "outcome_unknown" && <div role="alert" className="chat-error">Resultado incierto: verifica el efecto con el proveedor antes de reintentar.</div>}
               {/* WIRE_TASKDETAIL_TIMELINE_V1 */}
               <TaskTimeline plan={task!.plan} />
               <div className="control-row">
                 <button className="ctrl-btn" onClick={() => control("pause")}>Pausar</button>
                 <button className="ctrl-btn" onClick={() => control("resume")}>Reanudar</button>
                 <button className="ctrl-btn danger" onClick={() => control("cancel")}>Cancelar</button>
-                <button className="ctrl-btn" onClick={() => control("retry")}>Reintentar</button>
+                {String(task!.status) !== "outcome_unknown" && <button className="ctrl-btn" onClick={() => control("retry")}>Reintentar</button>}
               </div>
               {task!.status === "waiting_input" && (
                 <div className="answer-box">
