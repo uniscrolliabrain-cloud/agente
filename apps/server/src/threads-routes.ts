@@ -73,8 +73,10 @@ export function threadRoutes(
       updatedAt: now,
       messageCount: 0,
     };
-    await db.put(owner, "threads", thread);
-    await db.put(owner, "conversations", { id, messages: [] });
+    await db.transaction(async (tx) => {
+      await tx.put(owner, "threads", thread);
+      await tx.put(owner, "conversations", { id, messages: [] });
+    });
     return c.json(thread, 201);
   });
 
@@ -215,17 +217,17 @@ export function threadRoutes(
         { message: "Nada que actualizar" },
       )
       .parse(await c.req.json());
-    const updated: Thread = {
-      ...thread,
+    const patch = {
       ...(body.title !== undefined ? { title: body.title } : {}),
       ...(body.projectId !== undefined ? { projectId: body.projectId } : {}),
       ...(body.assignedTo !== undefined ? { assignedTo: body.assignedTo } : {}),
       ...(body.assignedKind !== undefined ? { assignedKind: body.assignedKind } : {}),
-      // Solo el titulo reordena la lista de recientes; mover a proyecto o poner
-      // responsable no debe mover el hilo de sitio.
-      updatedAt: body.title !== undefined ? new Date().toISOString() : thread.updatedAt,
+      ...(body.title !== undefined
+        ? { updatedAt: new Date(Math.max(Date.now(), Date.parse(thread.updatedAt) + 1)).toISOString() }
+        : {}),
     };
-    await db.put(owner, "threads", updated);
+    const updated = await db.compareAndSwapExact<Thread>(owner, "threads", id, { ...thread }, patch);
+    if (!updated) throw new AppError("Conversación modificada. Recarga y vuelve a intentarlo.", 409);
     return c.json(updated);
   });
 
@@ -233,8 +235,10 @@ export function threadRoutes(
   app.delete("/:id", async (c) => {
     const owner = c.get("owner");
     const id = c.req.param("id");
-    await db.remove(owner, "threads", id);
-    await db.remove(owner, "conversations", id);
+    await db.transaction(async (tx) => {
+      await tx.remove(owner, "threads", id);
+      await tx.remove(owner, "conversations", id);
+    });
     // AUTOMATION_FORGET_V1 - un hilo borrado no deja vinculo reanudable.
     await automationThreads.forget({ tenantId: c.get("threadTenantId"), actorId: owner }, id);
     return c.json({ ok: true });
