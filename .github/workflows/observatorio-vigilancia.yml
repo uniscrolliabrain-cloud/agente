@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 jobs:
   comprobar:
     runs-on: ubuntu-latest
@@ -16,6 +17,8 @@ jobs:
           fetch-depth: 1
       - name: Comprobar entrega de hoy
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           day=$(date -u +%F)
           dir="docs/observabilidad/$day"
@@ -28,6 +31,8 @@ jobs:
           done
           if (( missing > 0 )); then
             echo "## Entrega incompleta: $missing documentos ausentes para $day" >> "$GITHUB_STEP_SUMMARY"
+            # Recuperación automática: relanza el observatorio una vez (llega antes de las 09:00 UTC).
+            gh workflow run observatorio.yml -R "${{ github.repository }}" --ref main && echo "Observatorio relanzado automáticamente." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           echo "## Entrega documental presente: $day" >> "$GITHUB_STEP_SUMMARY"
