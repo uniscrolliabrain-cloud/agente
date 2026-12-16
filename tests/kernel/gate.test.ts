@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 import { evaluateAuthority, type AuthorityRequest } from "../../apps/server/src/engine/authority/policy.ts";
 import { defaultAuthorityRules } from "../../apps/server/src/engine/authority/defaults.ts";
 import { resolveTemplate, runProcedure } from "../../apps/server/src/engine/authority/procedure.ts";
+import { RuntimeStepFailure } from "../../apps/server/src/engine/execution/outcome.ts";
 import { AuthorityGate, type GatePorts, type ResolvedTarget } from "../../apps/server/src/engine/authority/gate.ts";
-import { operationProposalSchema, type OperationProposal } from "../../packages/domain/src/operation-proposal.ts";
+import { operationProposalSchema, pendingReviewPageSchema, type OperationProposal } from "../../packages/domain/src/operation-proposal.ts";
 import type { Actor } from "../../packages/domain/src/actor.ts";
 
 const T = "empresa-a";
@@ -52,13 +53,16 @@ test("interprete: pasos en orden, when, opcional que falla, incierto nunca se om
   const calls: string[] = [];
   const checkpoints: number[] = [];
   const results = await runProcedure(procedure, { v: 1, skip: false }, { start: 0, results: {},
-    runStep: async (step, input) => { calls.push(step.id); if (step.id === "c") throw Error("x"); return { out: input.v }; },
+    runStep: async (step, input) => { calls.push(step.id); if (step.id === "c") throw new RuntimeStepFailure("x", "retry_safe"); return { out: input.v }; },
     checkpoint: async (next) => { checkpoints.push(next); } });
   assert.deepEqual(calls, ["a", "c"]);
   assert.deepEqual(checkpoints, [1, 2, 3]);
   assert.deepEqual(results.b, { skipped: true, reason: "when" });
   assert.equal((results.c as { skipped: boolean }).skipped, true);
-  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 } },
+  // Un fallo sin clasificar no prueba ausencia de efecto: ni siquiera un paso opcional se omite.
+  await assert.rejects(runProcedure(procedure, { v: 1, skip: false }, { start: 0, results: {},
+    runStep: async (step) => { if (step.id === "c") throw Error("sin clasificar"); return { out: 1 }; }, checkpoint: async () => {} }), /sin clasificar/);
+  await assert.rejects(runProcedure(procedure, { v: 1 }, { start: 2, results: { a: { out: 1 }, b: { skipped: true, reason: "when" } },
     runStep: async () => { throw Object.assign(Error("unknown"), { code: "outcome_unknown" }); }, checkpoint: async () => {} }), /unknown/);
 });
 
@@ -80,6 +84,11 @@ function memoryPorts(over: Partial<GatePorts> = {}) {
     store: {
       transaction: async work => work(),
       get: async <V>(o: string, kind: string, id: string) => (rows.get(k(o, kind, id)) as V) ?? null,
+      listPaged: async <V>(o: string, kind: string, { limit, cursorId }: { limit: number; cursorId?: string }) => {
+        const all = [...rows].filter(([key]) => key.startsWith(`${o}|${kind}|`)).map(([, data]) => ({ data: data as V & { id: string }, updatedAt: "2026-12-11T12:00:00.000000Z" }));
+        const from = cursorId ? all.findIndex((row) => row.data.id === cursorId) + 1 : 0;
+        return all.slice(from, from + limit);
+      },
       insertIfAbsent: async <V extends { id: string }>(o: string, kind: string, v: V) => {
         if (rows.has(k(o, kind, v.id))) return null; rows.set(k(o, kind, v.id), structuredClone(v) as never); return v;
       },
@@ -260,3 +269,36 @@ for (const field of ["capabilityId", "kind"] as const) {
     assert.equal(m.released.length, 0);
   });
 }
+
+test("puerta: bandeja de revisiones: solo pendientes vigentes, solo aprobadores, sin la entrada y con cursor", async () => {
+  const m = memoryPorts();
+  let now = new Date("2026-12-11T12:00:00Z");
+  m.ports.now = () => now;
+  m.ports.resolveTarget = async () => ({ ...m.target, requiresApproval: true });
+  const gate = new AuthorityGate(m.ports);
+  const ids: string[] = [];
+  for (const n of [1, 2, 3]) {
+    const d = await gate.authorize(proposal({ id: `p${n}`, idempotencyKey: `bandeja-000${n}`, input: { secreto: "no-mostrar" } }), ctx);
+    assert.equal(d.status, "pending_approval");
+    ids.push(d.reviewId);
+    if (n === 2) await gate.decide(d.reviewId, d.revision, "reject", ctx);
+  }
+  const first = pendingReviewPageSchema.parse(await gate.pendingReviews(ctx, 2));
+  assert.deepEqual(first.items.map((r) => r.id), [ids[0]], "la rechazada no aparece");
+  assert.equal(first.nextCursor?.id, ids[1], "el cursor avanza por las filas leidas, no por las visibles");
+  const second = await gate.pendingReviews(ctx, 2, first.nextCursor!);
+  assert.deepEqual(second.items.map((r) => r.id), [ids[2]]);
+  assert.equal(second.nextCursor, null);
+  assert.equal(JSON.stringify([first, second]).includes("no-mostrar"), false);
+  assert.deepEqual((await gate.reviewStatus(ids[0]!, ctx)).review, first.items[0]);
+  assert.equal((await gate.reviewStatus(ids[1]!, ctx)).review, null);
+  // Un registro incoherente se omite; nunca se muestra como aprobable.
+  const review = [...m.rows.values()].find((row) => row.id === ids[2] && "hash" in row)!;
+  const hash = review.hash; review.hash = "0".repeat(64);
+  assert.deepEqual((await gate.pendingReviews(ctx, 25)).items.map((r) => r.id), [ids[0]]);
+  review.hash = hash;
+  now = new Date("2026-12-12T12:00:00Z");
+  assert.deepEqual((await gate.pendingReviews(ctx, 25)).items, [], "las caducadas no aparecen");
+  m.ports.member = async () => ({ roles: ["member"], canApprove: false });
+  await assert.rejects(gate.pendingReviews(ctx, 25), /REVIEW_APPROVER_DENIED/);
+});

@@ -62,6 +62,10 @@ export async function projectNotificationEvent(db: Store | TenantScopedStore, ev
   else await apply();
 }
 
+/** First recovery of a tenant must not turn its whole event history into unread
+ * notifications: only events since shortly before activation are projected. */
+const RECOVERY_FIRST_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /** Bounded recovery of committed events, independent of live subscribers.
  * Advance only after successful projection; concurrent recovery may repeat
  * a projection but cannot repeat an external action. A missing cursor fails
@@ -70,15 +74,17 @@ export async function projectNotificationEvent(db: Store | TenantScopedStore, ev
 export async function recoverNotifications(db: TenantScopedStore, bus: Pick<EventBus,"replayTenant">, tenantId:string):Promise<number> {
   return runInTenantScope({tenantId,actorId:tenantId},async()=>{
     const kind="maintain-cursor", id="business-notification-replay-v1";
-    const cursor=await db.get<{lastEventId:string}>(tenantId,kind,id);
+    const cursor=await db.get<{lastEventId?:string;since?:string}>(tenantId,kind,id);
+    const since=cursor?.since??new Date(Date.now()-RECOVERY_FIRST_WINDOW_MS).toISOString();
+    if(!cursor?.since)await db.put(tenantId,kind,{id,since,...(cursor?.lastEventId?{lastEventId:cursor.lastEventId}:{})});
     let lastEventId=cursor?.lastEventId;
     const count=await bus.replayTenant(tenantId,{...(lastEventId?{sinceId:lastEventId}:{}),limit:200},async event=>{
       if(event.tenantId!==tenantId)throw Error("NOTIFICATION_TENANT_MISMATCH");
-      await projectNotificationEvent(db,event);
+      if(Date.parse(event.emittedAt)>=Date.parse(since))await projectNotificationEvent(db,event);
       lastEventId=event.id;
     });
     if(lastEventId && lastEventId!==cursor?.lastEventId)
-      await db.put(tenantId,kind,{id,lastEventId});
+      await db.put(tenantId,kind,{id,since,lastEventId});
     return count;
   });
 }

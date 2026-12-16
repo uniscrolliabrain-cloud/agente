@@ -75,3 +75,41 @@ export const authorityDecisionSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("denied"), proposalId: id, reason: z.string().min(1).max(500) }),
 ]);
 export type AuthorityDecision = z.infer<typeof authorityDecisionSchema>;
+
+/** PENDING_REVIEW_VIEW_V1 - bandeja de revisiones del kernel. Solo metadatos: nunca
+ * la entrada propuesta, asi que no basta para aprobar de forma informada.
+ * Lo produce la puerta (GET /api/operations/reviews); lo consume la bandeja web. */
+export const pendingReviewViewSchema = z.strictObject({
+  id: hex64,
+  proposalId: id,
+  tenantId: id,
+  revision: hex64,
+  expiresAt: z.string().datetime({ offset: true }),
+  status: z.literal("awaiting_review"),
+  content: z.strictObject({
+    capabilityId: id,
+    operation: z.string().min(1).max(220),
+    roleId: id,
+    principal: id,
+    inputDigest: hex64,
+    purpose: z.literal("operation.execute"),
+    /** null: la puerta no conoce la conexion; no significa que no haga falta. */
+    connection: z.strictObject({ provider: z.string().min(1), account: z.string().min(1),
+      connectionId: z.string().min(1), connectionGeneration: z.string().min(1) }).nullable(),
+    payloadAvailable: z.literal(false),
+  }),
+});
+export type PendingReviewView = z.infer<typeof pendingReviewViewSchema>;
+/** Cursor keyset opaco para el consumidor: marca de tiempo con microsegundos e id. */
+export const reviewCursorSchema = z.strictObject({
+  updatedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3,6}Z$/).refine((v) => Number.isFinite(Date.parse(v))),
+  id: hex64,
+});
+export type ReviewCursor = z.infer<typeof reviewCursorSchema>;
+export const REVIEW_PAGE_LIMIT = 25;
+/** Una pagina puede venir vacia y tener `nextCursor`: hay mas filas por revisar. */
+export const pendingReviewPageSchema = z.strictObject({
+  items: z.array(pendingReviewViewSchema).max(REVIEW_PAGE_LIMIT),
+  nextCursor: reviewCursorSchema.nullable(),
+});
+export type PendingReviewPage = z.infer<typeof pendingReviewPageSchema>;

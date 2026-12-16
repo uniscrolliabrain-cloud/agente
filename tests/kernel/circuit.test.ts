@@ -5,10 +5,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { arrancar, EMPRESAS, type Arnes } from "../capacidades/harness.ts";
 import { capabilityContractSchema } from "../../packages/domain/src/capability.ts";
+import { pendingReviewPageSchema } from "../../packages/domain/src/operation-proposal.ts";
 import { digest as contractDigest } from "../../apps/server/src/engine/cognition/v2/storage.ts";
 import type { AgentTask } from "../../packages/domain/src/agent.ts";
 import { createGatePorts } from "../../apps/server/src/engine/authority/adapters.ts";
 import { TenantService } from "../../apps/server/src/engine/tenant.ts";
+import { runInTenantScope } from "../../apps/server/src/tenant-scope.ts";
 import { testConfig } from "../helpers/config.ts";
 
 const ROLE = "ejecutor";
@@ -150,13 +152,19 @@ test("circuito con revision: un paquete instalado con aprobacion queda pendiente
   const pending = await h.json<{ status: string; reviewId: string; revision: string }>("a", "/api/operations", { method: "POST", body });
   assert.equal(pending.status, "pending_approval");
   const reviewPath = `/api/operations/reviews/${pending.reviewId}`;
-  const visible = await h.json<{ decision: unknown; reviewStatus: string; capabilityId: string; operation: string }>("a", reviewPath);
+  const visible = await h.json<{ decision: unknown; reviewStatus: string; capabilityId: string; operation: string; review: unknown }>("a", reviewPath);
   assert.deepEqual(visible.decision, pending);
   assert.equal(visible.reviewStatus, "awaiting_review");
   assert.equal(visible.capabilityId, id);
   assert.equal((await h.pedir("b", reviewPath)).status, 404);
   assert.equal((await h.pedir("a", "/api/operations/reviews/nonexistent")).status, 404);
   assert.equal(Object.hasOwn(visible, "data"), false);
+  // Contrato real que consume la bandeja web (apps/web/src/api/operations.ts).
+  const page = pendingReviewPageSchema.parse(await h.json("a", "/api/operations/reviews?limit=25"));
+  assert.deepEqual(page.items.map((r) => [r.id, r.revision, r.content.capabilityId]), [[pending.reviewId, pending.revision, id]]);
+  assert.deepEqual(visible.review, page.items[0]);
+  assert.deepEqual(pendingReviewPageSchema.parse(await h.json("b", "/api/operations/reviews")).items, [], "otra empresa no ve la bandeja");
+  assert.equal((await h.pedir("a", "/api/operations/reviews?limit=1&cursorId=" + pending.reviewId)).status, 422, "cursor incompleto");
   const owner = `${EMPRESAS.a}:${h.ownerId}`;
   assert.deepEqual(await h.db.list(owner, "tasks"), [], "nada se ejecuta antes de aprobar");
   const decide = (empresa: "a" | "b", revision: string) =>
@@ -245,10 +253,13 @@ test("adaptador: valida entrada solo contra el contrato instalado y fijado", asy
   await preparar(h, ["save_artifact"]);
   const ports = createGatePorts({ service: h.server.agent, tenants: new TenantService(h.db, testConfig()), users: h.server.users });
   const digest = await digestDe(h, "save_artifact");
+  // Los puertos solo resuelven dentro del ambito de empresa que fija la sesion.
+  await runInTenantScope({ tenantId: EMPRESAS.a, actorId: h.ownerId }, async () => {
   const target = await ports.resolveTarget(EMPRESAS.a, h.ownerId, { kind: "capability", capabilityId: "save_artifact", contractDigest: digest });
   assert.ok(target);
   const input = { title: "Resumen", summary: "Todo en orden", data: { ok: true } };
   assert.equal(await ports.validateInput(EMPRESAS.a, target, input), true);
   assert.equal(await ports.validateInput(EMPRESAS.a, { ...target, digest: "0".repeat(64) }, input), false);
   assert.equal(await ports.validateInput(EMPRESAS.a, { ...target, id: "missing-capability" }, input), false);
+  });
 });

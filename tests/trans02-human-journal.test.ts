@@ -350,7 +350,7 @@ test("AG12 Fast consumes prior scoped business receipts, never client-supplied o
     assert.equal(entries.length, 2);
     const origins: {threadId:string;runId:string;inputEventId:string}[] = [];
     assert.deepEqual(await journal.recentCompleted(identity, "thread", "new", "another-persona", "another-digest", 9, origins), []);
-    assert.deepEqual(origins, []);
+    assert.equal(origins.length, 0);
     const history = await journal.recentCompleted(identity, "thread", "new", null, null, 9, origins);
     assert.equal(history.length, 4);
     assert.equal(origins.length, 2);

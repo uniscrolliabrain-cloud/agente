@@ -7,7 +7,7 @@
 // y tarea aunque dos peticiones compitan.
 import { createHash } from "node:crypto";
 import { AppError } from "../../errors.ts";
-import { operationProposalSchema, type AuthorityDecision, type OperationProposal, type OperationTarget } from "../../../../../packages/domain/src/operation-proposal.ts";
+import { operationProposalSchema, pendingReviewViewSchema, type PendingReviewPage, type PendingReviewView, type ReviewCursor, type AuthorityDecision, type OperationProposal, type OperationTarget } from "../../../../../packages/domain/src/operation-proposal.ts";
 import type { AuthorityPort } from "./contract.ts";
 import type { PolicyContext } from "../authz/pdp.ts";
 import { evaluateAuthority, type Risk } from "./policy.ts";
@@ -49,6 +49,7 @@ export interface GatePorts {
   store: {
     transaction<T>(work: () => Promise<T>): Promise<T>;
     get<T>(owner: string, kind: string, id: string): Promise<T | null>;
+    listPaged<T>(owner: string, kind: string, options: { limit: number; cursorUpdatedAt?: string; cursorId?: string }): Promise<{ data: T; updatedAt: string }[]>;
     insertIfAbsent<T extends { id: string }>(owner: string, kind: string, value: T): Promise<T | null>;
     compareAndSwap<T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>): Promise<T | null>;
   };
@@ -67,6 +68,7 @@ interface DecisionRecord {
   target: ResolvedTarget; roleId?: string; status: AuthorityDecision["status"];
   reviewId?: string; revision?: string; taskId?: string; releasedAt?: string | null; reason?: string; ruleIds: string[];
 }
+interface ReviewPointer { id: string; decisionId: string; owner: string }
 interface ReviewRecord {
   id: string; tenantId: string; status: string; kind: string; capabilityId: string; data: unknown;
   hash: string; revision: string; principal: string; expiresAt: string; title: string;
@@ -217,21 +219,60 @@ export class AuthorityGate implements AuthorityPort {
     });
   }
 
-  /** Read-only review metadata; never expose arbitrary proposal input via this endpoint. */
-  async reviewStatus(reviewId: string, ctx: PolicyContext) {
-    const p = this.ports;
+  private async assertApprover(ctx: PolicyContext) {
     if (ctx.actor.kind !== "human" || !ctx.actor.active || ctx.actor.tenantId !== ctx.tenantId ||
-        ctx.actor.id !== ctx.actor.userId || !(await p.member(ctx.tenantId, ctx.actor.id))?.canApprove)
+        ctx.actor.id !== ctx.actor.userId || !(await this.ports.member(ctx.tenantId, ctx.actor.id))?.canApprove)
       throw new AppError("REVIEW_APPROVER_DENIED", 403);
-    const pointer = await p.store.get<{ decisionId: string; owner: string }>(KERNEL_OWNER, "operation-reviews", reviewId);
+  }
+  /** Pointer, decision and review must bind to each other and to this tenant. */
+  private async boundReview(reviewId: string, pointer: ReviewPointer | null, tenantId: string) {
+    const p = this.ports;
     const record = pointer && await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", pointer.decisionId);
     const review = pointer && await p.store.get<ReviewRecord>(pointer.owner, "actions", reviewId);
-    if (!pointer || !record || !review || record.tenantId !== ctx.tenantId || review.tenantId !== ctx.tenantId ||
+    if (!pointer || !record || !review || record.tenantId !== tenantId || review.tenantId !== tenantId ||
         record.reviewId !== reviewId || record.owner !== pointer.owner || review.principal !== record.owner ||
         review.operationDecisionId !== record.id || review.revision !== record.revision || review.hash !== record.revision)
-      throw new AppError("Review not found", 404);
+      return null;
+    return { record, review };
+  }
+  /** Null unless a human can still decide it: open, unexpired and coherent. */
+  private pendingView({ record, review }: { record: DecisionRecord; review: ReviewRecord }): PendingReviewView | null {
+    if (record.status !== "pending_approval" || review.status !== "awaiting_review" ||
+        !(Date.parse(review.expiresAt) > this.ports.now().getTime())) return null;
+    return pendingReviewViewSchema.parse({ id: review.id, proposalId: record.proposalId, tenantId: record.tenantId,
+      revision: record.revision, expiresAt: review.expiresAt, status: "awaiting_review",
+      content: { capabilityId: record.target.id, operation: record.target.operation, roleId: record.roleId,
+        principal: record.owner, inputDigest: digest(review.data), purpose: "operation.execute",
+        connection: null, payloadAvailable: false } });
+  }
+
+  /** Read-only review metadata; never expose arbitrary proposal input via this endpoint. */
+  async reviewStatus(reviewId: string, ctx: PolicyContext) {
+    await this.assertApprover(ctx);
+    const pointer = await this.ports.store.get<ReviewPointer>(KERNEL_OWNER, "operation-reviews", reviewId);
+    const bound = await this.boundReview(reviewId, pointer, ctx.tenantId);
+    if (!bound) throw new AppError("Review not found", 404);
+    const { record, review } = bound;
     return { decision: this.view(record), reviewStatus: review.status, expiresAt: review.expiresAt,
-      capabilityId: record.target.id, operation: record.target.operation };
+      capabilityId: record.target.id, operation: record.target.operation, review: this.pendingView(bound) };
+  }
+
+  /** Open reviews of the tenant for an approver, newest first. Each page scans at most
+   * `limit` pointers: closed, expired or incoherent rows are omitted, never repaired. */
+  async pendingReviews(ctx: PolicyContext, limit: number, cursor?: ReviewCursor): Promise<PendingReviewPage> {
+    await this.assertApprover(ctx);
+    const rows = await this.ports.store.listPaged<ReviewPointer>(KERNEL_OWNER, "operation-reviews",
+      { limit, ...(cursor ? { cursorUpdatedAt: cursor.updatedAt, cursorId: cursor.id } : {}) });
+    const items: PendingReviewView[] = [];
+    for (const { data: pointer } of rows) {
+      const bound = await this.boundReview(pointer.id, pointer, ctx.tenantId);
+      const view = bound && this.pendingView(bound);
+      if (view) items.push(view);
+    }
+    const last = rows.at(-1);
+    // Membership may have been revoked while the page was being assembled.
+    await this.assertApprover(ctx);
+    return { items, nextCursor: last && rows.length === limit ? { updatedAt: last.updatedAt, id: last.data.id } : null };
   }
 
   async decide(reviewId: string, revision: string, decision: "approve" | "reject", ctx: PolicyContext): Promise<AuthorityDecision> {

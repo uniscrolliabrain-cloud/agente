@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { runProcedure } from "./procedure.ts";
-import { RuntimeStepFailure } from "../execution/outcome.ts";
-import type { Procedure } from "../../../../../packages/domain/src/kernel-contracts.ts";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { runProcedure } from "../../apps/server/src/engine/authority/procedure.ts";
+import { RuntimeStepFailure } from "../../apps/server/src/engine/execution/outcome.ts";
+import type { Procedure } from "../../packages/domain/src/kernel-contracts.ts";
 
 const procedure: Procedure = {schemaVersion:2,id:"fixture",version:1,name:"Fixture",steps:[
   {id:"optional",capabilityId:"fixture",input:{},required:false},
@@ -12,11 +13,11 @@ describe("procedure optional step runtime fence",()=>{
   for(const failure of [new Error("unclassified"),new RuntimeStepFailure("reconcile","reconcile"),Object.assign(new Error("accepted"),{outcome:"accepted"}),Object.assign(new Error("adapter declaration alone"),{outcome:"failed_without_effect"})]){
     it("stops without checkpoint on "+failure.message,async()=>{
       const calls:string[]=[];
-      await expect(runProcedure(procedure,{},{
+      await assert.rejects(runProcedure(procedure,{},{
         start:0,results:{},runStep:async step=>{calls.push(step.id);throw failure;},
         checkpoint:async()=>{calls.push("checkpoint");},
-      })).rejects.toBe(failure);
-      expect(calls).toEqual(["optional"]);
+      }), (error: unknown) => error === failure);
+      assert.deepEqual(calls, ["optional"]);
     });
   }
   it("allows positively fenced retry-safe failure to skip optional step",async()=>{
@@ -27,9 +28,9 @@ describe("procedure optional step runtime fence",()=>{
         return {value:"confirmed"};
       },checkpoint:async next=>{checkpoints.push(next);},
     });
-    expect(checkpoints).toEqual([1,2]);
-    expect(result.optional).toEqual({skipped:true,reason:"optional step failed"});
-    expect(result.next).toEqual({value:"confirmed"});
+    assert.deepEqual(checkpoints, [1,2]);
+    assert.deepEqual(result.optional, {skipped:true,reason:"optional step failed"});
+    assert.deepEqual(result.next, {value:"confirmed"});
   });
 });
 
@@ -37,10 +38,10 @@ describe("procedure checkpoint recovery",()=>{
   for (const [start,results] of [[1,{}],[0,{next:{value:1}}],[1,{optional:undefined}],[2,{optional:{value:1}}]] as [number,Record<string,unknown>][]) {
     it("rejects malformed completed prefix "+JSON.stringify([start,results]),async()=>{
       let dispatched=0;
-      await expect(runProcedure(procedure,{},{
+      await assert.rejects(runProcedure(procedure,{},{
         start,results,runStep:async()=>{dispatched++;return {};},checkpoint:async()=>{},
-      })).rejects.toThrow("PROCEDURE_CHECKPOINT_RESULTS_INVALID");
-      expect(dispatched).toBe(0);
+      }), /PROCEDURE_CHECKPOINT_RESULTS_INVALID/);
+      assert.equal(dispatched, 0);
     });
   }
   it("resumes only the remaining step",async()=>{
@@ -49,14 +50,14 @@ describe("procedure checkpoint recovery",()=>{
       start:1,results:{optional:{value:1}},runStep:async step=>{calls.push(step.id);return {value:2};},
       checkpoint:async(_next,snapshot)=>{snapshot.optional=null;},
     });
-    expect(calls).toEqual(["next"]);
-    expect(result).toEqual({optional:{value:1},next:{value:2}});
+    assert.deepEqual(calls, ["next"]);
+    assert.deepEqual(result, {optional:{value:1},next:{value:2}});
   });
   it("does not checkpoint a missing step result",async()=>{
     let checkpoints=0;
-    await expect(runProcedure(procedure,{},{
+    await assert.rejects(runProcedure(procedure,{},{
       start:0,results:{},runStep:async()=>undefined,checkpoint:async()=>{checkpoints++;},
-    })).rejects.toThrow("PROCEDURE_STEP_RESULT_MISSING");
-    expect(checkpoints).toBe(0);
+    }), /PROCEDURE_STEP_RESULT_MISSING/);
+    assert.equal(checkpoints, 0);
   });
 });
