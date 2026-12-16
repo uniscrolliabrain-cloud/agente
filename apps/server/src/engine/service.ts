@@ -1732,10 +1732,12 @@ export class AgentService {
     if (pairs.length > 1) throw new AppError("CODE_WORK_AMBIGUOUS: indica sopId", 409);
     const { sopId, roleId } = pairs[0]!;
     const key = origin ? `code-work:${origin.inputEventId}` : input.requestKey ? `code-work-key:${input.requestKey}` : undefined;
-    return this.createTask(owner, {
+    const task = await this.createTask(owner, {
       kind: "sop", title: `Código: ${input.prompt.slice(0, 80)}`, prompt: input.prompt, roleId,
       input: { sopId, prompt: input.prompt, checkout, ...(input.codeCampaignId !== undefined ? { codeCampaignId: input.codeCampaignId } : {}), ...(input.codeMacroturnId !== undefined ? { codeMacroturnId: input.codeMacroturnId } : {}) },
     }, key, false, origin);
+    // The durable task binding is authoritative. Secondary projection may be reconciled on read.
+    return task;
   }
 
   /** SOPs de codigo activos del owner (con paso code_run) y el rol activo que los ejecuta. */
