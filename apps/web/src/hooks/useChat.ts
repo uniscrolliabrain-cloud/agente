@@ -1,7 +1,7 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
-import { streamChat, type AgUiEvent } from "../api/chat";
+import { streamChat, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
 import { getThread, saveThreadMessages } from "../api/threads";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
@@ -27,9 +27,12 @@ export function useChat(
   threadId: string | null,
   onSaved?: (id: string) => void,
   onUserIntent?: (text: string, messageId: string, threadId: string) => void,
+  workspaceReference?: WorkspaceReferenceHint,
 ) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const loadedRevision = useRef<number | null>(null);
+  const threadVersion = useRef<string | null>(null);
+  const [historyBlocked, setHistoryBlocked] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [streamBuf, setStreamBuf] = useState("");
@@ -41,6 +44,8 @@ export function useChat(
 
   useEffect(() => {
     loadedRevision.current = null;
+    threadVersion.current = null;
+    setHistoryBlocked(false);
     setRoleId(undefined);
     setPersonaId(undefined);
     setMessages([]);
@@ -58,7 +63,9 @@ export function useChat(
       try {
         const thread = await getThread(threadId);
         if (cancelled || !session.isCurrent()) return;
+        if (thread.id !== threadId || !thread.updatedAt) throw new Error("Identidad o versión del hilo no verificable");
         loadedRevision.current = revision;
+        threadVersion.current = thread.updatedAt;
         setLoadedThreadId(threadId);
         setMessages(thread.messages ?? []);
         setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
@@ -85,7 +92,8 @@ export function useChat(
     async (text: string, attachment?: ChatAttachment) => {
       if (loadedRevision.current !== getSessionRevision()) return;
       const session = captureSession();
-      if ((!text.trim() && !attachment) || streaming || !threadId || loadedThreadId !== threadId || abortRef.current) return;
+      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || !threadVersion.current) return;
+      const expectedUpdatedAt = threadVersion.current;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
         id: uid(),
@@ -141,6 +149,7 @@ export function useChat(
             runId: uid(),
             ...(roleId ? { roleId } : {}),
             ...(personaId ? { personaId } : {}),
+            ...(workspaceReference ? { workspaceReference } : {}),
             // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
             // envia la cola reciente, el hilo completo sigue guardado.
             messages: history.map((m, i) =>
@@ -207,10 +216,19 @@ export function useChat(
         setTools([]);
         try {
           session.assertCurrent();
-          await saveThreadMessages(threadId, finalHistory);
-          if (isCurrentRun()) onSaved?.(threadId);
+          const saved = await saveThreadMessages(threadId, finalHistory, expectedUpdatedAt);
+          if (isCurrentRun()) {
+            if (saved.id !== threadId || !saved.updatedAt) throw new Error("Recibo de historial no verificable");
+            threadVersion.current = saved.updatedAt;
+            if (!threadVersion.current) setHistoryBlocked(true);
+            onSaved?.(threadId);
+          }
         } catch {
-          if (isCurrentRun()) setError("Respuesta recibida; persistencia del historial no confirmada");
+          if (isCurrentRun()) {
+            threadVersion.current = null;
+            setHistoryBlocked(true);
+            setError("Respuesta recibida; persistencia del historial no confirmada. Conserva el texto y vuelve a abrir el hilo antes de continuar.");
+          }
         }
       } catch (err) {
         if (!isCurrentRun()) return;
@@ -227,7 +245,7 @@ export function useChat(
         }
       }
     },
-    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId],
+    [messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference],
   );
 
   const cancel = useCallback(() => {
@@ -235,13 +253,13 @@ export function useChat(
   }, []);
 
   return {
-    messages: loadedRevision.current === revision ? messages : [],
-    streaming: loadedRevision.current === revision && streaming,
-    sendDisabled: !enabled || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
-    streamBuf: loadedRevision.current === revision ? streamBuf : "",
-    tools: loadedRevision.current === revision ? tools : [],
+    messages: loadedRevision.current === revision && loadedThreadId === threadId ? messages : [],
+    streaming: loadedRevision.current === revision && loadedThreadId === threadId && streaming,
+    sendDisabled: !enabled || historyBlocked || !threadVersion.current || !threadId || threadId !== loadedThreadId || loadedRevision.current !== revision,
+    streamBuf: loadedRevision.current === revision && loadedThreadId === threadId ? streamBuf : "",
+    tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
     error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
-    automation: loadedRevision.current === revision ? automation : null,
+    automation: loadedRevision.current === revision && loadedThreadId === threadId ? automation : null,
     send,
     cancel,
     threadId,

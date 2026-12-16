@@ -104,6 +104,9 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
       previousDigest:receipt.previousDigest,revision:head.revision-1,activation:instance.activation})))
       throw Error("ACTOR_CONTEXT_ACTIVATION_DRIFT");
   const projected=projection.parse(binding.projection);
+  // A zero context budget suppresses text, not the integrity of the published binding.
+  if(projected.identityId!==binding.identityId||projected.revision!==binding.revision||
+    projected.manifestDigest!==binding.manifestDigest) throw Error("ACTOR_KNOWLEDGE_BINDING_MISMATCH");
   if(canonical(projected.cognition.topics)!==canonical(plan.cognition?.topics??[])||
     canonical(projected.cognition.knowledgeRefs)!==canonical(plan.cognition?.knowledgeRefs??[]))
       throw Error("ACTOR_CONTEXT_KNOWLEDGE_DRIFT");

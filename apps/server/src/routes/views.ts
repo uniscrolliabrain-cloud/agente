@@ -49,6 +49,9 @@ export function viewsRoutes(registry: WorkspaceModuleRegistry, dispatcher: Works
     if (body.viewId && !body.workspaceId) {
       return c.json({ error: "viewId requiere workspaceId" }, 422);
     }
+    if (body.entityId !== undefined && (!body.workspaceId || !body.entityId.trim())) {
+      return c.json({ error: "Referencia de entidad inválida", code: "WORKSPACE_ENTITY_REFERENCE_INVALID" }, 422);
+    }
 
     const {owner,tenantId,actorId}=c.get("workspacePrincipal");
 

@@ -1,0 +1,79 @@
+name: Resend readiness
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/resend-integration"]
+    paths: [".github/workflows/resend-readiness.yml"]
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read verified domain and public DNS
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          domain = 'agntiapro.com'
+          key = os.environ.get('RESEND_API_KEY')
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect())
+
+          def get_json(url, headers):
+              request = urllib.request.Request(url, headers=headers)
+              with opener.open(request, timeout=15) as result:
+                  return json.load(result)
+
+          def dns(name, record_type):
+              query = urllib.parse.urlencode({'name': name, 'type': record_type})
+              response = get_json(f'https://cloudflare-dns.com/dns-query?{query}', {'Accept': 'application/dns-json'})
+              return [record['data'] for record in response.get('Answer', [])]
+
+          try:
+              checks = {
+                  'Cloudflare inbound MX': any('.mx.cloudflare.net' in record for record in dns(domain, 'MX')),
+                  'Domain SPF': any('v=spf1' in record for record in dns(domain, 'TXT')),
+                  'Resend return-path MX': bool(dns(f'send.{domain}', 'MX')),
+                  'Resend return-path SPF': any('v=spf1' in record for record in dns(f'send.{domain}', 'TXT')),
+                  'Resend DKIM': bool(dns(f'resend._domainkey.{domain}', 'TXT')),
+              }
+              for name, present in checks.items():
+                  print(f'{name}: {present}')
+              dmarc = any('v=DMARC1' in record for record in dns(f'_dmarc.{domain}', 'TXT'))
+              if not dmarc:
+                  print('::warning::No DMARC policy found for agntiapro.com')
+          except urllib.error.URLError:
+              sys.exit('Public DNS query failed')
+
+          if not key:
+              sys.exit('RESEND_API_KEY is unavailable to this workflow')
+          try:
+              headers = {'Authorization': f'Bearer {key}', 'Accept': 'application/json'}
+              response = get_json('https://api.resend.com/domains?limit=100', headers)
+              configured = next((entry for entry in response.get('data', []) if entry.get('name') == domain), None)
+              if not configured:
+                  sys.exit(f'{domain} was absent from the returned Resend domains')
+              print(f'Resend domain verified: {configured.get("status") == "verified"}')
+              if configured.get('status') != 'verified' or not all(checks.values()):
+                  sys.exit(1)
+          except urllib.error.HTTPError as error:
+              sys.exit(f'Resend domain lookup returned HTTP {error.code}')
+          except urllib.error.URLError:
+              sys.exit('Resend domain endpoint could not be reached')
+          PY

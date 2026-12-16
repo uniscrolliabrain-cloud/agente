@@ -34,8 +34,8 @@ function describe(contract: CapabilityContract): Omit<ResolvedTarget, "kind" | "
 }
 /** El esquema de entrada del contrato manda; uno que no se puede leer, deniega. */
 function inputValid(contract: CapabilityContract | undefined, input: Record<string, unknown>): boolean {
-  if (!plainJson(input)) return false;
-  const declared = contract?.inputs ?? {};
+  if (!contract || !plainJson(input)) return false;
+  const declared = contract.inputs ?? {};
   const schema = typeof declared.schema === "object" ? declared.schema : declared.type === "object" ? declared : undefined;
   if (!schema) return true;
   try { return z.fromJSONSchema(schema as never).safeParse(input).success; } catch { return false; }
@@ -75,6 +75,9 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
         // Una revision liga un solo contenido: un proceso con pasos que exigen
         // aprobacion propia aun no se admite (fail-closed).
         if (list.some((c) => c.requiresApproval)) return null;
+        // Match the runtime's standalone-only boundary for protected external reads.
+        if(p.steps.some(step=>step.capabilityId==="read_drive_file"||step.capabilityId==="search_drive_files") &&
+          (p.steps.length!==1||!p.steps[0]!.required||!isRead(list[0]!)))return null;
         return { kind: "sop", id: p.id, digest: contractDigest(p), tags: unique(list.flatMap((c) => c.tags)),
           risk: RISK[Math.max(...list.map((c) => RISK.indexOf(c.risk)))]!,
           effects: unique(list.flatMap((c) => c.sideEffects.map((e) => e.kind))), requiresApproval: false,
@@ -96,7 +99,8 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
     },
     async validateInput(tenantId, target, input) {
       if (target.kind === "sop") return plainJson(input);
-      return inputValid((await bundle(tenantId)).find((c) => c.id === target.id), input);
+      const contract = (await bundle(tenantId)).find((c) => c.id === target.id);
+      return Boolean(contract && describe(contract).digest === target.digest && inputValid(contract, input));
     },
     async member(tenantId, actorId) {
       const membership = await tenants.findMembership(actorId, tenantId);
@@ -142,14 +146,18 @@ export function createGatePorts({ service, tenants, users }: AuthorityAdapterDep
     },
     async release(owner, taskId, approvalId) {
       const task = await db.get<AgentTask>(owner, "tasks", taskId);
-      const review = await db.get<{ tenantId: string; status: string; taskId?: string; operationDecisionId: string; principal: string }>(owner, "actions", approvalId);
-      const decision = review && await db.get<{ status: string; owner: string; tenantId: string; taskId?: string; reviewId?: string }>(KERNEL_OWNER, "operation-decisions", review.operationDecisionId);
+      const review = await db.get<{ tenantId: string; status: string; taskId?: string; operationDecisionId: string; principal: string; hash?: string; revision?: string; kind?: string; data?: unknown }>(owner, "actions", approvalId);
+      const decision = review && await db.get<{ status: string; owner: string; tenantId: string; taskId?: string; reviewId?: string; revision?: string }>(KERNEL_OWNER, "operation-decisions", review.operationDecisionId);
       if (!task || !review || !decision || decision.status !== "accepted" || decision.owner !== owner ||
           review.principal !== owner || decision.tenantId !== task.tenantId || review.tenantId !== task.tenantId ||
           decision.taskId !== taskId || review.taskId !== taskId || decision.reviewId !== approvalId ||
+          !decision.revision || review.hash !== decision.revision || review.revision !== decision.revision ||
           (review.status !== "executing" && review.status !== "succeeded"))
         throw Error("OPERATION_RELEASE_BINDING_INVALID");
       if (task.kind === "operation") {
+        const op = task.state.operation as { decisionId?: string; operation?: string; input?: unknown } | undefined;
+        if (!op || op.decisionId !== review.operationDecisionId || op.operation !== review.kind ||
+            digest(op.input) !== digest(review.data)) throw Error("OPERATION_RELEASE_BINDING_INVALID");
         if (task.status !== "paused" && task.state.approvalId !== approvalId) throw Error("OPERATION_RELEASE_CONFLICT");
         if (task.status === "paused" && review.status !== "executing") throw Error("OPERATION_RELEASE_REVIEW_CLOSED");
         await service.releaseOperation(owner, taskId, approvalId);

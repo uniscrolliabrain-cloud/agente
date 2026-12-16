@@ -38,3 +38,16 @@ test("AG5 A10: SSE rejects duplicate start before a terminal event", async () =>
   await assert.rejects(readChatEventStream(stream(started + started + finished), input, e => seen.push(e.type)), /inicio duplicado/);
   assert.deepEqual(seen, ["RUN_STARTED"]);
 });
+
+test("R3 AG09: SSE rejects foreign intermediate events before delivery", async () => {
+  for (const foreign of [{runId: "other"}, {threadId: "other"}]) {
+    const seen: string[] = [];
+    await assert.rejects(readChatEventStream(stream(started + event("TEXT_MESSAGE_CONTENT", {delta: "foreign", ...foreign}) + finished), input, e => seen.push(e.type)), /otra conversación/);
+    assert.deepEqual(seen, ["RUN_STARTED"]);
+  }
+});
+test("R3 AG09: SSE accepts implicit or matching intermediate correlation", async () => {
+  const seen: string[] = [];
+  await readChatEventStream(stream(started + delta + event("TEXT_MESSAGE_CONTENT", {...input, delta: "b"}) + finished), input, e => { if(e.delta) seen.push(e.delta); });
+  assert.deepEqual(seen, ["á", "b"]);
+});

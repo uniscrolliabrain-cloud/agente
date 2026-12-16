@@ -593,6 +593,15 @@ export class AgentService {
           backgroundFailure(`maintain tenant ${tenant}`, error),
         );
       }
+      // R3 AG07: recover durable notification projections in the existing
+      // tenant maintenance rotation; no external effect is replayed.
+      if (this.bus && this.db instanceof TenantScopedStore) {
+        const { recoverNotifications } = await import("./events/consumers/notifications.ts");
+        for (const tenant of tenantsThisPass) {
+          await recoverNotifications(this.db, this.bus, tenant).catch(error =>
+            backgroundFailure(`recover notifications ${tenant}`, error));
+        }
+      }
       // SERVICE_ALERTS_WIRE_V1
     // SERVICE_ALERTS_V1 - alertas por tenant.
       for (const tenant of tenantsThisPass) {
@@ -2195,12 +2204,14 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
     context: TaskContext,
   ) {
     await context.guard();
-    const connection = await this.workspace.connection(owner);
-    if (connection?.id !== task.state.connectionId)
-      throw new AppError(
-        "Google connection changed during this task. Start a new task using the current account.",
-        409,
-      );
+    if (input.kind !== "email.send" || input.data.provider !== "resend") {
+      const connection = await this.workspace.connection(owner);
+      if (connection?.id !== task.state.connectionId)
+        throw new AppError(
+          "Google connection changed during this task. Start a new task using the current account.",
+          409,
+        );
+    }
     const proposal = await this.actions.propose(owner, input, `${task.id}:${key}`, task.id);
     try {
       await context.checkpoint({ actionId: proposal.id });
@@ -3022,34 +3033,35 @@ prompt: `Review the email, check my calendar, and propose a next step. Ask me ab
   private async publishOutcome(owner: string, saved: AgentTask) {
     const task = await this.getTask(owner, saved.id);
     const scope = currentTenantScope();
-    if (scope && (saved.tenantId !== scope.tenantId || task.tenantId !== scope.tenantId))
+    if (!saved.tenantId || saved.tenantId !== task.tenantId || (scope && saved.tenantId !== scope.tenantId))
       throw Error("MAINTENANCE_TASK_TENANT_MISMATCH");
-    const bus = this.bus;
-    if (bus) {
-      const src = { kind: "task" as const, id: task.id };
-      if (task.status === "succeeded")
-        await bus.emit(owner, "task.completed", src, {
-          taskId: task.id,
-          title: task.title.slice(0, 200),
-          ...(task.result ? { result: task.result.slice(0, 2000) } : {}),
-        });
-      else if (task.status === "failed")
-        await bus.emit(owner, "task.failed", src, {
-          taskId: task.id,
-          title: task.title.slice(0, 200),
-          ...(task.error ? { error: task.error.slice(0, 2000) } : {}),
-        });
-      else if (task.status === "waiting_input")
-        await bus.emit(owner, "task.waiting_input", src, {
-          taskId: task.id,
-          title: task.title.slice(0, 200),
-          ...(task.question ? { question: task.question.slice(0, 2000) } : {}),
-        });
-      else if (task.status === "waiting_approval")
-        await bus.emit(owner, "task.waiting_approval", src, {
-          taskId: task.id,
-          title: task.title.slice(0, 200),
-        });
+    // CORE12 recovery: acknowledge the persisted transition, not a later read.
+    const transition = saved;
+    const type = transition.status === "succeeded" ? "task.completed"
+      : transition.status === "failed" ? "task.failed"
+      : transition.status === "waiting_input" ? "task.waiting_input"
+      : transition.status === "waiting_approval" ? "task.waiting_approval"
+      : undefined;
+    if (type) {
+      if (!this.bus) throw Error("TASK_OUTCOME_BUS_UNAVAILABLE");
+      const publicationKey = "task-outcome:v1:" + canonicalDigest([
+        transition.id, transition.createdAt, transition.attempts, transition.status, transition.updatedAt,
+      ]);
+      const payload = {
+        taskId: transition.id,
+        title: transition.title.slice(0, 200),
+        ...(type === "task.completed" && transition.result ? { result: transition.result.slice(0, 2000) } : {}),
+        ...(type === "task.failed" && transition.error ? { error: transition.error.slice(0, 2000) } : {}),
+        ...(type === "task.waiting_input" && transition.question ? { question: transition.question.slice(0, 2000) } : {}),
+      };
+      const receipt = await this.bus.emit(owner, type, { kind: "task", id: transition.id }, payload, {
+        tenantId: transition.tenantId, publicationKey,
+      });
+      if (!receipt.persisted || !receipt.id || receipt.tenantId !== transition.tenantId ||
+          receipt.pendingCommit || receipt.commitOutcome === "unknown")
+        throw Error("TASK_OUTCOME_PUBLICATION_UNACKNOWLEDGED");
+      if (task.status !== transition.status || task.updatedAt !== transition.updatedAt ||
+          task.attempts !== transition.attempts) return;
     }
     if (task.status === "succeeded") {
       await this.notify(

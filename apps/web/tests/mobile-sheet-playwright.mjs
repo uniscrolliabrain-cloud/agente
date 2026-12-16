@@ -256,6 +256,37 @@ try {
   await networkSheet.getByText("Respuesta tras reintentar", { exact: true }).waitFor();
   assert.equal(runCount, 2);
   assert.equal(await networkSheet.locator(".chat-error").count(), 0);
+  // A delayed MediaRecorder result must not cross a session revision.
+  const isolated = await context.newPage();
+  await isolated.goto(loginUrl.href);
+  await isolated.getByRole("button", { name: /Entrar al tenant demo/ }).click();
+  await isolated.locator(".chat-fab").tap();
+  const voiceSheet = isolated.locator(".mobile-chat-sheet");
+  await voiceSheet.getByRole("slider").press("End");
+  await isolated.evaluate(() => {
+    window.lateVoiceStop = null;
+    navigator.mediaDevices.getUserMedia = async () => ({ getTracks: () => [{ stop() {} }] });
+    window.MediaRecorder = class {
+      state = "inactive";
+      mimeType = "audio/webm";
+      start() { this.state = "recording"; }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob(["synthetic audio"], { type: this.mimeType }) });
+        window.lateVoiceStop = this.onstop;
+      }
+    };
+  });
+  await voiceSheet.getByRole("button", { name: "Dictar texto" }).click({ delay: 800 });
+  await isolated.waitForFunction(() => typeof window.lateVoiceStop === "function");
+  await isolated.evaluate(() => {
+    // The existing client observes storage changes, including same-session revision changes.
+    window.dispatchEvent(new StorageEvent("storage", { key: "agente_auth" }));
+    window.lateVoiceStop?.();
+  });
+  assert.equal(await voiceSheet.getByRole("article", { name: "Nota de voz local" }).count(), 0);
+  await isolated.close();
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await sheet.waitFor({ state: "hidden" });
   await fab.click();

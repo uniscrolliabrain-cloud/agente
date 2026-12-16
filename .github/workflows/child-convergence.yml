@@ -1,0 +1,39 @@
+name: Child convergence verification
+on:
+  push:
+    branches: [convergencia_repos_hijos, "campaign/dogfooding-02/cierre"]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/server/src/capability-installations.ts'
+      - 'vendor/**'
+      - 'tests/capacidades/**'
+      - '.github/workflows/child-convergence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ALLOW_NETWORK: "0"
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - name: Frozen install
+        run: corepack pnpm install --frozen-lockfile
+      - name: Pin inventory
+        run: pnpm exec tsx scripts/capability-pins.ts --all-vendored
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Capability tests
+        if: ${{ !cancelled() }}
+        run: pnpm test:capacidades
+      - name: Server distribution
+        if: ${{ !cancelled() }}
+        run: pnpm verify:server-dist

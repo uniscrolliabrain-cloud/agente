@@ -23,7 +23,7 @@ El montaje de algunos grupos es condicional. La autenticación, alcance y permis
 
 ## Ejemplo contractual
 
-`POST /api/operations` acepta una propuesta humana con schemaVersion, id, target, input, rationale, evidence, idempotencyKey, executorRoleId y surface. El servidor obtiene tenant y proponente desde sesión; el cuerpo no debe elegirlos. `POST /api/operations/reviews/:reviewId/decide` requiere revision exacta y decision approve o reject. Consultar `engine/authority/routes.ts` para campos y validación vigentes.
+`POST /api/operations` acepta una propuesta humana con schemaVersion, id, target, input, rationale, evidence, idempotencyKey, executorRoleId y surface. El servidor obtiene tenant y proponente desde sesión; el cuerpo no debe elegirlos. `POST /api/operations/reviews/:reviewId/decide` requiere revision exacta y decision approve o reject. `GET /api/operations/reviews` lista, para quien puede aprobar, las revisiones pendientes y vigentes de su empresa (`limit` hasta 25 y cursor `cursorUpdatedAt` más `cursorId`); una página puede venir vacía y tener `nextCursor`. `GET /api/operations/reviews/:reviewId` devuelve el estado y, mientras siga pendiente, la misma vista en `review`. Ninguna incluye la entrada propuesta: son metadatos, no contenido suficiente para aprobar de forma informada. Consultar `engine/authority/routes.ts` para campos y validación vigentes.
 
 Tratar denegación, revisión pendiente, admisión y efecto como conceptos distintos. No inventar endpoints GET ni deducir una API de un componente visual. Validar payload y respuesta, conservar correlación y respetar paginación y cancelación cuando estén definidos.
 

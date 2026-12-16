@@ -1,3 +1,4 @@
+import { installCapabilityBatch, type InstalledCapabilityEvidence } from "./capability-installations.ts";
 // EVENTBUS_APP_WIRE_V1
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
@@ -14,6 +15,8 @@ import { z } from "zod";
 import { parseNodeRef } from "../../../packages/domain/src/node-ref.ts";
 import { emailDraftSchema, proposalSchema } from "../../../packages/domain/src/index.ts";
 import { ActionService } from "./actions.ts";
+import { createResendWorkspace } from "./resend-workspace.ts";
+import { resendDeliveryRoutes } from "./resend-delivery.ts";
 import { agentConfigured, makeRuntime } from "./agent.ts";
 import { CANONICAL_TENANT_ID, isCanonicalOwnerEmail } from "./canonical-owner.ts";
 import { createAuth } from "./auth.ts";
@@ -59,8 +62,7 @@ import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry, bridgeWorkspaceCapabilities, WorkspaceDispatcher } from "./engine/workspaces/index.ts";
 import { personasRoutes } from "./engine/agents/personas/routes.ts";
 import { authorityRoutes } from "./engine/authority/routes.ts";
-import { setCapabilitySource, type InstalledEvidenceLike } from "./engine/observation/capabilities.ts";
-import { digest as observationContractDigest } from "./engine/cognition/v2/storage.ts";
+import { setCapabilitySource } from "./engine/observation/capabilities.ts";
 import { observationRoutes } from "./engine/observation/routes.ts";
 import { AuthorityGate } from "./engine/authority/gate.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
@@ -110,6 +112,9 @@ export async function createApp(
     jevEgressPolicies?: ReadonlyMap<string, import("./engine/cognition/v2/jev-egress.ts").JevEgressPolicy>;
     jevTransport?: typeof fetch;
     capabilityInstallations?: readonly import("./capability-installations.ts").CapabilityInstallation[];
+    // Only the trusted host may supply child composition dependencies.
+    childCapabilityPorts?: import("./capability-installations.ts").ChildCapabilityPorts;
+    professionalProjectionSource?: import("./engine/capabilities/professional-projection.ts").ProfessionalProjectionSource;
     // Trusted in-process provider injection for deterministic integration tests.
     cognitionProvider?: import("./engine/cognition/v2/provider.ts").StreamingProvider & Partial<import("./engine/cognition/v2/slow.ts").SlowProvider>;
   } = {},
@@ -207,6 +212,21 @@ export async function createApp(
   const actions = new ActionService(tdb, {
     execute: (owner, input, connectionId, targetVersion) =>
       workspace.executeEffect(owner, input, connectionId, targetVersion),
+    resend: createResendWorkspace({
+      config,
+      grants: process.env.RESEND_BUSINESS_SENDERS,
+      files,
+      deliveryStore: tdb,
+      canPrepare: async (tenantId, principal) => {
+        const user = await users.getById(principal);
+        if (user?.active !== true) return false;
+        return tenantAccess({
+          membership: await tenantService.findMembership(principal, tenantId),
+          state: await tenantService.tenantState(tenantId),
+          permission: "actions.prepare",
+        }).ok;
+      },
+    }),
     requireTypedEffect: true,
     requireExplicitApprover: compositionMode !== "legacy" || (config.mode !== "sample" && config.authProvider !== "session"),
     expectedEffectMode: config.mode,
@@ -447,6 +467,10 @@ export async function createApp(
     readSharedProjection:createWorkspaceSharedProjectionReader({db:tdb,pdp,fieldFilter,authorizeRead:authorizeWorkspaceRead}),
     executeGovernedCommand,
   });
+  if (cognitionV2) {
+    const { createAuthorizedWorkspaceReferenceResolver } = await import("./engine/views/authorized-reference.ts");
+    cognitionV2.resolveWorkspaceReference = createAuthorizedWorkspaceReferenceResolver(workspaceModuleRegistry, workspaceDispatcher);
+  }
 
     const agent = new AgentService(
     tdb,
@@ -473,27 +497,36 @@ export async function createApp(
   if (cognitionV2) cognitionV2.slow.operationCatalog = async ({ tenantId, actorId }) => {
     const roleId = slowExecutorRole(tenantId, actorId);
     if (!roleId) return [];
-    return runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId));
+    // The typed authority catalog also serves professional projection (SOP vs
+    // capability). Slow's current inference contract only advertises capability
+    // targets: keep its established wire shape and do not advertise SOP digests
+    // as capability digests. The authority gate remains the source of truth.
+    const catalog = await runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId));
+    return catalog.filter(target => target.kind === "capability")
+      .map(({ id, contractDigest }) => ({ id, contractDigest }));
   };
   // APP_WORKSPACE_CAPABILITIES_WIRE_V1 - registra las capabilities de workspaces en agent.capabilities.
   // Antes se construia workspaceCapabilityRegistry pero no se usaba en el runner.
   for (const cap of await workspaceCapabilityRegistry.list()) {
     agent.capabilities.register(cap);
   }
-  const installationNames = new Set<string>();
-  const installationEvidence: InstalledEvidenceLike[] = [];
-  for (const installation of options.capabilityInstallations ?? []) {
-    if (installationNames.has(installation.packageName)) throw Error("CHILD_INSTALLATION_DUPLICATE");
-    installationNames.add(installation.packageName);
-    const installedIds = await installation.install({ registry: agent.capabilities, executors: agent.toolExecutors });
-    const registered = await agent.capabilities.list();
-    for (const id of installedIds) {
-      const contract = registered.find(c => c.id === id);
-      if (!contract || !agent.toolExecutors.has(id)) continue;
-      installationEvidence.push({packageName:installation.packageName,nativeId:id,
-        version:installation.pin?.version ?? "NO_DATA",contractDigest:observationContractDigest(contract),
-        state:installation.pin ? "registered_with_pin" : "registered_unpinned",pin:installation.pin ?? null});
-    }
+  const installedCapabilityEvidence: InstalledCapabilityEvidence[] = [];
+  await installCapabilityBatch({ ...options.childCapabilityPorts, registry: agent.capabilities, executors: agent.toolExecutors },
+    options.capabilityInstallations ?? [], { mode: config.mode, capabilityMode: compositionMode, google, authorizeWorkspaceRead, webstudioSource: tdb }, installedCapabilityEvidence);
+  const professionalProjectionSource = options.professionalProjectionSource;
+  if (cognitionV2 && professionalProjectionSource) {
+    const installations = Object.freeze(installedCapabilityEvidence.map(({ packageName, nativeId, version, contractDigest, state }) =>
+      Object.freeze({ packageName, nativeId, version, contractDigest, state })));
+    cognitionV2.professionalProjectionPorts = {
+      async read(identity, subject) {
+        const snapshot = await professionalProjectionSource.read(identity, subject);
+        return snapshot ? { ...snapshot, installations } : null;
+      },
+      assertAuthorized: (identity, subject) => professionalProjectionSource.assertAuthorized(identity, subject),
+      canDisclose: (identity, row, subject) => professionalProjectionSource.canDisclose(identity, row, subject),
+      authority: { slowCatalog: (tenantId, actorId, roleId) =>
+        runInTenantScope({ tenantId, actorId }, () => authorityGate.slowCatalog(tenantId, actorId, roleId)) },
+    };
   }
   // Required published bundles must resolve through the same registry used at dispatch.
   if(agent.capabilityMode!==compositionMode)throw Error("VIVA_COMPOSITION_PROFILE_CHANGED");
@@ -625,6 +658,7 @@ export async function createApp(
       502,
     );
   });
+  app.route("/api/resend", resendDeliveryRoutes(tdb, process.env.RESEND_WEBHOOK_SECRET));
   // APP_WHATSAPP_WEBHOOK_MOUNT_V1 - el webhook de Meta/Evolution se monta AQUI, antes de
   // authzMiddleware: lo llama el proveedor, que no manda un Bearer, asi que detras
   // del middleware de auth recibiria 401 y el canal quedaria muerto en produccion.
@@ -1172,7 +1206,11 @@ app.post("/api/billing/customer", async (c) => {
   // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
   // OBSERVATION_ROUTES_V1 - informes de observacion (solo lectura, empresa de la sesion).
   // OBSERVATION_CAPABILITIES_V1 - la observacion lee el registro C8 y los ejecutores de este proceso.
-  setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()], installed: () => installationEvidence });
+  // One installation receipt feeds cognition and observation; the census reports the
+  // package version (pin), not the contract version, and never invents a missing pin.
+  const observedInstallations = Object.freeze(installedCapabilityEvidence.map(entry => ({ ...entry,
+    version: entry.pin?.version ?? "NO_DATA", state: entry.pin ? "registered_with_pin" : "registered_unpinned" })));
+  setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()], installed: () => observedInstallations });
   app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
   app.route("/api/operations", authorityRoutes(authorityGate));
   app.route("/api/agent-personas", personasRoutes({
@@ -1629,6 +1667,6 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   // browse_web. Los tests la sustituyen para probar backoff/reintentos sin
   // depender de un browser worker real, en vez de inventar un modo de fallo
   // en el producto.
-  return { app, auth, files, actions, workspace, agent, computer, users, bus, browser };
+  return { app, auth, files, actions, workspace, agent, computer, users, bus, browser, installedCapabilityEvidence: Object.freeze(installedCapabilityEvidence.map(entry => Object.freeze(entry))) };
 }
 // IMPORTS_BACKEND_FIXED

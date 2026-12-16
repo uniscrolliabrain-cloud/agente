@@ -23,17 +23,47 @@ export class PreparedRagContext {
     await this.context.assertAuthorized(identity);
     if(await this.context.projections.revoked(identity.tenantId,referenceId))return false;
     const source = await this.rag.source(identity.owner, ref.source_id);
-    const valid=Boolean(source && source.status === "indexed" && sourceVersion(source) === ref.source_version);
+    const valid=Boolean(source && source.id === ref.source_id && source.status === "indexed" && sourceVersion(source) === ref.source_version &&
+      referenceId === digest([identity.tenantId, identity.actorId, ref.source_id, ref.source_version]));
     await this.context.assertAuthorized(identity);
     return valid&&!await this.context.projections.revoked(identity.tenantId,referenceId);
+  }
+  /** Off-Fast bridge from the existing authorized publication resolver.
+   * The host supplies verified document bindings and revalidates the
+   * publication on every read. A declared reference is never itself a grant. */
+  async prepareProfessional(identity: CognitiveIdentity, query: string,
+    readAuthorizedKnowledge: () => Promise<{
+      publicationId: string; publicationDigest: string; activationRevision: number;
+      activationReceiptId: string; pins: readonly ProfessionalRagPin[];
+    } | null>) {
+    await this.context.assertAuthorized(identity);
+    const read = async () => {
+      const current = await readAuthorizedKnowledge();
+      if (!current || !/^[a-f0-9]{64}$/.test(current.publicationId) ||
+          !/^[a-f0-9]{64}$/.test(current.publicationDigest) ||
+          !/^[a-f0-9]{64}$/.test(current.activationReceiptId) ||
+          !Number.isSafeInteger(current.activationRevision) || current.activationRevision < 1)
+        throw Error("RAG_PROFESSIONAL_PUBLICATION_UNAVAILABLE");
+      return {publicationId:current.publicationId,publicationDigest:current.publicationDigest,
+        activationRevision:current.activationRevision,activationReceiptId:current.activationReceiptId,
+        pins:current.pins.map(pin=>({...pin})).sort((a,b)=>a.sourceId.localeCompare(b.sourceId))};
+    };
+    const publication = await read();
+    const expected = digest(publication);
+    return this.prepare(identity,query,{pins:publication.pins,assertAuthorized:async()=>{
+      await this.context.assertAuthorized(identity);
+      if(digest(await read())!==expected)throw Error("RAG_PROFESSIONAL_PUBLICATION_CHANGED");
+      await this.context.assertAuthorized(identity);
+    }});
   }
   async prepare(identity: CognitiveIdentity, query: string, professional?: {
     pins: readonly ProfessionalRagPin[];
     assertAuthorized: () => Promise<void>;
   }) {
+    if (typeof query !== "string" || !query.trim() || query.length > 4000) throw Error("RAG_QUERY_INVALID");
     const pins = professional?.pins.map(pin => ({...pin}));
     if (pins && (pins.length > 100 || new Set(pins.map(p => p.sourceId)).size !== pins.length ||
-        pins.some(p => !p.sourceId || !/^[a-f0-9]{64}$/.test(p.sourceVersion)))) throw Error("RAG_PROFESSIONAL_PINS");
+        pins.some(p => !p.sourceId || p.sourceId.length > 200 || !/^[a-f0-9]{64}$/.test(p.sourceVersion)))) throw Error("RAG_PROFESSIONAL_PINS");
     await professional?.assertAuthorized();
     await this.context.assertAuthorized(identity);
     if (pins?.length === 0) return {ids: [], degraded: false, status: "no_match" as const, prepared: 0, excludedStale: 0};

@@ -3,7 +3,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Actor } from "../../../../../packages/domain/src/actor.ts";
-import { operationProposalSchema } from "../../../../../packages/domain/src/operation-proposal.ts";
+import { operationProposalSchema, reviewCursorSchema, REVIEW_PAGE_LIMIT } from "../../../../../packages/domain/src/operation-proposal.ts";
 import type { AuthorityGate } from "./gate.ts";
 
 type Vars = { Variables: { owner: string; ctx?: { tenantId: string; actor: Actor } } };
@@ -12,6 +12,10 @@ const shape = operationProposalSchema.shape;
 const humanProposalSchema = z.strictObject({ schemaVersion: shape.schemaVersion, id: shape.id, target: shape.target,
   input: shape.input, rationale: shape.rationale, evidence: shape.evidence, idempotencyKey: shape.idempotencyKey,
   executorRoleId: shape.executorRoleId, surface: z.string().min(1).max(100) });
+
+const reviewQuerySchema = z.strictObject({ limit: z.coerce.number().int().min(1).max(REVIEW_PAGE_LIMIT).default(REVIEW_PAGE_LIMIT),
+  cursorUpdatedAt: reviewCursorSchema.shape.updatedAt.optional(), cursorId: reviewCursorSchema.shape.id.optional() })
+  .refine((q) => (q.cursorUpdatedAt === undefined) === (q.cursorId === undefined), { message: "El cursor exige fecha e id" });
 
 export function authorityRoutes(gate: AuthorityGate) {
   const app = new Hono<Vars>();
@@ -27,6 +31,17 @@ export function authorityRoutes(gate: AuthorityGate) {
     const proposal = operationProposalSchema.parse({ ...rest, tenantId: ctx.tenantId, authority: "none",
       proposer: { kind: "human", actorId: ctx.actor.id, surface }, createdAt: new Date().toISOString() });
     return c.json(await gate.authorize(proposal, { tenantId: ctx.tenantId, actor: ctx.actor }));
+  });
+  app.get("/reviews", async (c) => {
+    const q = reviewQuerySchema.parse(c.req.query());
+    c.header("Cache-Control", "no-store");
+    return c.json(await gate.pendingReviews(c.get("ctx")!, q.limit,
+      q.cursorUpdatedAt && q.cursorId ? { updatedAt: q.cursorUpdatedAt, id: q.cursorId } : undefined));
+  });
+  app.get("/reviews/:reviewId", async (c) => {
+    const ctx = c.get("ctx")!;
+    c.header("Cache-Control", "no-store");
+    return c.json(await gate.reviewStatus(c.req.param("reviewId"), ctx));
   });
   app.post("/reviews/:reviewId/decide", async (c) => {
     const ctx = c.get("ctx")!;

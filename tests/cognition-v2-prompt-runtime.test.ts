@@ -10,6 +10,7 @@ import { CognitionV2Runtime } from "../apps/server/src/engine/cognition/v2/runti
 import { digest, installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import { runInTenantScope } from "../apps/server/src/tenant-scope.ts";
 import { record } from "./fixtures/cognition-v2/record.ts";
+import { assembleFastPromptWithinBudget, assertFastPromptBudget, FAST_GLOBAL_INPUT_BYTES } from "../apps/server/src/engine/cognition/v2/prompts.ts";
 
 const collect = (events: Observable<BaseEvent>) =>
   new Promise<BaseEvent[]>((resolve, reject) => {
@@ -45,11 +46,11 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     await memberships.addMembership("bob", "A", "member");
     await db.put("system", "users", { id: "alice", data: { active: true } });
     await db.put("system", "users", { id: "bob", data: { active: true } });
-    let delivered: { prompt: string; messages: number } | undefined;
+    let delivered: { prompt: string; messages: {id:string;role:string;content:unknown}[] } | undefined;
     const runtime = new CognitionV2Runtime(db, db, new Set(["A"]), memberships, {
       stream: async (request, prompt, profile, _signal, emit) => {
         assert.equal(profile, "fast");
-        delivered = { prompt, messages: request.messages.length };
+        delivered = { prompt, messages: request.messages.map(m => ({id:m.id,role:m.role,content:"content" in m ? m.content : undefined})) };
         emit({ type: EventType.TEXT_MESSAGE_START, messageId: "r", role: "assistant" });
         emit({ type: EventType.TEXT_MESSAGE_CONTENT, messageId: "r", delta: "Hola" });
         emit({ type: EventType.TEXT_MESSAGE_END, messageId: "r" });
@@ -77,12 +78,26 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     assert.ok(envelope, "la identidad que lo produjo lo resuelve");
     assert.equal(envelope.text, delivered.prompt, "el proveedor recibe el texto registrado, no una copia");
     assert.equal(envelope.digest, digest({ text: envelope.text, messages: envelope.messages }));
-    assert.equal(envelope.messages.length, delivered.messages);
+    assert.deepEqual(envelope.messages, delivered.messages);
+    assert.match(envelope.text, /Interlocutor autenticado por el servidor/);
+    assert.ok(envelope.text.includes(JSON.stringify({actorId:identity.actorId,owner:identity.owner,tenantId:identity.tenantId,purpose:identity.purpose,policyRevision:identity.policyRevision})));
+    assert.equal(envelope.tokens, Buffer.byteLength(delivered.prompt,"utf8"));
+    assert.equal(envelope.messageTokens, Buffer.byteLength(JSON.stringify(delivered.messages),"utf8"));
+    assertFastPromptBudget(delivered.prompt, delivered.messages);
     assert.equal(envelope.messages.at(-1)?.content, "Hola");
     assert.equal(envelope.snapshotId, run.snapshot_id);
     assert.equal(envelope.segments.length, 1);
     assert.equal(envelope.segments[0].id, source.id);
     assert.equal(envelope.segments[0].revision, source.revision);
+    const snapshot = await runtime.context.readSnapshot(identity, run.snapshot_id);
+    assert.ok(snapshot);
+    const segment = snapshot.segments[0];
+    assert.ok(segment?.text);
+    assert.equal(envelope.text.split(segment.text).length - 1, 1, "the selected source is rendered once");
+    const candidate = {lane:"fast" as const,runKey:randomUUID(),threadId:envelope.threadId,runId:randomUUID(),snapshot,text:envelope.text,messages:envelope.messages};
+    await assert.rejects(runtime.prompts.record(identity,{...candidate,text:"missing selected source"}),/PROMPT_SEGMENT_UNANCHORED/);
+    await assert.rejects(runtime.prompts.record(identity,{...candidate,snapshot:{...snapshot,refs:[snapshot.refs[0],snapshot.refs[0]],segments:[segment,segment]}}),/PROMPT_SEGMENT_UNANCHORED/);
+
 
     const published = await db.rawQuery<{ event: { type: string; payload: { promptId: string; digest: string } } }>(
       "SELECT event FROM cognition_v2_events WHERE tenant='A' AND event->>'type'='cognition.v2.prompt.rendered'",
@@ -124,4 +139,21 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
   } finally {
     await db.close();
   }
+});
+
+test("Fast byte budget reserves one honest omission notice and never slices evidence",()=>{
+ const messages=[{id:"m",role:"user",content:"á😀"}];
+ const size=Buffer.byteLength(JSON.stringify(messages),"utf8");
+ const base="á".repeat(15000);
+ const tooLarge="😀".repeat(600);
+ const small="\nRecibo: pendiente";
+ const text=assembleFastPromptWithinBudget(base,messages,[tooLarge,small]);
+ assert.ok(text.startsWith(base));assert.ok(text.includes(small));assert.ok(!text.includes(tooLarge));
+ assert.equal(text.split("Contexto complementario omitido").length-1,1);
+ assertFastPromptBudget(text,messages);
+ assert.equal(assembleFastPromptWithinBudget("base",messages,[" a"," b"]),"base a b");
+ const exact="x".repeat(FAST_GLOBAL_INPUT_BYTES-size);
+ assertFastPromptBudget(exact,messages);
+ assert.throws(()=>assertFastPromptBudget(exact+"á",messages),/CHAT_GLOBAL_INPUT_BUDGET/);
+ assert.throws(()=>assembleFastPromptWithinBudget(exact,messages,["required notice cannot fit"]),/CHAT_GLOBAL_INPUT_BUDGET/);
 });

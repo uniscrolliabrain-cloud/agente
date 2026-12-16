@@ -3,7 +3,7 @@ import type { ContextServingFacade } from "./context.ts";
 import type { HumanTurnJournal } from "./human-turns.ts";
 import type { PromptRegistry } from "./prompts.ts";
 import type { SlowCognitionQueue } from "./slow.ts";
-import type { BusinessReceiptReader } from "./business-receipts.ts";
+import { summarizeBusinessTurn, type BusinessReceiptReader } from "./business-receipts.ts";
 import type { readRepresentationReceipts } from "./representation-receipts.ts";
 import { digest } from "./storage.ts";
 
@@ -128,7 +128,8 @@ export class TurnEvidenceReader {
     const current=await this.read(identity,input);
     if (!current || digest(current)!==digest(evidence)) throw Error("TURN_EVIDENCE_CHANGED_RETRY");
     await this.context.assertAuthorized(identity);
-    return { ...evidence, fastPromptEvent, humanText: human.payload.text, assistantText: completed?.response ?? null };
+    return { ...evidence, fastPromptEvent, humanText: human.payload.text, assistantText: completed?.response ?? null,
+      ...(evidence.business ? {businessSummary:summarizeBusinessTurn(evidence.business)} : {}) };
   }
 
 }

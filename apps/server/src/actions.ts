@@ -132,6 +132,8 @@ type FollowUpMeta = {
 };
 type ActionWithFollowUp = ActionProposal & { followUp?: FollowUpMeta };
 
+type ActionConnection = { id: string; account: string; generation?: string };
+
 interface Options {
   // TYPE_FIX_DEFERRED_V1 - campo deferred.
   deferred?: import("./actions-deferred.ts").DeferredActions;
@@ -158,7 +160,12 @@ interface Options {
   // credencial viaja con la propuesta: si rota, la revision vieja no despacha.
   connection?: (
     owner: string,
-  ) => Promise<{ id: string; account: string; generation?: string } | null>;
+  ) => Promise<ActionConnection | null>;
+  resend?: {
+    connection: (tenantId: string, principal: string) => Promise<ActionConnection | null>;
+    prepare: (input: Extract<ProposalInput, { kind: "email.send" }>) => void;
+    execute: (owner: string, draft: Extract<ProposalInput, { kind: "email.send" }>["data"], from: string, dispatch: { id: string; hash: string; key: string }) => Promise<WorkspaceExecutionEffect>;
+  };
   now?: () => number;
   // EFFECT_AUTHORITY_RECHECK_V1 - autoridad vigente de quien aprobo, comprobada
   // inmediatamente antes del efecto (directo o diferido). Si lanza, la accion
@@ -173,6 +180,10 @@ interface Options {
 // almacenados. JSON canonico (claves ordenadas): jsonb reordena claves y un
 // JSON.stringify sobre lo persistido no reproduciria el digest original.
 export const ACTION_REVISION_VERSION = 2;
+function actionProvider(input: ProposalInput) {
+  return input.kind === "email.send" && input.data.provider === "resend" ? "resend" : "google";
+}
+
 function canonicalJson(value: unknown): string {
   if (value === undefined) return "null";
   if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -232,6 +243,10 @@ export class ActionService {
     // que se revisa, no la version anterior.
     const parsedEdit = proposalSchema.safeParse({ kind: action.kind, data: newData });
     if (!parsedEdit.success) throw new AppError("Edited action is not valid for its kind", 400);
+    if (actionProvider(parsedEdit.data) !== (action.provider ?? "google"))
+      throw new AppError("Prepare a new action to change the email provider", 409);
+    if (action.provider === "resend" && parsedEdit.data.kind === "email.send")
+      this.options.resend?.prepare(parsedEdit.data);
     const nextHash = createHash("sha256")
       .update(JSON.stringify({ data: parsedEdit.data.data, connectionId: action.connectionId }))
       .digest("hex");
@@ -352,6 +367,11 @@ export class ActionService {
         ? randomUUID()
         : createHash("sha256").update(idempotencyKey).digest("hex");
     const parsed = proposalSchema.parse(raw);
+    const provider = actionProvider(parsed);
+    const scope = currentTenantScope();
+    const principal = provider === "resend" ? scope?.actorId : ctx?.actor ?? owner;
+    if (provider === "resend" && (!scope || principal !== owner || !this.options.authorizeEffect))
+      throw new AppError("Resend requires an authorized company sender", 403);
     // ACTION_PROPOSAL_REQUEST_BINDING_V1: the key identifies the original
     // normalized request, not the mutable reviewed payload or provider result.
     // Bind both the early replay and the losing insert race. Never mint a new
@@ -371,10 +391,21 @@ export class ActionService {
       const existing = await this.db.get<ActionProposal & { requestDigest?: string }>(owner, "actions", id);
       if (existing) return verifyReplay(existing);
     }
-    const connection = await this.options.connection?.(owner);
-    if (this.options.connection && !connection)
-      throw new AppError("Connect Google before preparing an action", 409);
-    const prepared = await this.options.prepare?.(owner, parsed, connection?.id);
+    let connection: ActionConnection | null | undefined;
+    let prepared: Awaited<ReturnType<NonNullable<Options["prepare"]>>> | undefined;
+    if (provider === "resend" && parsed.kind === "email.send") {
+      if (!this.options.resend || !scope || !principal || principal !== owner)
+        throw new AppError("Resend requires an authorized company sender", 403);
+      connection = await this.options.resend.connection(scope.tenantId, principal);
+      if (!connection) throw new AppError("Resend requires an authorized company sender", 403);
+      this.options.resend.prepare(parsed);
+      prepared = await this.options.prepare?.(owner, parsed);
+    } else {
+      connection = await this.options.connection?.(owner);
+      if (this.options.connection && !connection)
+        throw new AppError("Connect Google before preparing an action", 409);
+      prepared = await this.options.prepare?.(owner, parsed, connection?.id);
+    }
     const input = proposalSchema.parse(prepared?.input ?? parsed);
     // ACTION_TITLES_UTF8_V1 (A20 PS1, B-01-05): preserve readable review titles.
     const title =
@@ -425,12 +456,12 @@ export class ActionService {
       expiresAt: new Date(
         this.now() + (Number(process.env.ACTION_EXPIRES_MS ?? "1800000") || 1800000),
       ).toISOString(),
-      principal: ctx?.actor ?? owner,
+      principal,
       // APPROVAL_TENANT_BINDING_V1 - el tenant autorizado viaja con la
       // propuesta. Sin scope explicito no se inventa uno: el binding del
       // runner exige tenant en la ruta gobernada.
       ...(currentTenantScope()?.tenantId ? { tenantId: currentTenantScope()!.tenantId } : {}),
-      provider: "google" as const,
+      provider,
       revision,
       revisionVersion: ACTION_REVISION_VERSION,
       ...(connection?.generation ? { connectionGeneration: connection.generation } : {}),
@@ -513,7 +544,7 @@ export class ActionService {
       }
       throw new AppError("This review expired. Create a fresh proposal.", 409);
     }
-    if (decision === "approve" && !(await this.options.connected(owner)))
+    if (decision === "approve" && proposal.provider !== "resend" && !(await this.options.connected(owner)))
       throw new AppError("Google is disconnected. Reconnect before approving this action.", 409);
     if (decision === "approve") await this.assertConnectionCurrent(owner, proposal);
     // POLICY_GATE_V1 Ã¢â‚¬â€ si la accion esta vinculada a una tarea con rol activo,
@@ -686,15 +717,24 @@ export class ActionService {
     owner: string,
     proposal: ActionProposal,
   ): Promise<void> {
-    if (!this.options.connection) return;
-    const connection = await this.options.connection(owner);
+    const provider = proposal.provider ?? "google";
+    let connection: ActionConnection | null;
+    if (provider === "resend") {
+      const { tenantId, principal } = proposal as ActionProposal & { tenantId?: string; principal?: unknown };
+      if (!this.options.resend || !tenantId || currentTenantScope()?.tenantId !== tenantId || principal !== owner)
+        throw new AppError("Resend requires an authorized company sender", 403);
+      connection = await this.options.resend.connection(tenantId, principal);
+    } else {
+      if (!this.options.connection) return;
+      connection = await this.options.connection(owner);
+    }
     if (
       !connection ||
       connection.id !== proposal.connectionId ||
       connection.account !== proposal.account
     )
       throw new AppError(
-        "Google account or connection changed. Prepare a new action for the connected account.",
+        `${provider === "resend" ? "Resend" : "Google"} account or connection changed. Prepare a new action for the connected account.`,
         409,
       );
     // APPROVAL_GENERATION_CHECK_V1 - reconectar rota la generacion: la
@@ -703,7 +743,7 @@ export class ActionService {
       (proposal as { connectionGeneration?: string }).connectionGeneration ?? null;
     if ((connection.generation ?? null) !== proposedGeneration)
       throw new AppError(
-        "Google connection rotated. Review a fresh proposal for the current connection.",
+        `${provider === "resend" ? "Resend" : "Google"} connection rotated. Review a fresh proposal for the current connection.`,
         409,
       );
   }
@@ -832,24 +872,37 @@ export class ActionService {
         return await renew();
       });
       if (!live) throw new AppError("Dispatch authority expired", 409);
-      dispatched = true;
-      const result = await this.options.execute(
-        owner,
-        input,
-        claimed.connectionId,
-        claimed.targetVersion,
-      );
+      const provider = claimed.provider ?? "google";
+      if (actionProvider(input) !== provider)
+        throw new AppError("Email provider does not match the reviewed action", 409);
+      let result: WorkspaceExecutionEffect | string;
+      if (provider === "resend" && input.kind === "email.send") {
+        if (!this.options.resend || !claimed.account)
+          throw new AppError("Resend requires an authorized company sender", 403);
+        this.options.resend.prepare(input);
+        await this.assertConnectionCurrent(owner, claimed);
+        const key = createHash("sha256").update(canonicalJson({
+          provider, scope: currentTenantScope()?.tenantId, owner, id: claimed.id, hash: claimed.hash,
+        })).digest("hex");
+        dispatched = true;
+        result = await this.options.resend.execute(owner, input.data, claimed.account, { id: claimed.id, hash: claimed.hash, key });
+      } else {
+        dispatched = true;
+        result = await this.options.execute(owner, input, claimed.connectionId, claimed.targetVersion);
+      }
       const parsedEffect = workspaceExecutionEffectSchema.safeParse(result);
-      if (!parsedEffect.success && (this.options.requireTypedEffect || typeof result !== "string"))
+      if (!parsedEffect.success && (provider === "resend" || this.options.requireTypedEffect || typeof result !== "string"))
         throw Object.assign(new AppError("Adapter returned no valid effect receipt; reconcile before retrying.", 502), { outcome: "unknown" });
       const effect = parsedEffect.success ? parsedEffect.data : undefined;
       if (effect && this.options.expectedEffectMode && effect.mode !== this.options.expectedEffectMode)
         throw Object.assign(new AppError("Effect receipt mode mismatch; reconcile before retrying.", 502), { outcome: "unknown" });
       if (effect?.mode === "live") {
         const evidence = effect.evidence;
-        const family = input.kind === "email.send" ? "gmail" : input.kind.startsWith("calendar.") ? "calendar" : "drive";
+        const family = input.kind === "email.send"
+          ? (provider === "resend" ? "resend" : "gmail")
+          : input.kind.startsWith("calendar.") ? "calendar" : "drive";
         const operation = input.kind.split(".")[1];
-        if (evidence.family !== family || (evidence.family !== "gmail" && evidence.operation !== operation) ||
+        if (evidence.family !== family || ("operation" in evidence && evidence.operation !== operation) ||
             (evidence.family === "drive" && "fileId" in input.data && evidence.fileId !== input.data.fileId) ||
             (evidence.family === "calendar" && "eventId" in input.data && evidence.eventId !== input.data.eventId))
           throw Object.assign(new AppError("Effect receipt does not match the reviewed operation; reconcile before retrying.", 502), { outcome: "unknown" });
@@ -860,7 +913,7 @@ export class ActionService {
         status: "succeeded",
         result: summary,
         ...(effect ? { effectReceipt: effect } : {}),
-        provider: "google",
+        provider: claimed.provider ?? "google",
         providerResult: summary,
         settledAt: new Date(this.now()).toISOString(),
         executedAt,
@@ -886,7 +939,7 @@ export class ActionService {
         ...claimed,
         status: ambiguous ? "outcome_unknown" : "failed",
         error: message,
-        provider: "google",
+        provider: claimed.provider ?? "google",
         executedAt,
         ...(decidedBy ? { approvedBy: decidedBy } : {}),
         // APPROVAL_AMBIGUOUS_V1 - un resultado incierto exige conciliacion
@@ -1010,29 +1063,21 @@ export class ActionService {
       await this.denyFollowUpAction(owner, proposal, reason);
       return { executed: false, reason };
     }
-    if (this.options.connection) {
-      const connection = await this.options.connection(owner).catch(() => null);
-      const proposedGeneration =
-        (proposal as { connectionGeneration?: string }).connectionGeneration ?? null;
-      if (
-        !connection ||
-        connection.id !== proposal.connectionId ||
-        connection.account !== proposal.account ||
-        (connection.generation ?? null) !== proposedGeneration
-      ) {
-        await this.db.compareAndSwap<ActionProposal>(
-          owner,
-          "actions",
-          actionId,
-          { status: "scheduled" },
-          {
-            status: "failed",
-            error: "Google connection changed before dispatch. Prepare a new action.",
-            errorKind: "business",
-          },
-        );
-        return { executed: false, reason: "connection_changed" };
-      }
+    try {
+      await this.assertConnectionCurrent(owner, proposal);
+    } catch {
+      await this.db.compareAndSwap<ActionProposal>(
+        owner,
+        "actions",
+        actionId,
+        { status: "scheduled", hash: proposal.hash },
+        {
+          status: "failed",
+          error: "Provider connection changed before dispatch. Prepare a new action.",
+          errorKind: "business",
+        },
+      );
+      return { executed: false, reason: "connection_changed" };
     }
     const attemptId = randomUUID();
     const claimed = await this.db.transaction(async (tx) => {

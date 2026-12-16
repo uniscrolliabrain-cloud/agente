@@ -79,6 +79,24 @@ export class OperationExecutor {
     // La aprobacion, si la hubo, es el registro de revision ligado a esta tarea.
     const approvalId = typeof task.state.approvalId === "string" ? task.state.approvalId : undefined;
     if (op.requiresApproval && !approvalId) throw Error("OPERATION_APPROVAL_REQUIRED");
+    // AG7_READ_CHECKPOINT_FENCE_V1: connector data cannot be replayed as
+    // fresh evidence after a restart. Until a fresh resource-level replay
+    // authorization port exists, fail closed instead of reusing or silently
+    // refreshing a completed external read (later effects may depend on it).
+    const externalReadIds = new Set(["search_drive_files","read_drive_file"]);
+    // Until resource-level reauthorization exists for downstream consumers,
+    // a protected external read must be a standalone operation. A later step could copy
+    // protected content into an artifact or dispatch an effect after revocation.
+    if(op.procedure.steps.some(step=>externalReadIds.has(step.capabilityId)) &&
+      (op.procedure.steps.length!==1 || op.procedure.steps.some(step=>externalReadIds.has(step.capabilityId)&&
+        (!step.required || !op.reads.includes(step.capabilityId)))))
+      throw Error("EXTERNAL_READ_STANDALONE_REQUIRED");
+    for (const step of op.procedure.steps.slice(0,op.step)) {
+      if (!externalReadIds.has(step.capabilityId)) continue;
+      const saved = op.results[step.id] as {skipped?:unknown;reason?:unknown} | undefined;
+      if (saved?.skipped === true && !Object.hasOwn(saved,"value")) continue;
+      throw Error("EXTERNAL_READ_CHECKPOINT_REAUTH_REQUIRED");
+    }
     let current = task;
     const results = await runProcedure(op.procedure, op.input, {
       start: op.step,
@@ -112,23 +130,46 @@ export class OperationExecutor {
         return { value: receipt.value, claimId: receipt.claimId, contractDigest: receipt.contractDigest };
       },
       checkpoint: async (next, partial) => {
+        await ctx.guard();
+        await assertDecision();
+        ctx.signal.throwIfAborted();
         current = await ctx.checkpoint({ state: { ...current.state, operation: { ...op, step: next, results: partial } } });
       },
     });
     await ctx.guard();
     await assertDecision();
+    const stepResults = op.procedure.steps.map(step => {
+      const row = results[step.id] as {skipped?:unknown;claimId?:unknown;contractDigest?:unknown};
+      if (!row || (row.skipped!==true &&
+          (row.contractDigest!==op.digests[step.capabilityId] ||
+           (!op.reads.includes(step.capabilityId) && (typeof row.claimId!=="string" || !row.claimId.trim())))))
+        throw Error("OPERATION_RESULT_RECEIPT_INVALID");
+      return {stepId:step.id,capabilityId:step.capabilityId,
+        status:row?.skipped===true?"skipped":op.reads.includes(step.capabilityId)?"read_completed":"confirmed",
+        ...(typeof row?.claimId==="string"?{claimId:row.claimId}:{}),
+        ...(typeof row?.contractDigest==="string"?{contractDigest:row.contractDigest}:{})};
+    });
+    // Do not mark the review complete before validating the result projection.
     if (approvalId)
       await this.deps.store.compareAndSwap(owner, "actions", approvalId, { status: "executing", taskId: task.id },
         { status: "succeeded", completedAt: new Date().toISOString() });
-    const summary = `Operacion ${op.procedure.name}: ${Object.keys(results).length} paso(s) con recibo.`;
+    const executed=stepResults.filter(step=>step.status!=="skipped").length;
+    const operationOutcome={decisionId:op.decisionId,taskId:task.id,tenantId:task.tenantId,actorId,
+      kind:executed===0?"no_op":executed===stepResults.length?"completed":"partial",
+      executed,skipped:stepResults.length-executed,steps:stepResults};
+    const summary = `Operacion ${op.procedure.name}: ${executed} de ${stepResults.length} paso(s) ejecutados; ${operationOutcome.skipped} omitidos.`;
     await ctx.guard();
     await ctx.event("result", "Work completed", summary);
     return {
       status: "succeeded",
       result: summary,
+      state: {...current.state,operationOutcome},
+      // operationOutcome is the structured outcome; evidence keeps the receipt a human reads.
       evidence: [...current.evidence, ...Object.entries(results).map(([id, r]) => ({
         id: `${task.id}:${id}`, kind: "user" as const, title: `Recibo ${id}`,
-        excerpt: JSON.stringify(r).slice(0, 2000) }))],
+        excerpt: op.procedure.steps.some(step => step.id === id && externalReadIds.has(step.capabilityId))
+          ? "External read completed; access to content requires fresh authorization."
+          : JSON.stringify(r).slice(0, 2000) }))],
       plan: current.plan.map((s) => ({ ...s, status: "succeeded" as const })),
     };
   }

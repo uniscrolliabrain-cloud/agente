@@ -21,6 +21,7 @@ const BLOCKED_HOSTS = [
   "www.googleapis.com",                   // Calendar / Drive
   "api.stripe.com",                       // Stripe
   "graph.facebook.com",                   // WhatsApp Cloud API
+  "api.resend.com",                       // Resend
 ];
 
 const allowNetwork = process.env.ALLOW_NETWORK === "1";
