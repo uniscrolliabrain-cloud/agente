@@ -206,6 +206,15 @@ export default function App() {
 
   const chat = useChat(auth.isAuthenticated, threads.activeId, threads.touch, handleResolveView);
 
+  // Entering an existing chat closes the alternate presentation rather than
+  // leaving a latent drawer that unexpectedly reopens on the next workspace.
+  useEffect(() => {
+    if (view === "chat" || split === "chat") {
+      setChatDock(false);
+      setMobileChat(false);
+    }
+  }, [view, split]);
+
   if (auth.booting) {
     return (
       <div className="boot-screen">
