@@ -1,0 +1,25 @@
+diff --git a/apps/server/src/engine/transversal/directory-wiring.ts b/apps/server/src/engine/transversal/directory-wiring.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/server/src/engine/transversal/directory-wiring.ts
+@@ -0,0 +1,20 @@
++import type { CognitiveIdentity } from "../../../../../packages/domain/src/cognition-v2.ts";
++import type { UserService } from "../../users.ts";
++import type { TenantService } from "../tenant.ts";
++import { createInterlocutorDirectory, type DirectorySources } from "./directory/index.ts";
++import { prepareMemberSnapshot } from "./directory/members.ts";
++
++// Proposed composition helper; caller must gate feature and authenticate first.
++export async function prepareDirectoryForTurn(
++  identity: CognitiveIdentity,
++  deps: Omit<DirectorySources, "members"> & {
++    users: Pick<UserService, "list" | "getById">;
++    tenants: Pick<TenantService, "findMembership" | "tenantState">;
++    visible: (identity: CognitiveIdentity, actorId: string) => boolean;
++    reconcile: (tenantId: string) => Promise<void>;
++  },
++) {
++  await deps.reconcile(identity.tenantId);
++  const members = await prepareMemberSnapshot(identity, deps.users, deps.tenants, deps.visible);
++  return createInterlocutorDirectory({ registry: deps.registry, members, aliases: deps.aliases, publicAvatar: deps.publicAvatar });
++}
