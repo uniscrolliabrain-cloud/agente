@@ -1,0 +1,21 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createStore } from "../../../apps/server/src/db.ts";
+import { DurableThreadInterlocutorStore, ensureSchema } from "../../../apps/server/src/engine/transversal/thread/index.ts";
+import type { CognitiveIdentity } from "../../../packages/domain/src/cognition-v2.ts";
+import type { TransferProposal, TransferDecision } from "../../../packages/domain/src/transversal.ts";
+import type { TransversalBusEvent } from "../../../packages/domain/src/transversal.ts";
+const identity: CognitiveIdentity={tenantId:"A",actorId:"alice",owner:"alice",policyRevision:"1",purpose:"chat"};
+const at="2026-12-16T00:00:00.000Z";
+const proposal: TransferProposal={schemaVersion:1,proposalId:"p1",idempotencyKey:"p1",tenantId:"A",actorId:"alice",threadId:"thread",originRunId:"run",from:{kind:"default"},to:{kind:"persona",personaId:"marcos"},reason:"human_request",intent:{schemaVersion:1,kind:"transfer",mentions:[],classifier:"lexicon",confidence:1,inputDigest:"a".repeat(64),authority:"none"},expectedRevision:0,createdAt:at,authority:"none"};
+const decision: Extract<TransferDecision,{status:"allowed"}>={status:"allowed",proposalId:"p1",decisionId:"d1",policyRevision:"1",profileDigest:"b".repeat(64),decidedAt:at};
+async function fixture(fn:(store:DurableThreadInterlocutorStore, events:TransversalBusEvent[])=>Promise<void>, schema=true){
+ const db=await createStore(); let n=0; const events:TransversalBusEvent[]=[];
+ try {if(schema)await ensureSchema(db); await fn(new DurableThreadInterlocutorStore(db,{now:()=>new Date(at),id:p=>p+ ++n},{emit:async(_i,name)=>{events.push(name);}}),events);}finally{await db.close();}
+}
+test("default state",async()=>fixture(async s=>{const state=await s.read(identity,"thread");assert.equal(state.revision,0);assert.deepEqual(state.current,{kind:"default"});},false));
+test("apply and durable read",{todo:true},async()=>fixture(async(s,e)=>{const receipt=await s.apply(identity,proposal,decision);assert.equal(receipt.state,"applied");assert.equal((await s.read(identity,"thread")).revision,1);assert.deepEqual((await s.read(identity,"thread")).current,proposal.to);assert.deepEqual(e,["conversation.routed"]);}));
+test("duplicate and stale",{todo:true},async()=>fixture(async(s,e)=>{const first=await s.apply(identity,proposal,decision);const duplicate=await s.apply(identity,proposal,decision);assert.equal(duplicate.state,"duplicate");assert.equal(duplicate.receiptId,first.receiptId);assert.equal((await s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2"},{...decision,proposalId:"p2",decisionId:"d2"})).state,"stale");assert.equal(e.length,1);}));
+test("concurrent revisions",{todo:true},async()=>fixture(async(s)=>{const results=await Promise.all([s.apply(identity,proposal,decision),s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2"},{...decision,proposalId:"p2",decisionId:"d2"})]);assert.deepEqual(results.map(x=>x.state).sort(),["applied","stale"]);}));
+test("tenant and actor isolation",{todo:true},async()=>fixture(async s=>{await s.apply(identity,proposal,decision);for(const other of [{...identity,tenantId:"B"},{...identity,actorId:"bob",owner:"bob"}]){assert.equal((await s.read(other,"thread")).revision,0);assert.deepEqual(await s.history(other,"thread",10),[]);await assert.rejects(s.apply(other,proposal,decision));}}));
+test("ordered history",{todo:true},async()=>fixture(async s=>{await s.apply(identity,proposal,decision);await s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2",expectedRevision:1,from:proposal.to,to:{kind:"default"}},{...decision,proposalId:"p2",decisionId:"d2",profileDigest:null});const h=await s.history(identity,"thread",10);assert.equal(h.length,2);assert.deepEqual(h.map(x=>x.revisionAfter),[2,1]);}));
