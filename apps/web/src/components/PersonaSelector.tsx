@@ -21,24 +21,27 @@ export default function PersonaSelector({ value, onChange }: Props) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
   const [personas, setPersonas] = useState<PersonaEntry[]>([]);
+  const [failedRevision, setFailedRevision] = useState<number | null>(null);
 
   useEffect(() => {
     const session = captureSession();
     const controller = new AbortController();
     let cancelled = false;
     setLoadedRevision(null);
+    setFailedRevision(null);
     setPersonas([]);
     void (async () => {
       try {
         const res = await apiFetch<{ personas: PersonaEntry[] }>("/api/agent-personas", {signal:controller.signal});
         if (!cancelled && session.isCurrent()) { setPersonas((res.personas ?? []).filter((p) => p.chatSelectable === true)); setLoadedRevision(revision); }
       } catch {
-        /* sin personas gobernadas: el chat sigue como siempre */
+        if (!cancelled && session.isCurrent()) setFailedRevision(revision);
       }
     })();
     return () => { cancelled = true; controller.abort(); };
   }, [revision]);
 
+  if (failedRevision === revision) return <div role="status">No se pudo consultar la lista de profesionales.</div>;
   if (loadedRevision !== revision || personas.length === 0) return null;
 
   return (
@@ -63,7 +66,7 @@ export default function PersonaSelector({ value, onChange }: Props) {
           onClick={() => onChange?.(p.personaId)}
           style={{ padding: "4px 10px", fontSize: 12, fontWeight: value === p.personaId ? 600 : 400 }}
         >
-          {p.displayName}
+          {p.displayName} · {p.role}
         </button>
       ))}
     </div>
