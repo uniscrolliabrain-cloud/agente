@@ -18,3 +18,12 @@ async function request(id:string,save?:{expectedVersion:number;blocks:NotebookBl
 }
 export const loadNotebookPage=(id:string)=>request(id);
 export const saveNotebookPage=(id:string,version:number,page:NotebookPage)=>request(id,{expectedVersion:version,blocks:page.blocks});
+
+export async function initializeAgntiaNotebook(){
+  const session=captureSession();
+  if(isDemoSession()||session.session?.mode!=="live"||session.session?.tenantId!=="agntia")throw Error("Inicialización no disponible");
+  const result=await apiFetch<{tenantId:string;created:number;existing:number}>("/api/company/notebook/initialize-agntia",{method:"POST",body:{}});
+  session.assertCurrent();
+  if(result?.tenantId!=="agntia"||!Number.isSafeInteger(result.created)||!Number.isSafeInteger(result.existing)||result.created<0||result.existing<0||result.created+result.existing!==64)throw Error("Respuesta de inicialización no válida");
+  return result;
+}
