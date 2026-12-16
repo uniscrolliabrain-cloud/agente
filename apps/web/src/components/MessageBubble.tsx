@@ -1,3 +1,4 @@
+import ResponseActions from "./chat/ResponseActions";
 // BUG03_MESSAGEBUBBLE_V2 - itera message.tools[] + preview.
 import { memo, useState } from "react";
 import { Check, Copy } from "lucide-react";
@@ -68,6 +69,7 @@ function MessageBubble({ message, onQuickAction }: Props) {
             >
               {copied ? <Check size={13} /> : <Copy size={13} />}
             </button>
+            <ResponseActions text={message.content} />
             {onQuickAction && (
               <>
                 <button className="v2-tag" onClick={() => onQuickAction("responder", message.content)}>Responder</button>
