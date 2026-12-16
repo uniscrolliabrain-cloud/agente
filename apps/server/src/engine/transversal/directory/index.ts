@@ -35,13 +35,16 @@ function publicUrl(value: string | null | undefined): string | null {
 }
 export function createInterlocutorDirectory(sources: DirectorySources): InterlocutorDirectory {
   function entries(identity: CognitiveIdentity) {
-    if (!identity.tenantId || identity.tenantId === "system" || identity.tenantId.includes(":") || !identity.actorId) return [];
-    const members = sources.members(identity).filter(m=>m.tenantId===identity.tenantId && m.active);
+    if (!identity.tenantId || identity.tenantId === "system" || identity.tenantId.includes(":") || !identity.actorId || identity.owner !== identity.actorId || identity.purpose !== "chat") return [];
+    const snapshot = sources.members(identity).filter(m=>m.tenantId===identity.tenantId);
+    const counts = new Map<string, number>();
+    for (const m of snapshot) counts.set(m.actorId, (counts.get(m.actorId) ?? 0) + 1);
+    const members = snapshot.filter(m=>m.active === true && counts.get(m.actorId) === 1 && m.actorId.length <= 200);
     if (!members.some(m=>m.actorId===identity.actorId)) return [];
     const rows: { candidate: InterlocutorCandidate; id: string; aliases: readonly string[] }[] = [];
     for (const {persona} of sources.registry.list(identity.tenantId)) {
       const profile = authorizedConversationProfile(sources.registry, identity, persona.id);
-      if (!profile) continue;
+      if (!profile || !profile.displayName.trim()) continue;
       const aliases = sources.aliases?.(identity, persona.id) ?? [];
       rows.push({id:persona.id, aliases, candidate:{ref:{kind:"persona",personaId:persona.id},
         display:display(profile.displayName,profile.role,publicUrl(sources.publicAvatar?.(identity,persona.id))),
@@ -76,7 +79,7 @@ export function createInterlocutorDirectory(sources: DirectorySources): Interloc
       matches.sort((a,b)=>b.score-a.score || JSON.stringify(a.ref).localeCompare(JSON.stringify(b.ref)));
       if (!matches.length) return missing;
       const best=matches[0]!;
-      const close=matches.filter(m=>best.score-m.score<=0.16).slice(0,5);
+      const close=matches.filter(m=>best.score-m.score<=0.160001).slice(0,5);
       return close.length>1 ? {status:"ambiguous",candidates:close} : {status:"resolved",candidate:best};
     }
   };
