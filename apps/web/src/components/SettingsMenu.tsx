@@ -107,7 +107,7 @@ export default function SettingsMenu({
             >
               <Code2 size={15} />
               <span>Agntia Code</span>
-              <small>Demo</small>
+              {demo && <small>Demo</small>}
               <ChevronRight size={14} className="settings-chevron" />
             </button>
           )}

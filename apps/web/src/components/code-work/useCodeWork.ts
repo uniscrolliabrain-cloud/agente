@@ -21,7 +21,10 @@ export function useCodeWork() {
       return view.items;
     } catch {
       // Sin backend de codigo (otro tenant o rama sin el endpoint) no se muestra nada.
-      if (mounted.current) setEnabled(false);
+      if (mounted.current) {
+        setEnabled(false);
+        setItems([]);
+      }
       return [];
     }
   }, []);

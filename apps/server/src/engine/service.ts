@@ -59,6 +59,7 @@ import type { Config } from "../config.ts";
 import type { Store } from "../db.ts";
 // SERVICE_TENANT_DB_V1 - el service acepta Store o TenantScopedStore.
 import { TenantScopedStore } from "../db-tenant.ts";
+import { CodeCampaignStore } from "./code-campaign-store.ts";
 import { AppError } from "../errors.ts";
 import { UserService } from "../users.ts";
 import type { Files } from "../files.ts";
@@ -1339,6 +1340,23 @@ export class AgentService {
       return task;
     };
     const input: CreateTaskInput = createTaskSchema.parse(raw);
+    // Campaign metadata is admitted from durable organizational records, not from an unverified client state.
+    let codeBinding: { projectId: string; codeCampaignId: string; codeMacroturnId: string } | undefined;
+    if (input.input.codeMacroturnId !== undefined || input.input.codeCampaignId !== undefined) {
+      if (!scope || scope.actorId !== owner || !(this.db instanceof TenantScopedStore) ||
+          input.kind !== "sop" || this.capabilityMode === "legacy" ||
+          typeof input.input.codeMacroturnId !== "string" || typeof input.input.codeCampaignId !== "string")
+        throw new AppError("CODE_CAMPAIGN_ADMISSION_DENIED", 403);
+      const store = new CodeCampaignStore(this.db, scope.tenantId, owner);
+      const turn = await store.getMacroturn(input.input.codeMacroturnId);
+      const campaign = await store.getCampaign(turn.campaignId);
+      if (campaign.id !== input.input.codeCampaignId || campaign.state !== "active")
+        throw new AppError("CODE_CAMPAIGN_ADMISSION_DENIED", 409);
+      const sop = sopSchema.safeParse(await this.db.get(owner, "sops", String(input.input.sopId)));
+      if (!sop.success || !sop.data.active || !sop.data.steps.some(step => step.tool === "code_run"))
+        throw new AppError("CODE_CAMPAIGN_SOP_REQUIRED", 409);
+      codeBinding = { projectId: turn.projectId, codeCampaignId: campaign.id, codeMacroturnId: turn.id };
+    }
     if(this.capabilityMode!=="legacy"){
       if(!scope||!this.tenantService||!await this.tenantService.canRequestGovernedSop(scope.tenantId,scope.actorId,owner))throw new AppError("TASK_PRINCIPAL_DENIED",403);
       if(input.kind!=="sop")throw new AppError("TASK_GOVERNED_ADAPTER_REQUIRED",409);
@@ -1472,6 +1490,7 @@ export class AgentService {
         connectionId: (await this.workspace.connection(owner))?.id ?? null,
         ...(resolvedRoleId ? { roleId: resolvedRoleId } : {}),
         ...admissionFence,
+        ...codeBinding,
         ...(admissionDigest ? { admissionDigest } : {}),
         ...(origin ? { humanOrigin: { threadId: origin.threadId, runId: origin.runId, inputEventId: origin.inputEventId } } : {}),
         // CREATE_TASK_THREAD_V1 - conserva el hilo del chat que delego para
@@ -1703,6 +1722,8 @@ export class AgentService {
       sopId: z.string().min(1).max(100).optional(),
       // Clave del cliente para que un doble clic no cree dos encargos.
       requestKey: z.string().uuid().optional(),
+      codeCampaignId: z.string().min(1).max(200).optional(),
+      codeMacroturnId: z.string().min(1).max(200).optional(),
     }).parse(raw);
     const checkout = input.checkout ?? process.env.CODE_WORK_DEFAULT_CHECKOUT;
     if (!checkout || !/^[a-zA-Z0-9_-]{1,80}$/.test(checkout)) throw new AppError("CODE_WORK_CHECKOUT_REQUIRED", 422);
@@ -1711,10 +1732,12 @@ export class AgentService {
     if (pairs.length > 1) throw new AppError("CODE_WORK_AMBIGUOUS: indica sopId", 409);
     const { sopId, roleId } = pairs[0]!;
     const key = origin ? `code-work:${origin.inputEventId}` : input.requestKey ? `code-work-key:${input.requestKey}` : undefined;
-    return this.createTask(owner, {
+    const task = await this.createTask(owner, {
       kind: "sop", title: `Código: ${input.prompt.slice(0, 80)}`, prompt: input.prompt, roleId,
-      input: { sopId, prompt: input.prompt, checkout },
+      input: { sopId, prompt: input.prompt, checkout, ...(input.codeCampaignId !== undefined ? { codeCampaignId: input.codeCampaignId } : {}), ...(input.codeMacroturnId !== undefined ? { codeMacroturnId: input.codeMacroturnId } : {}) },
     }, key, false, origin);
+    // The durable task binding is authoritative. Secondary projection may be reconciled on read.
+    return task;
   }
 
   /** SOPs de codigo activos del owner (con paso code_run) y el rol activo que los ejecuta. */

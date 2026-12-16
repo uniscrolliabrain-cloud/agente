@@ -1,13 +1,36 @@
+import { useState, type ComponentProps } from "react";
+import { GovernedCampaigns } from "./components/GovernedCampaigns";
+import ChatPanel from "../../components/ChatPanel";
 import { CodeChatShell } from "./components/CodeChatShell";
+import { CodeBrand } from "./components/CodeBrand";
+import "./styles/code-shell.css";
 
-// FOUNDER_CODE_CHAT_REMOVED_V1 - el chat directo del fundador con el Computer se ha retirado.
-// En sesión real no se abre: el trabajo de código se delega por el runtime gobernado.
-// La vista previa de diseño se conserva solo fuera de sesión real.
-export default function CodeApp({ onClose, live = false }: { onClose: () => void; live?: boolean; recoveryScope?: {tenantId:string;actorId:string} }) {
-  if (live) return <section className="code-retired" role="status" style={{padding:"2rem",maxWidth:640}}>
-    <h2>Agntia Code</h2>
-    <p>El chat directo con el Computer se ha retirado. El trabajo de código se delega desde el runtime gobernado.</p>
-    <button type="button" onClick={onClose}>Cerrar</button>
-  </section>;
-  return <CodeChatShell onClose={onClose} live={false} />;
+export interface CodeAppProps {
+  onClose: () => void;
+  live?: boolean;
+  recoveryScope?: { tenantId: string; actorId: string };
+  chat?: ComponentProps<typeof ChatPanel>["chat"];
+  userName?: string;
+  onNewChat?: () => void;
+}
+
+// Live Code uses the canonical conversation and its governed task dock.
+// The retired direct Computer transport remains preview-only.
+export default function CodeApp({ onClose, live = false, chat, userName, onNewChat }: CodeAppProps) {
+  const [campaignsOpen, setCampaignsOpen] = useState(false);
+  if (!live) return <CodeChatShell onClose={onClose} live={false} />;
+  return (
+    <section className="agcode-shell" role="region" aria-label="Agntia Code">
+      <section className="agcode-stage" style={{ minWidth: 0 }}>
+        <header className="agcode-top">
+          <div className="agcode-row"><CodeBrand size={32} /><strong>Agntia Code</strong></div>
+          <div className="agcode-row"><button type="button" aria-expanded={campaignsOpen} onClick={() => setCampaignsOpen(value => !value)}>Campañas</button>{onNewChat && <button type="button" onClick={onNewChat} disabled={chat?.streaming}>Nueva conversación</button>}<button type="button" onClick={onClose}>Volver a la app</button></div>
+        </header>
+        <div style={{ flex: "1 1 0", minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>
+          {campaignsOpen ? <GovernedCampaigns /> : chat ? <ChatPanel chat={chat} {...(userName ? { userName } : {})} /> :
+            <p role="status">La conversación gobernada no está disponible en esta sesión.</p>}
+        </div>
+      </section>
+    </section>
+  );
 }
