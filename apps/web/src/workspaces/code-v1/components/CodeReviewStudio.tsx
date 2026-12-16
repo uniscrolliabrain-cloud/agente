@@ -1,3 +1,4 @@
+import { sameCodeTarget } from "../studio-context";
 import { useState } from "react";
 import { WorkspacePage, WorkspaceSection, WorkspaceRow, WorkspaceAction, WorkspaceEmpty } from "./WorkspacePrimitives";
 import { compareDraft, type DraftFile } from "./CodeEditorStudio";
@@ -33,7 +34,7 @@ export function CodeReviewStudio({target,files}:{target:CodeTargetDraft|null;fil
  <WorkspaceAction disabled>Publicar en GitHub</WorkspaceAction>
  </WorkspaceSection>
  <WorkspaceSection title="Entregas preparadas">
- {drafts.filter(d=>JSON.stringify(d.target)===JSON.stringify(target)).map(d=><details key={d.id}><summary>{d.message} · {d.files.length} archivos · No publicado</summary><p>{d.target.branch} → {d.baseBranch||"Sin destino"}</p><p>{d.prTitle}</p><p>{d.prBody}</p>{d.files.map(f=><p key={f.path}>{f.path}</p>)}</details>)}
+ {drafts.filter(d=>sameCodeTarget(d.target,target)).map(d=><details key={d.id}><summary>{d.message} · {d.files.length} archivos · No publicado</summary><p>{d.target.branch} → {d.baseBranch||"Sin destino"}</p><p>{d.prTitle}</p><p>{d.prBody}</p>{d.files.map(f=><p key={f.path}>{f.path}</p>)}</details>)}
  </WorkspaceSection>
  </WorkspacePage>;
 }
