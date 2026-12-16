@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { REPOS } from "../code-data";
 import { WorkspacePage, WorkspaceSection, WorkspaceRow, WorkspaceSearch, WorkspaceSplit, WorkspaceEmpty } from "./WorkspacePrimitives";
 
-export interface CodeTargetDraft { repository: string; branch: string; expectedHead: string }
+import { parseCodeTarget, type CodeTargetDraft } from "../studio-context";
+export type { CodeTargetDraft } from "../studio-context";
 
 export function CodeRepositoryStudio({target,onTarget}:{target:CodeTargetDraft|null;onTarget:(value:CodeTargetDraft|null)=>void}){
  const [query,setQuery]=useState("");
@@ -10,13 +11,15 @@ export function CodeRepositoryStudio({target,onTarget}:{target:CodeTargetDraft|n
  const [branch,setBranch]=useState(target?.branch??"");
  const [head,setHead]=useState(target?.expectedHead??"");
  const [error,setError]=useState("");
+ useEffect(()=>{setRepository(target?.repository??"");setBranch(target?.branch??"");setHead(target?.expectedHead??"");setError("");},[target]);
  const repo=REPOS.find(r=>r.name===repository);
  const matches=REPOS.filter(r=>(r.name+" "+r.project).toLowerCase().includes(query.toLowerCase()));
  function select(name:string){setRepository(name);setBranch("");setHead("");setError("");}
  function submit(e:FormEvent){
   e.preventDefault();
-  if(!repository.trim()||!branch.trim()||!/^[a-f0-9]{40}$/.test(head)){setError("Indica repositorio, rama y SHA completo de 40 caracteres.");return;}
-  onTarget({repository:repository.trim(),branch:branch.trim(),expectedHead:head});setError("");
+  const parsed=parseCodeTarget({repository,branch,expectedHead:head});
+  if(!parsed){setError("Indica repositorio, rama y SHA completo de 40 caracteres.");return;}
+  onTarget(parsed);setError("");
  }
  return <WorkspacePage title="Repositorios y ramas" description="Selección local de contexto. Inventario de ejemplo; GitHub todavía no conectado.">
  <WorkspaceSearch value={query} onChange={setQuery} label="Buscar repositorio"/>
