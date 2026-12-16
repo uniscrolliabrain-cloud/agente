@@ -9,7 +9,7 @@ export interface SearchHit {
   date: string;
 }
 
-export async function globalSearch(query: string, limit = 30): Promise<SearchHit[]> {
-  const res = await apiFetch<{ hits: SearchHit[] }>(`/api/agent/search?q=${encodeURIComponent(query)}&limit=${limit}`);
+export async function globalSearch(query: string, limit = 30, signal?: AbortSignal): Promise<SearchHit[]> {
+  const res = await apiFetch<{ hits: SearchHit[] }>(`/api/agent/search?q=${encodeURIComponent(query)}&limit=${limit}`, { signal });
   return res.hits;
 }

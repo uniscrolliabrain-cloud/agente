@@ -146,6 +146,7 @@ export function checkSteps(root = process.cwd()): StepSpec[] {
         // deja de esperar a que se cierren recursos que no afectan al veredicto.
         "--test-force-exit",
         "tests/**/*.test.ts",
+        "apps/web/tests/*.test.ts",
       ],
       counters: { pairs: /#\s*(tests|pass|fail|skipped|cancelled|todo)\s+(\d+)/g },
       proves: "node:test sale 1 si algun test falla; el glob es el de package.json",
