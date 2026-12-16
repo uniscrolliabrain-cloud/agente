@@ -1,5 +1,5 @@
 # Comunicación agéntica transversal — campaña de implementación
-Estado: R3 provisional, BLOQUEADA hasta MT00 pos-Codex; ejecución NO INICIADA. Base funcional auditada: 0ce7b12e993649201ec151008286ae35d038cafd. Rama de coordinación: comunicacion-agentica-transversal.
+Estado: MT00 CERRADO, MT01 autorizado en alcance de desarrollo. Base funcional auditada: 0ce7b12e993649201ec151008286ae35d038cafd. Rama de coordinación: comunicacion-agentica-transversal.
 Objetivo: materializar la comunicación universal de AgntiaPro, humanos y profesionales digitales, desde cualquier superficie autorizada, con continuidad, contexto pertinente, trabajo durable y resultados reales. Ana es un escenario de aceptación, no una arquitectura especializada.
 Leer en orden: [investigación MT01–09](investigacion/), [diseño MT10–14](diseno/), [prompt maestra](PROMPT-MAESTRA.md), [plan](PLAN-EJECUCION.md), [contratos y ownership](CONTRATOS.md), [patrimonio](PATRIMONIO-RECUPERABLE.md), [aceptación](ESCENARIOS-ACEPTACION.md), [convergencia](PROTOCOLO-CONVERGENCIA.md).
 12 agentes, 63 MT provisionales de implementación (AG12 seis), 6 MT de convergencia incremental/final y MT00 obligatorio: 70 MT provisionales. Cada agente lee su MISSION.md en agentes/AGxx. No se crean ramas de ejecución ni se inicia código sin autorización del fundador.
@@ -8,3 +8,5 @@ Las lecturas históricas extensas no fueron exhaustivas; los informes son pistas
 Leer [reconciliación DOGFOODING](R2-DOGFOODING.md), [MT00](MT00.md) y [rondas](MAPA-RONDAS.md). La base histórica no es la base de lanzamiento. Las fichas R2 prevalecen sobre MT10–15 históricos. No lanzar hasta cierre Codex y aprobación MT00.
 ## R3 — integración por construcción (vigente)
 Leer [protocolo de entrega integrada](PROTOCOLO-ENTREGA-INTEGRADA.md) y [matriz de circuitos](MATRIZ-CIRCUITOS.md). Ninguna misión termina por código aislado: productor y consumidor deben coaceptar prueba desde el padre sobre candidato común. R3 prevalece sobre R2/R1 en coordinación y cierre. 70 MT provisionales, sin incremento automático; MT00 reajusta dependencias y alcance.
+## Lanzamiento vigente
+[MT00-ACTA-LANZAMIENTO.md](MT00-ACTA-LANZAMIENTO.md) prevalece sobre bloqueos históricos. Base 849e1383f81d502411ae35a72a9a66781a822d09; candidato campaign/comunicacion-transversal/integracion; ramas ag01–ag12. Patrimonio concurrente PR122 obligatorio. GO desarrollo, NO_GO producción.
