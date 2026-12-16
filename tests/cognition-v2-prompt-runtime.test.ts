@@ -45,11 +45,11 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     await memberships.addMembership("bob", "A", "member");
     await db.put("system", "users", { id: "alice", data: { active: true } });
     await db.put("system", "users", { id: "bob", data: { active: true } });
-    let delivered: { prompt: string; messages: number } | undefined;
+    let delivered: { prompt: string; messages: {id:string;role:string;content:unknown}[] } | undefined;
     const runtime = new CognitionV2Runtime(db, db, new Set(["A"]), memberships, {
       stream: async (request, prompt, profile, _signal, emit) => {
         assert.equal(profile, "fast");
-        delivered = { prompt, messages: request.messages.length };
+        delivered = { prompt, messages: request.messages.map(m => ({id:m.id,role:m.role,content:"content" in m ? m.content : undefined})) };
         emit({ type: EventType.TEXT_MESSAGE_START, messageId: "r", role: "assistant" });
         emit({ type: EventType.TEXT_MESSAGE_CONTENT, messageId: "r", delta: "Hola" });
         emit({ type: EventType.TEXT_MESSAGE_END, messageId: "r" });
@@ -77,7 +77,7 @@ test("C16 el prompt de Fast se persiste, se publica y solo lo lee su identidad",
     assert.ok(envelope, "la identidad que lo produjo lo resuelve");
     assert.equal(envelope.text, delivered.prompt, "el proveedor recibe el texto registrado, no una copia");
     assert.equal(envelope.digest, digest({ text: envelope.text, messages: envelope.messages }));
-    assert.equal(envelope.messages.length, delivered.messages);
+    assert.deepEqual(envelope.messages, delivered.messages);
     assert.equal(envelope.messages.at(-1)?.content, "Hola");
     assert.equal(envelope.snapshotId, run.snapshot_id);
     assert.equal(envelope.segments.length, 1);
