@@ -30,3 +30,7 @@ Estado: curación incremental, no inventario exhaustivo. Los originales permanec
 ## Método de siguientes macroturnos
 
 Recorrer familias de documentos por materia, registrar fuentes y contradicciones, recuperar conceptos que no estén en el manual y distinguir diseños, contratos observados y pruebas. Mantener el índice acumulativo. No mover originales mientras existan posibles referencias o consumidores sin revisar.
+
+## MT02 — Fundamentos y whitepapers
+
+[Recuperación temática](01-FUNDAMENTOS-Y-WHITEPAPERS.md): estratos históricos, universalidad estructural, distinción realidad/representación, escala, compilación y metodología experimental. Se incorporan los principios pertinentes a Visión y Hoja de ruta. Lectura focal, no revisión exhaustiva de los tomos ni certificación de código.
