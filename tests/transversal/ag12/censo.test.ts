@@ -19,7 +19,7 @@ test("baseline: conversation.routed has registered schema",()=>{
 });
 // Cableado (2026-12-16): lo que aquí se comprobaba como ausente ahora debe existir.
 test("cableado: el runtime llama a la composición real y mantiene la puerta de perfiles",()=>{
-  assert.match(runtime(),/this\.transversal\.orchestrate\(/);
+  assert.match(runtime(),/this\.transversal!\.orchestrate\(/);
   assert.match(runtime(),/PERSONA_CONVERSATION_DENIED/);
 });
 test("cableado: el chat web consume el evento transversal",()=>{

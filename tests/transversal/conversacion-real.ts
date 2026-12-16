@@ -22,7 +22,9 @@ import { publicar } from "../../scripts/pmv-agentes.ts";
 const RUN = randomBytes(4).toString("hex"), TENANT = "empresa-transversal-" + RUN, OTHER = "empresa-ajena-" + RUN;
 const POSTGRES = process.env.COGNITION_TEST_POSTGRES_URL;
 
-export const conversacionReal = (backend: "PGlite" | "Postgres") => test(`LAIA pasa la conversación a Marcos y a Ana de verdad (${backend})`, { timeout: 240000, skip: backend === "Postgres" && !POSTGRES }, async (t) => {
+/** Todas las partes empiezan por la conversación (pasos 1 a 5); cada archivo cabe en el límite de la suite. */
+const PARTS = { todo: Array.from({ length: 15 }, (_, i) => i + 1), hablar: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15], encargo: [1, 2, 3, 4, 5, 8], herramientas: [1, 2, 3, 4, 5, 9] };
+export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typeof PARTS = "todo") => test(`LAIA pasa la conversación a Marcos y a Ana de verdad (${backend}, ${part})`, { timeout: 240000, skip: backend === "Postgres" && !POSTGRES }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "transversal-"));
   const old = { ...process.env };
   t.after(async () => { for (const k of Object.keys(process.env)) delete process.env[k]; Object.assign(process.env, old); });
@@ -84,14 +86,14 @@ export const conversacionReal = (backend: "PGlite" | "Postgres") => test(`LAIA p
   const open = async (id: string, headers = me) => await (await app.request(`/api/threads/${id}`, { headers })).json() as { transversalInterlocutor?: { current: { personaId?: string }; display: { displayName: string } | null; revision: number } };
 
   const hilo = await thread();
-  await t.test("sin elegir a nadie, responde LAIA con su perfil", async () => {
+  if (PARTS[part].includes(1)) await t.test("sin elegir a nadie, responde LAIA con su perfil", async () => {
     answer = "Claro, cuéntame más de la peluquería Rizos.";
     const r = await say(hilo, "Hola, quiero lanzar una campaña para la peluquería Rizos, con 400 euros.");
     speaking(r.prompt, "Laia"); assert.equal(r.phases.length, 0);
     assert.equal((await open(hilo)).transversalInterlocutor?.display?.displayName, "Laia");
   });
   let laia = "", marcos = "";
-  await t.test("«LAIA, pásame con Marcos»: cambia el interlocutor, el perfil, el conocimiento y conserva el tema", async () => {
+  if (PARTS[part].includes(2)) await t.test("«LAIA, pásame con Marcos»: cambia el interlocutor, el perfil, el conocimiento y conserva el tema", async () => {
     laia = fast.at(-1)!.prompt; answer = "Hola, soy Marcos. Veo lo de Rizos.";
     const r = await say(hilo, "LAIA, pásame con Marcos");
     marcos = r.prompt!; speaking(marcos, "Marcos"); assert.doesNotMatch(marcos, /Perfil: \{[^}]*"displayName":"Laia"/);
@@ -104,27 +106,27 @@ export const conversacionReal = (backend: "PGlite" | "Postgres") => test(`LAIA p
     assert.ok(at > 0 && at < text, "se ve «Conectando» antes de que Marcos hable");
     const state = await open(hilo); assert.equal(state.transversalInterlocutor?.current.personaId, "agntia-marcos"); assert.equal(state.transversalInterlocutor?.revision, 1);
   });
-  await t.test("el cambio dura: el turno siguiente sigue siendo Marcos, con su historial y el puente", async () => {
+  if (PARTS[part].includes(3)) await t.test("el cambio dura: el turno siguiente sigue siendo Marcos, con su historial y el puente", async () => {
     const r = await say(hilo, "¿Y qué precio le pondrías?");
     speaking(r.prompt, "Marcos"); assert.equal(r.phases.length, 0); assert.match(r.prompt!, /peluquería Rizos, con 400 euros/);
   });
-  await t.test("se puede pedir por oficio: «pásame con la publicista»", async () => {
+  if (PARTS[part].includes(4)) await t.test("se puede pedir por oficio: «pásame con la publicista»", async () => {
     answer = "Soy Ana."; const r = await say(hilo, "Perfecto. Pásame con la publicista, por favor.");
     speaking(r.prompt, "Ana"); assert.match(r.prompt!, /precio le pondrías/); assert.match(r.prompt!, /Veo lo de Rizos/);
   });
-  await t.test("«vuelve a ponerme con LAIA»: vuelve y sabe lo de Marcos y Ana", async () => {
+  if (PARTS[part].includes(5)) await t.test("«vuelve a ponerme con LAIA»: vuelve y sabe lo de Marcos y Ana", async () => {
     const r = await say(hilo, "Vuelve a ponerme con LAIA");
     speaking(r.prompt, "Laia"); assert.deepEqual(r.phases.map(p => p.phase), ["connecting", "returned"]);
     assert.match(r.prompt!, /Veo lo de Rizos/); assert.match(r.prompt!, /Soy Ana\./);
   });
-  await t.test("una frase normal que nombra a alguien no cambia nada", async () => {
+  if (PARTS[part].includes(6)) await t.test("una frase normal que nombra a alguien no cambia nada", async () => {
     for (const text of ["Marcos me dijo que mañana lo mira", "Pásame con Marcos… mejor no"]) { const r = await say(hilo, text); speaking(r.prompt, "Laia"); assert.equal(r.phases.length, 0); }
   });
-  await t.test("alguien que no existe: no se finge, se dice y se ofrece a quién hay", async () => {
+  if (PARTS[part].includes(7)) await t.test("alguien que no existe: no se finge, se dice y se ofrece a quién hay", async () => {
     const r = await say(hilo, "Pásame con Gustavo");
     assert.equal(r.phases[0]?.phase, "denied"); speaking(r.prompt, "Laia"); assert.match(r.prompt!, /No existe nadie disponible llamado «Gustavo»[^\n]*Marcos/);
   });
-  await t.test("encargo a Ana mientras sigues con LAIA; trabaja como Ana y el resultado te llega", async () => {
+  if (PARTS[part].includes(8)) await t.test("encargo a Ana mientras sigues con LAIA; trabaja como Ana y el resultado te llega", async () => {
     const r = await say(hilo, "Dile a Ana que prepare una propuesta con esto. Que sea breve.");
     speaking(r.prompt, "Laia"); assert.match(r.prompt!, /Encargo registrado para Ana: «prepare una propuesta con esto\. Que sea breve\.»/); assert.doesNotMatch(r.prompt!, /BORRADOR-DE-ANA/);
     workers = runCognitionWorkers(server.agent.cognitionV2!, stop.signal);
@@ -139,7 +141,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres") => test(`LAIA p
     assert.equal((await app.request(`/api/transversal/deliveries/${encodeURIComponent(inbox.deliveries[0]!.deliveryId)}/read`, { method: "POST", headers: me })).status, 200);
     assert.deepEqual((await (await app.request("/api/transversal/inbox", { headers: me })).json() as typeof inbox).deliveries, []);
   });
-  await t.test("encenderlo no apaga nada: LAIA conserva las herramientas, los roles y el historial del chat de siempre", async () => {
+  if (PARTS[part].includes(9)) await t.test("encenderlo no apaga nada: LAIA conserva las herramientas, los roles y el historial del chat de siempre", async () => {
     toolCall = { name: "create_goal", arguments: { title: "Lanzar Rizos", description: "", category: "Ventas", milestones: ["Propuesta"] } };
     answer = "Objetivo guardado."; const n = offered.length;
     const r = await say(hilo, "Guarda como objetivo lanzar Rizos", {}, me, [{ role: "user", content: "pásame con Marcos" }, { role: "assistant", content: "Hola, soy Marcos. Veo lo de Rizos." }]);
@@ -154,7 +156,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres") => test(`LAIA p
     const next = await say(hilo, "¿Qué guardaste?", { roleId: "rol-inexistente" }); assert.equal(next.events.at(-1)?.type, "RUN_FINISHED");
     const largo = await say(hilo, "Resume esto: " + "dato ".repeat(5000)); assert.equal(largo.reply, "Objetivo guardado.");
   });
-  await t.test("una persona real del equipo recibe el mensaje aunque no esté", async () => {
+  if (PARTS[part].includes(10)) await t.test("una persona real del equipo recibe el mensaje aunque no esté", async () => {
     const r = await say(hilo, "Avisa a Lorena de que la reunión es a las cinco");
     speaking(r.prompt, "Laia"); assert.match(r.prompt!, /Mensaje enviado a Lorena Díaz[^\n]*la reunión es a las cinco/);
     const inbox = await (await app.request("/api/transversal/inbox", { headers: her })).json() as { messages: { messageId: string; text: string; fromName: string }[] };
@@ -163,20 +165,20 @@ export const conversacionReal = (backend: "PGlite" | "Postgres") => test(`LAIA p
     assert.equal((await app.request(`/api/transversal/messages/${encodeURIComponent(inbox.messages[0]!.messageId)}/read`, { method: "POST", headers: her })).status, 200);
     void lorena;
   });
-  await t.test("el selector de la web pide el cambio por la misma puerta", async () => {
+  if (PARTS[part].includes(11)) await t.test("el selector de la web pide el cambio por la misma puerta", async () => {
     const r = await say(hilo, "Hola Pedro", { interlocutorChoice: { kind: "persona", personaId: "agntia-pedro" } });
     speaking(r.prompt, "Pedro"); assert.deepEqual(r.phases.map(p => p.phase), ["connecting", "connected"]);
   });
-  await t.test("quien no tiene acceso a Marcos no habla con él", async () => {
+  if (PARTS[part].includes(12)) await t.test("quien no tiene acceso a Marcos no habla con él", async () => {
     const suyo = await thread(her); const r = await say(suyo, "Pásame con Marcos", {}, her);
     assert.ok(!r.phases.some(p => p.phase === "connected")); assert.doesNotMatch(r.prompt ?? "", /Perfil: \{[^}]*"displayName":"Marcos"/);
   });
-  await t.test("otra empresa no ve nada de esto", async () => {
+  if (PARTS[part].includes(13)) await t.test("otra empresa no ve nada de esto", async () => {
     assert.equal((await app.request(`/api/threads/${hilo}`, { headers: foreign })).status, 404);
     assert.equal((await app.request("/api/transversal/inbox", { headers: foreign })).status, 404);
     assert.equal((await app.request("/api/transversal/inbox", { headers: { ...foreign, "X-Tenant-Id": TENANT } })).status, 403);
   });
-  await t.test("si apagas a Pedro, deja de hablar y vuelves con LAIA sin quedarte atrapado", async () => {
+  if (PARTS[part].includes(14)) await t.test("si apagas a Pedro, deja de hablar y vuelves con LAIA sin quedarte atrapado", async () => {
     const { publicationId } = (await db.get<{ id: string; publicationId: string }>(TENANT, "actor-professional-contexts", "agntia-pedro"))!;
     const activation = { publicationId, approvalId: "actor-activation:prueba-apagar-pedro", enabled: false, owners: [], sopIds: [] };
     const post = async (path: string, body: object) => { const res = await app.request("/api/actor-activation/" + path, { method: "POST", headers: me, body: JSON.stringify(body) }); assert.ok(res.ok, await res.clone().text()); return await res.json() as { payload: { digest: string } }; };
@@ -185,7 +187,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres") => test(`LAIA p
     await post("apply", activation);
     const r = await say(hilo, "¿Sigues ahí?"); speaking(r.prompt, "Laia"); assert.deepEqual(r.phases.map(p => p.phase), ["denied", "connecting", "returned"]);
   });
-  await t.test("repetir la misma petición no transfiere ni responde dos veces", async () => {
+  if (PARTS[part].includes(15)) await t.test("repetir la misma petición no transfiere ni responde dos veces", async () => {
     const id = await thread(), body = JSON.stringify({ threadId: id, runId: "run-fijo", messages: [{ id: "m1", role: "user", content: "Pásame con Antonio" }], tools: [], context: [], state: {} });
     const post = async () => (await app.request("/api/copilotkit/run", { method: "POST", headers: me, body })).text();
     assert.match(await post(), /RUN_FINISHED/); const calls = fast.length; assert.match(await post(), /RUN_ERROR/);
