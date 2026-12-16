@@ -263,11 +263,14 @@ export class ContextServingFacade {
         }
       }
     }
+    const selectedIds = new Set<string>();
     for (const r of eligible) {
       if (refs.length >= options.maxRefs-narrative.length) break;
+      if (selectedIds.has(r.id)) continue;
       const text = renderRecord(r);
       const tokens = this.countTokens(text);
       if (!Number.isSafeInteger(tokens) || tokens < 0 || tokens + usedTokens + narrativeTokens > options.maxTokens) continue;
+      selectedIds.add(r.id);
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
