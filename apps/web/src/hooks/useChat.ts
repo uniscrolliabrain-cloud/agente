@@ -1,7 +1,7 @@
 // BUG02_USECHAT_V2 - tools[] + typewriter en la API publica.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
-import { streamChat, type AgUiEvent } from "../api/chat";
+import { streamChat, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
 import { getThread, saveThreadMessages } from "../api/threads";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
 import type { ChatAttachment, ChatMessage } from "../types/api";
@@ -27,6 +27,7 @@ export function useChat(
   threadId: string | null,
   onSaved?: (id: string) => void,
   onUserIntent?: (text: string, messageId: string, threadId: string) => void,
+  workspaceReference?: WorkspaceReferenceHint,
 ) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const loadedRevision = useRef<number | null>(null);
@@ -141,6 +142,7 @@ export function useChat(
             runId: uid(),
             ...(roleId ? { roleId } : {}),
             ...(personaId ? { personaId } : {}),
+            ...(workspaceReference ? { workspaceReference } : {}),
             // V2 limita el sobre del turno (100 mensajes / 24 KB): con persona se
             // envia la cola reciente, el hilo completo sigue guardado.
             messages: history.map((m, i) =>
@@ -227,7 +229,7 @@ export function useChat(
         }
       }
     },
-    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId],
+    [messages, streaming, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference],
   );
 
   const cancel = useCallback(() => {
