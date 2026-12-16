@@ -1,0 +1,148 @@
+{
+  "report": "repos-hijos",
+  "generatedAt": "2026-12-16T00:35:08.551Z",
+  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "data": {
+    "rows": [
+      {
+        "repo": "agntia-ciberseguridad",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": [
+          {
+            "path": "vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz",
+            "sha256": "72067a451731e384542dbd153843da687605b26d1a823c3826663e15bcab895b"
+          }
+        ]
+      },
+      {
+        "repo": "agntia-iamotion",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      },
+      {
+        "repo": "agntia-webstudio",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      },
+      {
+        "repo": "agntia-clientes",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      },
+      {
+        "repo": "agntia-branding",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      },
+      {
+        "repo": "agntia-video",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      },
+      {
+        "repo": "agntia-marketing",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      },
+      {
+        "repo": "agntia-redes",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      },
+      {
+        "repo": "agntia-ventas",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      },
+      {
+        "repo": "agntia-coder",
+        "branch": null,
+        "sha": null,
+        "ci": "NO_DATA",
+        "prs": null,
+        "release": null,
+        "errors": [
+          "TOKEN_MISSING"
+        ],
+        "artifacts": []
+      }
+    ],
+    "installers": [],
+    "signals": [
+      "agntia-ciberseguridad: TOKEN_MISSING",
+      "agntia-iamotion: TOKEN_MISSING",
+      "agntia-webstudio: TOKEN_MISSING",
+      "agntia-clientes: TOKEN_MISSING",
+      "agntia-branding: TOKEN_MISSING",
+      "agntia-video: TOKEN_MISSING",
+      "agntia-marketing: TOKEN_MISSING",
+      "agntia-redes: TOKEN_MISSING",
+      "agntia-ventas: TOKEN_MISSING",
+      "agntia-coder: TOKEN_MISSING"
+    ],
+    "complete": false
+  }
+}

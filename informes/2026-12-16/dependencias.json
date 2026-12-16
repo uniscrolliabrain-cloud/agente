@@ -1,0 +1,1065 @@
+{
+  "report": "dependencias",
+  "generatedAt": "2026-12-16T00:35:14.924Z",
+  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "data": {
+    "auditComplete": true,
+    "outdatedComplete": true,
+    "vulnerabilities": {
+      "info": 0,
+      "low": 7,
+      "moderate": 37,
+      "high": 26,
+      "critical": 2
+    },
+    "advisories": [
+      {
+        "module": "shell-quote",
+        "severity": "critical",
+        "title": "shell-quote: `quote()` command injection via a line terminator in a token after a `{ comment }` token",
+        "url": "https://github.com/advisories/GHSA-pqg4-j6r4-53mv",
+        "paths": [
+          ".>concurrently>shell-quote"
+        ]
+      },
+      {
+        "module": "cross-spawn",
+        "severity": "critical",
+        "title": "cross-spawn: Command injection on Windows when spawning batch files",
+        "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>cross-spawn",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk>cross-spawn"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "high",
+        "title": "Undici has Unbounded Memory Consumption in WebSocket permessage-deflate Decompression",
+        "url": "https://github.com/advisories/GHSA-vrm6-8vpv-qv8q",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "high",
+        "title": "Undici has Unhandled Exception in WebSocket Client Due to Invalid server_max_window_bits Validation",
+        "url": "https://github.com/advisories/GHSA-v9p9-hfj2-hcw8",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "@fastify/busboy",
+        "severity": "high",
+        "title": "@fastify/busboy vulnerable to Denial of Service via prototype-named multipart part header",
+        "url": "https://github.com/advisories/GHSA-x8mw-p69m-v3mx",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici>@fastify/busboy",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici>@fastify/busboy"
+        ]
+      },
+      {
+        "module": "source-map-js",
+        "severity": "high",
+        "title": "source-map-js allows event-loop denial of service through indexed source-map section offsets",
+        "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite>postcss>source-map-js",
+          "apps__ui-lab>vite>postcss>source-map-js"
+        ]
+      },
+      {
+        "module": "@graphql-tools/utils",
+        "severity": "high",
+        "title": "GraphQL Tools has prototype pollution in well-established utility function `mergeDeep`",
+        "url": "https://github.com/advisories/GHSA-7mx3-vvmw-hjmv",
+        "paths": [
+          ".>@copilotkit/runtime>@graphql-yoga/plugin-defer-stream>@graphql-tools/utils",
+          ".>@copilotkit/runtime>@graphql-yoga/plugin-defer-stream>graphql-yoga>@graphql-tools/utils"
+        ]
+      },
+      {
+        "module": "follow-redirects",
+        "severity": "high",
+        "title": "follow-redirects array-form headers bypass cross-origin credential stripping",
+        "url": "https://github.com/advisories/GHSA-q3jh-wrc6-jgq8",
+        "paths": [
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-slack>@slack/bolt>@slack/oauth>@slack/web-api>axios>follow-redirects",
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-slack>@slack/bolt>@slack/socket-mode>@slack/web-api>axios>follow-redirects"
+        ]
+      },
+      {
+        "module": "follow-redirects",
+        "severity": "high",
+        "title": "follow-redirects sensitiveHeaders regex escaping can expose credential headers",
+        "url": "https://github.com/advisories/GHSA-8r9p-f939-6h3c",
+        "paths": [
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-slack>@slack/bolt>@slack/oauth>@slack/web-api>axios>follow-redirects",
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-slack>@slack/bolt>@slack/socket-mode>@slack/web-api>axios>follow-redirects"
+        ]
+      },
+      {
+        "module": "@modelcontextprotocol/sdk",
+        "severity": "high",
+        "title": "MCP TypeScript SDK: Experimental tasks were not tied to the session that created them",
+        "url": "https://github.com/advisories/GHSA-22jm-h49p-29qw",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk"
+        ]
+      },
+      {
+        "module": "@modelcontextprotocol/sdk",
+        "severity": "high",
+        "title": "MCP TypeScript SDK: One HTTP request within the default size limit could exhaust server memory during validation",
+        "url": "https://github.com/advisories/GHSA-46jr-4wx8-v453",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk"
+        ]
+      },
+      {
+        "module": "vite",
+        "severity": "high",
+        "title": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
+        "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite",
+          "apps__ui-lab>vite"
+        ]
+      },
+      {
+        "module": "@graphql-tools/utils",
+        "severity": "high",
+        "title": "GraphQL Tools: Prototype pollution in mergeIncrementalResult via non-primitive path segments",
+        "url": "https://github.com/advisories/GHSA-c4qx-w738-7hr3",
+        "paths": [
+          ".>@copilotkit/runtime>@graphql-yoga/plugin-defer-stream>@graphql-tools/utils",
+          ".>@copilotkit/runtime>@graphql-yoga/plugin-defer-stream>graphql-yoga>@graphql-tools/utils"
+        ]
+      },
+      {
+        "module": "zod",
+        "severity": "high",
+        "title": "Zod can exhaust memory while validating oversized constrained collections",
+        "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+        "paths": [
+          ".>@ag-ui/client>@ag-ui/core>zod",
+          ".>@ag-ui/client>@ag-ui/encoder>@ag-ui/core>zod"
+        ]
+      },
+      {
+        "module": "body-parser",
+        "severity": "high",
+        "title": "body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body",
+        "url": "https://github.com/advisories/GHSA-27r3-jxmh-p828",
+        "paths": [
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-teams>express>body-parser",
+          ".>@copilotkit/runtime>express>body-parser"
+        ]
+      },
+      {
+        "module": "body-parser",
+        "severity": "high",
+        "title": "body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body",
+        "url": "https://github.com/advisories/GHSA-27r3-jxmh-p828",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>express>body-parser",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>express-rate-limit>express>body-parser"
+        ]
+      },
+      {
+        "module": "@azure/msal-node",
+        "severity": "high",
+        "title": "MSAL Node authorization code flow may disclose parameters to an attacker-controlled endpoint",
+        "url": "https://github.com/advisories/GHSA-xcx6-jx8p-x3h5",
+        "paths": [
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-teams>@microsoft/agents-hosting>@azure/msal-node"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "high",
+        "title": "undici vulnerable to Denial of Service via unhandled error on excessive content-encodings",
+        "url": "https://github.com/advisories/GHSA-xjj6-f33q-929c",
+        "paths": [
+          ".>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "high",
+        "title": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent",
+        "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
+        "paths": [
+          ".>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "high",
+        "title": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation",
+        "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+        "paths": [
+          ".>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "@modelcontextprotocol/sdk",
+        "severity": "high",
+        "title": "MCP TypeScript SDK: HTTP server transports and handlers did not limit request body size or JSON-RPC batch length",
+        "url": "https://github.com/advisories/GHSA-f897-62hf-6gxq",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk"
+        ]
+      },
+      {
+        "module": "graphql-scalars",
+        "severity": "high",
+        "title": "graphql-scalars PhoneNumber scalar is vulnerable to regular expression denial of service",
+        "url": "https://github.com/advisories/GHSA-x8rm-f576-gq67",
+        "paths": [
+          ".>@copilotkit/runtime>graphql-scalars",
+          ".>@copilotkit/runtime>type-graphql>graphql-scalars"
+        ]
+      },
+      {
+        "module": "follow-redirects",
+        "severity": "high",
+        "title": "follow-redirects: Cross-realm sensitiveHeaders arrays are discarded and custom credentials can follow redirects",
+        "url": "https://github.com/advisories/GHSA-mrwp-f3q8-3g9p",
+        "paths": [
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-slack>@slack/bolt>@slack/oauth>@slack/web-api>axios>follow-redirects",
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-slack>@slack/bolt>@slack/socket-mode>@slack/web-api>axios>follow-redirects"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "high",
+        "title": "undici WebSocket client vulnerable to denial of service via fragment count bypass",
+        "url": "https://github.com/advisories/GHSA-vxpw-j846-p89q",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "@modelcontextprotocol/sdk",
+        "severity": "high",
+        "title": "MCP TypeScript SDK: OAuth client could send credentials to an authorization server chosen by the MCP server",
+        "url": "https://github.com/advisories/GHSA-6qxp-vccf-f47h",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk"
+        ]
+      },
+      {
+        "module": "ws",
+        "severity": "high",
+        "title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+        "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/langgraph>@langchain/core>langsmith>ws",
+          ".>@copilotkit/runtime>@ag-ui/langgraph>@langchain/langgraph-sdk>@langchain/core>langsmith>ws"
+        ]
+      },
+      {
+        "module": "cross-spawn",
+        "severity": "high",
+        "title": "cross-spawn: Argument injection on Windows via backslashes before a double quote",
+        "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>cross-spawn",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk>cross-spawn"
+        ]
+      },
+      {
+        "module": "cross-spawn",
+        "severity": "high",
+        "title": "cross-spawn: Command injection on Windows when the command is not a plain program name or path",
+        "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>cross-spawn",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk>cross-spawn"
+        ]
+      },
+      {
+        "module": "esbuild",
+        "severity": "moderate",
+        "title": "esbuild enables any website to send any requests to the development server and read the response",
+        "url": "https://github.com/advisories/GHSA-67mh-4wv8-2f99",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite>esbuild",
+          "apps__ui-lab>vite>esbuild"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "Undici has an unbounded decompression chain in HTTP responses on Node.js Fetch API via Content-Encoding leads to resource exhaustion",
+        "url": "https://github.com/advisories/GHSA-g9mf-h72j-4rw9",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "Undici has an HTTP Request/Response Smuggling issue",
+        "url": "https://github.com/advisories/GHSA-2mjp-6q6p-2qxm",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "Undici has CRLF Injection in undici via `upgrade` option",
+        "url": "https://github.com/advisories/GHSA-4992-7rv2-5pvq",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "vite",
+        "severity": "moderate",
+        "title": "Vite Vulnerable to Path Traversal in Optimized Deps `.map` Handling",
+        "url": "https://github.com/advisories/GHSA-4w7w-66w2-5vf9",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite",
+          "apps__ui-lab>vite"
+        ]
+      },
+      {
+        "module": "vite",
+        "severity": "moderate",
+        "title": "launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows",
+        "url": "https://github.com/advisories/GHSA-v6wh-96g9-6wx3",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite",
+          "apps__ui-lab>vite"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "undici vulnerable to HTTP header injection via Set-Cookie percent-decoding",
+        "url": "https://github.com/advisories/GHSA-p88m-4jfj-68fv",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "undici vulnerable to downstream response desynchronization via retry interceptor",
+        "url": "https://github.com/advisories/GHSA-8xcm-r25x-g524",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "undici vulnerable to CRLF Injection via blob-like body 'type' property",
+        "url": "https://github.com/advisories/GHSA-m8rv-5g2x-5cg5",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "undici vulnerable to cookie attribute injection via unsanitized domain and unparsed setCookie fields",
+        "url": "https://github.com/advisories/GHSA-v3r7-h72x-cjcm",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "@fastify/busboy",
+        "severity": "moderate",
+        "title": "@fastify/busboy vulnerable to CRLF injection via multipart Content-Disposition filename and name",
+        "url": "https://github.com/advisories/GHSA-gxm5-99cw-xjw9",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici>@fastify/busboy",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici>@fastify/busboy"
+        ]
+      },
+      {
+        "module": "hono",
+        "severity": "moderate",
+        "title": "Hono: `serveStatic` decodes the request path a second time, leading to bypass of middleware on static paths",
+        "url": "https://github.com/advisories/GHSA-5r4p-p66f-jhc7",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+        ]
+      },
+      {
+        "module": "vite",
+        "severity": "moderate",
+        "title": "launch-editor: escapeCmdArgs() omits % escaping on Windows",
+        "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite",
+          "apps__ui-lab>vite"
+        ]
+      },
+      {
+        "module": "vite",
+        "severity": "moderate",
+        "title": "launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors",
+        "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite",
+          "apps__ui-lab>vite"
+        ]
+      },
+      {
+        "module": "@modelcontextprotocol/sdk",
+        "severity": "moderate",
+        "title": "MCP TypeScript SDK: Server bearer authentication accepted tokens issued for another service",
+        "url": "https://github.com/advisories/GHSA-rvq5-wwqv-78pq",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk"
+        ]
+      },
+      {
+        "module": "vite",
+        "severity": "moderate",
+        "title": "Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine",
+        "url": "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite",
+          "apps__ui-lab>vite"
+        ]
+      },
+      {
+        "module": "ip-address",
+        "severity": "moderate",
+        "title": "ip-address: Address6 matches a zone identifier in quadratic time ahead of its length limit, allowing a single long string to stall the process",
+        "url": "https://github.com/advisories/GHSA-rxp7-6hxx-x8q5",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>express-rate-limit>ip-address",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk>express-rate-limit>ip-address"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "undici vulnerable to Denial of Service via unbounded memory in the EventSource parser",
+        "url": "https://github.com/advisories/GHSA-4qv8-2p9j-2685",
+        "paths": [
+          ".>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "fast-uri",
+        "severity": "moderate",
+        "title": "fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding",
+        "url": "https://github.com/advisories/GHSA-w74x-v6f9-j3xg",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>ajv>fast-uri",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>ajv-formats>ajv>fast-uri"
+        ]
+      },
+      {
+        "module": "fast-uri",
+        "severity": "moderate",
+        "title": "fast-uri vulnerable to host confusion via unchecked WHATWG host canonicalization",
+        "url": "https://github.com/advisories/GHSA-wjr9-j795-jxcr",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>ajv>fast-uri",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>ajv-formats>ajv>fast-uri"
+        ]
+      },
+      {
+        "module": "postcss-selector-parser",
+        "severity": "moderate",
+        "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+        "url": "https://github.com/advisories/GHSA-rj75-hqrm-r3gf",
+        "paths": [
+          "apps__web>tailwindcss>postcss-nested>postcss-selector-parser",
+          "apps__web>tailwindcss>postcss-selector-parser"
+        ]
+      },
+      {
+        "module": "vite",
+        "severity": "moderate",
+        "title": "vite: `server.fs.deny` bypass on Windows alternate paths",
+        "url": "https://github.com/advisories/GHSA-fx2h-pf6j-xcff",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite",
+          "apps__ui-lab>vite"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "moderate",
+        "title": "undici WebSocket client vulnerable to Denial of Service via unbounded automatic PONG buffering",
+        "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
+        "paths": [
+          ".>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "@hono/node-server",
+        "severity": "moderate",
+        "title": "@hono/node-server: `serveStatic` decodes the request path a second time, leading to bypass of middleware on static paths",
+        "url": "https://github.com/advisories/GHSA-rmxm-3fg6-px4f",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk>@hono/node-server"
+        ]
+      },
+      {
+        "module": "qs",
+        "severity": "moderate",
+        "title": "qs : qs.stringify with arrayFormat 'comma' throws an uncaught TypeError on array elements carrying a non-callable own toString (DoS)",
+        "url": "https://github.com/advisories/GHSA-6pq8-jhm2-2vcw",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>express>body-parser>qs",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>express>qs"
+        ]
+      },
+      {
+        "module": "@modelcontextprotocol/sdk",
+        "severity": "moderate",
+        "title": "MCP TypeScript client SDK: HTTP client transports and OAuth requests followed cross-origin redirects and re-sent custom headers and request bodies",
+        "url": "https://github.com/advisories/GHSA-6prh-2h8m-c8cw",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk"
+        ]
+      },
+      {
+        "module": "minimatch",
+        "severity": "moderate",
+        "title": "minimatch has potential denial of service via globparts amplification",
+        "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+        "paths": [
+          ".>c8>test-exclude>glob>minimatch",
+          ".>c8>test-exclude>minimatch"
+        ]
+      },
+      {
+        "module": "@hono/node-server",
+        "severity": "moderate",
+        "title": "@hono/node-server: Backslash in the request path is parsed as a path separator, bypassing path-based access control at a reverse proxy",
+        "url": "https://github.com/advisories/GHSA-jpvv-r467-5p4w",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server",
+          ".>@copilotkit/runtime>@ag-ui/mcp-middleware>@modelcontextprotocol/sdk>@hono/node-server"
+        ]
+      },
+      {
+        "module": "hono",
+        "severity": "moderate",
+        "title": "Hono: `mount()` and `app.mount()` can forward a path that bypasses middleware scoped inside the mount prefix",
+        "url": "https://github.com/advisories/GHSA-4m76-xfj5-7975",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+        ]
+      },
+      {
+        "module": "hono",
+        "severity": "moderate",
+        "title": "Hono: RegExpRouter skips wildcard middleware for some route sets and for paths with an encoded line terminator",
+        "url": "https://github.com/advisories/GHSA-h7mg-cq63-vhpq",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+        ]
+      },
+      {
+        "module": "hono",
+        "severity": "moderate",
+        "title": "Hono: `csrf()` does not check requests sent by hyperlink auditing (`text/ping`)",
+        "url": "https://github.com/advisories/GHSA-46wx-v44x-9hh2",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+        ]
+      },
+      {
+        "module": "hono",
+        "severity": "moderate",
+        "title": "Hono: `validator('form')` skips validation for `multipart/form-data` requests with extra parameters",
+        "url": "https://github.com/advisories/GHSA-4h7h-rv7c-7m2v",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+        ]
+      },
+      {
+        "module": "glob",
+        "severity": "moderate",
+        "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
+        "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
+        "paths": [
+          ".>c8>test-exclude>glob"
+        ]
+      },
+      {
+        "module": "minimatch",
+        "severity": "moderate",
+        "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+        "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+        "paths": [
+          ".>c8>test-exclude>glob>minimatch",
+          ".>c8>test-exclude>minimatch"
+        ]
+      },
+      {
+        "module": "glob",
+        "severity": "moderate",
+        "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+        "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+        "paths": [
+          ".>c8>test-exclude>glob"
+        ]
+      },
+      {
+        "module": "semver",
+        "severity": "moderate",
+        "title": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing",
+        "url": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+        "paths": [
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-slack>@slack/bolt>@slack/oauth>jsonwebtoken>semver",
+          ".>@copilotkit/runtime>@copilotkit/channels-intelligence>@copilotkit/channels-teams>@microsoft/agents-hosting>@azure/msal-node>jsonwebtoken>semver"
+        ]
+      },
+      {
+        "module": "semver",
+        "severity": "moderate",
+        "title": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing",
+        "url": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>@babel/core>@babel/helper-compilation-targets>semver",
+          "apps__ui-lab>@vitejs/plugin-react>@babel/core>semver"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "low",
+        "title": "undici vulnerable to Set-Cookie SameSite attribute downgrade via permissive substring matching",
+        "url": "https://github.com/advisories/GHSA-g8m3-5g58-fq7m",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "low",
+        "title": "undici vulnerable to HTTP response queue poisoning via keep-alive socket reuse",
+        "url": "https://github.com/advisories/GHSA-35p6-xmwp-9g52",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "undici",
+        "severity": "low",
+        "title": "undici vulnerable to downstream response splitting via retry interceptor",
+        "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r",
+        "paths": [
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/anthropic>@ai-sdk/provider-utils>undici",
+          ".>@copilotkit/runtime>@ai-sdk/google-vertex>@ai-sdk/google>@ai-sdk/provider-utils>undici"
+        ]
+      },
+      {
+        "module": "vite",
+        "severity": "low",
+        "title": "Vite: Cross origin script execution through Vite custom middleware",
+        "url": "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+        "paths": [
+          "apps__ui-lab>@vitejs/plugin-react>vite",
+          "apps__ui-lab>vite"
+        ]
+      },
+      {
+        "module": "fast-uri",
+        "severity": "low",
+        "title": "fast-uri vulnerable to improper path equivalence in relative reference normalization",
+        "url": "https://github.com/advisories/GHSA-xhq7-xmqj-769h",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>ajv>fast-uri",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>ajv-formats>ajv>fast-uri"
+        ]
+      },
+      {
+        "module": "fast-uri",
+        "severity": "low",
+        "title": "fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references",
+        "url": "https://github.com/advisories/GHSA-333x-w4r6-6crp",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>ajv>fast-uri",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>ajv-formats>ajv>fast-uri"
+        ]
+      },
+      {
+        "module": "hono",
+        "severity": "low",
+        "title": "Hono: `css` helper does not escape a closing tag split between the template and an interpolated value, allowing HTML injection",
+        "url": "https://github.com/advisories/GHSA-3gg2-335m-rxc6",
+        "paths": [
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>@hono/node-server>hono",
+          ".>@copilotkit/runtime>@ag-ui/mcp-apps-middleware>@modelcontextprotocol/sdk>hono"
+        ]
+      }
+    ],
+    "outdated": [
+      {
+        "name": "pg",
+        "current": "8.23.0",
+        "latest": "8.23.1",
+        "wanted": "8.23.0",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "postcss",
+        "current": "8.5.28",
+        "latest": "8.5.35",
+        "wanted": "8.5.28",
+        "major": false,
+        "dependents": [
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "rxjs",
+        "current": "7.8.1",
+        "latest": "7.8.2",
+        "wanted": "7.8.1",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "tsx",
+        "current": "4.23.15",
+        "latest": "4.23.16",
+        "wanted": "4.23.15",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "zod",
+        "current": "4.6.5",
+        "latest": "4.6.7",
+        "wanted": "4.6.5",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@biomejs/biome",
+        "current": "2.5.14",
+        "latest": "2.6.11",
+        "wanted": "2.5.14",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@copilotkit/aimock",
+        "current": "1.42.0",
+        "latest": "1.59.0",
+        "wanted": "1.42.0",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@copilotkit/core",
+        "current": "1.70.1",
+        "latest": "1.92.1",
+        "wanted": "1.70.1",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@copilotkit/runtime",
+        "current": "1.70.1",
+        "latest": "1.92.1",
+        "wanted": "1.70.1",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "autoprefixer",
+        "current": "10.6.1",
+        "latest": "10.7.1",
+        "wanted": "10.6.1",
+        "major": false,
+        "dependents": [
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "playwright",
+        "current": "1.62.1",
+        "latest": "1.66.0",
+        "wanted": "1.62.1",
+        "major": false,
+        "dependents": [
+          "@agente/ui-lab"
+        ]
+      },
+      {
+        "name": "@ai-sdk/anthropic",
+        "current": "3.0.121",
+        "latest": "4.0.120",
+        "wanted": "3.0.121",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@ai-sdk/google",
+        "current": "3.0.126",
+        "latest": "4.0.139",
+        "wanted": "3.0.126",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@ai-sdk/openai",
+        "current": "3.0.116",
+        "latest": "4.0.134",
+        "wanted": "3.0.116",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@hono/node-server",
+        "current": "1.19.17",
+        "latest": "2.1.12",
+        "wanted": "1.19.17",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@types/node",
+        "current": "24.13.6",
+        "latest": "26.6.12",
+        "wanted": "24.13.6",
+        "major": true,
+        "dependents": [
+          "agente",
+          "@agente/browser-worker"
+        ]
+      },
+      {
+        "name": "@types/react",
+        "current": "18.3.31",
+        "latest": "19.3.4",
+        "wanted": "18.3.31",
+        "major": true,
+        "dependents": [
+          "@agente/ui-lab",
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "@types/react-dom",
+        "current": "18.3.7",
+        "latest": "19.3.0",
+        "wanted": "18.3.7",
+        "major": true,
+        "dependents": [
+          "@agente/ui-lab",
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "@vitejs/plugin-react",
+        "current": "4.7.0",
+        "latest": "6.3.1",
+        "wanted": "4.7.0",
+        "major": true,
+        "dependents": [
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "concurrently",
+        "current": "9.2.4",
+        "latest": "10.1.0",
+        "wanted": "9.2.4",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "graphql",
+        "current": "16.14.2",
+        "latest": "17.1.0",
+        "wanted": "16.14.2",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "hono",
+        "current": "4.13.8",
+        "latest": "5.0.3",
+        "wanted": "4.13.8",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "parse5",
+        "current": "7.3.0",
+        "latest": "8.1.1",
+        "wanted": "7.3.0",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "react",
+        "current": "18.3.1",
+        "latest": "19.3.1",
+        "wanted": "18.3.1",
+        "major": true,
+        "dependents": [
+          "@agente/ui-lab",
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "react-dom",
+        "current": "18.3.1",
+        "latest": "19.3.1",
+        "wanted": "18.3.1",
+        "major": true,
+        "dependents": [
+          "@agente/ui-lab",
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "tailwindcss",
+        "current": "3.4.19",
+        "latest": "4.3.5",
+        "wanted": "3.4.19",
+        "major": true,
+        "dependents": [
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "typescript",
+        "current": "5.9.3",
+        "latest": "7.0.2",
+        "wanted": "5.9.3",
+        "major": true,
+        "dependents": [
+          "agente",
+          "@agente/ui-lab",
+          "@agente/web",
+          "@agente/browser-worker"
+        ]
+      },
+      {
+        "name": "vite",
+        "current": "5.4.21",
+        "latest": "8.4.3",
+        "wanted": "5.4.21",
+        "major": true,
+        "dependents": [
+          "@agente/web"
+        ]
+      },
+      {
+        "name": "@ag-ui/client",
+        "current": "0.0.59",
+        "latest": "1.0.5",
+        "wanted": "0.0.59",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@ag-ui/core",
+        "current": "0.0.59",
+        "latest": "1.0.5",
+        "wanted": "0.0.59",
+        "major": true,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "@electric-sql/pglite",
+        "current": "0.3.16",
+        "latest": "0.6.3",
+        "wanted": "0.3.16",
+        "major": false,
+        "dependents": [
+          "agente"
+        ]
+      },
+      {
+        "name": "lucide-react",
+        "current": "0.460.0",
+        "latest": "1.91.0",
+        "wanted": "0.460.0",
+        "major": true,
+        "dependents": [
+          "@agente/ui-lab",
+          "@agente/web"
+        ]
+      }
+    ]
+  }
+}

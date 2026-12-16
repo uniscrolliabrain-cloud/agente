@@ -1,0 +1,63 @@
+{
+  "report": "capacidades",
+  "generatedAt": "2026-12-16T00:35:14.587Z",
+  "sha": "e739864ef4318ad1800b682b5e4713cc8db1c05c",
+  "data": {
+    "installers": [],
+    "packageFiles": [
+      "apps/server/src/engine/capabilities/cyber-package.ts",
+      "apps/server/src/engine/capabilities/google-read-package.ts",
+      "apps/server/src/engine/capabilities/vm-skill-package.ts"
+    ],
+    "sources": {
+      "apps/server/src/engine/capabilities/cyber-package.ts": [
+        "SECURITY_READ_CAPABILITIES"
+      ],
+      "apps/server/src/engine/capabilities/google-read-package.ts": [],
+      "apps/server/src/engine/capabilities/vm-skill-package.ts": []
+    },
+    "vendor": [
+      {
+        "file": "vendor/agntia-ciberseguridad-0.1.0-alpha.2.tgz",
+        "version": "0.1.0-alpha.2"
+      }
+    ],
+    "workspaces": [
+      "01-gmail",
+      "02-whatsapp",
+      "03-hubspot",
+      "04-holded",
+      "05-google-drive",
+      "06-google-calendar",
+      "07-linear",
+      "08-chatgpt",
+      "09-airtable",
+      "10-perdoo",
+      "11-holded-tesoreria",
+      "12-odoo-purchase",
+      "13-productive",
+      "14-zendesk",
+      "15-docusign",
+      "16-n8n",
+      "17-process-street",
+      "18-factorial",
+      "19-personio",
+      "20-ramp",
+      "21-stripe",
+      "22-canva",
+      "23-buffer",
+      "24-shopify",
+      "25-intercom",
+      "26-odoo-inventory",
+      "27-maintainx",
+      "28-odoo-manufacturing",
+      "29-isms-online",
+      "30-microsoft-entra",
+      "31-suitedash",
+      "32-notion",
+      "33-langsmith",
+      "34-trello"
+    ],
+    "total": 3
+  }
+}
