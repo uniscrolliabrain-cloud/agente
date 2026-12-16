@@ -127,3 +127,26 @@ test("presence: dos usuarios tocando el mismo thread se detectan", async () => {
   assert.equal(result.others.length, 1);
   assert.equal(result.others[0].userId, "user-A");
 });
+
+ test("AG08: simultaneous replacements sharing a revision cannot both commit", async () => {
+  const created = await server.app.request("/api/threads", {
+    method: "POST", headers: headers(), body: JSON.stringify({ title: "Concurrent CAS" }),
+  });
+  assert.equal(created.status, 201);
+  const thread = await created.json();
+  const snapshots = ["a", "b"].map(id => [{ id, role: "user", content: id }]);
+  const writes = await Promise.all(snapshots.map(messages =>
+    server.app.request(`/api/threads/${thread.id}`, {
+      method: "PUT", headers: headers(),
+      body: JSON.stringify({ messages, expectedUpdatedAt: thread.updatedAt }),
+    })));
+  assert.deepEqual(writes.map(r => r.status).sort(), [200, 409]);
+  const winner = writes.findIndex(r => r.status === 200);
+  const confirmed = await writes[winner].json();
+  const state = await server.app.request(`/api/threads/${thread.id}/state`, { headers: headers() });
+  assert.equal(state.status, 200);
+  const persisted = await state.json();
+  assert.deepEqual(persisted.messages, snapshots[winner]);
+  assert.equal(persisted.updatedAt, confirmed.updatedAt);
+  assert.ok(Date.parse(persisted.updatedAt) > Date.parse(thread.updatedAt));
+});
