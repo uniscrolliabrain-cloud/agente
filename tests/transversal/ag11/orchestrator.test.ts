@@ -24,16 +24,11 @@ test("cancelled turn does not read thread state", async () => {
 });
 
 for (const scenario of [
-  "manual selector overrides classifier",
-  "ambiguous target requires clarification",
-  "stale revision reconciles durable state",
   "return to LAIA",
   "errand reports only confirmed state",
   "human contact preserves Fast interlocutor",
   "status exposes only authorized data",
-  "cancellation between ports",
   "dependency failures never fabricate connection",
-  "duplicate run does not repeat durable effects",
 ]) {
   test(scenario, { todo: "MT2/MT3: implement scenario with typed port doubles" }, () => {
     assert.fail("scenario not implemented");
@@ -84,4 +79,49 @@ test("duplicate run preserves durable revision", async () => {
   await orchestrator.orchestrateTurn(identity, turn);
   await orchestrator.orchestrateTurn(identity, turn);
   assert.equal(f.state().revision, 1);
+});
+
+test("manual selector overrides classifier", async () => {
+  const f = makePorts("none");
+  const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, { ...turn, selectedPersonaId: "marcos" });
+  assert.equal(f.calls.includes("classify"), false);
+  assert.deepEqual(result.nextInterlocutor, { kind: "persona", personaId: "marcos" });
+});
+
+test("ambiguous target requires clarification", async () => {
+  const f = makePorts();
+  const original = await f.ports.directory.resolve(identity, "Marcos");
+  assert.equal(original.status, "resolved");
+  if (original.status !== "resolved") throw Error("fixture");
+  const candidate = original.candidate;
+  f.ports.directory.resolve = async () => ({ status: "ambiguous", candidates: [candidate, { ...candidate, ref: { kind: "persona", personaId: "other" } }] });
+  const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, turn);
+  assert.equal(result.continueWithFast, false);
+  assert.equal(result.presentations[0]?.phase, "clarify");
+  assert.equal(f.calls.includes("apply"), false);
+});
+
+test("stale revision reconciles durable state", async () => {
+  const f = makePorts();
+  f.ports.threads.apply = async (_identity, p, d) => ({ receiptId: "stale", proposalId: p.proposalId, decisionId: d.decisionId, tenantId: p.tenantId, threadId: p.threadId, from: p.from, to: p.to, revisionBefore: 0, revisionAfter: 0, state: "stale", appliedAt: "2026-12-16T12:00:00.000Z" });
+  const result = await createTransversalOrchestrator(f.ports).orchestrateTurn(identity, turn);
+  assert.equal(result.revision, 0);
+  assert.equal(result.presentations.at(-1)?.reason, "STALE_REVISION");
+  assert.equal(f.calls.includes("bridge"), false);
+});
+
+test("cancellation between ports prevents transfer", async () => {
+  const f = makePorts();
+  const controller = new AbortController();
+  const original = f.ports.classifier.classify;
+  f.ports.classifier.classify = async (...args) => { const result = await original(...args); controller.abort(); return result; };
+  await assert.rejects(createTransversalOrchestrator(f.ports).orchestrateTurn(identity, { ...turn, signal: controller.signal }));
+  assert.equal(f.calls.includes("apply"), false);
+});
+
+test("foreign tenant state cannot proceed to classification", async () => {
+  const f = makePorts();
+  f.ports.threads.read = async () => ({ ...f.state(), tenantId: "foreign" });
+  await assert.rejects(createTransversalOrchestrator(f.ports).orchestrateTurn(identity, turn), /TENANT_MISMATCH/);
+  assert.equal(f.calls.includes("classify"), false);
 });
