@@ -19,11 +19,18 @@ export function conversationProfile(registry: Pick<PersonaRegistry, "get">, tena
 }
 
 /** Trusted presentation selection only; caller must resolve the authenticated actor first. */
-export function authorizedConversationProfile(registry: Pick<PersonaRegistry, "get" | "canStartWork">,
+export function authorizedConversationProfile(registry: Pick<PersonaRegistry, "get"> & Partial<Pick<PersonaRegistry, "canStartWork">>,
   scope: { tenantId: string; actorId: string }, personaId: string) {
   if (!scope.actorId || !scope.tenantId || scope.tenantId === "system" || scope.tenantId.includes(":")) throw Error("PERSONA_SCOPE_REQUIRED");
   const entry = registry.get(scope.tenantId, personaId);
-  if (!entry || !registry.canStartWork(scope.tenantId, personaId, { owner: scope.actorId }).allowed) return null;
+  if (!entry || !entry.activation.enabled || !entry.activation.owners.includes(scope.actorId)) return null;
+  // Preserve the existing read-only port. A full registry additionally checks
+  // uniqueness; reduced ports must not claim governed identity verification.
+  if (registry.canStartWork) {
+    if (!registry.canStartWork(scope.tenantId, personaId, { owner: scope.actorId }).allowed) return null;
+  } else if (Object.hasOwn(entry.persona.metadata, "identityId")) {
+    return null;
+  }
   return conversationProfile({get: () => entry}, scope.tenantId, personaId);
 }
 
