@@ -122,3 +122,69 @@ Ficha obligatoria: público, necesidad, entregables, fuentes y versión, instala
 | M066 | Template | Evaluación incremental de campañas | P030 |
 
 Procedencia y alcance: [expediente MT04](../03-FACTORY-Y-SERVICIOS.md). Los patchsets son especificaciones recuperables, no diffs certificados. Los ejemplos de código requieren adaptación, licencia, prueba y revisión de seguridad.
+
+## MT05 — Metaconocimiento, gramáticas y aprendizaje
+
+| ID | Formato | Producto candidato | Papers |
+|---|---|---|---|
+| M067 | Mini-ebook | Harness de consciencia sintética funcional | P031 |
+| M068 | Mini-ebook | Metaconocimiento y estructuras del pensamiento | P032 |
+| M069 | Template | Ficha de framework cognitivo con entradas y salidas | P032 |
+| M070 | Boilerplate | Registro de operadores cognitivos tipados | P032,P037 |
+| M071 | Template | Mapa de analogía e isomorfismo estructural | P033 |
+| M072 | Pipeline | Gramática de transformación A-C-T-A′ | P034 |
+| M073 | Template | Ciclo estacional de investigación | P035 |
+| M074 | Pipeline | Exploración-expansión-contraste-consolidación | P035 |
+| M075 | Template | Matriz cuatro familias y doce operadores | P036 |
+| M076 | Mini-ebook | Composición polimórfica de frameworks | P037 |
+| M077 | Template | Composición SCQA-PAS-SCAMPER-OODA | P037 |
+| M078 | SOP | Extraer una gramática desde una disciplina | P038 |
+| M079 | Campaña | Laboratorio de regulación de atención | P039 |
+| M080 | Boilerplate | Selector cognitivo determinista con presupuesto | P040 |
+| M081 | Suite de pruebas | Polaridades independientes, null y presupuesto | P040 |
+| M082 | Patchset candidato | CAS de revisión y corrección prioritaria | P041 |
+| M083 | Template | Estrategia cognitiva de seis marcos | P042 |
+| M084 | Campaña | Compilador narrativo de libros autorizados | P043 |
+| M085 | Campaña | Compilador narrativo de entrevistas autorizadas | P043 |
+| M086 | Boilerplate | Segmentador con offsets y digest | P044 |
+| M087 | Suite de pruebas | Solapamiento, Unicode y trazabilidad | P044 |
+| M088 | Template | Manifiesto de derechos de fuente | P043,P046 |
+| M089 | Pipeline | Extracción, dedupe y síntesis con evidencia | P043,P044 |
+| M090 | SOP | Revisión editorial y publicación CAS | P043,P046 |
+| M091 | Boilerplate | Selector de narrativa con predicados tipados | P045 |
+| M092 | Suite de pruebas | Estado mencionado frente a receipt real | P045 |
+| M093 | Pipeline | Invalidación transitiva de narrativa | P046 |
+| M094 | Patchset candidato | Cuotas separadas para compilación masiva | P047 |
+| M095 | Campaña | TRAINING de empresa en cuatro líneas | P048 |
+| M096 | Template | Canon de identidad independiente del modelo | P049 |
+| M097 | Suite de pruebas | Continuidad y cambio de LLM | P049 |
+| M098 | Mini-ebook | ORACLE: de la experiencia al invariante | P050 |
+| M099 | Template | Expediente caso-excepción-patrón-variante | P050 |
+| M100 | SOP | Revisión de pérdida semántica | P050 |
+| M101 | Pipeline | Abstracción y redistribución autorizada | P051 |
+| M102 | Template | Matriz de derechos y compatibilidad de patrones | P051 |
+| M103 | Template | Medición económica de reutilización | P052 |
+| M104 | Template de skill cognitiva | first_principles | P040 |
+| M105 | Template de skill cognitiva | perspectives | P040 |
+| M106 | Template de skill cognitiva | abstraction | P040 |
+| M107 | Template de skill cognitiva | concretization | P040 |
+| M108 | Template de skill cognitiva | contradiction | P040 |
+| M109 | Template de skill cognitiva | drift | P040 |
+| M110 | Template de skill cognitiva | causal | P040 |
+| M111 | Template de skill cognitiva | counterfactual | P040 |
+| M112 | Template de skill cognitiva | synthesis | P040 |
+| M113 | Template de skill cognitiva | strategy | P040 |
+| M114 | Template de skill cognitiva | meta_review | P040 |
+| M115 | Template de skill cognitiva | feedback | P040 |
+| M116 | Template de framework | AIDA con slots y criterios de salida | P037 |
+| M117 | Template de framework | PAS con slots y criterios de salida | P037 |
+| M118 | Template de framework | BAB con slots y criterios de salida | P037 |
+| M119 | Template de framework | FAB con slots y criterios de salida | P037 |
+| M120 | Template de framework | STAR con slots y criterios de salida | P037 |
+| M121 | Template de framework | SCQA con slots y criterios de salida | P037 |
+| M122 | Template de framework | SPIN con slots y criterios de salida | P037 |
+| M123 | Template de framework | PDCA con slots y criterios de salida | P037 |
+| M124 | Template de framework | OODA con slots y criterios de salida | P037 |
+| M125 | Template de framework | SCAMPER con slots y criterios de salida | P037 |
+
+Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia; el valor candidato reside en su operacionalización, composición y evaluación original. Revisar derechos y marcas. [Fuentes MT05](../04-METACONOCIMIENTO-Y-APRENDIZAJE.md).
