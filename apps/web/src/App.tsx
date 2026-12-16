@@ -577,7 +577,7 @@ export default function App() {
       {companyOpen && (demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("company"))
         ? companyArea?.({ onClose: () => setCompanyOpen(false), chat, tenantLabel: contextLabel, actorId: auth.user?.id, onOpenFullChat: () => { setCompanyOpen(false); setView("chat"); }, onOpenSettings: () => { setCompanyOpen(false); setSettingsOpen(true); } })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
-      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
+      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), chat, userName: auth.user?.name, live: !demoSession && auth.mode === "live", recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
       {observabilityOpen && (demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}
