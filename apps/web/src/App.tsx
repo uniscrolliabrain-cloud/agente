@@ -248,12 +248,13 @@ export default function App() {
     : (auth.user?.companies?.find((company) => company.tenantId === auth.user?.tenantId)?.displayName ?? auth.user?.tenantId ?? null);
   const sessionTenant = demoSession ? null : (auth.user?.tenantId ?? null);
   const contextLabel = demoSession ? DEMO_TENANT_NAME : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
-  const chatDockActive = chatDock && !isMobile && !companyOpen;
-  const mobileSheetOpen = isMobile && mobileChat && !companyOpen;
+  const chatSurfaceVisible = view === "chat" || split === "chat";
+  const chatDockActive = chatDock && !isMobile && !companyOpen && !chatSurfaceVisible;
+  const mobileSheetOpen = isMobile && mobileChat && !companyOpen && !chatSurfaceVisible;
   const chatOpen = chatDockActive || mobileSheetOpen;
   // MOBILE_SHEET_V2 - con la hoja abierta sus controles ya ofrecen cerrar; el boton
   // flotante solo hace falta cuando la hoja no esta (si no, queda encima y salta).
-  const showChatFab = !companyOpen && !mobileNav && !mobileSheetOpen;
+  const showChatFab = !companyOpen && !mobileNav && !mobileSheetOpen && !chatSurfaceVisible;
 
   const selectView = (next: AppView) => {
     const target = canonicalView(next);
