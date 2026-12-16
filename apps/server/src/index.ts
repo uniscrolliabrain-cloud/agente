@@ -22,27 +22,7 @@ await db.recoverInterruptedActions();
 if (process.env.AGENTE_KERNEL_STORE !== "memory") {
   process.env.AGENTE_KERNEL_STORE = "store";
 }
-// KERNEL_PERSONAS_BOOTSTRAP_WIRE_V1
-{
-  try {
-    const { wirePersonaBootstrap, clientsDirFrom } = await import("./kernel/personas-bootstrap.ts");
-    const { PersonaRegistry } = await import("./engine/agents/personas/registry.ts");
-    const registry = new PersonaRegistry();
-    const tenants = ["default", "_example"];
-    const report = await wirePersonaBootstrap(registry, tenants, clientsDirFrom(config.dataDir));
-    if (report.loaded > 0) {
-      console.log(`[kernel] personas cargadas: ${report.loaded} (failed=${report.failed})`);
-    } else {
-      // PERSONAS_BOOTSTRAP_WARN_ON_ZERO_V1
-      // PERSONAS_BOOTSTRAP_WARN_ON_ZERO_DONE_V1 - aplicado en bloque 01.
-      console.warn(
-        `[kernel] personas bootstrap: 0 cargadas, ${report.failed} fallidas, dir=${clientsDirFrom(config.dataDir)}`,
-      );
-    }
-  } catch (error) {
-    console.warn(`[kernel] personas bootstrap fallo: ${error instanceof Error ? error.message : error}`);
-  }
-}
+// createApp loads explicitly installed tenant personas into the registry it actually uses.
 const { app, agent, bus } = await createApp(db, config, {
   capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
 });

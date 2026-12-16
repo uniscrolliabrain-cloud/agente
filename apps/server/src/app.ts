@@ -52,7 +52,7 @@ import { ragRoutes } from "./rag-routes.ts";
 import { threadRoutes } from "./threads-routes.ts";
 import { AutomationThreads } from "./engine/automation-thread.ts";
 import { projectRoutes } from "./projects-routes.ts";
-import { PersonaRegistry, bootstrapPersonas } from "./engine/agents/personas/index.ts";
+import { PersonaRegistry } from "./engine/agents/personas/index.ts";
 import { createPersonaActivationReconciler, loadInstalledPersonas, refreshInstalledPersona } from "./kernel/personas-bootstrap.ts";
 // WS_ENGINE_WIRE_V1 - import del catalogo de workspaces y del engine de workspaces.
 import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
@@ -169,25 +169,8 @@ export async function createApp(
     // APP_RAG_TENANT_EMBEDDINGS_V1 - pasa tenantService + resolver para embeddings por tenant.
     rag = new RagService(tdb, tenantService, new EnvTenantConfigResolver()),
     workspace = new WorkspaceService(tdb, config, files, google, rag);
-  // PERSONAS_WIRE_V1 - registry de personas del tenant. Se carga al arrancar
-  // desde clientes/<tenant>/personas/*.json. Fail-soft: si un JSON no valida,
-  // ese se salta.
+  // Personas are explicitly installed per tenant; no implicit base/default catalog.
   const personaRegistry = new PersonaRegistry();
-  {
-    const clientsDir = process.env.AGENTE_CLIENTS_DIR ?? "clientes";
-    // LAIA_BOOTSTRAP_EXAMPLE_V1 - carga tambien el tenant _example para que
-    // Laia (que vive ahi) entre en el registry bajo "default".
-    await Promise.all([
-      bootstrapPersonas(personaRegistry, "default", clientsDir),
-      bootstrapPersonas(personaRegistry, "default", "clientes/_example"),
-    ]).then(([r1, r2]) => {
-      const loaded = r1.loaded + r2.loaded;
-      const failed = r1.failed + r2.failed;
-      if (loaded > 0 || failed > 0) {
-        console.log(`[personas] tenant default: ${loaded} cargadas, ${failed} fallidas`);
-      }
-    }).catch(() => {});
-  }
   // PERSONA_INSTANCES_WIRE_V1 (campana 09) - las empresas instaladas no tienen
   // carpeta en `clientes/`: su compilacion de personas vive en el store. Se
   // carga en la misma registry que consume el chat, con su activacion.

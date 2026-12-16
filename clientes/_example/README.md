@@ -43,14 +43,14 @@ Desde la raiz del repo, con el backend corriendo y `ADMIN_EMAIL`/`ADMIN_PASSWORD
     pnpm provision-client clientes/_example
 
 Esto crea usuario admin (si no existe), carga SOPs, registra skills, siembra memorias,
-crea agentes y sube los documentos de `docs/` al RAG del owner.
+importa únicamente los roles explícitamente configurados (si los hay) y sube los documentos de `docs/` al RAG del owner.
 
 ## Estructura
 
 - `config.json`   — nombre y admin inicial del cliente.
 - `users.json`    — cuentas adicionales.
 - `memorias.json` — conocimiento base (tono, condiciones, politicas).
-- `agentes.json`  — roles de agente y SOPs asociados.
+- `agentes.json`  — opcional, solo roles explícitamente definidos para ese cliente. No hay catálogo base ni copia automática.
 - `sops/`         — procedimientos del cliente (.json).
 - `skills/`       — skills Python del cliente.
 - `docs/`         — documentos a indexar en RAG.

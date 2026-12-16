@@ -17,3 +17,5 @@ Cada carpeta contiene una campaña completa, proyectos, familias de SOPs, system
 **Inicio:** abrir la carpeta correspondiente, proporcionar al agente de trabajo su PROMPT.md y exigir lectura de README.md. Continuar por macroturnos con commits de patrimonio, sin bloqueo por coaceptación y sin código empresarial. Marcos continúa Venture y captación, no reinicia. Los demás pueden empezar independientemente.
 
 La autoridad y la instalación no se deducen de estos documentos. Usar Kernel y contratos existentes. No modificar datos de producción sin autoridad.
+
+[Retirada del catálogo legacy](./RETIRADA-LEGACY.md): alcance de la limpieza, evidencias y límites.
