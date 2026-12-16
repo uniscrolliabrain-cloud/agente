@@ -1,0 +1,339 @@
+{
+  "tenantId": "agntia",
+  "status": "editorial-draft",
+  "sources": [
+    "docs/manual/01-VISION.md",
+    "docs/manual/02-PRODUCTO.md",
+    "docs/manual/03-ARQUITECTURA.md",
+    "docs/manual/10-EMPRESA.md",
+    "docs/manual/11-CAPACIDADES.md",
+    "docs/manual/12-INTEGRACIONES.md",
+    "docs/manual/14-OPERACIONES.md",
+    "docs/manual/15-ROADMAP.md",
+    "clientes/agntia/agency.json",
+    "docs/legacy/docs/mi-empresa/campana-implementacion/MT04-EJERCICIOS.md",
+    "docs/legacy/docs/operacion/CAMPANA-VERTICAL-AGNTIA.md"
+  ],
+  "answers": {
+    "informacion-01": [
+      "El repositorio agente, su manual canónico, archivo histórico y manifiestos de clientes son fuentes principales.",
+      "El acceso corresponde a identidades autorizadas por empresa y rol.",
+      "Falta un inventario actualizado de fuentes externas, permisos y vigencia."
+    ],
+    "informacion-02": [
+      "Usamos el monorepo, la aplicación AgntiaPro y los servicios de correo, calendario y documentos previstos en su arquitectura.",
+      "La conexión real de cada cuenta debe comprobarse mediante su inventario autorizado.",
+      "Falta verificar scopes, revocación y recorridos completos de cada proveedor."
+    ],
+    "informacion-03": [
+      "Los documentos técnicos vigentes están en docs/manual; los originales históricos, en docs/legacy.",
+      "El equipo de mantenimiento revisa contratos y documentación con evidencia del código.",
+      "Los informes históricos no son mandatos vigentes; revisar contradicciones contra el código."
+    ],
+    "informacion-04": [
+      "Priorizar entrevistas con el fundador y responsables de cada función empresarial.",
+      "Recoger práctica real, necesidades, excepciones y decisiones comerciales.",
+      "Conservar referencias autorizadas y resúmenes revisados en el patrimonio empresarial."
+    ],
+    "informacion-05": [
+      "Se prevé incorporar vídeos, capturas, demostraciones y escaneados como fuentes de conocimiento.",
+      "El responsable de cada proceso puede aportar material autorizado.",
+      "No consta un inventario completo de originales; registrar ubicación y permiso."
+    ],
+    "informacion-06": [
+      "El proyecto nace para coordinar conocimiento y trabajo empresarial con una infraestructura común.",
+      "La documentación histórica recoge el vertical inicial de octubre de 2026 y el desarrollo de Cognition V2.",
+      "El manual actual consolida la evolución hacia runtime gobernado, capacidades y dogfooding."
+    ],
+    "informacion-07": [
+      "Separar cognición, autoridad y ejecución; reutilizar el núcleo para diferentes empresas.",
+      "Evitar sistemas paralelos y efectos sin autorización; preservar contexto y evidencia.",
+      "El aprendizaje debe surgir de trabajo real y pruebas, no de afirmaciones de autonomía."
+    ],
+    "informacion-08": [
+      "Falta evidencia actual de algunos circuitos comerciales, proveedores y disponibilidad real.",
+      "Los responsables de producto, operación y mantenimiento deben contrastarla.",
+      "Priorizar los bloqueos que impiden realizar trabajo empresarial verificable."
+    ],
+    "identidad-01": [
+      "AgntiaPro desarrolla infraestructura empresarial de IA; la oferta del tenant se centra en auditoría e implantación para pymes.",
+      "Diagnóstico concreto, soluciones acotadas y resultados medibles, sin prometer ingresos garantizados.",
+      "La web de referencia es https://www.agntiapro.com."
+    ],
+    "identidad-02": [
+      "Ayudamos a empresas y profesionales a aprovechar la IA y la tecnología.",
+      "Reducimos la fragmentación de información y las pérdidas de oportunidades mediante trabajo verificable.",
+      "Convertir conocimiento y tecnología en mejoras empresariales útiles, seguras y medibles."
+    ],
+    "identidad-03": [
+      "Queremos una infraestructura común capaz de compilar y operar empresas distintas.",
+      "Aspiramos a que el conocimiento, las capacidades y la experiencia conversacional evolucionen juntos.",
+      "La disponibilidad comercial completa debe demostrarse por circuitos, no darse por conseguida."
+    ],
+    "identidad-04": [
+      "Utilidad, rigor, seguridad, transparencia y respeto a la autonomía empresarial.",
+      "No inventar resultados, garantizar ROI ni ejecutar efectos sin autorización.",
+      "Distinguir hechos, hipótesis y desconocidos; medir resultados y ofrecer reversión."
+    ],
+    "identidad-05": [
+      "Trabajo humano aumentado por IA, procedimientos compartidos y revisiones con evidencia.",
+      "Conservar conocimiento, aprender de errores y comunicar con claridad.",
+      "Mejorar la integración y la delegación progresiva sin perder control humano."
+    ],
+    "identidad-06": [
+      "La marca es AgntiaPro; el manifiesto comercial fija un tono cercano, concreto y sin jerga.",
+      "La comunicación externa parte de una evidencia, su consecuencia y una intervención acotada.",
+      "Falta verificar el manual gráfico vigente y las referencias exactas de activos."
+    ],
+    "identidad-07": [
+      "La web declarada es https://www.agntiapro.com.",
+      "La oferta comercial debe transmitir claridad y mejoras concretas para pymes.",
+      "No consta auditoría actual completa de perfiles, directorios, SEO y coherencia de marca."
+    ],
+    "identidad-08": [
+      "Revisar web, fichas, redes, identidad y reputación con evidencias reales.",
+      "Priorizar correcciones que afecten a captación, confianza o contacto.",
+      "El ejercicio prevé dos informes semanales y una sesión humana preparada cuando no haya API."
+    ],
+    "objetivos-01": [
+      "Explorar auditoría e implantación de soluciones para problemas observables de pymes.",
+      "Priorizar necesidades reales compatibles con el núcleo gobernado y la oferta comercial.",
+      "Probar recorridos pequeños y medibles antes de ampliar alcance."
+    ],
+    "objetivos-02": [
+      "Ofrecemos diagnóstico, implantación, formación y acompañamiento a pymes de servicios y comercio local.",
+      "El manifiesto contempla auditoría gratuita, intervención de precio cerrado y acompañamiento a presupuestar.",
+      "Captar mediante evidencias públicas y soluciones acotadas; validar precios, costes y demanda."
+    ],
+    "objetivos-03": [
+      "Priorizar recorridos comerciales y de dogfooding que produzcan resultados verificables.",
+      "El fundador decide prioridades y los responsables ejecutan tareas autorizadas; fechas concretas pendientes.",
+      "Revisar conexiones, integración, pruebas y capacidad de entrega."
+    ],
+    "objetivos-04": [
+      "Consolidar el uso real de capacidades y procedimientos en la empresa.",
+      "Identificar responsables, presupuesto y recursos para cada recorrido priorizado.",
+      "Medir entregables, efectos confirmados, errores y aprendizaje; no consta una meta mensual aprobada."
+    ],
+    "objetivos-05": [
+      "Avanzar hacia circuitos empresariales completos y experiencia conversacional coherente.",
+      "Recursos según el alcance, infraestructura y capacidades verificadas.",
+      "Definir hitos de integración, pruebas y uso real; calendario trimestral por confirmar."
+    ],
+    "objetivos-06": [
+      "Aspirar a una operación empresarial repetible y a una oferta comercial respaldada por evidencia.",
+      "Priorizar seguridad, recuperación, calidad, coste y madurez de los circuitos.",
+      "Medir utilidad, resultados y sostenibilidad; no constan objetivos anuales cuantificados."
+    ],
+    "objetivos-07": [
+      "Aspirar a operar empresas diferentes sobre una infraestructura común extensible.",
+      "Evaluar inversiones en capacidades, aprendizaje, experiencia y alianzas según resultados.",
+      "Revisar dirección ante cambios de mercado, costes, riesgos y evidencia de utilidad."
+    ],
+    "objetivos-08": [
+      "Construir una infraestructura empresarial capaz de evolucionar con el conocimiento y el trabajo real.",
+      "Mantener autoridad gobernada, aislamiento, evidencia y libertad de intervención humana.",
+      "Buscar mejoras duraderas de la capacidad empresarial, sin asumir un impacto futuro demostrado."
+    ],
+    "relaciones-01": [
+      "El cliente interno de dogfooding es AgntiaPro; no se ha verificado un listado de compradores externos.",
+      "Los compromisos deben proceder de contratos y operaciones confirmadas.",
+      "Consultar registros autorizados del tenant; no inventar fichas ni ventas."
+    ],
+    "relaciones-02": [
+      "El perfil objetivo son pymes españolas de servicios y comercio con problemas observables.",
+      "Necesidades típicas: citas, presupuestos, atención, reservas y presencia digital.",
+      "Identificar oportunidades con fuentes válidas y comprobar autorización de contacto."
+    ],
+    "relaciones-03": [
+      "La arquitectura contempla proveedores de modelos, nube, correo, Google y servicios auxiliares.",
+      "Aportan infraestructura, acceso a información y capacidades externas bajo contrato.",
+      "Verificar cuentas, precios, dependencias, scopes y alternativas antes de asumir disponibilidad."
+    ],
+    "relaciones-04": [
+      "La documentación histórica identifica al fundador como responsable de producto y autorizaciones.",
+      "Sus decisiones orientan prioridades, alcance y aprobación de efectos comerciales.",
+      "La composición accionarial y acuerdos legales no están acreditados en las fuentes revisadas."
+    ],
+    "relaciones-05": [
+      "Existen repositorios especializados y mecanismos de integración con servicios externos.",
+      "Aportan capacidades reutilizables; no equivalen a acuerdos comerciales firmados.",
+      "Falta verificar colaboradores reales, responsables y condiciones contractuales."
+    ],
+    "relaciones-06": [
+      "Los clientes pueden utilizar aplicaciones existentes, consultoría o soluciones especializadas.",
+      "AgntiaPro busca coordinar conocimiento, permisos y trabajo sin exigir sustituir todo su stack.",
+      "La diferencia es una intervención a medida, verificable, gobernada y reversible."
+    ],
+    "relaciones-07": [
+      "El mercado objetivo incluye pymes de España; no consta un inventario institucional verificado.",
+      "Explorar asociaciones y administraciones pertinentes sin inferir acuerdos ni permisos.",
+      "Registrar fuentes oficiales, contactos autorizados y obligaciones cuando se confirmen."
+    ],
+    "relaciones-08": [
+      "Los compromisos deben registrarse con fecha, responsable, alcance y evidencia.",
+      "Los documentos comerciales, reuniones y recibos autorizados respaldan los acuerdos.",
+      "No se dispone aquí de un historial contractual completo; verificarlo con el propietario."
+    ],
+    "equipo-01": [
+      "El fundador orienta producto y autorizaciones; los perfiles profesionales digitales representan funciones.",
+      "El equipo y sus asignaciones deben derivarse de identidades y relaciones autorizadas.",
+      "Falta inventario confirmado de personas humanas, horarios y necesidades individuales."
+    ],
+    "equipo-02": [
+      "La arquitectura empresarial distingue funciones, roles, asignaciones y procedimientos.",
+      "LAIA representa la interacción y dirección contextual; la autoridad pertenece al sistema gobernado.",
+      "Validar el organigrama real y las vacantes con el registro de empresa."
+    ],
+    "equipo-03": [
+      "Definir puestos por objetivo, responsabilidades y resultados esperados.",
+      "Las capacidades y SOPs se asignan por función, con contexto y autoridad explícitos.",
+      "Evaluar mediante entregables, evidencias y calidad, no por el nombre del puesto."
+    ],
+    "equipo-04": [
+      "El responsable ejecuta o propone según el procedimiento; la aprobación corresponde al actor autorizado.",
+      "Los permisos dependen de tenant, pertenencia, rol y política vigente.",
+      "Ante excepción, denegar o solicitar revisión; no ampliar permisos por inferencia."
+    ],
+    "equipo-05": [
+      "LAIA y los profesionales especializados representan funciones de la inteligencia empresarial común.",
+      "Recuperan contexto autorizado, conocimiento y procedimientos pertinentes para su función.",
+      "No son runtimes autónomos; las capacidades requieren instalación, publicación y autorización."
+    ],
+    "equipo-06": [
+      "Conocer propósito, oferta, arquitectura, reglas de seguridad y responsabilidades del puesto.",
+      "Usar el manual canónico, procedimientos vigentes y apoyo de responsables autorizados.",
+      "Practicar con un recorrido acotado y revisar comprensión antes de operar."
+    ],
+    "equipo-07": [
+      "Formar en herramientas reales, contratos, SOPs y uso seguro de IA.",
+      "Usar documentación, ejemplos, demostraciones y pruebas con datos autorizados.",
+      "Comprobar resultados y actualizar formación cuando cambie el procedimiento."
+    ],
+    "equipo-08": [
+      "Conocer indicadores de utilidad, calidad, seguridad, coste, recuperación y resultados comerciales.",
+      "Cada indicador necesita definición, fuente, periodo y responsable.",
+      "Practicar con ejemplos identificados y distinguir métricas técnicas de resultados de negocio."
+    ],
+    "procesos-01": [
+      "Comprender la necesidad, recuperar contexto, proponer, autorizar, ejecutar y conservar evidencia.",
+      "Personas, LAIA, Kernel, Runtime y capacidades participan según responsabilidades.",
+      "Mejorar recorridos a partir de errores y resultados reales, sin sistemas paralelos."
+    ],
+    "procesos-02": [
+      "Buscar pymes con demanda existente y una pérdida de oportunidad observable.",
+      "Utilizar información pública lícita, diagnóstico concreto y contacto autorizado.",
+      "Revisar respuesta, conversión y utilidad de intervenciones; no enviar publicidad masiva."
+    ],
+    "procesos-03": [
+      "Dirigirse a propietarios de pymes de servicios y comercio local.",
+      "Comunicar un hallazgo real, su consecuencia y una intervención concreta, sin jerga.",
+      "Evaluar oportunidades y conversiones con fuentes válidas; presupuesto y calendario por confirmar."
+    ],
+    "procesos-04": [
+      "Pasar de auditoría inicial a conversación, propuesta acotada y decisión del cliente.",
+      "Aclarar problema, alcance, coste, evidencia, límites y posibles alternativas.",
+      "Usar mensajes cortos y una pregunta; no garantizar ROI ni publicar precios no aprobados."
+    ],
+    "procesos-05": [
+      "El vertical histórico prevé WhatsApp, correo, voz y citas, sujeto a verificación por canal.",
+      "El responsable autorizado atiende, deriva y aprueba efectos cuando corresponda.",
+      "Conservar estado, confirmación y recibo; no simular entrega ante incertidumbre."
+    ],
+    "procesos-06": [
+      "Diagnosticar un problema, acordar alcance, implementar, probar y entregar instrucciones.",
+      "Comprobar el recorrido completo, indicador y reversión pactados.",
+      "Registrar excepciones y ofrecer alternativa manual si falla una integración."
+    ],
+    "procesos-07": [
+      "Gestionar propuestas, contratos, facturación, costes, archivos y permisos autorizados.",
+      "Asignar responsables y fechas según el proceso; calendario administrativo por confirmar.",
+      "Conservar fuentes y corregir discrepancias sin exponer datos sensibles."
+    ],
+    "procesos-08": [
+      "Los SOPs componen capacidades registradas y trabajo gobernado.",
+      "Definir entradas, pasos, condiciones, autoridad, resultado y recuperación.",
+      "Documentar y probar consumidores antes de automatizar; el texto editorial no activa operaciones."
+    ],
+    "recursos-01": [
+      "AgntiaPro es la infraestructura de producto en desarrollo; el tenant comercial ofrece servicios.",
+      "El manual recoge conversación, empresa, tareas, conocimiento y workspaces con disponibilidad variable.",
+      "Validar catálogo comercial y funcionalidades verificadas antes de ofrecer licencias."
+    ],
+    "recursos-02": [
+      "Auditoría, implantación puntual, formación y acompañamiento de mejoras empresariales.",
+      "El manifiesto recoge auditoría gratuita, precio cerrado por alcance y acompañamiento a presupuestar.",
+      "Entregar diagnóstico, intervención, prueba, manual breve, indicador y reversión acordados."
+    ],
+    "recursos-03": [
+      "El modelo comercial contempla ingresos por intervenciones y acompañamiento; costes de recursos y proveedores.",
+      "Controlar tesorería, margen y coste por servicio con registros autorizados.",
+      "No constan cifras financieras actuales verificadas en las fuentes revisadas."
+    ],
+    "recursos-04": [
+      "El negocio es principalmente software y servicios; no consta inventario físico completo.",
+      "Registrar compras y reposiciones solo cuando sean necesarias para operar.",
+      "Verificar existencias, coste y estado mediante un inventario autorizado."
+    ],
+    "recursos-05": [
+      "La plataforma requiere infraestructura de desarrollo, despliegue y servicios auxiliares.",
+      "La documentación contempla API, workers, frontend, base de datos y navegador.",
+      "Comprobar capacidad, costes, equipos físicos y mantenimiento reales; no constan cifras actuales."
+    ],
+    "recursos-06": [
+      "Monorepo, herramientas de desarrollo, infraestructura, modelos y conexiones empresariales.",
+      "Las cuentas y credenciales se gestionan por titulares autorizados y tenant.",
+      "Registrar renovaciones, costes, backups y permisos; nunca incluir secretos."
+    ],
+    "recursos-07": [
+      "La oferta exige alcance y condiciones acordados, protección de datos y comunicación lícita.",
+      "Los responsables autorizados deben revisar contratos y obligaciones con asesoría cuando proceda.",
+      "No consta inventario contractual ni calendario de vencimientos verificado."
+    ],
+    "recursos-08": [
+      "Presupuestar infraestructura, proveedores, desarrollo y entrega según alcance real.",
+      "Mantener backups, recuperación, alternativas manuales y límites de coste.",
+      "Revisar inversiones según utilidad y resultados; presupuesto actual pendiente de confirmar."
+    ],
+    "resultados-01": [
+      "Medir resultados empresariales, utilidad, calidad, coste, seguridad y recuperación.",
+      "Definir fórmula, unidad, fuente, periodo y responsable de cada indicador.",
+      "Valores observados y metas concretas deben obtenerse de registros autorizados."
+    ],
+    "resultados-02": [
+      "Registrar oportunidades, propuestas, ventas y clientes por periodo.",
+      "Calcular conversión e ingresos a partir de registros comerciales confirmados.",
+      "No constan cifras verificadas aquí; identificar cuellos de botella con evidencia."
+    ],
+    "resultados-03": [
+      "Medir contactos útiles, conversiones, costes y alcance por canal.",
+      "Utilizar fuentes autorizadas y atribución explícita.",
+      "No constan resultados actuales verificados; ajustar campañas según evidencia."
+    ],
+    "resultados-04": [
+      "Revisar ingresos, costes, margen, tesorería y pagos por periodo.",
+      "Contrastar con presupuesto y fuentes financieras autorizadas.",
+      "No constan cifras actuales ni desviaciones verificadas en los documentos revisados."
+    ],
+    "resultados-05": [
+      "Medir tiempos, fallos, recuperación y calidad de recorridos operativos.",
+      "Usar pruebas, recibos, observabilidad y resultados confirmados con procedencia.",
+      "Priorizar errores que afecten al trabajo real y evitar confundir tests con efectos externos."
+    ],
+    "resultados-06": [
+      "Recoger satisfacción, retención, incidencias y recomendaciones reales.",
+      "Usar registros autorizados de clientes, revisiones y comunicaciones.",
+      "No constan valoraciones verificadas; investigar casos y mejorar atención."
+    ],
+    "resultados-07": [
+      "Evaluar objetivos, formación, comprensión y bloqueos mediante evidencia.",
+      "Identificar necesidades de apoyo por función y procedimiento.",
+      "Conservar prácticas útiles verificadas; no derivar decisiones laborales automáticas."
+    ],
+    "resultados-08": [
+      "Revisar resultados, problemas, riesgos y oportunidades de cada periodo.",
+      "Comparar presencia digital, coherencia, incidencias y reputación con informes anteriores.",
+      "Registrar decisiones, responsables, fechas y aprendizaje; no inventar resultados."
+    ]
+  }
+}
