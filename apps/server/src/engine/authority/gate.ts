@@ -217,6 +217,23 @@ export class AuthorityGate implements AuthorityPort {
     });
   }
 
+  /** Read-only review metadata; never expose arbitrary proposal input via this endpoint. */
+  async reviewStatus(reviewId: string, ctx: PolicyContext) {
+    const p = this.ports;
+    if (ctx.actor.kind !== "human" || !ctx.actor.active || ctx.actor.tenantId !== ctx.tenantId ||
+        ctx.actor.id !== ctx.actor.userId || !(await p.member(ctx.tenantId, ctx.actor.id))?.canApprove)
+      throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    const pointer = await p.store.get<{ decisionId: string; owner: string }>(KERNEL_OWNER, "operation-reviews", reviewId);
+    const record = pointer && await p.store.get<DecisionRecord>(KERNEL_OWNER, "operation-decisions", pointer.decisionId);
+    const review = pointer && await p.store.get<ReviewRecord>(pointer.owner, "actions", reviewId);
+    if (!pointer || !record || !review || record.tenantId !== ctx.tenantId || review.tenantId !== ctx.tenantId ||
+        record.reviewId !== reviewId || record.owner !== pointer.owner || review.principal !== record.owner ||
+        review.operationDecisionId !== record.id || review.revision !== record.revision || review.hash !== record.revision)
+      throw new AppError("Review not found", 404);
+    return { decision: this.view(record), reviewStatus: review.status, expiresAt: review.expiresAt,
+      capabilityId: record.target.id, operation: record.target.operation };
+  }
+
   async decide(reviewId: string, revision: string, decision: "approve" | "reject", ctx: PolicyContext): Promise<AuthorityDecision> {
     const p = this.ports;
     const pointer = await p.store.get<{ decisionId: string; owner: string }>(KERNEL_OWNER, "operation-reviews", reviewId);
@@ -269,7 +286,8 @@ export class AuthorityGate implements AuthorityPort {
         digest({ decisionId: record.id, requestDigest: record.requestDigest, principal: record.owner,
           target, input: proposal.input, roleId: record.roleId }) !== revision ||
         review.hash !== revision || review.principal !== record.owner ||
-        review.operationDecisionId !== record.id || digest(review.data) !== digest(proposal.input))
+        review.operationDecisionId !== record.id || review.capabilityId !== target.id ||
+        review.kind !== target.operation || digest(review.data) !== digest(proposal.input))
       return close("denied", "APPROVAL_BINDING_CHANGED");
     if (proposal.proposer.kind === "system") {
       const trigger = await p.trigger(record.tenantId, proposal.proposer.triggerId, proposal.target);
@@ -316,6 +334,32 @@ export class AuthorityGate implements AuthorityPort {
       throw new AppError("SLOW_PROVENANCE_DENIED", 409);
     if (!bound.approvedBy || !(await p.member(ctx.tenantId, bound.approvedBy))?.canApprove ||
         !await p.member(ctx.tenantId, record.owner)) throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    // The held task may have been bound while policy, target or role changed.
+    // Recheck the trusted ports immediately before release; never rewrite an
+    // accepted decision as a denial or release a stale binding.
+    const releaseTarget = await p.resolveTarget(record.tenantId, record.owner, proposal.target);
+    if (!releaseTarget || digest(releaseTarget) !== digest(record.target))
+      throw new AppError("TARGET_CHANGED", 409);
+    if (!await p.executorRole(record.tenantId, record.roleId, releaseTarget))
+      throw new AppError("EXECUTOR_ROLE_DENIED", 403);
+    if (!await p.validateInput(record.tenantId, releaseTarget, proposal.input))
+      throw new AppError("INPUT_INVALID", 409);
+    const releaseMember = await p.member(record.tenantId, record.owner);
+    if (!releaseMember) throw new AppError("PRINCIPAL_NOT_MEMBER", 403);
+    const releaseRules = await p.rules(record.tenantId);
+    const releaseVerdict = evaluateAuthority(releaseRules.length ? releaseRules : defaultAuthorityRules(record.tenantId), {
+      tenantId: record.tenantId, proposer: proposal.proposer.kind, actorId: record.owner, roles: releaseMember.roles,
+      triggerId: proposal.proposer.kind === "system" ? proposal.proposer.triggerId : undefined,
+      target: { kind: releaseTarget.kind, id: releaseTarget.id, tags: releaseTarget.tags, risk: releaseTarget.risk, effects: releaseTarget.effects },
+    });
+    if (releaseVerdict.effect === "deny") throw new AppError("POLICY_DENIED", 403);
+    if (proposal.proposer.kind === "system" &&
+        (await p.trigger(record.tenantId, proposal.proposer.triggerId, proposal.target))?.principal !== record.owner)
+      throw new AppError("TRIGGER_CHANGED", 409);
+    if (!bound.approvedBy || !(await p.member(ctx.tenantId, bound.approvedBy))?.canApprove)
+      throw new AppError("REVIEW_APPROVER_DENIED", 403);
+    if (proposal.proposer.kind === "slow" && !await p.slowProposalCurrent?.(proposal))
+      throw new AppError("SLOW_PROVENANCE_DENIED", 409);
     await p.release(record.owner, taskId, reviewId);
     // Older accepted rows may not have a release marker. The release port is
     // idempotent on the same bound task, and the next retry will see the marker.
@@ -331,6 +375,10 @@ export class AuthorityGate implements AuthorityPort {
     return this.view(existing);
   }
   private view(r: DecisionRecord): AuthorityDecision {
+    // An explicitly unreleased reviewed decision is not yet executable.
+    // Preserve legacy accepted records without a release marker.
+    if (r.status === "accepted" && r.releasedAt === null && r.reviewId && r.revision)
+      return { status: "pending_approval", proposalId: r.proposalId, reviewId: r.reviewId, revision: r.revision };
     if (r.status === "accepted") return { status: "accepted", proposalId: r.proposalId, receiptId: r.id, taskId: r.taskId };
     if (r.status === "pending_approval") return { status: "pending_approval", proposalId: r.proposalId, reviewId: r.reviewId!, revision: r.revision! };
     return { status: "denied", proposalId: r.proposalId, reason: r.reason ?? "DENIED" };

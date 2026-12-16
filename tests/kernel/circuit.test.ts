@@ -149,12 +149,38 @@ test("circuito con revision: un paquete instalado con aprobacion queda pendiente
 
   const pending = await h.json<{ status: string; reviewId: string; revision: string }>("a", "/api/operations", { method: "POST", body });
   assert.equal(pending.status, "pending_approval");
+  const reviewPath = `/api/operations/reviews/${pending.reviewId}`;
+  const visible = await h.json<{ decision: unknown; reviewStatus: string; capabilityId: string; operation: string }>("a", reviewPath);
+  assert.deepEqual(visible.decision, pending);
+  assert.equal(visible.reviewStatus, "awaiting_review");
+  assert.equal(visible.capabilityId, id);
+  assert.equal((await h.pedir("b", reviewPath)).status, 404);
+  assert.equal((await h.pedir("a", "/api/operations/reviews/nonexistent")).status, 404);
+  assert.equal(Object.hasOwn(visible, "data"), false);
   const owner = `${EMPRESAS.a}:${h.ownerId}`;
   assert.deepEqual(await h.db.list(owner, "tasks"), [], "nada se ejecuta antes de aprobar");
   const decide = (empresa: "a" | "b", revision: string) =>
     h.pedir(empresa, `/api/operations/reviews/${pending.reviewId}/decide`, { method: "POST", body: { revision, decision: "approve" } });
   assert.equal((await decide("b", pending.revision)).status, 404, "otra empresa no ve la revision");
   assert.equal((await decide("a", "0".repeat(64))).status, 409, "hash distinto");
+  const agentDb = h.server.agent.db;
+  const cas = agentDb.compareAndSwap.bind(agentDb);
+  let altered = false;
+  t.mock.method(agentDb, "compareAndSwap", async <T>(owner: string, kind: string, id: string, expected: Record<string, unknown>, patch: Record<string, unknown>) => {
+    const result = await cas<T>(owner, kind, id, expected, patch);
+    if (!altered && kind === "operation-decisions" && patch.status === "accepted" && result) {
+      altered = true;
+      await cas(h.ownerId, "actions", pending.reviewId, { status: "executing" }, { data: { texto: "alterado" } });
+    }
+    return result;
+  });
+  assert.ok((await decide("a", pending.revision)).status >= 400);
+  assert.equal(altered, true);
+  assert.deepEqual(calls, []);
+  const held = await h.db.list<AgentTask>(owner, "tasks");
+  assert.equal(held.length, 1);
+  assert.equal(held[0]?.status, "paused");
+  await cas(h.ownerId, "actions", pending.reviewId, { status: "executing" }, { data: { texto: "hola" } });
   const approved = await (await decide("a", pending.revision)).json() as { status: string; taskId: string };
   assert.equal(approved.status, "accepted");
 
@@ -210,4 +236,19 @@ test("proceso como datos: un procedimiento v2 guardado encadena dos capacidades 
   assert.equal(task?.status, "succeeded", task?.error ?? "");
   assert.deepEqual(saved, [{ texto: "Hola ANA" }]);
   assert.equal(task?.evidence.length, 2);
+});
+
+test("adaptador: valida entrada solo contra el contrato instalado y fijado", async (t) => {
+  modoGobernado(t);
+  const h = await arrancar();
+  t.after(() => h.cerrar());
+  await preparar(h, ["save_artifact"]);
+  const ports = createGatePorts({ service: h.server.agent, tenants: new TenantService(h.db, testConfig()), users: h.server.users });
+  const digest = await digestDe(h, "save_artifact");
+  const target = await ports.resolveTarget(EMPRESAS.a, h.ownerId, { kind: "capability", capabilityId: "save_artifact", contractDigest: digest });
+  assert.ok(target);
+  const input = { title: "Resumen", summary: "Todo en orden", data: { ok: true } };
+  assert.equal(await ports.validateInput(EMPRESAS.a, target, input), true);
+  assert.equal(await ports.validateInput(EMPRESAS.a, { ...target, digest: "0".repeat(64) }, input), false);
+  assert.equal(await ports.validateInput(EMPRESAS.a, { ...target, id: "missing-capability" }, input), false);
 });
