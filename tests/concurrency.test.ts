@@ -179,3 +179,23 @@ test("AG08: metadata edit and message replacement preserve committed fields or r
   assert.equal(current.messageCount, current.messages.length);
   assert.ok(Date.parse(current.updatedAt) > Date.parse(thread.updatedAt));
 });
+
+
+test("AG08: thread presence read and leave require an existing scoped thread", async () => {
+  const created = await server.app.request("/api/threads", {
+    method: "POST", headers: headers(), body: JSON.stringify({ title: "Presence lifecycle" }),
+  });
+  assert.equal(created.status, 201);
+  const thread = await created.json();
+  const base = `/api/threads/${thread.id}/presence`;
+  const touch = await server.app.request(base, { method: "POST", headers: headers(), body: "{}" });
+  assert.equal(touch.status, 200);
+  const read = await server.app.request(base, { headers: headers() });
+  assert.equal(read.status, 200);
+  assert.deepEqual(await read.json(), { others: [] });
+  const leave = await server.app.request(base + "/leave", { method: "POST", headers: headers(), body: "{}" });
+  assert.equal(leave.status, 200);
+  const missing = "/api/threads/00000000-0000-4000-8000-000000000000/presence";
+  assert.equal((await server.app.request(missing, { headers: headers() })).status, 404);
+  assert.equal((await server.app.request(missing + "/leave", { method: "POST", headers: headers(), body: "{}" })).status, 404);
+});
