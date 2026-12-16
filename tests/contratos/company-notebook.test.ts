@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createHistory,commitPage,undoPage,redoPage,reorderBlocks,insertDictation} from "../../apps/web/src/workspaces/company-v2/notebook-model.ts";
+import {createHistory,commitPage,undoPage,redoPage,reorderBlocks,insertDictation,withAnswerSpaces} from "../../apps/web/src/workspaces/company-v2/notebook-model.ts";
 import {companyCategories} from "../../apps/web/src/workspaces/company-v2/company-exercises.ts";
 import {exerciseGuides} from "../../apps/web/src/workspaces/company-v2/company-exercise-guides.ts";
 import {createStore} from "../../apps/server/src/db.ts";
@@ -54,6 +54,25 @@ test("HTTP notebook: actual authenticated owner, two tenants, stale revision, me
   const read=await request(tokenA);assert.equal(read.status,200);assert.equal(read.headers.get("cache-control"),"no-store");assert.equal(read.headers.get("x-tenant-id"),"notebook-a");assert.deepEqual((await read.json() as {blocks:unknown}).blocks,page.blocks);
   assert.equal((await request(tokenA,undefined,"notebook-b")).status,403);
   const race=await Promise.all([request(tokenA,{expectedVersion:1,blocks:page.blocks}),request(tokenA,{expectedVersion:1,blocks:page.blocks})]);assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+  const initRoute="/api/company/notebook/initialize-agntia";
+  const initialize=(token:string)=>app.request(initRoute,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});
+  assert.equal((await initialize(tokenB)).status,403);
+  await db.put("system","tenant-membership",{id:"agntia",tenantId:"agntia",displayName:"Agntia Pro",createdAt:new Date().toISOString()});
+  await tenants.addMembership(owner.id,"agntia","owner");
+  await tenants.addMembership(member.id,"agntia","member");
+  const switchAgntia=async(token:string)=>{
+   const response=await app.request("/api/auth/switch-tenant",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({tenantId:"agntia"})});
+   assert.equal(response.status,200);return ((await response.json()) as {token:string}).token;
+  };
+  const agntiaToken=await switchAgntia(tokenA);
+  const agntiaMember=await switchAgntia(memberToken);
+  assert.equal((await initialize(agntiaMember)).status,403);
+  assert.equal((await request(agntiaToken,{expectedVersion:0,blocks:page.blocks})).status,200);
+  const initial=await initialize(agntiaToken);assert.equal(initial.status,200,await initial.clone().text());
+  assert.deepEqual(await initial.json(),{tenantId:"agntia",created:63,existing:1});
+  assert.deepEqual((await (await request(agntiaToken)).json() as {blocks:unknown}).blocks,page.blocks);
+  const repeat=await initialize(agntiaToken);assert.equal(repeat.status,200);
+  assert.deepEqual(await repeat.json(),{tenantId:"agntia",created:0,existing:64});
   const invalid=await request(tokenA,{expectedVersion:2,blocks:[page.blocks[0],page.blocks[0]]});assert.ok(invalid.status>=400&&invalid.status<500);
  }finally{await server?.agent.stop();await db.close();await rm(directory,{recursive:true,force:true});}
 });
@@ -83,4 +102,23 @@ test("editor: undo history bounded and new edit discards redo",()=>{
  const changed=commitPage(undone,{blocks:[{...page.blocks[0],text:"nuevo"}]});
  assert.equal(changed.future.length,0);
  assert.equal(redoPage(changed),changed);
+});
+
+import {agntiaInitialBlocks} from "../../apps/server/src/agntia-notebook-seed.ts";
+test("Agntia seed covers all 64 pages and never resolves for another tenant",()=>{
+ for(const category of companyCategories)for(const exercise of category.exercises){
+  const blocks=agntiaInitialBlocks("agntia",exercise.id);
+  assert.ok(blocks);assert.equal(blocks.length,7);
+  assert.equal(new Set(blocks.map(b=>b.id)).size,7);
+  assert.deepEqual(blocks.filter(b=>b.id.startsWith("guide-question-")).map(b=>b.text),exerciseGuides[exercise.id].questions);
+  assert.equal(blocks.filter(b=>b.id.startsWith("guide-answer-")&&b.text.trim()).length,3);
+  assert.equal(agntiaInitialBlocks("other",exercise.id),null);
+ }
+ assert.equal(agntiaInitialBlocks("agntia","invalid"),null);
+});
+test("legacy notebook answer spaces preserve existing editorial content",()=>{
+ const old={blocks:[{id:"guide-question-0",kind:"text" as const,text:"Original"},{id:"initial-text",kind:"text" as const,text:"Mi respuesta"}]};
+ const next=withAnswerSpaces(old);
+ assert.deepEqual(next.blocks,[old.blocks[0],{id:"guide-answer-0",kind:"text",text:""},old.blocks[1]]);
+ assert.deepEqual(withAnswerSpaces(next),next);
 });
