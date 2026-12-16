@@ -42,3 +42,22 @@ test("native Postgres concurrency",{skip:!postgres},async()=>{
  assert.deepEqual(results.map(x=>x.state).sort(),["applied","stale"]);assert.equal((await b.read(i,p.threadId)).revision,1);
  }finally{await db.close();await other.close();}
 });
+
+test("conflicting retry never masquerades as duplicate",async()=>fixture(async(s,e)=>{
+ await s.apply(identity,proposal,decision);
+ await assert.rejects(s.apply(identity,{...proposal,to:{kind:"persona",personaId:"ana"}},decision),/IDEMPOTENCY_CONFLICT/);
+ await assert.rejects(s.apply(identity,{...proposal,proposalId:"p2"},{...decision,proposalId:"p2"}),/IDEMPOTENCY_CONFLICT/);
+ assert.equal((await s.read(identity,"thread")).revision,1);assert.equal(e.length,1);
+}));
+test("mismatched policy and decision cannot write",async()=>fixture(async(s,e)=>{
+ await assert.rejects(s.apply(identity,proposal,{...decision,policyRevision:"old"}),/INVALID_TRANSFER_DECISION/);
+ await assert.rejects(s.apply(identity,proposal,{...decision,proposalId:"other"}),/INVALID_TRANSFER_DECISION/);
+ assert.equal((await s.read(identity,"thread")).revision,0);assert.deepEqual(e,[]);
+}));
+test("stale first request does not create row",async()=>{
+ const db=await createStore();try{await ensureSchema(db);const s=new DurableThreadInterlocutorStore(db,{now:()=>new Date(at),id:p=>p+"1"},{emit:async()=>{throw Error("unexpected event");}});
+ assert.equal((await s.apply(identity,{...proposal,expectedRevision:9},decision)).state,"stale");
+ assert.equal((await db.rawQuery("SELECT * FROM transversal_ag04_thread_state")).length,0);
+ }finally{await db.close();}
+});
+test("invalid limits rejected",async()=>fixture(async s=>{for(const n of [0,-1,NaN,1.5,1001])await assert.rejects(s.history(identity,"thread",n),/INVALID_HISTORY_LIMIT/);}));
