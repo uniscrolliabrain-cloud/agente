@@ -8,7 +8,7 @@ export default function ArticleEditor({page,pages,update,go}:Props){
  const [edit,setEdit]=useState(false),[panel,setPanel]=useState(true),[insert,setInsert]=useState<number|null>(null),[active,setActive]=useState<string|null>(null),[drag,setDrag]=useState<string|null>(null);
  const refs=useRef<Record<string,HTMLElement|null>>({});
  const change=(id:string,patch:Partial<Block>)=>update({blocks:patchBlock(page.blocks,id,patch)});
- const move=(id:string,to:number)=>{update({blocks:moveBlock(page.blocks,id,to)});};
+ const move=(id:string,to:number)=>{const blocks=moveBlock(page.blocks,id,to);if(blocks.some((b,i)=>b!==page.blocks[i]))update({blocks});};
  const add=(kind:Block["kind"],index:number)=>{const id=crypto.randomUUID();const bs=insertBlock<Block>(page.blocks,{id,kind,text:kind==="heading"?"Nuevo encabezado":""},index);if(!bs.some(b=>b.id===id))return;update({blocks:bs});setInsert(null);setActive(id);};
  const incoming=pages.filter(p=>p.blocks.some(b=>b.target===page.id));
  const outgoing=pages.filter(p=>page.blocks.some(b=>b.target===p.id));

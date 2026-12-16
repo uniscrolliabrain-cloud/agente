@@ -1,4 +1,4 @@
-import type {Ref,Intent,Outcome} from "../base/contracts";
+import {refKey,type Ref,type Intent,type Outcome} from "../base/contracts";
 export type DecisionChoice="approve"|"reject";
 export type Decision = Readonly<{ref:Ref;title:string;expiresAt:string;description?:string;exactContentAvailable:boolean;allowed:readonly DecisionChoice[]}>;
 export type DecisionInput={choice:DecisionChoice};
@@ -13,11 +13,12 @@ export function prepareDecision(d:Decision,choice:DecisionChoice,intentId:string
 }
 export type EffectState="pending"|"accepted_unconfirmed"|"confirmed"|"uncertain"|"no_effect"|"unknown";
 export type EffectReceipt=Readonly<{ref:Ref;title:string;state:EffectState;evidence?:Ref;at?:string}>;
+/** A record that only points to itself proves nothing: confirmation needs separate evidence. */
 export function effectLabel(r:EffectReceipt):string{
  switch(r.state){
  case "pending":return "Pendiente";
  case "accepted_unconfirmed":return "Aceptado, pendiente de confirmación";
- case "confirmed":return r.evidence?.id?"Resultado confirmado":"Pendiente de comprobar";
+ case "confirmed":return r.evidence?.id&&refKey(r.evidence)!==refKey(r.ref)?"Resultado confirmado":"Pendiente de comprobar";
  case "uncertain":return "Resultado incierto";
  case "no_effect":return "Sin efecto";
  default:return "Sin información suficiente";

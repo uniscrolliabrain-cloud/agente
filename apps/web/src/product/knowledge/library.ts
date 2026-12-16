@@ -21,15 +21,16 @@ export function sourceLabel(source:SourceReference):string{
 }
 export type Relation=Readonly<{id:string;from:Ref;to:Ref;kind:"derived_from"}>;
 const revisionKey=(ref:Ref)=>JSON.stringify([refKey(ref),ref.revision]);
-export function relatedTo(root:Ref,nodes:readonly KnowledgeItem[],edges:readonly Relation[],now:number){
+export type RelatedItem=Readonly<{edge:Relation;node:KnowledgeItem;direction:"source"|"derived"}>;
+export function relatedTo(root:Ref,nodes:readonly KnowledgeItem[],edges:readonly Relation[],now:number):RelatedItem[]{
  const index=new Map(nodes.filter(n=>isAvailable(n,now)).map(n=>[revisionKey(n.ref),n]));
  const key=revisionKey(root);
  if(!index.has(key))return [];
- return edges.flatMap(edge=>{
+ return edges.flatMap((edge):RelatedItem[]=>{
   const from=revisionKey(edge.from),to=revisionKey(edge.to);
   if(from===to||!index.has(from)||!index.has(to))return [];
-  if(from===key)return [{edge,node:index.get(to)!,direction:"source" as const}];
-  if(to===key)return [{edge,node:index.get(from)!,direction:"derived" as const}];
+  if(from===key)return [{edge,node:index.get(to)!,direction:"source"}];
+  if(to===key)return [{edge,node:index.get(from)!,direction:"derived"}];
   return [];
  });
 }

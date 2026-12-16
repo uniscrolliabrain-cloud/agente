@@ -25,7 +25,9 @@ function ScopedKnowledge(){
   return ()=>ctrl.abort();
  },[kind,reload,session,tenant]);
  useEffect(()=>{
-  const ctrl=new AbortController();setDetailError("");setDetail(null);
+  // Opening another entry already cleared the previous one. Periodic revalidation keeps the
+  // verified content on screen and removes it only if the source no longer confirms it.
+  const ctrl=new AbortController();setDetailError("");
   if(!selected||!tenant)return;
   void readKnowledge(selected.id,ctrl.signal).then(result=>{
    if(!ctrl.signal.aborted&&session.isCurrent())setDetail(validateDetail(result,selected,tenant));
@@ -42,6 +44,6 @@ function ScopedKnowledge(){
  return <div className="agntia-workspace kw"><header className="kw-top"><span>Mi empresa / Conocimiento</span><button onClick={()=>{clear();setReload(n=>n+1);}}>Actualizar</button></header><div className="kw-body"><main className="kw-main"><article className="kw-paper"><h1>Conocimiento</h1><p>Consulta el conocimiento disponible en tu cuenta de esta empresa.</p><nav className="kw-tabs">{memoryKinds.map(k=><button key={k} aria-current={kind===k?"page":undefined} onClick={()=>{if(k!==kind){clear();setKind(k);}}}>{memoryLabels[k]}</button>)}</nav><label className="kw-search"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar por título"/></label>
  {loading&&<p role="status">Consultando conocimiento…</p>}{error&&<p role="alert">{error}</p>}{partial&&<p>La consulta puede no incluir toda la información disponible.</p>}
  {!loading&&!error&&<KnowledgeList items={rows.flatMap(r=>{const item=projectKnowledge(r,tenant??"");return item?[item]:[];})} query={query} coverage="partial" now={Date.now()} onOpen={ref=>{const r=rows.find(r=>r.id===ref.id&&String(r.revision)===ref.revision&&validRef(r,tenant??""));if(r){setDetail(null);setDetailError("");setSelected({...r});}}}/>}
- {selected&&<section><h2>{selected.title}</h2><button onClick={()=>{setSelected(null);setDetail(null);}}>Cerrar</button>{detailError&&<p role="alert">{detailError}</p>}{!detail&&!detailError&&<p>Verificando referencia…</p>}{detail&&detail.id===selected.id&&detail.revision===selected.revision&&validRef(detail,tenant??"")&&<><p>{epistemicLabel(detail.epistemic)}</p><p style={{whiteSpace:"pre-wrap"}}>{detail.body}</p><p>{sourceSummary(projectSources(detail,tenant??""),"partial").declared} fuentes citadas. Su disponibilidad todavía no está comprobada.</p><StudyPanel key={detail.id+":"+detail.revision} root={{id:detail.id,revision:detail.revision,kind:"memory"}}/>{detail.runtimeOutcome&&<p>Este registro describe un resultado, no necesariamente un objetivo empresarial conseguido.</p>}</>}</section>}
+ {selected&&<section><h2>{selected.title}</h2><button onClick={()=>{setSelected(null);setDetail(null);}}>Cerrar</button>{detailError&&<p role="alert">{detailError}</p>}{!detail&&!detailError&&<p>Verificando referencia…</p>}{detail&&detail.id===selected.id&&detail.revision===selected.revision&&validRef(detail,tenant??"")&&<><p>{epistemicLabel(detail.epistemic)}</p><p style={{whiteSpace:"pre-wrap"}}>{detail.body}</p><p>{sourceSummary(projectSources(detail,tenant??""),"partial").declared} {sourceSummary(projectSources(detail,tenant??""),"partial").declared===1?"fuente citada":"fuentes citadas"}. Su disponibilidad todavía no está comprobada.</p><StudyPanel key={detail.id+":"+detail.revision} root={{id:detail.id,revision:detail.revision,kind:"memory"}}/>{detail.runtimeOutcome&&<p>Este registro describe un resultado, no necesariamente un objetivo empresarial conseguido.</p>}</>}</section>}
  </article></main></div></div>;
 }

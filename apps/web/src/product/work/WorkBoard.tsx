@@ -20,7 +20,7 @@ export function WorkBoard({items,coverage,selected,onSelect,onMove,blockedKeys,s
  const move=(item:WorkItem,destination:Stage)=>{if(canMove(item,destination))onMove?.(item,destination);};
  const studio=skin==="studio";
  return <section aria-label="Organización del trabajo">
-  <input aria-label="Buscar trabajos" placeholder="Buscar trabajos" value={query} onChange={e=>setQuery(e.target.value)}/>
+  {(controlledQuery===undefined||onQueryChange)&&<input aria-label="Buscar trabajos" placeholder="Buscar trabajos" value={query} onChange={e=>setQuery(e.target.value)}/>}
   {coverage!=="complete"&&<p>Mostrando los trabajos consultados.</p>}
   <div className={studio?"bcs-kanban":"ta-board"}>
   {stages.map(stage=><section className={studio?"bcs-column":"ta-lane"} key={stage} onDragOver={e=>{const i=items.find(x=>refKey(x.ref)===dragged);if(i&&canMove(i,stage))e.preventDefault();}} onDrop={e=>{e.preventDefault();const i=items.find(x=>refKey(x.ref)===dragged);setDragged(null);if(i)move(i,stage);}}>

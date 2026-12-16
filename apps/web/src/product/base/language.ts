@@ -20,7 +20,7 @@ export function outcomeMessage(outcome:Outcome):string {
 /** Count of the actual supplied selection; never extrapolate a total. */
 export function countLabel(count:number,coverage:Coverage):string {
  if(!Number.isSafeInteger(count)||count<0)return "Sin datos suficientes";
- return coverage==="complete"?String(count):count+" registros consultados";
+ return coverage==="complete"?String(count):count+(count===1?" registro consultado":" registros consultados");
 }
 export function metricLabel(value:number|null,locale="es-ES"):string {
  return value===null||!Number.isFinite(value)?"Sin datos suficientes":new Intl.NumberFormat(locale).format(value);

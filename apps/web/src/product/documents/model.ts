@@ -1,7 +1,7 @@
 import type {Ref,Read} from "../base/contracts";
-import {refKey} from "../base/contracts";
+import {refKey,sameRevision} from "../base/contracts";
 export type DocumentItem=Readonly<{ref:Ref;name:string;mimeType:string;size:number;createdAt:string;pageCount?:number}>;
-export type DocumentFilter=Readonly<{query?:string;mimeType?:string;sort?:"recent"|"name"|"size"}>;
+export type DocumentFilter=Readonly<{query?:string;mimeType?:string;/** Visible format name: several MIME types can share one. */format?:string;sort?:"recent"|"name"|"size"}>;
 const normalize=(s:string)=>s.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("es").trim();
 export function filterDocuments(items:readonly DocumentItem[],filter:DocumentFilter):DocumentItem[]{
  const q=normalize(filter.query??"");
@@ -11,7 +11,7 @@ export function filterDocuments(items:readonly DocumentItem[],filter:DocumentFil
   const key=refKey(item.ref);
   if(seen.has(key))throw Error("Duplicate document reference");
   seen.add(key);
-  if((!q||normalize(item.name).includes(q))&&(!filter.mimeType||item.mimeType===filter.mimeType))result.push(item);
+  if((!q||normalize(item.name).includes(q))&&(!filter.mimeType||item.mimeType===filter.mimeType)&&(!filter.format||formatName(item.mimeType)===filter.format))result.push(item);
  }
  const date=(s:string)=>Number.isFinite(Date.parse(s))?Date.parse(s):-Infinity;
  return result.sort((a,b)=>{
@@ -46,6 +46,15 @@ export function formatName(mimeType:string):string{
  if(mime?.startsWith("audio/"))return "Audio";
  if(mime?.startsWith("video/"))return "Vídeo";
  return "Archivo";
+}
+const previewLimits={image:20_000_000,text:256_000} as const;
+/** What may be shown inline. The bytes must match the registered file: same exact revision,
+ * same kind of format and the registered size; otherwise there is no preview. */
+export function previewable(item:DocumentItem,content:Read<DocumentContent>):{kind:"image"|"text";blob:Blob}|null{
+ if(content.state!=="ready"||!sameRevision(content.value.ref,item.ref))return null;
+ const blob=content.value.blob,kind=previewKind(blob.type);
+ if((kind!=="image"&&kind!=="text")||kind!==previewKind(item.mimeType)||blob.size!==item.size||blob.size>previewLimits[kind])return null;
+ return {kind,blob};
 }
 /** Content comes from an authorized adapter, never a URL inferred from metadata. */
 export type DocumentContent={ref:Ref;blob:Blob};

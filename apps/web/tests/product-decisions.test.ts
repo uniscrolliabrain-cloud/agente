@@ -22,8 +22,8 @@ test("expired or unversioned decisions cannot be sent",()=>{
 test("receipt states do not imply unverified effects",()=>{
  const r={ref,title:"Trabajo",state:"confirmed" as const};
  assert.equal(effectLabel(r),"Pendiente de comprobar");
- assert.equal(effectLabel({...r,evidence:ref}),"Resultado confirmado");
- assert.notEqual(effectLabel({...r,state:"accepted_unconfirmed"}),effectLabel({...r,evidence:ref}));
+ assert.equal(effectLabel({...r,evidence:{...ref,kind:"receipt"}}),"Resultado confirmado");
+ assert.notEqual(effectLabel({...r,state:"accepted_unconfirmed"}),effectLabel({...r,evidence:{...ref,kind:"receipt"}}));
  assert.match(decisionResultLabel({state:"confirmed",ref,receipt:ref}),/No implica/);
 });
 test("uncertain decisions cannot be repeated",async()=>{

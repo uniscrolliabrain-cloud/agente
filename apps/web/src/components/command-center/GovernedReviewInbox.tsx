@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {captureSession,subscribeToSessionChanges} from "../../api/client";
 import {listOperationReviews,readOperationReview,rejectOperationReview,type ReviewCursor,type ReviewSnapshot} from "../../api/operations";
+import {DecisionCard} from "../../product/decisions/DecisionCard";
 
 export default function GovernedReviewInbox(){
  const [session]=useState(captureSession);
@@ -71,14 +72,13 @@ export default function GovernedReviewInbox(){
   {loaded&&!rows.length&&<p>{cursor?"Esta página no contiene revisiones visibles. Puedes continuar.":"No hay revisiones visibles en esta página."}</p>}
   {rows.map(row=><article key={row.id} className="v2-suggestion-card"><div><strong>{row.content.operation}</strong><p>Rol: {row.content.roleId} · Caduca: {new Date(row.expiresAt).toLocaleString("es-ES")}</p></div><button className="v2-pill" disabled={busy} onClick={()=>void open(row)}>Ver revisión</button></article>)}
   {cursor&&<button className="v2-pill" disabled={busy} onClick={()=>void load(cursor)}>Página siguiente</button>}
-  {selected&&<div className="v2-suggestion-card"><div style={{minWidth:0,overflowWrap:"anywhere"}}>
-   <h4>{selected.content.operation}</h4>
-   <p>Capacidad: {selected.content.capabilityId}</p><p>Propuesta: {selected.proposalId}</p><p>Principal: {selected.content.principal} · Rol: {selected.content.roleId}</p>
-   <p>Revisión: {selected.revision}</p><p>Digest de entrada: {selected.content.inputDigest}</p>
-   {selected.content.connection&&<p>Proveedor: {selected.content.connection.provider} · Cuenta: {selected.content.connection.account} · Generación: {selected.content.connection.connectionGeneration}</p>}
-   <p>El contenido exacto no está disponible. No se puede aprobar de forma informada.</p>
-   <button className="v2-pill" disabled={busy} onClick={()=>setSelected(null)}>Cerrar</button>
-   <button className="v2-pill" disabled={busy} onClick={()=>void reject()}>Rechazar revisión</button>
-  </div></div>}
+  {selected&&<DecisionCard decision={{ref:{source:"kernel",kind:"review",id:selected.id,revision:selected.revision},title:selected.content.operation,expiresAt:selected.expiresAt,exactContentAvailable:false,allowed:["reject"]}} now={Date.now()} busy={busy} onDecide={choice=>{if(choice==="reject")void reject();}} onClose={()=>{if(!busy)setSelected(null);}}>
+   {selected.content.connection&&<p>Cuenta: {selected.content.connection.account} ({selected.content.connection.provider})</p>}
+   <details style={{overflowWrap:"anywhere"}}><summary>Datos técnicos</summary>
+    <p>Capacidad: {selected.content.capabilityId}</p><p>Propuesta: {selected.proposalId}</p><p>Principal: {selected.content.principal} · Rol: {selected.content.roleId}</p>
+    <p>Revisión: {selected.revision}</p><p>Digest de entrada: {selected.content.inputDigest}</p>
+    {selected.content.connection&&<p>Generación de la conexión: {selected.content.connection.connectionGeneration}</p>}
+   </details>
+  </DecisionCard>}
  </section>;
 }

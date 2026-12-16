@@ -9,6 +9,6 @@ export function operationalMetrics(data:AnalyticsOverview,tenant:string,range:An
  return operationalCounts(data,tenant,range).map((row,i)=>({
   id:ids[i]!,label:labels[i]!,measure:{value:row.value,coverage:row.value===null?"unknown":"partial",unit:"count",basis:ids[i]!},
   period:i===0?"Últimos "+range.slice(0,-1)+" días · por actualización":"Estado actual",
-  scope:row.value===null?"Sin datos suficientes":"Registros consultados · total no confirmado"
+  scope:row.value===null?"":row.truncated?"Hay más registros de los consultados":"Registros consultados · total no confirmado"
  }));
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges, isSyntheticWorkspace } from "../api/client";
-import { isSpaceConnected, SPACE_LABELS } from "../lib/connected-spaces";
+import { isPilotSpace, isSpaceConnected, SPACE_LABELS } from "../lib/connected-spaces";
 import { searchEntries, validateHits, destinationFor } from "../product/navigation/search";
 import { globalSearch } from "../api/search";
 // COMMAND_PALETTE_WORKSPACES_V1
@@ -32,7 +32,8 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
   const [query, setQuery] = useState("");
   const [searchState,setSearchState]=useState<"idle"|"loading"|"ready"|"failed">("idle");
   // COMMAND_PALETTE_SEARCH_V1 - hits de la busqueda global.
-  const [hits, setHits] = useState<ReturnType<typeof validateHits>>([]);
+  // Each result set belongs to one query: another query never shows it, not even for one frame.
+  const [found, setFound] = useState<{ q: string; hits: ReturnType<typeof validateHits> }>({ q: "", hits: [] });
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -105,6 +106,13 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
       icon: <FileText size={14} />,
       run: () => { close(); onSelectView("documents"); },
     },
+    ...(["projects", "whatsapp", "memory", "formation", "apps"] as const).map((view) => ({
+      id: view,
+      label: "Ir a " + SPACE_LABELS[view],
+      hint: "",
+      icon: <LayoutDashboard size={14} />,
+      run: () => { close(); onSelectView(view); },
+    })),
     // COMMAND_PALETTE_WORKSPACES_V1
     ...WORKSPACE_ENTRIES.filter((w) => w.id === "centro-mando").map((w) => ({
       id: "ws:" + w.id,
@@ -116,17 +124,18 @@ function ScopedPalette({open,onClose,onSelectView,onNewChat}:Props){
   ];
 
   const q = query.trim();
-  const canNavigate=(view:AppView)=>session.isCurrent()&&(isSyntheticWorkspace()||isSpaceConnected(view));
+  const canNavigate=(view:AppView)=>session.isCurrent()&&(isSyntheticWorkspace()||isSpaceConnected(view)||isPilotSpace(view,session.session?.mode==="live"&&Boolean(session.session.tenantId),import.meta.env.VITE_CONNECTION_PILOT==="true",import.meta.env.VITE_KNOWLEDGE_PILOT==="true"));
+  const hits = found.q === q ? found.hits : [];
   // COMMAND_PALETTE_SEARCH_V1 - busqueda global con debounce 200ms.
   useEffect(()=>{
-    let active=true;
-    setHits([]);setSearchState("idle");
+    const controller=new AbortController();
+    setFound({q,hits:[]});setSearchState("idle");
     if(!open||q.length<2||!session.isCurrent())return;
     setSearchState("loading");
     const handle=window.setTimeout(()=>{
-      void globalSearch(q,10).then(list=>{if(active&&session.isCurrent()){setHits(validateHits(list));setSearchState("ready");}}).catch(()=>{if(active&&session.isCurrent()){setHits([]);setSearchState("failed");}});
+      void globalSearch(q,10,controller.signal).then(list=>{if(!controller.signal.aborted&&session.isCurrent()){setFound({q,hits:validateHits(list)});setSearchState("ready");}}).catch(()=>{if(!controller.signal.aborted&&session.isCurrent()){setFound({q,hits:[]});setSearchState("failed");}});
     },200);
-    return ()=>{active=false;window.clearTimeout(handle);};
+    return ()=>{controller.abort();window.clearTimeout(handle);};
   },[q,open,session]);
 
   const filtered = searchEntries(options.filter(o=>o.id==="new-chat"?canNavigate("chat"):canNavigate((o.id==="ws:centro-mando"?"centro-mando":o.id) as AppView)),q);
