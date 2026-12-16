@@ -2,6 +2,7 @@
 // WIRE_APPROVAL_INBOX_V1 - ApprovalModal delega a ApprovalInbox cuando aplica.
 // C3_APPROVAL_MODAL_V2 - reemplazado por ApprovalInbox para el flujo principal.
 import { useEffect, useState } from "react";
+import { captureSession, subscribeToSessionChanges } from "../api/client";
 import { X } from "lucide-react";
 import { decideAction, reconcileAction, getWorkspace } from "../api/actions";
 import type { ActionProposal } from "../types/api";
@@ -13,6 +14,14 @@ interface Props {
 }
 
 export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
+  const [session] = useState(captureSession);
+  const [active, setActive] = useState(session.isCurrent);
+  useEffect(() => {
+    const invalidate = () => { if (!session.isCurrent()) { setActive(false); setAction(null); setReconcileNote(""); } };
+    const unsubscribe = subscribeToSessionChanges(invalidate);
+    invalidate();
+    return unsubscribe;
+  }, [session]);
   const [action, setAction] = useState<ActionProposal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,25 +30,45 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
   const [reconcileNote, setReconcileNote] = useState("");
 
   useEffect(() => {
+    let cancelled = false;
+    setAction(null);
+    setReconcileNote("");
+    setError(null);
+    if (!session.isCurrent()) return;
     void (async () => {
       try {
         const ws = await getWorkspace();
-        const found = ws.actions.find((a) => a.taskId === taskId && a.status === "awaiting_review");
-        if (!found) setError("No hay acción pendiente para esta tarea");
-        else setAction(found);
+        if (cancelled || !session.isCurrent()) return;
+        const pending = ws.actions.filter((a) => a.taskId === taskId && a.status === "awaiting_review");
+        const uncertain = ws.actions.filter((a) => a.taskId === taskId && a.status === "outcome_unknown");
+        if (uncertain.length === 1) {
+          setAction(uncertain[0]!);
+          return;
+        }
+        if (uncertain.length > 1) {
+          setError("Hay efectos inciertos en esta tarea. Verifica el resultado con el proveedor antes de aprobar otra operación.");
+          setAction(null);
+          return;
+        }
+        if (pending.length !== 1) setError(pending.length ? "Hay varias revisiones; selecciona una acción concreta en la bandeja." : "No hay acción pendiente para esta tarea");
+        else setAction(pending[0]!);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Error cargando acción");
+        if (!cancelled && session.isCurrent()) setError(err instanceof Error ? err.message : "Error cargando acción");
       }
     })();
-  }, [taskId]);
+    return () => { cancelled = true; };
+  }, [taskId, session]);
 
   const decide = async (decision: "approve" | "deny") => {
-    if (!action) return;
+    if (!session.isCurrent() || !action || busy || action.taskId !== taskId || action.status !== "awaiting_review") return;
+    if (action.expiresAt && Date.parse(action.expiresAt) <= Date.now()) {
+      setError("Revisión caducada. Solicita una propuesta nueva.");
+      return;
+    }
     setBusy(true);
     try {
       await decideAction(action.id, action.hash, decision);
-      onChanged();
-      onClose();
+      if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al decidir");
     } finally {
@@ -49,18 +78,19 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
 
   // RECONCILE_MODAL_V1 — handler de reconciliación.
   const reconcile = async (outcome: "executed" | "not_executed") => {
-    if (!action) return;
+    if (!session.isCurrent() || !action || busy || action.taskId !== taskId || action.status !== "outcome_unknown") return;
     setBusy(true);
     try {
       await reconcileAction(action.id, outcome, reconcileNote || undefined);
-      onChanged();
-      onClose();
+      if (session.isCurrent()) { onChanged(); onClose(); }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al reconciliar");
     } finally {
       setBusy(false);
     }
   };
+
+  if (!active || !session.isCurrent()) return null;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -134,7 +164,9 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
                     setBusy(true);
                     try {
                       const { cancelAction } = await import("../api/actions");
+                      if (!session.isCurrent() || action.taskId !== taskId) return;
                       await cancelAction(action.id);
+                      if (!session.isCurrent()) return;
                       onChanged();
                       onClose();
                     } catch (err) {
@@ -149,7 +181,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
               </div>
             </>
           )}
-          {action && action.status === "outcome_unknown" && (
+          {action && action.taskId === taskId && action.status === "outcome_unknown" && (
             <>
               {/* RECONCILE_UI_V1 — UI de reconciliación. */}
               <div className="chat-error" style={{ marginBottom: 12 }}>
@@ -186,7 +218,7 @@ export default function ApprovalModal({ taskId, onClose, onChanged }: Props) {
               </button>
             </div>
           )}
-          {action && action.status !== "outcome_unknown" && action.status !== "expired" && action.status !== "failed" && (
+          {action && action.taskId === taskId && action.status === "awaiting_review" && (
             <>
               <div className="v2-suggestion-card" style={{ cursor: "default", marginBottom: 12 }}>
                 <div className="v2-suggestion-icon">!</div>
