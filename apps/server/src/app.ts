@@ -484,6 +484,10 @@ export async function createApp(
     readSharedProjection:createWorkspaceSharedProjectionReader({db:tdb,pdp,fieldFilter,authorizeRead:authorizeWorkspaceRead}),
     executeGovernedCommand,
   });
+  if (cognitionV2) {
+    const { createAuthorizedWorkspaceReferenceResolver } = await import("./engine/views/authorized-reference.ts");
+    cognitionV2.resolveWorkspaceReference = createAuthorizedWorkspaceReferenceResolver(workspaceModuleRegistry, workspaceDispatcher);
+  }
 
     const agent = new AgentService(
     tdb,

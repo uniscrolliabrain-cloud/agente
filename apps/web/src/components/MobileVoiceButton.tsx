@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
+import { captureSession, subscribeToSessionChanges } from "../api/client";
 
 const HOLD_MS = 420;
 
@@ -18,11 +19,16 @@ interface Recording {
   recorder?: MediaRecorder;
   stream?: MediaStream;
   started?: number;
+  session: ReturnType<typeof captureSession>;
+  generation: number;
 }
 
 export default function MobileVoiceButton({ disabled, listening, canDictate, onDictate, onNote }: Props) {
   const gesture = useRef<Recording | null>(null);
   const suppressClick = useRef(false);
+  const generation = useRef(0);
+  const latest = useRef({disabled, onNote});
+  latest.current = {disabled, onNote};
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,7 +44,17 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
     current.stream?.getTracks().forEach((track) => track.stop());
   }
 
-  useEffect(() => () => release(false), []);
+  useEffect(() => {
+    const unsubscribe = subscribeToSessionChanges(() => {
+      generation.current++;
+      release(false);
+      setRecording(false);
+    });
+    return () => { unsubscribe(); generation.current++; release(false); };
+  }, []);
+  useEffect(() => {
+    if (disabled) { generation.current++; release(false); setRecording(false); }
+  }, [disabled]);
 
   async function record(current: Recording) {
     current.held = true;
@@ -48,7 +64,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
         throw new Error("Grabación no disponible");
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (gesture.current !== current) {
+      if (gesture.current !== current || !current.session.isCurrent() || latest.current.disabled) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -58,7 +74,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
       recorder.ondataavailable = ({ data }) => { if (data.size) chunks.push(data); };
       recorder.onstop = () => {
         const clip = new Blob(chunks, { type: recorder.mimeType });
-        if (clip.size) onNote(clip, Math.max(1, Math.round((performance.now() - (current.started ?? 0)) / 1000)));
+        if (clip.size && current.generation === generation.current && current.session.isCurrent() && !latest.current.disabled) latest.current.onNote(clip, Math.max(1, Math.round((performance.now() - (current.started ?? 0)) / 1000)));
       };
       recorder.onerror = () => {
         if (gesture.current !== current) return;
@@ -92,7 +108,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
           suppressClick.current = false;
           if (listening) return;
           setError("");
-          const current: Recording = { pointer: event.pointerId, held: false };
+          const current: Recording = { pointer: event.pointerId, held: false, session: captureSession(), generation: ++generation.current };
           gesture.current = current;
           event.currentTarget.setPointerCapture(event.pointerId);
           current.timer = window.setTimeout(() => {
@@ -121,7 +137,7 @@ export default function MobileVoiceButton({ disabled, listening, canDictate, onD
       <span id="mobile-voice-help" className="mobile-chat-sr">Pulsa para dictar. Mantén pulsado para grabar y suelta para añadir la nota de voz al hilo.</span>
       {(recording || listening || error) && (
         <span className="mobile-voice-status" role="status">
-          {error || (recording ? "Grabando · suelta para enviar" : "Dictando…")}
+          {error || (recording ? "Grabando · suelta para añadir" : "Dictando…")}
         </span>
       )}
     </>
