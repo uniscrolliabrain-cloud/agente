@@ -280,7 +280,12 @@ export class ContextServingFacade {
       if(ref.kind==="longitudinal"){
         const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
         if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))throw Error("CONTEXT_CHANGED_RETRY");
-      }else if (!await this.resolve(identity, ref.id, ref.revision)) throw Error("CONTEXT_CHANGED_RETRY");
+      }else {
+        const current = await this.resolve(identity, ref.id, ref.revision);
+        if (!current || current.sourceEventId !== ref.sourceEventId ||
+            segments.find(segment => segment.refId === ref.id)?.text !== renderRecord(current))
+          throw Error("CONTEXT_CHANGED_RETRY");
+      }
     }
     // Revalidation catches a membership/policy change during preparation.
     await this.assertAuthorized(identity);
