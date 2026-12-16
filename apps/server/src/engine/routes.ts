@@ -9,6 +9,9 @@ import type {
 // AGENT_ROLE_V2_ROUTE ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â el schema vive en el dominio para que ruta y tipo no divergan.
 import { agentRoleSchema, type AgentRoleInput } from "../../../../packages/domain/src/agent.ts";
 import { AppError } from "../errors.ts";
+import { CodeCampaignStore } from "./code-campaign-store.ts";
+import { currentTenantScope } from "../tenant-scope.ts";
+import { TenantScopedStore } from "../db-tenant.ts";
 import { readTaskBoard } from "./task-board-read.ts";
 import type { AgentService } from "./service.ts";
 import type { AuthzDeps, PolicyContext } from "./authz/pdp.ts";
@@ -97,6 +100,21 @@ export function agentRoutes(
       inputEventId: z.string().min(1).max(200),
     }).optional() }).parse(raw).origin;
     return c.json(await service.createTask(c.get("owner"), raw, undefined, false, origin), 201);
+  });
+  // Organizational projections only; never grant execution or mutate tasks.
+  const campaignStore = (owner: string) => {
+    const scope = currentTenantScope();
+    if (!scope || scope.actorId !== owner || !(service.db instanceof TenantScopedStore))
+      throw new AppError("CODE_CAMPAIGN_SCOPE_DENIED", 403);
+    return new CodeCampaignStore(service.db, scope.tenantId, owner);
+  };
+  app.get("/code-campaigns", async c => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await campaignStore(c.get("owner")).listCampaigns());
+  });
+  app.get("/code-campaigns/:id/macroturns", async c => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await campaignStore(c.get("owner")).listMacroturns(c.req.param("id")));
   });
   // CODE_WORK_LIST_V1 - trabajos de codigo del usuario (estado, pregunta pendiente, eventos).
   app.get("/code-work", async (c) => c.json(await service.listCodeWork(c.get("owner"))));
