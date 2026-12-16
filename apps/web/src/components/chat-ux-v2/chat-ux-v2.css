@@ -1091,3 +1091,23 @@
 .chat-ux-v2 .cux-send.v2-send:disabled { opacity: .35; }
 .chat-ux-v2 .cux-composer button:focus-visible { outline: 2px solid var(--cux-muted); outline-offset: 2px; }
 .chat-ux-v2 .cux-dock, .chat-ux-v2 .cux-dock[data-phase="conv"] { background: transparent; box-shadow: none; }
+
+/* Transversal presentation: same neutral controls, retaining the sheet's geometry. */
+.minimal-side-chat { background: var(--v2-bg, #fdfdfd); color: var(--v2-text, #242421); }
+.minimal-side-chat .side-chat-head { background: transparent; box-shadow: none; }
+.minimal-side-chat .side-chat-empty { padding: 16px 8px; color: inherit; }
+.minimal-side-chat .side-chat-empty b { font-size: 16px; font-weight: 500; }
+.minimal-side-chat .side-chat-foot { background: transparent; box-shadow: none; min-width: 0; }
+.minimal-side-chat .v2-composer,
+.minimal-side-chat .v2-composer:hover,
+.minimal-side-chat .v2-composer:focus-within { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 22px; background: var(--v2-surface, #fff); box-shadow: none; padding: 8px 10px; }
+.minimal-side-chat .v2-composer textarea,
+.minimal-side-chat .v2-composer textarea:focus,
+.minimal-side-chat .v2-composer textarea:focus-visible { min-height: 28px; padding: 4px 6px; border: 0; outline: none; box-shadow: none; background: transparent; font-size: 16px; }
+.minimal-side-chat .v2-composer-bottom { padding-top: 2px; gap: 4px; }
+.minimal-side-chat .v2-composer-tools { min-width: 0; gap: 4px; flex-wrap: wrap; }
+.minimal-side-chat .v2-composer-tool { width: 36px; height: 36px; flex: 0 0 36px; }
+.minimal-side-chat .v2-send,
+.minimal-side-chat .v2-send:hover:not(:disabled) { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; background: var(--v2-text, #242421); color: var(--v2-surface, #fff); box-shadow: none; transform: none; }
+.minimal-side-chat .v2-send:disabled { opacity: .35; }
+.minimal-side-chat .v2-composer button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
