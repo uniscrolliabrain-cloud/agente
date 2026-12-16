@@ -193,6 +193,9 @@ export default function App() {
 
   const handleResolveView = useCallback(
     (intent: string, messageId: string, threadId: string) => {
+      // The API only serves views bound to a workspace and a chat message names none:
+      // in a real session this always failed and opened an error panel on every turn.
+      if (!isDemoSession()) return;
       void resolveView(intent, {
         messageId,
         threadId,

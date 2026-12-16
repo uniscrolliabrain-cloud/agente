@@ -200,14 +200,20 @@ try {
  assert(liveRequests.every(r=>r.method==="GET"),"Browsing a real session must not write");
  assert.deepEqual(liveErrors,[]);
  report.push("Real-auth session: connected spaces read the company, the rest say not connected, no demo data, no writes");
- await lp.route("**/api/code/**", route => route.fulfill({ status: 403, json: { error: "code_forbidden" } }));
- await lp.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
- await lp.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
- const deniedCode = lp.getByRole("region", { name: "Agntia Code" });
- await deniedCode.getByRole("alert").getByText("Tu sesión no tiene acceso a Agntia Code en esta empresa.").waitFor();
- assert.equal(await deniedCode.getByText("Demo · sin ejecución remota", { exact: true }).count(), 0);
- await deniedCode.getByRole("button", { name: "Volver a la app" }).click();
- report.push("Authenticated CODE session: server denial is shown without switching to demo");
+ // FOUNDER_CODE_CHAT_REMOVED_V1 - una sesion real ve el aviso de retirada, nunca
+ // el chat directo ni la vista previa, y no toca /api/code.
+ const assertCodeRetired=async(target,requests)=>{
+   await target.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+   await target.locator(".settings-menu").getByRole("button",{name:"Agntia Code"}).click();
+   const retired=target.locator(".code-retired");
+   await retired.getByText("El chat directo con el Computer se ha retirado.",{exact:false}).waitFor();
+   assert.equal(await target.locator(".agcode-shell").count(),0,"Live CODE must not open the direct chat or the demo");
+   await retired.getByRole("button",{name:"Cerrar",exact:true}).click();
+   await retired.waitFor({state:"detached"});
+   assert(!requests.some(r=>r.path.startsWith("/api/code")),"Live CODE must not call the removed proxy");
+ };
+ await assertCodeRetired(lp,liveRequests);
+ report.push("Authenticated CODE session: direct chat retired, no demo and no /api/code calls");
 
  const ownerContext=await browser.newContext({viewport:{width:1440,height:1000}});
  const op=await ownerContext.newPage(), ownerRequests=[], ownerErrors=[];
@@ -236,124 +242,8 @@ try {
  assert(ownerRequests.every(r=>r.method==="GET"));
  assert.deepEqual(ownerErrors,[]);
  report.push("Canonical real owner: live read-only WhatsApp, no fixtures or writes");
- const savedCode = {
-   id: "qa-code-session",
-   title: "Conversación anterior de CODE",
-   updatedAt: "2026-12-04T00:00:00Z",
-   checkout: "qa-checkout",
-   engine: "openhands",
-   model: "qwen/qwen3-coder-next",
-   provider: "openrouter",
- };
- const codeResponses = {
-   "/api/code/health": { ok: true, runReceipts: true, activeSession: null, lastExit: null },
-   "/api/code/loop": null,
-   "/api/code/chats": [savedCode],
-   "/api/code/tools": { policy: {}, operations: [], requests: [] },
-   "/api/code/controls": { engineRuns: false, terminal: false, sprints: false },
-   "/api/code/model-catalog": { models: [
-     { id: savedCode.model, label: "Qwen Coder Next", provider: "openrouter", engines: ["openhands"], configured: true },
-     { id: "amazon/ergo-1.0", label: "Amazon Ergo", provider: "openrouter", engines: ["openhands"], configured: true },
-   ], checkout: savedCode.checkout },
-   "/api/code/sessions/qa-code-session/messages": [{
-     ...savedCode, id: "qa-code-turn", sessionId: savedCode.id, text: "Mensaje anterior de CODE",
-   }],
-   "/api/code/sessions/qa-code-session/events": [],
-   "/api/code/sessions/qa-code-session/output/qa-code-turn": { records: [], next: 0, more: false },
- };
- let codeAvailable = true;
- let recoveryDelay = false;
- const codeSubmissions = [];
- let releaseFirstSend;
- const firstResponse = new Promise(resolve => { releaseFirstSend = resolve; });
- await op.route("**/api/code/**", async route => {
-   const path = new URL(route.request().url()).pathname;
-   if (path === "/api/code/runs" && route.request().method() === "POST") {
-     const body = route.request().postDataJSON();
-     codeSubmissions.push(body);
-     if (codeSubmissions.length === 1) { await firstResponse; return route.abort(); }
-     const saved = {...savedCode,id:body.sessionId,title:body.prompt,model:body.model};
-     codeResponses["/api/code/chats"].unshift(saved);
-     const sessionPath = "/api/code/sessions/" + saved.id;
-     codeResponses[sessionPath + "/messages"] = [{...saved,id:body.requestId,sessionId:saved.id,text:body.prompt}];
-     codeResponses[sessionPath + "/events"] = [{eventId:body.requestId+":exit",kind:"macroturn_completed"}];
-     codeResponses[sessionPath + "/output/" + body.requestId] = {
-       records:[{seq:1,stream:"stdout",data:Buffer.from(JSON.stringify({type:"text",text:"Respuesta parcial recuperada"})).toString("base64")}],
-       next:1,more:false,
-     };
-     // The bridge accepted the retry, but the client never received its response.
-     return route.abort();
-   }
-   if (route.request().method() !== "GET" || !Object.hasOwn(codeResponses, path)) return route.abort();
-   if (!codeAvailable && path === "/api/code/health") return route.fulfill({ status: 503, json: { error: "Computer de prueba no disponible" } });
-   if (recoveryDelay && path === "/api/code/health") await new Promise(resolve => setTimeout(resolve, 600));
-   return route.fulfill({ headers: { "X-Tenant-Id": canonicalUser.tenantId }, json: codeResponses[path] });
- });
- await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
- await op.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
- const founderCode = op.getByRole("region", { name: "Agntia Code" });
- await founderCode.getByRole("navigation", { name: "Conversaciones" }).getByRole("button", { name: savedCode.title }).waitFor();
- await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).waitFor();
- codeAvailable = false;
- const reconnect = founderCode.getByRole("button", { name: "Reconectar", exact: true });
- await reconnect.waitFor();
- assert.equal(await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).count(), 1);
- recoveryDelay = true;
- codeAvailable = true;
- await reconnect.click();
- const reconnecting = founderCode.getByRole("button", { name: "Reconectando…", exact: true });
- await reconnecting.waitFor();
- assert.equal(await reconnecting.isDisabled(), true);
- await reconnect.waitFor({ state: "detached" });
- await founderCode.getByText("Computer conectado", { exact: true }).waitFor();
- await founderCode.getByText("Mensaje anterior de CODE", { exact: true }).waitFor();
-
- await founderCode.getByRole("button", { name: "Nueva conversación" }).click();
- await founderCode.getByRole("button", { name: "Configuración" }).click();
- const settings = founderCode.getByRole("dialog");
- await settings.getByRole("combobox", { name: "Modelo", exact: true }).selectOption({ label: "Amazon Ergo" });
- assert.equal(await settings.getByRole("combobox", { name: "Motor", exact: true }).inputValue(), "openhands");
- await settings.getByRole("button", { name: "Cerrar", exact: true }).click();
- assert.equal(await founderCode.getByRole("combobox").count(),0);
- assert.equal(await founderCode.locator(".agcode-top button").count(),2);
- codeResponses["/api/code/controls"].engineRuns = true;
- const composer = founderCode.locator("textarea");
- await composer.fill("Recupera esta instrucción");
- const send = founderCode.getByRole("button", { name: "Enviar instrucción" });
- await send.click();
- const permission = founderCode.getByRole("dialog", { name: "Autorizar OpenHands" });
- await permission.waitFor();
- assert.equal(codeSubmissions.length,0);
- await permission.getByRole("button", {name:"Cancelar",exact:true}).click();
- assert.equal(await composer.inputValue(),"Recupera esta instrucción");
- await send.click();
- await permission.getByRole("button", {name:"Autorizar y enviar"}).click();
- await founderCode.locator("article").getByText("Recupera esta instrucción", { exact: true }).waitFor();
- await founderCode.getByRole("status").filter({hasText:"Enviando…"}).waitFor();
- assert.equal(await composer.inputValue(),"");
- releaseFirstSend();
- await founderCode.getByText("No se pudo confirmar el envío. El resultado del turno es desconocido.").waitFor();
- await op.reload({waitUntil:"domcontentloaded"});
- await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
- await op.locator(".settings-menu").getByRole("button", { name: "Agntia Code" }).click();
- await founderCode.getByText("Computer conectado", { exact: true }).waitFor();
- assert.equal(await composer.inputValue(),"Recupera esta instrucción");
- await op.setViewportSize({width:390,height:844});
- await send.click();
- await permission.getByRole("button", {name:"Autorizar y enviar"}).click();
- await founderCode.getByText("Respuesta parcial recuperada", { exact: true }).waitFor();
- assert.equal(await founderCode.locator("article").getByText("Recupera esta instrucción", { exact: true }).count(),1);
- assert.equal(await founderCode.getByText(/Actividad del coder/).count(),0);
- assert.ok((await composer.boundingBox()).width<390);
- await op.setViewportSize({width:1440,height:1000});
- assert.equal(await composer.inputValue(),"");
- assert.equal(codeSubmissions.length,2);
- assert.match(codeSubmissions[0].requestId,/^[a-f0-9-]{36}$/);
- assert.deepEqual(codeSubmissions[0],codeSubmissions[1]);
- report.push("Agntia Code founder fixture: restores the draft on reload and recovers one accepted turn by its original ID");
- await founderCode.getByRole("button", { name: "Volver a la app" }).click();
- await founderCode.waitFor({ state: "detached" });
- report.push("Agntia Code founder fixture: reconnects after a 503 without losing the open conversation");
+ await assertCodeRetired(op,ownerRequests);
+ report.push("Canonical real owner CODE: direct chat retired");
 
  if (process.env.VITE_PUBLIC_DEMO !== "false") {
    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
