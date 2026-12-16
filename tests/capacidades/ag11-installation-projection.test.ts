@@ -10,7 +10,7 @@ import type { CognitiveIdentity } from "../../packages/domain/src/cognition-v2.t
 
 test("AG11 C05: measured installation is descriptive until exact role, bundle and catalog intersect", async () => {
   const identity: CognitiveIdentity = {tenantId:"company-a",actorId:"user-a",owner:"user-a",policyRevision:"1",purpose:"chat"};
-  const contract = capabilityContractSchema.parse({id:"invoice.read",name:"Read invoice",kind:"tool"});
+  const contract = capabilityContractSchema.parse({id:"invoice.read",name:"Read invoice",kind:"tool",inputs:{schema:{type:"object",required:["invoiceId"],properties:{invoiceId:{type:"string"}}}},preconditions:["Authorized account"],requiresApproval:true});
   const registry = new CapabilityRegistry();
   const evidence: InstalledCapabilityEvidence[] = [];
   let dispatches = 0;
@@ -34,21 +34,36 @@ test("AG11 C05: measured installation is descriptive until exact role, bundle an
     authority:"none" as const,installable:false as const};
   const assignments={...body,digest:digest(body)};
   let allowed=false;
+  let contractReads=0;
+  let disclose=true;
+  let currentContract=contract;
   const ports:ProfessionalProjectionPorts={
     read:async()=>({tenantId:identity.tenantId,actorId:identity.actorId,policyRevision:identity.policyRevision,positionId:"finance",
       role:{id:"finance",active:true,allowedTools:allowed?[contract.id]:[],sops:[]},inventory,assignments,
       installations:evidence.map(({packageName,nativeId,version,contractDigest,state})=>({packageName,nativeId,version,contractDigest,state}))}),
     assertAuthorized:async()=>{},
-    canDisclose:async()=>true,
+    canDisclose:async()=>disclose,
+    readContract:async()=>{contractReads++;return currentContract;},
     authority:{slowCatalog:async()=>allowed?[{id:contract.id,kind:"capability",contractDigest:digest(contract)}]:[]},
   };
   const denied=await prepareProfessionalProjection(identity,ports);
   assert.equal(denied?.projection.rows[0]?.installationState,"installed");
   assert.equal(denied?.projection.rows[0]?.state,"not-confirmed");
+  assert.equal(denied?.projection.rows[0]?.requirements,undefined);
+  assert.equal(contractReads,0);
   allowed=true;
   const candidate=await prepareProfessionalProjection(identity,ports);
   assert.equal(candidate?.projection.rows[0]?.state,"proposal-candidate");
   assert.equal(candidate?.projection.authority,"none");
+  assert.deepEqual(candidate?.projection.rows[0]?.requirements,{requiredInputs:["invoiceId"],preconditions:["Authorized account"],requiresApproval:true,connectionState:"not-confirmed",omitted:false});
+  currentContract={...contract,version:"9.0.0"};
+  await assert.rejects(()=>candidate!.assertCurrent(),/PROFESSIONAL_REQUIREMENTS_CHANGED/);
+  currentContract=contract;
+  disclose=false;
+  const before=contractReads;
+  assert.deepEqual((await prepareProfessionalProjection(identity,ports))?.projection.rows,[]);
+  assert.equal(contractReads,before);
+  disclose=true;
   assert.equal(dispatches,0);
   allowed=false;
   await assert.rejects(()=>candidate!.assertCurrent(),/PROFESSIONAL_PROJECTION_CHANGED/);
