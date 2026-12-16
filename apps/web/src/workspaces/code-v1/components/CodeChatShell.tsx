@@ -1,3 +1,4 @@
+import { codeTargetKey } from "../studio-context";
 import { uploadFile } from "../../../api/files";
 import type { ChatAttachment } from "../../../types/api";
 import { useEffect, useRef, useState } from "react";
@@ -181,13 +182,13 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
      {thinking&&<CodeThinking sending={remote.submitting}/>}
     </div>:<div className="agcode-welcome"><CodeBrand size={92}/><h1>Agntia Code</h1></div>}
    </main>
-   {!live&&<div hidden={studio!=="campaigns"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="campaigns"?"block":"none"}}><CodeCampaignStudio/></div>}
+   {!live&&<div hidden={studio!=="campaigns"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="campaigns"?"block":"none"}}><CodeCampaignStudio target={target} onTarget={setTarget}/></div>}
    {!live&&<div hidden={studio!=="repositories"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="repositories"?"block":"none"}}><CodeRepositoryStudio target={target} onTarget={setTarget}/></div>}
    {!live&&<div hidden={studio!=="conversations"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="conversations"?"block":"none"}}><CodeConversationStudio chats={preview.chats} drafts={preview.drafts} onOpen={openChat}/></div>}
    {!live&&<div hidden={studio!=="policy"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="policy"?"block":"none"}}><CodePolicyStudio selection={selection} onSelection={setSelection} locked={!!active} draft={policyDraft} onDraft={setPolicyDraft}/></div>}
    {!live&&<div hidden={studio!=="editor"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="editor"?"block":"none"}}><CodeEditorStudio target={target} filesByTarget={filesByTarget} setFilesByTarget={setFilesByTarget}/></div>}
    {!live&&<div hidden={studio!=="execution"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="execution"?"block":"none"}}><CodeExecutionStudio target={target}/></div>}
-   {!live&&<div hidden={studio!=="review"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="review"?"block":"none"}}><CodeReviewStudio target={target} files={filesByTarget[JSON.stringify(target)]??[]}/></div>}
+   {!live&&<div hidden={studio!=="review"} style={{flex:"1 1 0",minHeight:0,overflow:"auto",display:studio==="review"?"block":"none"}}><CodeReviewStudio target={target} files={filesByTarget[codeTargetKey(target)]??[]}/></div>}
    <footer className="agcode-bottom" hidden={!!studio} style={studio?{display:"none"}:undefined}>
     {live&&remote.error&&<div className="agcode-row agcode-connection">
      <p role="alert" className="agcode-grow agcode-muted">{remote.reconnecting?"Comprobando conexión con Computer…":remote.error}</p>
