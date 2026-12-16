@@ -13,9 +13,32 @@ async function fixture(fn:(store:DurableThreadInterlocutorStore, events:Transver
  const db=await createStore(); let n=0; const events:TransversalBusEvent[]=[];
  try {if(schema)await ensureSchema(db); await fn(new DurableThreadInterlocutorStore(db,{now:()=>new Date(at),id:p=>p+ ++n},{emit:async(_i,name)=>{events.push(name);}}),events);}finally{await db.close();}
 }
-test("default state",async()=>fixture(async s=>{const state=await s.read(identity,"thread");assert.equal(state.revision,0);assert.deepEqual(state.current,{kind:"default"});},false));
-test("apply and durable read",{todo:true},async()=>fixture(async(s,e)=>{const receipt=await s.apply(identity,proposal,decision);assert.equal(receipt.state,"applied");assert.equal((await s.read(identity,"thread")).revision,1);assert.deepEqual((await s.read(identity,"thread")).current,proposal.to);assert.deepEqual(e,["conversation.routed"]);}));
-test("duplicate and stale",{todo:true},async()=>fixture(async(s,e)=>{const first=await s.apply(identity,proposal,decision);const duplicate=await s.apply(identity,proposal,decision);assert.equal(duplicate.state,"duplicate");assert.equal(duplicate.receiptId,first.receiptId);assert.equal((await s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2"},{...decision,proposalId:"p2",decisionId:"d2"})).state,"stale");assert.equal(e.length,1);}));
-test("concurrent revisions",{todo:true},async()=>fixture(async(s)=>{const results=await Promise.all([s.apply(identity,proposal,decision),s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2"},{...decision,proposalId:"p2",decisionId:"d2"})]);assert.deepEqual(results.map(x=>x.state).sort(),["applied","stale"]);}));
-test("tenant and actor isolation",{todo:true},async()=>fixture(async s=>{await s.apply(identity,proposal,decision);for(const other of [{...identity,tenantId:"B"},{...identity,actorId:"bob",owner:"bob"}]){assert.equal((await s.read(other,"thread")).revision,0);assert.deepEqual(await s.history(other,"thread",10),[]);await assert.rejects(s.apply(other,proposal,decision));}}));
-test("ordered history",{todo:true},async()=>fixture(async s=>{await s.apply(identity,proposal,decision);await s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2",expectedRevision:1,from:proposal.to,to:{kind:"default"}},{...decision,proposalId:"p2",decisionId:"d2",profileDigest:null});const h=await s.history(identity,"thread",10);assert.equal(h.length,2);assert.deepEqual(h.map(x=>x.revisionAfter),[2,1]);}));
+test("default state",async()=>fixture(async s=>{const state=await s.read(identity,"thread");assert.equal(state.revision,0);assert.deepEqual(state.current,{kind:"default"});}));
+test("apply and durable read",async()=>fixture(async(s,e)=>{const receipt=await s.apply(identity,proposal,decision);assert.equal(receipt.state,"applied");assert.equal((await s.read(identity,"thread")).revision,1);assert.deepEqual((await s.read(identity,"thread")).current,proposal.to);assert.deepEqual(e,["conversation.routed"]);}));
+test("duplicate and stale",async()=>fixture(async(s,e)=>{const first=await s.apply(identity,proposal,decision);const duplicate=await s.apply(identity,proposal,decision);assert.equal(duplicate.state,"duplicate");assert.equal(duplicate.receiptId,first.receiptId);assert.equal((await s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2"},{...decision,proposalId:"p2",decisionId:"d2"})).state,"stale");assert.equal(e.length,1);}));
+test("concurrent revisions",async()=>fixture(async(s)=>{const results=await Promise.all([s.apply(identity,proposal,decision),s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2"},{...decision,proposalId:"p2",decisionId:"d2"})]);assert.deepEqual(results.map(x=>x.state).sort(),["applied","stale"]);}));
+test("tenant and actor isolation",async()=>fixture(async s=>{await s.apply(identity,proposal,decision);for(const other of [{...identity,tenantId:"B"},{...identity,actorId:"bob",owner:"bob"}]){assert.equal((await s.read(other,"thread")).revision,0);assert.deepEqual(await s.history(other,"thread",10),[]);await assert.rejects(s.apply(other,proposal,decision));}}));
+test("ordered history",async()=>fixture(async s=>{await s.apply(identity,proposal,decision);await s.apply(identity,{...proposal,proposalId:"p2",idempotencyKey:"p2",expectedRevision:1,from:proposal.to,to:{kind:"default"}},{...decision,proposalId:"p2",decisionId:"d2",profileDigest:null});const h=await s.history(identity,"thread",10);assert.equal(h.length,2);assert.deepEqual(h.map(x=>x.revisionAfter),[2,1]);}));
+
+test("event observes committed revision and rollback emits nothing",async()=>{
+ const db=await createStore();let n=0;const observed:number[]=[];
+ try{await ensureSchema(db);const clock={now:()=>new Date(at),id:(p:string)=>p+ ++n};
+ const s=new DurableThreadInterlocutorStore(db,clock,{emit:async()=>{observed.push((await s.read(identity,"thread")).revision);}});
+ await assert.rejects(db.transaction(async()=>{await s.apply(identity,proposal,decision);throw Error("rollback");}),/rollback/);
+ assert.equal((await s.read(identity,"thread")).revision,0);assert.deepEqual(observed,[]);
+ await s.apply(identity,proposal,decision);assert.deepEqual(observed,[1]);
+ const restarted=new DurableThreadInterlocutorStore(db,clock,{emit:async()=>{}});
+ assert.deepEqual((await restarted.read(identity,"thread")).current,proposal.to);
+ }finally{await db.close();}
+});
+test("measure transfer latency",async()=>fixture(async s=>{const start=performance.now();await s.apply(identity,proposal,decision);console.log("AG04 apply ms:",performance.now()-start);}));
+const postgres=process.env.COGNITION_TEST_POSTGRES_URL;
+test("native Postgres concurrency",{skip:!postgres},async()=>{
+ const db=await createStore({databaseUrl:postgres}),other=await createStore({databaseUrl:postgres});
+ const i={...identity,tenantId:"ag04-"+crypto.randomUUID()};let n=0;const clock={now:()=>new Date(at),id:(p:string)=>p+ ++n};const sink={emit:async()=>{}};
+ try{await ensureSchema(db);const a=new DurableThreadInterlocutorStore(db,clock,sink),b=new DurableThreadInterlocutorStore(other,clock,sink);
+ const p={...proposal,tenantId:i.tenantId};const q={...p,proposalId:"p2",idempotencyKey:"p2"};
+ const results=await Promise.all([a.apply(i,p,decision),b.apply(i,q,{...decision,proposalId:"p2",decisionId:"d2"})]);
+ assert.deepEqual(results.map(x=>x.state).sort(),["applied","stale"]);assert.equal((await b.read(i,p.threadId)).revision,1);
+ }finally{await db.close();await other.close();}
+});
