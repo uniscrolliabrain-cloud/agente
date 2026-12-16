@@ -42,10 +42,16 @@ export default function PersonaSelector({ value, onChange }: Props) {
   }, [revision]);
 
   if (failedRevision === revision) return <div role="status">No se pudo consultar la lista de profesionales.</div>;
-  if (loadedRevision !== revision || personas.length === 0) return null;
+  if (loadedRevision !== revision) return null;
+  if (personas.length === 0 && !value) return null;
   const selected = personas.find((p) => p.personaId === value);
+  const labelFor = (p: PersonaEntry) => {
+    const base = `${p.displayName} · ${p.role}`;
+    return personas.some((other) => other.personaId !== p.personaId && other.displayName === p.displayName && other.role === p.role)
+      ? `${base} (${p.personaId})` : base;
+  };
   const selectionLabel = value
-    ? selected ? `Interlocutor seleccionado: ${selected.displayName}. La autorización se comprueba al enviar.` : "La selección actual no figura en el catálogo disponible."
+    ? selected ? `Interlocutor seleccionado: ${labelFor(selected)}. La autorización se comprueba al enviar.` : "La selección actual no figura en el catálogo disponible."
     : "Asistente seleccionado.";
 
   return (
@@ -71,7 +77,7 @@ export default function PersonaSelector({ value, onChange }: Props) {
           onClick={() => onChange?.(p.personaId)}
           style={{ padding: "4px 10px", fontSize: 12, fontWeight: value === p.personaId ? 600 : 400 }}
         >
-          {p.displayName} · {p.role}
+          {labelFor(p)}
         </button>
       ))}
     </div>
