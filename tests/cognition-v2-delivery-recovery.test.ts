@@ -87,3 +87,24 @@ test('C09 explicit consumers have independent ACKs while retries retain one fenc
   await assert.rejects(ledger.reserve(alice,snapshot.id,'card-1',1000,''),/INVALID_DELIVERY_CONSUMER/);
  }finally{await db.close();}
 });
+
+test('C09 invalidated deliveries are terminal and acknowledged replay honors snapshot authority',async()=>{
+ const db=await createStore();let now=Date.parse('2026-11-16T00:00:00Z');
+ try{
+  await installCognitionV2(db);const store=new CognitiveProjectionStore(db);await store.apply(record(),'1');
+  const context=new ContextServingFacade(store,{authorize:async()=>true},()=>now),ledger=new CardDeliveryLedger(context,()=>now);
+  const snapshot=await context.getSnapshot(alice,{query:'',maxTokens:4000,maxRefs:10});
+  const first=await ledger.reserve(alice,snapshot.id,'card-1',1000,'invalidated');assert.ok(first);
+  await db.rawQuery("UPDATE cognition_v2_deliveries SET status='invalidated',lease_until=NULL WHERE tenant=$1 AND id=$2",['A',first.id]);
+  assert.equal(await ledger.reserve(alice,snapshot.id,'card-1',1000,'invalidated'),null);
+  const second=await ledger.reserve(alice,snapshot.id,'card-1',1000,'completed');assert.ok(second);
+  assert.equal(await ledger.rendered(alice,second.id,second.fence),true);
+  assert.equal(await ledger.ack(alice,second.id,second.fence,'server-receipt'),true);
+  assert.equal(await ledger.ack(alice,second.id,second.fence,'server-receipt'),true);
+  assert.equal(await ledger.ack({...alice,purpose:'task'},second.id,second.fence,'server-receipt'),false);
+  await store.revoke('A','card-1');
+  assert.equal(await ledger.ack(alice,second.id,second.fence,'server-receipt'),false);
+  const [row]=await db.rawQuery<{status:string}>('SELECT status FROM cognition_v2_deliveries WHERE tenant=$1 AND id=$2',['A',second.id]);
+  assert.equal(row.status,'acknowledged','historical receipt is preserved');
+ }finally{await db.close();}
+});

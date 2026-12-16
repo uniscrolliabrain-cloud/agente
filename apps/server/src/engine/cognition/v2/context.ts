@@ -193,7 +193,8 @@ export class ContextServingFacade {
       if(await this.projections.revoked(identity.tenantId,ref.id))return null;
       return {id:ref.id,body:text,epistemic:"untrusted_journal_excerpt"};
     }
-    if(completedTurn&&!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
+    // Derived memories must bind to a completed human receipt even without an explicit origin.
+    if(!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
     // Never infer source completeness from the first missing segment.
     const chunks=await this.longitudinal.resolveSource?.(identity,ref.id,16);
@@ -202,6 +203,7 @@ export class ContextServingFacade {
     if(Buffer.byteLength(body,"utf8")>16000)return null;
     await this.assertAuthorized(identity);
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    if(!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
     return {id:ref.id,body,epistemic:"untrusted_journal_excerpt"};
   }
 
@@ -261,11 +263,14 @@ export class ContextServingFacade {
         }
       }
     }
+    const selectedIds = new Set<string>();
     for (const r of eligible) {
       if (refs.length >= options.maxRefs-narrative.length) break;
+      if (selectedIds.has(r.id)) continue;
       const text = renderRecord(r);
       const tokens = this.countTokens(text);
       if (!Number.isSafeInteger(tokens) || tokens < 0 || tokens + usedTokens + narrativeTokens > options.maxTokens) continue;
+      selectedIds.add(r.id);
       refs.push({ id: r.id, revision: r.revision, sourceEventId: r.sourceEventId });
       segments.push({ refId: r.id, text, trust: "untrusted_data", tokens }); usedTokens += tokens;
     }
@@ -275,7 +280,12 @@ export class ContextServingFacade {
       if(ref.kind==="longitudinal"){
         const bound=await this.longitudinal?.resolveSegment?.(identity,ref.id.slice("longitudinal:".length));
         if(!bound||bound.sourceEventId!==ref.sourceEventId||segments.find(s=>s.refId===ref.id)?.text!==canonicalJson({kind:"longitudinal_excerpt",content:bound.text,sourceEventId:bound.sourceEventId}))throw Error("CONTEXT_CHANGED_RETRY");
-      }else if (!await this.resolve(identity, ref.id, ref.revision)) throw Error("CONTEXT_CHANGED_RETRY");
+      }else {
+        const current = await this.resolve(identity, ref.id, ref.revision);
+        if (!current || current.sourceEventId !== ref.sourceEventId ||
+            segments.find(segment => segment.refId === ref.id)?.text !== renderRecord(current))
+          throw Error("CONTEXT_CHANGED_RETRY");
+      }
     }
     // Revalidation catches a membership/policy change during preparation.
     await this.assertAuthorized(identity);
@@ -388,7 +398,7 @@ export class CardDeliveryLedger {
       await db.rawQuery(`INSERT INTO cognition_v2_deliveries(tenant,id,actor,card_id,revision,snapshot_id,status,consumer_ref)
         VALUES($1,$2,$3,$4,$5,$6,'pending',$7) ON CONFLICT DO NOTHING`, [identity.tenantId, id, identity.actorId, cardId, ref.revision, snapshotId, consumerRef ?? null]);
       const [lease] = await db.rawQuery<{ fence: string }>(`UPDATE cognition_v2_deliveries SET status='leased',fence=fence+1,lease_until=$4
-        WHERE tenant=$1 AND id=$2 AND actor=$3 AND status<>'acknowledged' AND (lease_until IS NULL OR lease_until<=$5) RETURNING fence`,
+        WHERE tenant=$1 AND id=$2 AND actor=$3 AND status IN ('pending','leased','rendered') AND (lease_until IS NULL OR lease_until<=$5) RETURNING fence`,
         [identity.tenantId, id, identity.actorId, new Date(this.clock() + leaseMs).toISOString(), new Date(this.clock()).toISOString()]);
       return lease ? { id, fence: Number(lease.fence), cardId, revision: ref.revision } : null;
     });
@@ -436,8 +446,8 @@ export class CardDeliveryLedger {
       await this.context.assertAuthorized(identity);
       const [delivery] = await db.rawQuery<{ snapshot_id: string; status: string; receipt_id: string; fence: string }>(`SELECT snapshot_id,status,receipt_id,fence FROM cognition_v2_deliveries WHERE tenant=$1 AND id=$2 AND actor=$3 FOR UPDATE`, [identity.tenantId, id, identity.actorId]);
       if (!delivery || Number(delivery.fence) !== fence) return false;
-      if (delivery.status === "acknowledged") return state === "acknowledged" && delivery.receipt_id === receiptId;
       if (!await this.context.readSnapshot(identity, delivery.snapshot_id)) return false;
+      if (delivery.status === "acknowledged") return state === "acknowledged" && delivery.receipt_id === receiptId;
       const rows = await db.rawQuery(`UPDATE cognition_v2_deliveries SET status=$5,receipt_id=$6 WHERE tenant=$1 AND id=$2 AND actor=$3
         AND fence=$4 AND lease_until>$7 AND status=$8 RETURNING id`,
       [identity.tenantId, id, identity.actorId, fence, state, receiptId ?? null, new Date(this.clock()).toISOString(), state === "rendered" ? "leased" : "rendered"]);
