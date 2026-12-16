@@ -38,3 +38,13 @@ test("shared reader rejects a foreign source even if the storage port is defecti
  const read=createWorkspaceSharedProjectionReader({db:foreign,pdp,fieldFilter,authorizeRead:async()=>true});
  await assert.rejects(run(()=>read(req)),/WORKSPACE_SHARED_SOURCE_TENANT_MISMATCH/);
 });
+
+test("shared reader denies disclosure when an earlier field is revoked during later reads",async()=>{
+ let revoked=false;
+ const pdp:AuthzDeps["pdp"]={can:async(_ctx,_action,_resource,field,target)=>{
+   if(target.ownerId==="private-owner"){revoked=true;return "deny";}
+   return revoked&&field==="name"?"deny":"allow";
+ }};
+ const read=createWorkspaceSharedProjectionReader({db,pdp,fieldFilter,authorizeRead:async()=>true});
+ await assert.rejects(run(()=>read(req)),/Acceso revocado/);
+});
