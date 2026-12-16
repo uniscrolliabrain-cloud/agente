@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
+import { capabilityContractSchema, type CapabilityContract } from "../../../../../packages/domain/src/capability.ts";
 import { indexSemanticLexicon, semanticLexiconSchema, semanticIdentitySchema } from "../../../../../packages/domain/src/semantic-lexicon.ts";
 import { digest } from "../cognition/v2/storage.ts";
 import type { CapabilityProvider } from "./registry.ts";
@@ -8,6 +8,35 @@ const declaration = z.strictObject({
   id: z.string().min(1).max(200),
   semantic: semanticIdentitySchema.nullable(),
 });
+
+/** Bounded declarative metadata from the exact published contract. It does
+ * not validate an input, establish a connection or grant dispatch. Legacy
+ * schemas without an explicit object shape remain unknown. */
+export interface ProfessionalCapabilityRequirements {
+  requiredRootInputs: string[] | null;
+  preconditions: string[];
+  contractRequiresApproval: boolean;
+  connectionState: "not-confirmed";
+  omitted: boolean;
+}
+function describeRequirements(contract: CapabilityContract): ProfessionalCapabilityRequirements | undefined {
+  const raw = contract.inputs.schema;
+  const schema = raw && typeof raw === "object" && !Array.isArray(raw)
+    ? raw as Record<string,unknown> : undefined;
+  const hasInputs = Object.keys(contract.inputs).length > 0;
+  if (!hasInputs && !contract.preconditions.length && !contract.requiresApproval) return undefined;
+  const required = schema?.required;
+  const known = schema?.type === "object" &&
+    !["allOf","anyOf","oneOf","if","$ref","dependentRequired","dependentSchemas"].some(key => Object.hasOwn(schema,key)) &&
+    (required === undefined || (Array.isArray(required) && required.every(value => typeof value === "string")));
+  const names = known && Array.isArray(required) ? required as string[] : [];
+  const selected = [...new Set(names.filter(value => value.length > 0 && value.length <= 200))].slice(0,20);
+  // Never emit raw schemas, input values, account identifiers or provider responses.
+  const preconditions = contract.preconditions.filter(value => value.length <= 250).slice(0,5);
+  return {requiredRootInputs:known ? selected : null,preconditions,
+    contractRequiresApproval:contract.requiresApproval,connectionState:"not-confirmed",
+    omitted:(hasInputs && !known)||selected.length!==names.length||preconditions.length!==contract.preconditions.length};
+}
 
 /** Descriptive inventory of candidates against the current native tenant bundle.
  * Caller authorizes discovery; neither inventory nor registration grants dispatch. */
@@ -38,8 +67,10 @@ export async function reconcileCapabilityInventory(
   const rows = declarations.map(d=>{
     const nativeId = d.semantic?.family === "capability" ? index.resolve("capability-registry",d.semantic) : null;
     const contract = nativeId === null ? undefined : byId.get(nativeId);
+    const requirements = contract ? describeRequirements(contract) : undefined;
     return {id:d.id,semantic:d.semantic,nativeId,status:contract?"registered-in-bundle":"unresolved",
-      contractVersion:contract?.version??null,contractDigest:contract?digest(contract):null};
+      contractVersion:contract?.version??null,contractDigest:contract?digest(contract):null,
+      ...(requirements ? {requirements} : {})};
   }).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   if (digest(await read()) !== digest(contracts)) throw Error("AGNTES_CAPABILITY_CHANGED");
   await assertAuthorized();

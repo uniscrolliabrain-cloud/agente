@@ -1,4 +1,3 @@
-import { capabilityContractSchema } from "../../../../../packages/domain/src/capability.ts";
 import type { AgentRole } from "../../../../../packages/domain/src/agent.ts";
 import type { CognitiveIdentity } from "../../../../../packages/domain/src/cognition-v2.ts";
 import type { AuthorityGate } from "../authority/gate.ts";
@@ -29,13 +28,11 @@ export interface ProfessionalProjectionPorts {
   }|null>;
   assertAuthorized(identity:CognitiveIdentity, subject?: ProfessionalProjectionSubject):Promise<void>;
   authority:Pick<AuthorityGate,"slowCatalog">;
-  /** Optional trusted, tenant-scoped contract reader. No connection or provider probing. */
-  readContract?(identity:CognitiveIdentity, nativeId:string):Promise<unknown>;
   // Explicit field-level disclosure decision, independent of proposal eligibility.
   canDisclose(identity:CognitiveIdentity, row:Inventory["rows"][number], subject?: ProfessionalProjectionSubject):Promise<boolean>;
 }
 
-export interface ProfessionalProjectionSource extends Pick<ProfessionalProjectionPorts, "assertAuthorized" | "canDisclose" | "readContract"> {
+export interface ProfessionalProjectionSource extends Pick<ProfessionalProjectionPorts, "assertAuthorized" | "canDisclose"> {
   read(identity: CognitiveIdentity, subject?: ProfessionalProjectionSubject): Promise<Omit<NonNullable<Awaited<ReturnType<ProfessionalProjectionPorts["read"]>>>, "installations"> | null>;
 }
 
@@ -82,24 +79,10 @@ export async function prepareProfessionalProjection(identity:CognitiveIdentity,p
       const identityKey = r.nativeId && JSON.stringify([r.semantic, r.nativeId, r.contractDigest]);
       if (identityKey && displayed.has(identityKey)) continue;
       if (identityKey) displayed.add(identityKey);
-      // Only expose bounded declarative requirements of the exact disclosed, installed,
-      // published proposal candidate. Missing metadata is unknown, not a denial or grant.
-      let requirements: { requiredInputs: string[]; preconditions: string[]; requiresApproval: boolean; connectionState: "not-confirmed"; omitted: boolean } | undefined;
-      if(candidate && r.nativeId && ports.readContract){
-        const rawContract=await ports.readContract(scope,r.nativeId);
-        if(rawContract!==undefined && rawContract!==null){
-          const contract=capabilityContractSchema.parse(rawContract);
-          if(contract.id!==r.nativeId||contract.version!==r.contractVersion||digest(contract)!==r.contractDigest)
-            throw Error("PROFESSIONAL_REQUIREMENTS_CHANGED");
-          const schema=contract.inputs.schema;
-          const required=schema && typeof schema==="object" && "required" in schema && Array.isArray(schema.required)
-            ? schema.required.filter((v):v is string=>typeof v==="string") : [];
-          const inputNames=required.filter(v=>v.length<=200).slice(0,20);
-          const preconditions=contract.preconditions.slice(0,10);
-          requirements={requiredInputs:inputNames,preconditions,requiresApproval:contract.requiresApproval,
-            connectionState:"not-confirmed",omitted:inputNames.length!==required.length||preconditions.length!==contract.preconditions.length};
-        }
-      }
+      // Requirements are carried by the existing authorized inventory and
+      // bound to its digest. Only an exact disclosed proposal candidate may
+      // present them. No second contract reader or composition port.
+      const requirements=candidate ? r.requirements : undefined;
       rows.push({declarationId:r.id,semantic:r.semantic,nativeId:r.nativeId,
         state:candidate?"proposal-candidate":r.status==="unresolved"?"unresolved":"not-confirmed",
         installationState:installationConfirmed?"installed":"not-confirmed",
