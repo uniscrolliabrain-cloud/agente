@@ -2,7 +2,7 @@ import {useState,type ReactNode} from "react";
 import {refKey,type Coverage,type Ref} from "../base/contracts";
 import {filterWork,groupWork,prepareMove,stageLabels,stages,workStatusLabel,type WorkItem,type Stage} from "./model";
 type Props={
- items:readonly WorkItem[];coverage:Coverage;selected?:Ref;
+ items:readonly WorkItem[];coverage:Coverage;selected?:Ref;query?:string;onQueryChange?:(query:string)=>void;
  onSelect:(ref:Ref)=>void;
  onMove?:(item:WorkItem,destination:Stage)=>void;
  blockedKeys?:ReadonlySet<string>;
@@ -10,8 +10,10 @@ type Props={
  renderExtra?:(item:WorkItem)=>ReactNode;
 };
 /** Controlled board: all records come from the caller; no local business store. */
-export function WorkBoard({items,coverage,selected,onSelect,onMove,blockedKeys,skin="tasks",renderExtra}:Props){
- const [query,setQuery]=useState("");
+export function WorkBoard({items,coverage,selected,onSelect,onMove,blockedKeys,skin="tasks",renderExtra,query:controlledQuery,onQueryChange}:Props){
+ const [localQuery,setLocalQuery]=useState("");
+ const query=controlledQuery??localQuery;
+ const setQuery=onQueryChange??setLocalQuery;
  const grouped=groupWork(filterWork(items,{query}));
  const [dragged,setDragged]=useState<string|null>(null);
  const canMove=(item:WorkItem,destination:Stage)=>!!onMove&&!blockedKeys?.has(refKey(item.ref))&&prepareMove(item,destination,"check").ok;
