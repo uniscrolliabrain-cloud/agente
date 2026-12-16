@@ -55,15 +55,17 @@ export default function SidebarChat({
   const threadRef = useRef(chat.threadId);
   threadRef.current = chat.threadId;
   const bodyRef = useRef<HTMLDivElement>(null);
+  const pinnedToBottom = useRef(true);
   const call = selectedCall?.thread === chat.threadId ? selectedCall : null;
 
   useEffect(() => {
     setCall((current) => current?.thread === chat.threadId ? current : null);
+    pinnedToBottom.current = true;
   }, [chat.threadId]);
 
   useEffect(() => {
     const node = bodyRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
+    if (node && pinnedToBottom.current) node.scrollTop = node.scrollHeight;
   }, [chat.messages.length, chat.streamBuf, chat.streaming, notes.length, reports.length, call]);
 
   useEffect(() => {
@@ -103,7 +105,11 @@ export default function SidebarChat({
       <ChatInput
         {...(codeWork.enabled ? { onDelegateCode: codeWork.delegate } : {})}
         multimodal={multimodal}
-        onSend={chat.send}
+        onSend={(text, attachment) => {
+          pinnedToBottom.current = true;
+          onRevealMobileBody?.();
+          chat.send(text, attachment);
+        }}
         onCancel={chat.cancel}
         streaming={chat.streaming}
         sendDisabled={chat.sendDisabled}
@@ -160,7 +166,10 @@ export default function SidebarChat({
           }}
         />
       )}
-      <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)}>
+      <div className="side-chat-body" ref={bodyRef} hidden={Boolean(call)} onScroll={() => {
+        const node = bodyRef.current;
+        if (node) pinnedToBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96;
+      }}>
         {chat.messages.length === 0 && !hasLocalEntries ? (
           <div className="side-chat-empty"><b>¿En qué te ayudo hoy?</b></div>
         ) : (
