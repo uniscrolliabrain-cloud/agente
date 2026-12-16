@@ -11,7 +11,9 @@ export const TRANSVERSAL_TABLES = [
 
 /** Solo con Postgres compartido: en una base por empresa el aislamiento es la propia base. */
 export async function tenantPolicy(db: Store, table: typeof TRANSVERSAL_TABLES[number]): Promise<void> {
-  if (db.backend !== "postgres" || !db.recordsRls) return;
+  if (db.backend === "postgres" && db.recordsRls) await applyTenantPolicy(db, table);
+}
+export async function applyTenantPolicy(db: Store, table: typeof TRANSVERSAL_TABLES[number]): Promise<void> {
   const unexpected = await db.rawQuery("SELECT polname FROM pg_policy WHERE polrelid=$1::regclass AND polname<>'cognition_tenant_isolation'", [table]);
   if (unexpected.length) throw Error("TRANSVERSAL_UNREVIEWED_POLICY:" + table);
   await db.rawQuery(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);

@@ -15,6 +15,7 @@ El servidor utiliza Hono. La composición de rutas está en `apps/server/src/app
 | /api/events | Acontecimientos |
 | /api/rag | Recuperación |
 | /api/threads | Conversaciones |
+| /api/transversal | Entregas de encargos y mensajes entre personas (solo con TRANSVERSAL_V3) |
 | /api/documents | Lectura documental |
 | /api/computer | Computer |
 | /api/views, /api/workspaces | Representación e interacción |

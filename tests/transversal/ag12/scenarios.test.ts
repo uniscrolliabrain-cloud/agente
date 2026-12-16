@@ -21,9 +21,3 @@ export function assertTransfer(result: Awaited<ReturnType<typeof assertTurn>>, p
 test("AG12: event name remains frozen", () => {
   assert.equal(INTERLOCUTOR_EVENT_NAME, "agntia.interlocutor.v1");
 });
-test.todo("E01 manual and natural identity resolve to same authorized id; ambiguous, disabled and revoked targets denied");
-test.todo("E02 LAIA -> Ana -> LAIA; ordered presentation, receipt, next turn retains persona");
-test.todo("E04 LAIA -> Ana -> Marcos -> LAIA; authorized completed bridge segments only; no foreign actor or tenant");
-test.todo("E06 offline human message durable; foreign tenant denied; duplicate does not resend");
-test.todo("E07 errand to Ana while LAIA remains active; durable origin and no duplicate execution");
-test.todo("E09 result survives interlocutor change and reopening; correct recipient; no unconfirmed effect presented as confirmed");

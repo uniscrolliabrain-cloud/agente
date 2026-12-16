@@ -61,8 +61,8 @@ test("cada carril solo puede tocar su carpeta y nadie el contrato ni el código 
 });
 
 test("versión del contrato", () => {
-  assert.equal(TRANSVERSAL_CONTRACT_VERSION, "transversal-v3.0");
+  assert.equal(TRANSVERSAL_CONTRACT_VERSION, "transversal-v3.1");
   // Huella del contrato congelado: si cambia, alguien editó el contrato fuera del cableado.
   const source = readFileSync(new URL("../../packages/domain/src/transversal.ts", import.meta.url), "utf8");
-  assert.equal(createHash("sha256").update(source).digest("hex"), "7189e4b55c91852358fc43b83818fcffdebe30dff35325ad6f825ec735818ef5");
+  assert.equal(createHash("sha256").update(source).digest("hex"), "33f906a7786e224c68ea93f700c4c02b8ed872c29d97aa5792fa3ddeab9773ae");
 });

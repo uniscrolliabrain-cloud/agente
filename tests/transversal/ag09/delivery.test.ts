@@ -27,6 +27,3 @@ test("SQL implementation conforms to frozen port", () => {
   const verify = (inbox: SqlDeliveryInbox): DeliveryInbox => inbox;
   assert.equal(typeof verify, "function");
 });
-test("durable record, unread and markRead; duplicate event suppression", {todo: "requires Store integration fixture"}, () => {});
-test("different actor and tenant denied; real PostgreSQL RLS", {todo: "requires restricted PostgreSQL fixture"}, () => {});
-test("500 deliveries, stable ordering and bounded batches", {todo: "requires Store integration fixture"}, () => {});

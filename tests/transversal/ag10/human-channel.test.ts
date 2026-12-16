@@ -20,7 +20,7 @@ test("unknown member does not accept messages",()=>fixture(async c=>{assert.deep
 test("revoked sender is denied",()=>fixture(async c=>{await assert.rejects(c.availability({...identity,actorId:"revoked"},"bob"),/IDENTITY_REVOKED/);}));
 test("send and inbox",()=>fixture(async(c,_db,events)=>{const m=await c.send(identity,input);assert.deepEqual(await c.inbox(bob,10),[m]);assert.deepEqual(await c.inbox(identity,10),[]);assert.equal(m.deliveredAt,null);assert.equal(m.readAt,null);assert.deepEqual(events,["transversal.human_message.sent"]);}));
 test("sequential duplicate",()=>fixture(async(c,_db,events)=>{const a=await c.send(identity,input);assert.deepEqual(await c.send(identity,input),a);assert.equal(events.length,1);}));
-test("concurrent duplicate",{todo:true},()=>fixture(async c=>{const [a,b]=await Promise.all([c.send(identity,input),c.send(identity,input)]);assert.equal(a.messageId,b.messageId);}));
+test("concurrent duplicate",()=>fixture(async c=>{const [a,b]=await Promise.all([c.send(identity,input),c.send(identity,input)]);assert.equal(a.messageId,b.messageId);}));
 test("self send",()=>fixture(async c=>{await assert.rejects(c.send(identity,{...input,toActorId:"alice"}),/SAME_INTERLOCUTOR/);}));
 test("outside tenant or inactive destination",()=>fixture(async c=>{await assert.rejects(c.send(identity,{...input,toActorId:"outsider"}),/TARGET_NOT_AUTHORIZED/);}));
 test("blank and oversized text",()=>fixture(async c=>{for(const text of [" ","x".repeat(4001)])await assert.rejects(c.send(identity,{...input,text}),/INVALID_MESSAGE/);}));

@@ -2,6 +2,8 @@
 
 Durante la campaña nadie toca el código existente. Esta fase sí lo hace, en este orden, en la rama `campaign/transversal-v3/cableado` creada desde main. Cada paso es un commit pequeño, con sus tests, y queda **apagado** salvo `TRANSVERSAL_V3=1` y el tenant en `TRANSVERSAL_V3_TENANTS`.
 
+> **Hecho el 2026-12-16** en `campaign/transversal-v3/cableado`. Diferencias con este plan: la composición está en `engine/transversal/compose.ts`; las tablas las instala ese módulo con su inventario propio (`transversal/rls.ts`) y solo si la bandera está activa; el chat web tenía tres superficies, no una (`ChatPanelUX`, `SidebarChat` y `MessageBubble`); la autoridad usa `tenantAccess`, porque el PDP no tiene política de hilos para personas y lo denegaba todo. Pendiente: la certificación con el modelo real y tu sesión (paso 8).
+
 ## Orden
 
 1. **Integrar los 12 carriles en la rama de cableado** (merge de `ag01` … `ag12`). No puede haber conflictos porque las carpetas son disjuntas. Ejecutar todos los tests de `tests/transversal/**` y `pnpm typecheck`.

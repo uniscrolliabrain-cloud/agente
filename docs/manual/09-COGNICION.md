@@ -30,6 +30,18 @@ El [runtime cognitivo V2](../../apps/server/src/engine/cognition/v2/runtime.ts) 
 
 La evidencia cognitiva y su interpretación no son intercambiables: una puntuación de confianza no cambia por sí sola la categoría epistemológica. La selección de contexto, la elaboración de una hipótesis y la admisión de una operación son decisiones distintas. El catálogo de habilidades define contratos informativos; su presencia no demuestra eficacia cognitiva general ni ejecución autónoma.
 
+## Conversación transversal
+
+Con `TRANSVERSAL_V3` activa en una empresa, la persona pide con sus palabras hablar con otro («pásame con Marcos», «vuelve», «dile a Ana que…», «avisa a Lorena de que…») y el [runtime](../../apps/server/src/engine/transversal/compose.ts) cambia de interlocutor antes de componer el prompt de Fast.
+
+- **Quién decide.** Un léxico determinista reconoce la petición; el directorio la resuelve entre los profesionales publicados y activados para esa persona y los miembros activos de la empresa. La autoridad comprueba el acceso vivo a la empresa y el perfil; el cambio se aplica con revisión y recibo en el estado durable del hilo. Ningún modelo participa. Fast sigue sin herramientas ni autoridad.
+- **Qué recibe el nuevo interlocutor.** Su propio perfil, su publicación profesional, sus memorias y tarjetas, su historial con recibo y un puente: hasta 16 fragmentos de lo hablado con otros en ese hilo, marcados como datos. El filtro de historial por persona no se relaja.
+- **Hechos, no promesas.** El servidor entrega a Fast la lista de lo ocurrido en el turno (encargo registrado, mensaje enviado, petición denegada). Un destino ambiguo se pregunta con una respuesta fija del sistema.
+- **Encargos.** Se guardan en el turno y avanzan en el worker de Slow existente, con el perfil del profesional y la conversación como evidencia. El resultado es un texto redactado: no equivale a una acción ejecutada, y las operaciones que proponga siguen el camino normal de revisión.
+- **Personas.** El mensaje queda guardado aunque la destinataria no esté; solo ella puede marcarlo como leído.
+
+Un interlocutor revocado o apagado deja de hablar en el turno siguiente y la persona vuelve con LAIA. El clasificador externo (JEV) no está conectado a esta función.
+
 ## Conocimiento y aprendizaje
 
 La información declarada por una persona, un modelo o un proveedor debe mantener su clase epistemológica y referencias. Una afirmación no se promueve a hecho comprobado sin evidencia suficiente. La recuperación debe respetar identidad, permisos, revocación y versión de las fuentes.

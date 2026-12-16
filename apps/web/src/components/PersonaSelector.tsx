@@ -27,9 +27,11 @@ function PersonaPortrait({ persona }: { persona: PersonaEntry }) {
 interface Props {
   value?: string;
   onChange?: (id: string | undefined) => void;
+  /** TRANSVERSAL_V3 - siempre hay alguien al habla: no se ofrece «Asistente» sin nombre. */
+  governed?: boolean;
 }
 
-export default function PersonaSelector({ value, onChange }: Props) {
+export default function PersonaSelector({ value, onChange, governed }: Props) {
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const [loadedRevision, setLoadedRevision] = useState<number | null>(null);
   const [personas, setPersonas] = useState<PersonaEntry[]>([]);
@@ -63,14 +65,15 @@ export default function PersonaSelector({ value, onChange }: Props) {
       ? `${base} (${p.personaId})` : base;
   };
   const selectionLabel = value
-    ? selected ? `Interlocutor seleccionado: ${labelFor(selected)}. La autorización se comprueba al enviar.` : "La selección actual no figura en el catálogo disponible."
+    ? governed && selected ? `Hablas con ${selected.displayName}. También puedes pedirlo con tus palabras: «pásame con…».`
+      : selected ? `Interlocutor seleccionado: ${labelFor(selected)}. La autorización se comprueba al enviar.` : "La selección actual no figura en el catálogo disponible."
     : "Asistente seleccionado.";
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }} aria-label="Profesional digital">
       <span style={{ fontSize: 11, color: "var(--v2-text-3)" }}>Hablar con:</span>
       <span role="status" style={{ flexBasis: "100%", fontSize: 11, color: "var(--v2-text-3)" }}>{selectionLabel}</span>
-      <button
+      {!governed && <button
         type="button"
         className="v2-pill"
         aria-pressed={!value}
@@ -78,7 +81,7 @@ export default function PersonaSelector({ value, onChange }: Props) {
         style={{ padding: "4px 10px", fontSize: 12, fontWeight: value ? 400 : 600 }}
       >
         Asistente
-      </button>
+      </button>}
       {personas.map((p) => (
         <button
           key={p.personaId}

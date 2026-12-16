@@ -44,8 +44,9 @@ function MessageBubble({ message, onQuickAction }: Props) {
 
   return (
     <div className="v2-assistant-row">
-      <div className="v2-assistant-avatar">IA</div>
+      <div className="v2-assistant-avatar">{message.author ? message.author.trim().slice(0, 1).toUpperCase() : "IA"}</div>
       <div className="v2-assistant-body">
+        {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)" }}>{message.author}</div>}
         {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
         <div className="v2-assistant-text" style={{ marginTop: 12 }}>{message.content}</div>
 

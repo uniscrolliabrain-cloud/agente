@@ -14,7 +14,7 @@
 // modelo llevan `authority: "none"`. La autoridad la decide el kernel.
 import { z } from "zod";
 
-export const TRANSVERSAL_CONTRACT_VERSION = "transversal-v3.0" as const;
+export const TRANSVERSAL_CONTRACT_VERSION = "transversal-v3.1" as const;
 
 const id = z.string().min(1).max(200);
 const hex64 = z.string().regex(/^[0-9a-f]{64}$/);
