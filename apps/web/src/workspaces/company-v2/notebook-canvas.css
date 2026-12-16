@@ -29,3 +29,11 @@
 @container (max-width: 700px){.nb-row{flex-wrap:wrap}.nb-controls{position:static;width:100%;justify-content:flex-end;height:0;overflow:hidden;visibility:hidden}.nb-row[data-active=true] .nb-controls,.nb-row:focus-within .nb-controls{height:auto;min-height:36px;overflow:visible;visibility:visible;opacity:1}.nb-controls button{min-width:36px;min-height:36px}.nb-text{flex-basis:100%;font-size:16px;padding:8px 0}.nb-heading{font-size:24px}.nb-quote{padding-left:12px}.nb-list{padding-left:16px}.nb-menu{left:auto;right:0;max-width:calc(100vw - 48px)}}
 @media(hover:none){.nb-controls button{min-height:40px}.nb-row[data-active=true] .nb-controls,.nb-row:focus-within .nb-controls{opacity:1}}
 @media(prefers-reduced-motion:reduce){.nb-controls,.nb-canvas button{transition:none}}
+
+/* Questionnaire markers are presentation only, never persisted answer text. */
+.nb-row.nb-question{margin-top:24px;gap:8px;align-items:flex-start}
+.nb-question .nb-text{font:inherit;font-size:16px;line-height:1.55;font-weight:700;padding:6px 0}
+.nb-marker{flex:0 0 22px;padding-top:6px;font-size:15px;line-height:1.65;color:var(--v2-text-3);font-weight:600;text-align:center;user-select:none}
+.nb-row.nb-answer{margin:2px 0 18px 22px;gap:8px;min-height:44px}
+.nb-answer .nb-text{min-height:44px;padding:8px 10px;background:var(--v2-bg-card);box-shadow:inset 0 0 0 1px var(--v2-border);cursor:text}
+@container (max-width:700px){.nb-row.nb-question,.nb-row.nb-answer{flex-wrap:wrap;column-gap:8px}.nb-question .nb-text,.nb-answer .nb-text{flex:1 1 0;min-width:0}.nb-row.nb-answer{margin-left:8px}.nb-marker{padding-top:8px}}
