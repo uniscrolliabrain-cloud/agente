@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const config = JSON.parse(readFileSync(join(here, "lanes.json"), "utf8"));
-const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const gitRaw = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const git = (...args) => gitRaw(...args).trim();
 
 export function globToRegExp(glob) {
   let out = "";
@@ -53,7 +54,9 @@ function main() {
   })();
   const base = git("merge-base", baseRef, "HEAD");
   const changed = git("diff", "--name-only", `${base}...HEAD`).split("\n").filter(Boolean);
-  const dirty = git("status", "--porcelain").split("\n").filter(Boolean).map((l) => l.slice(3).trim());
+  // Sin trim global: la primera columna de --porcelain puede ser un espacio.
+  const dirty = gitRaw("status", "--porcelain", "--untracked-files=all").split("\n").filter(Boolean)
+    .map((l) => l.slice(3)).flatMap((p) => p.split(" -> ")).map((p) => p.replace(/^"|"$/g, ""));
   const files = [...new Set([...changed, ...dirty])];
   const outside = files.filter((f) => !laneAllows(lane, f));
   if (outside.length) {
