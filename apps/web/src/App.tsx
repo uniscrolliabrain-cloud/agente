@@ -176,6 +176,8 @@ export default function App() {
   // lectura correcta de la lista y una vez por sesion. Antes, si la lista o la
   // creacion fallaban, el efecto se repetia y creaba conversaciones en bucle.
   const autoCreatedThread = useRef(false);
+  const threadSessionKey = auth.isAuthenticated ? JSON.stringify([auth.user?.id, auth.user?.tenantId]) : null;
+  useEffect(() => { autoCreatedThread.current = false; }, [threadSessionKey]);
   useEffect(() => {
     if (!auth.isAuthenticated) return;
     if (threads.activeId) return;
