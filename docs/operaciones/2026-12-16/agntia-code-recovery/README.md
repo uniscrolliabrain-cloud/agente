@@ -18,3 +18,6 @@ Founder y Maitreya: verificar individualmente sesión real, SOP/rol activo autor
 409 ramas enumeradas, 22 comparadas. campaign/code-implementation (7fcdbabe, 104 commits divergentes): campañas/macroturnos, modelos por thread, ledger de uso, onboarding, sandbox, inventario. code-pmv/rama-por-encargo: work-branch. campaign/agntia-code-sandbox: contrato. campaign/code-shared-attachments y campaign/code-ux-redesign: contrastar por contenido, no importar a ciegas.
 
 CI iniciado mediante PR #141; sin merge ni despliegue. Recuperación histórica pendiente de verificar equivalencia y compatibilidad.
+
+## MT07
+Recuperado code-campaign-store.ts desde 7fcdbabe. Diferente de code/campaign.ts (lector de archivos de campaña, no almacén). Añadida comprobación assignedBy al vincular tareas. Conserva CAS, idempotencia y ausencia de autoridad ejecutora. Todavía sin rutas ni UI; pendiente pruebas y conexión a admisión canónica.
