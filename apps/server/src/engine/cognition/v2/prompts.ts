@@ -30,6 +30,19 @@ import { digest, type DurableEventSink, type SqlStore } from "./storage.ts";
 
 const hexDigest = z.string().regex(/^[a-f0-9]{64}$/);
 const idSchema = z.string().min(1).max(200);
+const turnRefSchema = z.strictObject({id:idSchema,revision:z.string().min(1).max(200)});
+export const turnContextEvidenceSchema=z.strictObject({
+  location:z.strictObject({surfaceId:idSchema,workspaceId:idSchema.optional(),sectionId:idSchema.optional(),
+    exerciseId:idSchema.optional(),resource:turnRefSchema.optional()}).optional(),
+  method:z.strictObject({methodId:idSchema,purpose:idSchema,revision:z.number().int().positive(),
+    documentId:idSchema,sourceRevision:z.number().int().positive(),fragmentId:idSchema,sourceDigest:hexDigest}).optional(),
+  sources:z.array(z.strictObject({kind:z.enum(["company-notebook","indexed-document","cognitive-record","project"]),
+    documentId:idSchema,revision:z.string().min(1).max(200).nullable(),fragmentId:z.string().min(1).max(400),
+    sourceVersion:hexDigest.optional(),digest:hexDigest})).max(20),
+  omitted:z.array(z.enum(["location_unavailable","method_unavailable","selection_unavailable","source_unavailable","source_budget"])).max(32),
+});
+export type TurnContextEvidence=z.infer<typeof turnContextEvidenceSchema>;
+
 
 /** Mensaje exacto entregado al proveedor, no el historial completo del hilo. */
 export const promptMessageV2Schema = z.strictObject({
@@ -69,10 +82,18 @@ export const promptEnvelopeV2Schema = z.strictObject({
       }),
     )
     .max(100),
+  turnContext: turnContextEvidenceSchema.optional(),
+  turnContextDigest: hexDigest.optional(),
   createdAt: z.iso.datetime({ offset: true }),
   expiresAt: z.iso.datetime({ offset: true }),
 });
 export type PromptEnvelopeV2 = z.infer<typeof promptEnvelopeV2Schema>;
+function promptContentDigest(input: Pick<PromptEnvelopeV2,"text"|"messages"|"turnContext">):string {
+  return digest({text:input.text,messages:input.messages,...(input.turnContext?{turnContext:input.turnContext}:{})});
+}
+function validTurnContextEvidence(envelope:PromptEnvelopeV2):boolean {
+  return envelope.turnContext === undefined ? envelope.turnContextDigest === undefined : envelope.turnContextDigest === digest(envelope.turnContext);
+}
 export type PromptLane = PromptEnvelopeV2["lane"];
 export type PromptMessageV2 = z.infer<typeof promptMessageV2Schema>;
 
@@ -87,6 +108,7 @@ export interface PromptInput {
   snapshot: Pick<ContextSnapshotV2, "id" | "digest" | "watermark" | "refs" | "segments">;
   text: string;
   messages: PromptMessageV2[];
+  turnContext?: TurnContextEvidence;
 }
 
 /** Existing Fast global input ceiling: UTF-8 bytes, not provider tokenizer usage.
@@ -169,10 +191,11 @@ export class PromptRegistry {
       watermark: input.snapshot.watermark,
       text: input.text,
       messages: input.messages,
-      digest: digest({ text: input.text, messages: input.messages }),
+      digest: promptContentDigest(input),
       tokens: Buffer.byteLength(input.text, "utf8"),
       messageTokens: Buffer.byteLength(JSON.stringify(input.messages), "utf8"),
       segments,
+      ...(input.turnContext ? {turnContext:turnContextEvidenceSchema.parse(input.turnContext),turnContextDigest:digest(input.turnContext)} : {}),
       createdAt: new Date(now).toISOString(),
       expiresAt: new Date(now + PROMPT_TTL_MS).toISOString(),
     });
@@ -239,7 +262,7 @@ export class PromptRegistry {
     if (Date.parse(envelope.expiresAt) <= this.clock()) return null;
     // El digest publicado tiene que cuadrar con el texto servido: un sobre
     // manipulado en la base no se puede presentar como el prompt que corrio.
-    if (envelope.digest !== digest({ text: envelope.text, messages: envelope.messages })) return null;
+    if (envelope.digest !== promptContentDigest(envelope) || !validTurnContextEvidence(envelope)) return null;
     await this.context.assertAuthorized(identity);
     return envelope;
   }
@@ -290,7 +313,7 @@ export class PromptRegistry {
          e.tenantId!==identity.tenantId||e.actorId!==identity.actorId||e.runKey!==runKey||
          e.identity.tenantId!==identity.tenantId||e.identity.actorId!==identity.actorId||e.identity.owner!==identity.owner||
          e.identity.policyRevision!==identity.policyRevision||Date.parse(e.expiresAt)<=this.clock()||
-         e.digest!==digest({text:e.text,messages:e.messages})){incomplete=true;continue;}
+         e.digest!==promptContentDigest(e)||!validTurnContextEvidence(e)){incomplete=true;continue;}
       envelopes.push(e);
     }
     await this.context.assertAuthorized(identity);

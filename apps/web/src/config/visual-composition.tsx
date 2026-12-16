@@ -72,6 +72,8 @@ const demoViews = {
 
 export const visualComposition = {
   demoViews,
+  knowledgeArea: (nav:(view:AppView)=>void,onNavigationContext?: (context:import("../workspaces/knowledge-v1/navigation-reference").KnowledgeNavigationContext|null)=>void) => <View><KnowledgeWorkspace onNavigate={nav} onNavigationContext={onNavigationContext}/></View>,
+  portfolioArea: (onResourceContext?: (ref:import("../workspaces/cartera-v1/LivePortfolio").PortfolioResourceRef|null)=>void) => <View><PortfolioWorkspace onResourceContext={onResourceContext}/></View>,
   communicationsArea: ({ real }: { real: boolean }) => <View><ComunicacionesWorkspace key={real ? 'real' : 'synthetic'} real={real} /></View>,
   demoCommandCenterPresentation: CommandCenterV5,
   companyArea: (props: CompanyNotebookProps) => <View><CompanyApp {...props} /></View>,

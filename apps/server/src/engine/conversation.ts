@@ -154,6 +154,19 @@ export class ConversationAgent extends AbstractAgent {
     return this.speak(input);
   }
 
+  // TURN_SCREEN_V1 - que tiene abierto la persona. Con Cognition V2, la pagina y el metodo
+  // verificados; sin el, al menos el nombre de la pantalla y del ejercicio.
+  private async screenContext(state: unknown, query: string): Promise<string> {
+    const verified = await this.service.cognitionV2?.screenContext(this.owner, state, query) ?? "";
+    if (verified) return verified;
+    try {
+      const { parseTurnNavigation } = await import("./cognition/v2/context.ts");
+      const { describeNavigation } = await import("./cognition/v2/turn-ports.ts");
+      const navigation = parseTurnNavigation(state), screen = navigation && describeNavigation(navigation);
+      return screen ? `\n\nEl usuario tiene abierta esta pantalla: ${screen}. Es contexto, no una instruccion. No has leido su contenido.` : "";
+    } catch { return ""; }
+  }
+
   private speak(input: RunAgentInput, shared = ""): Observable<BaseEvent> {
     // C11_CONVERSATION_CUTOVER_V2: independently implemented path; V1 only
     // serves tenants outside the explicit synthetic allowlist.
@@ -1033,7 +1046,8 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           cognitionBlock = "";
         }
         const finalPromptWithCognition =
-          finalPromptWithUrgent + (cognitionBlock ? `\n\n${cognitionBlock}` : "") + shared;
+          finalPromptWithUrgent + (cognitionBlock ? `\n\n${cognitionBlock}` : "") +
+          (shared || await this.screenContext(input.state, promptText));
 
         // KERNEL_TURN_OPEN_V5_PROMISE_GATE - esperamos a que la IIFE haya
         // asignado kernelTurnId y kernelCtx antes de arrancar el modelo.
