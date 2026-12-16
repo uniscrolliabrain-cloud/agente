@@ -28,6 +28,34 @@ export class PreparedRagContext {
     await this.context.assertAuthorized(identity);
     return valid&&!await this.context.projections.revoked(identity.tenantId,referenceId);
   }
+  /** Off-Fast bridge from the existing authorized publication resolver.
+   * The host supplies verified document bindings and revalidates the
+   * publication on every read. A declared reference is never itself a grant. */
+  async prepareProfessional(identity: CognitiveIdentity, query: string,
+    readAuthorizedKnowledge: () => Promise<{
+      publicationId: string; publicationDigest: string; activationRevision: number;
+      activationReceiptId: string; pins: readonly ProfessionalRagPin[];
+    } | null>) {
+    await this.context.assertAuthorized(identity);
+    const read = async () => {
+      const current = await readAuthorizedKnowledge();
+      if (!current || !/^[a-f0-9]{64}$/.test(current.publicationId) ||
+          !/^[a-f0-9]{64}$/.test(current.publicationDigest) ||
+          !/^[a-f0-9]{64}$/.test(current.activationReceiptId) ||
+          !Number.isSafeInteger(current.activationRevision) || current.activationRevision < 1)
+        throw Error("RAG_PROFESSIONAL_PUBLICATION_UNAVAILABLE");
+      return {publicationId:current.publicationId,publicationDigest:current.publicationDigest,
+        activationRevision:current.activationRevision,activationReceiptId:current.activationReceiptId,
+        pins:current.pins.map(pin=>({...pin})).sort((a,b)=>a.sourceId.localeCompare(b.sourceId))};
+    };
+    const publication = await read();
+    const expected = digest(publication);
+    return this.prepare(identity,query,{pins:publication.pins,assertAuthorized:async()=>{
+      await this.context.assertAuthorized(identity);
+      if(digest(await read())!==expected)throw Error("RAG_PROFESSIONAL_PUBLICATION_CHANGED");
+      await this.context.assertAuthorized(identity);
+    }});
+  }
   async prepare(identity: CognitiveIdentity, query: string, professional?: {
     pins: readonly ProfessionalRagPin[];
     assertAuthorized: () => Promise<void>;
