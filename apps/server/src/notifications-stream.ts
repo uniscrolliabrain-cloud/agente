@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import type { AgentService } from "./engine/service.ts";
 import { backgroundFailure } from "./log.ts";
+import { currentTenantScope, runInTenantScope } from "./tenant-scope.ts";
 import type { AuthzDeps } from "./engine/authz/pdp.ts";
 
 // NOTIFICATIONS_STREAM_TENANT_V1 â€” recibe tenantService para filtrar el SSE
@@ -64,10 +65,13 @@ export function notificationsStreamRoutes(
     const stream = new ReadableStream({
       async start(controller) {
         const encoder = new TextEncoder();
-        let lastSeen = new Set<string>();
+        const lastSeen = new Set<string>();
+        let cursor: { cursorUpdatedAt: string; cursorId: string } | undefined;
+        let ticking = false;
 
-        const push = (data: unknown, event = "notification") => {
-          controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+        const push = (data: unknown, event = "notification", id?: string) => {
+          const eventId = id && !/[\r\n\0]/.test(id) ? `id: ${id}\n` : "";
+          controller.enqueue(encoder.encode(`${eventId}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
         };
 
         push({ ok: true }, "ready");
@@ -80,33 +84,40 @@ export function notificationsStreamRoutes(
           try { controller.close(); } catch { /* already closed by the client */ }
         };
         const tick = async () => {
-          if (closed) return;
-          // SSE_PRINCIPAL_REVALIDATE_V1 - fallo de comprobacion = cierre (fail closed);
-          // el cliente reconecta y pasa otra vez por el resolver.
-          if (stillAuthorized && !(await stillAuthorized(owner, requestTenantId).catch(() => false))) {
-            push({ reason: "principal_revoked" }, "revoked");
-            close();
-            return;
-          }
+          if (closed || ticking) return;
+          ticking = true;
           try {
-            const items = await service.db
-              .list<{ id: string; title: string; body: string; read: boolean; createdAt: string; assignedTo?: string }>(
-                owner,
-                "notifications",
-                { limit: 50 },
-              );
-            for (const item of items) {
-              // PRINCIPAL_SSE_V1 - filtro unico por principal (usuario + tenant).
-              if (!notificationVisible(item, { userId, tenantId: requestTenantId })) continue;
-              if (lastSeen.has(item.id)) continue;
-              lastSeen.add(item.id);
-              push(item);
+            if (stillAuthorized && !(await stillAuthorized(owner, requestTenantId).catch(() => false))) {
+              if (!closed) push({ reason: "principal_revoked" }, "revoked");
+              close();
+              return;
             }
-            // NOTIF_STREAM_BUFFER_V1 - buffer mas grande para no perder avisos.
-            if (lastSeen.size > 2000) lastSeen = new Set(Array.from(lastSeen).slice(-1000));
+            const scope = currentTenantScope();
+            if (scope && scope.tenantId !== requestTenantId) { close(); return; }
+            // Scan retained rows in bounded keyset pages, not only the newest 50.
+            // Restart the sweep when exhausted to catch concurrent inserts/updates.
+            const items = await runInTenantScope({tenantId:requestTenantId,actorId:userId}, () =>
+              service.db.listPaged<NotificationRow & {title:string;body:string;read:boolean;createdAt:string}>(
+                owner,"notifications",{limit:200,...cursor}));
+            if (closed) return;
+            if (stillAuthorized && !(await stillAuthorized(owner,requestTenantId).catch(()=>false))) {
+              if (!closed) push({reason:"principal_revoked"},"revoked");
+              close(); return;
+            }
+            if (closed) return;
+            for (const {data:item} of items) {
+              if (!notificationVisible(item,{userId,tenantId:requestTenantId}) || lastSeen.has(item.id)) continue;
+              // Explicit bounded connection lifetime instead of silently evicting
+              // IDs and pretending that repeated deliveries are new notifications.
+              if(lastSeen.size>=20000){push({reason:"reconnect_required"},"reset");close();return;}
+              push(item,"notification",item.id);
+              lastSeen.add(item.id);
+            }
+            const tail=items.at(-1);
+            cursor=items.length===200 && tail ? {cursorUpdatedAt:tail.updatedAt,cursorId:tail.data.id} : undefined;
           } catch (error) {
             backgroundFailure("notifications stream tick", error);
-          }
+          } finally { ticking=false; }
         };
 
         const timer = setInterval(() => { void tick(); }, 3000);
