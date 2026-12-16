@@ -79,10 +79,31 @@ try {
          assert.equal(await code.getByRole("button", { name, exact: true }).count(), 0);
        }
        await code.getByRole("button", { name: "Configuración" }).click();
-       await code.getByRole("dialog").waitFor();
-       await code.getByRole("dialog").getByRole("button", { name: "Cerrar", exact: true }).click();
-       await code.getByRole("dialog").waitFor({ state: "detached" });
-       report.push("Agntia Code: direct chat, conversation rail and settings");
+       await code.getByRole("heading", { name: "Modelos y permisos", exact: true }).waitFor();
+       await code.getByRole("button", { name: "Configuración" }).click();
+       const tools = code.getByRole("navigation", { name: "Herramientas de construcción" });
+       await tools.getByRole("button", { name: "Repositorios y ramas" }).click();
+       await code.getByRole("textbox", { name: "Repositorio", exact: true }).fill("qa/local");
+       await code.getByRole("textbox", { name: "Rama", exact: true }).fill("main");
+       await code.getByRole("textbox", { name: "SHA esperado", exact: true }).fill("a".repeat(40));
+       await code.getByRole("button", { name: "Usar contexto local" }).click();
+       await tools.getByRole("button", { name: "Editor de código" }).click();
+       await code.getByRole("textbox", { name: "Ruta", exact: true }).fill("src/demo.ts");
+       await code.getByRole("button", { name: "Nuevo archivo" }).click();
+       await code.getByRole("textbox", { name: "Contenido del archivo" }).fill("export const value = 1;");
+       await tools.getByRole("button", { name: "Revisión y entrega" }).click();
+       await code.getByRole("button", { name: /src\/demo.ts/ }).click();
+       await code.getByText("+ export const value = 1;", { exact: true }).waitFor();
+       await code.getByRole("textbox", { name: "Mensaje de commit" }).fill("test: draft");
+       await code.getByRole("button", { name: "Preparar borrador de entrega" }).click();
+       assert.equal(await code.getByRole("button", { name: "Publicar en GitHub" }).isDisabled(), true);
+       await tools.getByRole("button", { name: "Terminal y ejecuciones" }).click();
+       await code.getByRole("textbox", { name: "Comando para solicitar" }).fill("pnpm test");
+       await code.getByRole("button", { name: "Preparar solicitud" }).click();
+       assert.equal(await code.getByRole("button", { name: "Enviar al Runtime" }).isDisabled(), true);
+       await tools.getByRole("button", { name: "Terminal y ejecuciones" }).click();
+       await code.getByRole("textbox", { name: "Instrucción" }).waitFor();
+       report.push("Agntia Code: UX-first local context, editor, review and execution drafts");
      }
      await page.locator(root+" "+back).click();
      await page.locator(root).waitFor({state:"detached"});
