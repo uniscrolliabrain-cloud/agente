@@ -44,3 +44,7 @@ apps/server/src/engine/service.ts
 .qa/
 __pycache__/
 *.pyc
+
+# Clave de firma de enlaces: nunca en el repo
+session-signing-key
+session-signing-key.enc
