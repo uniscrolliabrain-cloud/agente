@@ -23,6 +23,11 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
         revision: state.revision, profileDigest: state.profileDigest, bridge,
         errand, humanMessage, continueWithFast, authority: "none",
       });
+      const assertScope = () => {
+        if (state.tenantId !== identity.tenantId || state.actorId !== identity.actorId || state.threadId !== turn.threadId) throw Error("TENANT_MISMATCH");
+      };
+      let applying = false;
+      try {
       const manual = turn.selectedPersonaId && !(state.current.kind === "persona" && state.current.personaId === turn.selectedPersonaId);
       if (manual) {
         intent = { ...intent, kind: "transfer", mentions: [{ text: turn.selectedPersonaId!, start: 0, end: 0 }] };
@@ -89,9 +94,11 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
       if (intent.kind === "human_contact") return finish();
       present("connecting");
       check();
+      applying = true;
       const receipt = await ports.threads.apply(identity, proposal, decision);
       check();
       state = await ports.threads.read(identity, turn.threadId);
+      assertScope();
       check();
       if (receipt.state === "stale") {
         presentations.push({ schemaVersion: 1, threadId: turn.threadId, proposalId: proposal.proposalId, phase: "denied", to: target.ref, display: target.display, line: "La conversación ha cambiado.", options: [], reason: "STALE_REVISION", revision: null, authority: "none" });
@@ -100,8 +107,20 @@ export function createTransversalOrchestrator(ports: TransversalPorts): Transver
       if (receipt.tenantId !== identity.tenantId || receipt.threadId !== turn.threadId || receipt.proposalId !== proposal.proposalId || receipt.decisionId !== decision.decisionId || JSON.stringify(receipt.to) !== JSON.stringify(state.current) || state.revision !== receipt.revisionAfter) throw Error("STALE_REVISION");
       bridge = await ports.bridge.build(identity, { threadId: turn.threadId, receipt, budgetBytes: 12000 });
       check();
+      if (bridge.tenantId !== identity.tenantId || bridge.actorId !== identity.actorId || bridge.threadId !== turn.threadId || bridge.transferReceiptId !== receipt.receiptId || JSON.stringify(bridge.to) !== JSON.stringify(state.current)) throw Error("CONTEXT_BUDGET");
       present(intent.kind === "return" ? "returned" : "connected", receipt);
       return finish();
+      } catch (error) {
+        if (turn.signal?.aborted) throw error;
+        bridge = null;
+        if (applying) {
+          state = await ports.threads.read(identity, turn.threadId);
+          assertScope();
+        }
+        presentations.length = 0;
+        presentations.push({ schemaVersion: 1, threadId: turn.threadId, proposalId: null, phase: "denied", to: null, display: null, line: applying ? "No se pudo completar la conexión con garantías." : "No se pudo completar la petición.", options: [], reason: applying ? "CONTEXT_BUDGET" : "POLICY_DENIED", revision: null, authority: "none" });
+        return finish(!applying);
+      }
     },
   };
 }
