@@ -24,6 +24,14 @@ test("C04/C10 actual RAG registry is prepared off Fast; source revision/removal 
       const snapshot = await runtime.context.getSnapshot(identity, { query: "facturas", maxTokens: 4000, maxRefs: 10 });
       assert.ok(snapshot.refs.length > 0);
       const document = await runtime.context.resolve(identity, prepared.ids[0]); assert.equal(document?.epistemic, "reported_fact");
+      assert.ok(document);
+      const refId=document.evidence[0].id;
+      await db.rawQuery(`INSERT INTO cognition_v2_rag_refs(tenant,id,actor,source_id,source_version)
+        SELECT tenant,$2,actor,source_id,source_version FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$3`,
+        ["A","forged-reference",refId]);
+      assert.equal(await runtime.preparedRag!.valid(identity,"forged-reference"),false);
+      assert.equal(await runtime.preparedRag!.valid(identity,refId),true);
+      await assert.rejects(runtime.preparedRag!.prepare(identity," "),/RAG_QUERY_INVALID/);
       await rag.ingestSource("alice", { sourceId: "doc", sourceName: "Synthetic runbook", kind: "upload", revision: "revision-a" }, "Contenido corregido aunque la revisión externa tenga la misma etiqueta.");
       assert.equal(await runtime.preparedRag!.valid(identity, document!.evidence[0].id), false, "same external revision cannot preserve old content");
       assert.equal(await runtime.context.readSnapshot(identity, snapshot.id), null);
