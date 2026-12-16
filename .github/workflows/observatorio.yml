@@ -1,0 +1,160 @@
+name: Observatorio diario
+
+# OBSERVATORIO_V1 - Informes asíncronos completos cada mañana, comparados con el día anterior.
+# Se publican en la rama `observatorio`, carpeta informes/AAAA-MM-DD/ (README.md = resumen y
+# señales de desvío). No toca main ni despliega nada. Lanzable a mano desde Actions.
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+  # Para probar cambios del propio observatorio sin esperar a main.
+  push:
+    branches: ["obs/observatorio"]
+
+permissions:
+  contents: write
+  pull-requests: read
+  issues: write
+
+concurrency:
+  group: observatorio
+  cancel-in-progress: false
+
+jobs:
+  informes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      OUT: ${{ github.workspace }}/observatorio-out
+      PREV: ${{ github.workspace }}/observatorio-prev
+      ALLOW_NETWORK: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+
+      - name: Informe del día anterior
+        run: |
+          mkdir -p "$PREV"
+          if git rev-parse -q --verify origin/observatorio >/dev/null; then
+            last=$(git ls-tree --name-only origin/observatorio informes/ | sort | tail -1)
+            if [ -n "$last" ]; then git archive origin/observatorio "$last" | tar -x -C "$PREV" --strip-components=2; fi
+            echo "previo: $last"
+          fi
+
+      - name: Gates y auditorías
+        run: |
+          npx tsx scripts/observe/run-gates.ts --out gates.json \
+            "typecheck=pnpm typecheck" \
+            "web typecheck=pnpm --filter @agente/web exec tsc --noEmit" \
+            "arquitectura=pnpm test:arquitectura" \
+            "capacidades=pnpm test:capacidades" \
+            "audit contratos=pnpm -s audit:contracts" \
+            "audit idempotencia=pnpm -s audit:idempotency" \
+            "audit anclas=pnpm -s audit:anchors" \
+            "audit tenant-default=pnpm -s audit:tenant-default" \
+            "audit coherencia=pnpm -s audit:coherence" \
+            "secretos=pnpm -s secrets:check" \
+            "build servidor=pnpm -s build:server" \
+            "build web=pnpm --filter @agente/web build" \
+            "lint (biome)=pnpm -s lint"
+
+      - name: Suite completa de tests
+        continue-on-error: true
+        run: pnpm test > test.log 2>&1
+
+      - name: Dependencias
+        continue-on-error: true
+        run: |
+          pnpm outdated -r --format json > outdated.json 2>/dev/null || true
+          pnpm audit --json > audit.json 2>/dev/null || true
+
+      - name: PR abiertos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/pulls?state=open&per_page=100" \
+            --jq '[.[]|{number,title,head:.head.ref,draft,updatedAt:.updated_at}]' > prs.json || echo '[]' > prs.json
+
+      # Informes del runtime desplegado (taller del director, censo, SOPs, alertas por empresa).
+      # Sin los secretos, el informe lo dice y el resto sigue.
+      - name: Runtime desplegado
+        continue-on-error: true
+        env:
+          AGNTIA_API_URL: ${{ secrets.AGNTIA_API_URL }}
+          AGNTIA_OBS_EMAIL: ${{ secrets.AGNTIA_OBS_EMAIL }}
+          AGNTIA_OBS_PASSWORD: ${{ secrets.AGNTIA_OBS_PASSWORD }}
+        run: npx tsx scripts/observe/runtime-informes.ts --dir "$OUT" --days 1
+
+      - name: Informes
+        run: |
+          A="--dir $OUT --previous $PREV"
+          npx tsx scripts/observe/auditorias.ts $A --gates gates.json
+          npx tsx scripts/observe/tests-salud.ts $A --log test.log
+          npx tsx scripts/observe/biopsia-diaria.ts $A
+          npx tsx scripts/observe/arquitectura.ts $A
+          npx tsx scripts/observe/rumbo.ts $A
+          npx tsx scripts/observe/api.ts $A
+          npx tsx scripts/observe/configuracion.ts $A
+          npx tsx scripts/observe/documentacion.ts $A
+          npx tsx scripts/observe/superficies.ts $A
+          npx tsx scripts/observe/capacidades.ts $A
+          npx tsx scripts/observe/dependencias.ts $A --outdated outdated.json --audit audit.json
+          npx tsx scripts/observe/ramas.ts $A --prs prs.json
+          npx tsx scripts/observe/convergencias.ts $A --days 4
+          npx tsx scripts/observe/code-report.ts --days 1 --gates gates.json --out "$OUT/codigo.md"
+          npx tsx scripts/observe/campaign-report.ts --days 1 --prs prs.json --out "$OUT/campanas.md" --json "$OUT/campanas.json"
+          npx tsx scripts/observe/resumen.ts $A
+
+      - name: Publicar en la rama observatorio
+        run: |
+          day=$(date -u +%F)
+          git config user.name "observatorio[bot]"
+          git config user.email "observatorio@users.noreply.github.com"
+          if git rev-parse -q --verify origin/observatorio >/dev/null; then
+            git worktree add -B observatorio /tmp/obs origin/observatorio
+          else
+            git worktree add --detach /tmp/obs && (cd /tmp/obs && git checkout -q --orphan observatorio && git rm -rqf .)
+          fi
+          mkdir -p "/tmp/obs/informes/$day" && cp -r "$OUT"/. "/tmp/obs/informes/$day/"
+          cd /tmp/obs
+          {
+            echo "# Observatorio de AgntiaPro"
+            echo
+            echo "Informes diarios generados por \`.github/workflows/observatorio.yml\` en main. Cada carpeta es un día;"
+            echo "su README.md resume y lista las señales de desvío frente al día anterior."
+            echo
+            echo "## Último día: [$day](informes/$day/README.md)"
+            echo
+            sed -e '1d' -e "s#](\([a-z-]*\.md\))#](informes/$day/\1)#g" "informes/$day/README.md"
+            echo
+            echo "## Histórico"
+            ls -1 informes | sort -r | sed 's#.*#- [&](informes/&/README.md)#'
+          } > README.md
+          git add -A && git commit -qm "observatorio: $day" && git push -q origin observatorio
+      # Aviso al móvil: las señales del día van a un issue fijo (la app de GitHub notifica).
+      - name: Avisar si hay señales de desvío
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(grep -m1 -o 'Señales de desvío · [0-9]*' "$OUT/README.md" | grep -o '[0-9]*$' || echo 0)
+          [ "${n:-0}" -gt 0 ] || exit 0
+          title="Observatorio: señales de desvío"
+          body=$(sed -n '/^## Señales de desvío/,/^## Informes/p' "$OUT/README.md" | sed '$d'; echo; echo "Informes: https://github.com/${{ github.repository }}/tree/observatorio/informes/$(date -u +%F)")
+          num=$(gh issue list -R "${{ github.repository }}" --state open --search "\"$title\" in:title" --json number --jq '.[0].number' 2>/dev/null)
+          if [ -n "$num" ]; then gh issue comment "$num" -R "${{ github.repository }}" --body "$body"
+          else gh issue create -R "${{ github.repository }}" --title "$title" --body "$body"; fi
+      - name: Resumen en Actions
+        run: cat "$OUT/README.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: observatorio-${{ github.run_id }}
+          path: observatorio-out
+          retention-days: 30

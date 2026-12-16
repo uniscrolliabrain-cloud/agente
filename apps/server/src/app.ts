@@ -63,6 +63,7 @@ import { ALL_WORKSPACES } from "../../../packages/workspaces/src/index.ts";
 import { WorkspaceModuleRegistry, bridgeWorkspaceCapabilities, WorkspaceDispatcher } from "./engine/workspaces/index.ts";
 import { personasRoutes } from "./engine/agents/personas/routes.ts";
 import { authorityRoutes } from "./engine/authority/routes.ts";
+import { setCapabilitySource } from "./engine/observation/capabilities.ts";
 import { observationRoutes } from "./engine/observation/routes.ts";
 import { AuthorityGate } from "./engine/authority/gate.ts";
 import { createGatePorts } from "./engine/authority/adapters.ts";
@@ -1280,6 +1281,8 @@ app.post("/api/billing/customer", async (c) => {
   });
   // KERNEL_AUTHORITY_GATE_V1 - montaje de la puerta del kernel (logica en engine/authority).
   // OBSERVATION_ROUTES_V1 - informes de observacion (solo lectura, empresa de la sesion).
+  // OBSERVATION_CAPABILITIES_V1 - la observacion lee el registro C8 y los ejecutores de este proceso.
+  setCapabilitySource({ list: () => agent.capabilities.list(), executors: () => [...agent.toolExecutors.keys()] });
   app.route("/api/observation", observationRoutes({ db, tenants: tenantService, ...(cognitionV2 ? { cognition: cognitionV2 } : {}) }));
   app.route("/api/operations", authorityRoutes(authorityGate));
   app.route("/api/agent-personas", personasRoutes({

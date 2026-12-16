@@ -2,6 +2,7 @@ import {apiFetch} from "./client";
 
 // OBSERVATION_CENSUS_V1 - censo cognitivo de la empresa activa (solo administradores).
 type Counts=Record<string,number>;
+type Diff={added:string[];removed:string[];changed:string[]};
 export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:string;period:{from:string;until:string};
   circuit:{fast:{turns:Counts;total:number;pendingSlowObservation:number};slow:{jobs:Counts;failures:Counts};
     kernel:{decisions:Counts};runtime:{tasks:{kind:string;status:string;count:number}[]};observedTurnRatio:number|null};
@@ -19,6 +20,16 @@ export type CognitiveCensus={kind:"cognitive-census";schemaVersion:1;tenantId:st
   consumption:{lanes:{lane:string;day:string;calls:number}[];totalCalls:number;tokens:number|null;costEur:number|null;note:string};
   procedures:{sops:{sop:string;status:string;count:number}[];triggersFired:{sop:string;lastFiredAt:string}[];
     runsByRole:{role:string;count:number;failed:number;avgMs:number|null}[]};
+  notebook?:{exercises:{total:number;filled:number;edited:number;editedInPeriod:number};areas:{area:string;filled:number;of:number;versions:number;chars:number}[];
+    recent:{id:string;version:number;blocks:number;chars:number;updatedAt:string|null}[];methods:{heads:number;confirmed:number;withdrawn:number;revisions:Counts;list:{id:string;state:string;revision:unknown;methodId:unknown;purpose:unknown}[]}};
+  capabilities?:{total:number;byKind:Counts;byRisk:Counts;requiresApproval:number;withEffects:number;executors:number;withoutExecutor:string[];
+    installed:{packageName:string;nativeId:string;version:string;contractDigest:string;state:string;artifactDigest:string|null;origin:string|null}[];packages:string[];
+    list:{id:string;kind:string;risk:string;requiresApproval:boolean;effects:number;family:string|null;executor:boolean|null}[]}|null;
+  effects?:{total:number;totals:Counts;byCapability:{capability:string;states:Counts}[];toReconcile:{id:string;capability:string;state:string;operation:string;at:string}[]};
+  learning?:{methodUse:{method:string;revision:number;uses:number;last:string;current:{revision:number;state:string}|null;stale:boolean|null}[];
+    consumption:{estimated:boolean;priced:boolean;lanes:{lane:string;prompts:number;inTokens:number;outTokens:number;costEur:number|null}[];byPersona:{persona:string;turns:number;inTokens:number;outTokens:number;costEur:number|null}[]}};
+  evolution?:{snapshots:number;last:{id:string;exercises:number;filled:number;methods:number;sops:number;publication:{version:number;digest:string}|null;capabilities:number|null}|null;
+    steps:{from:string|null;to:string;exercises:Diff;methods:Diff;sops:Diff;publication:{before:unknown;after:unknown}|null;capabilities:{before:number|null;after:number|null}|null}[]};
   agents:{roles:{id:string;name:string;active:boolean;tone:string;objective:string;memories:number;memoryKinds:Counts;
     memoryPolicy:{read:boolean;write:boolean;maxRecall:number|null};sops:number;skills:number;allowedTools:number;permissions:number;personalityRevisions:number}[];
     personalityRevisions:Counts;storedIn:string}};
@@ -53,7 +64,9 @@ export async function readRun(id:string,signal?:AbortSignal){
 // OBSERVATION_TURN_TRACE_V1 - replay de un turno: todo lo que provoco, en orden.
 export type TurnSummary={inputEventId:string;at:string;owner:string;state:string|null;persona:string|null};
 export type TurnTrace={kind:"turn-trace";tenantId:string;inputEventId:string;
-  fast:{runId:string;state:string;persona:string|null;pendingSlowObservation:boolean}|null;
+  fast:{runId:string;state:string;persona:string|null;pendingSlowObservation:boolean;personaDigest?:string|null;responseChars?:number;receiptId?:string|null}|null;
+  prompts?:{lane:string;at:string;tokens:number;messageTokens:number;messages:number;snapshotId:string|null;digest:string;segments:{id:string;revision:number;tokens:number}[];
+    turnContext:{location:Record<string,unknown>|null;method:Record<string,unknown>|null;sources:{kind:string;documentId:string;revision:string|null;fragmentId:string}[];omitted:string[]}|null}[];
   slow:{jobId:string;state:string;attempts:number;failureCode:string|null;skill:string|null}[];
   knowledge:{id:string;kind:string;revision:number;title:string|null;epistemic:string|null;lifecycle:string|null}[];
   edges:{relation:string;from:string;to:string}[];
@@ -69,3 +82,18 @@ export async function readTurn(id:string,signal?:AbortSignal){
 // OBSERVATION_ALERTS_V1 - reglas de alerta como datos, evaluadas sobre el censo.
 export type ObservationAlert={id:string;title:string;severity:"info"|"warning"|"critical";state:"ok"|"firing"|"no-data";value:number|null;threshold:number;explanation:string};
 export async function readAlerts(signal?:AbortSignal){return (await apiFetch<{alerts:ObservationAlert[];evaluatedAt:string}>("/api/observation/alerts",{signal}));}
+
+// OBSERVATION_SOP_INSPECTOR_V1 - SOPs de la empresa con su ensayo (lectura, no ejecuta nada).
+export type SopInspection={id:string;name:string;category:string;description:string;active:boolean;version:number;assignedTo:string|null;valid:boolean;problems:string[];
+  trigger:{type:string;value:string;text:string};steps:{n:number;id:string;title:string;tool:string;kind:"lectura"|"cognitivo"|"humano"|"efecto";does:string;when:string|null;required:boolean;prompt:string}[];
+  effects:string[];humanSteps:number;executions:Record<string,number>;lastExecutionAt:string|null;lastTriggerAt:string|null;kernel:Record<string,number>;rehearsal:string[]};
+export async function listSops(signal?:AbortSignal){return (await apiFetch<{sops:SopInspection[]}>("/api/observation/sops",{signal})).sops;}
+
+// OBSERVATION_DETERMINISTIC_CIRCUIT_V1 - bus, cadena causal, Slow por trabajo, JEV, thoughts y grafo.
+const enc=(v:string)=>{if(!/^[A-Za-z0-9:_.\-]{1,200}$/.test(v))throw Error("Identificador inválido");return encodeURIComponent(v);};
+export const readBus=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/bus",{signal});
+export const readJev=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/jev",{signal});
+export const readThoughts=(signal?:AbortSignal)=>apiFetch<any>("/api/observation/thoughts?limit=40",{signal});
+export const readChain=(id:string,signal?:AbortSignal)=>apiFetch<any>(`/api/observation/events/${enc(id)}/chain`,{signal});
+export const readSlowJob=(id:string,signal?:AbortSignal)=>apiFetch<any>(`/api/observation/slow/${enc(id)}`,{signal});
+export const readGraphNode=(id:string,depth=1,signal?:AbortSignal)=>apiFetch<any>(`/api/observation/graph/${enc(id)}?depth=${depth}`,{signal});

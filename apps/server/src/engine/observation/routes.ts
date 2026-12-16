@@ -14,6 +14,10 @@ import { RUNS_KIND, generateReportRun, runsOwner, type ReportRun } from "./runs.
 import { proposeReportCard, type ReportCardRuntime } from "./cards.ts";
 import { recentTurns, turnTrace } from "./trace.ts";
 import { evaluateAlerts, publishAlertMetrics } from "./alerts.ts";
+import { sopInventory, sopsMarkdown } from "./sops.ts";
+import { diffSnapshots, listSnapshots, takeCompanySnapshot } from "./snapshots.ts";
+import { capabilityCensus } from "./capabilities.ts";
+import { busCensus, eventChain, graphNode, jevCensus, slowJob, thoughts } from "./circuit.ts";
 
 type Vars = { Variables: { owner: string; ctx?: { tenantId: string; actor: { id: string; kind: string } } } };
 const DAY = 86_400_000;
@@ -54,6 +58,34 @@ export function observationRoutes(deps: { db: Store; tenants: Pick<TenantService
     publishAlertMetrics(tenant, alerts);
     return c.json({ alerts, evaluatedAt: new Date().toISOString(), period: { from, until } });
   });
+  // Inspector de SOPs: que hay escrito, que hace cada paso y el ensayo (lectura, no ejecuta nada).
+  app.get("/sops", async (c) => {
+    const sops = await sopInventory(deps.db, c.get("ctx")!.tenantId);
+    return c.req.query("format") === "md" ? c.text(["# SOPs de la empresa", "", ...sopsMarkdown(sops)].join("\n")) : c.json({ sops });
+  });
+  app.get("/sops/:id", async (c) => {
+    const sop = (await sopInventory(deps.db, c.get("ctx")!.tenantId)).find((s) => s.id === c.req.param("id"));
+    if (!sop) return c.json({ error: "SOP_NOT_FOUND" }, 404);
+    return c.req.query("format") === "md" ? c.text(["# SOP", "", ...sopsMarkdown([sop], true)].join("\n")) : c.json(sop);
+  });
+  // Empresa compilada en el tiempo: fotos diarias y lo que cambio entre ellas.
+  app.post("/snapshots", async (c) => {
+    const snap = await takeCompanySnapshot(deps.db, c.get("ctx")!.tenantId, (await capabilityCensus())?.total ?? null);
+    return c.json({ id: snap.id, takenAt: snap.takenAt }, 201);
+  });
+  app.get("/snapshots", async (c) => {
+    const snaps = await listSnapshots(deps.db, c.get("ctx")!.tenantId, 30);
+    return c.json({ snapshots: snaps.map((s, i) => ({ id: s.id, takenAt: s.takenAt, diff: diffSnapshots(snaps[i + 1] ?? null, s) })) });
+  });
+  // Circuito determinista: bus, cadena causal, Slow por trabajo, JEV, thoughts y grafo.
+  const tenant = (c: { get(k: "ctx"): Vars["Variables"]["ctx"] }) => c.get("ctx")!.tenantId;
+  const or404 = <T>(c: { json(v: unknown, s?: number): Response }, v: T | null, code: string) => v ? c.json(v) : c.json({ error: code }, 404);
+  app.get("/bus", async (c) => c.json(await busCensus(deps.db, tenant(c))));
+  app.get("/events/:id/chain", async (c) => or404(c, await eventChain(deps.db, tenant(c), c.req.param("id")), "EVENT_NOT_FOUND"));
+  app.get("/slow/:jobId", async (c) => or404(c, await slowJob(deps.db, tenant(c), c.req.param("jobId")), "SLOW_JOB_NOT_FOUND"));
+  app.get("/jev", async (c) => c.json(await jevCensus(deps.db, tenant(c))));
+  app.get("/thoughts", async (c) => c.json(await thoughts(deps.db, tenant(c), Number(c.req.query("limit") ?? 30) || 30)));
+  app.get("/graph/:id", async (c) => or404(c, await graphNode(deps.db, tenant(c), c.req.param("id"), Number(c.req.query("depth") ?? 1) || 1), "NODE_NOT_FOUND"));
   // Replay: los ultimos turnos y, de cada uno, todo lo que provoco en orden.
   app.get("/turns", async (c) => c.json({ turns: await recentTurns(deps.db, c.get("ctx")!.tenantId, Number(c.req.query("limit") ?? 30) || 30) }));
   app.get("/turns/:inputEventId", async (c) => {

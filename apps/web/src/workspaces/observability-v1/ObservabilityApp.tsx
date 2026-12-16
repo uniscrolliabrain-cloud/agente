@@ -60,8 +60,14 @@ export type ObservabilitySectionId =
   | "agentes"
   | "informes"
   | "procedimientos"
+  | "cuaderno"
+  | "evolucion"
+  | "entrenamiento"
+  | "efectos"
+  | "capacidades"
   | "consumo"
   | "codigo"
+  | "integraciones"
   | "trazas"
   | "thoughts"
   | "contexto"
@@ -103,6 +109,11 @@ const SECTIONS: Section[] = [
   { id: "panorama", label: "Panorama cognitivo", icon: Activity, group: "Cognición", title: "Censo real de la empresa", lead: "Circuito Slow → Kernel → Runtime → Fast, tarjetas, memoria, grafo multicapa, atención y diario: lo que el sistema ha registrado de verdad." },
   { id: "agentes", label: "Agentes", icon: Brain, group: "Cognición", title: "Empleados digitales y su personalidad", lead: "Identidad, tono, objetivo, memorias propias, SOPs, herramientas y permisos de cada agente, y cuántas veces ha cambiado su personalidad en los chats." },
   { id: "informes", label: "Informes", icon: ClipboardCheck, group: "Cognición", title: "Informes a demanda", lead: "Preguntas sobre lo que el sistema ha registrado: circuito, inteligencia distribuida, conocimiento y dogfooding. Se generan, se guardan y se leen cuando hacen falta." },
+  { id: "cuaderno", label: "Cuaderno y métodos", icon: IdCard, group: "Cognición", title: "Cómo se está compilando la empresa", lead: "Avance de los 64 ejercicios de Mi Empresa, versiones, últimas ediciones y los métodos que has confirmado o retirado." },
+  { id: "evolucion", label: "Empresa en el tiempo", icon: Activity, group: "Cognición", title: "Cómo se recompila la empresa", lead: "Una foto diaria de la empresa compilada y lo que cambió: ejercicios, métodos, SOPs, publicación y capacidades." },
+  { id: "entrenamiento", label: "Entrenamiento", icon: Brain, group: "Cognición", title: "¿Aprenden de ti?", lead: "Qué métodos confirmados usan los agentes, con qué revisión, cuáles están obsoletos y cuánto consumimos." },
+  { id: "efectos", label: "Efectos y recibos", icon: FileCheck2, group: "Plataforma", title: "Qué se ha hecho de verdad fuera", lead: "Recibos de negocio por capacidad: confirmados, sin confirmar, pendientes o inciertos, y qué reconciliar." },
+  { id: "capacidades", label: "Capacidades", icon: Layers, group: "Plataforma", title: "Qué puede hacer de verdad el runtime", lead: "Contratos registrados con riesgo, efectos y aprobación, ejecutores, y lo instalado desde los repos hijos." },
   { id: "procedimientos", label: "SOPs y workflows", icon: ClipboardCheck, group: "Cognición", title: "Qué procedimientos se ejecutan", lead: "SOPs ejecutados y cómo terminaron, disparadores que saltaron, runs por rol con su duración y las operaciones del kernel que los autorizaron." },
   { id: "consumo", label: "Consumo de modelos", icon: Activity, group: "Cognición", title: "Cuánto pensamos", lead: "Llamadas a modelos por carril y día, y el trabajo de Slow que generan. Tokens y coste en euros: pendiente." },
   { id: "fast", label: "Fast", icon: Zap, group: "Cognición", title: "El prompt que recibió Fast", lead: "Excepteur sint occaecat cupidatat non proident. Prompt registrado, mensajes enviados, latencia, presupuesto y eventos públicos emitidos." },
@@ -113,6 +124,7 @@ const SECTIONS: Section[] = [
   { id: "grafo", label: "Grafo", icon: Network, group: "Cognición", title: "Aristas y su procedencia", lead: "Temporibus autem quibusdam et aut officiis. Vecinos, profundidad, revisiones enlazadas y aristas rechazadas por cambio." },
   { id: "memoria", label: "Memoria longitudinal", icon: Brain, group: "Cognición", title: "Segmentos, retención y borrado", lead: "Itaque earum rerum hic tenetur. Segmentos por evento, contexto narrativo empaquetado y ejecuciones de purga por antigüedad." },
   { id: "codigo", label: "Código", icon: Route, group: "Plataforma", title: "Desarrollo del código", lead: "Informe diario de main y de las ramas activas, generado por GitHub Actions." },
+  { id: "integraciones", label: "Fábrica de integraciones", icon: Layers, group: "Plataforma", title: "Del proveedor a la capacidad", lead: "Almacén de lo que llega de APIs, SDK, Composio, MCP y webhooks, y su embudo hasta capacidad publicada." },
   { id: "kernel", label: "Kernel", icon: Cpu, group: "Plataforma", title: "Turnos, hijos y cierre", lead: "Quis autem vel eum iure reprehenderit. Árbol de turnos, quién abrió y cerró, con qué motivo y qué auditoría dejó cada paso." },
   { id: "bus", label: "Bus de eventos", icon: Radio, group: "Plataforma", title: "Log durable y cursores", lead: "Nemo enim ipsam voluptatem. Secuencia por tenant, causalidad, deduplicación y retraso de cada consumidor." },
   { id: "metricas", label: "Métricas y SLO", icon: Activity, group: "Plataforma", title: "Series, cuantiles y huecos", lead: "Neque porro quisquam est. Latencia por etapa, saturación de carriles y la diferencia entre «cero medido» y «no disparó»." },

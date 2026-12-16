@@ -6,6 +6,15 @@
 import type { Store } from "../../db.ts";
 import { withCognitionTenant } from "../cognition/v2/rls.ts";
 import { globalMetrics } from "../../metrics/registry.ts";
+import { sopInventory, sopsMarkdown } from "./sops.ts";
+import { sessionsInPeriod } from "./trace.ts";
+import { cognitionInstalled } from "./installed.ts";
+import { notebookCensus } from "./notebook.ts";
+import { capabilityCensus } from "./capabilities.ts";
+import { effectsCensus } from "./effects.ts";
+import { learningCensus } from "./learning.ts";
+import { evolutionCensus } from "./snapshots.ts";
+import { busCensus, jevCensus, thoughts } from "./circuit.ts";
 
 // OBSERVATION_METRICS_V1 - las cifras del ultimo censo de cada empresa, para Grafana.
 const GAUGES = {
@@ -33,8 +42,11 @@ const LATEST = `SELECT DISTINCT ON(id) id,kind,data FROM cognition_v2_objects WH
 
 export async function cognitiveCensus(db: Store, tenantId: string, period: CensusPeriod) {
   if (!(Date.parse(period.from) < Date.parse(period.until))) throw new RangeError("CENSUS_PERIOD_INVALID");
-  return withCognitionTenant(db, tenantId, async () => {
-    const q = <T extends Row>(sql: string, params: unknown[] = []) => db.rawQuery<T>(sql, [tenantId, ...params]);
+  const cognition = await cognitionInstalled(db);
+  const base = await withCognitionTenant(db, tenantId, async () => {
+    // Sin Cognition V2 las consultas a sus tablas devuelven vacio en vez de romper el censo.
+    const q = <T extends Row>(sql: string, params: unknown[] = []) =>
+      !cognition && sql.includes("cognition_v2_") ? Promise.resolve([] as T[]) : db.rawQuery<T>(sql, [tenantId, ...params]);
     const inPeriod = `data->>'createdAt' >= $2 AND data->>'createdAt' < $3`;
 
     // Circuito: Fast (turnos) -> Slow (trabajos) -> Kernel (decisiones) -> Runtime (tareas).
@@ -144,7 +156,7 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
     const turnsTotal = turns.reduce((s, r) => s + n(r.count), 0);
     const completedTurns = n(turns.find((r) => r.state === "completed")?.count);
     return {
-      kind: "cognitive-census" as const, schemaVersion: 1 as const, tenantId, period,
+      kind: "cognitive-census" as const, schemaVersion: 1 as const, tenantId, period, cognitionInstalled: cognition,
       circuit: {
         fast: { turns: count(turns, "state"), total: turnsTotal, pendingSlowObservation: n(pendingObservation[0]?.count) },
         slow: { jobs: count(slow, "state"), failures: count(slowFailures, "failure_code") },
@@ -189,6 +201,18 @@ export async function cognitiveCensus(db: Store, tenantId: string, period: Censu
       agents: { roles: agents, personalityRevisions: revisionsBy, storedIn: "records (kind=agent-roles)" },
     };
   });
+  // Taller del director: los SOPs escritos (con su ensayo) y cada turno del periodo con su traza.
+  const sops = await sopInventory(db, tenantId, period.from);
+  const sessions = await sessionsInPeriod(db, tenantId, period);
+  const notebook = await notebookCensus(db, tenantId, period);
+  const capabilities = await capabilityCensus();
+  const effects = await effectsCensus(db, tenantId, period);
+  const learning = await learningCensus(db, tenantId, period, cognition);
+  const evolution = await evolutionCensus(db, tenantId);
+  const bus = await busCensus(db, tenantId);
+  const jev = await jevCensus(db, tenantId);
+  const thought = await thoughts(db, tenantId, 15);
+  return { ...base, sops, sessions, notebook, capabilities, effects, learning, evolution, bus, jev, thoughts: thought };
 }
 
 export type CognitiveCensus = Awaited<ReturnType<typeof cognitiveCensus>>;
@@ -217,8 +241,8 @@ export function publishCensusMetrics(c: CognitiveCensus): void {
   for (const [status, v] of Object.entries(bySop)) globalMetrics.set("agente_observation_sop_runs", v, { tenant, status });
 }
 
-export type CensusLens = "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
-export const ALL_LENSES: readonly CensusLens[] = ["circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
+export type CensusLens = "bus" | "jev" | "thoughts" | "evolution" | "learning" | "effects" | "notebook" | "capabilities" | "sessions" | "sops" | "circuit" | "slow" | "procedures" | "consumption" | "operations" | "personas" | "agents" | "cards" | "memory" | "graph" | "attention" | "journal" | "company";
+export const ALL_LENSES: readonly CensusLens[] = ["bus", "jev", "thoughts", "evolution", "notebook", "learning", "effects", "sessions", "sops", "capabilities", "circuit", "slow", "procedures", "consumption", "operations", "personas", "agents", "cards", "memory", "graph", "attention", "journal", "company"];
 const kv = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(" · ") || "—";
 
 /** Cada lente se escribe sola: un informe es una seleccion de lentes. */
@@ -231,6 +255,41 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
       `- Kernel, decisiones: ${kv(c.circuit.kernel.decisions)}`,
       `- Runtime, tareas: ${c.circuit.runtime.tasks.map((t) => `${t.kind}/${t.status} ${t.count}`).join(" · ") || "—"}`];
   },
+  bus: (c) => { const b = c.bus; return ["## Bus de eventos", `- Último evento: secuencia ${b.lastSequence} (${b.events} eventos)`,
+    ...b.consumers.map((x) => `- ${x.consumer}: cursor ${x.sequence ?? "—"} · retraso ${x.lag ?? "—"} · bandeja ${Object.entries(x.inbox).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"}`),
+    ...(b.problems.length ? ["- Problemas:", ...b.problems.slice(0, 15).map((p) => `  - ${p.status} · ${p.consumer} · ${p.type ?? "?"} · ${p.attempts} intentos · ${p.eventId}`)] : [])]; },
+  jev: (c) => { const j = c.jev; return ["## JEV y clasificación de Slow", `- Trabajos clasificados: ${j.classified} · clasificador: ${Object.entries(j.byClassifier).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"} · incertidumbre media ${j.meanUncertainty ?? "—"}`,
+    `- Familias: ${Object.entries(j.byFamily).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"} · revisión: ${Object.entries(j.byReview).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"}`,
+    ...j.questions.map((q) => `- ${q.question}: ${Object.entries(q.choices).map(([k, v]) => `${k} ${v}`).join(" · ")}${q.meanConfidence !== null ? ` (confianza media ${q.meanConfidence})` : ""}`),
+    `- Salidas a proveedor (egress): ${j.egress.map((e) => `${e.state}${e.reason ? `/${e.reason}` : ""} ${e.count}`).join(" · ") || "—"}`]; },
+  thoughts: (c) => ["## Thoughts", `- ${c.thoughts.total} thoughts`, ...c.thoughts.list.map((t) => `- ${t.id} rev ${t.revision} · ${t.epistemic ?? "?"} · ${t.evidence} evidencias${t.edges.length ? ` · ${t.edges.join("; ")}` : ""}`)],
+  evolution: (c) => { const e = c.evolution; if (!e.last) return ["## Empresa compilada en el tiempo", "- Aún no hay fotos diarias (las toma el refresco de observación; también POST /api/observation/snapshots)."];
+    const list = (x: { added: string[]; removed: string[]; changed: string[] }) => [x.added.length ? `+${x.added.join(", ")}` : "", x.changed.length ? `~${x.changed.join(", ")}` : "", x.removed.length ? `−${x.removed.join(", ")}` : ""].filter(Boolean).join(" ") || "sin cambios";
+    return ["## Empresa compilada en el tiempo", `- Última foto ${e.last.id}: ${e.last.filled}/64 ejercicios con contenido · ${e.last.methods} métodos · ${e.last.sops} SOPs · publicación ${e.last.publication ? `v${e.last.publication.version}` : "ninguna"} · ${e.last.capabilities ?? "?"} capacidades`,
+      ...e.steps.slice(0, 10).map((s) => `- ${s.from} → ${s.to}: ejercicios ${list(s.exercises)} · métodos ${list(s.methods)} · SOPs ${list(s.sops)}${s.publication ? ` · publicación v${s.publication.before?.version ?? "—"} → v${s.publication.after?.version ?? "—"}` : ""}${s.capabilities ? ` · capacidades ${s.capabilities.before ?? "?"} → ${s.capabilities.after ?? "?"}` : ""}`)]; },
+  learning: (c) => { const l = c.learning; return ["## Entrenamiento agéntico y consumo",
+    ...(l.methodUse.length ? l.methodUse.map((m) => `- Método ${m.method} rev ${m.revision}: usado ${m.uses} vez/veces (última ${m.last})${m.stale ? ` · ⚠️ obsoleto (vigente: ${m.current ? `${m.current.state} rev ${m.current.revision}` : "no existe"})` : ""}`) : ["- Ningún turno ha usado todavía un método confirmado."]),
+    `- Consumo estimado (≈4 bytes/token${l.consumption.priced ? ", con precios configurados" : ", sin precios: define OBSERVATION_MODEL_PRICES"}):`,
+    ...l.consumption.lanes.map((x) => `  - ${x.lane}: ${x.prompts} prompts · ${x.inTokens} tokens de entrada · ${x.outTokens} de salida${x.costEur !== null ? ` · ${x.costEur} €` : ""}`),
+    ...l.consumption.byPersona.map((x) => `  - ${x.persona}: ${x.turns} turnos · ${x.inTokens}/${x.outTokens} tokens${x.costEur !== null ? ` · ${x.costEur} €` : ""}`)]; },
+  effects: (c) => { const f = c.effects; return ["## Efectos de negocio (recibos)", `- ${f.total} recibos en el periodo: ${Object.entries(f.totals).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"}`,
+    ...f.byCapability.map((x) => `- ${x.capability}: ${Object.entries(x.states).map(([k, v]) => `${k} ${v}`).join(" · ")}`),
+    ...(f.toReconcile.length ? ["- Por reconciliar:", ...f.toReconcile.slice(0, 15).map((r) => `  - ${r.capability} · ${r.state} · ${r.operation} · ${r.at}`)] : [])]; },
+  notebook: (c) => { const n = c.notebook; return ["## Cuaderno de Mi Empresa (materia prima de la empresa compilada)",
+    `- Ejercicios con contenido: ${n.exercises.filled} de ${n.exercises.total} · editados en el periodo: ${n.exercises.editedInPeriod}`,
+    `- Por área: ${n.areas.map((a) => `${a.area} ${a.filled}/8`).join(" · ")}`,
+    `- Métodos confirmados: ${n.methods.confirmed} · retirados: ${n.methods.withdrawn} · revisiones: ${Object.entries(n.methods.revisions).map(([k, v]) => `${k} ${v}`).join(" · ") || "—"}`,
+    ...n.recent.slice(0, 8).map((r) => `- ${r.id} · v${r.version} · ${r.blocks} bloques · ${r.chars} caracteres · ${r.updatedAt ?? "?"}`)]; },
+  capabilities: (c) => { const k = c.capabilities; if (!k) return ["## Capacidades", "- Fuente no registrada en este proceso."];
+    return ["## Capacidades del runtime", `- Contratos: ${k.total} (${Object.entries(k.byKind).map(([a, b]) => `${a} ${b}`).join(" · ")}) · riesgo: ${Object.entries(k.byRisk).map(([a, b]) => `${a} ${b}`).join(" · ")}`,
+      `- Con efectos: ${k.withEffects} · requieren aprobación: ${k.requiresApproval} · ejecutores de herramientas: ${k.executors}${k.withoutExecutor.length ? ` · ⚠️ herramientas sin ejecutor: ${k.withoutExecutor.slice(0, 10).join(", ")}` : ""}`,
+      `- Paquetes de repos hijos instalados: ${k.packages.join(", ") || "ninguno (o la composición no entrega evidencia)"}`]; },
+  sessions: (c) => ["## Sesiones de trabajo (cada turno y lo que provocó)", ...(c.sessions.length ? c.sessions.map((t) =>
+      `- ${t.at ?? "?"} · ${t.persona ?? "sin persona"} · ${t.state ?? "sin run"} · ${t.durationMs} ms · ${Object.entries(t.stages).map(([k, v]) => `${k} ${v}`).join(", ")}`
+      + (t.pendingSlowObservation ? " · ⏳ pendiente de Slow" : "")
+      + (t.slow.length ? `\n  Slow: ${t.slow.join("; ")}` : "") + (t.knowledge.length ? `\n  Creó: ${t.knowledge.join("; ")}` : "")
+      + `\n  Replay: /api/observation/turns/${t.inputEventId}`) : ["- Sin turnos en el periodo."])],
+  sops: (c) => ["## SOPs de la empresa", ...sopsMarkdown(c.sops)],
   slow: (c) => {
     const ms = (v: number | null) => v === null ? "—" : v < 1000 ? `${v} ms` : `${(v / 1000).toFixed(1)} s`;
     return ["## Slow por dentro", `- Trabajos en el periodo: ${c.slow.jobsInPeriod} (terminados ${c.slow.finished}, abiertos ${c.slow.stillOpen}, con reintentos ${c.slow.retried})`,
@@ -270,6 +329,7 @@ export const LENS_MARKDOWN: Record<CensusLens, (c: CognitiveCensus) => string[]>
 
 export function renderLenses(c: CognitiveCensus, title: string, lenses: readonly CensusLens[]): string {
   return [`# ${title} · ${c.tenantId}`, `Periodo ${c.period.from} → ${c.period.until}`,
+    ...(c.cognitionInstalled ? [] : ["", "> ⚠️ Cognition V2 no está instalada en este despliegue: Fast, Slow, tarjetas, memoria, grafo, atención y sesiones salen vacíos."]),
     ...lenses.flatMap((l) => ["", ...LENS_MARKDOWN[l](c)])].join("\n");
 }
 

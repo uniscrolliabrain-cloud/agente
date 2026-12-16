@@ -1,0 +1,52 @@
+// OBSERVATORIO_V1 - Informes del runtime desplegado: para cada empresa que administra el usuario
+// de observacion trae el informe del Taller del director, el censo, los SOPs con su ensayo y las
+// alertas. Solo lectura (salvo guardar el propio informe del taller en la empresa).
+// Uso: AGNTIA_API_URL=... AGNTIA_OBS_EMAIL=... AGNTIA_OBS_PASSWORD=... tsx scripts/observe/runtime-informes.ts --dir out
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { RuntimeClient } from "./lib/runtime-client.ts";
+import { arg, outDir, writeReport } from "./lib/common.ts";
+
+const client = RuntimeClient.fromEnv();
+const days = Number(arg("days", "1"));
+if (!client) {
+  writeReport("runtime", "Runtime desplegado", ["- Sin conexión: faltan los secretos AGNTIA_API_URL, AGNTIA_OBS_EMAIL y AGNTIA_OBS_PASSWORD.",
+    "- Crea un usuario de observación administrador de las empresas de dogfooding y guárdalos como secretos del repo."], { connected: false });
+  process.exit(0);
+}
+const lines: string[] = [];
+const summary: Record<string, unknown>[] = [];
+try {
+  await client.login();
+  const companies = (await client.companies()).filter((c) => c.role === "owner" || c.role === "admin");
+  const until = new Date().toISOString(), from = new Date(Date.now() - days * 86_400_000).toISOString();
+  const q = `from=${encodeURIComponent(from)}&until=${encodeURIComponent(until)}`;
+  lines.push(`- API: \`${new URL(client.base).host}\` · empresas observadas: ${companies.length}`, "");
+  for (const co of companies) {
+    const dir = join(outDir(), "runtime", co.tenantId);
+    mkdirSync(dir, { recursive: true });
+    const row: Record<string, unknown> = { tenantId: co.tenantId, name: co.displayName };
+    const save = async (file: string, fn: () => Promise<string>) => {
+      try { writeFileSync(join(dir, file), await fn()); return true; }
+      catch (e) { writeFileSync(join(dir, file), `# Error\n\n${e instanceof Error ? e.message : e}\n`); row[`error:${file}`] = String(e); return false; }
+    };
+    await save("taller.md", async () => (await client.json<{ markdown: string }>(`/api/observation/reports/taller/runs?${q}`, co.tenantId, { method: "POST" })).markdown);
+    await save("censo.md", () => client.text(`/api/observation/census?format=md&${q}`, co.tenantId));
+    await save("sops.md", () => client.text("/api/observation/sops?format=md", co.tenantId));
+    await save("alertas.md", async () => {
+      const r = await client.json<{ alerts: { title: string; state: string; value: number | null; threshold: number }[] }>("/api/observation/alerts", co.tenantId);
+      row.firing = r.alerts.filter((a) => a.state === "firing").map((a) => a.title);
+      return ["# Alertas", "", ...r.alerts.map((a) => `- ${a.state === "firing" ? "🔴" : a.state === "ok" ? "🟢" : "⚪"} ${a.title}: ${a.value ?? "sin datos"} (umbral ${a.threshold})`)].join("\n") + "\n";
+    });
+    const census = await client.json<{ circuit: { fast: { total: number } }; sessions: unknown[]; sops: unknown[] }>(`/api/observation/census?${q}`, co.tenantId).catch(() => null);
+    row.turns = census?.circuit.fast.total ?? null; row.sessions = census?.sessions.length ?? null; row.sops = census?.sops.length ?? null;
+    summary.push(row);
+    lines.push(`### ${co.displayName} (\`${co.tenantId}\`)`,
+      `- Turnos en el periodo: ${row.sessions ?? "?"} · SOPs escritos: ${row.sops ?? "?"} · alertas disparadas: ${(row.firing as string[] | undefined)?.join(", ") || "ninguna"}`,
+      `- [Taller](runtime/${co.tenantId}/taller.md) · [Censo](runtime/${co.tenantId}/censo.md) · [SOPs](runtime/${co.tenantId}/sops.md) · [Alertas](runtime/${co.tenantId}/alertas.md)`,
+      ...Object.keys(row).filter((k) => k.startsWith("error:")).map((k) => `- ⚠️ ${k.slice(6)}: ${String(row[k]).slice(0, 160)}`), "");
+  }
+} catch (e) {
+  lines.push(`- ❌ No se pudo leer el runtime: ${e instanceof Error ? e.message : e}`);
+}
+writeReport("runtime", "Runtime desplegado: taller, censo, SOPs y alertas por empresa", lines, { connected: true, companies: summary });
