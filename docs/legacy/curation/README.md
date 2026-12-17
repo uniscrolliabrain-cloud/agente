@@ -130,3 +130,10 @@ Primer tramo de COHERENCIA SUMMUN clasificado. Cinco nuevos candidatos P y quinc
 [Expediente y fuentes](14-COHERENCIA-SUMMUN-ESTRATO-02.md)
 
 Segundo estrato de COHERENCIA SUMMUN, líneas 1201–1950. Cuatro nuevos candidatos P y ocho M. Acumulado: 156 P y 366 M, sin deduplicación global.
+
+
+## MT19 — COHERENCIA SUMMUN: corregulación y autopoiesis
+
+[Expediente y fuentes](15-COHERENCIA-SUMMUN-ESTRATO-03.md)
+
+Tercer estrato de COHERENCIA SUMMUN, líneas 1951–2700. Tres nuevos candidatos P y seis M. Acumulado: 159 P y 372 M, sin deduplicación global. Filosofía fundacional conservada separadamente de hipótesis técnicas.
