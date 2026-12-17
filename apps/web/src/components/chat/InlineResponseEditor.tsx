@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Pencil } from "lucide-react";
+import { formatResponseRange, type ResponseFormat } from "./response-format";
+import { Pencil, Bold, Italic, Heading2, List, Quote, Code } from "lucide-react";
 
 export interface ResponseEdit {
   messageId: string;
@@ -21,6 +22,8 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [selection, setSelection] = useState<{start:number;end:number} | null>(null);
+  const [preview, setPreview] = useState(false);
   const busy = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -35,8 +38,10 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
       node.style.height = "auto";
       node.style.height = node.scrollHeight + "px";
     }
-  }, [draft, editing]);
+  }, [draft, editing, preview]);
   const close = useCallback(() => {
+    setSelection(null);
+    setPreview(false);
     setBase(null);
     setDraft("");
     setError("");
@@ -69,17 +74,31 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [editing, saving, draft, base]);
+  const applyFormat = (format: ResponseFormat) => {
+    if (!selection || saving || disabled || conflict) return;
+    const result = formatResponseRange(draft, selection.start, selection.end, format);
+    if (!result || result.content.length > 32000) return;
+    setDraft(result.content);
+    setError("");
+    setSelection({ start: result.start, end: result.end });
+    requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(result.start, result.end); });
+  };
   return <>
     {editing ? <>
-      <textarea ref={input} aria-label="Editar respuesta" value={draft} readOnly={saving}
-        maxLength={32000} onChange={event => { setDraft(event.target.value); setError(""); }}
+      {!preview && selection && selection.end > selection.start && <div role="group" aria-label="Formato de selección" style={{ display: "flex", flexWrap: "wrap", gap: 4, padding: 4, width: "fit-content", maxWidth: "100%", border: "1px solid var(--v2-border)", borderRadius: 8, marginBottom: 6 }}>
+        {([{format:"bold", label:"Negrita", Icon:Bold}, {format:"italic", label:"Cursiva", Icon:Italic}, {format:"heading", label:"Título", Icon:Heading2}, {format:"bullet", label:"Lista", Icon:List}, {format:"quote", label:"Cita", Icon:Quote}, {format:"code", label:"Código", Icon:Code}] as const).map(({format,label,Icon}) =>
+          <button key={format} type="button" disabled={saving || disabled || conflict} title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={() => applyFormat(format)} style={{ background:"transparent", border:0, color:"inherit", padding:8, cursor:"pointer" }}><Icon size={15}/></button>)}
+      </div>}
+      {preview ? render(draft) : <textarea ref={input} aria-label="Editar respuesta" value={draft} readOnly={saving}
+        maxLength={32000} onSelect={event => { const {selectionStart:start,selectionEnd:end} = event.currentTarget; setSelection(start === end ? null : {start,end}); }} onChange={event => { setDraft(event.target.value); setSelection(null); setError(""); }}
         onKeyDown={event => {
           if (event.key === "Escape" && !saving && draft === base) { event.preventDefault(); close(); }
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (draft === base) close(); else void save(true); }
         }}
         style={{ display: "block", width: "100%", boxSizing: "border-box", font: "inherit", lineHeight: "inherit", color: "inherit", background: "transparent", border: 0, padding: 0, resize: "none", minHeight: "2em" }}
-      />
+      />}
       <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", alignItems: "center", fontSize: 12 }}>
+        <button type="button" disabled={saving} onClick={() => { setPreview(v => !v); setSelection(null); }}>{preview ? "Editar" : "Vista previa"}</button>
         <span role="status">{saving ? "Guardando…" : error || conflict ? "Sin guardar" : draft === base ? "Guardado" : "Cambios pendientes"}</span>
         <button type="button" disabled={saving} onClick={close}>{draft === base ? "Cerrar" : "Descartar borrador"}</button>
         <button type="button" disabled={disabled || saving || conflict || !draft.trim() || draft === base} onClick={() => void save(true)}>{saving ? "Guardando…" : "Guardar"}</button>
