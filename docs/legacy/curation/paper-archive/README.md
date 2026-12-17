@@ -299,3 +299,14 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P165 | Certificación de recorridos conversacionales de extremo a extremo | Diseñar journeys por principal, intención, propuesta, aprobación, ejecución, recibo y continuidad; distinguir conversación de efecto real |
 | P166 | Teatro conversacional colectivo orquestado por SOPs | Coordinar turnos de varias identidades conceptuales y trabajo permitido; separar representación conversacional de ejecución durable |
 | P167 | Planificación empresarial granular con proyección temporal compartida | Vincular tareas, dependencias, ViewSpec, Kanban y semana laboral autorizada, sin convertir el calendario visual en autoridad |
+
+
+## MT22 — COHERENCIA SUMMUN: circuitos y atribución
+
+[Expediente y fuentes](../18-COHERENCIA-SUMMUN-ESTRATO-06.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P168 | Cartografía de circuitos ejecutables antes de intervenir | Inventariar recorridos desde entrada hasta consumidor y efecto, con contratos y evidencia por enlace; no deducir wiring por existencia de módulos |
+| P169 | Atribución dual de ejecución y representación | Conservar identidad efectiva del principal y autor técnico separada de identidad editorial representada, con correlación de contexto y recibos |
+| P170 | Espacio operativo compartido con dependencias verificables | Proyección de trabajo colectivo con bloqueos, dependencias, intervención humana y estado durable; no crear memoria compartida indiscriminada |
