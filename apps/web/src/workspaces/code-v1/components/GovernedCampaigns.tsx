@@ -18,11 +18,12 @@ export function GovernedCampaigns() {
   const [draft, setDraft] = useState({projectId:"",name:"",objective:"",repositoryId:"",branch:"",baseline:""});
   const [turn, setTurn] = useState({ordinal:"1",objective:"",expectedHead:""});
   const request = useRef<{key:string;payload:string} | null>(null);
-  const lock = useRef(false);
+  const lock = useRef<symbol | null>(null);
   useEffect(() => subscribeToSessionChanges(() => {
     setCampaigns([]); setProjects([]); setTurns([]); setSelected(""); setCreating(false);
     setDraft({projectId:"",name:"",objective:"",repositoryId:"",branch:"",baseline:""});
     setTurn({ordinal:"1",objective:"",expectedHead:""}); request.current=null;
+    lock.current=null; setBusy(false); setError(""); setLoading(true);
     setRevision(n=>n+1);
   }), []);
   useEffect(() => {
@@ -47,11 +48,11 @@ export function GovernedCampaigns() {
   }, [selected, revision]);
   async function mutate(fn:()=>Promise<unknown>){
     if(lock.current)return;
-    lock.current=true;setBusy(true);setError("");
+    const token=Symbol(); lock.current=token;setBusy(true);setError("");
     const session=captureSession();
     try{await fn();if(session.isCurrent())setRevision(n=>n+1);}
     catch(e){if(session.isCurrent())setError(e instanceof Error?e.message:"Operación no confirmada");}
-    finally{lock.current=false;setBusy(false);}
+    finally{if(lock.current===token){lock.current=null;if(session.isCurrent())setBusy(false);}}
   }
   function create(e:FormEvent){
     e.preventDefault();
@@ -77,7 +78,7 @@ export function GovernedCampaigns() {
     {error && <p role="alert">{error}</p>}
     {!loading && !error && !campaigns.length && <p>No hay campañas registradas.</p>}
     {campaigns.map(c => <article key={c.id} className="agcode-card">
-      <button type="button" aria-expanded={selected === c.id} onClick={() => {setError(""); setSelected(selected === c.id ? "" : c.id);setTurn({ordinal:"1",objective:"",expectedHead:c.baseline});}}>{c.name} · {c.state}</button>
+      <button type="button" aria-expanded={selected === c.id} disabled={busy} onClick={() => {setError(""); setSelected(selected === c.id ? "" : c.id);setTurn({ordinal:"1",objective:"",expectedHead:c.baseline});}}>{c.name} · {c.state}</button>
       <p>{c.objective}</p><small>{c.branch} · {c.baseline.slice(0,8)}</small>
       {selected===c.id&&<div>{(c.state==="planned"?["active","closed"]:c.state==="active"?["paused","closed"]:c.state==="paused"?["active","closed"]:[]).map(state=><button key={state} disabled={busy} type="button" onClick={()=>void mutate(()=>apiFetch(`/api/agent/code-campaigns/${encodeURIComponent(c.id)}/state`,{method:"POST",body:{expectedVersion:c.version,state}}))}>{state==="active"?"Activar":state==="paused"?"Pausar":"Cerrar"}</button>)}
       {turns.map(t => <article key={t.id}>
