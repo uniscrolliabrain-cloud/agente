@@ -331,7 +331,8 @@ export function useChat(
     error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
     automation: loadedRevision.current === revision && loadedThreadId === threadId ? automation : null,
     responseRevisions: loadedRevision.current === revision && loadedThreadId === threadId ? responseRevisions : [],
-    editResponse: enabled && revisionsReady && !historyBlocked && !streaming && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
+    // Keep the editor mounted during a run or reconciliation; the callback itself denies unsafe writes.
+    editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
     send,
     cancel,
     threadId,
