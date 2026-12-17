@@ -69,3 +69,10 @@ Clasificar cada hallazgo directamente al descubrirlo. Un concepto puede alimenta
 ## MT08–MT09 — Integridad de los catálogos
 
 [Diagnóstico y decisión editorial](MT08-INTEGRIDAD-CATALOGOS.md). Reparación aplicada en ambos catálogos y el expediente de gramáticas: lote 02 pasa de P013–P030 a P073–P090 y de M017–M052 a M177–M212 (alias históricos únicamente si se califican como lote 02). Validación de filas: 90 identificadores P únicos, 212 identificadores M únicos y todas las referencias P del marketplace resueltas. No equivalen a 90 conceptos ni 212 productos semánticamente distintos; la deduplicación queda pendiente. No se han auditado aún todas las posibles referencias externas a estos índices. Los originales permanecen intactos.
+
+
+## MT10 — UX adaptativa y espacial
+
+[Expediente y fuentes]( 06-UX-ADAPTATIVA-ESPACIAL.md)
+
+Siete originales revisados, siete papers candidatos y 21 productos candidatos. Acumulado: 97 entradas P y 233 M, sin deduplicación semántica.
