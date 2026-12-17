@@ -398,6 +398,7 @@ export default function App() {
 
   const sidebar = (
     <SidebarV2
+      preferenceOwner={!demoSession&&auth.mode==="live"&&sessionTenant&&auth.user?.id?{tenantId:sessionTenant,actorId:auth.user.id}:undefined}
       activeView={view}
       onSelectView={selectView}
       isAdmin={auth.user?.role === "admin"}
