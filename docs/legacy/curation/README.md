@@ -109,3 +109,10 @@ Ocho originales leídos, ocho nuevos candidatos P y dieciséis M. Acumulado: 138
 [Expediente y fuentes](11-ORACLE-GOBERNANZA-Y-CERTIFICACION.md)
 
 Seis originales leídos; cinco nuevos candidatos P y diez M. Colección ORACLE completa (14 documentos entre MT14–MT15). Acumulado: 143 P y 335 M, sin deduplicación semántica.
+
+
+## MT16 — TRAINING: aprendizaje y canon
+
+[Expediente y fuentes](12-TRAINING-APRENDIZAJE-Y-CANON.md)
+
+README TRAINING leído íntegramente y clasificado por secciones. Cuatro nuevos candidatos P y ocho M. Acumulado: 147 P y 343 M, sin deduplicación semántica.
