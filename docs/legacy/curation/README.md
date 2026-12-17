@@ -144,3 +144,10 @@ Tercer estrato de COHERENCIA SUMMUN, líneas 1951–2700. Tres nuevos candidatos
 [Expediente y fuentes](16-COHERENCIA-SUMMUN-ESTRATO-04.md)
 
 Cuarto estrato de COHERENCIA SUMMUN, líneas 2701–3450. Cuatro nuevos candidatos P y ocho M. Acumulado: 163 P y 380 M, sin deduplicación semántica global.
+
+
+## MT21 — COHERENCIA SUMMUN: skins y coordinación colectiva
+
+[Expediente y fuentes](17-COHERENCIA-SUMMUN-ESTRATO-05.md)
+
+Quinto estrato de COHERENCIA SUMMUN, líneas 3451–4200. Cuatro nuevos candidatos P y ocho M. Acumulado: 167 P y 388 M, sin deduplicación semántica global.
