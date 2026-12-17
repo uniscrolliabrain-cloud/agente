@@ -123,3 +123,10 @@ README TRAINING leído íntegramente y clasificado por secciones. Cuatro nuevos 
 [Expediente y fuentes](13-COHERENCIA-SUMMUN-ESTRATO-01.md)
 
 Primer tramo de COHERENCIA SUMMUN clasificado. Cinco nuevos candidatos P y quince M. Acumulado: 152 P y 358 M; deduplicación global pendiente. Lectura focal hasta línea 1200, no documento completo.
+
+
+## MT18 — COHERENCIA SUMMUN: valores y teatro empresarial
+
+[Expediente y fuentes](14-COHERENCIA-SUMMUN-ESTRATO-02.md)
+
+Segundo estrato de COHERENCIA SUMMUN, líneas 1201–1950. Cuatro nuevos candidatos P y ocho M. Acumulado: 156 P y 366 M, sin deduplicación global.
