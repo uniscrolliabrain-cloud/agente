@@ -2,6 +2,8 @@ import {useEffect,useState} from "react";
 import {apiFetch,captureSession,ApiError} from "../../api/client";
 import {validatePage,type TaskRow,type TaskCursor} from "./live-task-model";
 import {WorkBoard} from "../../product/work/WorkBoard";
+import {WorkSchedule} from "../../product/work/WorkSchedule";
+import {scheduledWork} from "../../product/work/schedule";
 import {projectRuntimeTask} from "../../product/work/task-projection";
 import {filterWork,sortWork,workStatusLabel,type WorkItem} from "../../product/work/model";
 import {listAgents} from "../../api/agents";
@@ -33,10 +35,11 @@ export default function LiveTaskBoard(){
  const refresh=()=>{setRows([]);setSelected(null);setCursor(null);setRequest(old=>({cursor:null,revision:old.revision+1}));};
  const today=new Date().toDateString();
  const assigned=rows.filter(t=>owner==="all"||(owner==="assigned"?!!t.assignedTo:owner==="unassigned"?!t.assignedTo:t.assignedTo===owner.slice(5)));
- const inView=view==="Hoy"?assigned.filter(t=>new Date(t.updatedAt).toDateString()===today):view==="Calendario"?assigned.filter(t=>t.nextRunAt!==null):assigned;
- const projected=filterWork(inView.map(t=>projectRuntimeTask(t,names)),{query});
- const listed=view==="Calendario"?[...projected].sort((x,y)=>Date.parse(x.scheduledAt??"")-Date.parse(y.scheduledAt??"")):sortWork(projected);
- const detailRow=rows.find(t=>t.id===selected),detail=detailRow?projectRuntimeTask(detailRow,names):null;
+ const inView=view==="Hoy"?assigned.filter(t=>new Date(t.updatedAt).toDateString()===today):assigned;
+ const filtered=filterWork(inView.map(t=>projectRuntimeTask(t,names)),{query});
+ const projected=view==="Calendario"?scheduledWork(filtered,Date.now()).map(e=>e.item):filtered;
+ const listed=sortWork(projected);
+ const detailRow=rows.find(t=>t.id===selected&&projected.some(i=>i.ref.id===t.id)),detail=detailRow?projectRuntimeTask(detailRow,names):null;
  const hasOwner=new Set(rows.filter(t=>t.assignedTo).map(t=>t.id));
  const ownerLabel=(i:WorkItem)=>i.assignee?.name??(hasOwner.has(i.ref.id)?"Con responsable":"Sin asignar");
  const people=[...new Set(rows.flatMap(t=>t.assignedTo&&names.has(t.assignedTo)?[t.assignedTo]:[]))].sort((x,y)=>names.get(x)!.localeCompare(names.get(y)!,"es"));
@@ -45,6 +48,6 @@ export default function LiveTaskBoard(){
  <nav className="ta-tabs">{["Hoy","Kanban","Cronología","Calendario","Mi trabajo"].map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</nav>
  {view==="Hoy"&&<p>Actualizadas hoy según la fecha local.</p>}{view==="Calendario"&&<p>Próximas ejecuciones registradas; no son citas ni vencimientos.</p>}{view==="Mi trabajo"&&<p>Trabajos disponibles en tu cuenta, no necesariamente asignados a ti.</p>}
  {state==="error"?<p role="alert">{error}</p>:state==="loading"?<p role="status">Cargando tareas…</p>:<><p>{projected.length} de {rows.length} registros cargados{cursor?" · Hay más registros":""}</p>
- <div className={"ta-task-layout "+(!inspect?"ta-wide":"")}>{view==="Kanban"?<WorkBoard ownerLabel={ownerLabel} items={projected} coverage="partial" query={query} selected={selected?{source:"runtime-tasks",kind:"task",id:selected}:undefined} onSelect={ref=>{setSelected(ref.id);setInspect(true);}}/>:<section className="ta-board"><div className="ta-lane"><h3>{view}<span>{listed.length}</span></h3>{listed.map(i=><button className="ta-task" key={i.ref.id} aria-pressed={selected===i.ref.id} onClick={()=>{setSelected(i.ref.id);setInspect(true)}}><small>{workStatusLabel(i)}</small><strong>{i.title}</strong><span>{ownerLabel(i)}</span><span>{when(view==="Calendario"?i.scheduledAt:i.updatedAt)}</span></button>)}</div></section>}{inspect&&detail&&<aside className="ta-panel"><small>Detalle del trabajo</small><h2>{detail.title}</h2><p>Estado: {workStatusLabel(detail)}</p><p>Responsable: {ownerLabel(detail)}</p><p>Actualizado: {when(detail.updatedAt)}</p>{detail.scheduledAt&&<p>Próxima ejecución: {when(detail.scheduledAt)}</p>}<p>Una tarea finalizada no acredita por sí sola el logro empresarial.</p><p>Los cambios de estado todavía no están disponibles desde este tablero.</p></aside>}</div>
+ <div className={"ta-task-layout "+(!inspect?"ta-wide":"")}>{view==="Kanban"?<WorkBoard ownerLabel={ownerLabel} items={projected} coverage="partial" query={query} selected={selected?{source:"runtime-tasks",kind:"task",id:selected}:undefined} onSelect={ref=>{setSelected(ref.id);setInspect(true);}}/>:view==="Calendario"?<WorkSchedule items={projected} ownerLabel={ownerLabel} selected={selected?{source:"runtime-tasks",kind:"task",id:selected}:undefined} onSelect={ref=>{setSelected(ref.id);setInspect(true)}}/>:<section className="ta-board"><div className="ta-lane"><h3>{view}<span>{listed.length}</span></h3>{listed.map(i=><button className="ta-task" key={i.ref.id} aria-pressed={selected===i.ref.id} onClick={()=>{setSelected(i.ref.id);setInspect(true)}}><small>{workStatusLabel(i)}</small><strong>{i.title}</strong><span>{ownerLabel(i)}</span><span>{when(view==="Calendario"?i.scheduledAt:i.updatedAt)}</span></button>)}</div></section>}{inspect&&detail&&<aside className="ta-panel"><small>Detalle del trabajo</small><h2>{detail.title}</h2><p>Estado: {workStatusLabel(detail)}</p><p>Responsable: {ownerLabel(detail)}</p><p>Actualizado: {when(detail.updatedAt)}</p>{detail.scheduledAt&&<p>Próxima ejecución: {when(detail.scheduledAt)}</p>}<p>Una tarea finalizada no acredita por sí sola el logro empresarial.</p><p>Los cambios de estado todavía no están disponibles desde este tablero.</p></aside>}</div>
  {!projected.length&&<p>No hay tareas en esta selección.</p>}{cursor&&<button onClick={()=>setRequest(old=>({cursor,revision:old.revision+1}))}>Cargar más</button>}</>}</>;
 }
