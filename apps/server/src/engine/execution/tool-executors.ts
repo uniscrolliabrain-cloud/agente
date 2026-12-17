@@ -55,6 +55,7 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
   };
 
   // CODE_RUN_GOVERNED_V1 - solo se usa desde el CapabilityRunner (claim + recibo).
+  // response_edit remains unmounted until the trusted instruction/evidence verifier is wired end-to-end.
   map.set("code_run", codeRunExecutor(() => service.codeBridge));
 
   wrap("read_mail_thread", async (ctx, inputs) => {
