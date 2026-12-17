@@ -456,3 +456,19 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M356 | Mini-ebook: ingeniería cognitiva mimética | P152 |
 | M357 | Template: mapa de correspondencias funcionales | P152 |
 | M358 | Template: evaluación de límites de metáforas cognitivas | P152 |
+
+
+## MT18 — COHERENCIA SUMMUN: valores y teatro empresarial
+
+[Expediente y fuentes](../14-COHERENCIA-SUMMUN-ESTRATO-02.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M359 | Template: matriz de valores, preferencias y restricciones | P153 |
+| M360 | SOP: conflicto entre marca, autorización y cumplimiento | P153 |
+| M361 | Mini-ebook: diseño narrativo de empleados digitales | P154 |
+| M362 | Template: dossier de canon ficticio y límites | P154 |
+| M363 | Template: calendario narrativo versionado | P155 |
+| M364 | Pipeline: seleccionar contexto editorial autorizado | P155 |
+| M365 | Mini-ebook: de interfaz conversacional a sistema corporal | P156 |
+| M366 | Template: matriz de capacidades y límites de embodiment | P156 |
