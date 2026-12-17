@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { apiFetch } from "../../../api/client";
+import { apiFetch, captureSession, subscribeToSessionChanges } from "../../../api/client";
 import { listProjects, type Project } from "../../../api/projects";
 
 interface Campaign { id: string; name: string; objective: string; branch: string; state: string; baseline: string; version: number }
@@ -19,29 +19,38 @@ export function GovernedCampaigns() {
   const [turn, setTurn] = useState({ordinal:"1",objective:"",expectedHead:""});
   const request = useRef<{key:string;payload:string} | null>(null);
   const lock = useRef(false);
+  useEffect(() => subscribeToSessionChanges(() => {
+    setCampaigns([]); setProjects([]); setTurns([]); setSelected(""); setCreating(false);
+    setDraft({projectId:"",name:"",objective:"",repositoryId:"",branch:"",baseline:""});
+    setTurn({ordinal:"1",objective:"",expectedHead:""}); request.current=null;
+    setRevision(n=>n+1);
+  }), []);
   useEffect(() => {
     const controller = new AbortController();
+    const session = captureSession();
     setLoading(true); setError(""); setCampaigns([]);
     void apiFetch<Campaign[]>("/api/agent/code-campaigns", { signal: controller.signal }).then(rows => {
-      if (!controller.signal.aborted) { setCampaigns(rows); setLoading(false); }
-    }).catch(() => { if (!controller.signal.aborted) { setCampaigns([]); setError("No se pudieron consultar las campañas."); setLoading(false); } });
-    void listProjects().then(rows=>{if(!controller.signal.aborted)setProjects(rows.filter(p=>p.status!=="archived"));}).catch(()=>{});
+      if (!controller.signal.aborted && session.isCurrent()) { setCampaigns(rows); setLoading(false); }
+    }).catch(() => { if (!controller.signal.aborted && session.isCurrent()) { setCampaigns([]); setError("No se pudieron consultar las campañas."); setLoading(false); } });
+    void listProjects().then(rows=>{if(!controller.signal.aborted && session.isCurrent())setProjects(rows.filter(p=>p.status!=="archived"));}).catch(()=>{});
     return () => controller.abort();
   }, [revision]);
   useEffect(() => {
     setTurns([]);
     if (!selected) return;
     const controller = new AbortController();
+    const session = captureSession();
     void apiFetch<Macroturn[]>(`/api/agent/code-campaigns/${encodeURIComponent(selected)}/macroturns`, { signal: controller.signal }).then(rows => {
-      if (!controller.signal.aborted) setTurns(rows);
-    }).catch(() => { if (!controller.signal.aborted) setError("No se pudieron consultar los macroturnos."); });
+      if (!controller.signal.aborted && session.isCurrent()) setTurns(rows);
+    }).catch(() => { if (!controller.signal.aborted && session.isCurrent()) setError("No se pudieron consultar los macroturnos."); });
     return () => controller.abort();
   }, [selected, revision]);
   async function mutate(fn:()=>Promise<unknown>){
     if(lock.current)return;
     lock.current=true;setBusy(true);setError("");
-    try{await fn();setRevision(n=>n+1);}
-    catch(e){setError(e instanceof Error?e.message:"Operación no confirmada");}
+    const session=captureSession();
+    try{await fn();if(session.isCurrent())setRevision(n=>n+1);}
+    catch(e){if(session.isCurrent())setError(e instanceof Error?e.message:"Operación no confirmada");}
     finally{lock.current=false;setBusy(false);}
   }
   function create(e:FormEvent){
@@ -50,8 +59,9 @@ export function GovernedCampaigns() {
     if(request.current?.payload!==payload)request.current={payload,key:crypto.randomUUID()};
     const requestId=request.current.key;
     void mutate(async()=>{
+      const session=captureSession();
       await apiFetch("/api/agent/code-campaigns",{method:"POST",body:{requestId,campaign:draft}});
-      request.current=null;setCreating(false);
+      if(session.isCurrent()){request.current=null;setCreating(false);}
     });
   }
   const active=campaigns.find(c=>c.id===selected);
@@ -75,7 +85,7 @@ export function GovernedCampaigns() {
         <small>{t.expectedHead.slice(0,8)} · {t.taskIds.length} tareas vinculadas</small>
       </article>)}</div>}
     </article>)}
-    {active?.state==="active"&&<form className="agcode-card" onSubmit={e=>{e.preventDefault();void mutate(async()=>{await apiFetch(`/api/agent/code-campaigns/${encodeURIComponent(active.id)}/macroturns`,{method:"POST",body:{...turn,ordinal:Number(turn.ordinal)}});setTurn(v=>({...v,ordinal:String(Number(v.ordinal)+1),objective:""}));});}}>
+    {active?.state==="active"&&<form className="agcode-card" onSubmit={e=>{e.preventDefault();void mutate(async()=>{const session=captureSession();await apiFetch(`/api/agent/code-campaigns/${encodeURIComponent(active.id)}/macroturns`,{method:"POST",body:{...turn,ordinal:Number(turn.ordinal)}});if(session.isCurrent())setTurn(v=>({...v,ordinal:String(Number(v.ordinal)+1),objective:""}));});}}>
       <h3>Planificar macroturno</h3>
       <label>Número <input required type="number" min="1" value={turn.ordinal} onChange={e=>setTurn({...turn,ordinal:e.target.value})}/></label>
       <label>Objetivo <input required value={turn.objective} onChange={e=>setTurn({...turn,objective:e.target.value})}/></label>
