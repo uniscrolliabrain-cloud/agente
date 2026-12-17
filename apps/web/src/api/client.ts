@@ -1,3 +1,4 @@
+import { apiUrl } from "./api-url";
 import { demoRequest } from "../demo/router";
 import { DEMO_TOKEN, DEMO_TENANT_ID, isDemoToken } from "../demo/tenant";
 
@@ -185,7 +186,7 @@ export async function apiFetch<T = unknown>(path: string, options: FetchOptions 
   if (session?.token) headers.set("Authorization", `Bearer ${session.token}`);
   if (scoped && tenant) headers.set("X-Tenant-Id", tenant);
 
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...requestOptions,
     headers,
     ...(scoped?{cache:"no-store" as const,redirect:"error" as const}:{}),
