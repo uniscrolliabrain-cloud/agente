@@ -157,3 +157,23 @@ Fuentes por familia y límites: [expediente MT05](../04-METACONOCIMIENTO-Y-APREN
 | P105 | Memoria de hitos de interacción | Proyectar eventos significativos al grafo sin registrar indiscriminadamente clics |
 | P106 | Explicabilidad de personalización verificable | Explicar adaptación mediante reglas y evidencia autorizada |
 | P107 | Traspaso visual de misión con recibos | Transferir asignación y snapshot a un dominio operativo sin agente persistente |
+
+
+## MT12 — Computación ambiental y navegación semántica
+
+[Expediente y fuentes](../08-UX-COMPUTACION-AMBIENTAL-Y-GRAFO.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P108 | Continuidad de misión independiente del canal | Mismo estado con proyecciones por dispositivo y consentimiento |
+| P109 | Complejidad progresiva sin perfilado de competencia | Niveles de detalle y overrides explícitos sin ocultar capacidades autorizadas |
+| P110 | Aprendizaje colectivo de UX con privacidad | Cohortes mínimas y opt-in sin embeddings cruzados |
+| P111 | Lienzo de referencias empresariales autorizadas | Nodos referencian entidades y vistas; no duplican secretos |
+| P112 | Disposiciones versionadas independientes de autoridad | Guardar layouts por usuario y misión sin alterar permisos |
+| P113 | Computación ambiental con atención periférica | Umbrales de relevancia para no interrumpir innecesariamente |
+| P114 | Composición no-code certificable por empresa | Registro de componentes permitidos y manifiestos validados |
+| P115 | Escalera de ejecución API–DOM–visión | Elegir superficie más estructurada disponible, con autorización y verificación de resultado |
+| P116 | Presencia colaborativa de humanos e invocaciones efímeras | Distinguir presencia de edición, atribución y autoridad |
+| P117 | Navegación empresarial por relaciones autorizadas | Proyección del grafo filtrada por permisos de entidades y relaciones |
+| P118 | Profundidad epistémica de interfaz | Resumen, evidencia y auditoría sobre una misma identidad |
+| P119 | Reconstrucción temporal operativa navegable | Snapshots y eventos as-of en vista de lectura sin repetir efectos |
