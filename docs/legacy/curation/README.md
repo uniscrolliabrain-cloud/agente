@@ -102,3 +102,10 @@ Doce fuentes revisadas de forma focal; doce candidatos P y veinticuatro M. Acumu
 [Expediente y fuentes](10-ORACLE-PATRIMONIO-COLECTIVO.md)
 
 Ocho originales leídos, ocho nuevos candidatos P y dieciséis M. Acumulado: 138 P y 325 M. La fuente 07 amplía P050–P052 sin nuevo ID.
+
+
+## MT15 — ORACLE: gobernanza y certificación
+
+[Expediente y fuentes](11-ORACLE-GOBERNANZA-Y-CERTIFICACION.md)
+
+Seis originales leídos; cinco nuevos candidatos P y diez M. Colección ORACLE completa (14 documentos entre MT14–MT15). Acumulado: 143 P y 335 M, sin deduplicación semántica.
