@@ -1,0 +1,45 @@
+import { z } from "zod";
+import { resolvePublishedKnowledgeReferences } from "../../agents/personas/actor-knowledge.ts";
+import { preparedRagSourceVersion, type PreparedRagPort, type ProfessionalRagPin } from "./rag.ts";
+import { professionalRagScopeSchema, type ProfessionalRagScope } from "./professional-rag-scope.ts";
+import type { CognitiveIdentity } from "../../../../../../packages/domain/src/cognition-v2.ts";
+
+const hash=z.string().regex(/^[a-f0-9]{64}$/);
+const bindingSchema=z.strictObject({
+  ref:z.string().min(1).max(200),tenantId:z.string().min(1).max(200),identityId:z.string().min(1).max(200),
+  documentId:z.string().min(1).max(200),revision:z.number().int().positive(),
+  status:z.enum(["indexed","retired","pending"]),verified:z.boolean(),
+  classification:z.enum(["professional","company-policy","identity","narrative"]),
+  sourceVersion:hash,publicationId:hash,publicationDigest:hash,
+});
+
+/** Trusted host supplies authorized bindings, not browser data. This adapter does
+ * not issue approvals, register documents, or expand the underlying RAG ACL. */
+export async function resolveProfessionalRagPins(
+  identity:CognitiveIdentity, rawScope:ProfessionalRagScope, declaredRefs:readonly string[],
+  rawBindings:readonly unknown[], rag:Pick<PreparedRagPort,"source">,
+  assertCurrent:()=>Promise<void>,
+):Promise<ProfessionalRagPin[]> {
+  const scope=professionalRagScopeSchema.parse(rawScope);
+  if(scope.tenantId!==identity.tenantId||scope.actorId!==identity.actorId||rawBindings.length>10000)
+    throw Error("RAG_PROFESSIONAL_SCOPE");
+  await assertCurrent();
+  const bindings=rawBindings.map(raw=>bindingSchema.parse(raw));
+  for(const b of bindings){
+    if(b.tenantId!==scope.tenantId||b.identityId!==scope.identityId||
+       b.publicationId!==scope.publicationId||b.publicationDigest!==scope.publicationDigest)
+      throw Error("RAG_PROFESSIONAL_BINDING_SCOPE");
+  }
+  const metadata=bindings.map(({sourceVersion,publicationId,publicationDigest,...rest})=>rest);
+  const {resolved}=resolvePublishedKnowledgeReferences(scope.tenantId,scope.identityId,declaredRefs,metadata);
+  const pins=new Map<string,ProfessionalRagPin>();
+  for(const entry of resolved){
+    const binding=bindings.find(b=>b.ref===entry.ref)!;
+    const source=await rag.source(identity.owner,entry.documentId);
+    if(!source||source.id!==entry.documentId||source.sourceId!==entry.documentId||source.status!=="indexed"||
+       preparedRagSourceVersion(source)!==binding.sourceVersion)continue;
+    pins.set(source.id,{sourceId:source.id,sourceVersion:binding.sourceVersion});
+  }
+  await assertCurrent();
+  return [...pins.values()].sort((a,b)=>a.sourceId.localeCompare(b.sourceId));
+}
