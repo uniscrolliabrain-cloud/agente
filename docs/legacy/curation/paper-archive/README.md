@@ -97,3 +97,30 @@ Fuente relativa a `docs/legacy/docs/`. Nuevas formulaciones editoriales candidat
 | P052 | Economía del aprendizaje transversal | Medir composición frente a cambios de código y coste de reutilización |
 
 Fuentes por familia y límites: [expediente MT05](../04-METACONOCIMIENTO-Y-APRENDIZAJE.md).
+
+## MT06 — Ontologías, temporalidad y coherencia
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P053 | Grafo cognitivo histórico-semántico-predictivo | Capas temporales y relaciones tipadas sin confundir similitud y causalidad |
+| P054 | Memoria bitemporal del conocimiento | Separar tiempo válido y momento de conocimiento para impedir retrospectiva contaminada |
+| P055 | Cinco clases epistemológicas de información | Evidencia, memoria, creencia, escenario y autoconocimiento operativo |
+| P056 | Reconstrucción de episodios con lagunas explícitas | Continuidad por acontecimientos, objetivos y estados, no resumen de chat |
+| P057 | Modelo del presente con incertidumbre | Proyección vigente de estados observados, inferidos y desconocidos |
+| P058 | Futuros y contrafactuales versionados | Escenarios reproducibles bajo supuestos sin convertirlos en hechos |
+| P059 | Arbitraje de modelos explicativos | Perspectivas independientes y síntesis sin consenso artificial |
+| P060 | Automodelo operativo verificable | Inventario de límites y capacidades demostradas, sin atribución subjetiva |
+| P061 | Control metacognitivo de coste y estrategia | Decidir cuándo buscar, contrastar o detenerse mediante evaluación |
+| P062 | Atribución de errores por estrato | Diferenciar conocimiento, inferencia, herramienta y ejecución |
+| P063 | Innovación por recombinación experimental | Analogía, hipótesis, viabilidad y experimentos antes de publicación |
+| P064 | Evaluación incremental de arquitecturas cognitivas | Ablaciones desde RAG hasta aprendizaje y coste por incremento |
+| P065 | Ontología relacional con contradicción contextual | Comparar sujeto, predicado, periodo, unidad y alcance |
+| P066 | Separación de ciclos de vida del conocimiento y operación | Estado epistémico, decisión, ejecución y entrega independientes |
+| P067 | Evaluación contextual multidimensional | Diez dimensiones sin puntuación universal ni confianza equiparada a verdad |
+| P068 | Interfaz generativa de autoridad determinista | Conversación selecciona vistas codificadas mediante comandos validados |
+| P069 | Microtarjetas de retroalimentación de interfaz | ACK y rechazo alimentan contexto posterior sin atribuir éxito anticipado |
+| P070 | Madurez de software por recorridos completos | Diseñado, implementado, conectado, probado, verificado, uso real y producción |
+| P071 | Experiencia del fallo como contrato transversal | Alinear recuperación técnica, persistencia, conocimiento del usuario y retry seguro |
+| P072 | Identidad de ejecución correlacionada | Vincular versiones, autoridad, contexto, efectos y evidencia |
+
+[Fuentes y alcance](../05-ONTOLOGIAS-TEMPORALIDAD-Y-COHERENCIA.md).
