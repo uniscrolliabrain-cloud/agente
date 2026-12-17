@@ -246,3 +246,32 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M176 | Boilerplate | Correlación de recibos, versiones y eventos | P072 |
 
 [Fuentes y alcance](../05-ONTOLOGIAS-TEMPORALIDAD-Y-COHERENCIA.md). Diseños de empaquetado, no implementaciones certificadas.
+
+
+## MT10 — UX adaptativa y espacial
+
+[Expediente y fuentes]( ../06-UX-ADAPTATIVA-ESPACIAL.md)
+
+| ID | Formato | Producto | Paper |
+|---|---|---|---|
+| M213 | Template | Matriz de variantes y baseline | P091 |
+| M214 | Boilerplate | Sandbox de preview sin efectos | P091 |
+| M215 | Suite de pruebas | Aislamiento y revisión de preview | P091 |
+| M216 | Mini-ebook | De hábitos a procedimientos gobernados | P092 |
+| M217 | Pipeline | Minería de secuencias a propuesta SOP | P092 |
+| M218 | SOP | Revisión humana de automatizaciones sugeridas | P092 |
+| M219 | Boilerplate | Prefetch cancelable por revisión | P093 |
+| M220 | Template | Presupuesto y utilidad de precarga | P093 |
+| M221 | Suite de pruebas | Revocación y separación de caché | P093 |
+| M222 | Campaña | Experimento UX reversible | P094 |
+| M223 | Template | Guardrails y criterios de parada | P094 |
+| M224 | SOP | Rollback de disposición | P094 |
+| M225 | Mini-ebook | Cartografía espacial de empresa | P095 |
+| M226 | Template | Niveles semánticos y navegación accesible | P095 |
+| M227 | Boilerplate | Navegación por identidad y nivel | P095 |
+| M228 | Campaña | Chat y manipulación simultánea | P096 |
+| M229 | Boilerplate | Selección semántica versionada | P096 |
+| M230 | Suite de pruebas | Carreras entre gestos y comandos | P096 |
+| M231 | Mini-ebook | Motion que explica el estado | P097 |
+| M232 | Template | Storyboard de continuidad y reduced motion | P097 |
+| M233 | Suite de pruebas | Foco y semántica sin animación | P097 |
