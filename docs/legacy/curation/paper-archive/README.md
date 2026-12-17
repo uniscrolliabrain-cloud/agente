@@ -264,3 +264,14 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P154 | Teatro empresarial con canon ficticio explícito | Biografía, recuerdos narrativos y expresión profesional como interfaz social, sin fabricar evidencia ni consciencia |
 | P155 | Proyección temporal de identidad narrativa | Recuperar contexto editorial pertinente por fecha y función; separar calendario ficticio de obligaciones operativas |
 | P156 | Sustrato cognitivo portable a interfaces corporales | Separar contratos cognitivos y operativos de adaptadores físicos, con límites y validación específicos de cada embodiment |
+
+
+## MT19 — COHERENCIA SUMMUN: corregulación y autopoiesis
+
+[Expediente y fuentes](../15-COHERENCIA-SUMMUN-ESTRATO-03.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P157 | Corregulación federada sin autoridad central implícita | Intercambio de señales autorizadas entre organizaciones con autonomía local, reglas explícitas y revocación |
+| P158 | Autopoiesis digital como principio de diseño | Metáfora del mantenimiento y evolución por ciclos operativos; distinguir autorreparación verificable de vida biológica |
+| P159 | Diseño tecnológico orientado a preservar sistemas existentes | Priorizar continuidad, cuidado y reducción de daños frente a sustituir ecosistemas; evaluar efectos locales |
