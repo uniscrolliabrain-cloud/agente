@@ -4,7 +4,7 @@ import { captureSession, getSessionRevision, subscribeToSessionChanges } from ".
 import { streamChat, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
 import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseRevisionSeries } from "../api/threads";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
-import type { ChatAttachment, ChatMessage } from "../types/api";
+import type { ChatAttachment, ChatMessage, ResponseReceiptReference } from "../types/api";
 
 // AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
 // y ejecucion esta vinculado el hilo que esta mirando.
@@ -134,6 +134,8 @@ export function useChat(
         ? `${trimmed || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]`
         : trimmed;
 
+      const runId = uid();
+      const receiptState: { reference?: ResponseReceiptReference } = {};
       let assistantText = "";
       let localTools: ToolCall[] = [];
       let runErrorMessage: string | null = null;
@@ -163,7 +165,7 @@ export function useChat(
         await streamChat(
           {
             threadId,
-            runId: uid(),
+            runId,
             ...(roleId ? { roleId } : {}),
             ...(personaId ? { personaId } : {}),
             ...(workspaceReference ? { workspaceReference } : {}),
@@ -184,6 +186,14 @@ export function useChat(
             ) {
               assistantText += event.delta;
               pushText(assistantText);
+            } else if (event.type === "CUSTOM" && event.name === "response_receipt_v1") {
+              const value = event.value as Partial<ResponseReceiptReference> | null;
+              if (receiptState.reference || !value || value.threadId !== threadId || value.runId !== runId ||
+                  typeof value.inputEventId !== "string" || !/^human:[a-f0-9]{64}$/.test(value.inputEventId) ||
+                  typeof value.receiptId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.receiptId) ||
+                  typeof value.responseDigest !== "string" || !/^[a-f0-9]{64}$/.test(value.responseDigest))
+                throw Error("Referencia de respuesta no verificable");
+              receiptState.reference = {threadId, runId, inputEventId:value.inputEventId, receiptId:value.receiptId, responseDigest:value.responseDigest};
             } else if (event.type === "RUN_STARTED") {
               localTools = toolsReducer(localTools, { type: "RUN_STARTED" });
               setTools([...localTools]);
@@ -221,9 +231,10 @@ export function useChat(
           return;
         }
         const finalAssistant: ChatMessage = {
-          id: uid(),
+          id: receiptState.reference?.receiptId ?? uid(),
           role: "assistant",
-          content: assistantText.trim(),
+          content: receiptState.reference ? assistantText : assistantText.trim(),
+          ...(receiptState.reference ? { responseReceipt: receiptState.reference } : {}),
           timestamp: now(),
           tools: localTools.length > 0 ? localTools : undefined,
         };
