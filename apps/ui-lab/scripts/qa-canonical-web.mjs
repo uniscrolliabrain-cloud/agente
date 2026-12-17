@@ -291,6 +291,38 @@ try {
  assert.deepEqual(writes[2].fields,{requestId,decision:"approve"});
  await executionShell.getByRole("button",{name:"Cerrar Agntia Code"}).click();
  report.push("Governed execution fixture: tenant header, retry identity, task receipt, bound approval, outcome");
+ // Campaign planning contract fixture; never dispatches a real code job.
+ let campaignRows=[],turnRows=[],campaignWrites=[];
+ const baseline="a".repeat(40);
+ await op.route("**/api/projects",route=>route.fulfill({headers:{"X-Tenant-Id":canonicalUser.tenantId},json:[{id:"qa-project",name:"QA project",status:"active"}]}));
+ await op.route("**/api/agent/code-campaigns**",async route=>{
+   const req=route.request(),path=new URL(req.url()).pathname,headers={"X-Tenant-Id":canonicalUser.tenantId};
+   assert.equal(req.headers()["x-tenant-id"],canonicalUser.tenantId);
+   if(req.method()==="GET")return route.fulfill({headers,json:path.endsWith("/macroturns")?turnRows:campaignRows});
+   assert.equal(req.method(),"POST");const body=req.postDataJSON();campaignWrites.push(body);
+   if(path.endsWith("/state")){assert.equal(body.expectedVersion,1);campaignRows=[{...campaignRows[0],state:body.state,version:2}];}
+   else if(path.endsWith("/macroturns")){turnRows=[{...body,id:"qa-turn",taskIds:[]}];}
+   else {assert.equal(body.campaign.projectId,"qa-project");campaignRows=[{...body.campaign,id:"qa-campaign",state:"planned",version:1}];}
+   return route.fulfill({headers,json:{ok:true}});
+ });
+ await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ await op.locator(".settings-menu").getByRole("button",{name:"Agntia Code"}).click();
+ const campaignShell=op.getByRole("region",{name:"Agntia Code",exact:true});
+ await campaignShell.getByRole("button",{name:"Campañas y macroturnos",exact:true}).click();
+ await campaignShell.getByRole("button",{name:"Nueva campaña"}).click();
+ await campaignShell.getByLabel("Proyecto",{exact:true}).selectOption("qa-project");
+ for(const [label,value] of [["Nombre","QA campaign"],["Objetivo","QA objective"],["ID numérico del repositorio GitHub","123"],["Rama","qa-branch"],["SHA inicial",baseline]])await campaignShell.getByLabel(label,{exact:true}).fill(value);
+ await campaignShell.getByRole("button",{name:"Crear campaña"}).click();
+ await campaignShell.getByRole("button",{name:"QA campaign · planned"}).click();
+ await campaignShell.getByRole("button",{name:"Activar",exact:true}).click();
+ await campaignShell.getByRole("heading",{name:"Planificar macroturno"}).waitFor();
+ await campaignShell.getByLabel("Objetivo",{exact:true}).fill("QA macroturn");
+ await campaignShell.getByRole("button",{name:"Planificar",exact:true}).click();
+ await campaignShell.getByText("QA macroturn",{exact:true}).waitFor();
+ assert.equal(campaignWrites.length,3);assert.equal(campaignWrites[2].expectedHead,baseline);
+ await campaignShell.getByRole("button",{name:"Cerrar Agntia Code"}).click();
+ report.push("Campaign planning fixture: tenant scope, creation, versioned activation, macroturn registration");
+
 
  if (process.env.VITE_PUBLIC_DEMO !== "false") {
    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
