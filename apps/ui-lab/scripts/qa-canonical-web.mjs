@@ -257,6 +257,40 @@ try {
  report.push("Canonical real owner: live read-only WhatsApp, no fixtures or writes");
  await assertCanonicalCode(op,ownerRequests);
  report.push("Canonical real owner CODE: canonical chat");
+ // Dedicated execution contract fixture: no production mutations.
+ const writes=[];let jobs=[];let rejectOnce=true;
+ const taskId="qa-code-task", requestId="qa-approval";
+ await op.route("**/api/agent/code-work",async route=>{
+   const req=route.request(),headers={"X-Tenant-Id":canonicalUser.tenantId};
+   assert.equal(req.headers()["x-tenant-id"],canonicalUser.tenantId);
+   if(req.method()==="GET")return route.fulfill({headers,json:{enabled:true,items:jobs}});
+   assert.equal(req.method(),"POST");writes.push(req.postDataJSON());
+   if(rejectOnce){rejectOnce=false;return route.fulfill({status:503,json:{error:"QA uncertain receipt"}});}
+   jobs=[{taskId,title:"QA governed execution",status:"waiting_input",updatedAt:new Date().toISOString(),recent:["QA event"],approval:{requestId,operation:"QA review"}}];
+   return route.fulfill({headers,json:{id:taskId}});
+ });
+ await op.route("**/api/agent/tasks/qa-code-task/input",async route=>{
+   const req=route.request();assert.equal(req.method(),"POST");writes.push(req.postDataJSON());
+   jobs=[{...jobs[0],status:"succeeded",approval:undefined,outcome:"QA completed"}];
+   return route.fulfill({headers:{"X-Tenant-Id":canonicalUser.tenantId},json:{id:taskId}});
+ });
+ await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
+ await op.locator(".settings-menu").getByRole("button",{name:"Agntia Code"}).click();
+ const executionShell=op.getByRole("region",{name:"Agntia Code",exact:true});
+ await executionShell.getByRole("button",{name:"Terminal y ejecuciones",exact:true}).click();
+ await executionShell.getByRole("textbox",{name:"Instrucción de trabajo"}).fill("QA harmless task");
+ const submit=executionShell.getByRole("button",{name:"Encargar al Runtime"});
+ await submit.click();
+ await executionShell.getByText("Encargo no confirmado.",{exact:false}).waitFor();
+ await submit.click();
+ await executionShell.getByText("Encargo registrado: qa-code-task.",{exact:false}).waitFor();
+ await executionShell.getByText("QA event",{exact:true}).waitFor();
+ assert.equal(writes.length,2);assert.equal(writes[0].requestKey,writes[1].requestKey);
+ await executionShell.getByRole("button",{name:"Aprobar",exact:true}).click();
+ await executionShell.getByText("QA completed",{exact:false}).waitFor();
+ assert.deepEqual(writes[2].fields,{requestId,decision:"approve"});
+ await executionShell.getByRole("button",{name:"Cerrar Agntia Code"}).click();
+ report.push("Governed execution fixture: tenant header, retry identity, task receipt, bound approval, outcome");
 
  if (process.env.VITE_PUBLIC_DEMO !== "false") {
    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
