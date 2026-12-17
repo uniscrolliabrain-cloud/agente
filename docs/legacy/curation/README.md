@@ -76,3 +76,10 @@ Clasificar cada hallazgo directamente al descubrirlo. Un concepto puede alimenta
 [Expediente y fuentes]( 06-UX-ADAPTATIVA-ESPACIAL.md)
 
 Siete originales revisados, siete papers candidatos y 21 productos candidatos. Acumulado: 97 entradas P y 233 M, sin deduplicación semántica.
+
+
+## MT11 — UX por misión y continuidad
+
+[Expediente y fuentes](07-UX-MISION-Y-CONTINUIDAD.md)
+
+Diez fuentes revisadas de forma focal; diez candidatos P y treinta M. Acumulado: 107 entradas P y 263 M, sin deduplicación semántica.
