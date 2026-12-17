@@ -139,3 +139,21 @@ Fuentes por familia y límites: [expediente MT05](../04-METACONOCIMIENTO-Y-APREN
 | P095 | Zoom semántico empresarial | Cambiar granularidad conservando identidad, foco y permisos |
 | P096 | Manipulación directa y conversación con selección compartida | Gestos y lenguaje sobre una revisión de entidad común |
 | P097 | Motion semántico como continuidad de entidad | Transiciones visuales conservan foco e identidad sin autoridad operativa |
+
+
+## MT11 — UX por misión y continuidad
+
+[Expediente y fuentes](../07-UX-MISION-Y-CONTINUIDAD.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P098 | Navegación por intención con estabilidad espacial | Relevancia de misión con pins prioritarios e histéresis |
+| P099 | Checkpoint semántico de trabajo | Restauración selectiva de misión, filtros y borradores sin repetir efectos |
+| P100 | Superficies conversacionales reutilizables | Acoplar conversación y editor con comandos y ACK versionados |
+| P101 | Procedencia epistémica en formularios | Fuente, frescura y corrección por campo antes de confirmar |
+| P102 | Proyección transversal de decisiones | Unificar excepciones y aprobaciones sin duplicar autoridad |
+| P103 | Descubrimiento contextual de capacidades | Filtrar comandos por entidad, estado y rol; revalidar al ejecutar |
+| P104 | Composición efímera de espacios por objetivo | Slots certificados y ciclo de vida independiente de datos de negocio |
+| P105 | Memoria de hitos de interacción | Proyectar eventos significativos al grafo sin registrar indiscriminadamente clics |
+| P106 | Explicabilidad de personalización verificable | Explicar adaptación mediante reglas y evidencia autorizada |
+| P107 | Traspaso visual de misión con recibos | Transferir asignación y snapshot a un dominio operativo sin agente persistente |
