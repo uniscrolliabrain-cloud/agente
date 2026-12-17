@@ -239,3 +239,16 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P145 | Currículo profesional basado en evidencia de trabajo | Objetivo, ejemplo, ejercicio y rúbrica vinculados a resultados observables, sin inferir competencias |
 | P146 | Canon protegido frente a experiencia corregible | Separar revisiones de identidad, ficción, conocimiento empresarial y hechos acreditados; relacionados P049 y P139 |
 | P147 | Promoción de aprendizaje por ciclo de validación contextual | Observer detecta, Slow propone, validación y publicación preceden a evaluación en nuevos casos; extender P018 |
+
+
+## MT17 — COHERENCIA SUMMUN: autopistas cognitivas
+
+[Expediente y fuentes](../13-COHERENCIA-SUMMUN-ESTRATO-01.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P148 | Autopistas cognitivas tipadas | Secuencias declarativas de operaciones con micro-prompts, checkpoints y resultados tipados; autoridad fuera del LLM |
+| P149 | Resincronización epistémica ante divergencia | Detectar anclas obsoletas, contrastar revisión actual y reconstruir atención antes de proponer cambios |
+| P150 | Topología informacional de empresa compilada | Separar infraestructura universal de configuración, relaciones, roles y flujos específicos de organización |
+| P151 | Traducción contextual de intención por principal | Una misma petición se resuelve según identidad efectiva, estado, permisos y contexto empresarial; propuesta no autorización |
+| P152 | Mimetismo funcional sin atribución de consciencia | Correspondencias entre funciones humanas y mecanismos computacionales observables, sin equiparar metáfora a implementación |
