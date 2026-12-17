@@ -152,7 +152,17 @@ export interface ChatAttachment {
 }
 
 // B2_TOOLS_V1 - toolCall singular -> tools[].
+/** Untrusted presentation reference; server must verify journal and digest before use. */
+export interface ResponseReceiptReference {
+  threadId: string;
+  runId: string;
+  inputEventId: string;
+  receiptId: string;
+  responseDigest: string;
+}
+
 export interface ChatMessage {
+  responseReceipt?: ResponseReceiptReference;
   id: string;
   role: MessageRole;
   content: string;
