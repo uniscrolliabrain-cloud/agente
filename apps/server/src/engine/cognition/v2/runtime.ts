@@ -304,10 +304,10 @@ export class CognitionV2Runtime {
           request.messages = [...history, latest];
           if (Buffer.byteLength(JSON.stringify(request.messages), "utf8") > 24000) throw Error("CHAT_INPUT_BUDGET");
           admittedKey = key;
-          await this.db.transaction(async () => {
+          const inputEventId = await this.db.transaction(async () => {
             const inserted = await this.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,persona_id,persona_digest) VALUES($1,$2,$3,'accepted',$4,$5) ON CONFLICT DO NOTHING RETURNING id`, [identity.tenantId, key, identity.actorId, personaId ?? null, profileDigest]);
             if (!inserted.length) throw Error("RUN_ALREADY_ACCEPTED");
-            await this.humanTurns.admit(identity, { threadId: request.threadId, runId: request.runId,
+            return this.humanTurns.admit(identity, { threadId: request.threadId, runId: request.runId,
               messageId: latest.id, text: humanText, inputDigest: digest(request.messages.filter(message => message.role === "user" || message.role === "assistant")) });
           });
           accepted = true;
@@ -495,6 +495,10 @@ export class CognitionV2Runtime {
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
           recordFastTurnTiming(identity.tenantId, personaId, timing);
           ended = true;
+          // Presentation reference only; consumers must revalidate against HumanTurnJournal.
+          const receiptEvent = { type: EventType.CUSTOM, name: "response_receipt_v1",
+            value: { threadId: request.threadId, runId: request.runId, inputEventId, receiptId, responseDigest: digest(response) } };
+          subscriber.next(receiptEvent);
           subscriber.next({ type: EventType.RUN_FINISHED, threadId: request.threadId, runId: request.runId }); subscriber.complete();
         } catch {
           if (accepted && scope && admittedKey) await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET state=$3 WHERE tenant=$1 AND id=$2 AND state<>'completed'`,
