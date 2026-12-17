@@ -151,3 +151,10 @@ Cuarto estrato de COHERENCIA SUMMUN, líneas 2701–3450. Cuatro nuevos candidat
 [Expediente y fuentes](17-COHERENCIA-SUMMUN-ESTRATO-05.md)
 
 Quinto estrato de COHERENCIA SUMMUN, líneas 3451–4200. Cuatro nuevos candidatos P y ocho M. Acumulado: 167 P y 388 M, sin deduplicación semántica global.
+
+
+## MT22 — COHERENCIA SUMMUN: circuitos y atribución
+
+[Expediente y fuentes](18-COHERENCIA-SUMMUN-ESTRATO-06.md)
+
+Sexto estrato de COHERENCIA SUMMUN, líneas 4201–4950. Tres nuevos candidatos P y seis M. Acumulado: 170 P y 394 M. Inventario histórico de doce circuitos recuperado; revisar repeticiones del original antes de continuar.
