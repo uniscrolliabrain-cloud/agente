@@ -4,6 +4,7 @@ Fecha: 2026-12-17. Base revisada: `main` en `154adf3`. Documento de trabajo: no 
 
 - [01-EVALUACION.md](01-EVALUACION.md): qué se midió y qué falla.
 - [02-VOZ-Y-LATENCIA.md](02-VOZ-Y-LATENCIA.md): qué rescatar de Anam, ElevenLabs y latencia.
+- [03-UNIDADES-CONVERSACIONALES.md](03-UNIDADES-CONVERSACIONALES.md): propuesta para responder por unidades, sin cancelar.
 - [medicion-consultas.ts](medicion-consultas.ts): cómo repetir la medición.
 - Origen: `RECAP-PARA-CLAUDE.md`, en la rama `docs/cognition-realtime-2026-12-17`.
 
@@ -24,7 +25,7 @@ Pendiente de decidir: cuándo se apaga V1.
 
 | Rama | Qué aporta | Estado con `main` |
 |---|---|---|
-| `claude/zen-goldberg-yrxiqq` (PR 153) | Muse por OpenRouter, modelo y reservas por agente | Sin conflictos |
+| `claude/zen-goldberg-yrxiqq` (PR 153) | Muse por OpenRouter, modelo y reservas por agente | En `main` desde el 17 de diciembre |
 | `chat-editable` | Lápiz, edición de respuestas, historial, compartir y escuchar | Conflicto solo en `useChat.ts` |
 | `ux/conversation-communications` | Bandeja compartida y borradores de WhatsApp | Sin conflictos |
 | `agentes/2026-12-16/laia`, `marcos` y demás | Constitución y formación de cada agente | Documentos, sin activar |
