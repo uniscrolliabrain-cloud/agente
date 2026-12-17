@@ -275,3 +275,41 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M231 | Mini-ebook | Motion que explica el estado | P097 |
 | M232 | Template | Storyboard de continuidad y reduced motion | P097 |
 | M233 | Suite de pruebas | Foco y semántica sin animación | P097 |
+
+
+## MT11 — UX por misión y continuidad
+
+[Expediente y fuentes](../07-UX-MISION-Y-CONTINUIDAD.md)
+
+| ID | Formato | Producto | Paper |
+|---|---|---|---|
+| M234 | Boilerplate | Selector de navegación con histéresis | P098 |
+| M235 | Template | Matriz misión–herramienta | P098 |
+| M236 | Suite de pruebas | Pruebas de estabilidad y revocación | P098 |
+| M237 | Boilerplate | Checkpoint versionado de sesión | P099 |
+| M238 | Template | Ficha de continuidad multidispositivo | P099 |
+| M239 | Suite de pruebas | Pruebas de restauración sin replay de efectos | P099 |
+| M240 | Boilerplate | Panel conversacional acoplable | P100 |
+| M241 | Template | Manifiesto de superficie reutilizable | P100 |
+| M242 | Suite de pruebas | Pruebas de persistencia y reconexión | P100 |
+| M243 | Boilerplate | Formulario con evidencia por campo | P101 |
+| M244 | Template | Ficha de procedencia y confianza | P101 |
+| M245 | Suite de pruebas | Pruebas de sugerencias obsoletas | P101 |
+| M246 | Boilerplate | Bandeja de decisiones tipadas | P102 |
+| M247 | Template | Tarjeta de consecuencias y evidencia | P102 |
+| M248 | Suite de pruebas | Pruebas de aprobación concurrente | P102 |
+| M249 | Boilerplate | Paleta de capacidades autorizadas | P103 |
+| M250 | Template | Matriz entidad–operación–rol | P103 |
+| M251 | Suite de pruebas | Pruebas de comandos stale | P103 |
+| M252 | Boilerplate | Compositor declarativo de workspace | P104 |
+| M253 | Template | Manifiesto de misión y slots | P104 |
+| M254 | Suite de pruebas | Pruebas de cierre y persistencia selectiva | P104 |
+| M255 | Boilerplate | Pipeline de eventos a hitos | P105 |
+| M256 | Template | Taxonomía de eventos memorables | P105 |
+| M257 | Suite de pruebas | Pruebas de retención y deduplicación | P105 |
+| M258 | Boilerplate | Popover de explicación de adaptación | P106 |
+| M259 | Template | Recibo de decisión UX | P106 |
+| M260 | Suite de pruebas | Pruebas de explicaciones redactadas | P106 |
+| M261 | Boilerplate | Panel de traspaso de misión | P107 |
+| M262 | Template | Ficha de handoff y permisos | P107 |
+| M263 | Suite de pruebas | Pruebas de entrega y atribución | P107 |
