@@ -323,3 +323,15 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P173 | Edutainment como configuración voluntaria | Aprender y explorar mediante experiencias útiles incluso si no se guardan elecciones; evitar gamificación coercitiva |
 | P174 | Ranking editorial con calidad no compensable | Filtrar derechos, evidencia y vigencia antes de ordenar por relevancia, viralidad, diversidad y descubrimiento |
 | P175 | Profundización editorial componible in situ | Expandir piezas por módulos versionados y evidencia, con estado real de ejecución y preservación de posición |
+
+
+## MT25 — NEWS: redes, visual y operación
+
+[Expediente y fuentes](../21-NEWS-REDES-VISUAL-Y-OPERACION.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P176 | Investigación social contextual sin falsa representatividad | Distinguir publicación original, réplicas, opiniones, evidencia y límites de muestra en piezas editoriales de fuentes autorizadas |
+| P177 | Semántica de procedencia visual editorial | Elegir entre fotografía documental, gráfico, ilustración generada o ausencia de imagen; etiquetar origen y preservar evidencia |
+| P178 | Reutilización estratificada de contenido generativo | Separar brief factual común, activos compatibles y variantes privadas; preparación bajo demanda o presupuesto y revocación por dependencias |
+| P179 | Certificación de superficies editoriales personalizadas | Vertical slice con paridad factual, autonomía del usuario, accesibilidad, corrección y aislamiento; dieciséis gates de aceptación |
