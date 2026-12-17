@@ -90,3 +90,8 @@ Diez fuentes revisadas de forma focal; diez candidatos P y treinta M. Acumulado:
 [Expediente y fuentes](08-UX-COMPUTACION-AMBIENTAL-Y-GRAFO.md)
 
 Doce fuentes revisadas de forma focal; doce candidatos P y veinticuatro M. Acumulado: 119 entradas P y 287 M, sin deduplicación semántica.
+
+
+## MT13 — Polimorfismo y Android
+
+[Expediente y fuentes](09-UX-POLIMORFISMO-Y-ANDROID.md). Quince fuentes revisadas, once nuevos candidatos P y veintidós M; cuatro fuentes integradas como ampliaciones. Acumulado: 130 entradas P y 309 M, sin deduplicación semántica global. Cobertura focal de las 44 fichas UX.
