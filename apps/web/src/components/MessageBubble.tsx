@@ -1,3 +1,6 @@
+import type { ResponseRevisionSeries } from "../api/threads";
+import type { ResponseEdit } from "./chat/InlineResponseEditor";
+import InlineResponseEditor from "./chat/InlineResponseEditor";
 import ResponseActions from "./chat/ResponseActions";
 // BUG03_MESSAGEBUBBLE_V2 - itera message.tools[] + preview.
 import { memo, useState } from "react";
@@ -8,20 +11,23 @@ import AttachmentPreview from "./AttachmentPreview";
 import type { ToolCall } from "../lib/toolsReducer";
 
 interface Props {
+  revision?: ResponseRevisionSeries;
+  onEdit?: (edit: ResponseEdit) => Promise<void>;
   message: ChatMessage;
   onQuickAction?: (kind: "responder" | "resumir" | "traducir", text: string) => void;
 }
 
 // MEMO_BUBBLE_V1 - el typewriter repinta la lista mientras escribe; las burbujas
 // anteriores no cambian y no hace falta reconstruirlas.
-function MessageBubble({ message, onQuickAction }: Props) {
+function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
+  const displayed = revision?.revisions.at(-1)?.content ?? message.content;
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
   const [preview] = useState<{ url: string; name: string; mimeType?: string } | null>(null);
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(message.content);
+      await navigator.clipboard.writeText(displayed);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch { /* clipboard bloqueado */ }
@@ -48,7 +54,7 @@ function MessageBubble({ message, onQuickAction }: Props) {
       <div className="v2-assistant-avatar">IA</div>
       <div className="v2-assistant-body">
         {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
-        <div className="v2-assistant-text" style={{ marginTop: 12 }}>{message.content}</div>
+        <div className="v2-assistant-text" style={{ marginTop: 12 }}>{onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => text} /> : displayed}</div>
 
         {message.content && (
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
@@ -69,12 +75,12 @@ function MessageBubble({ message, onQuickAction }: Props) {
             >
               {copied ? <Check size={13} /> : <Copy size={13} />}
             </button>
-            <ResponseActions text={message.content} />
+            <ResponseActions text={displayed} />
             {onQuickAction && (
               <>
-                <button className="v2-tag" onClick={() => onQuickAction("responder", message.content)}>Responder</button>
-                <button className="v2-tag" onClick={() => onQuickAction("resumir", message.content)}>Resumir</button>
-                <button className="v2-tag" onClick={() => onQuickAction("traducir", message.content)}>Traducir</button>
+                <button className="v2-tag" onClick={() => onQuickAction("responder", displayed)}>Responder</button>
+                <button className="v2-tag" onClick={() => onQuickAction("resumir", displayed)}>Resumir</button>
+                <button className="v2-tag" onClick={() => onQuickAction("traducir", displayed)}>Traducir</button>
               </>
             )}
           </div>
