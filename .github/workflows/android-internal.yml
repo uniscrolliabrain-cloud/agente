@@ -12,7 +12,7 @@ jobs:
     env:
       VITE_ANDROID_BUILD: "true"
       VITE_PUBLIC_DEMO: "false"
-      VITE_ANDROID_API_ORIGIN: ${{ vars.ANDROID_API_ORIGIN }}
+      VITE_ANDROID_API_ORIGIN: ${{ vars.ANDROID_API_ORIGIN || 'https://www.agntiapro.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
