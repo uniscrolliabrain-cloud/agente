@@ -1,3 +1,5 @@
+import type { ResponseRevisionSeries } from "../../api/threads";
+import type { ResponseEdit } from "../chat/InlineResponseEditor";
 // CHAT_UX_V2_MESSAGE_LIST - copia adaptada de MessageList.tsx (main d7260009).
 // Conserva tope de 50 mensajes, useTypewriter y ThinkingSpiral. Diferencia
 // solicitada: el autoscroll solo pega al fondo si el usuario ya estaba abajo,
@@ -10,6 +12,8 @@ import type { ChatMessage } from "../../types/api";
 import MessageBubbleUX from "./MessageBubbleUX";
 
 interface Props {
+  responseRevisions?: ResponseRevisionSeries[];
+  onEdit?: (edit: ResponseEdit) => Promise<void>;
   messages: ChatMessage[];
   streaming: boolean;
   streamBuf: string;
@@ -37,7 +41,7 @@ function plainPreview(text: string): string {
     .replace(/^\s*>\s?/gm, "");
 }
 
-export default function MessageListUX({ messages, streaming, streamBuf, tools, onQuickAction, seeded }: Props) {
+export default function MessageListUX({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, seeded }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const initialIds = useRef(new Set(messages.map((m) => m.id)));
@@ -78,7 +82,7 @@ export default function MessageListUX({ messages, streaming, streamBuf, tools, o
         setLimit(n => n + MAX_RENDERED_MESSAGES);
       }}>Mostrar {Math.min(MAX_RENDERED_MESSAGES, messages.length - limit)} mensajes anteriores</button>}
       {visibleMessages.map((m) => (
-        <MessageBubbleUX key={m.id} message={m} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
+        <MessageBubbleUX key={m.id} message={m} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} enter={!initialIds.current.has(m.id)} />
       ))}
 
       {streaming && !typed && (
