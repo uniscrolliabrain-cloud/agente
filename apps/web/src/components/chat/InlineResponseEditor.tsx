@@ -29,6 +29,8 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
   const trigger = useRef<HTMLButtonElement>(null);
   const editing = base !== null;
   const conflict = editing && base !== content;
+  const latest = useRef({ onCommit, disabled, content });
+  latest.current = { onCommit, disabled, content };
   useEffect(() => {
     if (editing) input.current?.focus();
   }, [editing]);
@@ -48,12 +50,12 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
     requestAnimationFrame(() => trigger.current?.focus());
   }, []);
   const save = useCallback(async (finish: boolean) => {
-    if (busy.current || disabled || base === null || conflict || !draft.trim() || draft.length > 32000 || draft === base) return;
+    if (busy.current || latest.current.disabled || base === null || base !== latest.current.content || !draft.trim() || draft.length > 32000 || draft === base) return;
     busy.current = true;
     setSaving(true);
     setError("");
     try {
-      await onCommit({ messageId, expectedContent: base, content: draft });
+      await latest.current.onCommit({ messageId, expectedContent: base, content: draft });
       if (finish) close();
       else setBase(draft);
     } catch (e) {
@@ -62,7 +64,7 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
       busy.current = false;
       setSaving(false);
     }
-  }, [base, draft, conflict, disabled, messageId, onCommit, close]);
+  }, [base, draft, messageId, close]);
   useEffect(() => {
     if (!editing || saving || disabled || conflict || error || !draft.trim() || draft.length > 32000 || draft === base) return;
     const timer = window.setTimeout(() => { void save(false); }, 2500);
