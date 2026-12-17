@@ -1,0 +1,13 @@
+{
+  "appId": "com.agntiapro.android",
+  "appName": "AgntiaPro",
+  "webDir": "../web/dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
