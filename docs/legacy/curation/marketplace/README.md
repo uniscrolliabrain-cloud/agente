@@ -417,3 +417,19 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M333 | Template: vertical slice con gates y rollback | P142 |
 | M334 | Template: dossier de adaptación upstream | P143 |
 | M335 | SOP: decisión reutilizar/adaptar/descartar | P143 |
+
+
+## MT16 — TRAINING: aprendizaje y canon
+
+[Expediente y fuentes](../12-TRAINING-APRENDIZAJE-Y-CANON.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M336 | Template: diagnóstico de gap estructural frente a composición | P144 |
+| M337 | Suite de pruebas: transferencia de empresa sin ampliar primitivas | P144 |
+| M338 | Template: ficha de entrenamiento profesional | P145 |
+| M339 | SOP: revisión de aprendizaje humano con evidencias | P145 |
+| M340 | Template: matriz editorial de canon y memorias | P146 |
+| M341 | Suite de pruebas: poisoning y modificación no autorizada del canon | P146 |
+| M342 | Pipeline candidato: experiencia a propuesta versionada | P147 |
+| M343 | SOP: refinamiento, variante o rechazo de patrón duplicado | P147 |
