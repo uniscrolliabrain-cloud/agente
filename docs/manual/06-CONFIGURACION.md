@@ -27,6 +27,12 @@ No asumir que una variable declarada habilita un recorrido certificado. Los flag
 
 TASK_WORKER_ENABLED está habilitado salvo valor false; COMPUTER_ENABLED requiere true. BROWSER_WORKER_URL identifica el servicio de navegador, no el worker de tareas. Las credenciales y modelos Fast y Slow se resuelven mediante [llm-config.ts](../../apps/server/src/llm-config.ts); consultar las reglas de fallback antes de cambiar proveedor. Una clave presente no equivale a autorización de uso de la empresa.
 
+## Modelo de cada agente
+
+El modelo con el que conversa cada agente se decide en un único sitio: la tabla `MODELOS` de [modelos.ts](../../apps/server/src/modelos.ts). Todos los modelos son ids de OpenRouter. `porDefecto` vale para cualquier agente sin línea propia; `agentes` asigna un modelo por id de persona en todas las empresas (`principal` es el chat sin persona, LAIA); `empresas` lo hace para una empresa concreta y prevalece sobre `agentes`. Cada línea admite hasta cuatro reservas, que solo se usan si el modelo anterior falla antes de escribir nada. Detrás de la tabla, el chat conserva su cadena habitual (Fast y `MODEL`).
+
+La tabla se aplica al chat V1 y a las conversaciones de Cognition V2. No la usan las tareas (Slow) ni Agntia Code. Usa la clave OpenRouter de los carriles (`FAST_LLM_API_KEY` o `SLOW_LLM_API_KEY` con proveedor `openrouter`); sin ella, la tabla no se aplica y nunca toma la clave de JEV ni la de otro proveedor. El id de persona enviado por el navegador solo selecciona modelo si la persona existe en el registro de esa empresa. Una tabla mal escrita se rechaza al responder, en lugar de elegir otro modelo. Cambiar la tabla requiere un despliegue.
+
 ## Entornos
 
 Separar desarrollo, pruebas aisladas y producción. Utilizar credenciales de menor privilegio, configuración específica por servicio y rotación autorizada. Mantener secretos fuera de logs, prompts y artefactos. `pnpm secrets:check` y `pnpm infra:readiness` ayudan a comprobar el entorno; revisar sus contratos antes de usar sondas de red. `pnpm connections:probe` puede contactar proveedores: requiere autorización y cuenta adecuada.

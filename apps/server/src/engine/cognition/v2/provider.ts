@@ -1,4 +1,4 @@
-import { requireLaneProfile } from "../../../llm-config.ts";
+import { requireLaneProfile, type LaneProfile } from "../../../llm-config.ts";
 import { languageModelForProfile } from "../../language-model.ts";
 import { BuiltInAgent } from "@copilotkit/runtime/v2";
 import { EventType, type BaseEvent, type RunAgentInput } from "@ag-ui/core";
@@ -9,13 +9,27 @@ import { emptyOntologyProposal } from "../chromatic/card-ontology.ts";
 export type ProviderUsage = { provider:string; model:string; inputTokens:number|null; outputTokens:number|null };
 export type UsageObserver = (usage:ProviderUsage) => void;
 export interface StreamingProvider {
+  /** `models` (MODELOS_POR_AGENTE_V1) replaces the lane profile with an ordered list for this agent. */
   stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
-    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver): Promise<string>;
+    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[]): Promise<string>;
 }
 export class CopilotInferenceProvider implements StreamingProvider, SlowProvider {
   async stream(input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
+    onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver, models?: readonly LaneProfile[]): Promise<string> {
+    const candidates = models?.length ? models : [requireLaneProfile(profile)];
+    // MODELOS_POR_AGENTE_V1 - a reserve only runs when the previous model failed before
+    // delivering any text; a half-written answer is never restarted elsewhere.
+    for (let index = 0; ; index += 1) {
+      let delivered = false;
+      try {
+        return await this.streamWith(candidates[index]!, input, prompt, profile, signal, (event) => { delivered = true; onEvent(event); }, onUsage);
+      } catch (error) {
+        if (delivered || signal.aborted || index + 1 >= candidates.length) throw error;
+      }
+    }
+  }
+  private async streamWith(configured: LaneProfile, input: RunAgentInput, prompt: string, profile: "fast" | "slow", signal: AbortSignal,
     onEvent: (event: BaseEvent) => void, onUsage?: UsageObserver): Promise<string> {
-    const configured = requireLaneProfile(profile);
     const languageModel = languageModelForProfile(configured);
     let usageReported = false;
     // Classic mode injects AG-UI state tools even with tools:[]. The supported
