@@ -550,3 +550,19 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M402 | Suite: duplicación de fuentes, viralidad y diversidad | P174 |
 | M403 | Template: catálogo de módulos de profundización | P175 |
 | M404 | Pipeline candidato: extensión editorial autorizada | P175 |
+
+
+## MT25 — NEWS: redes, visual y operación
+
+[Expediente y fuentes](../21-NEWS-REDES-VISUAL-Y-OPERACION.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M405 | Template: deep dive de conversación social | P176 |
+| M406 | Suite: rumor, atribución, muestra sesgada y revocación | P176 |
+| M407 | Template: brief visual con procedencia y derechos | P177 |
+| M408 | SOP: revisión de activos visuales editoriales | P177 |
+| M409 | Pipeline candidato: composición editorial reutilizable | P178 |
+| M410 | Suite: invalidación de caché, privacidad y coste | P178 |
+| M411 | Campaña candidata NEWS00–NEWS11 | P179 |
+| M412 | Template: matriz de dieciséis gates y fixtures | P179 |
