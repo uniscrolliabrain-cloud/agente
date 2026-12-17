@@ -1,3 +1,4 @@
+import { apiUrl } from "./api-url";
 // CHAT_RUN_ROLE_STATE_V1 - roleId viaja en state.
 import type { InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { streamDemoChat } from "../demo/chat";
@@ -64,7 +65,7 @@ async function streamForSession(
   if (!session?.tenantId) throw new ApiError(403,"Empresa de sesión no resuelta");
   signal.throwIfAborted();
 
-  const res = await fetch("/api/copilotkit/run", {
+  const res = await fetch(apiUrl("/api/copilotkit/run"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
