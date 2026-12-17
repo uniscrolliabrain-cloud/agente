@@ -56,7 +56,7 @@ export function GovernedCampaigns() {
   }
   const active=campaigns.find(c=>c.id===selected);
   return <section aria-label="Campañas de código" style={{padding:24, overflow:"auto"}}>
-    <h2>Campañas y macroturnos registrados</h2><p>Organización persistente. El registro no verifica el HEAD ni autoriza ejecución, commit o merge.</p>
+    <h2>Campañas y macroturnos registrados</h2><p>Organiza tus campañas y macroturnos. La ejecución vinculada estará disponible cuando se verifique el repositorio y la rama.</p>
     <button type="button" onClick={()=>setCreating(v=>!v)} disabled={busy}>Nueva campaña</button>
     {creating&&<form onSubmit={create} className="agcode-card">
       <label>Proyecto <select required value={draft.projectId} onChange={e=>setDraft({...draft,projectId:e.target.value})}><option value="">Seleccionar proyecto</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
