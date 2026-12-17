@@ -33,10 +33,16 @@ primary_region = "fra"
   # Cognition V2. Requiere FAST_LLM_* en secretos. Fail-safe: con
   # MULTI_TENANT_SHARED=true se ignora y el chat sigue en V1.
   COGNITION_V2_PERSONA_TENANTS = "agntia,agntia-sevende,agntia-iadev,maitreya"
-  # Perfil Fast de V2: el mismo modelo Gemini que ya usa el API; la clave
-  # (FAST_LLM_API_KEY) es la de GEMINI_API_KEY y vive en los secretos.
-  FAST_LLM_PROVIDER = "google"
-  FAST_LLM_MODEL = "gemini-3.6-flash"
+  # LLM_LANES_OPENROUTER_MUSE_V1 - Fast (chat V1 y LAIA/V2) y Slow (tareas)
+  # salen por OpenRouter con Muse Spark 1.3 Contributor. Gemini directo daba
+  # 503/429 y timeouts y el chat respondia "Ahora mismo no puedo responder".
+  # Las claves FAST_LLM_API_KEY y SLOW_LLM_API_KEY viven en los secretos y
+  # deben ser claves de OpenRouter: con la clave de Gemini, OpenRouter da 401
+  # y el chat cae a la cadena global (MODEL).
+  FAST_LLM_PROVIDER = "openrouter"
+  FAST_LLM_MODEL = "meta/muse-spark-1.3-contributor"
+  SLOW_LLM_PROVIDER = "openrouter"
+  SLOW_LLM_MODEL = "meta/muse-spark-1.3-contributor"
   # El health exige el worker de Cognition V2; en Fly solo hay proceso "app",
   # asi que corre embebido (C07_EMBEDDED_COGNITION_V2).
   COGNITION_V2_EMBEDDED_WORKER = "true"
