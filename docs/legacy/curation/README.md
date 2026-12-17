@@ -163,3 +163,10 @@ Sexto estrato de COHERENCIA SUMMUN, líneas 4201–4950. Tres nuevos candidatos 
 ## MT23 — Cierre de COHERENCIA SUMMUN
 
 [Índice semántico y control de repeticiones](19-COHERENCIA-SUMMUN-INDICE-SEMANTICO.md). Final recuperado; cobertura focal de toda la secuencia, con fragmentos de MT17 pendientes de revisión íntegra. Repeticiones finales vinculadas a P010/P013/P070–P072/P168. Sin nuevos IDs. Acumulado: 170 P y 394 M. Cuatro agrupaciones comerciales sin inflar recuento.
+
+
+## MT24 — NEWS: editorial y edutainment
+
+[Expediente y fuentes](20-NEWS-EDITORIAL-Y-EDUTAINMENT.md)
+
+Nueve fuentes NEWS (00–08) leídas y clasificadas. Cinco nuevos candidatos P y diez M. Acumulado: 175 P y 404 M; deduplicación global pendiente. Campaña vecina de microreels preservada como relación.
