@@ -109,7 +109,7 @@ export function useChat(
     async (text: string, attachment?: ChatAttachment) => {
       if (loadedRevision.current !== getSessionRevision()) return;
       const session = captureSession();
-      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || !threadVersion.current) return;
+      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return;
       const expectedUpdatedAt = threadVersion.current;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
@@ -276,9 +276,9 @@ export function useChat(
     const previous = responseRevisions.find(s => s.messageId === edit.messageId && s.originalContent === original?.content);
     if (!original || (previous?.revisions.at(-1)?.content ?? original.content) !== edit.expectedContent)
       throw new Error("La respuesta cambió; vuelve a abrir la edición");
+    const revisionId = crypto.randomUUID();
     const flight = {};
     editFlight.current = flight;
-    const revisionId = crypto.randomUUID();
     try {
       const result = await commitResponseRevision(threadId, { ...edit, revisionId });
       if (!session.isCurrent() || editScope.current !== scope) throw new Error("La conversación cambió");
