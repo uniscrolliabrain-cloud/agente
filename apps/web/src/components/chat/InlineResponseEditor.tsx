@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 
 export interface ResponseEdit {
@@ -36,40 +36,53 @@ export default function InlineResponseEditor({ messageId, content, render, onCom
       node.style.height = node.scrollHeight + "px";
     }
   }, [draft, editing]);
-  const close = () => {
+  const close = useCallback(() => {
     setBase(null);
     setDraft("");
     setError("");
     requestAnimationFrame(() => trigger.current?.focus());
-  };
-  const save = async () => {
-    if (busy.current || disabled || base === null || conflict || !draft.trim() || draft === base) return;
+  }, []);
+  const save = useCallback(async (finish: boolean) => {
+    if (busy.current || disabled || base === null || conflict || !draft.trim() || draft.length > 32000 || draft === base) return;
     busy.current = true;
     setSaving(true);
     setError("");
     try {
       await onCommit({ messageId, expectedContent: base, content: draft });
-      close();
+      if (finish) close();
+      else setBase(draft);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar la edición");
     } finally {
       busy.current = false;
       setSaving(false);
     }
-  };
+  }, [base, draft, conflict, disabled, messageId, onCommit, close]);
+  useEffect(() => {
+    if (!editing || saving || disabled || conflict || error || !draft.trim() || draft.length > 32000 || draft === base) return;
+    const timer = window.setTimeout(() => { void save(false); }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [editing, saving, disabled, conflict, error, draft, base, save]);
+  useEffect(() => {
+    if (!editing || (!saving && draft === base)) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [editing, saving, draft, base]);
   return <>
     {editing ? <>
       <textarea ref={input} aria-label="Editar respuesta" value={draft} readOnly={saving}
-        onChange={event => setDraft(event.target.value)}
+        maxLength={32000} onChange={event => { setDraft(event.target.value); setError(""); }}
         onKeyDown={event => {
-          if (event.key === "Escape" && !saving) { event.preventDefault(); close(); }
-          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void save(); }
+          if (event.key === "Escape" && !saving && draft === base) { event.preventDefault(); close(); }
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (draft === base) close(); else void save(true); }
         }}
         style={{ display: "block", width: "100%", boxSizing: "border-box", font: "inherit", lineHeight: "inherit", color: "inherit", background: "transparent", border: 0, padding: 0, resize: "none", minHeight: "2em" }}
       />
       <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", alignItems: "center", fontSize: 12 }}>
-        <button type="button" disabled={saving} onClick={close}>Cancelar</button>
-        <button type="button" disabled={disabled || saving || conflict || !draft.trim() || draft === base} onClick={() => void save()}>{saving ? "Guardando…" : "Guardar"}</button>
+        <span role="status">{saving ? "Guardando…" : error || conflict ? "Sin guardar" : draft === base ? "Guardado" : "Cambios pendientes"}</span>
+        <button type="button" disabled={saving} onClick={close}>{draft === base ? "Cerrar" : "Descartar borrador"}</button>
+        <button type="button" disabled={disabled || saving || conflict || !draft.trim() || draft === base} onClick={() => void save(true)}>{saving ? "Guardando…" : "Guardar"}</button>
       </div>
       {(conflict || error) && <span role="alert">{conflict ? "La respuesta cambió. Cancela y vuelve a abrir la edición." : error}</span>}
     </> : <>
