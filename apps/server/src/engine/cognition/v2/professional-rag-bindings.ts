@@ -43,3 +43,26 @@ export async function resolveProfessionalRagPins(
   await assertCurrent();
   return [...pins.values()].sort((a,b)=>a.sourceId.localeCompare(b.sourceId));
 }
+
+/** Read-only adapter for the existing records store. Only the trusted publication
+ * workflow may write this kind; no generic CRUD or browser write endpoint.
+ * Rows are owner-specific, not tenant-wide grants. No rows means no pins.
+ * The writer/approval workflow must be certified before enabling this port. */
+export function createProfessionalRagBindingReader(db: Pick<import("../../../db.ts").Store,"select">) {
+  return async (identity:CognitiveIdentity, rawScope:ProfessionalRagScope, refs:readonly string[]):Promise<readonly unknown[]> => {
+    const scope=professionalRagScopeSchema.parse(rawScope);
+    if(scope.tenantId!==identity.tenantId||scope.actorId!==identity.actorId||refs.length>100)
+      throw Error("RAG_PROFESSIONAL_SCOPE");
+    if(!refs.length)return [];
+    const rows=await db.select<{binding:unknown}>(`
+      SELECT data->'binding' AS binding FROM records
+      WHERE owner=$1 AND kind='actor-professional-rag-bindings'
+        AND data->>'actorId'=$2 AND data->>'owner'=$3
+        AND data->'binding'->>'publicationId'=$4
+        AND data->'binding'->>'identityId'=$5
+        AND data->'binding'->>'ref'=ANY($6::text[])
+      ORDER BY id LIMIT 101`,[scope.tenantId,identity.actorId,identity.owner,scope.publicationId,scope.identityId,[...refs]]);
+    if(rows.length>100)throw Error("RAG_PROFESSIONAL_BINDING_BUDGET");
+    return rows.map(row=>bindingSchema.parse(row.binding));
+  };
+}
