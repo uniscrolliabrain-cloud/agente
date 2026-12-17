@@ -518,3 +518,17 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M386 | Suite de pruebas: turnos, delegación, permisos y recibos | P166 |
 | M387 | Template: mapa tarea–SOP–calendario | P167 |
 | M388 | Campaña candidata: reconciliación Kanban y agenda laboral | P167 |
+
+
+## MT22 — COHERENCIA SUMMUN: circuitos y atribución
+
+[Expediente y fuentes](../18-COHERENCIA-SUMMUN-ESTRATO-06.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M389 | Template: mapa de circuitos productor–consumidor | P168 |
+| M390 | Campaña candidata: auditoría de wiring transversal por recorridos | P168 |
+| M391 | Template: contrato de atribución técnica y editorial | P169 |
+| M392 | Suite de pruebas: suplantación, cambio de identidad y correlación | P169 |
+| M393 | Template: grafo de dependencias y traspasos | P170 |
+| M394 | SOP: resolución de bloqueo entre departamentos | P170 |
