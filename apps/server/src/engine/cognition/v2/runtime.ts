@@ -94,7 +94,7 @@ export class CognitionV2Runtime {
         if (record.ontology || record.runtimeOutcome) await this.ontology.assertApproved();
         if (record.runtimeOutcome && !await new RuntimeOutcomeProjector(db).validates(record)) return false;
         for (const ref of record.evidence) {
-          if (ref.kind === "document" && (!this.preparedRag || !await this.preparedRag.valid(identity, ref.id))) return false;
+          if (ref.kind === "document" && (!this.preparedRag || !await this.preparedRag.valid(identity, ref.id, this.context.currentProfessionalScope(identity)))) return false;
         }
       }
       return Boolean(fresh && fresh.policyRevision === identity.policyRevision &&
@@ -358,6 +358,7 @@ export class CognitionV2Runtime {
             if (!current || digest(current) !== presentationDigest) throw Error("PERSONA_CONVERSATION_REVOKED");
             if (digest(await readProfessionalContext()) !== digest(professionalContext)) throw Error("ACTOR_CONTEXT_CHANGED");
           };
+          const executeTurn = async () => {
           // C04: only the current user turn is client supplied. Prior turns
           // come from completed, receipt-bound server history for this persona.
           const retainedOrigins: {threadId:string;runId:string;inputEventId:string}[] = [];
@@ -585,8 +586,26 @@ export class CognitionV2Runtime {
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
           recordFastTurnTiming(identity.tenantId, personaId, timing);
+          };
+          // Until a trusted binding provider is installed, an empty pin set
+          // deliberately excludes all department-specific document references.
+          // Prepared external snapshots remain unscoped: do not relabel them.
+          if (professionalContext?.context && !prepared) {
+            await this.context.withProfessionalScope(identity, {
+              tenantId: identity.tenantId, actorId: identity.actorId,
+              identityId: professionalContext.context.identityId,
+              publicationId: professionalContext.publicationId,
+              publicationDigest: professionalContext.publicationDigest,
+              activationRevision: professionalContext.activationRevision,
+              activationReceiptId: professionalContext.activationReceiptId,
+            }, assertPersonaCurrent, executeTurn, []);
+          } else {
+            await executeTurn();
+          }
           ended = true;
-          subscriber.next({ type: EventType.RUN_FINISHED, threadId: request.threadId, runId: request.runId }); subscriber.complete();
+          if (!subscriber.closed) {
+            subscriber.next({ type: EventType.RUN_FINISHED, threadId: request.threadId, runId: request.runId }); subscriber.complete();
+          }
         } catch (error) {
           // Server log only: the person sees a stable message, the operator sees the code.
           if (!controller.signal.aborted) console.error(JSON.stringify({ event: "cognition_turn_failed", tenant: scope?.tenantId ?? null, code: error instanceof Error && /^[A-Z][A-Z0-9_]+(?::|$)/.test(error.message) ? error.message.slice(0, 120) : "UNEXPECTED" }));
