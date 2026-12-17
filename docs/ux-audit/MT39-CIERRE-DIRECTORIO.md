@@ -1,0 +1,4 @@
+# MT39 — Directorio y cartera
+Rama ux/company-learning (amplía MT29–30; actualizar HEAD en segunda convergencia).
+Equipo separa sesiones sintéticas y reales; lectura /api/company y /api/agent-personas, sin fusionar por nombres ni interpretar identidad como instancia persistente. Cartera usa el modelo compartido para búsqueda por nombre y proyectos con referencia de cliente coincidente; no es un registro de clientes verificado.
+No se ha cambiado connected-spaces.ts: Equipo sigue fuera del registro live hasta pruebas reales con dos empresas y autorización. Cartera ya está registrada. Certificar respuestas redactadas, 403, cambios de sesión, falta parcial de fuentes, identidad y permisos. Revisar PR144 antes de integrar los componentes existentes. No habilitar escrituras ni inventar datos de clientes. Las pruebas MT29 siguen pendientes de ejecución.
