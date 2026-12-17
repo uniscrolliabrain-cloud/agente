@@ -124,3 +124,18 @@ Fuentes por familia y límites: [expediente MT05](../04-METACONOCIMIENTO-Y-APREN
 | P072 | Identidad de ejecución correlacionada | Vincular versiones, autoridad, contexto, efectos y evidencia |
 
 [Fuentes y alcance](../05-ONTOLOGIAS-TEMPORALIDAD-Y-COHERENCIA.md).
+
+
+## MT10 — UX adaptativa y espacial
+
+[Expediente y fuentes]( ../06-UX-ADAPTATIVA-ESPACIAL.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P091 | Experimentación contrafactual de interfaces | Comparar variantes sin cambiar estado activo; medir tarea y accesibilidad |
+| P092 | Compilación de hábitos humanos a SOPs | Secuencias recurrentes se convierten en propuestas tipadas, no permisos |
+| P093 | Precarga especulativa gobernada | Presupuesto, cancelación y revisión de autorización antes de consumo |
+| P094 | Adaptación UX con evaluación y reversión | Guardrails y atribución de cambios de experiencia |
+| P095 | Zoom semántico empresarial | Cambiar granularidad conservando identidad, foco y permisos |
+| P096 | Manipulación directa y conversación con selección compartida | Gestos y lenguaje sobre una revisión de entidad común |
+| P097 | Motion semántico como continuidad de entidad | Transiciones visuales conservan foco e identidad sin autoridad operativa |
