@@ -1339,6 +1339,10 @@ export class AgentService {
       return task;
     };
     const input: CreateTaskInput = createTaskSchema.parse(raw);
+    // Campaign execution must not silently fall back to the default checkout.
+    // Until the trusted repository/branch/HEAD fence is wired, reject campaign execution.
+    if (input.input.codeCampaignId !== undefined || input.input.codeMacroturnId !== undefined)
+      throw new AppError("CODE_CAMPAIGN_TARGET_NOT_VERIFIED", 409);
     if(this.capabilityMode!=="legacy"){
       if(!scope||!this.tenantService||!await this.tenantService.canRequestGovernedSop(scope.tenantId,scope.actorId,owner))throw new AppError("TASK_PRINCIPAL_DENIED",403);
       if(input.kind!=="sop")throw new AppError("TASK_GOVERNED_ADAPTER_REQUIRED",409);
