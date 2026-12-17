@@ -375,3 +375,27 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M307 | Template / SOP / pruebas según ficha | Suite de equivalencia y rechazo de componentes | P129 |
 | M308 | Campaña | Campaign kit de launcher reversible | P130 |
 | M309 | Template / SOP / pruebas según ficha | Template de aislamiento de modos y elegibilidad | P130 |
+
+
+## MT14 — ORACLE y patrimonio colectivo
+
+[Expediente y fuentes](../10-ORACLE-PATRIMONIO-COLECTIVO.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M310 | Mini-ebook: empresa como proyecto recursivo | P131 |
+| M311 | Template: mapa de entidades y propósitos | P131 |
+| M312 | Campaña: catálogo transversal sobre runtime nativo | P132 |
+| M313 | Template: matriz de fronteras y circuitos | P132 |
+| M314 | SOP: evaluación de egress de conocimiento | P133 |
+| M315 | Boilerplate: contrato de candidato y artefacto publicado | P133 |
+| M316 | Template: ontología facetada de patrimonio | P134 |
+| M317 | Suite de pruebas: recuperación y revocación transitiva | P134 |
+| M318 | Pipeline: ingestión de indicadores con vintage | P135 |
+| M319 | Template: registro de fuente y política de refresco | P135 |
+| M320 | Boilerplate: validador de compatibilidad de indicadores | P136 |
+| M321 | Template: ficha de KPI con incertidumbre | P136 |
+| M322 | Campaña: de hipótesis a algoritmo certificado | P137 |
+| M323 | Suite de pruebas: baseline y validación temporal | P137 |
+| M324 | Mini-ebook: diseño de oráculos sin omnisciencia | P138 |
+| M325 | Template: contrato de respuesta epistémica | P138 |
