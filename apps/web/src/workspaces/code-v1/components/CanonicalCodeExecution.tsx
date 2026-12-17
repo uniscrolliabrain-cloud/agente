@@ -19,7 +19,8 @@ export function CanonicalCodeExecution(){
  useEffect(()=>{
   let stopped=false;let timer:ReturnType<typeof setTimeout>;
   const session=captureSession();
-  const unsubscribe=subscribeToSessionChanges(()=>{stopped=true;clearTimeout(timer);setItems([]);setEnabled(false);setSelected("");setPrompt("");setNotice("");setError("");setStatus("unavailable");request.current=null;});
+  const unsubscribe=subscribeToSessionChanges(()=>{stopped=true;clearTimeout(timer);setItems([]);setEnabled(false);setSelected("");setPrompt("");setNotice("");setError("");setStatus("unavailable");setBusy(false);request.current=null;});
+  setStatus("loading");setEnabled(false);
   async function read(){
    if(stopped||!session.isCurrent())return;
    try{const view=await listCodeWork();if(!Array.isArray(view?.items))throw Error("Respuesta inválida");if(!stopped&&session.isCurrent()){setItems(view.items);setEnabled(view.enabled===true);setStatus("ready");}}
@@ -33,14 +34,14 @@ export function CanonicalCodeExecution(){
   const session=captureSession();
   if(request.current?.prompt!==text)request.current={prompt:text,key:crypto.randomUUID()};
   lock.current=true;setBusy(true);setError("");setNotice("");
-  try{const task=await delegateCodeWork(text,request.current.key);session.assertCurrent();if(!task?.id)throw Error("Sin identificador de tarea confirmado");setNotice("Encargo registrado: "+task.id+". No implica ejecución completada.");setSelected(task.id);setPrompt("");request.current=null;setRevision(n=>n+1);}
+  try{const task=await delegateCodeWork(text,request.current.key);session.assertCurrent();if(!task?.id)throw Error("Sin identificador de tarea confirmado");setStatus("loading");setNotice("Encargo registrado: "+task.id+". No implica ejecución completada.");setSelected(task.id);setPrompt("");request.current=null;setRevision(n=>n+1);}
   catch{if(session.isCurrent())setError("Encargo no confirmado. Reintenta el mismo texto para conservar la clave de solicitud.");}
   finally{lock.current=false;if(session.isCurrent())setBusy(false);}
  }
  async function decide(item:CodeWorkItem,approve:boolean){
   if(lock.current||status!=="ready"||!needsDecision(item))return;
   const session=captureSession();lock.current=true;setBusy(true);setError("");
-  try{await decideCodeWork(item,approve);session.assertCurrent();setRevision(n=>n+1);}
+  try{await decideCodeWork(item,approve);session.assertCurrent();setStatus("loading");setItems(previous=>previous.filter(i=>i.taskId!==item.taskId));setRevision(n=>n+1);}
   catch{if(session.isCurrent())setError("Decisión no confirmada. Actualiza el estado antes de reintentar.");}
   finally{lock.current=false;if(session.isCurrent())setBusy(false);}
  }
