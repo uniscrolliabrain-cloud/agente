@@ -399,3 +399,21 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M323 | Suite de pruebas: baseline y validación temporal | P137 |
 | M324 | Mini-ebook: diseño de oráculos sin omnisciencia | P138 |
 | M325 | Template: contrato de respuesta epistémica | P138 |
+
+
+## MT15 — ORACLE: gobernanza y certificación
+
+[Expediente y fuentes](../11-ORACLE-GOBERNANZA-Y-CERTIFICACION.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M326 | Mini-ebook: dreaming gobernado | P139 |
+| M327 | Template: benchmark de continuidad entre modelos | P139 |
+| M328 | Suite de pruebas: 16 gates de inteligencia colectiva | P140 |
+| M329 | Template: expediente de aceptación adversarial | P140 |
+| M330 | Boilerplate candidato: kill switches por flujo | P141 |
+| M331 | SOP: incidente de privacidad y reconciliación | P141 |
+| M332 | Campaign kit: ORACLE O00–O11 | P142 |
+| M333 | Template: vertical slice con gates y rollback | P142 |
+| M334 | Template: dossier de adaptación upstream | P143 |
+| M335 | SOP: decisión reutilizar/adaptar/descartar | P143 |
