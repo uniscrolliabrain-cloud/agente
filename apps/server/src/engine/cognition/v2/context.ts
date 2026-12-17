@@ -75,14 +75,14 @@ export interface ContextSnapshotV2 {
   professionalScopeDigest?: string;
 }
 export class ContextServingFacade {
-  private readonly professionalPass = new AsyncLocalStorage<{scope: ProfessionalRagScope; assertAuthorized: () => Promise<void>}>();
+  private readonly professionalPass = new AsyncLocalStorage<{scope: ProfessionalRagScope; assertAuthorized: () => Promise<void>; pins?: readonly {sourceId:string;sourceVersion:string}[]}>();
   /** Server-side only. The caller must revalidate the publication and bindings. */
-  async withProfessionalScope<T>(identity: CognitiveIdentity, rawScope: ProfessionalRagScope, verify: () => Promise<void>, work: () => Promise<T>): Promise<T> {
+  async withProfessionalScope<T>(identity: CognitiveIdentity, rawScope: ProfessionalRagScope, verify: () => Promise<void>, work: () => Promise<T>, pins?: readonly {sourceId:string;sourceVersion:string}[]): Promise<T> {
     const scope = professionalRagScopeSchema.parse(rawScope);
     if (scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId || this.professionalPass.getStore()) throw Error("RAG_PROFESSIONAL_SCOPE");
     await this.assertAuthorized(identity);
     await verify();
-    const result = await this.professionalPass.run({scope, assertAuthorized: verify}, work);
+    const result = await this.professionalPass.run({scope, assertAuthorized: verify, pins: pins?.map(pin=>({...pin}))}, work);
     await verify();
     await this.assertAuthorized(identity);
     return result;
