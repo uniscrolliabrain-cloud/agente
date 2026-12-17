@@ -114,7 +114,7 @@ export async function readPublishedActorProfessionalContext(db:Pick<Store,"selec
   // missing content as permission or resolving any declared reference.
   const requested=plan.cognition?.requestedContextBudget;
   const context=requested===0?null:actorProfessionalContext(projected,binding,Math.min(requested??8000,8000));
-  return {context, publicationId:pub.id, publicationDigest:pub.approvalDigest,
+  return {context, knowledgeRefs: requested===0 ? [] : [...projected.cognition.knowledgeRefs], publicationId:pub.id, publicationDigest:pub.approvalDigest,
     activationRevision:head.revision, activationReceiptId:receipt.id, authority:"none" as const};
 }
 
