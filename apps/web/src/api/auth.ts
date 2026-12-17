@@ -1,3 +1,4 @@
+import { apiUrl } from "./api-url";
 import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 import { demoUser } from "../demo/fixtures";
 import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, setSession, bindSessionTenant } from "./client";
@@ -29,7 +30,7 @@ export async function loginWithCredentials(
   password: string,
 ): Promise<LoginResponse> {
   const pending=captureSession();
-  const res = await fetch("/api/auth/login", {
+  const res = await fetch(apiUrl("/api/auth/login"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
