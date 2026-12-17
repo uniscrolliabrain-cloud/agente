@@ -472,3 +472,17 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M364 | Pipeline: seleccionar contexto editorial autorizado | P155 |
 | M365 | Mini-ebook: de interfaz conversacional a sistema corporal | P156 |
 | M366 | Template: matriz de capacidades y límites de embodiment | P156 |
+
+
+## MT19 — COHERENCIA SUMMUN: corregulación y autopoiesis
+
+[Expediente y fuentes](../15-COHERENCIA-SUMMUN-ESTRATO-03.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M367 | Template: contrato de intercambio federado | P157 |
+| M368 | Campaña candidata: coordinación interorganizacional con fixtures | P157 |
+| M369 | Mini-ebook: autopoiesis digital y mantenimiento | P158 |
+| M370 | Template: ciclo de observación, corrección y evaluación | P158 |
+| M371 | Template: evaluación de impacto y continuidad | P159 |
+| M372 | SOP: revisión de efectos sobre el entorno | P159 |
