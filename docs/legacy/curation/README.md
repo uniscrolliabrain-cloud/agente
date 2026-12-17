@@ -137,3 +137,10 @@ Segundo estrato de COHERENCIA SUMMUN, líneas 1201–1950. Cuatro nuevos candida
 [Expediente y fuentes](15-COHERENCIA-SUMMUN-ESTRATO-03.md)
 
 Tercer estrato de COHERENCIA SUMMUN, líneas 1951–2700. Tres nuevos candidatos P y seis M. Acumulado: 159 P y 372 M, sin deduplicación global. Filosofía fundacional conservada separadamente de hipótesis técnicas.
+
+
+## MT20 — COHERENCIA SUMMUN: cognición contextual e identidad
+
+[Expediente y fuentes](16-COHERENCIA-SUMMUN-ESTRATO-04.md)
+
+Cuarto estrato de COHERENCIA SUMMUN, líneas 2701–3450. Cuatro nuevos candidatos P y ocho M. Acumulado: 163 P y 380 M, sin deduplicación semántica global.
