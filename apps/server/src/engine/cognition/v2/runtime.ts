@@ -18,6 +18,8 @@ import { CognitiveProjectionStore, DurableEventSink, digest, installCognitionV2 
 import { ContextServingFacade, CardDeliveryLedger } from "./context.ts";
 import { CognitiveProjector } from "./projector.ts";
 import { PreparedRagContext, type PreparedRagPort } from "./rag.ts";
+import { resolveProfessionalRagPins } from "./professional-rag-bindings.ts";
+import type { ProfessionalRagScope } from "./professional-rag-scope.ts";
 import { FiveMemories } from "./memory.ts";
 import { ReceiptMemoryProjector } from "./receipt-memory.ts";
 import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
@@ -66,6 +68,8 @@ export class CognitionV2Runtime {
    * Absence deliberately leaves the representation endpoint fail-closed. */
   representationReceipts?: Pick<import("./representation-receipts.ts").RepresentationReceipts,"selectAndRecord">;
   preparedRag?: PreparedRagContext;
+  /** Trusted composition only: reviewed, owner-authorized durable bindings. */
+  readProfessionalRagBindings?: (identity: CognitiveIdentity, scope: ProfessionalRagScope, refs: readonly string[]) => Promise<readonly unknown[]>;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
   resolveWorkspaceReference?: ReturnType<typeof import("../../views/authorized-reference.ts").createAuthorizedWorkspaceReferenceResolver>;
   personaRegistry?: Pick<PersonaRegistry, "get">;
@@ -587,18 +591,30 @@ export class CognitionV2Runtime {
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
           recordFastTurnTiming(identity.tenantId, personaId, timing);
           };
-          // Until a trusted binding provider is installed, an empty pin set
-          // deliberately excludes all department-specific document references.
-          // Prepared external snapshots remain unscoped: do not relabel them.
+          // External prepared snapshots are not relabeled as professional.
           if (professionalContext?.context && !prepared) {
-            await this.context.withProfessionalScope(identity, {
+            const professionalScope: ProfessionalRagScope = {
               tenantId: identity.tenantId, actorId: identity.actorId,
               identityId: professionalContext.context.identityId,
               publicationId: professionalContext.publicationId,
               publicationDigest: professionalContext.publicationDigest,
               activationRevision: professionalContext.activationRevision,
               activationReceiptId: professionalContext.activationReceiptId,
-            }, assertPersonaCurrent, executeTurn, []);
+            };
+            const readPins = async () => {
+              const refs = professionalContext.knowledgeRefs;
+              if (!refs.length || !this.readProfessionalRagBindings || !this.preparedRag) return [];
+              await assertPersonaCurrent();
+              const bindings = await this.readProfessionalRagBindings(identity, professionalScope, refs);
+              return resolveProfessionalRagPins(identity, professionalScope, refs, bindings, this.preparedRag.rag, assertPersonaCurrent);
+            };
+            const pins = await readPins();
+            const expectedPins = digest(pins);
+            const assertProfessionalCurrent = async () => {
+              await assertPersonaCurrent();
+              if (digest(await readPins()) !== expectedPins) throw Error("RAG_PROFESSIONAL_BINDINGS_CHANGED");
+            };
+            await this.context.withProfessionalScope(identity, professionalScope, assertProfessionalCurrent, executeTurn, pins);
           } else {
             await executeTurn();
           }
