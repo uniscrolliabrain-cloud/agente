@@ -57,3 +57,7 @@ Clasificar cada hallazgo directamente al descubrirlo. Un concepto puede alimenta
 ## MT05 — Metaconocimiento, gramáticas y aprendizaje
 
 [Expediente MT05](04-METACONOCIMIENTO-Y-APRENDIZAJE.md). Recuperación de cinco fuentes, 22 nuevos conceptos, 59 productos candidatos y seis combinaciones comerciales. Acumulado: 52 conceptos y 125 candidatos de producto. Se preservan las doce skills originales y se distinguen frameworks conocidos de las combinaciones propias propuestas. No revisión científica de anterioridad ni paquetes terminados.
+
+## MT06 — Ontologías, temporalidad y coherencia
+
+[Expediente MT06](05-ONTOLOGIAS-TEMPORALIDAD-Y-COHERENCIA.md). 20 nuevos conceptos, 51 candidatos comerciales y siete combinaciones de colecciones. Acumulado: 72 conceptos y 176 productos candidatos. Lectura focal de fuentes, sin certificar implementación ni novedad científica.
