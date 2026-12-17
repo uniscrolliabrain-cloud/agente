@@ -4,7 +4,8 @@
   "webDir": "../web/dist",
   "server": {
     "androidScheme": "https",
-    "cleartext": false
+    "cleartext": false,
+    "hostname": "android.agntiapro.local"
   },
   "android": {
     "allowMixedContent": false,
