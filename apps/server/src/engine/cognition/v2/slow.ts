@@ -46,6 +46,8 @@ export class RulesClassifier implements SemanticClassifier {
   }
 }
 export class SlowCognitionQueue {
+  /** Optional revision-aware check. Until installed, editorial effects are denied. */
+  verifyResponseEditDraft?: (identity: CognitiveIdentity, input: SlowInput, draft: OperationDraft) => Promise<boolean>;
   operationCatalog?: (identity: CognitiveIdentity) => Promise<NonNullable<SlowInferenceInput["capabilities"]>>;
   capture?: (identity: CognitiveIdentity, input: { operationId: string; content: string; createdAt: string; epistemic: string; correlationId?: string }) => Promise<{ id: string }>;
   verifyOrigin?: (identity: CognitiveIdentity, origin: NonNullable<SlowInput["origin"]>) => Promise<boolean>;
@@ -190,10 +192,15 @@ export class SlowCognitionQueue {
     const result: { jobId: string; drafts: OperationDraft[]; authorizedEvidence: SlowInput["evidence"] }[] = [];
     for (const job of closure.jobs) {
       if (job.state !== "completed" || !job.capture || !job.runtimeReceipt?.projected || !job.proposalDigest) continue;
-      const [row] = await this.db.rawQuery<{output: unknown}>(`SELECT output FROM cognition_v2_slow_jobs WHERE tenant=$1 AND actor=$2 AND id=$3 AND state='completed'`, [identity.tenantId,identity.actorId,job.id]);
+      const [row] = await this.db.rawQuery<{output: unknown; data: unknown}>(`SELECT output,data FROM cognition_v2_slow_jobs WHERE tenant=$1 AND actor=$2 AND id=$3 AND state='completed'`, [identity.tenantId,identity.actorId,job.id]);
       const output = deliberationOutputSchema.parse(row?.output);
       if (digest(output) !== job.proposalDigest) throw Error("SLOW_OUTPUT_BINDING_CHANGED");
       const drafts = output.proposals ?? [];
+      for (const draft of drafts) {
+        if (draft.target.kind === "capability" && draft.target.capabilityId === "response_edit" &&
+            !await this.verifyResponseEditDraft?.(identity, jobInput.parse(row?.data), draft))
+          throw Error("RESPONSE_EDIT_EVIDENCE_DENIED");
+      }
       for (const draft of drafts) for (const ref of draft.evidence) {
         if (!output.evidence.some(e => digest(e) === digest(ref)) || !await this.context.resolveInferenceEvidence(identity, ref)) throw Error("EVIDENCE_REVOKED");
       }
@@ -282,7 +289,8 @@ export class SlowCognitionQueue {
         for (const ref of job.data.evidence) if (!await this.context.resolveInferenceEvidence(job.data.identity, ref)) throw Error("EVIDENCE_REVOKED");
         if (job.data.origin && (!this.verifyOrigin || !await this.verifyOrigin(job.data.identity, job.data.origin))) throw Error("SLOW_ORIGIN_DENIED");
         signal.throwIfAborted();
-        const capabilities = await this.operationCatalog?.(job.data.identity);
+        const catalog = await this.operationCatalog?.(job.data.identity);
+        const capabilities = catalog?.filter(c => c.id !== "response_edit" || Boolean(this.verifyResponseEditDraft));
         signal.throwIfAborted();
         return this.provider.infer({ ...job.data, context: preparedContext, contextDigest,
           ...(capabilities?.length ? { capabilities } : {}) }, signal);
@@ -298,6 +306,8 @@ export class SlowCognitionQueue {
       for (const ref of job.data.evidence) if (!await this.context.resolveInferenceEvidence(job.data.identity,ref)) throw Error("EVIDENCE_REVOKED");
       for (const draft of output.proposals ?? []) {
         if (!job.data.origin || draft.evidence.some(ref => !output.evidence.some(e => digest(e) === digest(ref)))) throw Error("FABRICATED_EVIDENCE");
+        if (draft.target.kind === "capability" && draft.target.capabilityId === "response_edit" &&
+            !await this.verifyResponseEditDraft?.(job.data.identity, job.data, draft)) throw Error("RESPONSE_EDIT_EVIDENCE_DENIED");
       }
       const outputDigest=digest(output);
       const saved = await this.db.rawQuery(`UPDATE cognition_v2_slow_jobs SET output=$4::jsonb,output_context_digest=$6,output_digest=$7 WHERE tenant=$1 AND id=$2 AND fence=$3 AND state='running' AND lease_until>$5 RETURNING id`,
