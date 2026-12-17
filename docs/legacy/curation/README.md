@@ -61,3 +61,7 @@ Clasificar cada hallazgo directamente al descubrirlo. Un concepto puede alimenta
 ## MT06 — Ontologías, temporalidad y coherencia
 
 [Expediente MT06](05-ONTOLOGIAS-TEMPORALIDAD-Y-COHERENCIA.md). 20 nuevos conceptos, 51 candidatos comerciales y siete combinaciones de colecciones. Acumulado: 72 conceptos y 176 productos candidatos. Lectura focal de fuentes, sin certificar implementación ni novedad científica.
+
+## MT07 — Biblioteca histórica integral
+
+[Legacy Archive](archive/README.md) inventaría los 4.070 blobs originales del snapshot 298a7185, con clasificación inicial por rutas en diez familias, enlaces, SHA y tamaño. Incluye también artefactos no documentales. No implica lectura semántica individual. Desde este MT cada estudio debe mejorar la clasificación y navegación del archivo, aunque no produzca candidatos a papers o marketplace. Los originales permanecen en su sitio.
