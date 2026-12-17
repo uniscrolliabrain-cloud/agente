@@ -95,3 +95,10 @@ Doce fuentes revisadas de forma focal; doce candidatos P y veinticuatro M. Acumu
 ## MT13 — Polimorfismo y Android
 
 [Expediente y fuentes](09-UX-POLIMORFISMO-Y-ANDROID.md). Quince fuentes revisadas, once nuevos candidatos P y veintidós M; cuatro fuentes integradas como ampliaciones. Acumulado: 130 entradas P y 309 M, sin deduplicación semántica global. Cobertura focal de las 44 fichas UX.
+
+
+## MT14 — ORACLE y patrimonio colectivo
+
+[Expediente y fuentes](10-ORACLE-PATRIMONIO-COLECTIVO.md)
+
+Ocho originales leídos, ocho nuevos candidatos P y dieciséis M. Acumulado: 138 P y 325 M. La fuente 07 amplía P050–P052 sin nuevo ID.
