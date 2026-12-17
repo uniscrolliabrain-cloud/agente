@@ -70,3 +70,6 @@
 }
 
 .agcode-attachment{margin:0 8px 8px;padding:4px 10px;border:1px solid #e5dfeb;border-radius:14px;font-size:13px;color:#746c80}.agcode-attachment span{overflow-wrap:anywhere}.agcode-composer .agcode-icon:disabled{opacity:.45;cursor:not-allowed}
+
+/* El chat canonico trae su propio boton Opciones arriba: la cabecera ocupa su sitio y no lo tapa. */
+.agcode-canonical .agcode-top{position:relative;flex:none;background:#fff}

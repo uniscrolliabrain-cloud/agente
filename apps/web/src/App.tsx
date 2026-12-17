@@ -258,13 +258,13 @@ export default function App() {
   const sessionTenant = demoSession ? null : (auth.user?.tenantId ?? null);
   const contextLabel = demoSession ? DEMO_TENANT_NAME : (sessionTenant ? sessionTenant.toUpperCase() : "MI");
   const chatSurfaceVisible = view === "chat" || split === "chat";
-  const chatDockActive = chatDock && !isMobile && !companyOpen && !chatSurfaceVisible;
-  const mobileSheetOpen = isMobile && mobileChat && !companyOpen && !chatSurfaceVisible;
+  const chatDockActive = !codeOpen && chatDock && !isMobile && !companyOpen && !chatSurfaceVisible;
+  const mobileSheetOpen = !codeOpen && isMobile && mobileChat && !companyOpen && !chatSurfaceVisible;
   const chatOpen = chatDockActive || mobileSheetOpen;
   // MOBILE_SHEET_V2 - con la hoja abierta sus controles ya ofrecen cerrar; el boton
   // flotante solo hace falta cuando la hoja no esta (si no, queda encima y salta).
   // En móvil lo sustituye el botón central de MobileNav.
-  const showChatFab = !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen && !chatSurfaceVisible;
+  const showChatFab = !codeOpen && !isMobile && !companyOpen && !mobileNav && !mobileSheetOpen && !chatSurfaceVisible;
 
   const selectView = (next: AppView) => {
     const target = canonicalView(next);
@@ -374,6 +374,7 @@ export default function App() {
         />
       );
     }
+    if (current === "chat" && codeOpen && !demoSession && auth.mode === "live" && auth.user?.tenantId) return null;
     if (current === "chat") return <ChatPanel chat={chat} userName={auth.user?.name} />;
     if (current === "command-studio") {
       return (
@@ -558,7 +559,7 @@ export default function App() {
         tenantLabel={demoSession ? `${DEMO_TENANT_NAME} · demo` : contextLabel}
         demo={demoSession}
         onOpenCompany={() => setCompanyOpen(true)}
-        onOpenCode={() => setCodeOpen(true)}
+        onOpenCode={() => {setMobileChat(false);setChatDock(false);setSettingsOpen(false);setCodeOpen(true);}}
         onOpenObservability={() => setObservabilityOpen(true)}
         onExitDemo={() => { void auth.logout(); }}
         onLogout={() => { void auth.logout(); }}
@@ -590,7 +591,7 @@ export default function App() {
       {companyOpen && (demoSession || (auth.mode === "live" && Boolean(sessionTenant) && isMetaappConnected("company"))
         ? companyArea?.({ onClose: () => setCompanyOpen(false), chat, tenantLabel: contextLabel, actorId: auth.user?.id, onOpenFullChat: () => { setCompanyOpen(false); setView("chat"); }, onOpenSettings: () => { setCompanyOpen(false); setSettingsOpen(true); } })
         : <SpaceNotConnected overlay name="Mi Empresa" tenantLabel={companyName} onClose={() => setCompanyOpen(false)} />)}
-      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
+      {codeOpen && codeArea?.({ onClose: () => setCodeOpen(false), live: !demoSession && auth.mode === "live", ...(!demoSession && auth.mode === "live" && auth.user?.tenantId ? {canonical:{panel:<ChatPanel chat={chat} userName={auth.user?.name}/>,threads:threads.threads,activeId:threads.activeId,onSelect:threads.select,onNew:()=>{void threads.createNew();}}}:{}), recoveryScope: auth.mode === "live" && auth.user?.tenantId ? {tenantId:auth.user.tenantId,actorId:auth.user.id} : undefined })}
       {observabilityOpen && (demoSession || isPilotMetaapp("observability",auth.mode === "live" && Boolean(sessionTenant),import.meta.env.VITE_CONNECTION_PILOT === "true")
         ? observabilityArea?.({ onClose: () => setObservabilityOpen(false) })
         : <SpaceNotConnected overlay name="Observabilidad" tenantLabel={companyName} onClose={() => setObservabilityOpen(false)} />)}

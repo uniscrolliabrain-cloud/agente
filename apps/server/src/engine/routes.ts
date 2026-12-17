@@ -1,3 +1,6 @@
+import { TenantScopedStore } from "../db-tenant.ts";
+import { currentTenantScope } from "../tenant-scope.ts";
+import { CodeCampaignStore } from "./code-campaign-store.ts";
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -99,6 +102,43 @@ export function agentRoutes(
     return c.json(await service.createTask(c.get("owner"), raw, undefined, false, origin), 201);
   });
   // CODE_WORK_LIST_V1 - trabajos de codigo del usuario (estado, pregunta pendiente, eventos).
+  const campaignStore = (owner: string) => {
+    const scope = currentTenantScope();
+    if (!scope || scope.actorId !== owner || !(service.db instanceof TenantScopedStore))
+      throw new AppError("CODE_CAMPAIGN_SCOPE_DENIED", 403);
+    return new CodeCampaignStore(service.db, scope.tenantId, owner);
+  };
+  // Campaign writes organize work only. Require current human project permission.
+  const campaignWrite = async (owner: string, ctx: PolicyContext) => {
+    const store = campaignStore(owner);
+    if (!authz || ctx?.actor.kind !== "human" ||
+        await authz.pdp.can(ctx, "update", "project", undefined, { ownerId: owner }) !== "allow")
+      throw new AppError("CODE_CAMPAIGN_WRITE_DENIED", 403);
+    return store;
+  };
+  app.post("/code-campaigns", async c => {
+    const store = await campaignWrite(c.get("owner"), c.get("ctx"));
+    const { requestId, campaign } = z.strictObject({ requestId: z.string().uuid(), campaign: z.unknown() }).parse(await c.req.json());
+    return c.json(await store.createCampaign(campaign, requestId), 201);
+  });
+  app.post("/code-campaigns/:id/state", async c => {
+    const store = await campaignWrite(c.get("owner"), c.get("ctx"));
+    const body = z.strictObject({ expectedVersion: z.number().int().positive(), state: z.enum(["active","paused","closed"]) }).parse(await c.req.json());
+    return c.json(await store.setCampaignState(c.req.param("id"), body.expectedVersion, body.state));
+  });
+  app.post("/code-campaigns/:id/macroturns", async c => {
+    const store = await campaignWrite(c.get("owner"), c.get("ctx"));
+    const body = z.strictObject({ ordinal: z.number().int().positive(), objective: z.string(), expectedHead: z.string() }).parse(await c.req.json());
+    return c.json(await store.planMacroturn({ ...body, campaignId: c.req.param("id") }), 201);
+  });
+  app.get("/code-campaigns", async c => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await campaignStore(c.get("owner")).listCampaigns());
+  });
+  app.get("/code-campaigns/:id/macroturns", async c => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await campaignStore(c.get("owner")).listMacroturns(c.req.param("id")));
+  });
   app.get("/code-work", async (c) => c.json(await service.listCodeWork(c.get("owner"))));
   // CODE_WORK_DELEGATE_V1 - encargo humano de un trabajo de codigo (con origen de turno opcional).
   app.post("/code-work", async (c) => {
