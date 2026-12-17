@@ -1,4 +1,5 @@
 import { readRepresentationReceipts } from "./representation-receipts.ts";
+import { modelosDeAgente } from "../../../modelos.ts";
 import { CodeWorkReader, renderCodeWork } from "./code-work.ts";
 import { summarizeBusinessTurn, BusinessReceiptReader } from "./business-receipts.ts";
 import { TurnEvidenceReader } from "./turn-evidence.ts";
@@ -552,7 +553,7 @@ export class CognitionV2Runtime {
                 deliveryFailed = true;
                 deliveryError = error;
               });
-            },onUsage)).finally(() => pendingDelivery);
+            },onUsage,modelosDeAgente(identity.tenantId, personaId))).finally(() => pendingDelivery);
             if (deliveryFailed) throw deliveryError;
             return result;
           }, controller.signal);

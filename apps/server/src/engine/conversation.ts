@@ -33,6 +33,7 @@ import { renderAuthorizedCard } from "./context/fixed-card-renderer.ts";
 import type { AgentService } from "./service.ts";
 import { AutomationThreads } from "./automation-thread.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
+import { modelosDeAgente } from "../modelos.ts";
 
 
 /** Un registro real del dia, con empresa e id para poder citarlo. */
@@ -1106,6 +1107,24 @@ let kernelCtx: import("../kernel/index.ts").KernelContext | KernelContextPort | 
           }
         } catch {
           // FAST_SLOW_CONFIG_WIRE_V1 - best-effort.
+        }
+        // MODELOS_POR_AGENTE_V1 - el modelo del agente que habla (apps/server/src/modelos.ts)
+        // va primero y la cadena de siempre queda detras como red de seguridad. El id
+        // de persona llega del navegador: solo cuenta si la persona existe en el
+        // registro de esta empresa; si no, se usa la linea del chat principal.
+        {
+          const tenantForModels = currentTenantScope()?.tenantId ?? (await this.service.tenantService?.tenantIdFor(this.owner));
+          const registry = this.service.cognitionV2?.personaRegistry;
+          const speakingPersona = tenantForModels && personaId && registry?.get(tenantForModels, personaId) ? personaId : undefined;
+          const agentModels = tenantForModels ? modelosDeAgente(tenantForModels, speakingPersona) : undefined;
+          if (agentModels) {
+            const specs = agentModels.map((profile) => normalizeModelSpec(`${profile.provider}/${profile.model}`));
+            agentModels.forEach((profile, index) => {
+              modelApiKeys.set(specs[index]!, profile.apiKey);
+              modelProfiles.set(specs[index]!, profile);
+            });
+            chatModelChain = [...new Set([...specs, ...chatModelChain])];
+          }
         }
         // FIX 24 - cuota antes de inferir: tokens, coste y velocidad.
         if (this.service.guardrails) {
