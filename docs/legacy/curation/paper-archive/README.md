@@ -227,3 +227,15 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P141 | Interruptores independientes de flujos cognitivos | Detener egress sin detener investigación privada segura; distinguir entrega pendiente e incierta |
 | P142 | Certificación incremental de inteligencia transversal | Vertical slice con dos tenants sintéticos, patrón autorizado, indicador reproducible y revocación |
 | P143 | Arqueología comparativa de harness y dependencias | Clasificar patrones externos frente a equivalentes nativos, fijar SHA, licencia, benchmark y decisión |
+
+
+## MT16 — TRAINING: aprendizaje y canon
+
+[Expediente y fuentes](../12-TRAINING-APRENDIZAJE-Y-CANON.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P144 | Empresa abierta sobre primitivas delimitadas | Aprender mediante composición y configuración; exigir insuficiencia demostrada antes de modificar contratos |
+| P145 | Currículo profesional basado en evidencia de trabajo | Objetivo, ejemplo, ejercicio y rúbrica vinculados a resultados observables, sin inferir competencias |
+| P146 | Canon protegido frente a experiencia corregible | Separar revisiones de identidad, ficción, conocimiento empresarial y hechos acreditados; relacionados P049 y P139 |
+| P147 | Promoción de aprendizaje por ciclo de validación contextual | Observer detecta, Slow propone, validación y publicación preceden a evaluación en nuevos casos; extender P018 |
