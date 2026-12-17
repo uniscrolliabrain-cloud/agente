@@ -287,3 +287,15 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P161 | Corrientes cognitivas como repertorio de perspectivas | Seleccionar perspectivas editoriales o analíticas pertinentes sin alterar autoridad, evidencia ni decisiones vinculantes |
 | P162 | Personalización cognitiva encapsulada por tenant | Enriquecer contexto por identidad conceptual y tenant mediante adaptador opcional; sin fork ni segundo kernel de autoridad |
 | P163 | Separación de semilla narrativa y estado operativo | Distinguir configuración inicial, revisiones autorizadas y estado derivado en persistencia nativa; no confundir provisioning con ejecución |
+
+
+## MT21 — COHERENCIA SUMMUN: skins y coordinación colectiva
+
+[Expediente y fuentes](../17-COHERENCIA-SUMMUN-ESTRATO-05.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P164 | Separación entre identidad representada y motor de inferencia | Un mismo motor interpreta identidades mediante contexto autorizado por invocación, sin procesos persistentes por personaje |
+| P165 | Certificación de recorridos conversacionales de extremo a extremo | Diseñar journeys por principal, intención, propuesta, aprobación, ejecución, recibo y continuidad; distinguir conversación de efecto real |
+| P166 | Teatro conversacional colectivo orquestado por SOPs | Coordinar turnos de varias identidades conceptuales y trabajo permitido; separar representación conversacional de ejecución durable |
+| P167 | Planificación empresarial granular con proyección temporal compartida | Vincular tareas, dependencias, ViewSpec, Kanban y semana laboral autorizada, sin convertir el calendario visual en autoridad |
