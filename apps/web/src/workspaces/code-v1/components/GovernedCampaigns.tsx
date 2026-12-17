@@ -70,7 +70,7 @@ export function GovernedCampaigns() {
     <h2>Campañas y macroturnos registrados</h2><p>Organiza tus campañas y macroturnos. La ejecución vinculada estará disponible cuando se verifique el repositorio y la rama.</p>
     <button type="button" onClick={()=>setCreating(v=>!v)} disabled={busy}>Nueva campaña</button>
     {creating&&<form onSubmit={create} className="agcode-card">
-      <label>Proyecto <select required value={draft.projectId} onChange={e=>setDraft({...draft,projectId:e.target.value})}><option value="">Seleccionar proyecto</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <label>Proyecto <select aria-label="Proyecto" required value={draft.projectId} onChange={e=>setDraft({...draft,projectId:e.target.value})}><option value="">Seleccionar proyecto</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       {(["name","objective","repositoryId","branch","baseline"] as const).map((field,i)=><label key={field} style={{display:"block"}}>{["Nombre","Objetivo","ID numérico del repositorio GitHub","Rama","SHA inicial"][i]} <input required value={draft[field]} onChange={e=>setDraft({...draft,[field]:e.target.value})} /></label>)}
       <button disabled={busy} type="submit">Crear campaña</button>
     </form>}
