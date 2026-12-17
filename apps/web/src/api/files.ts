@@ -1,3 +1,4 @@
+import { apiUrl } from "./api-url";
 import { addDemoFile } from "../demo/fixtures";
 import { captureSession, handleUnauthorized, isSyntheticWorkspace } from "./client";
 
@@ -29,7 +30,7 @@ export async function uploadFile(file: File): Promise<UploadedFile> {
   if (!session) throw new Error("No hay sesión activa");
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/files", {
+  const res = await fetch(apiUrl("/api/files"), {
     method: "POST",
     headers: { Authorization: `Bearer ${session.token}` },
     body: form,
@@ -71,7 +72,7 @@ export function uploadFileWithProgress(
   if (!session) return Promise.reject(new Error("No hay sesión activa"));
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/files");
+    xhr.open("POST", apiUrl("/api/files"));
     xhr.setRequestHeader("Authorization", `Bearer ${session.token}`);
     xhr.upload.onprogress = (e) => {
       if (isCurrent() && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
