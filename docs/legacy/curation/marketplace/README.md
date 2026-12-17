@@ -188,3 +188,61 @@ Procedencia y alcance: [expediente MT04](../03-FACTORY-Y-SERVICIOS.md). Los patc
 | M125 | Template de framework | SCAMPER con slots y criterios de salida | P037 |
 
 Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia; el valor candidato reside en su operacionalización, composición y evaluación original. Revisar derechos y marcas. [Fuentes MT05](../04-METACONOCIMIENTO-Y-APRENDIZAJE.md).
+
+## MT06 — Ontologías, temporalidad y coherencia
+
+| ID | Formato | Producto candidato | Papers |
+|---|---|---|---|
+| M126 | Mini-ebook | Arquitectura de memoria temporal NC-01 | P053,P054,P056 |
+| M127 | Template | Mapa de grafo histórico-semántico-predictivo | P053 |
+| M128 | Boilerplate | Grafo de referencias y aristas tipadas | P053 |
+| M129 | Template | Contrato bitemporal de hechos | P054 |
+| M130 | Boilerplate | Consulta histórica as-known-at / valid-at | P054 |
+| M131 | Suite de pruebas | Eventos tardíos y contaminación retrospectiva | P054 |
+| M132 | Template | Clasificación de cinco clases de información | P055 |
+| M133 | Pipeline | Codificación de evidencia a memoria versionada | P055 |
+| M134 | SOP | Reconstrucción histórica con fuentes y lagunas | P056 |
+| M135 | Boilerplate | Timeline builder por entidad y objetivo | P056 |
+| M136 | Template | Snapshot del presente con frescura y evidencia | P057 |
+| M137 | Pipeline | Proyección de estado y conflictos de versión | P057 |
+| M138 | Template | Ficha de escenario con supuestos y restricciones | P058 |
+| M139 | Boilerplate | Comparador de escenarios versionados | P058 |
+| M140 | Template | Árbol de alternativas contrafactuales | P058 |
+| M141 | Suite de pruebas | Separación de predicción y hecho observado | P058 |
+| M142 | Template | Registro de modelos explicativos | P059 |
+| M143 | Pipeline | Análisis multiperspectiva y síntesis | P059 |
+| M144 | Template | Matriz de desacuerdos y evidencia insuficiente | P059 |
+| M145 | Mini-ebook | Automodelo funcional sin antropomorfismo | P060 |
+| M146 | Template | Inventario de capacidades verificadas y límites | P060 |
+| M147 | Pipeline | Monitorización de lagunas y contradicciones | P060,P061 |
+| M148 | Boilerplate | Controlador de presupuesto cognitivo | P061 |
+| M149 | Suite de pruebas | Parada, incertidumbre y escalado de recuperación | P061 |
+| M150 | SOP | Clasificación de errores cognitivos y operativos | P062 |
+| M151 | Template | Informe de error esperado frente a observado | P062 |
+| M152 | Mini-ebook | Innovación por recombinación y analogías | P063 |
+| M153 | Pipeline | Recuperar analogía, formular hipótesis y evaluar viabilidad | P063 |
+| M154 | Template | Experimento de innovación de bajo riesgo | P063 |
+| M155 | Template | Portfolio de hipótesis y resultados | P063 |
+| M156 | Campaña | Laboratorio de ablación RAG a metacognición | P064 |
+| M157 | Template | Matriz de evaluación científica y coste | P064 |
+| M158 | Dataset sintético candidato | Casos asociativos, temporales, epistémicos y cognitivos | P064 |
+| M159 | Suite de pruebas | Contradicción por sujeto, tiempo, unidad y alcance | P065 |
+| M160 | Template | Ontología de relaciones y procedencia | P065 |
+| M161 | Boilerplate | Dedupe exacto y propuesta de agrupación semántica | P065 |
+| M162 | Template | Matriz de estados conocimiento-decisión-ejecución-entrega | P066 |
+| M163 | Suite de pruebas | Aprobado no ejecutado y ACK no comprensión | P066 |
+| M164 | Template | Ficha de evaluación de diez dimensiones | P067 |
+| M165 | Boilerplate | Ranking contextual con valores desconocidos | P067 |
+| M166 | Mini-ebook | UX generativa sin autoridad generativa | P068 |
+| M167 | Boilerplate | ViewSpec y comandos UI tipados | P068 |
+| M168 | Template | Matriz de navegación conversacional autorizada | P068 |
+| M169 | Pipeline | Comando UI, ACK y microtarjeta factual | P069 |
+| M170 | Suite de pruebas | Revisión obsoleta y éxito anticipado en UI | P069 |
+| M171 | Template | Matriz de madurez por recorrido | P070 |
+| M172 | Campaña | Auditoría de recorridos de extremo a extremo | P070 |
+| M173 | Template | Failure Experience Audit | P071 |
+| M174 | SOP | Reconciliar fallo técnico con estado comunicado | P071 |
+| M175 | Template | Expediente de identidad de ejecución | P072 |
+| M176 | Boilerplate | Correlación de recibos, versiones y eventos | P072 |
+
+[Fuentes y alcance](../05-ONTOLOGIAS-TEMPORALIDAD-Y-COHERENCIA.md). Diseños de empaquetado, no implementaciones certificadas.
