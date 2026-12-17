@@ -1,3 +1,4 @@
+import { selectEnrollmentRoster } from "./lib/pmv-enrollment-roster.ts";
 // PMV_AGENTES_V1 - los cinco profesionales digitales del founder sobre el runtime real.
 //
 // Uso:
@@ -235,13 +236,14 @@ export async function preparar(provider?: StreamingProvider) {
  * es la aprobacion del primer email (owner o admin). Todos los emails quedan como owners
  * de la activacion y ven a los profesionales en el chat. Solo crea identidades
  * gobernadas (<empresa>-*); no toca las personas operativas (laia, marcos) ni sus SOPs. */
-export async function publicar(tenantId: string, email: string | string[], provided?: Store, empresa = EMPRESA) {
+export async function publicar(tenantId: string, email: string | string[], provided?: Store, empresa = EMPRESA, only?: readonly string[]) {
   const emails = [...new Set((Array.isArray(email) ? email : email.split(",")).map(e => e.trim().toLowerCase()).filter(Boolean))];
   if (!emails.length) throw Error("Falta --email <owner>[,<admin>...]");
-  const team = rosterFor(empresa);
+  const team = selectEnrollmentRoster(rosterFor(empresa), only);
   const commit = git("rev-parse", "HEAD").toString().trim();
   const databaseUrl = process.env.DATABASE_URL?.trim();
-  const db = provided ?? await createStore(databaseUrl ? { databaseUrl } : { dataDir: join(DATA, "db") });
+  if (!provided && !databaseUrl) throw Error("PMV_PUBLICATION_DATABASE_URL_REQUIRED");
+  const db = provided ?? await createStore({ databaseUrl: databaseUrl! });
   console.log(`Base: ${provided ? "proporcionada" : databaseUrl ? "DATABASE_URL" : "local " + DATA}; tenant ${tenantId}; commit ${commit.slice(0, 8)}`);
   try {
     const people = [];
@@ -260,6 +262,12 @@ export async function publicar(tenantId: string, email: string | string[], provi
       if (!row || row.tenantId !== scope.tenantId || row.ownerId !== user.id || row.digest !== scope.digest || row.state !== "approved") throw Error("PMV_PUBLICATION_NOT_APPROVED");
     };
     for (const r of team) {
+      const installed = await db.get<{ activation: { enabled: boolean }; persona?: { metadata?: { identityId?: string } } }>("system", "persona-instances", `${tenantId}:${r.personaId}`);
+      if (installed) {
+        if (installed.persona?.metadata?.identityId !== r.identityId) throw Error(`PMV_IDENTITY_CONFLICT: ${r.personaId}`);
+        console.log(`Ya instalado ${r.personaId}; sin cambios (revisión/activación separadas)`);
+        continue;
+      }
       const c = await candidateFor(commit, r, tenantId, operationKey);
       const approvalId = `pmv-founder-publication:${tenantId}:${r.personaId}`;
       const existing = await db.get<{ id: string }>(tenantId, "actor-publications", c.publicationId);
@@ -441,10 +449,10 @@ async function probar() {
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("pmv-agentes.ts")) {
   const [cmd, ...rest] = process.argv.slice(2);
   const simulated = rest.includes("--simulado");
-  const args = rest.filter((a, i) => !a.startsWith("--") && !["--tenant", "--email"].includes(rest[i - 1] ?? ""));
+  const args = rest.filter((a, i) => !a.startsWith("--") && !["--tenant", "--email", "--solo"].includes(rest[i - 1] ?? ""));
   const flag = (name: string) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
-  if (cmd === "publicar" && !rest.includes("--confirmo")) { console.error("Uso: pmv-agentes publicar --email <owner>[,<admin>...] --confirmo [--empresa=<slug>] [--tenant <tenant>]"); process.exit(1); }
-  const run = cmd === "publicar" ? publicar(flag("--tenant") ?? EMPRESA, flag("--email") ?? "") :
+  if (cmd === "publicar" && !rest.includes("--confirmo")) { console.error("Uso: pmv-agentes publicar --email <owner>[,<admin>...] --confirmo [--empresa=<slug>] [--tenant <tenant>] [--solo ana-publicista,carla]"); process.exit(1); }
+  const run = cmd === "publicar" ? publicar(flag("--tenant") ?? EMPRESA, flag("--email") ?? "", undefined, EMPRESA, rest.includes("--solo") ? (flag("--solo") ?? "").split(",") : undefined) :
     cmd === "preparar" ? preparar().then(() => {}) : cmd === "chat" ? chat(args[0], simulated) : cmd === "probar" ? probar() : Promise.reject(Error("Uso: pmv-agentes preparar | chat [agente] [--simulado] | probar"));
   run.then(() => process.exit(process.exitCode ?? 0), (e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
 }
