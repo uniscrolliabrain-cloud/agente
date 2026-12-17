@@ -24,6 +24,8 @@ import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
 import { codeAttachmentMetadata } from "./attachment-metadata.ts";
 import { stageCodeAttachment, inspectCodeAttachment, inspectCodeAttachments } from "./attachment-store.ts";
+import { readLocalCheckoutEvidence } from "./checkout-evidence.ts";
+import { codeGitTarget, assertCodeCheckoutIdentity } from "../engine/execution/code-checkout-identity.ts";
 import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
@@ -37,6 +39,7 @@ const request = z.strictObject({
   provider:z.enum(["openrouter","muse"]).optional(),
   contributorConsent:z.boolean().optional(),
   trustedHeadless:z.boolean().optional(),
+  gitTarget: codeGitTarget.optional(),
 });
 const AUTO_LOOP_MAX_TURNS = 12;
 const AUTO_LOOP_MAX_MS = 60 * 60_000;
@@ -226,6 +229,20 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       if((provider==="muse"||process.env.CODE_ALLOWED_CHECKOUT)&&cwd!==resolve(root,x.checkout))return c.json({error:"muse_checkout_symlink_not_allowed"},403);
       if (!rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) || !(await stat(cwd)).isDirectory()) {
         return c.json({ error: "invalid_checkout" }, 400);
+      }
+      if (x.gitTarget) {
+        // No automatic loops on a fixed revision; each macroturn needs a fresh target.
+        if (x.loop || x.sprint) return c.json({error:"git_target_requires_single_run"},409);
+        try {
+          const binding = z.strictObject({
+            checkout: id, repositoryId: z.string().regex(/^[0-9]{1,30}$/),
+            remote: z.string().min(1),
+          }).parse(JSON.parse(process.env.CODE_TRUSTED_GIT_BINDING ?? "null"));
+          if (binding.checkout !== x.checkout || cwd !== resolve(root,x.checkout)) throw Error("checkout binding mismatch");
+          const evidence = await readLocalCheckoutEvidence(cwd);
+          if (evidence.remote !== binding.remote) throw Error("remote mismatch");
+          assertCodeCheckoutIdentity(x.gitTarget,{repositoryId:binding.repositoryId,branch:evidence.branch,head:evidence.head,clean:evidence.clean});
+        } catch { return c.json({error:"git_target_not_verified"},409); }
       }
       // Fixed CLI dialects; verify against the deployed engine versions before enabling.
       const invocation=x.engine==="openhands"?openHandsInvocation({provider,model,prompt:"",contributorConsent:x.contributorConsent===true},process.env):null;
