@@ -275,3 +275,15 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P157 | Corregulación federada sin autoridad central implícita | Intercambio de señales autorizadas entre organizaciones con autonomía local, reglas explícitas y revocación |
 | P158 | Autopoiesis digital como principio de diseño | Metáfora del mantenimiento y evolución por ciclos operativos; distinguir autorreparación verificable de vida biológica |
 | P159 | Diseño tecnológico orientado a preservar sistemas existentes | Priorizar continuidad, cuidado y reducción de daños frente a sustituir ecosistemas; evaluar efectos locales |
+
+
+## MT20 — COHERENCIA SUMMUN: cognición contextual e identidad
+
+[Expediente y fuentes](../16-COHERENCIA-SUMMUN-ESTRATO-04.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P160 | Atención contextual forjada por experiencia | Preferencias cognitivas versionadas derivadas de experiencias autorizadas; preservar relevancia factual y límites de divulgación |
+| P161 | Corrientes cognitivas como repertorio de perspectivas | Seleccionar perspectivas editoriales o analíticas pertinentes sin alterar autoridad, evidencia ni decisiones vinculantes |
+| P162 | Personalización cognitiva encapsulada por tenant | Enriquecer contexto por identidad conceptual y tenant mediante adaptador opcional; sin fork ni segundo kernel de autoridad |
+| P163 | Separación de semilla narrativa y estado operativo | Distinguir configuración inicial, revisiones autorizadas y estado derivado en persistencia nativa; no confundir provisioning con ejecución |
