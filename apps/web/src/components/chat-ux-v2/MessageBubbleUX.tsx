@@ -1,3 +1,4 @@
+import ResponseHistory from "../chat/ResponseHistory";
 import type { ResponseRevisionSeries } from "../../api/threads";
 import type { ResponseEdit } from "../chat/InlineResponseEditor";
 import InlineResponseEditor from "../chat/InlineResponseEditor";
@@ -70,6 +71,7 @@ export default function MessageBubbleUX({ revision, onEdit, message, onQuickActi
           {onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => <Markdown text={text} />} /> : <Markdown text={displayed} />}
         </div>
 
+        {revision && <ResponseHistory series={revision} onRestore={onEdit} />}
         {message.content && (
           <div className="cux-actions">
             <button
@@ -82,7 +84,7 @@ export default function MessageBubbleUX({ revision, onEdit, message, onQuickActi
             >
               {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
             </button>
-            <ResponseActions text={message.content} />
+            <ResponseActions text={displayed} />
             {onQuickAction && (
               <>
                 <button
