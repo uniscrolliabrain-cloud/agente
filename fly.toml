@@ -47,7 +47,7 @@ primary_region = "fra"
   # PUBLIC_API_URL deriva el redirect de Google OAuth (debe coincidir exacto con
   # el registrado en Google Cloud): https://www.agntiapro.com/api/google/callback
   PUBLIC_API_URL = "https://www.agntiapro.com"
-  ALLOWED_ORIGINS = "https://www.agntiapro.com,https://agntiapro.com"
+  ALLOWED_ORIGINS = "https://www.agntiapro.com,https://agntiapro.com,https://android.agntiapro.local"
   # OAUTH_ALLOWED_EMAILS - barandilla del login social: sin lista, cualquiera
   # con cuenta de Google entraria. Debe contener el email del dueno.
   # OAUTH_ALLOWLIST_SECRET_V1 - vive solo en los secretos de Fly (los owners de las
