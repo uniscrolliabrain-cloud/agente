@@ -1,0 +1,13 @@
+# MT45 — Rescate de conversación contextual
+Main observado aa1e398e05b6692b6e7fb831bc22a67286044891 (PR157 fusionado). PR144 abierto, HEAD 71424beb7b8c35be50fbefd2af9a0a9bb28e87c7, mergeable false / dirty. No fusionar a ciegas.
+## Código recuperable inspeccionado
+- apps/web/src/api/chat-navigation.ts: referencias de navegación no confiables, snapshot copiado con selección y hasta 20 fuentes.
+- apps/web/src/components/ChatNavigationAnchor.tsx: etiqueta de superficie y ejercicio.
+- apps/server/src/engine/cognition/v2/turn-ports.ts: resolución de pantalla desde catálogo, página con versión, método confirmado, proyecto con updatedAt, memoria con revisión, digest y revalidación; no concede ejecución.
+- PR144 aporta modificaciones a app.ts, context.ts, professional-prompt.ts, prompts.ts, rag.ts, runtime.ts, conversation.ts, useChat/useThreads y consumidores. Rescatar circuitos completos, no solo etiqueta UI.
+## Riesgos y límites reales
+TurnPorts acepta recurso solo en empresa/proyecto/memoria; documentos y otras pantallas aún no tienen contenido resuelto. pinnedSources se contabiliza como omitido. workspaceId se rechaza. Verificar autorización PDP/FieldFilter de projectSource además de tenant/owner; no leer campos redactados. Validar selección resourceId/revisión y evitar discrepancia entre página y bloque. Anchor dice que LAIA tiene en cuenta algo antes de aceptación; cambiar a «Contexto de la próxima consulta» y no afirmar acceso confirmado. No confundir selección con autorización.
+## Integración
+Responsable de PR144: actualizar desde main vigente, preservar TeamDirectory de PR157 y Cartera, agenda, editor compartido, accesos rápidos, continuidad transversal, chat canónico Code y configuración LLM recientes. No duplicar useChat ni runtime. Revisar historial/método y recuperación de hilos con CAS. Separar rescate completo de PR144 de otros PR. Mantener el contrato de pantalla como propuesta; el servidor resuelve permiso, revisión y fuentes; congelar snapshot al enviar, no cuando llega respuesta. Los cambios de pantalla posteriores no modifican el turno en curso. No adjuntar texto arbitrario ni información de otra sesión.
+## Aceptación
+Recorrido real en chat principal, lateral desktop y hoja móvil, Mi Empresa (página y bloque guardados), Cartera, Conocimiento autorizado; cambio de pantalla durante turno, dos empresas y actores, revisión obsoleta, permiso retirado, fuente omitida, cambio de interlocutor, errores, ausencia de referencia. Probar V1 y V2 solo si ambos siguen soportados. No activar pilotos. Certificar backend y web, modelo real si disponible; registrar NOT_RUN. No modificar main hasta superar convergencia. Informar en MT45-RECIBO-CONTEXTO.md.
