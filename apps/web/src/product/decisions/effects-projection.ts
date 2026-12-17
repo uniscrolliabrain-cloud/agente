@@ -8,6 +8,6 @@ export function projectPendingEffects(effects:Effects):EffectReceipt[]{
   if(!row||typeof row.id!=="string"||!row.id||seen.has(row.id)||typeof row.capability!=="string"||!Number.isFinite(Date.parse(row.at)))throw Error("Invalid receipt");
   seen.add(row.id);
   const state:EffectState=row.state==="pending"||row.state==="accepted_unconfirmed"||row.state==="uncertain"?row.state:"unknown";
-  return {ref:{source:"observation-effects",kind:"effect-receipt",id:row.id},title:"Operación registrada",state,at:row.at};
+  return {ref:{source:"observation-effects",kind:"effect-receipt",id:row.id},title:row.capability.trim()?`Operación registrada · ${row.capability}`:"Operación registrada",state,at:row.at};
  });
 }

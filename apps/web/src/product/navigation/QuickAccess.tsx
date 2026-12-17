@@ -1,9 +1,9 @@
-import {useEffect,useState,useSyncExternalStore} from "react";
+import {useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {captureSession,getSessionRevision,subscribeToSessionChanges,isSyntheticWorkspace} from "../../api/client";
 import {isSpaceConnected,SPACE_LABELS} from "../../lib/connected-spaces";
 import type {AppView} from "../../components/SidebarV2";
 import {cleanPreferences,readPreferences,writePreferences,visit,toggleFavorite,preferenceKey,type PreferenceOwner,type NavigationPreferences} from "./preferences";
-const views:AppView[]=["today","chat","tasks","whatsapp","documents","projects","centro-mando","apps","formation"];
+const views:AppView[]=["today","chat","tasks","whatsapp","documents","projects","team","centro-mando","apps","formation"];
 const allowed=new Set(views.filter(isSpaceConnected));
 type Props={owner:PreferenceOwner;activeView:AppView;onSelectView:(view:AppView)=>void;collapsed:boolean};
 export function QuickAccess(props:Props){
@@ -18,7 +18,9 @@ function Scoped({owner,activeView,onSelectView,collapsed}:Props){
  const [persistent,setPersistent]=useState(true);
  const [expanded,setExpanded]=useState(false);
  const tenant=owner.tenantId,actor=owner.actorId;
- useEffect(()=>{if(session.isCurrent())setPrefs(p=>visit(p,activeView,allowed));},[activeView,session]);
+ // La vista con la que arranca puede venir de la empresa anterior: solo cuenta lo que se abre después.
+ const last=useRef(activeView);
+ useEffect(()=>{if(last.current===activeView)return;last.current=activeView;if(session.isCurrent())setPrefs(p=>visit(p,activeView,allowed));},[activeView,session]);
  useEffect(()=>{if(session.isCurrent()){try{setPersistent(writePreferences(localStorage,{tenantId:tenant,actorId:actor},prefs,allowed));}catch{setPersistent(false);}}},[prefs,tenant,actor,session]);
  if(collapsed||!session.isCurrent())return null;
  const navigate=(id:string)=>{if(session.isCurrent()&&allowed.has(id as AppView))onSelectView(id as AppView);};

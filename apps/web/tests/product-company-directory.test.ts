@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {peopleFromCompany,projectDepartment,projectPortfolio,matchingProjects,searchDirectory,projectStatus} from "../src/product/company/directory.ts";
+import {readIdentities,peopleFromCompany,projectDepartment,projectPortfolio,matchingProjects,searchDirectory,projectStatus} from "../src/product/company/directory.ts";
 import type {CompanyOverview} from "../src/api/company.ts";
 const overview:CompanyOverview={tenant:{id:"t",name:"Empresa"},role:"owner",canManageMembers:true,members:[{userId:"1",name:"Álvaro",email:"a@example.invalid",role:"owner",active:true},{userId:"2",name:"Álvaro",email:"b@example.invalid",role:"member",active:false}],agents:[],tasks:{total:0,running:0,waiting:0,succeeded:0,failed:0,recent:[]}};
 test("people use identity, not name; active membership is not presence",()=>{
@@ -21,4 +21,11 @@ test("client reference is not a verified client record",()=>{
  assert.deepEqual(matchingProjects(a,[a,b,c]),[b]);assert.equal(a.kind,"project");assert.equal(a.clientRef?.kind,"client");
  assert.deepEqual(matchingProjects(c,[a,b,c]),[]);
  assert.equal(projectStatus("unknown"),"Estado no confirmado");
+});
+test("identities need the exact company, unique ids and unredacted fields",()=>{
+ const row={personaId:"a",displayName:"Laia",role:"Dirección"};
+ assert.deepEqual(readIdentities({tenantId:"t",personas:[row]},"t"),[{id:"a",name:"Laia",role:"Dirección"}]);
+ assert.throws(()=>readIdentities({tenantId:"x",personas:[row]},"t"));
+ assert.throws(()=>readIdentities({tenantId:"t",personas:[row,row]},"t"));
+ assert.throws(()=>readIdentities({tenantId:"t",personas:[{...row,displayName:"[REDACTED]"}]},"t"));
 });

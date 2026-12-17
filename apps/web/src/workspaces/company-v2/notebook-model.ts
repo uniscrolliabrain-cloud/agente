@@ -1,6 +1,6 @@
 // Editorial data only. No runtime effects or executable instructions.
-import {reorderBlocks as reorder,insertText} from "../../product/editor/blocks";
-import {createHistory as create,commit,undo,redo,type History} from "../../product/editor/history";
+import {reorderBlocks as reorder,insertText} from "../../product/editor/blocks.ts";
+import {createHistory as create,commit,undo,redo,type History} from "../../product/editor/history.ts";
 export type BlockKind = "text" | "heading" | "list" | "quote" | "link";
 export type NotebookBlock = { id: string; kind: BlockKind; text: string };
 export type NotebookPage = { blocks: NotebookBlock[] };

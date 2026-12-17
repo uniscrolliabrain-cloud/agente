@@ -109,7 +109,7 @@ try {
  const liveNav=lp.locator('nav[data-reorder="true"]');
  assert.deepEqual((await liveNav.locator("[data-nav-id]").evaluateAll(xs=>xs.map(x=>x.getAttribute("data-nav-id")))).sort(),expected.sort());
  // Espacios sin capa de datos real: estado honesto, nunca datos de ejemplo.
- for(const id of ["memory","team"].filter(id=>!pilot||id!=="memory")){
+ for(const id of ["memory"].filter(()=>!pilot)){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
    await lp.locator(".snc").getByText("Todavía no conectado",{exact:true}).waitFor({timeout:20000});
    await lp.screenshot({path:dir+"/live-"+id+".png",fullPage:true});
@@ -117,7 +117,7 @@ try {
  // CONNECTED_SPACES_V2: lecturas certificadas. El QA responde 503 a toda
  // lectura no simulada: cada espacio debe pedir su endpoint real de la empresa
  // y enseñar un error honesto, nunca datos de ejemplo.
- for(const [id,root,endpoint] of [["tasks",".ta-root","/api/agent/tasks"],["projects",".cv-root","/api/portfolio/projects"],["documents",".dx-root","/api/documents"],["apps",".alp-root","/api/workspaces"],["centro-mando",".av-root","/api/analytics/overview"]]){
+ for(const [id,root,endpoint] of [["tasks",".ta-root","/api/agent/tasks"],["projects",".cv-root","/api/portfolio/projects"],["documents",".dx-root","/api/documents"],["apps",".alp-root","/api/workspaces"],["centro-mando",".av-root","/api/analytics/overview"],["team",".tev-root","/api/company"],["team",".tev-root","/api/agent-personas"]]){
    await liveNav.locator('[data-nav-id="'+id+'"]').click();
    await lp.locator(root).first().waitFor({timeout:20000});
    await lp.getByRole("alert").first().waitFor({timeout:20000});
@@ -248,7 +248,8 @@ try {
  await op.getByText("Mensaje real de prueba QA",{exact:true}).first().waitFor();
  await op.getByText("Provisiona la conexion WhatsApp de esta empresa",{exact:true}).waitFor();
  assert.equal(await op.getByText("Taller Bruma",{exact:true}).count(),0);
- assert.equal(await op.locator(".comms-compose textarea").isDisabled(),true);
+ // MT28: la vista ya no pinta un redactor inerte; no puede existir ningún campo de respuesta.
+ assert.equal(await op.locator('[data-whatsapp-mode="real-readonly"] textarea, [data-whatsapp-mode="real-readonly"] form').count(),0);
  assert(ownerRequests.some(r=>r.path==="/api/whatsapp/inbox"));
  // Una sesion real lee su empresa (resumen, conversaciones...); lo que importa
  // es que WhatsApp sea el real y que no se escriba nada al navegar.

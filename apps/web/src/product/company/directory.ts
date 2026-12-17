@@ -1,14 +1,15 @@
-import type {Ref} from "../base/contracts";
-import {refKey} from "../base/contracts";
-import type {CompanyOverview} from "../../api/company";
-import type {PortfolioProject} from "../../workspaces/cartera-v1/live-portfolio-model";
+import type {Ref} from "../base/contracts.ts";
+import {refKey} from "../base/contracts.ts";
+import type {PortfolioProject} from "../../workspaces/cartera-v1/live-portfolio-model.ts";
 export type DirectoryEntry=Readonly<{ref:Ref;name:string;kind:"person"|"department"|"project"|"client";description?:string;enabled?:boolean;clientRef?:Ref}>;
+/** Structural: the model does not depend on the HTTP client. */
+export type CompanyPeople={tenant:{id:string};members:readonly {userId:string;name:string;role:string;active:boolean}[]};
 const normalized=(s:string)=>s.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("es").trim();
 export function searchDirectory<T extends DirectoryEntry>(entries:readonly T[],query:string,kind?:DirectoryEntry["kind"]):T[]{
  const q=normalized(query);
  return entries.filter(e=>(!kind||e.kind===kind)&&normalized(e.name+" "+(e.description??"")).includes(q));
 }
-export function peopleFromCompany(data:CompanyOverview,tenant:string):DirectoryEntry[]{
+export function peopleFromCompany(data:CompanyPeople,tenant:string):DirectoryEntry[]{
  if(data.tenant.id!==tenant)throw Error("Company mismatch");
  const seen=new Set<string>();
  return data.members.map(member=>{
@@ -34,4 +35,16 @@ export function matchingProjects(project:DirectoryEntry,entries:readonly Directo
 }
 export function projectStatus(status:string):string{
  switch(status){case "active":return "Activo";case "completed":return "Finalizado";case "archived":return "Archivado";case "draft":return "Borrador";case "paused":return "En pausa";default:return "Estado no confirmado";}
+}
+export type Identity={id:string;name:string;role:string};
+/** Published work identities of one company. Never presence, never a running process. */
+export function readIdentities(raw:unknown,tenant:string):Identity[]{
+ if(!raw||typeof raw!=="object")throw Error("Invalid identities");
+ const p=raw as {tenantId?:unknown;personas?:unknown};
+ if(p.tenantId!==tenant||!Array.isArray(p.personas))throw Error("Invalid scope");
+ const seen=new Set<string>();
+ return p.personas.map(r=>{
+  if(!r||typeof r.personaId!=="string"||!r.personaId||seen.has(r.personaId)||typeof r.displayName!=="string"||typeof r.role!=="string"||[r.personaId,r.displayName,r.role].includes("[REDACTED]"))throw Error("Invalid identity");
+  seen.add(r.personaId);return {id:r.personaId,name:r.displayName,role:r.role};
+ });
 }

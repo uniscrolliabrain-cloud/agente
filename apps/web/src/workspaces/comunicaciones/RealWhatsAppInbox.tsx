@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, RefreshCw, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { getRealWhatsAppConnection, listRealWhatsAppInbox, listRealWhatsAppDrafts, type WhatsAppDraft, type WhatsAppConnection, type WhatsAppInboxMessage } from "../../api/whatsapp";
 
-import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
+import {ApiError,captureSession,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
 import {draftStatusLabel} from "./whatsapp-read-model";
 import {groupMessages,searchConversations,selectedConversation,partitionDrafts,providerLabel,inboundLabel} from "../../product/communications/inbox";
 const errorText=(_e:unknown)=>"No he podido consultar esta información.";
+// Un 503 de la conexión explica qué falta por configurar; el resto de errores no se enseñan en bruto.
+const connectionText=(e:unknown)=>e instanceof ApiError&&e.status===503?e.message:errorText(e);
 const label=(m:WhatsAppInboxMessage)=>m.from.startsWith("+")?m.from:/^\d+$/.test(m.from)?"+"+m.from:m.from;
 const date=(v:string)=>Number.isFinite(Date.parse(v))?new Date(v).toLocaleString("es-ES"):"Fecha no disponible";
 
@@ -58,7 +60,7 @@ function ScopedInbox(){
           setCursor(inbox.value.nextCursor);setInboxError("");
         }else{setInboxError(errorText(inbox.reason));setMessages([]);setCursor(null);}
         if(conn.status==="fulfilled"){setConnection(conn.value);setConnectionError("");}
-        else{setConnection(null);setConnectionError(errorText(conn.reason));}
+        else{setConnection(null);setConnectionError(connectionText(conn.reason));}
         setLoading(false);
       });
     return ()=>abort.abort();
