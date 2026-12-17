@@ -193,7 +193,9 @@ export class ContextServingFacade {
       if(await this.projections.revoked(identity.tenantId,ref.id))return null;
       return {id:ref.id,body:text,epistemic:"untrusted_journal_excerpt"};
     }
-    if(completedTurn&&!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
+    // Derived cards and memories may resolve their journal dependencies without a caller-supplied origin.
+    // The trusted journal adapter reconstructs that origin from the event and checks its completed receipt.
+    if(!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
     // Never infer source completeness from the first missing segment.
     const chunks=await this.longitudinal.resolveSource?.(identity,ref.id,16);
@@ -202,6 +204,7 @@ export class ContextServingFacade {
     if(Buffer.byteLength(body,"utf8")>16000)return null;
     await this.assertAuthorized(identity);
     if(await this.projections.revoked(identity.tenantId,ref.id))return null;
+    if(!await this.completedHumanEvidence?.(identity,ref.id,completedTurn))return null;
     return {id:ref.id,body,epistemic:"untrusted_journal_excerpt"};
   }
 
