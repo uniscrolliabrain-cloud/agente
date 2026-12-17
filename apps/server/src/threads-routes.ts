@@ -230,6 +230,8 @@ export function threadRoutes(
       role: z.enum(["user", "assistant"]),
       content: z.string().max(32000),
       timestamp: z.string().max(100).optional(),
+      // Presentation hint only: never trust this as cognitive evidence.
+      responseReceipt: z.strictObject({ threadId: z.string().min(1).max(200), runId: z.string().min(1).max(200), inputEventId: z.string().regex(/^human:[a-f0-9]{64}$/), receiptId: z.uuid(), responseDigest: z.string().regex(/^[a-f0-9]{64}$/) }).optional(),
       attachment: z.object({ id: z.string().max(200), name: z.string().max(500), size: z.number().nonnegative().optional() }).optional(),
     });
     const incoming = z.object({ messages: z.array(messageSchema).min(1).max(1000) }).parse(await c.req.json()).messages;
