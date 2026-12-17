@@ -310,3 +310,16 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P168 | Cartografía de circuitos ejecutables antes de intervenir | Inventariar recorridos desde entrada hasta consumidor y efecto, con contratos y evidencia por enlace; no deducir wiring por existencia de módulos |
 | P169 | Atribución dual de ejecución y representación | Conservar identidad efectiva del principal y autor técnico separada de identidad editorial representada, con correlación de contexto y recibos |
 | P170 | Espacio operativo compartido con dependencias verificables | Proyección de trabajo colectivo con bloqueos, dependencias, intervención humana y estado durable; no crear memoria compartida indiscriminada |
+
+
+## MT24 — NEWS: editorial y edutainment
+
+[Expediente y fuentes](../20-NEWS-EDITORIAL-Y-EDUTAINMENT.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P171 | Invariancia factual en ediciones hiperpersonalizadas | Separar acontecimiento, evidencia y edición individual; conservar hechos y certeza al variar registro, profundidad y estética |
+| P172 | Matrices de preferencias multidimensionales corregibles | Preferencias explícitas, inferencias revisables y scopes personal/profesional separados; doce dimensiones como repertorio candidato |
+| P173 | Edutainment como configuración voluntaria | Aprender y explorar mediante experiencias útiles incluso si no se guardan elecciones; evitar gamificación coercitiva |
+| P174 | Ranking editorial con calidad no compensable | Filtrar derechos, evidencia y vigencia antes de ordenar por relevancia, viralidad, diversidad y descubrimiento |
+| P175 | Profundización editorial componible in situ | Expandir piezas por módulos versionados y evidencia, con estado real de ejecución y preservación de posición |
