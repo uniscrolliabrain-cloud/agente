@@ -1,3 +1,5 @@
+import type { ResponseRevisionSeries } from "../../api/threads";
+import type { ResponseEdit } from "../chat/InlineResponseEditor";
 // CHAT_UX_V2_PANEL - estructura de ChatPanel.tsx (main d7260009).
 // Conserva saludo, titular, chips por rol, selector, timeline, lista y
 // compositor. El compositor es un unico nodo estable en ambas fases: no se
@@ -22,6 +24,8 @@ export interface ChatUXState {
   setRoleId?: (id: string | undefined) => void;
   personaId?: string;
   setPersonaId?: (id: string | undefined) => void;
+  responseRevisions?: ResponseRevisionSeries[];
+  editResponse?: (edit: ResponseEdit) => Promise<void>;
   messages: ChatMessage[];
   streaming: boolean;
   sendDisabled?: boolean;
@@ -102,6 +106,8 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
       {!isEmpty && (
         <MessageListUX
           key={chat.threadId ?? "no-thread"}
+          responseRevisions={chat.responseRevisions}
+          onEdit={chat.editResponse}
           messages={chat.messages}
           streaming={chat.streaming}
           streamBuf={chat.streamBuf}
