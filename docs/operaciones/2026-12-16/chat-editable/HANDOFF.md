@@ -10,7 +10,7 @@ Rama exclusiva: chat-editable. No merge ni deploy autorizado en esta campaña.
 - Integración de superficies ChatPanel, SidebarChat (incluye móvil) y Chat UX V2. No declarar Code, Mi Empresa y Observabilidad certificados.
 - Cognition V2: evento CUSTOM response_receipt_v1 después de commit; frontend conserva referencia y texto exacto. Referencia de cliente no es autoridad.
 - response-edit-patch, response-edit-draft, response-edit-source, response-edit-reader, response-edit-admission: piezas candidatas de edición agéntica.
-- response_edit: capacidad global con aprobación obligatoria; ejecutor registrado solo con TenantScopedStore; Slow deniega propuestas sin verificador instalado.
+- response_edit: capacidad global con aprobación obligatoria; ejecutor deliberadamente NO registrado (acb66e6e); Slow deniega propuestas sin verificador instalado.
 
 ## Bloqueos y defectos conocidos
 1. No hay recorrido agéntico completo: admission devuelve awaiting_evidence_binding, no encola. Falta proveedor de contexto de revisiones, montaje del verificador, entrada humana autenticada, publicación tenant, revisión y refresco UI. No simular ni habilitar permisos generales.
@@ -36,3 +36,12 @@ Rama exclusiva: chat-editable. No merge ni deploy autorizado en esta campaña.
 
 ## Estado
 Candidato parcial, no apto para declarar completo ni desplegar. La edición manual tiene implementación conectada pero no certificada. La edición IA y la conversación por voz no están completas. El agente de convergencia debe tratar estos puntos como obligaciones, no como funcionalidades entregadas.
+
+## Actualización final de revisión estática
+- c29e06f0: cuatro pruebas de formato contextual adicionales, sin ejecución.
+- 05230cc0: lectura de fuentes bajo el mismo orden de bloqueo que escrituras de transcript.
+- acb66e6e: retirada del registro del ejecutor hasta tener vinculación de intención verificable.
+- 646d55ef: comprobación enabled en callback de revisión.
+- 96927017: estabilización del temporizador de autoguardado.
+
+Orden recomendado de continuación: certificar primero el circuito manual completo; proteger navegación; integrar intención agéntica con evidencias, aprobación y efecto; conectar voz contextual y verificar superficies restantes. No habilitar el ejecutor antes de cerrar las garantías. No hay evidencia de pruebas ejecutadas.
