@@ -313,3 +313,35 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M261 | Boilerplate | Panel de traspaso de misión | P107 |
 | M262 | Template | Ficha de handoff y permisos | P107 |
 | M263 | Suite de pruebas | Pruebas de entrega y atribución | P107 |
+
+
+## MT12 — Computación ambiental y navegación semántica
+
+[Expediente y fuentes](../08-UX-COMPUTACION-AMBIENTAL-Y-GRAFO.md)
+
+| ID | Formato | Producto | Paper |
+|---|---|---|---|
+| M264 | Boilerplate | Adaptador de sesión multidispositivo | P108 |
+| M265 | Template | Matriz de proyecciones por canal | P108 |
+| M266 | Boilerplate | Selector de niveles de detalle | P109 |
+| M267 | Template | Plantilla de perfiles UX explícitos | P109 |
+| M268 | Boilerplate | Pipeline de métricas agregadas | P110 |
+| M269 | Template | Protocolo de revisión de privacidad de cohortes | P110 |
+| M270 | Boilerplate | Lienzo de referencias tipadas | P111 |
+| M271 | Template | Manifiesto de nodos y permisos | P111 |
+| M272 | Boilerplate | Registro versionado de layouts | P112 |
+| M273 | Template | Ficha de migración de disposiciones | P112 |
+| M274 | Boilerplate | Selector de notificaciones periféricas | P113 |
+| M275 | Template | Matriz de urgencia y atención | P113 |
+| M276 | Boilerplate | Validador de manifiestos de composición | P114 |
+| M277 | Template | Contrato de certificación de paneles | P114 |
+| M278 | Boilerplate | Selector de adaptadores computer use | P115 |
+| M279 | Campaña | Campaña de pruebas de fallback seguro | P115 |
+| M280 | Boilerplate | Proyección de presencia atribuible | P116 |
+| M281 | Template | Matriz de concurrencia colaborativa | P116 |
+| M282 | Boilerplate | Visor de grafo con proyección autorizada | P117 |
+| M283 | Template | Template de recorridos relacionales | P117 |
+| M284 | Boilerplate | Componente de drilldown de evidencia | P118 |
+| M285 | Template | Mapa de niveles epistémicos | P118 |
+| M286 | Boilerplate | Proyector histórico de solo lectura | P119 |
+| M287 | Suite de pruebas | Suite de reconstrucción as-of | P119 |
