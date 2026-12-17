@@ -252,3 +252,15 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P150 | Topología informacional de empresa compilada | Separar infraestructura universal de configuración, relaciones, roles y flujos específicos de organización |
 | P151 | Traducción contextual de intención por principal | Una misma petición se resuelve según identidad efectiva, estado, permisos y contexto empresarial; propuesta no autorización |
 | P152 | Mimetismo funcional sin atribución de consciencia | Correspondencias entre funciones humanas y mecanismos computacionales observables, sin equiparar metáfora a implementación |
+
+
+## MT18 — COHERENCIA SUMMUN: valores y teatro empresarial
+
+[Expediente y fuentes](../14-COHERENCIA-SUMMUN-ESTRATO-02.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P153 | Valores declarativos subordinados a invariantes | Preferencias de marca aplicadas únicamente entre alternativas autorizadas; no confundir valores textuales con reglas ejecutables |
+| P154 | Teatro empresarial con canon ficticio explícito | Biografía, recuerdos narrativos y expresión profesional como interfaz social, sin fabricar evidencia ni consciencia |
+| P155 | Proyección temporal de identidad narrativa | Recuperar contexto editorial pertinente por fecha y función; separar calendario ficticio de obligaciones operativas |
+| P156 | Sustrato cognitivo portable a interfaces corporales | Separar contratos cognitivos y operativos de adaptadores físicos, con límites y validación específicos de cada embodiment |
