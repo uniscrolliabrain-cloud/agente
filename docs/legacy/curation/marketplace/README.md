@@ -345,3 +345,33 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M285 | Template | Mapa de niveles epistémicos | P118 |
 | M286 | Boilerplate | Proyector histórico de solo lectura | P119 |
 | M287 | Suite de pruebas | Suite de reconstrucción as-of | P119 |
+
+
+## MT13 — Polimorfismo y Android
+
+[Expediente y fuentes](../09-UX-POLIMORFISMO-Y-ANDROID.md)
+
+| ID | Formato | Producto | Paper |
+|---|---|---|---|
+| M288 | Boilerplate | Registro de preferencias corregibles | P120 |
+| M289 | Template / SOP / pruebas según ficha | SOP de revisión de feedback | P120 |
+| M290 | Boilerplate | Adaptador de vistas polimórficas | P121 |
+| M291 | Template / SOP / pruebas según ficha | Pruebas de equivalencia de proyecciones | P121 |
+| M292 | Boilerplate | Lienzo de escenarios aislados | P122 |
+| M293 | Template / SOP / pruebas según ficha | Template de comparación de decisiones | P122 |
+| M294 | Boilerplate | Selector de asistencia por errores | P123 |
+| M295 | Template / SOP / pruebas según ficha | Matriz de señales y falsos positivos | P123 |
+| M296 | Boilerplate | Registro de gestos semánticos | P124 |
+| M297 | Template / SOP / pruebas según ficha | Pruebas de autorización y alternativa por teclado | P124 |
+| M298 | Boilerplate | Proyector de misión por rol | P125 |
+| M299 | Template / SOP / pruebas según ficha | Matriz de divulgación por actor | P125 |
+| M300 | Boilerplate | Exportador de layouts sin datos | P126 |
+| M301 | Template / SOP / pruebas según ficha | SOP de importación y certificación | P126 |
+| M302 | Boilerplate | Motor de tokens de marca por tenant | P127 |
+| M303 | Template / SOP / pruebas según ficha | Template de identidad portable | P127 |
+| M304 | Pipeline | Pipeline de contexto visual a microtarjeta | P128 |
+| M305 | Template / SOP / pruebas según ficha | Suite de relevancia y latencia | P128 |
+| M306 | Boilerplate | Adaptador declarativo de vistas | P129 |
+| M307 | Template / SOP / pruebas según ficha | Suite de equivalencia y rechazo de componentes | P129 |
+| M308 | Campaña | Campaign kit de launcher reversible | P130 |
+| M309 | Template / SOP / pruebas según ficha | Template de aislamiento de modos y elegibilidad | P130 |
