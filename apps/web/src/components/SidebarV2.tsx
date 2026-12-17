@@ -419,9 +419,9 @@ export default function SidebarV2({
               </span>
             </button>
           )}
+          {preferenceOwner&&<QuickAccess owner={preferenceOwner} activeView={activeView} onSelectView={onSelectView} collapsed={collapsed}/>}
         </nav>
 
-        {preferenceOwner&&<QuickAccess owner={preferenceOwner} activeView={activeView} onSelectView={onSelectView} collapsed={collapsed}/>}
         {!collapsed && (
           <SidebarListPanel label="Chats" search resize={chatsPanel ? {
             storageKey: CHATS_HEIGHT_KEY,

@@ -9,3 +9,4 @@
 
 /* Directorio real: mismas tarjetas, por secciones */
 .tev-section{max-width:1100px;margin:0 auto 40px}.tev-section>h2{font:400 28px Fraunces,Georgia,serif;letter-spacing:-.03em;margin:0 0 10px}.tev-section>p{color:#6e6c66}.tev-section>.tev-count{margin:0 0 16px}.tev-root .tev-card[aria-pressed=true]{border-color:var(--themed-accent, #6550dd)}
+.tev-section .tev-card footer{margin-top:16px}

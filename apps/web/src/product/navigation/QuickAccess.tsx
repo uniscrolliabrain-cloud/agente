@@ -1,4 +1,6 @@
 import {useEffect,useRef,useState,useSyncExternalStore} from "react";
+import {ChevronDown,Star} from "lucide-react";
+import "./quick-access.css";
 import {captureSession,getSessionRevision,subscribeToSessionChanges,isSyntheticWorkspace} from "../../api/client";
 import {isSpaceConnected,SPACE_LABELS} from "../../lib/connected-spaces";
 import type {AppView} from "../../components/SidebarV2";
@@ -26,15 +28,14 @@ function Scoped({owner,activeView,onSelectView,collapsed}:Props){
  const navigate=(id:string)=>{if(session.isCurrent()&&allowed.has(id as AppView))onSelectView(id as AppView);};
  const label=(id:string)=>SPACE_LABELS[id as AppView]??"Sección";
  const currentAllowed=allowed.has(activeView),favorite=prefs.favorites.includes(activeView);
- return <section aria-label="Accesos personales" className="v2-sidebar-nav">
-  <button type="button" className="v2-nav-item" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}><span className="v2-nav-label">Accesos rápidos</span></button>
+ const others=prefs.recents.filter(id=>id!==activeView&&!prefs.favorites.includes(id)).slice(0,5);
+ const entry=(id:string)=><button type="button" key={id} className="v2-nav-item" onClick={()=>navigate(id)}><span className="v2-nav-label">{label(id)}</span></button>;
+ return <section aria-label="Accesos personales" className="v2-quick">
+  <button type="button" className="v2-quick-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>Accesos rápidos<ChevronDown size={14} aria-hidden="true"/></button>
   {expanded&&<>
-   {currentAllowed&&<button type="button" className="v2-nav-item" aria-pressed={favorite} onClick={()=>{if(session.isCurrent())setPrefs(p=>toggleFavorite(p,activeView,allowed));}}>{favorite?"Quitar de favoritos":"Guardar sección en favoritos"}</button>}
-   <small>Favoritos</small>
-   {prefs.favorites.map(id=><button type="button" key={id} className="v2-nav-item" onClick={()=>navigate(id)}>{label(id)}</button>)}
-   {!prefs.favorites.length&&<small>Sin favoritos todavía.</small>}
-   <small>Recientes</small>
-   {prefs.recents.slice(0,5).map(id=><button type="button" key={id} className="v2-nav-item" onClick={()=>navigate(id)}>{label(id)}</button>)}
+   {prefs.favorites.length>0&&<><small>Favoritos</small>{prefs.favorites.map(entry)}</>}
+   {others.length>0&&<><small>Recientes</small>{others.map(entry)}</>}
+   {currentAllowed&&<button type="button" className="v2-quick-save" aria-pressed={favorite} onClick={()=>{if(session.isCurrent())setPrefs(p=>toggleFavorite(p,activeView,allowed));}}><Star size={14} fill={favorite?"currentColor":"none"} aria-hidden="true"/>{favorite?"Quitar ":"Guardar "}{label(activeView)}</button>}
    {!persistent&&<small>Los cambios duran esta sesión.</small>}
   </>}
  </section>;
