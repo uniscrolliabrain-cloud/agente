@@ -65,3 +65,7 @@ Clasificar cada hallazgo directamente al descubrirlo. Un concepto puede alimenta
 ## MT07 — Biblioteca histórica integral
 
 [Legacy Archive](archive/README.md) inventaría los 4.070 blobs originales del snapshot 298a7185, con clasificación inicial por rutas en diez familias, enlaces, SHA y tamaño. Incluye también artefactos no documentales. No implica lectura semántica individual. Desde este MT cada estudio debe mejorar la clasificación y navegación del archivo, aunque no produzca candidatos a papers o marketplace. Los originales permanecen en su sitio.
+
+## MT08–MT09 — Integridad de los catálogos
+
+[Diagnóstico y decisión editorial](MT08-INTEGRIDAD-CATALOGOS.md). Reparación aplicada en ambos catálogos y el expediente de gramáticas: lote 02 pasa de P013–P030 a P073–P090 y de M017–M052 a M177–M212 (alias históricos únicamente si se califican como lote 02). Validación de filas: 90 identificadores P únicos, 212 identificadores M únicos y todas las referencias P del marketplace resueltas. No equivalen a 90 conceptos ni 212 productos semánticamente distintos; la deduplicación queda pendiente. No se han auditado aún todas las posibles referencias externas a estos índices. Los originales permanecen intactos.
