@@ -210,6 +210,17 @@ try {
    await shell.locator(".cux-dock").waitFor();
    assert.equal(await target.locator(".cux-dock").count(),1,"One canonical composer");
    assert.equal(await shell.getByRole("textbox",{name:"Instrucción",exact:true}).count(),0,"No legacy composer");
+   // The shell header must not cover the canonical chat options (agent and role).
+   const viewport=target.viewportSize();
+   for(const size of [viewport,{width:390,height:844}]){
+     await target.setViewportSize(size);
+     const options=shell.locator("details.cux-options");
+     await options.locator("summary").click({timeout:5000});
+     await options.locator(".cux-options-body").waitFor();
+     await options.locator("summary").click({timeout:5000});
+     await options.locator(".cux-options-body").waitFor({state:"detached"});
+   }
+   await target.setViewportSize(viewport);
    await shell.getByRole("button",{name:"Cerrar Agntia Code"}).click();
    await shell.waitFor({state:"detached"});
    assert(!requests.some(r=>r.path.startsWith("/api/code")),"No removed proxy calls");

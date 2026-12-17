@@ -10,7 +10,7 @@ export interface CanonicalCodeChatProps {
 export function CanonicalCodeChat({chat,onClose}:{chat:CanonicalCodeChatProps;onClose:()=>void}){
  const [mobile,setMobile]=useState(false);
  const [desktop,setDesktop]=useState(true);
- return <div className="agcode-shell" role="region" aria-label="Agntia Code">
+ return <div className="agcode-shell agcode-canonical" role="region" aria-label="Agntia Code">
  {mobile&&<button className="agcode-scrim" aria-label="Cerrar menú" onClick={()=>setMobile(false)}/>}
  <aside id="agcode-navigation" className={"agcode-rail"+(mobile?" agcode-mobile-open":"")+(desktop?"":" agcode-desktop-hidden")}>
  <div className="agcode-row"><CodeBrand size={44}/><div className="agcode-grow"><small>AgntiaPro</small><h2>Agntia Code</h2></div><button className="agcode-icon agcode-rail-close" aria-label="Cerrar menú" onClick={()=>setMobile(false)}><X/></button></div>
