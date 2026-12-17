@@ -1,3 +1,5 @@
+import type { ResponseRevisionSeries } from "../api/threads";
+import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // SIDEBAR_CHAT_V1 - el chat del agente dentro de la columna izquierda, como el
 // panel de Cline en VS Code. No inventa un chat paralelo: usa el mismo hilo y
 // el mismo hook que la vista Chat, asi que la conversacion continua estes en la
@@ -14,6 +16,8 @@ import type { ChatAttachment, ChatMessage } from "../types/api";
 import type { ToolCall } from "../lib/toolsReducer";
 
 export interface DockChat {
+  responseRevisions?: ResponseRevisionSeries[];
+  editResponse?: (edit: ResponseEdit) => Promise<void>;
   messages: ChatMessage[];
   streaming: boolean;
   sendDisabled?: boolean;
@@ -190,6 +194,8 @@ export default function SidebarChat({
           </div>
         ) : (
           <MessageList
+            responseRevisions={chat.responseRevisions}
+            onEdit={chat.editResponse}
             messages={chat.messages}
             streaming={chat.streaming}
             streamBuf={chat.streamBuf}
