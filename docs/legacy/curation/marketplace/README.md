@@ -433,3 +433,26 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M341 | Suite de pruebas: poisoning y modificación no autorizada del canon | P146 |
 | M342 | Pipeline candidato: experiencia a propuesta versionada | P147 |
 | M343 | SOP: refinamiento, variante o rechazo de patrón duplicado | P147 |
+
+
+## MT17 — COHERENCIA SUMMUN: autopistas cognitivas
+
+[Expediente y fuentes](../13-COHERENCIA-SUMMUN-ESTRATO-01.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M344 | Mini-ebook: autopistas cognitivas | P148 |
+| M345 | Template: carril cognitivo versionado | P148 |
+| M346 | Suite de pruebas: desvío, checkpoint y reanudación | P148 |
+| M347 | Pipeline: reconciliar contexto con estado real | P149 |
+| M348 | SOP: detectar evidencia obsoleta | P149 |
+| M349 | Template: expediente de resincronización | P149 |
+| M350 | Template: topología informacional empresarial | P150 |
+| M351 | Mini-ebook: infraestructura universal y empresa sociable | P150 |
+| M352 | Campaña: mapear roles, relaciones y flujos | P150 |
+| M353 | Template: contrato de intención contextual | P151 |
+| M354 | Suite de pruebas: misma intención con distintos permisos | P151 |
+| M355 | Pipeline: intención a SOP candidato | P151 |
+| M356 | Mini-ebook: ingeniería cognitiva mimética | P152 |
+| M357 | Template: mapa de correspondencias funcionales | P152 |
+| M358 | Template: evaluación de límites de metáforas cognitivas | P152 |
