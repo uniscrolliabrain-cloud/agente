@@ -200,20 +200,33 @@ try {
  assert(liveRequests.every(r=>r.method==="GET"),"Browsing a real session must not write");
  assert.deepEqual(liveErrors,[]);
  report.push("Real-auth session: connected spaces read the company, the rest say not connected, no demo data, no writes");
- // FOUNDER_CODE_CHAT_REMOVED_V1 - una sesion real ve el aviso de retirada, nunca
- // el chat directo ni la vista previa, y no toca /api/code.
- const assertCodeRetired=async(target,requests)=>{
+ // The authenticated Code shell reuses the canonical chat, not Computer proxy.
+ const assertCanonicalCode=async(target,requests)=>{
    await target.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
    await target.locator(".settings-menu").getByRole("button",{name:"Agntia Code"}).click();
-   const retired=target.locator(".code-retired");
-   await retired.getByText("El chat directo con el Computer se ha retirado.",{exact:false}).waitFor();
-   assert.equal(await target.locator(".agcode-shell").count(),0,"Live CODE must not open the direct chat or the demo");
-   await retired.getByRole("button",{name:"Cerrar",exact:true}).click();
-   await retired.waitFor({state:"detached"});
-   assert(!requests.some(r=>r.path.startsWith("/api/code")),"Live CODE must not call the removed proxy");
+   const shell=target.getByRole("region",{name:"Agntia Code",exact:true});
+   await shell.waitFor();
+   await shell.getByRole("navigation",{name:"Conversaciones",exact:true}).waitFor();
+   await shell.locator(".cux-dock").waitFor();
+   assert.equal(await target.locator(".cux-dock").count(),1,"One canonical composer");
+   assert.equal(await shell.getByRole("textbox",{name:"Instrucción",exact:true}).count(),0,"No legacy composer");
+   // The shell header must not cover the canonical chat options (agent and role).
+   const viewport=target.viewportSize();
+   for(const size of [viewport,{width:390,height:844}]){
+     await target.setViewportSize(size);
+     const options=shell.locator("details.cux-options");
+     await options.locator("summary").click({timeout:5000});
+     await options.locator(".cux-options-body").waitFor();
+     await options.locator("summary").click({timeout:5000});
+     await options.locator(".cux-options-body").waitFor({state:"detached"});
+   }
+   await target.setViewportSize(viewport);
+   await shell.getByRole("button",{name:"Cerrar Agntia Code"}).click();
+   await shell.waitFor({state:"detached"});
+   assert(!requests.some(r=>r.path.startsWith("/api/code")),"No removed proxy calls");
  };
- await assertCodeRetired(lp,liveRequests);
- report.push("Authenticated CODE session: direct chat retired, no demo and no /api/code calls");
+ await assertCanonicalCode(lp,liveRequests);
+ report.push("Authenticated CODE session: canonical chat, no removed proxy");
 
  const ownerContext=await browser.newContext({viewport:{width:1440,height:1000}});
  const op=await ownerContext.newPage(), ownerRequests=[], ownerErrors=[];
@@ -242,8 +255,8 @@ try {
  assert(ownerRequests.every(r=>r.method==="GET"));
  assert.deepEqual(ownerErrors,[]);
  report.push("Canonical real owner: live read-only WhatsApp, no fixtures or writes");
- await assertCodeRetired(op,ownerRequests);
- report.push("Canonical real owner CODE: direct chat retired");
+ await assertCanonicalCode(op,ownerRequests);
+ report.push("Canonical real owner CODE: canonical chat");
 
  if (process.env.VITE_PUBLIC_DEMO !== "false") {
    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });

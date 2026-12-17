@@ -1,0 +1,38 @@
+name: Code conversations browser QA
+on:
+  pull_request:
+    paths:
+      - 'apps/web/src/**'
+      - 'apps/ui-lab/scripts/qa-canonical-web.mjs'
+      - '.github/workflows/code-conversations-qa.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.head_ref == 'closure/agntia-code-conversations'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @agente/web build
+      - run: pnpm --filter @agente/ui-lab exec playwright install --with-deps chromium
+      - name: Serve web build
+        run: |
+          pnpm --filter @agente/web preview --host 127.0.0.1 --port 4173 > /tmp/code-web-preview.log 2>&1 &
+          for i in $(seq 1 40); do
+            curl -fsS http://127.0.0.1:4173/ -o /dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/code-web-preview.log
+          exit 1
+      - run: pnpm --filter @agente/ui-lab exec node scripts/qa-canonical-web.mjs http://127.0.0.1:4173
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code-conversations-browser-evidence
+          path: /tmp/ux01-browser/
+          retention-days: 7
