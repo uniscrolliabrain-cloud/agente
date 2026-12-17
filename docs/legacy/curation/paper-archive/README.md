@@ -198,3 +198,19 @@ Fuentes por familia y límites: [expediente MT05](../04-METACONOCIMIENTO-Y-APREN
 | P130 | Entorno operativo Android reversible de tres modos | App convencional, HOME empresarial y dominio personal/familiar sobre un runtime común |
 
 Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091; 41→P008/P069.
+
+
+## MT14 — ORACLE y patrimonio colectivo
+
+[Expediente y fuentes](../10-ORACLE-PATRIMONIO-COLECTIVO.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P131 | Empresa como estructura recursiva de proyectos | Organizaciones a distintas escalas como relaciones orientadas por propósito; contrastar P001 |
+| P132 | Cognición transversal sin consulta omnisciente | Separación privada/transversal mediante autorización previa a recuperación y publicación |
+| P133 | Desclasificación de conocimiento por transformación autorizada | Generar conocimiento nuevo sin transferir fuentes privadas; clasificación P0–P5 y gate por versión |
+| P134 | Archivo colectivo con facetas sobre memorias nativas | Ocho facetas semánticas sin multiplicar memorias; relaciones y derivaciones autorizadas |
+| P135 | Observatorio del mundo guiado por atención y propósito | Ingestión selectiva, fuentes versionadas y agenda predictiva acotada |
+| P136 | Contrato semántico de indicadores comparables | Unidad, población, ventana, método y cobertura como condición de agregación |
+| P137 | Industrialización de hipótesis en algoritmos verificables | Separar descubrimiento LLM, función determinista, benchmark y habilitación |
+| P138 | Interlocutor transversal con honestidad epistémica | Identidad editorial independiente de autoridad; respuesta con fuentes, métodos, incertidumbre y receipts |
