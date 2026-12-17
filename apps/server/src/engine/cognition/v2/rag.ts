@@ -17,11 +17,12 @@ export function matchesProfessionalRagPin(source: RagSourceRecord, pins: readonl
 }
 export class PreparedRagContext {
   constructor(readonly context: ContextServingFacade, readonly sink: DurableEventSink, readonly rag: PreparedRagPort) {}
-  async valid(identity: CognitiveIdentity, referenceId: string, professional?: { scope: ProfessionalRagScope; assertAuthorized: () => Promise<void> }): Promise<boolean> {
+  async valid(identity: CognitiveIdentity, referenceId: string, professional?: { scope: ProfessionalRagScope; assertAuthorized: () => Promise<void>; pins?: readonly ProfessionalRagPin[] }): Promise<boolean> {
     const [ref] = await this.context.projections.db.rawQuery<{ source_id: string; source_version: string; professional_scope: unknown }>(
       `SELECT source_id,source_version,professional_scope FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, referenceId, identity.actorId]);
     if (!ref || !allowsProfessionalRagReference(ref.professional_scope, professional?.scope)) return false;
     if (ref.professional_scope !== null && (!professional || professional.scope.tenantId !== identity.tenantId || professional.scope.actorId !== identity.actorId)) return false;
+    if (ref.professional_scope !== null && professional?.pins && !professional.pins.some(pin => pin.sourceId === ref.source_id && pin.sourceVersion === ref.source_version)) return false;
     await professional?.assertAuthorized();
     await this.context.assertAuthorized(identity);
     if(await this.context.projections.revoked(identity.tenantId,referenceId))return false;
