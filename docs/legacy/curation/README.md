@@ -170,3 +170,10 @@ Sexto estrato de COHERENCIA SUMMUN, líneas 4201–4950. Tres nuevos candidatos 
 [Expediente y fuentes](20-NEWS-EDITORIAL-Y-EDUTAINMENT.md)
 
 Nueve fuentes NEWS (00–08) leídas y clasificadas. Cinco nuevos candidatos P y diez M. Acumulado: 175 P y 404 M; deduplicación global pendiente. Campaña vecina de microreels preservada como relación.
+
+
+## MT25 — NEWS: redes, visual y operación
+
+[Expediente y fuentes](21-NEWS-REDES-VISUAL-Y-OPERACION.md)
+
+Nueve fuentes NEWS (09–16 y README) leídas y clasificadas. Colección NEWS completa: 18 originales, 9 P y 18 M entre MT24–MT25. Cuatro nuevos P y ocho M. Acumulado: 179 P y 412 M, sin deduplicación global.
