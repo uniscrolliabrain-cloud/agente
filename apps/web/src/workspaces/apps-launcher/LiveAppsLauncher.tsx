@@ -4,7 +4,7 @@ import { listWorkspaces, getWorkspaceDetail, getWorkspaceView, type WorkspaceLis
 import { APPS } from "./launcher-catalog";
 import { AppIcon } from "./AppIcon";
 import { matchRegisteredApp } from "./live-catalog";
-import ViewRenderer from "../../view/ViewRenderer";
+import {ServedView} from "../../product/composition/ServedView";
 import type { ViewEnvelope } from "@agente/domain/view-envelope";
 
 type Load<T> = { state: "loading" } | { state: "ready"; value: T } | { state: "error"; message: string };
@@ -80,13 +80,12 @@ function LiveModule({entry,onClose}:{entry:WorkspaceListEntry;onClose:()=>void})
     <header className="alp-surface-head"><h2>{entry.title}</h2><button type="button" onClick={onClose}>Cerrar</button></header>
     <div className="alp-surface-body"><p>Consulta de módulo registrado. Instalación, proveedor y ejecución no certificados.</p>
     {detail.state==="loading"?<p role="status">Cargando definición…</p>:detail.state==="error"?<p role="alert">{detail.message}</p>:<>
-      <h3>Vistas declaradas</h3>{detail.value.viewDefinitions.map(v=><button key={v.id} type="button" onClick={()=>selectView(v.id)}>{v.title}</button>)}
+      <h3>Vistas declaradas</h3>{detail.value.viewDefinitions.map(v=><button key={v.id} type="button" onClick={()=>{if(v.id!==viewId){setView({state:"loading"});selectView(v.id);}}}>{v.title}</button>)}
       {!detail.value.viewDefinitions.length&&<p>No hay vistas declaradas.</p>}
       <p>Comandos de ejecución no habilitados en esta superficie.</p>
     </>}
     {view?.state==="loading"?<p role="status">Consultando…</p>:view?.state==="error"?<p role="alert">{view.message}</p>:view?.state==="ready"&&<>
-      <p>Fuente: {view.value.provenance.map(p=>p.ref??p.source).join(" · ")} · {view.value.freshness.stale?"Frescura no verificada":"Frescura declarada por fuente"}</p>
-      {view.value.spec.kind==="form"?<p>Formulario no habilitado para escritura.</p>:<ViewRenderer spec={view.value.spec}/>}
+      <ServedView view={view.value}/>
     </>}
     </div></div>;
 }
