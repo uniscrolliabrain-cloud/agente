@@ -11,6 +11,7 @@ import type { AgentService } from "../service.ts";
 import { confirmed } from "./outcome.ts";
 import { z } from "zod";
 import { emailDraftSchema } from "../../../../../packages/domain/src/index.ts";
+import { TenantScopedStore } from "../../db-tenant.ts";
 import { responseEditExecutor } from "./response-edit.ts";
 import { codeRunExecutor } from "./code-run.ts";
 
@@ -56,7 +57,7 @@ export function buildToolExecutors(service: AgentService): Map<string, ToolExecu
   };
 
   // CODE_RUN_GOVERNED_V1 - solo se usa desde el CapabilityRunner (claim + recibo).
-  map.set("response_edit", responseEditExecutor(service.db));
+  if (service.db instanceof TenantScopedStore) map.set("response_edit", responseEditExecutor(service.db));
   map.set("code_run", codeRunExecutor(() => service.codeBridge));
 
   wrap("read_mail_thread", async (ctx, inputs) => {
