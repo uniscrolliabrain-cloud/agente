@@ -1,3 +1,4 @@
+import ResponseHistory from "./chat/ResponseHistory";
 import type { ResponseRevisionSeries } from "../api/threads";
 import type { ResponseEdit } from "./chat/InlineResponseEditor";
 import InlineResponseEditor from "./chat/InlineResponseEditor";
@@ -56,6 +57,7 @@ function MessageBubble({ revision, onEdit, message, onQuickAction }: Props) {
         {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
         <div className="v2-assistant-text" style={{ marginTop: 12 }}>{onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => text} /> : displayed}</div>
 
+        {revision && <ResponseHistory series={revision} onRestore={onEdit} />}
         {message.content && (
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }}>
             <button
