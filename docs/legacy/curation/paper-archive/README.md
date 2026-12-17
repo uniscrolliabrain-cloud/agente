@@ -214,3 +214,16 @@ Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091;
 | P136 | Contrato semántico de indicadores comparables | Unidad, población, ventana, método y cobertura como condición de agregación |
 | P137 | Industrialización de hipótesis en algoritmos verificables | Separar descubrimiento LLM, función determinista, benchmark y habilitación |
 | P138 | Interlocutor transversal con honestidad epistémica | Identidad editorial independiente de autoridad; respuesta con fuentes, métodos, incertidumbre y receipts |
+
+
+## MT15 — ORACLE: gobernanza y certificación
+
+[Expediente y fuentes](../11-ORACLE-GOBERNANZA-Y-CERTIFICACION.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P139 | Metacognición revisable bajo presupuesto | Consolidación propuesta por Observer/Slow, canon protegido y revocación; no importar autoridad de Letta |
+| P140 | Evaluación adversarial de patrimonio colectivo | Matriz de aceptación que integra derechos, rareza, inferencia de pertenencia, revocación y replay |
+| P141 | Interruptores independientes de flujos cognitivos | Detener egress sin detener investigación privada segura; distinguir entrega pendiente e incierta |
+| P142 | Certificación incremental de inteligencia transversal | Vertical slice con dos tenants sintéticos, patrón autorizado, indicador reproducible y revocación |
+| P143 | Arqueología comparativa de harness y dependencias | Clasificar patrones externos frente a equivalentes nativos, fijar SHA, licencia, benchmark y decisión |
