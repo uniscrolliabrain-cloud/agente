@@ -1,19 +1,11 @@
-# Alertas del observatorio · 2026-12-16
+# Alertas del observatorio · 2026-12-17
 
-- **biopsia** · BIO-02: pierde 1 fichero(s) de test que lo importaban
-- **biopsia** · BIO-23 Repos hijos, SDK, paquetes y autoinstalación: 1 fichero(s) nuevo(s) sin importadores
-- **biopsia** · BIO-28: `any` sube de 0 a 12
-- **biopsia** · BIO-30 Observabilidad, telemetría y supervisión: 8 fichero(s) nuevo(s) sin importadores
-- **biopsia** · BIO-30: `any` sube de 0 a 15
-- **biopsia** · BIO-30: 4 catch vacío(s) nuevo(s)
+- **biopsia** · BIO-28 Superficies, workspaces y aplicaciones: 1 fichero(s) nuevo(s) sin importadores
+- **biopsia** · BIO-28: 1 catch vacío(s) nuevo(s)
 - **arquitectura** · 2 ciclo(s) de imports nuevo(s)
-- **dependencias** · 2 críticas y 26 altas
-- **configuración** · variable nueva sin documentar: RESEND_BUSINESS_SENDERS
-- **configuración** · variable nueva sin documentar: RESEND_WEBHOOK_SECRET
-- **configuración** · variable nueva sin documentar: IAMOTION_ASSET_GRANTS
-- **configuración** · variable nueva sin documentar: SALES_QUOTE_SNAPSHOTS
-- **api** · 15 endpoint(s) nuevos, 1 retirados
-- **campañas** · 95 archivos de código tocados por varios PR activos
+- **dependencias** · 3 críticas y 26 altas
+- **api** · 5 endpoint(s) nuevos, 0 retirados
+- **campañas** · 139 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING
