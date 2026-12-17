@@ -502,3 +502,19 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M378 | Campaña candidata: aislamiento y regresión de personalización | P162 |
 | M379 | Template: matriz de ciclo de vida de identidad | P163 |
 | M380 | SOP: revisar y publicar revisiones de canon | P163 |
+
+
+## MT21 — COHERENCIA SUMMUN: skins y coordinación colectiva
+
+[Expediente y fuentes](../17-COHERENCIA-SUMMUN-ESTRATO-05.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M381 | Template: matriz identidad–prompt–RAG | P164 |
+| M382 | Suite de pruebas: cambio de identidad sin fuga contextual | P164 |
+| M383 | Campaña candidata: journeys conversacionales E2E | P165 |
+| M384 | Template: matriz de aceptación por recorrido y rol | P165 |
+| M385 | Template: briefing multiidentidad | P166 |
+| M386 | Suite de pruebas: turnos, delegación, permisos y recibos | P166 |
+| M387 | Template: mapa tarea–SOP–calendario | P167 |
+| M388 | Campaña candidata: reconciliación Kanban y agenda laboral | P167 |
