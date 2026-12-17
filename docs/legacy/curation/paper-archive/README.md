@@ -177,3 +177,24 @@ Fuentes por familia y límites: [expediente MT05](../04-METACONOCIMIENTO-Y-APREN
 | P117 | Navegación empresarial por relaciones autorizadas | Proyección del grafo filtrada por permisos de entidades y relaciones |
 | P118 | Profundidad epistémica de interfaz | Resumen, evidencia y auditoría sobre una misma identidad |
 | P119 | Reconstrucción temporal operativa navegable | Snapshots y eventos as-of en vista de lectura sin repetir efectos |
+
+
+## MT13 — Polimorfismo y Android
+
+[Expediente y fuentes](../09-UX-POLIMORFISMO-Y-ANDROID.md)
+
+| ID | Concepto | Diferencial candidato |
+|---|---|---|
+| P120 | Aprendizaje de preferencias por corrección explícita | Corrección revisable y reversible, sin inferir permisos |
+| P121 | Polimorfismo de representación sobre identidad común | Tabla, mapa, grafo y cronología comparten datos autorizados |
+| P122 | Bifurcación visual de escenarios empresariales | Escenarios aislados comparables sin mutar producción; relacionado con P058 |
+| P123 | Adaptación por fricción sin inferencia emocional | Modo guiado ante errores observables y control manual |
+| P124 | Gestos como propuestas de operaciones tipadas | Arrastrar entidad a target expresa intención, no ejecución automática |
+| P125 | Perspectivas simultáneas de misión por rol | Misma misión con proyecciones distintas y control de divulgación |
+| P126 | Portabilidad de experiencias sin datos empresariales | Exportar manifiestos de layout e importar con validación local |
+| P127 | Identidad de marca como proyección declarativa | Tokens y marca por empresa sin bifurcar componentes ni permisos |
+| P128 | Compresión semántica del contexto visual para Fast | Proyectar selección y misión con pocos tokens sin DOM completo; relacionado con P006 y P069 |
+| P129 | Interoperabilidad de vistas mediante adaptadores certificados | Traducir ViewSpec a representación declarativa sin transferir autoridad |
+| P130 | Entorno operativo Android reversible de tres modos | App convencional, HOME empresarial y dominio personal/familiar sobre un runtime común |
+
+Fuentes complementarias sin nuevo ID: 31→P113; 37→P101/P118; 39→P094/P091; 41→P008/P069.
