@@ -31,6 +31,8 @@ jobs:
           node -e 'const s=process.env.VITE_ANDROID_API_ORIGIN; const u=new URL(s); if(u.protocol!=="https:"||u.origin!==s) process.exit(1)'
       - name: Build shared web client
         run: pnpm --filter @agente/web build
+      - name: Set up Android command-line tools
+        uses: android-actions/setup-android@v3
       - name: Install Android SDK
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Generate and sync Android
