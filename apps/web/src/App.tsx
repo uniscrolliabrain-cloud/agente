@@ -253,7 +253,7 @@ export default function App() {
   const chatOpen = chatDockActive || mobileSheetOpen;
   // MOBILE_SHEET_V2 - con la hoja abierta sus controles ya ofrecen cerrar; el boton
   // flotante solo hace falta cuando la hoja no esta (si no, queda encima y salta).
-  const showChatFab = !companyOpen && !mobileNav && !mobileSheetOpen;
+  const showChatFab = !codeOpen && !companyOpen && !mobileNav && !mobileSheetOpen;
 
   const selectView = (next: AppView) => {
     const target = canonicalView(next);
@@ -507,7 +507,7 @@ export default function App() {
         </button>
       )}
 
-      {mobileSheetOpen && (
+      {mobileSheetOpen && !codeOpen && (
         <MobileChatSheet
           chat={chat}
           tenantLabel={contextLabel}
@@ -534,7 +534,7 @@ export default function App() {
         demo={demoSession}
         onOpenProfile={() => setProfileOpen(true)}
         onOpenCompany={() => setCompanyOpen(true)}
-        onOpenCode={() => setCodeOpen(true)}
+        onOpenCode={() => {setMobileChat(false);setSettingsOpen(false);setCodeOpen(true);}}
         onOpenObservability={() => setObservabilityOpen(true)}
         onExitDemo={() => { void auth.logout(); }}
         onLogout={() => { void auth.logout(); }}
