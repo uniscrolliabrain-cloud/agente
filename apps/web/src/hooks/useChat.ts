@@ -279,7 +279,7 @@ export function useChat(
   const editResponse = useCallback(async (edit: { messageId: string; expectedContent: string; content: string }) => {
     const session = captureSession();
     const scope = editScope.current;
-    if (!scope || !session.isCurrent() || loadedRevision.current !== getSessionRevision() ||
+    if (!enabled || !scope || !session.isCurrent() || loadedRevision.current !== getSessionRevision() ||
         !threadId || loadedThreadId !== threadId || !revisionsReady || historyBlocked ||
         streaming || abortRef.current || editFlight.current)
       throw new Error("Edición no disponible en este momento");
@@ -316,7 +316,7 @@ export function useChat(
     } finally {
       if (editFlight.current === flight) editFlight.current = null;
     }
-  }, [threadId, loadedThreadId, revisionsReady, historyBlocked, streaming, messages, responseRevisions]);
+  }, [enabled, threadId, loadedThreadId, revisionsReady, historyBlocked, streaming, messages, responseRevisions]);
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
