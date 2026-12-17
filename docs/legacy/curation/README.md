@@ -116,3 +116,10 @@ Seis originales leídos; cinco nuevos candidatos P y diez M. Colección ORACLE c
 [Expediente y fuentes](12-TRAINING-APRENDIZAJE-Y-CANON.md)
 
 README TRAINING leído íntegramente y clasificado por secciones. Cuatro nuevos candidatos P y ocho M. Acumulado: 147 P y 343 M, sin deduplicación semántica.
+
+
+## MT17 — COHERENCIA SUMMUN: autopistas cognitivas
+
+[Expediente y fuentes](13-COHERENCIA-SUMMUN-ESTRATO-01.md)
+
+Primer tramo de COHERENCIA SUMMUN clasificado. Cinco nuevos candidatos P y quince M. Acumulado: 152 P y 358 M; deduplicación global pendiente. Lectura focal hasta línea 1200, no documento completo.
