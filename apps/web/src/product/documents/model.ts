@@ -25,12 +25,13 @@ export function formatSize(bytes:number):string{
  let value=bytes,index=0;while(value>=1000&&index<units.length-1){value/=1000;index++;}
  return new Intl.NumberFormat("es-ES",{maximumFractionDigits:index?1:0}).format(value)+" "+units[index];
 }
+const canonicalMime=(value:string)=>value.split(";")[0]?.trim().toLowerCase()??"";
 const imageTypes=new Set(["image/png","image/jpeg","image/webp","image/gif","image/avif"]);
 export function previewKind(mimeType:string):"image"|"pdf"|"text"|"download"{
- const mime=mimeType.split(";")[0]?.trim().toLowerCase();
+ const mime=canonicalMime(mimeType);
  if(mime&&imageTypes.has(mime))return "image";
  if(mime==="application/pdf")return "pdf";
- if(mime==="text/plain"||mime==="application/json"||mime==="text/csv")return "text";
+ if(["text/plain","application/json","text/csv","text/markdown","text/yaml","application/xml"].includes(mime))return "text";
  return "download";
 }
 export function formatName(mimeType:string):string{
@@ -53,7 +54,7 @@ const previewLimits={image:20_000_000,text:256_000} as const;
 export function previewable(item:DocumentItem,content:Read<DocumentContent>):{kind:"image"|"text";blob:Blob}|null{
  if(content.state!=="ready"||!sameRevision(content.value.ref,item.ref))return null;
  const blob=content.value.blob,kind=previewKind(blob.type);
- if((kind!=="image"&&kind!=="text")||kind!==previewKind(item.mimeType)||blob.size!==item.size||blob.size>previewLimits[kind])return null;
+ if((kind!=="image"&&kind!=="text")||canonicalMime(blob.type)!==canonicalMime(item.mimeType)||blob.size!==item.size||blob.size>previewLimits[kind])return null;
  return {kind,blob};
 }
 /** Content comes from an authorized adapter, never a URL inferred from metadata. */
