@@ -20,6 +20,7 @@ const CONNECTED: ReadonlySet<AppView> = new Set<AppView>([
   "projects", // GET /api/portfolio/projects: proyectos de la empresa.
   "documents", // GET /api/documents: metadatos de ficheros de la empresa.
   "apps", // GET /api/workspaces: catalogo registrado, sin fingir instalacion.
+  "team", // GET /api/company y /api/agent-personas: personas e identidades (MT42).
   "centro-mando", // GET /api/analytics/overview: solo metricas operativas (decision 4).
 ]);
 

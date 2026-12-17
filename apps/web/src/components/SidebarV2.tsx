@@ -31,12 +31,15 @@ import type { Thread } from "../api/threads";
 import SidebarListPanel, { SIDEBAR_LIST_MIN_HEIGHT } from "./SidebarListPanel";
 import SidebarThreads, { type ThreadPatch } from "./SidebarThreads";
 import { WhatsAppIcon } from "./WhatsAppIcon";
+import {QuickAccess} from "../product/navigation/QuickAccess";
+import type {PreferenceOwner} from "../product/navigation/preferences";
 
 // WS_UI_APPVIEW_V1 - anadida entrada workspace.
 // SIDEBAR_BRAND_AGNTIA_V1
 export type AppView = "today" | "chat" | "tasks" | "documents" | "projects" | "control-center" | "memory" | "users" | "team" | "workspace" | "centro-mando" | "whatsapp" | "operations" | "command-studio" | "apps" | "formation";
 
 interface Props {
+  preferenceOwner?:PreferenceOwner;
   activeView: AppView;
   onSelectView: (view: AppView) => void;
   isAdmin: boolean;
@@ -143,6 +146,7 @@ const PRIMARY: { id: AppView; label: string; icon: typeof MessageSquareText }[] 
 ];
 
 export default function SidebarV2({
+  preferenceOwner,
   activeView,
   onSelectView,
   isAdmin,
@@ -415,6 +419,7 @@ export default function SidebarV2({
               </span>
             </button>
           )}
+          {preferenceOwner&&<QuickAccess owner={preferenceOwner} activeView={activeView} onSelectView={onSelectView} collapsed={collapsed}/>}
         </nav>
 
         {!collapsed && (

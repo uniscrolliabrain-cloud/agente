@@ -1,4 +1,6 @@
 import {useEffect,useRef,useState} from "react";
+import {ReceiptCard} from "../../product/decisions/ReceiptCard";
+import {projectPendingEffects} from "../../product/decisions/effects-projection";
 import {captureSession,ApiError} from "../../api/client";
 import {readCensus,type CognitiveCensus} from "../../api/observation";
 
@@ -63,9 +65,9 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
     <h4>Qué cambió cada día</h4><Table rows={ev.steps.map(s=>[`${s.from} → ${s.to}`,`ejercicios ${d(s.exercises)} · métodos ${d(s.methods)} · SOPs ${d(s.sops)}${s.capabilities?` · capacidades ${s.capabilities.before} → ${s.capabilities.after}`:""}`])} empty="Una sola foto: mañana verás los cambios."/></>:<p>Aún no hay fotos diarias de la empresa.</p>;
   const learning=le?<><h3>Métodos usados por los agentes</h3><Table rows={le.methodUse.map(m=>[`${m.method} rev ${m.revision}`,`${m.uses} usos${m.stale?" · ⚠️ obsoleto":""}`])} empty="Ningún turno ha aplicado todavía un método confirmado."/>
     <h4>Consumo estimado {le.consumption.priced?"":"(sin precios configurados)"}</h4><Table rows={[...le.consumption.lanes.map((x):[string,string]=>[`Carril ${x.lane}`,`${x.prompts} prompts · ${x.inTokens}/${x.outTokens} tokens${x.costEur!==null?` · ${x.costEur} €`:""}`]),...le.consumption.byPersona.map((x):[string,string]=>[x.persona,`${x.turns} turnos · ${x.inTokens}/${x.outTokens} tokens${x.costEur!==null?` · ${x.costEur} €`:""}`])]}/></>:<p>Sin datos.</p>;
-  const effects=ef?<><h3>Efectos de negocio · {ef.total} recibos</h3><Table rows={kv(ef.totals)}/>
+  const effects=ef?<><h3>Efectos de negocio · {ef.total} registros consultados</h3><Table rows={kv(ef.totals)}/>
     <h4>Por capacidad</h4><Table rows={ef.byCapability.map(x=>[x.capability,Object.entries(x.states).map(([k,v])=>`${k} ${v}`).join(" · ")])}/>
-    <h4>Por reconciliar</h4><Table rows={ef.toReconcile.map(r=>[r.capability,`${r.state} · ${r.operation} · ${new Date(r.at).toLocaleString()}`])} empty="Nada pendiente."/></>:<p>Sin datos.</p>;
+    <h4>Operaciones pendientes de comprobación</h4><PendingReceipts effects={ef}/></>:<p>Sin datos.</p>;
   switch(lens){
     case "evolucion":return evolution; case "entrenamiento":return learning; case "efectos":return effects;
     case "cuaderno":return notebook; case "capacidades":return capabilities;
@@ -77,13 +79,16 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
     default:return <>{circuit}{slow}{procedures}{consumption}{operations}{company}{agents}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
   }
 }
+function PendingReceipts({effects}:{effects:NonNullable<CognitiveCensus["effects"]>}){
+ try{const rows=projectPendingEffects(effects);return <><p>Muestra de hasta 50 registros. No acredita la totalidad de operaciones pendientes.</p>{rows.length?rows.map(r=><ReceiptCard key={r.ref.id} receipt={r}/>):<p>No hay operaciones pendientes en esta consulta.</p>}</>;}catch{return <p role="alert">No se pudieron verificar los registros.</p>;}
+}
 export default function CensusPanel({lens}:{lens:CensusLens}){
   const [days,setDays]=useState(30),[c,setC]=useState<CognitiveCensus|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>()=>pending.current?.abort(),[]);
-  const read=async()=>{pending.current?.abort();const s=captureSession(),ctl=new AbortController();pending.current=ctl;setBusy(true);setError("");
-    try{const r=await readCensus(days,ctl.signal);if(!ctl.signal.aborted&&s.isCurrent())setC(r);}
-    catch(e){if(!ctl.signal.aborted&&s.isCurrent())setError(e instanceof ApiError?(e.status===403?"Solo para administradores de la empresa":"Consulta fallida (HTTP "+e.status+")"):"Censo no verificable");}
+  const read=async()=>{pending.current?.abort();const s=captureSession(),ctl=new AbortController();pending.current=ctl;setBusy(true);setError("");setC(null);
+    try{const r=await readCensus(days,ctl.signal);if(!ctl.signal.aborted&&s.isCurrent()){if(r.tenantId!==s.session?.tenantId)throw Error("Censo no verificable");setC(r);}}
+    catch(e){if(!ctl.signal.aborted&&s.isCurrent())setError(e instanceof ApiError?(e.status===403?"Solo para administradores de la empresa":"No se pudo consultar la información"):"Censo no verificable");}
     finally{if(pending.current===ctl){pending.current=null;setBusy(false);}}};
   useEffect(()=>{void read();},[days]); // eslint-disable-line react-hooks/exhaustive-deps
   return <section className="ob-panel"><h2>Censo cognitivo · lectura real</h2>
