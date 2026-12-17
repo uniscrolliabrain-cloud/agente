@@ -3,6 +3,7 @@ import { ArrowDown,ArrowUp,Copy,GripVertical,MoreHorizontal,Plus,Redo2,Trash2,Un
 import { useOrderedList } from "../../ux/useOrderedList";
 import { OrderAnnounce,OrderGhost } from "../../ux/OrderGhost";
 import { blockKinds,newBlock,reorderBlocks,type BlockKind,type NotebookPage,type DictationTarget } from "./notebook-model";
+import {insertBlock,moveBlock,patchBlock,removeBlock,duplicateBlock} from "../../product/editor/blocks";
 import "./notebook-canvas.css";
 
 export interface NotebookCanvasProps {
@@ -47,16 +48,16 @@ export default function NotebookCanvas({pageId,page,onChange,onUndo,onRedo,canUn
   useLayoutEffect(()=>{const id=pendingFocus.current;if(id){const el=fields.current.get(id);if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);pendingFocus.current=null;}}},[page.blocks]);
   const select=(id:string,el:HTMLTextAreaElement)=>{setActive(id);setMenu(previous=>previous===id?previous:null);onTargetChange?.({pageId,blockId:id,start:el.selectionStart,end:el.selectionEnd,original:el.value});};
   const add=(kind:BlockKind="text",after?:string)=>{
-    const b=newBlock(kind);const next=[...page.blocks];const i=after?next.findIndex(x=>x.id===after):-1;
-    next.splice(i<0?next.length:i+1,0,b);pendingFocus.current=b.id;setActive(b.id);setMenu(null);setAddMenu(false);onChange({blocks:next});
+    const b=newBlock(kind);const i=after?page.blocks.findIndex(x=>x.id===after):-1;
+    const next=insertBlock(page.blocks,b,i<0?page.blocks.length:i+1);if(next.length===page.blocks.length)return;pendingFocus.current=b.id;setActive(b.id);setMenu(null);setAddMenu(false);onChange({blocks:next});
   };
-  const change=(id:string,text:string)=>onChange({blocks:page.blocks.map(b=>b.id===id?{...b,text}:b)});
+  const change=(id:string,text:string)=>onChange({blocks:patchBlock(page.blocks,id,{text})});
   const move=(id:string,delta:number)=>{
     const ids=page.blocks.map(b=>b.id);const from=ids.indexOf(id),to=from+delta;if(from<0||to<0||to>=ids.length)return;
-    ids.splice(from,1);ids.splice(to,0,id);onChange({blocks:reorderBlocks(page.blocks,ids)});
+    onChange({blocks:moveBlock(page.blocks,id,to)});
   };
-  const remove=(id:string)=>{const blocks=page.blocks.filter(b=>b.id!==id);if(!blocks.length)blocks.push(newBlock());setMenu(null);setActive(null);onChange({blocks});};
-  const duplicate=(id:string)=>{const next=[...page.blocks],i=next.findIndex(b=>b.id===id);if(i<0)return;const b=newBlock(next[i].kind,next[i].text);next.splice(i+1,0,b);pendingFocus.current=b.id;setMenu(null);onChange({blocks:next});};
+  const remove=(id:string)=>{const blocks=removeBlock(page.blocks,id);if(!blocks.length)blocks.push(newBlock());setMenu(null);setActive(null);onChange({blocks});};
+  const duplicate=(id:string)=>{const b=newBlock();const next=duplicateBlock(page.blocks,id,b.id);if(next.length===page.blocks.length)return;pendingFocus.current=b.id;setMenu(null);onChange({blocks:next});};
   return <section ref={root} className="nb-canvas" aria-label="Editor de bloques" data-notebook-page={pageId}>
     <div className="nb-history">
       <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Deshacer" title="Deshacer"><Undo2 size={16}/></button>
@@ -66,23 +67,23 @@ export default function NotebookCanvas({pageId,page,onChange,onUndo,onRedo,canUn
       const binding=order.bindRow(block.id,block.text.slice(0,60)||"Bloque");
       return <div key={block.id} ref={el=>{binding.ref(el);if(el)rows.current.set(block.id,el);else rows.current.delete(block.id)}} className={"nb-row"+(/^guide-question-\d+$/.test(block.id)?" nb-question":/^guide-answer-\d+$/.test(block.id)?" nb-answer":"")} data-active={active===block.id} data-order-drop={binding["data-order-drop"]} data-notebook-block={block.id}>
         <div className="nb-controls">
-          <button type="button" aria-label="Añadir bloque después" onClick={()=>add("text",block.id)}><Plus size={15}/></button>
+          <button type="button" aria-label="Añadir bloque después" disabled={page.blocks.length>=256} onClick={()=>add("text",block.id)}><Plus size={15}/></button>
           <button type="button" className="nb-grip" aria-label="Arrastrar bloque; Alt y flechas para mover" onPointerDown={binding.onPointerDown} onPointerMove={binding.onPointerMove} onKeyDown={binding.onKeyDown}><GripVertical size={17}/></button>
           <button type="button" aria-label="Opciones de bloque" aria-expanded={menu===block.id} onClick={()=>{setActive(block.id);setAddMenu(false);setMenu(menu===block.id?null:block.id)}}><MoreHorizontal size={16}/></button>
         </div>
         {/^guide-question-\d+$/.test(block.id)&&<span className="nb-marker" aria-hidden="true">{Number(block.id.slice(15))+1}.</span>}
         {/^guide-answer-\d+$/.test(block.id)&&<span className="nb-marker" aria-hidden="true">•</span>}
-        <TextBlock block={block} register={el=>{if(el)fields.current.set(block.id,el);else fields.current.delete(block.id)}} onChange={text=>change(block.id,text)} onSelect={el=>select(block.id,el)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&block.kind!=="list"&&!e.nativeEvent.isComposing){if(/^guide-question-\d+$/.test(block.id)){const answer=fields.current.get(block.id.replace("question","answer"));if(answer){e.preventDefault();answer.focus();return;}}if(!/^guide-answer-\d+$/.test(block.id)){e.preventDefault();add("text",block.id)}}if(e.key==="Escape")setMenu(null)}}/>
+        <TextBlock block={block} register={el=>{if(el)fields.current.set(block.id,el);else fields.current.delete(block.id)}} onChange={text=>change(block.id,text)} onSelect={el=>select(block.id,el)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&block.kind!=="list"&&!e.nativeEvent.isComposing){if(/^guide-question-\d+$/.test(block.id)){const answer=fields.current.get(block.id.replace("question","answer"));if(answer){e.preventDefault();answer.focus();return;}}if(!/^guide-answer-\d+$/.test(block.id)&&page.blocks.length<256){e.preventDefault();add("text",block.id)}}if(e.key==="Escape")setMenu(null)}}/>
         {menu===block.id&&<div className="nb-menu" role="group" aria-label="Opciones del bloque">
-          {blockKinds.map(k=><button type="button" key={k.id} aria-pressed={block.kind===k.id} onClick={()=>{onChange({blocks:page.blocks.map(b=>b.id===block.id?{...b,kind:k.id}:b)});setMenu(null)}}>{k.label}</button>)}
+          {blockKinds.map(k=><button type="button" key={k.id} aria-pressed={block.kind===k.id} onClick={()=>{onChange({blocks:patchBlock(page.blocks,block.id,{kind:k.id})});setMenu(null)}}>{k.label}</button>)}
           <hr/><button type="button" disabled={index===0} onClick={()=>move(block.id,-1)}><ArrowUp size={14}/> Subir</button>
           <button type="button" disabled={index===page.blocks.length-1} onClick={()=>move(block.id,1)}><ArrowDown size={14}/> Bajar</button>
-          <button type="button" onClick={()=>duplicate(block.id)}><Copy size={14}/> Duplicar</button>
+          <button type="button" disabled={page.blocks.length>=256} onClick={()=>duplicate(block.id)}><Copy size={14}/> Duplicar</button>
           <button type="button" onClick={()=>remove(block.id)}><Trash2 size={14}/> Eliminar</button>
         </div>}
       </div>;
     })}
-    <div className="nb-add"><button type="button" onClick={()=>{setMenu(null);setAddMenu(v=>!v)}} aria-expanded={addMenu}><Plus size={16}/> Añadir bloque</button>
+    <div className="nb-add"><button type="button" disabled={page.blocks.length>=256} onClick={()=>{setMenu(null);setAddMenu(v=>!v)}} aria-expanded={addMenu}><Plus size={16}/> Añadir bloque</button>
       {addMenu&&<div className="nb-add-kinds">{blockKinds.map(k=><button type="button" key={k.id} onClick={()=>add(k.id)}>{k.label}</button>)}</div>}
     </div>
     <OrderGhost drag={order.drag}/><OrderAnnounce text={order.announce}/>
