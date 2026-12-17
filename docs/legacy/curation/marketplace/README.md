@@ -486,3 +486,19 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M370 | Template: ciclo de observación, corrección y evaluación | P158 |
 | M371 | Template: evaluación de impacto y continuidad | P159 |
 | M372 | SOP: revisión de efectos sobre el entorno | P159 |
+
+
+## MT20 — COHERENCIA SUMMUN: cognición contextual e identidad
+
+[Expediente y fuentes](../16-COHERENCIA-SUMMUN-ESTRATO-04.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M373 | Template: ficha de atención aprendida y evidencia | P160 |
+| M374 | Suite de pruebas: sesgo, obsolescencia y corrección de atención | P160 |
+| M375 | Mini-ebook: repertorios cognitivos declarativos | P161 |
+| M376 | Template: catálogo de perspectivas y criterios de selección | P161 |
+| M377 | Template: contrato de enriquecimiento contextual | P162 |
+| M378 | Campaña candidata: aislamiento y regresión de personalización | P162 |
+| M379 | Template: matriz de ciclo de vida de identidad | P163 |
+| M380 | SOP: revisar y publicar revisiones de canon | P163 |
