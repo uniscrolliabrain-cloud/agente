@@ -1,0 +1,73 @@
+{
+  "report": "convergencias",
+  "generatedAt": "2026-12-17T19:57:51.589Z",
+  "sha": "a95b66072ca753407d888e81861e3a22eaf64a86",
+  "data": {
+    "branches": [
+      {
+        "ref": "campaign/ux-convergencia-mt42",
+        "sha": "a95b66072",
+        "behind": 0,
+        "codeCommits": 48,
+        "byScope": {
+          "ux-observation": 5,
+          "ux-work": 4,
+          "ux-composition": 4,
+          "ux-code": 4,
+          "ux-procedures": 4,
+          "ux-learning": 4,
+          "ux": 3,
+          "ux-navigation": 3,
+          "ux-directory": 3,
+          "ux-editor": 3,
+          "ux-documents": 3,
+          "ux-receipts": 3,
+          "ux-comms": 3,
+          "ux-company": 2
+        },
+        "files": 52,
+        "areas": [
+          [
+            "apps/web/src",
+            37
+          ],
+          [
+            "apps/web/tests",
+            12
+          ],
+          [
+            "apps/ui-lab/scripts",
+            1
+          ],
+          [
+            "apps/ui-lab/src",
+            1
+          ],
+          [
+            "tests/conexion/team-space-isolation.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "apps/web/tests/product-code-work.test.ts",
+          "apps/web/tests/product-communications.test.ts",
+          "apps/web/tests/product-company-directory.test.ts",
+          "apps/web/tests/product-composition.test.ts",
+          "apps/web/tests/product-document-content.test.ts",
+          "apps/web/tests/product-effects-projection.test.ts",
+          "apps/web/tests/product-learning.test.ts",
+          "apps/web/tests/product-notebook-editor.test.ts",
+          "apps/web/tests/product-observation.test.ts",
+          "apps/web/tests/product-procedures.test.ts",
+          "apps/web/tests/product-work-schedule.test.ts",
+          "tests/conexion/team-space-isolation.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": []
+      }
+    ],
+    "pairs": [],
+    "pending": [],
+    "agentRefs": []
+  }
+}
