@@ -532,3 +532,21 @@ Los frameworks de terceros son antecedentes conocidos, no invenciones de Agntia;
 | M392 | Suite de pruebas: suplantación, cambio de identidad y correlación | P169 |
 | M393 | Template: grafo de dependencias y traspasos | P170 |
 | M394 | SOP: resolución de bloqueo entre departamentos | P170 |
+
+
+## MT24 — NEWS: editorial y edutainment
+
+[Expediente y fuentes](../20-NEWS-EDITORIAL-Y-EDUTAINMENT.md)
+
+| ID | Producto candidato | Paper |
+|---|---|---|
+| M395 | Template: contrato de edición personal | P171 |
+| M396 | Suite: paridad factual y propagación de correcciones | P171 |
+| M397 | Template: matriz de preferencias y procedencia | P172 |
+| M398 | SOP: revisión y revocación de preferencias | P172 |
+| M399 | Kit: actividades de descubrimiento y preferencias | P173 |
+| M400 | Template: evaluación de experiencia voluntaria | P173 |
+| M401 | Boilerplate candidato: ranking con gates de evidencia | P174 |
+| M402 | Suite: duplicación de fuentes, viralidad y diversidad | P174 |
+| M403 | Template: catálogo de módulos de profundización | P175 |
+| M404 | Pipeline candidato: extensión editorial autorizada | P175 |
