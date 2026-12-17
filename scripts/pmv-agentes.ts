@@ -262,33 +262,48 @@ export async function publicar(tenantId: string, email: string | string[], provi
       if (!row || row.tenantId !== scope.tenantId || row.ownerId !== user.id || row.digest !== scope.digest || row.state !== "approved") throw Error("PMV_PUBLICATION_NOT_APPROVED");
     };
     for (const r of team) {
-      const installed = await db.get<{ activation: { enabled: boolean }; persona?: { metadata?: { identityId?: string } } }>("system", "persona-instances", `${tenantId}:${r.personaId}`);
+      const installed = await db.get<{ activation: { enabled: boolean; owners: string[]; sopIds: string[] }; persona?: { metadata?: { identityId?: string; revision?: number; digest?: string } } }>("system", "persona-instances", `${tenantId}:${r.personaId}`);
+      let publicationId: string;
       if (installed) {
-        if (installed.persona?.metadata?.identityId !== r.identityId) throw Error(`PMV_IDENTITY_CONFLICT: ${r.personaId}`);
-        console.log(`Ya instalado ${r.personaId}; sin cambios (revisión/activación separadas)`);
-        continue;
-      }
-      const c = await candidateFor(commit, r, tenantId, operationKey);
-      const approvalId = `pmv-founder-publication:${tenantId}:${r.personaId}`;
-      const existing = await db.get<{ id: string }>(tenantId, "actor-publications", c.publicationId);
-      const plan = await compileActor(c.manifest, c.request, c.read, c.readSource);
-      const staged = { id: c.publicationId, tenantId, operationKey, plan };
-      if (!existing) {
-        const prior = await db.get<typeof staged>(tenantId, "actor-import-plans", c.publicationId);
+        const metadata = installed.persona?.metadata;
+        if (metadata?.identityId !== r.identityId) throw Error(`PMV_IDENTITY_CONFLICT: ${r.personaId}`);
+        if (installed.activation.enabled) {
+          console.log(`Ya instalado ${r.personaId}; sin cambios (revisión/activación separadas)`);
+          continue;
+        }
+        // Only resume an explicit first enrollment, never a revoked actor.
+        if (!only || installed.activation.owners.length || installed.activation.sopIds.length ||
+            !Number.isSafeInteger(metadata.revision) || typeof metadata.digest !== "string" ||
+            !/^[a-f0-9]{64}$/.test(metadata.digest)) throw Error(`PMV_ACTIVATION_REVIEW_REQUIRED: ${r.personaId}`);
+        publicationId = sha256(canonical([r.identityId, metadata.revision, metadata.digest, r.personaId]));
+        const head = await db.get(tenantId, "actor-activation-heads", publicationId);
+        if (head) throw Error(`PMV_ACTIVATION_REVIEW_REQUIRED: ${r.personaId}`);
+        const prior = await db.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string;approvalId:string;approvalDigest:string}>(tenantId, "actor-publications", publicationId);
+        if (!prior || prior.id !== publicationId || prior.tenantId !== tenantId || prior.instanceId !== `${tenantId}:${r.personaId}` || prior.manifestDigest !== metadata.digest) throw Error("PMV_PUBLICATION_SCOPE");
+        await verify({tenantId, approvalId: prior.approvalId, digest: prior.approvalDigest});
+        console.log(`Reanudando primera activación de ${r.personaId}`);
+      } else {
+        const c = await candidateFor(commit, r, tenantId, operationKey);
+        publicationId = c.publicationId;
+        const approvalId = `pmv-founder-publication:${tenantId}:${r.personaId}`;
+        const existing = await db.get(tenantId, "actor-publications", publicationId);
+        if (existing) throw Error("PMV_PUBLICATION_WITHOUT_INSTANCE");
+        const plan = await compileActor(c.manifest, c.request, c.read, c.readSource);
+        const staged = { id: publicationId, tenantId, operationKey, plan };
+        const prior = await db.get<typeof staged>(tenantId, "actor-import-plans", publicationId);
         if (prior && canonical(prior) !== canonical(staged)) throw Error(`Plan previo distinto para ${r.personaId}`);
         if (!prior) await db.insertIfAbsent(tenantId, "actor-import-plans", staged);
         await db.put("system", "pmv-founder-approvals", { id: approvalId, tenantId, ownerId: user.id, digest: c.approvalDigest, state: "approved",
           decidedAt: new Date().toISOString(), via: "pnpm pmv:agentes publicar --confirmo" });
         await publishActorIdentity(db, { manifest: c.manifest, request: c.request, read: c.read, readSource: c.readSource, approvalId, operationKey }, verify);
         console.log(`Publicado ${r.personaId}`);
-      } else console.log(`Ya publicado ${r.personaId}`);
-      const instance = await db.get<{ activation: { enabled: boolean; owners: string[] } }>("system", "persona-instances", `${tenantId}:${r.personaId}`);
-      if (instance?.activation.enabled && owners.every(o => instance.activation.owners.includes(o))) { console.log(`Ya activado ${r.personaId}`); continue; }
+      }
       const { createScopedActorActivationService } = await import("../apps/server/src/engine/agents/personas/activation.ts");
       const receipt = await runInTenantScope({ tenantId, actorId: user.id }, async () => {
         const svc = createScopedActorActivationService(db);
-        const activation = { publicationId: c.publicationId, approvalId: `actor-activation:pmv-${r.personaId}-${Date.now()}`, enabled: true, owners, sopIds: [] };
+        const activation = { publicationId, approvalId: `actor-activation:pmv-${r.personaId}-${Date.now()}`, enabled: true, owners, sopIds: [] };
         const pending = await svc.request(activation, "Activacion de profesionales digitales del founder (pmv:agentes)");
+        if (pending.payload.revision !== 0) throw Error("PMV_ACTIVATION_REVIEW_REQUIRED");
         await svc.decide({ owner: user.id, approvalId: activation.approvalId, digest: (pending.payload as { digest: string }).digest, decision: "approve" });
         return svc.activate(activation);
       });
