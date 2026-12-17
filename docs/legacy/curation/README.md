@@ -83,3 +83,10 @@ Siete originales revisados, siete papers candidatos y 21 productos candidatos. A
 [Expediente y fuentes](07-UX-MISION-Y-CONTINUIDAD.md)
 
 Diez fuentes revisadas de forma focal; diez candidatos P y treinta M. Acumulado: 107 entradas P y 263 M, sin deduplicación semántica.
+
+
+## MT12 — Computación ambiental y navegación semántica
+
+[Expediente y fuentes](08-UX-COMPUTACION-AMBIENTAL-Y-GRAFO.md)
+
+Doce fuentes revisadas de forma focal; doce candidatos P y veinticuatro M. Acumulado: 119 entradas P y 287 M, sin deduplicación semántica.
