@@ -3,6 +3,7 @@
 Fecha: 2026-12-17. Base revisada: `main` en `154adf3`. Documento de trabajo: no autoriza cambios, fusiones ni despliegues.
 
 - [01-EVALUACION.md](01-EVALUACION.md): qué se midió y qué falla.
+- [02-VOZ-Y-LATENCIA.md](02-VOZ-Y-LATENCIA.md): qué rescatar de Anam, ElevenLabs y latencia.
 - [medicion-consultas.ts](medicion-consultas.ts): cómo repetir la medición.
 - Origen: `RECAP-PARA-CLAUDE.md`, en la rama `docs/cognition-realtime-2026-12-17`.
 
@@ -30,6 +31,8 @@ Pendiente de decidir: cuándo se apaga V1.
 | `docs/cognition-realtime-2026-12-17` | Recap de Cognition Realtime | Documento |
 | `tools/llm-router` (PR 152) | Router LiteLLM aparte | Innecesario para el chat con la PR 153 |
 
+Anterior, por rescatar: `feat/voice-avatar-scaffold` (voz, cara y latencia). Ver [02-VOZ-Y-LATENCIA.md](02-VOZ-Y-LATENCIA.md).
+
 Las PR 148 (continuidad) y 151 (limpieza visual) ya están en `main`.
 
 ## Huecos entre ramas
@@ -51,6 +54,7 @@ Las PR 148 (continuidad) y 151 (limpieza visual) ya están en `main`.
 | 5 | Tildes, embeddings y lecturas pedidas por Fast | Que sepan de qué hablan |
 | 6 | LAIA en V2 con una empresa y decidir sobre V1 | Un solo chat |
 | 7 | Pre-Slow y avisos al momento | Anticipación |
+| 8 | Voz con ElevenLabs y cara con Anam, sobre V2 | Hablar con ellos |
 
 Cada paso va en su rama y se prueba antes del siguiente. Los pasos 1, 2 y 4 tocan `runtime.ts`: no hacerlos a la vez.
 
