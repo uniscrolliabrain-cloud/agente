@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mobile-lab": {
+      "command": "npx",
+      "args": [
+        "--yes",
+        "@mobilenext/mobile-mcp"
+      ],
+      "env": {
+        "ANDROID_SERIAL": "emulator-5554"
+      }
+    }
+  }
+}
