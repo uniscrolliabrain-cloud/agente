@@ -1,5 +1,9 @@
 name: Android emulator smoke
 on:
+  workflow_run:
+    workflows: [Android internal APK]
+    branches: [android]
+    types: [completed]
   workflow_dispatch:
     inputs:
       build_run_id:
@@ -11,14 +15,15 @@ permissions:
   actions: read
 jobs:
   emulator:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.build_run_id }}
-          name: agntiapro-android-debug-apk
+          run-id: ${{ inputs.build_run_id || github.event.workflow_run.id }}
+          name: agntiapro-android-debug
           path: apk
       - name: Enable KVM
         run: |
@@ -33,4 +38,6 @@ jobs:
           script: |
             adb install "$(find apk -name '*.apk' -print -quit)"
             adb shell am start -W -n com.agntiapro.android/.MainActivity
+            sleep 10
             adb shell pidof com.agntiapro.android
+            adb shell dumpsys activity activities | grep -F com.agntiapro.android
