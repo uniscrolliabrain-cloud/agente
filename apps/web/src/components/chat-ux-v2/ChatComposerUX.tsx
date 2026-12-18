@@ -57,6 +57,14 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseRef = useRef<string>("");
+  const voiceEpoch = useRef(0);
+  const stopVoice = () => {
+    voiceEpoch.current++;
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (recognition) { recognition.onresult = null; recognition.onend = null; recognition.onerror = null; try { recognition.stop(); } catch {} }
+    setListening(false);
+  };
 
   useEffect(() => {
     const el = ref.current;
@@ -73,6 +81,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
   }, [seed, onSeedConsumed]);
 
   useEffect(() => () => {
+    voiceEpoch.current++;
     const recognition = recognitionRef.current;
     recognitionRef.current = null;
     if (!recognition) return;
@@ -87,6 +96,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     if (streaming || blocked || sendDisabled) return;
     if (!value.trim() && attach?.kind !== "ready") return;
     const attachment = attach?.kind === "ready" ? attach.attachment : undefined;
+    stopVoice();
     onSend(value.trim(), attachment);
     setValue("");
     clear();
@@ -101,9 +111,11 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
       if (listening) return;
       setVoiceError(null);
       setListening(true);
+      const epoch = ++voiceEpoch.current;
       void dictation.dictate().then(({ text }) => {
+        if (epoch !== voiceEpoch.current) return;
         if (typeof text === "string" && text.trim()) setValue(previous => [previous.trimEnd(), text.trim()].filter(Boolean).join(" "));
-      }).catch(() => setVoiceError("Dictado no disponible en este dispositivo.")).finally(() => setListening(false));
+      }).catch(() => { if (epoch === voiceEpoch.current) setVoiceError("Dictado no disponible en este dispositivo."); }).finally(() => { if (epoch === voiceEpoch.current) setListening(false); });
       return;
     }
     if (listening) {
@@ -167,6 +179,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
     if (!onDelegateCode || delegating || streaming || attach || !value.trim()) return;
     setDelegating(true);
     try {
+      stopVoice();
       await onDelegateCode(value.trim());
       setValue("");
     } catch {
