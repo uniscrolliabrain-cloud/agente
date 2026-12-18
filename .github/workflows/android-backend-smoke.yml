@@ -1,0 +1,24 @@
+name: Android backend smoke
+on:
+  push:
+    branches: [android]
+    paths:
+      - 'apps/android/probe-backend.sh'
+      - '.github/workflows/android-backend-smoke.yml'
+      - 'fly.toml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ANDROID_API_ORIGIN: ${{ vars.ANDROID_API_ORIGIN || 'https://www.agntiapro.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate HTTPS server origin
+        run: |
+          node -e 'const s=process.env.ANDROID_API_ORIGIN;const u=new URL(s);if(u.protocol!=="https:"||u.origin!==s)process.exit(1)'
+      - name: Verify native origin, auth boundary and server health
+        run: bash apps/android/probe-backend.sh
