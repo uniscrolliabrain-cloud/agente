@@ -95,6 +95,29 @@ jobs:
           name: agntiapro-android-unsigned-aab
           path: apps/android/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+      - name: Sign Play bundle (protected release credentials)
+        if: ${{ vars.ANDROID_SIGNING_ENABLED == 'true' }}
+        env:
+          ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ vars.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_UPLOAD_KEYSTORE_B64:?}" "${ANDROID_UPLOAD_STORE_PASSWORD:?}" "${ANDROID_UPLOAD_KEY_PASSWORD:?}" "${ANDROID_UPLOAD_KEY_ALIAS:?}"
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_B64" | base64 --decode > "$key"
+          bundle=apps/android/android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -keystore "$key" -storepass:env ANDROID_UPLOAD_STORE_PASSWORD -keypass:env ANDROID_UPLOAD_KEY_PASSWORD -signedjar "${RUNNER_TEMP}/agntiapro-signed.aab" "$bundle" "$ANDROID_UPLOAD_KEY_ALIAS"
+          jarsigner -verify "${RUNNER_TEMP}/agntiapro-signed.aab"
+      - uses: actions/upload-artifact@v4
+        if: ${{ vars.ANDROID_SIGNING_ENABLED == 'true' }}
+        with:
+          name: agntiapro-android-signed-aab
+          path: ${{ runner.temp }}/agntiapro-signed.aab
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: android-bootstrap-lockfile
