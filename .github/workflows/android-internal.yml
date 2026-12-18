@@ -73,8 +73,13 @@ jobs:
               raise SystemExit("Invalid Android versionCode")
           path = Path("app/build.gradle")
           text = path.read_text()
-          text, c = re.subn(r"(?m)^(\s*versionCode\s+)\d+\s*$", lambda m: m[1] + str(code), text)
-          text, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']\s*
+          text, c = re.subn(r"(?m)^([ \t]*versionCode[ \t]+)\d+[ \t]*$", lambda m: m[1] + str(code), text)
+          text, n = re.subn(r"""(?m)^([ \t]*versionName[ \t]+)["'][^"']+["'][ \t]*$""", lambda m: m[1] + '"0.1.0-internal.' + str(code) + '"', text)
+          if (c, n) != (1, 1):
+              raise SystemExit("Unexpected Android build.gradle version fields")
+          path.write_text(text)
+          PY
+      - name: Assemble internal APK
         working-directory: apps/android/android
         run: bash gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
@@ -89,24 +94,6 @@ jobs:
         with:
           name: agntiapro-android-unsigned-aab
           path: apps/android/android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-bootstrap-lockfile
-          path: pnpm-lock.yaml
-          if-no-files-found: error
-, lambda m: m[1] + '"0.1.0-internal.' + str(code) + '"', text)
-          if (c, n) != (1, 1):
-              raise SystemExit("Unexpected Android build.gradle version fields")
-          path.write_text(text)
-          PY
-      - name: Assemble internal APK
-        working-directory: apps/android/android
-        run: bash gradlew --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: agntiapro-android-debug
-          path: apps/android/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
