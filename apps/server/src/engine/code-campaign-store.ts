@@ -1,3 +1,4 @@
+import {codeGitTarget} from "./execution/code-checkout-identity.ts";
 import {createHash} from "node:crypto";
 import {z} from "zod";
 import type {TenantScopedStore} from "../db-tenant.ts";
@@ -81,6 +82,15 @@ export class CodeCampaignStore{
   const campaign=await this.getCampaign(r.campaignId);
   if(campaign.projectId!==r.projectId)throw Error("CODE_MACROTURN_BINDING_MISMATCH");
   return r;
+ }
+ // Resolve only persisted planning records; this is not execution authorization.
+ async resolveGitTarget(campaignId:string,turnId:string){
+  const turn=await this.getMacroturn(turnId);
+  const campaign=await this.getCampaign(campaignId);
+  if(turn.campaignId!==campaign.id||turn.projectId!==campaign.projectId)throw Error("CODE_MACROTURN_BINDING_MISMATCH");
+  if(campaign.state!=="active")throw Error("CODE_CAMPAIGN_NOT_ACTIVE");
+  await this.project(campaign.projectId);
+  return codeGitTarget.parse({repositoryId:campaign.repositoryId,branch:campaign.branch,expectedHead:turn.expectedHead});
  }
  async planMacroturn(raw:unknown){
   const input=turnInput.parse(raw);

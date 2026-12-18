@@ -1,5 +1,6 @@
 import { TenantScopedStore } from "../db-tenant.ts";
 import { currentTenantScope } from "../tenant-scope.ts";
+import { discoverCodeGitHubRepositories } from "./execution/code-github-inventory.ts";
 import { CodeCampaignStore } from "./code-campaign-store.ts";
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
@@ -119,6 +120,12 @@ export function agentRoutes(
   app.post("/code-campaigns", async c => {
     const store = await campaignWrite(c.get("owner"), c.get("ctx"));
     const { requestId, campaign } = z.strictObject({ requestId: z.string().uuid(), campaign: z.unknown() }).parse(await c.req.json());
+    const target=z.object({repositoryId:z.string(),branch:z.string(),baseline:z.string()}).parse(campaign);
+    const scope=currentTenantScope();
+    if(!scope)throw new AppError("CODE_REPOSITORY_SCOPE_DENIED",403);
+    const repositories=await discoverCodeGitHubRepositories(scope.tenantId,c.get("owner"));
+    if(!repositories.some(repo=>!repo.archived&&repo.repositoryId===target.repositoryId&&repo.branches.some(b=>b.name===target.branch&&b.head===target.baseline)))
+      throw new AppError("CODE_CAMPAIGN_TARGET_NOT_VERIFIED",409);
     return c.json(await store.createCampaign(campaign, requestId), 201);
   });
   app.post("/code-campaigns/:id/state", async c => {
@@ -130,6 +137,13 @@ export function agentRoutes(
     const store = await campaignWrite(c.get("owner"), c.get("ctx"));
     const body = z.strictObject({ ordinal: z.number().int().positive(), objective: z.string(), expectedHead: z.string() }).parse(await c.req.json());
     return c.json(await store.planMacroturn({ ...body, campaignId: c.req.param("id") }), 201);
+  });
+  app.get("/code-repositories", async c => {
+    const owner=c.get("owner");
+    const scope=currentTenantScope();
+    if(!scope||scope.actorId!==owner||!authz||c.get("ctx")?.actor.kind!=="human")throw new AppError("CODE_REPOSITORY_SCOPE_DENIED",403);
+    c.header("Cache-Control","no-store");
+    return c.json(await discoverCodeGitHubRepositories(scope.tenantId,owner));
   });
   app.get("/code-campaigns", async c => {
     c.header("Cache-Control", "no-store");

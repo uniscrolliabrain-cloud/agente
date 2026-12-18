@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { ExecutionContext } from "../../../../../packages/domain/src/index.ts";
+import { codeGitTarget, type CodeGitTarget } from "./code-checkout-identity.ts";
 import { confirmed } from "./outcome.ts";
 import type { ToolExecutor } from "./tool-executors.ts";
 
@@ -20,6 +21,7 @@ export const codeRunInputSchema = z.strictObject({
   checkout: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
   engine: z.enum(["opencode", "pi", "openhands"]).default("opencode"),
   model: z.string().min(1).max(200).optional(),
+  gitTarget: codeGitTarget.optional(),
 });
 export type CodeRunInput = z.infer<typeof codeRunInputSchema>;
 
@@ -32,7 +34,7 @@ export interface CodeRunStatus {
 
 /** Puerto hacia el bridge del Computer. La produccion usa HTTP; los tests, un doble. */
 export interface CodeBridgePort {
-  start(input: { requestId: string; sessionId: string; prompt: string; checkout: string; engine: CodeRunInput["engine"]; model?: string }):
+  start(input: { requestId: string; sessionId: string; prompt: string; checkout: string; engine: CodeRunInput["engine"]; model?: string; gitTarget?: CodeGitTarget }):
     Promise<{ runId: string; sessionId: string; replayed: boolean }>;
   status(sessionId: string, runId: string): Promise<CodeRunStatus>;
   cancel(sessionId: string, runId: string): Promise<void>;
@@ -118,6 +120,7 @@ export class HttpCodeBridge implements CodeBridgePort {
       response = await this.call("/runs", { method: "POST", body: {
         requestId: input.requestId, sessionId: input.sessionId, checkout: input.checkout,
         engine: input.engine, prompt: input.prompt, ...(input.model ? { model: input.model } : {}),
+        ...(input.gitTarget ? { gitTarget: input.gitTarget } : {}),
         ...(input.engine === "openhands" ? { trustedHeadless: true } : {}),
       } });
     } catch (error) {
@@ -131,7 +134,7 @@ export class HttpCodeBridge implements CodeBridgePort {
     // Generic 4xx/5xx, request conflicts and malformed replies may follow admission.
     if (response.status !== 202) {
       const reason = typeof body.error === "string" ? body.error : "";
-      const preLaunch = response.status === 409 && ["busy", "terminal_open", "writer_lease_held"].includes(reason)
+      const preLaunch = response.status === 409 && ["busy", "terminal_open", "writer_lease_held", "git_target_not_verified", "git_target_requires_single_run"].includes(reason)
         || response.status === 400 && reason === "invalid_request"
         || response.status === 403 && ["checkout_not_authorized", "operation_disabled", "openhands_explicit_enable_required", "model_not_allowed"].includes(reason)
         || response.status === 503 && reason === "provider_key_missing";
@@ -185,7 +188,7 @@ export function codeRunExecutor(bridge: () => CodeBridgePort | undefined): ToolE
       const input = parsed.data;
       const requestId = codeRunRequestId(key.key);
       const started = await port.start({ requestId, sessionId: codeSessionId(ctx.taskId), prompt: input.prompt,
-        checkout: input.checkout, engine: input.engine, ...(input.model ? { model: input.model } : {}) });
+        checkout: input.checkout, engine: input.engine, ...(input.model ? { model: input.model } : {}), ...(input.gitTarget ? { gitTarget: input.gitTarget } : {}) });
       // Confirmado = el bridge acepto el run con este requestId. El trabajo en si
       // se confirma despues, con code_await; aceptar no es haber terminado.
       return confirmed({ runId: started.runId, sessionId: started.sessionId, engine: input.engine,
