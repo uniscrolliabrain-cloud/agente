@@ -1,0 +1,3 @@
+# Mobile MCP lab
+
+Use a disposable Android emulator with synthetic data only. Install the debug APK from a successful internal build. Confirm `adb devices` lists only the intended emulator and set ANDROID_SERIAL accordingly. The supplied MCP configuration is a lab example, not a production installation. Resolve, review and pin the upstream npm package version before launching it. Never connect production accounts, secrets or customer devices. Do not expose the MCP server to the network. Test launch, navigation, input, screenshots and cancellation; record actual outcomes separately. No dependency is installed by this configuration.
