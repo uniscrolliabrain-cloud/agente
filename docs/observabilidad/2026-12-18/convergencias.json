@@ -1,0 +1,141 @@
+{
+  "report": "convergencias",
+  "generatedAt": "2026-12-18T10:02:49.127Z",
+  "sha": "aa1e398e05b6692b6e7fb831bc22a67286044891",
+  "data": {
+    "branches": [
+      {
+        "ref": "agentes/cierre-final",
+        "sha": "eaedcb2fd",
+        "behind": 0,
+        "codeCommits": 22,
+        "byScope": {
+          "cognition": 12,
+          "pmv": 5,
+          "briefing": 3,
+          "agentes": 2
+        },
+        "files": 17,
+        "areas": [
+          [
+            "apps/server/src/engine/cognition",
+            6
+          ],
+          [
+            "apps/server/src/engine/agents",
+            1
+          ],
+          [
+            "apps/server/src/engine/transversal",
+            1
+          ],
+          [
+            "apps/web/src",
+            1
+          ],
+          [
+            "packages/domain/src",
+            1
+          ],
+          [
+            "scripts/lib/pmv-enrollment-roster.ts",
+            1
+          ],
+          [
+            "scripts/pmv-agentes.ts",
+            1
+          ],
+          [
+            "tests/agntes-professional-prompt.test.ts",
+            1
+          ],
+          [
+            "tests/agntes-professional-rag.test.ts",
+            1
+          ],
+          [
+            "tests/persona-chat-web-hybrid.test.ts",
+            1
+          ],
+          [
+            "tests/pmv-enrollment-roster.test.ts",
+            1
+          ],
+          [
+            "tests/transversal/briefing",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/pmv-enrollment-roster.test.ts",
+          "tests/transversal/briefing/round-plan.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": []
+      },
+      {
+        "ref": "convergencia/chat-editable",
+        "sha": "16f5a8ab1",
+        "behind": 0,
+        "codeCommits": 18,
+        "byScope": {
+          "chat": 18
+        },
+        "files": 18,
+        "areas": [
+          [
+            "apps/web/src",
+            6
+          ],
+          [
+            "apps/server/src/engine/cognition",
+            4
+          ],
+          [
+            "apps/server/src/engine/execution",
+            2
+          ],
+          [
+            "apps/server/src/engine/authority",
+            1
+          ],
+          [
+            "apps/server/src/engine/response-edit-patch.ts",
+            1
+          ],
+          [
+            "apps/server/src/engine/response-revisions.ts",
+            1
+          ],
+          [
+            "apps/server/src",
+            1
+          ],
+          [
+            "tests/response-edit-patch.test.ts",
+            1
+          ],
+          [
+            "tests/response-format.test.ts",
+            1
+          ]
+        ],
+        "newTests": [
+          "tests/response-edit-patch.test.ts",
+          "tests/response-format.test.ts"
+        ],
+        "conflictsWithMain": [],
+        "contains": []
+      }
+    ],
+    "pairs": [
+      {
+        "a": "agentes/cierre-final",
+        "b": "convergencia/chat-editable",
+        "files": []
+      }
+    ],
+    "pending": [],
+    "agentRefs": []
+  }
+}
