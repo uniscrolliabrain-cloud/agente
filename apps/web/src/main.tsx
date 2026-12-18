@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import LegalV1 from "./components/legal/LegalV1";
+import { restoreNativeSession } from "./api/client";
 
 const ObserverApp = lazy(() => import("./observer/ObserverApp"));
 
@@ -26,6 +27,7 @@ if (legacy) {
 const isLegal = rawPath === "/legal" || Boolean(legacy);
 const isObserver = rawPath === "/" && new URLSearchParams(window.location.search).get("observer")==="1";
 
+function renderApp() {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <React.Suspense fallback={<div style={{ padding: 32 }}>Preparando la aplicación…</div>}>
@@ -33,3 +35,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </React.Suspense>
   </React.StrictMode>
 );
+
+}
+
+if (import.meta.env?.VITE_ANDROID_BUILD === "true") {
+  void restoreNativeSession().then(renderApp);
+} else {
+  renderApp();
+}
