@@ -1,0 +1,63 @@
+{
+  "status": "editorial-candidates-not-installed",
+  "tenant": "agntia",
+  "sources": [
+    {
+      "employee": "laia",
+      "folder": "laia",
+      "source": "docs/agentes/expedientes/laia/MT02-FORMACION-INICIAL.md",
+      "blob": "43003e1ae5e896f3bc88c0fc2c79ac12c1d30ddb",
+      "promptCandidate": "clientes/agntia/personas/laia/training/fundacional-prompt-candidato.md",
+      "commit": "29c2ee1f710a3e1630dc1553bd7cbfb85826d911"
+    },
+    {
+      "employee": "marcos",
+      "folder": "marcos",
+      "source": "docs/agentes/expedientes/marcos/MT02-FORMACION-INICIAL.md",
+      "blob": "55971a706bd1cd338d34cf4a7746845d4b11a34b",
+      "promptCandidate": "clientes/agntia/personas/marcos/training/fundacional-prompt-candidato.md",
+      "commit": "9c719efb20ef5bfa62b78c0448e33c3877c84ec3"
+    },
+    {
+      "employee": "pedro",
+      "folder": "pedro",
+      "source": "docs/agentes/expedientes/pedro/MT02-FORMACION-INICIAL.md",
+      "blob": "6c2aa1ba654ae0ffb7129e0f0d7bb392ef5da184",
+      "promptCandidate": "clientes/agntia/personas/pedro/training/fundacional-prompt-candidato.md",
+      "commit": "236dede63b3f2ef6b1e4533a021dd1f064c2ebca"
+    },
+    {
+      "employee": "antonio",
+      "folder": "antonio",
+      "source": "docs/agentes/expedientes/antonio/MT02-FORMACION-INICIAL.md",
+      "blob": "2eec226d7b06f0af2bab8345bb0c0d738d2105f8",
+      "promptCandidate": "clientes/agntia/personas/antonio/training/fundacional-prompt-candidato.md",
+      "commit": "b3532f86d3db4e659662a0504835a660c1d98d86"
+    },
+    {
+      "employee": "juan",
+      "folder": "juan",
+      "source": "docs/agentes/expedientes/juan/MT02-FORMACION-INICIAL.md",
+      "blob": "56c454c1a5f8997dc094e4acbe22725bf0d40c5e",
+      "promptCandidate": "clientes/agntia/personas/juan/training/fundacional-prompt-candidato.md",
+      "commit": "ce08198a6a2c547d014f4f877c1126c44ca16d3b"
+    },
+    {
+      "employee": "ana",
+      "folder": "ana-publicista",
+      "source": "docs/agentes/expedientes/ana/MT02-FORMACION-INICIAL.md",
+      "blob": "d643af0e90d149c5fdfaca10994f4145f3265a08",
+      "promptCandidate": "clientes/agntia/personas/ana-publicista/training/fundacional-prompt-candidato.md",
+      "commit": "4dd6e014e8818db740265bd2b2cf2305cc5edcc5"
+    },
+    {
+      "employee": "carla",
+      "folder": "carla",
+      "source": "docs/agentes/expedientes/carla/MT02-FORMACION-INICIAL.md",
+      "blob": "2341414eacc33310c739014931f8b322451e88a1",
+      "promptCandidate": "clientes/agntia/personas/carla/training/fundacional-prompt-candidato.md",
+      "commit": "98ee2bfaf2f0abb184323b55e709e0c3b4e63df5"
+    }
+  ],
+  "next": "Resolve native publication and authorized RAG ingestion; no automatic ingestion of prompt candidates."
+}
