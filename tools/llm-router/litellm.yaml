@@ -1,0 +1,48 @@
+# Router de modelos para los agentes de DESARROLLO. No lo usa el runtime.
+# Los agentes piden uno de estos dos nombres:
+#   gratis     Nvidia -> OpenRouter :free. Nunca gasta saldo.
+#   economico  Nvidia -> OpenRouter :free -> GLM 5.3 Flash (de pago).
+model_list:
+  - model_name: gratis
+    litellm_params: &nvidia
+      # "openai/" y no "nvidia_nim/": con ese prefijo LiteLLM ignora max_retries
+      # y repite cada fallo tres veces, lo que gasta cuota.
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/ROUTER_NVIDIA_KEY
+      rpm: 35 # tope de Nvidia: hasta 40 por minuto
+      timeout: 180
+      max_retries: 0
+  - model_name: economico
+    litellm_params: *nvidia
+
+  - model_name: reserva-gratis
+    litellm_params:
+      model: openrouter/z-ai/glm-5.3:free
+      api_key: os.environ/ROUTER_OPENROUTER_KEY
+      rpm: 18 # tope de OpenRouter :free: 20 por minuto
+      timeout: 180
+      max_retries: 0
+
+  - model_name: pago
+    litellm_params:
+      model: openrouter/z-ai/glm-5.3-flash
+      api_key: os.environ/ROUTER_OPENROUTER_KEY
+      timeout: 180
+      max_retries: 0
+
+router_settings:
+  # Sin reintentos: los intentos fallidos tambien gastan cuota en OpenRouter.
+  num_retries: 0
+  optional_pre_call_checks: ["enforce_model_rate_limits"]
+  fallbacks:
+    - gratis: ["reserva-gratis"]
+    - economico: ["reserva-gratis", "pago"]
+
+litellm_settings:
+  num_retries: 0
+  drop_params: true
+  telemetry: false
+
+general_settings:
+  master_key: os.environ/ROUTER_MASTER_KEY
