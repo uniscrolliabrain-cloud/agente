@@ -65,10 +65,14 @@ test("professional references cannot be served by a different department or gene
     await db.rawQuery("INSERT INTO cognition_v2_rag_refs(tenant,id,actor,source_id,source_version,professional_scope) VALUES($1,$2,$3,$4,$5,$6::jsonb)",["A",id,"alice",source.id,version,JSON.stringify(scope)]);
     const authorize=async()=>{};
     assert.equal(await rag.valid(identity,id),false);
-    assert.equal(await rag.valid(identity,id,{scope:{...scope,identityId:"agntia-laia"},assertAuthorized:authorize}),false);
-    assert.equal(await rag.valid(identity,id,{scope,assertAuthorized:authorize}),true);
-    assert.equal(await rag.valid(identity,id,{scope:{...scope,activationRevision:2},assertAuthorized:authorize}),false);
-    assert.equal(await rag.valid({...identity,tenantId:"B"},id,{scope,assertAuthorized:authorize}),false);
-    await assert.rejects(rag.valid(identity,id,{scope,assertAuthorized:async()=>{throw Error("REVOKED")}}),/REVOKED/);
+    assert.equal(await rag.valid(identity,id,{scope:{...scope,identityId:"agntia-laia"},pins:[{sourceId:source.id,sourceVersion:version}],assertAuthorized:authorize}),false);
+    const pins=[{sourceId:source.id,sourceVersion:version}];
+    assert.equal(await rag.valid(identity,id,{scope,assertAuthorized:authorize}),false);
+    assert.equal(await rag.valid(identity,id,{scope,pins:[],assertAuthorized:authorize}),false);
+    assert.equal(await rag.valid(identity,id,{scope,pins:[{sourceId:source.id,sourceVersion:"d".repeat(64)}],assertAuthorized:authorize}),false);
+    assert.equal(await rag.valid(identity,id,{scope,pins,assertAuthorized:authorize}),true);
+    assert.equal(await rag.valid(identity,id,{scope:{...scope,activationRevision:2},pins,assertAuthorized:authorize}),false);
+    assert.equal(await rag.valid({...identity,tenantId:"B"},id,{scope,pins,assertAuthorized:authorize}),false);
+    await assert.rejects(rag.valid(identity,id,{scope,pins,assertAuthorized:async()=>{throw Error("REVOKED")}}),/REVOKED/);
   } finally { await db.close(); }
 });
