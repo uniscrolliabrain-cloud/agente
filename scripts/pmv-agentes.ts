@@ -449,6 +449,15 @@ async function probar() {
       const again = await session.say(r.personaId, "¿Recuerdas lo que te acabo de preguntar?");
       check(again.ok && /\d+ mensajes/.test(again.reply) && again.reply.includes(" 3 mensajes"), `${r.personaId}: continuidad del hilo (historial enviado)`);
     }
+    // Secuencia transversal A/B/A: mismo founder, cada interlocutor recibe solo su propio patrimonio.
+    const tones = new Map<string, string>();
+    for (const r of roster) tones.set(r.personaId, (JSON.parse(await readFile(join(ROOT, `${COMPANY_DIR}/personas/${r.folder}/actor/identity.json`), "utf8")) as { personality: { tone: string } }).personality.tone);
+    for (const id of ["agntia-laia", "agntia-marcos", "agntia-antonio", "agntia-laia"].filter(id => tones.has(id))) {
+      const res = await session.say(id, "Te paso la palabra: resume tu función en una frase.");
+      const prompt = session.lastPrompt();
+      const leaked = [...tones].filter(([other, tone]) => other !== id && tone !== tones.get(id) && prompt.includes(tone)).map(([other]) => other);
+      check(res.ok && prompt.includes(tones.get(id)!) && leaked.length === 0, `secuencia transversal: ${id} con su identidad y sin patrimonio ajeno${leaked.length ? ` (fuga: ${leaked.join(",")})` : ""}`);
+    }
     await session.remember("Nota del founder: esta semana la prioridad es cerrar dos pilotos de clínicas dentales en Las Palmas.");
     const counts = await session.recall();
     check(counts.working >= 1, `memoria de trabajo registrada y recuperable (${JSON.stringify(counts)})`);
