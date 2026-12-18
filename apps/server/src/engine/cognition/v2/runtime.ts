@@ -366,10 +366,10 @@ export class CognitionV2Runtime {
           request.messages = [...history, latest];
           if (Buffer.byteLength(JSON.stringify(request.messages), "utf8") > 24000) throw Error("CHAT_INPUT_BUDGET");
           admittedKey = key;
-          const inputEventId = await this.db.transaction(async () => {
+          await this.db.transaction(async () => {
             const inserted = await this.db.rawQuery(`INSERT INTO cognition_v2_chat_runs(tenant,id,actor,state,persona_id,persona_digest) VALUES($1,$2,$3,'accepted',$4,$5) ON CONFLICT DO NOTHING RETURNING id`, [identity.tenantId, key, identity.actorId, personaId ?? null, profileDigest]);
             if (!inserted.length) throw Error("RUN_ALREADY_ACCEPTED");
-            return this.humanTurns.admit(identity, { threadId: request.threadId, runId: request.runId,
+            await this.humanTurns.admit(identity, { threadId: request.threadId, runId: request.runId,
               messageId: latest.id, text: humanText, inputDigest: digest(request.messages.filter(message => message.role === "user" || message.role === "assistant")) });
           });
           accepted = true;
@@ -582,7 +582,6 @@ export class CognitionV2Runtime {
             if (!await this.ledger.ackAll(identity, snapshot.id, deliveries, receiptId)) throw Error("DELIVERY_ACK_UNAVAILABLE");
           });
           prepared?.onReceipt?.({ id: receiptId, contextSnapshotId: snapshot.id });
-          subscriber.next({ type: EventType.CUSTOM, name: "response_receipt_v1", value: { threadId: request.threadId, runId: request.runId, inputEventId, receiptId, responseDigest: digest(response) } });
           timing.totalMs = Date.now() - turnStartedAt;
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
