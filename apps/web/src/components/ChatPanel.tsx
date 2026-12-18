@@ -1,3 +1,5 @@
+import type { ResponseRevisionSeries } from "../api/threads";
+import type { ResponseEdit } from "./chat/InlineResponseEditor";
 import { useState } from "react";
 import { CognitionTimeline } from "./chat/CognitionTimeline";
 import MessageList from "./MessageList";
@@ -26,6 +28,8 @@ interface ChatState {
   setRoleId?: (id: string | undefined) => void;
   personaId?: string;
   setPersonaId?: (id: string | undefined) => void;
+  responseRevisions?: ResponseRevisionSeries[];
+  editResponse?: (edit: ResponseEdit) => Promise<void>;
   messages: ChatMessage[];
   streaming: boolean;
   sendDisabled?: boolean;
@@ -116,6 +120,8 @@ export default function ChatPanel({ chat, userName }: Props) {
       <PersonaSelector value={chat.personaId} onChange={chat.setPersonaId} />
       <RoleSelector value={chat.roleId} onChange={chat.setRoleId} />
       <MessageList
+        responseRevisions={chat.responseRevisions}
+        onEdit={chat.editResponse}
         messages={chat.messages}
         streaming={chat.streaming}
         streamBuf={chat.streamBuf}
