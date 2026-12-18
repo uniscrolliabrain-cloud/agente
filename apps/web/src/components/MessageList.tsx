@@ -1,3 +1,5 @@
+import type { ResponseRevisionSeries } from "../api/threads";
+import type { ResponseEdit } from "./chat/InlineResponseEditor";
 // BUG03_MESSAGELIST_V3 - typewriter + ToolCallsGroup.
 import { ThinkingSpiral } from "./chat/ThinkingSpiral";
 import { Fragment, type ReactNode, useEffect, useRef } from "react";
@@ -7,6 +9,8 @@ import { useTypewriter } from "../hooks/useTypewriter";
 import type { ToolCall } from "../lib/toolsReducer";
 
 interface Props {
+  responseRevisions?: ResponseRevisionSeries[];
+  onEdit?: (edit: ResponseEdit) => Promise<void>;
   messages: ChatMessage[];
   streaming: boolean;
   streamBuf: string;
@@ -20,7 +24,7 @@ interface Props {
 // todos; con 500 mensajes eran ~5.000 DOM nodes y el scroll caia por debajo
 // de 30 FPS.
 const MAX_RENDERED_MESSAGES = 50;
-export default function MessageList({ messages, streaming, streamBuf, tools, onQuickAction, beforeMessages, afterMessage }: Props) {
+export default function MessageList({ responseRevisions, onEdit, messages, streaming, streamBuf, tools, onQuickAction, beforeMessages, afterMessage }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const { text: typed, typing } = useTypewriter(streamBuf, !streaming);
   const visibleMessages = messages.length > MAX_RENDERED_MESSAGES
@@ -36,7 +40,7 @@ export default function MessageList({ messages, streaming, streamBuf, tools, onQ
       {beforeMessages}
       {visibleMessages.map((m, index) => (
         <Fragment key={m.id}>
-          <MessageBubble message={m} onQuickAction={onQuickAction} />
+          <MessageBubble message={m} revision={responseRevisions?.find(s => s.messageId === m.id && s.originalContent === m.content)} onEdit={onEdit} onQuickAction={onQuickAction} />
           {afterMessage?.(messages.length - visibleMessages.length + index)}
         </Fragment>
       ))}
