@@ -4,10 +4,12 @@
 // composicion IME. Documentado en matriz-paridad.md.
 
 import { ArrowUp, Camera, Check, CodeXml, LoaderCircle, Mic, Paperclip, Square, X } from "lucide-react";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import { useAttachment } from "../../shared/attachments/useAttachment";
+
+const dictation = registerPlugin<{ dictate(): Promise<{ text: string }> }>("AgntiaDictation");
 
 interface Props {
   seed?: string;
@@ -92,6 +94,15 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
   };
 
   const startVoice = () => {
+    if (nativeAndroid) {
+      if (listening) return;
+      setVoiceError(null);
+      setListening(true);
+      void dictation.dictate().then(({ text }) => {
+        if (typeof text === "string" && text.trim()) setValue(previous => [previous.trimEnd(), text.trim()].filter(Boolean).join(" "));
+      }).catch(() => setVoiceError("Dictado no disponible en este dispositivo.")).finally(() => setListening(false));
+      return;
+    }
     if (listening) {
       recognitionRef.current?.stop();
       return;
@@ -236,7 +247,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
             className="v2-composer-tool cux-tool"
             type="button"
             onClick={startVoice}
-            disabled={streaming}
+            disabled={streaming || (nativeAndroid && listening)}
             title="Transcribir voz"
             aria-label="Transcribir voz"
             aria-pressed={listening}
