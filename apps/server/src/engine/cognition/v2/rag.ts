@@ -5,7 +5,7 @@ import { cognitiveRecordSchema } from "../../../../../../packages/domain/src/cog
 import type { ContextServingFacade } from "./context.ts";
 import { DurableEventSink, digest } from "./storage.ts";
 import { allowsProfessionalRagReference, professionalRagScopeSchema, scopedProfessionalRagReferenceId, type ProfessionalRagScope } from "./professional-rag-scope.ts";
-export type PreparedRagPort = Pick<RagService, "source" | "searchReport">;
+export type PreparedRagPort = Pick<RagService, "source" | "searchReport"> & Partial<Pick<RagService, "searchProfessionalReport">>;
 const sourceVersion = (source: RagSourceRecord) => digest([source.id, source.revision ?? null, source.contentDigest ?? null, source.indexedAt ?? null, source.updatedAt, source.status, ...(source.generation ? [source.generation] : [])]);
 export interface ProfessionalRagPin {
   sourceId: string;
@@ -21,6 +21,7 @@ export class PreparedRagContext {
     const [ref] = await this.context.projections.db.rawQuery<{ source_id: string; source_version: string; professional_scope: unknown }>(
       `SELECT source_id,source_version,professional_scope FROM cognition_v2_rag_refs WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, referenceId, identity.actorId]);
     if (!ref || !allowsProfessionalRagReference(ref.professional_scope, professional?.scope)) return false;
+    if (ref.source_id.startsWith("professional:") && ref.professional_scope === null) return false;
     if (ref.professional_scope !== null && (!professional || professional.scope.tenantId !== identity.tenantId || professional.scope.actorId !== identity.actorId)) return false;
     if (ref.professional_scope !== null && !professional?.pins?.some(pin => pin.sourceId === ref.source_id && pin.sourceVersion === ref.source_version)) return false;
     await professional?.assertAuthorized();
@@ -91,7 +92,19 @@ export class PreparedRagContext {
       await professional?.assertAuthorized();
       if(!eligiblePins.length)return {ids:[],degraded:stalePins>0,status:"no_match" as const,prepared:0,excludedStale:stalePins};
     }
-    const result = eligiblePins ? await this.rag.searchReport(identity.owner,query,5,{sourceIds:eligiblePins}) : await this.rag.searchReport(identity.owner, query, 5);
+    const reserved=eligiblePins?.filter(id=>id.startsWith("professional:")) ?? [];
+    const ordinary=eligiblePins?.filter(id=>!id.startsWith("professional:")) ?? [];
+    // Reserved sources must never be downgraded to ordinary retrieval.
+    if(reserved.length && !this.rag.searchProfessionalReport) throw Error("RAG_PROFESSIONAL_RETRIEVER_UNAVAILABLE");
+    const result=eligiblePins
+      ? reserved.length
+        ? await (async()=>{
+            const a=await this.rag.searchProfessionalReport!(identity.owner,query,5,reserved);
+            const c=ordinary.length?await this.rag.searchReport(identity.owner,query,5,{sourceIds:ordinary}):null;
+            return {hits:[...a.hits,...(c?.hits??[])].sort((a,b)=>b.score-a.score).slice(0,5),degraded:a.degraded||Boolean(c?.degraded)};
+          })()
+        : await this.rag.searchReport(identity.owner,query,5,{sourceIds:eligiblePins})
+      : await this.rag.searchReport(identity.owner,query,5);
     const ids: string[] = [];
     let excludedStale = stalePins;
     const seenHits = new Set<string>();
@@ -99,7 +112,7 @@ export class PreparedRagContext {
       const hitKey = digest([hit.sourceId, hit.id]);
       if (seenHits.has(hitKey)) continue;
       seenHits.add(hitKey);
-      if (eligiblePins && !eligiblePins.includes(hit.sourceId)) { excludedStale++; continue; }
+      if ((!scope && hit.sourceId.startsWith("professional:")) || (eligiblePins && !eligiblePins.includes(hit.sourceId))) { excludedStale++; continue; }
       const source = await this.rag.source(identity.owner, hit.sourceId);
       if (!source || source.status !== "indexed" || !hit.verified || source.id !== hit.sourceId) { excludedStale++; continue; }
       if (pins && !matchesProfessionalRagPin(source, pins)) { excludedStale++; continue; }
