@@ -185,6 +185,37 @@ export class CognitionV2Runtime {
     if (rag) runtime.preparedRag = new PreparedRagContext(runtime.context, runtime.sink, rag);
     return runtime;
   }
+  /** Explicit off-Fast preparation using the same human principal and published
+   * identity as chat. A persona ID selects a subject, never grants access.
+   * The trusted binding reader must be installed before this path is usable. */
+  async prepareProfessionalKnowledge(identity:CognitiveIdentity,personaId:string,query:string) {
+    const rag=this.preparedRag,registry=this.personaRegistry,reader=this.readProfessionalRagBindings;
+    if(!rag||!registry||!reader)throw Error("RAG_PROFESSIONAL_UNAVAILABLE");
+    const readPublication=async()=>{
+      await this.context.assertAuthorized(identity);
+      await this.reconcilePersonaActivation?.(identity.tenantId);
+      if(!authorizedConversationProfile(registry,identity,personaId))throw Error("ACTOR_CONTEXT_DENIED");
+      const published=await readPublishedActorProfessionalContext(this.db,registry,identity,personaId);
+      if(!published?.context)throw Error("RAG_PROFESSIONAL_PUBLICATION_UNAVAILABLE");
+      await this.context.assertAuthorized(identity);
+      return published;
+    };
+    return rag.prepareProfessional(identity,query,async()=>{
+      const published=await readPublication();
+      const scope:ProfessionalRagScope={tenantId:identity.tenantId,actorId:identity.actorId,
+        identityId:published.context!.identityId,publicationId:published.publicationId,
+        publicationDigest:published.publicationDigest,activationRevision:published.activationRevision,
+        activationReceiptId:published.activationReceiptId};
+      const assertCurrent=async()=>{
+        if(digest(await readPublication())!==digest(published))throw Error("RAG_PROFESSIONAL_PUBLICATION_CHANGED");
+      };
+      const bindings=await reader(identity,scope,published.knowledgeRefs);
+      const pins=await resolveProfessionalRagPins(identity,scope,published.knowledgeRefs,bindings,rag.rag,assertCurrent);
+      const {tenantId:_tenant,actorId:_actor,...subject}=scope;
+      return {...subject,pins};
+    });
+  }
+
   /** Drain one committed receipt, in the existing Slow worker, never in Fast.
    * The pending bit and the existing lane usage ledger survive process restarts.
    * A transaction serializes admission for this tenant and atomically clears the bit.
