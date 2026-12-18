@@ -1,7 +1,8 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {ReceiptCard} from "../../product/decisions/ReceiptCard";
+import {summarizeClaims,claimLabels,type ClaimState} from "../../product/decisions/effect-summary";
 import {projectPendingEffects} from "../../product/decisions/effects-projection";
-import {captureSession,ApiError} from "../../api/client";
+import {captureSession,ApiError,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
 import {readCensus,type CognitiveCensus} from "../../api/observation";
 
 // OBSERVATION_CENSUS_V1 - cada espacio muestra su lente del mismo censo real.
@@ -65,8 +66,8 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
     <h4>Qué cambió cada día</h4><Table rows={ev.steps.map(s=>[`${s.from} → ${s.to}`,`ejercicios ${d(s.exercises)} · métodos ${d(s.methods)} · SOPs ${d(s.sops)}${s.capabilities?` · capacidades ${s.capabilities.before} → ${s.capabilities.after}`:""}`])} empty="Una sola foto: mañana verás los cambios."/></>:<p>Aún no hay fotos diarias de la empresa.</p>;
   const learning=le?<><h3>Métodos usados por los agentes</h3><Table rows={le.methodUse.map(m=>[`${m.method} rev ${m.revision}`,`${m.uses} usos${m.stale?" · ⚠️ obsoleto":""}`])} empty="Ningún turno ha aplicado todavía un método confirmado."/>
     <h4>Consumo estimado {le.consumption.priced?"":"(sin precios configurados)"}</h4><Table rows={[...le.consumption.lanes.map((x):[string,string]=>[`Carril ${x.lane}`,`${x.prompts} prompts · ${x.inTokens}/${x.outTokens} tokens${x.costEur!==null?` · ${x.costEur} €`:""}`]),...le.consumption.byPersona.map((x):[string,string]=>[x.persona,`${x.turns} turnos · ${x.inTokens}/${x.outTokens} tokens${x.costEur!==null?` · ${x.costEur} €`:""}`])]}/></>:<p>Sin datos.</p>;
-  const effects=ef?<><h3>Efectos de negocio · {ef.total} registros consultados</h3><Table rows={kv(ef.totals)}/>
-    <h4>Por capacidad</h4><Table rows={ef.byCapability.map(x=>[x.capability,Object.entries(x.states).map(([k,v])=>`${k} ${v}`).join(" · ")])}/>
+  const effects=ef?<><h3>Efectos de negocio · {ef.total} registros consultados</h3><ClaimSummary effects={ef}/>
+    <h4>Por capacidad</h4><Table rows={ef.byCapability.map(x=>[x.capability,Object.entries(x.states).map(([k,v])=>`${Object.hasOwn(claimLabels,k)?claimLabels[k as ClaimState]:"Estado no reconocido"}: ${v}`).join(" · ")])}/>
     <h4>Operaciones pendientes de comprobación</h4><PendingReceipts effects={ef}/></>:<p>Sin datos.</p>;
   switch(lens){
     case "evolucion":return evolution; case "entrenamiento":return learning; case "efectos":return effects;
@@ -79,10 +80,20 @@ function Lens({c,lens}:{c:CognitiveCensus;lens:CensusLens}){
     default:return <>{circuit}{slow}{procedures}{consumption}{operations}{company}{agents}{cards}{memory}{graph}<h3>Objetos cognitivos</h3><Table rows={kv(c.objects)}/>{bus}</>;
   }
 }
+function ClaimSummary({effects}:{effects:NonNullable<CognitiveCensus["effects"]>}){
+ try{
+  const s=summarizeClaims(effects.totals,effects.total);
+  return <><p>Confirmación del adaptador no significa logro empresarial. La consulta abarca hasta 2.000 registros.</p>{s.atLimit&&<p>Se ha alcanzado el límite de consulta; pueden existir más registros.</p>}<Table rows={[...s.rows.map(r=>[r.label,r.count] as [string,number]),...(s.other?[["Estado no reconocido",s.other] as [string,number]]:[])]}/></>;
+ }catch{return <p role="alert">No se pudieron verificar los recuentos.</p>;}
+}
 function PendingReceipts({effects}:{effects:NonNullable<CognitiveCensus["effects"]>}){
  try{const rows=projectPendingEffects(effects);return <><p>Muestra de hasta 50 registros. No acredita la totalidad de operaciones pendientes.</p>{rows.length?rows.map(r=><ReceiptCard key={r.ref.id} receipt={r}/>):<p>No hay operaciones pendientes en esta consulta.</p>}</>;}catch{return <p role="alert">No se pudieron verificar los registros.</p>;}
 }
 export default function CensusPanel({lens}:{lens:CensusLens}){
+ const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+ return <ScopedCensus key={revision} lens={lens}/>;
+}
+function ScopedCensus({lens}:{lens:CensusLens}){
   const [days,setDays]=useState(30),[c,setC]=useState<CognitiveCensus|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>()=>pending.current?.abort(),[]);
@@ -96,6 +107,6 @@ export default function CensusPanel({lens}:{lens:CensusLens}){
     <label>Periodo <select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,30,90].map(d=><option key={d} value={d}>{d} días</option>)}</select></label>
     <button className="ob-btn" disabled={busy} onClick={()=>void read()}>Actualizar</button>
     {busy&&<p role="status">Consultando…</p>}{error&&<p role="alert">{error}</p>}
-    {c&&<><p>{c.tenantId} · {new Date(c.period.from).toLocaleDateString()} → {new Date(c.period.until).toLocaleDateString()}</p><Lens c={c} lens={lens}/></>}
+    {c&&<><p>{new Date(c.period.from).toLocaleDateString()} → {new Date(c.period.until).toLocaleDateString()}</p><Lens c={c} lens={lens}/></>}
   </section>;
 }

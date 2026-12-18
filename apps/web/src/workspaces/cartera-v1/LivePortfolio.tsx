@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from "react";
 import {apiFetch,captureSession,ApiError} from "../../api/client";
 import {coverUrl} from "./catalog";
+import {ProjectBoard} from "../../product/work/ProjectBoard";
+import "../tasks-automations-v1/workspace.css";
 import {projectPortfolio,searchDirectory,matchingProjects,projectStatus} from "../../product/company/directory";
 import {validatePortfolioPage,type PortfolioProject,type PortfolioCursor} from "./live-portfolio-model";
 const when=(at:string)=>Number.isFinite(Date.parse(at))?new Date(at).toLocaleDateString("es-ES",{dateStyle:"medium"}):"Fecha no disponible";
@@ -13,6 +15,7 @@ export default function LivePortfolio(){
  const [session]=useState(captureSession),[rows,setRows]=useState<PortfolioProject[]>([]),[cursor,setCursor]=useState<PortfolioCursor|null>(null);
  const [request,setRequest]=useState<{cursor:PortfolioCursor|null;revision:number}>({cursor:null,revision:0});
  const [state,setState]=useState<"loading"|"ready"|"error">("loading"),[error,setError]=useState("");
+ const [board,setBoard]=useState(false);
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("Todos"),[saved,setSaved]=useState<string[]>([]),[selected,setSelected]=useState<string|null>(null),[hero,setHero]=useState<string|null>(null),[tab,setTab]=useState("Resumen");
  useEffect(()=>{
   const controller=new AbortController();setState("loading");
@@ -35,10 +38,10 @@ export default function LivePortfolio(){
  function open(id:string){setSelected(id);setTab("Resumen");}
  function toggle(id:string){setSaved(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
  const shelf=(title:string,items:PortfolioProject[])=><Rail key={title} title={title} items={items} open={open} saved={saved} toggle={toggle}/>;
- return <main className="cv-root"><header className="cv-heading"><small>SISTEMA OPERATIVO EMPRESARIAL</small><h1>Cartera.</h1><p>Las relaciones que hacen crecer tu empresa.</p><p>Proyectos de tu ámbito personal en la empresa activa. Mi lista es temporal.</p><input aria-label="Buscar cartera" placeholder="Buscar proyecto…" value={query} onChange={e=>setQuery(e.target.value)}/><button onClick={refresh}>Actualizar</button><nav>{["Todos","Cliente","Proyecto","Lead","Campaña","Propuesta","Factura","Contrato","Soporte"].map(k=><button key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{k}</button>)}</nav></header>
+ return <main className="cv-root"><header className="cv-heading"><small>SISTEMA OPERATIVO EMPRESARIAL</small><h1>Cartera.</h1><p>Las relaciones que hacen crecer tu empresa.</p><p>Proyectos de tu ámbito personal en la empresa activa. Mi lista es temporal.</p><input aria-label="Buscar cartera" placeholder="Buscar proyecto…" value={query} onChange={e=>setQuery(e.target.value)}/><button onClick={refresh}>Actualizar</button><button aria-pressed={board} onClick={()=>setBoard(v=>!v)}>{board?"Ver cartera":"Ver tablero"}</button><nav>{["Todos","Cliente","Proyecto","Lead","Campaña","Propuesta","Factura","Contrato","Soporte"].map(k=><button key={k} aria-pressed={filter===k} onClick={()=>setFilter(k)}>{k}</button>)}</nav></header>
  {state==="error"?<p role="alert">{error}</p>:state==="loading"?<p role="status">Cargando cartera…</p>:!supported?<p>Esta categoría no está conectada a una fuente autorizada.</p>:<>
- {featured&&<section className="cv-hero" style={{backgroundImage:"linear-gradient(90deg,#171322e8,transparent),url("+coverUrl("work")+")"}}><small>PROYECTO · {projectStatus(featured.status)}</small><h2>{featured.name}</h2><p>Actualizado: {when(featured.updatedAt)}</p><div><button onClick={()=>open(featured.id)}>Revisar ahora</button><button onClick={()=>toggle(featured.id)}>{saved.includes(featured.id)?"✓ En mi lista":"+ Mi lista"}</button></div><nav>{visible.slice(0,6).map(p=><button key={p.id} aria-label={p.name} aria-pressed={featured.id===p.id} onClick={()=>setHero(p.id)}>●</button>)}</nav></section>}
- {shelf("Mi lista temporal",visible.filter(p=>saved.includes(p.id)))}{shelf("Explorar cartera",visible)}{shelf("Seguir trabajando",visible.filter(p=>p.status==="active"))}
+ {board?<ProjectBoard items={visible} onOpen={open}/>:<>{featured&&<section className="cv-hero" style={{backgroundImage:"linear-gradient(90deg,#171322e8,transparent),url("+coverUrl("work")+")"}}><small>PROYECTO · {projectStatus(featured.status)}</small><h2>{featured.name}</h2><p>Actualizado: {when(featured.updatedAt)}</p><div><button onClick={()=>open(featured.id)}>Revisar ahora</button><button onClick={()=>toggle(featured.id)}>{saved.includes(featured.id)?"✓ En mi lista":"+ Mi lista"}</button></div><nav>{visible.slice(0,6).map(p=><button key={p.id} aria-label={p.name} aria-pressed={featured.id===p.id} onClick={()=>setHero(p.id)}>●</button>)}</nav></section>}
+ {shelf("Mi lista temporal",visible.filter(p=>saved.includes(p.id)))}{shelf("Explorar cartera",visible)}{shelf("Seguir trabajando",visible.filter(p=>p.status==="active"))}</>}
  <p>Valor, progreso, cobros y riesgos: fuentes verificadas pendientes.</p>{!visible.length&&<p>No hay proyectos en los registros cargados. Los datos históricos sin ámbito empresarial no se incluyen.</p>}
  {cursor&&<button onClick={()=>setRequest(old=>({cursor,revision:old.revision+1}))}>Cargar más</button>}
  </>}

@@ -8,9 +8,13 @@ import { ApiError, captureSession, handleUnauthorized, isSyntheticWorkspace, sub
 import { readChatEventStream, type AgUiEvent } from "./chat-stream";
 export { readChatEventStream, type AgUiEvent } from "./chat-stream";
 
+import { snapshotChatNavigation, type ChatNavigationContext } from "./chat-navigation";
+export { snapshotChatNavigation, type ChatNavigationContext } from "./chat-navigation";
+
 export type WorkspaceReferenceHint = {workspaceId: string; viewId: string; entityId?: string};
 
 export interface RunInput {
+  navigationContext?: ChatNavigationContext;
   threadId: string;
   runId: string;
   messages: { id: string; role: string; content: string }[];
@@ -32,13 +36,14 @@ export async function streamChat(
   onEvent: (event: AgUiEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
+  const frozenInput = input.navigationContext ? { ...input, navigationContext: snapshotChatNavigation(input.navigationContext) } : input;
   const { session, isCurrent, assertCurrent } = captureSession();
   const sessionAbort = new AbortController();
   const unsubscribe = subscribeToSessionChanges(() => {
     if (!isCurrent()) sessionAbort.abort();
   });
   try {
-    await streamForSession(input, onEvent, AbortSignal.any([signal, sessionAbort.signal]), session, assertCurrent);
+    await streamForSession(frozenInput, onEvent, AbortSignal.any([signal, sessionAbort.signal]), session, assertCurrent);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) assertCurrent();
     throw error;
@@ -85,6 +90,7 @@ async function streamForSession(
         ...(input.personaId ? { personaId: input.personaId } : {}),
         ...(input.interlocutorChoice ? { interlocutorChoice: input.interlocutorChoice } : {}),
         ...(input.workspaceReference ? {workspaceReference: input.workspaceReference} : {}),
+        ...(input.navigationContext ? { navigationContext: input.navigationContext } : {}),
       },
     }),
     signal,
