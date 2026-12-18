@@ -229,7 +229,7 @@ export default function App() {
 
   if (!auth.isAuthenticated) {
     // The production site opens real sign-in from both entry URLs.
-    if (demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
+    if (demoEnabled && !auth.error && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
     return <LoginV3 onLogin={auth.login} {...(demoEnabled ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />;
   }
 

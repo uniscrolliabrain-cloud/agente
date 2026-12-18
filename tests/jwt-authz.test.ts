@@ -96,6 +96,29 @@ test("un JWT valido sin membresia no entra; con la membresia dada de alta, entra
   assert.equal(response.headers.get("x-tenant-id"), "agntia");
 });
 
+test("Supabase mode preserves public login routes and validates opaque sessions", async () => {
+  for (const provider of ["google", "github"]) {
+    const callback = await server.app.request(`/api/auth/oauth/${provider}/callback`);
+    assert.equal(callback.status, 400, "callback must reach its own state/code validation");
+  }
+  const login = await server.app.request("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "duena@agntia.local", password: "contrasena-larga-1" }),
+  });
+  assert.equal(login.status, 200);
+  const { token } = (await login.json()) as { token: string };
+  assert.match(token, /^[A-Za-z0-9_-]{43}$/);
+  const me = await server.app.request("/api/auth/me", { headers: auth(token) });
+  assert.equal(me.status, 200, "persisted opaque session must resolve its authorized tenant");
+  assert.equal((await me.json() as { id: string }).id, userId);
+  assert.equal((await server.app.request("/api/auth/me", { headers: auth("A".repeat(43)) })).status, 401);
+  assert.equal((await server.app.request("/api/auth/me")).status, 401);
+  const logout = await server.app.request("/api/auth/logout", { method: "POST", headers: auth(token) });
+  assert.equal(logout.status, 200);
+  assert.equal((await server.app.request("/api/auth/me", { headers: auth(token) })).status, 401);
+});
+
 test("un JWT con firma invalida es 401 aunque los claims sean perfectos", async () => {
   const valid = signHs256({ sub: "supa-user-1", tenant: "agntia" });
   const [header, payload] = valid.split(".");

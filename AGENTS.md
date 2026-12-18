@@ -31,3 +31,7 @@ Los cambios de autoridad, persistencia, configuración productiva y contratos co
 ## Continuidad de trabajos extensos
 
 Cuando el responsable apruebe una campaña documental encadenada, cada nodo debe identificar tarea concreta, entregable persistente, criterio de aceptación y transición al siguiente nodo. Los documentos permiten relevar modelos y preservar contexto, pero no se autoejecutan ni otorgan autoridad. Mantener separados manual estable, instrucciones temporales e informes. La metodología histórica se conserva en [legacy/SOP_CODE_AGENTS.md](docs/legacy/SOP_CODE_AGENTS.md); no constituye un mandato activo.
+
+## Operaciones de infraestructura (Agntia Ops)
+
+Para problemas de acceso o despliegue, consultar [procedimiento](docs/operaciones/agntia-ops/OPERACION.md) y ejecutar el Doctor sin credenciales desde la sesión de código. Las sondas autenticadas y mutaciones corresponden al runner autorizado; no solicitar valores secretos al fundador ni volcar el entorno. `NOT_RUN`/`NOT_CERTIFIED` nunca equivalen a éxito.

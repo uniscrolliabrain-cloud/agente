@@ -68,10 +68,26 @@ jobs:
             echo "::error::entorno de despliegue invalido"
             exit 1
           fi
+          if [ "$ENV" = "preview" ]; then
+            if [ "$APP" = "agntiapro-api" ] || [ "$APP" = "agntiapro-worker" ] || [ "$WORKER" = "agntiapro-api" ] || [ "$WORKER" = "agntiapro-worker" ]; then
+              echo "::error::preview no puede desplegar en las apps productivas conocidas"
+              exit 1
+            fi
+            EXPECTED_CONFIG=stg
+          else
+            EXPECTED_CONFIG=prd
+          fi
+          if [ -n "$REQUESTED_DOPPLER_CONFIG" ] && [ "$REQUESTED_DOPPLER_CONFIG" != "$EXPECTED_CONFIG" ]; then
+            echo "::error::config Doppler incompatible con el entorno"
+            exit 1
+          fi
+          echo "doppler_config=$EXPECTED_CONFIG" >> "$GITHUB_OUTPUT"
           echo "app=$APP" >> "$GITHUB_OUTPUT"
           echo "worker=$WORKER" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
           echo "Desplegando $ENV -> api=$APP worker=$WORKER"
+        env:
+          REQUESTED_DOPPLER_CONFIG: ${{ vars.DOPPLER_CONFIG }}
       # DEPLOY_SECRETS_DENYLIST_V1 - Doppler contiene tokens de infraestructura
       # (Cloudflare, Fly, Doppler, GitHub, Vercel, Neon) que el runtime NO usa.
       # Antes se importaba el config entero en las dos apps: cualquier bug de
@@ -97,11 +113,11 @@ jobs:
       - name: verificar acceso a Doppler
         run: |
           set -euo pipefail
-          count=$(doppler secrets download --no-file --format json --config "$DOPPLER_CONFIG" | jq 'length')
+          count=$(doppler secrets download --no-file --format json --project agntiapro --config "$DOPPLER_CONFIG" | jq 'length')
           echo "doppler ok: config=$DOPPLER_CONFIG claves=$count"
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
-          DOPPLER_CONFIG: ${{ vars.DOPPLER_CONFIG || 'prd' }}
+          DOPPLER_CONFIG: ${{ steps.target.outputs.doppler_config }}
 
       - name: importar secretos en la api
         run: |
@@ -125,13 +141,13 @@ jobs:
             | select(.key != "GITHUB_TOKEN")
             | select(.key | IN("SENTRY_AUTH_TOKEN", "SENTRY_CLIENT_SECRET", "SENTRY_API_TOKEN") | not)
             | "\(.key)=\(.value)"'
-          doppler secrets download --no-file --format json --config "$DOPPLER_CONFIG" \
+          doppler secrets download --no-file --format json --project agntiapro --config "$DOPPLER_CONFIG" \
             | python3 scripts/merge-runtime-secrets.py \
             | jq -r --argjson panel_env "$panel_env" "$filter" | flyctl secrets import -a "$APP" --stage
         env:
           DEPLOY_ENVIRONMENT: ${{ github.event.inputs.environment || 'production' }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
-          DOPPLER_CONFIG: ${{ vars.DOPPLER_CONFIG || 'prd' }}
+          DOPPLER_CONFIG: ${{ steps.target.outputs.doppler_config }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           APP: ${{ steps.target.outputs.app }}
           # Names are separate accounts, not interchangeable aliases.
@@ -151,12 +167,12 @@ jobs:
             | select(.key != "GITHUB_TOKEN")
             | select(.key | IN("SENTRY_AUTH_TOKEN", "SENTRY_CLIENT_SECRET", "SENTRY_API_TOKEN") | not)
             | "\(.key)=\(.value)"'
-          doppler secrets download --no-file --format json --config "$DOPPLER_CONFIG" \
+          doppler secrets download --no-file --format json --project agntiapro --config "$DOPPLER_CONFIG" \
             | python3 scripts/merge-runtime-secrets.py \
             | jq -r "$filter" | flyctl secrets import -a "$WORKER" --stage
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
-          DOPPLER_CONFIG: ${{ vars.DOPPLER_CONFIG || 'prd' }}
+          DOPPLER_CONFIG: ${{ steps.target.outputs.doppler_config }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           WORKER: ${{ steps.target.outputs.worker }}
           # Names are separate accounts, not interchangeable aliases.
