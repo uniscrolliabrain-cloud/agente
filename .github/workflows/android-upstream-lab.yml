@@ -1,0 +1,44 @@
+name: Android upstream lab
+on:
+  push:
+    branches: [android]
+    paths:
+      - apps/android/lab/upstreams.lock.json
+      - .github/workflows/android-upstream-lab.yml
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch pinned sources without executing upstream code
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess, tempfile
+          lock = json.loads(pathlib.Path("apps/android/lab/upstreams.lock.json").read_text())
+          allowed = {
+              "mobile-mcp": "https://github.com/mobile-next/mobile-mcp.git",
+              "mobilewright": "https://github.com/mobile-next/mobilewright.git",
+              "mobilerun": "https://github.com/droidrun/mobilerun.git",
+          }
+          with tempfile.TemporaryDirectory() as tmp:
+              for item in lock["dependencies"]:
+                  name, url, sha = item["name"], item["repository"], item["commit"]
+                  assert allowed.get(name) == url and re.fullmatch(r"[a-f0-9]{40}", sha)
+                  dest = pathlib.Path(tmp) / name
+                  dest.mkdir()
+                  def git(*args):
+                      return subprocess.check_output(["git", "-C", str(dest), *args], text=True)
+                  git("init", "-q")
+                  git("fetch", "--depth=1", "--no-tags", url, sha)
+                  assert git("rev-parse", "FETCH_HEAD").strip() == sha
+                  license_text = git("show", sha + ":LICENSE")
+                  expected = "MIT License" if item["license"] == "MIT" else "Apache License"
+                  assert expected in license_text
+                  files = git("ls-tree", "-r", "--name-only", sha).splitlines()
+                  print(name, sha, "license marker verified;", len(files), "files")
+          PY
