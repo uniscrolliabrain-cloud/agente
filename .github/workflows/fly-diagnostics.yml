@@ -1,0 +1,45 @@
+name: Fly read-only diagnostics
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fly-diagnostics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fly-read-only-diagnostics
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - name: Inspect machines and volumes (GET only)
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${FLY_API_TOKEN:?Missing Fly token}"
+          failed=0
+          for app in agntiapro-api agntiapro-worker agente-eb4t4a; do
+            echo "App: $app"
+            for resource in machines volumes; do
+              if ! body=$(curl --fail --silent --show-error --max-time 20 -H "Authorization: Bearer $FLY_API_TOKEN" "https://api.machines.dev/v1/apps/$app/$resource"); then
+                echo "::warning::Unable to read $app/$resource"
+                failed=1
+                continue
+              fi
+              if [ "$resource" = machines ]; then
+                jq -e 'if type == "array" then map({id,name,state,region,image: .image_ref.tag, image_digest: .image_ref.digest, updated_at}) else error("Unexpected response") end' <<< "$body"
+              else
+                jq -e 'if type == "array" then map({id,name,state,region,size_gb,attached_machine_id}) else error("Unexpected response") end' <<< "$body"
+              fi
+            done
+          done
+          exit "$failed"
+      - name: Public API health status
+        if: always()
+        run: |
+          curl --fail --silent --show-error --max-time 20 --output /dev/null --write-out 'API HTTP %{http_code}\n' https://agntiapro-api.fly.dev/api/health
