@@ -761,11 +761,11 @@ async function openStore(
   // INDEX_CONCURRENTLY ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Postgres real: fuera de transaccion para no bloquear escrituras.
   // PGlite ignora CONCURRENTLY pero no se queja porque no hay transaccion envolvente.
   if (options.databaseUrl) {
+    // Autovacuum updates planner statistics independently of API startup.
     try {
       await database.query(
         "CREATE INDEX CONCURRENTLY IF NOT EXISTS records_kind_updated_idx ON records(kind, updated_at)"
       );
-      await database.query("ANALYZE records");
     } catch { /* el indice puede existir ya, o el rol no tiene permiso */ }
   } else {
     await database.query(
