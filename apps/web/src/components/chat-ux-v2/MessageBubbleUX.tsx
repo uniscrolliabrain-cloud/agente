@@ -1,3 +1,8 @@
+import ResponseHistory from "../chat/ResponseHistory";
+import type { ResponseRevisionSeries } from "../../api/threads";
+import type { ResponseEdit } from "../chat/InlineResponseEditor";
+import InlineResponseEditor from "../chat/InlineResponseEditor";
+import ResponseActions from "../chat/ResponseActions";
 // CHAT_UX_V2_MESSAGE_BUBBLE - copia adaptada de MessageBubble.tsx (main
 // d7260009). Conserva copiar, quick actions, herramientas y adjunto. Unica
 // diferencia visual: el texto del asistente se lee como markdown seguro.
@@ -11,20 +16,23 @@ import type { ChatMessage } from "../../types/api";
 import Markdown from "./Markdown";
 
 interface Props {
+  revision?: ResponseRevisionSeries;
+  onEdit?: (edit: ResponseEdit) => Promise<void>;
   message: ChatMessage;
   onQuickAction?: (kind: "responder" | "resumir" | "traducir", text: string) => void;
   /** Entrada animada solo para mensajes que llegan en esta sesion. */
   enter?: boolean;
 }
 
-export default function MessageBubbleUX({ message, onQuickAction, enter }: Props) {
+export default function MessageBubbleUX({ revision, onEdit, message, onQuickAction, enter }: Props) {
+  const displayed = revision?.revisions.at(-1)?.content ?? message.content;
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
   const [preview] = useState<{ url: string; name: string; mimeType?: string } | null>(null);
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(message.content);
+      await navigator.clipboard.writeText(displayed);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -61,9 +69,10 @@ export default function MessageBubbleUX({ message, onQuickAction, enter }: Props
         {message.author && <div style={{ fontSize: 12, fontWeight: 600, color: "var(--v2-text-3)", marginBottom: 2 }}>{message.author}</div>}
         {toolList.length > 0 && <ToolCallsGroup tools={toolList} />}
         <div className="v2-assistant-text cux-assistant-text">
-          <Markdown text={message.content} />
+          {onEdit && message.role === "assistant" ? <InlineResponseEditor messageId={message.id} content={displayed} onCommit={onEdit} render={text => <Markdown text={text} />} /> : <Markdown text={displayed} />}
         </div>
 
+        {revision && <ResponseHistory series={revision} onRestore={onEdit} />}
         {message.content && (
           <div className="cux-actions">
             <button
@@ -76,26 +85,27 @@ export default function MessageBubbleUX({ message, onQuickAction, enter }: Props
             >
               {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
             </button>
+            <ResponseActions text={displayed} />
             {onQuickAction && (
               <>
                 <button
                   type="button"
                   className="v2-tag cux-tag"
-                  onClick={() => onQuickAction("responder", message.content)}
+                  onClick={() => onQuickAction("responder", displayed)}
                 >
                   Responder
                 </button>
                 <button
                   type="button"
                   className="v2-tag cux-tag"
-                  onClick={() => onQuickAction("resumir", message.content)}
+                  onClick={() => onQuickAction("resumir", displayed)}
                 >
                   Resumir
                 </button>
                 <button
                   type="button"
                   className="v2-tag cux-tag"
-                  onClick={() => onQuickAction("traducir", message.content)}
+                  onClick={() => onQuickAction("traducir", displayed)}
                 >
                   Traducir
                 </button>
