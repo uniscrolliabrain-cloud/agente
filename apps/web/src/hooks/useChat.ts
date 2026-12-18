@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges } from "../api/client";
 import { streamChat, type AgUiEvent, type WorkspaceReferenceHint } from "../api/chat";
-import { getThread, saveThreadMessages, type ThreadInterlocutor } from "../api/threads";
+import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseRevisionSeries, type ThreadInterlocutor } from "../api/threads";
 import { useInterlocutor } from "../transversal/useInterlocutor";
 import { parseInterlocutorEvent } from "../transversal/custom-event";
 import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
-import type { ChatAttachment, ChatMessage } from "../types/api";
+import type { ChatAttachment, ChatMessage, ResponseReceiptReference } from "../types/api";
 
 // AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
 // y ejecucion esta vinculado el hilo que esta mirando.
@@ -36,6 +36,10 @@ export function useChat(
   const revision = useSyncExternalStore(subscribeToSessionChanges, getSessionRevision, getSessionRevision);
   const loadedRevision = useRef<number | null>(null);
   const threadVersion = useRef<string | null>(null);
+  const [responseRevisions, setResponseRevisions] = useState<ResponseRevisionSeries[]>([]);
+  const [revisionsReady, setRevisionsReady] = useState(false);
+  const editFlight = useRef<object | null>(null);
+  const editScope = useRef<object | null>(null);
   const [historyBlocked, setHistoryBlocked] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
@@ -60,6 +64,11 @@ export function useChat(
     setLine(null);
     setChoice(null);
     speaker.current = null;
+    const scope = {};
+    editScope.current = scope;
+    editFlight.current = null;
+    setResponseRevisions([]);
+    setRevisionsReady(false);
     loadedRevision.current = null;
     threadVersion.current = null;
     setHistoryBlocked(false);
@@ -88,6 +97,13 @@ export function useChat(
         setLine(thread.transversalInterlocutor?.threadId === threadId ? thread.transversalInterlocutor : null);
         setAutomation((thread as { automation?: ThreadAutomation | null }).automation ?? null);
         setError(null);
+        try {
+          const result = await getResponseRevisions(threadId);
+          if (!cancelled && session.isCurrent() && editScope.current === scope) {
+            setResponseRevisions(result.series);
+            setRevisionsReady(true);
+          }
+        } catch { /* History remains readable; editing fails closed. */ }
       } catch (err) {
         if (cancelled || !session.isCurrent()) return;
         setError(err instanceof Error ? err.message : "No se pudo cargar la conversación");
@@ -95,6 +111,7 @@ export function useChat(
     })();
     return () => {
       cancelled = true;
+      if (editScope.current === scope) editScope.current = null;
       const previousRun = abortRef.current;
       abortRef.current = null;
       previousRun?.abort();
@@ -110,7 +127,7 @@ export function useChat(
     async (text: string, attachment?: ChatAttachment, chosen?: InterlocutorRef) => {
       if (loadedRevision.current !== getSessionRevision()) return;
       const session = captureSession();
-      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || !threadVersion.current) return;
+      if ((!text.trim() && !attachment) || streaming || historyBlocked || !threadId || loadedThreadId !== threadId || abortRef.current || editFlight.current || !threadVersion.current) return;
       const expectedUpdatedAt = threadVersion.current;
       const trimmed = text.trim();
       const userMsg: ChatMessage = {
@@ -135,6 +152,8 @@ export function useChat(
         ? `${trimmed || "(sin texto)"}\n\n[Adjunto: ${attachment.name}, id: ${attachment.id}]`
         : trimmed;
 
+      const runId = uid();
+      const receiptState: { reference?: ResponseReceiptReference } = {};
       let assistantText = "";
       let author = speaker.current ?? line?.display?.displayName;
       let interrupted = true;
@@ -167,7 +186,7 @@ export function useChat(
         await streamChat(
           {
             threadId,
-            runId: uid(),
+            runId,
             ...(roleId ? { roleId } : {}),
             ...(line ? (selection ? { interlocutorChoice: selection } : {}) : personaId ? { personaId } : {}),
             ...(workspaceReference ? { workspaceReference } : {}),
@@ -196,6 +215,14 @@ export function useChat(
             ) {
               assistantText += event.delta;
               pushText(assistantText);
+            } else if (event.type === "CUSTOM" && event.name === "response_receipt_v1") {
+              const value = event.value as Partial<ResponseReceiptReference> | null;
+              if (receiptState.reference || !value || value.threadId !== threadId || value.runId !== runId ||
+                  typeof value.inputEventId !== "string" || !/^human:[a-f0-9]{64}$/.test(value.inputEventId) ||
+                  typeof value.receiptId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.receiptId) ||
+                  typeof value.responseDigest !== "string" || !/^[a-f0-9]{64}$/.test(value.responseDigest))
+                throw Error("Referencia de respuesta no verificable");
+              receiptState.reference = {threadId, runId, inputEventId:value.inputEventId, receiptId:value.receiptId, responseDigest:value.responseDigest};
             } else if (event.type === "RUN_STARTED") {
               localTools = toolsReducer(localTools, { type: "RUN_STARTED" });
               setTools([...localTools]);
@@ -233,9 +260,10 @@ export function useChat(
           return;
         }
         const finalAssistant: ChatMessage = {
-          id: uid(),
+          id: receiptState.reference?.receiptId ?? uid(),
           role: "assistant",
-          content: assistantText.trim(),
+          content: receiptState.reference ? assistantText : assistantText.trim(),
+          ...(receiptState.reference ? { responseReceipt: receiptState.reference } : {}),
           timestamp: now(),
           tools: localTools.length > 0 ? localTools : undefined,
           ...(line && author ? { author } : {}),
@@ -290,6 +318,48 @@ export function useChat(
     if (last) void send(last.content, undefined, candidate.ref);
   }, [messages, send]);
 
+  const editResponse = useCallback(async (edit: { messageId: string; expectedContent: string; content: string }) => {
+    const session = captureSession();
+    const scope = editScope.current;
+    if (!enabled || !scope || !session.isCurrent() || loadedRevision.current !== getSessionRevision() ||
+        !threadId || loadedThreadId !== threadId || !revisionsReady || historyBlocked ||
+        streaming || abortRef.current || editFlight.current)
+      throw new Error("Edición no disponible en este momento");
+    const original = messages.find(m => m.id === edit.messageId && m.role === "assistant");
+    const previous = responseRevisions.find(s => s.messageId === edit.messageId && s.originalContent === original?.content);
+    if (!original || (previous?.revisions.at(-1)?.content ?? original.content) !== edit.expectedContent)
+      throw new Error("La respuesta cambió; vuelve a abrir la edición");
+    const revisionId = crypto.randomUUID();
+    const flight = {};
+    editFlight.current = flight;
+    try {
+      const result = await commitResponseRevision(threadId, { ...edit, revisionId });
+      if (!session.isCurrent() || editScope.current !== scope) throw new Error("La conversación cambió");
+      const series = result.series;
+      if (series.messageId !== original.id || series.originalContent !== original.content ||
+          series.revisions.at(-1)?.id !== revisionId || series.revisions.at(-1)?.content !== edit.content)
+        throw new Error("Recibo de revisión no verificable");
+      setResponseRevisions(old => [...old.filter(s => s.messageId !== series.messageId), series]);
+    } catch (err) {
+      // Reconcile on ambiguous failure before enabling another write.
+      if (session.isCurrent() && editScope.current === scope) {
+        try {
+          const result = await getResponseRevisions(threadId);
+          if (session.isCurrent() && editScope.current === scope) {
+            setResponseRevisions(result.series);
+            const saved = result.series.find(s => s.messageId === edit.messageId && s.originalContent === original.content);
+            if (saved?.revisions.at(-1)?.id === revisionId && saved.revisions.at(-1)?.content === edit.content) return;
+          }
+        } catch {
+          if (session.isCurrent() && editScope.current === scope) setRevisionsReady(false);
+        }
+      }
+      throw err;
+    } finally {
+      if (editFlight.current === flight) editFlight.current = null;
+    }
+  }, [enabled, threadId, loadedThreadId, revisionsReady, historyBlocked, streaming, messages, responseRevisions]);
+
   const cancel = useCallback(() => {
     abortRef.current?.abort();
   }, []);
@@ -302,6 +372,9 @@ export function useChat(
     tools: loadedRevision.current === revision && loadedThreadId === threadId ? tools : [],
     error: loadedRevision.current === revision || loadedRevision.current === null ? error : null,
     automation: loadedRevision.current === revision && loadedThreadId === threadId ? automation : null,
+    responseRevisions: loadedRevision.current === revision && loadedThreadId === threadId ? responseRevisions : [],
+    // Keep the editor mounted during a run or reconciliation; the callback itself denies unsafe writes.
+    editResponse: enabled && loadedRevision.current === revision && loadedThreadId === threadId ? editResponse : undefined,
     send,
     cancel,
     threadId,
