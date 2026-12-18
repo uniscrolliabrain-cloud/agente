@@ -66,3 +66,40 @@ export function createProfessionalRagBindingReader(db: Pick<import("../../../db.
     return rows.map(row=>bindingSchema.parse(row.binding));
   };
 }
+
+/** Internal publication adapter. The caller must supply a trusted governance
+ * verifier binding the exact document, owner, source version and activation.
+ * Not an HTTP handler and not enabled by default. */
+export async function registerProfessionalRagBinding(
+  db: import("../../../db.ts").Store,
+  identity:CognitiveIdentity, rawScope:ProfessionalRagScope,
+  declaredRefs:readonly string[], rawBinding:unknown,
+  rag:Pick<PreparedRagPort,"source">,
+  approvalId:string,
+  assertApproved:(proof:{tenantId:string;approvalId:string;digest:string},tx:import("../../../db.ts").Store)=>Promise<void>,
+  assertCurrent:()=>Promise<void>,
+) {
+  const {digest}=await import("./storage.ts");
+  const scope=professionalRagScopeSchema.parse(rawScope);
+  const binding=bindingSchema.parse(rawBinding);
+  if(!approvalId.trim()||!binding.documentId.startsWith("professional:")||
+    binding.classification!=="professional"||!declaredRefs.includes(binding.ref))
+    throw Error("RAG_BINDING_PUBLICATION_DENIED");
+  const id=digest(["professional-rag-binding-v1",scope.tenantId,identity.actorId,identity.owner,scope.publicationId,binding.ref]);
+  const proof={tenantId:scope.tenantId,approvalId,digest:digest(["professional-rag-binding-approval-v1",scope,identity.owner,binding])};
+  return db.transaction(async tx=>{
+    await tx.rawQuery("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",["actor-publication:"+scope.tenantId]);
+    await assertApproved(proof,tx);
+    const pins=await resolveProfessionalRagPins(identity,scope,declaredRefs,[binding],rag,assertCurrent);
+    if(pins.length!==1||pins[0]?.sourceId!==binding.documentId)throw Error("RAG_BINDING_SOURCE_UNAVAILABLE");
+    const row={id,actorId:identity.actorId,owner:identity.owner,binding,approvalId,approvalDigest:proof.digest};
+    const prior=await tx.get(scope.tenantId,"actor-professional-rag-bindings",id);
+    if(prior){
+      if(digest(prior)!==digest(row))throw Error("RAG_BINDING_CONFLICT");
+    }else if(!await tx.insertIfAbsent(scope.tenantId,"actor-professional-rag-bindings",row))
+      throw Error("RAG_BINDING_CONFLICT");
+    await assertCurrent();
+    await assertApproved(proof,tx);
+    return {id,sourceId:binding.documentId,sourceVersion:binding.sourceVersion};
+  });
+}
