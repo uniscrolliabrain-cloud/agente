@@ -47,7 +47,7 @@ jobs:
         run: |
           target=android/app/src/main/java/com/agntiapro/android
           test -f "$target/MainActivity.java"
-          cp native/SessionVaultPlugin.java native/DeviceInfoPlugin.java native/DictationPlugin.java native/NotificationsPlugin.java native/DeviceIdentityPlugin.java native/AssistantRolePlugin.java "$target/"
+          cp native/SessionVaultPlugin.java native/DeviceInfoPlugin.java native/DictationPlugin.java native/NotificationsPlugin.java native/DeviceIdentityPlugin.java native/AssistantRolePlugin.java native/OverlayPermissionPlugin.java "$target/"
           python3 - <<'PY'
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
@@ -60,6 +60,9 @@ jobs:
           permission = "android.permission.POST_NOTIFICATIONS"
           if not any(e.get(attr) == permission for e in root.findall("uses-permission")):
               root.insert(0, ET.Element("uses-permission", {attr: permission}))
+          overlay = "android.permission.SYSTEM_ALERT_WINDOW"
+          if not any(e.get(attr) == overlay for e in root.findall("uses-permission")):
+              root.insert(0, ET.Element("uses-permission", {attr: overlay}))
           activity = next(e for e in root.find("application").findall("activity") if e.get(attr) in (".MainActivity", "com.agntiapro.android.MainActivity"))
           assist = ET.SubElement(activity, "intent-filter")
           ET.SubElement(assist, "action", {attr: "android.intent.action.ASSIST"})
@@ -77,6 +80,7 @@ jobs:
                   registerPlugin(NotificationsPlugin.class);
                   registerPlugin(DeviceIdentityPlugin.class);
                   registerPlugin(AssistantRolePlugin.class);
+                  registerPlugin(OverlayPermissionPlugin.class);
                   super.onCreate(savedInstanceState);
               }
           }
