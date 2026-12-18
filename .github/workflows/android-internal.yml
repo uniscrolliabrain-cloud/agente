@@ -42,6 +42,26 @@ jobs:
         run: |
           if [ ! -f android/gradlew ]; then pnpm exec cap add android; fi
           pnpm exec cap sync android
+      - name: Wire native session vault
+        working-directory: apps/android
+        run: |
+          target=android/app/src/main/java/com/agntiapro/android
+          test -f "$target/MainActivity.java"
+          cp native/SessionVaultPlugin.java "$target/"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/java/com/agntiapro/android/MainActivity.java")
+          p.write_text("""package com.agntiapro.android;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(SessionVaultPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          """)
+          PY
       - name: Assemble internal APK
         working-directory: apps/android/android
         run: bash gradlew --no-daemon assembleDebug
