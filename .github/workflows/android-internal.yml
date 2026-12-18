@@ -62,6 +62,44 @@ jobs:
           }
           """)
           PY
+      - name: Stamp monotonic Android version
+        working-directory: apps/android/android
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          code = int(os.environ["GITHUB_RUN_NUMBER"])
+          if not 1 <= code <= 2100000000:
+              raise SystemExit("Invalid Android versionCode")
+          path = Path("app/build.gradle")
+          text = path.read_text()
+          text, c = re.subn(r"(?m)^(\s*versionCode\s+)\d+\s*$", lambda m: m[1] + str(code), text)
+          text, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']\s*
+        working-directory: apps/android/android
+        run: bash gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agntiapro-android-debug
+          path: apps/android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Assemble unsigned Play release candidate
+        working-directory: apps/android/android
+        run: bash gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agntiapro-android-unsigned-aab
+          path: apps/android/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-bootstrap-lockfile
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+, lambda m: m[1] + '"0.1.0-internal.' + str(code) + '"', text)
+          if (c, n) != (1, 1):
+              raise SystemExit("Unexpected Android build.gradle version fields")
+          path.write_text(text)
+          PY
       - name: Assemble internal APK
         working-directory: apps/android/android
         run: bash gradlew --no-daemon assembleDebug
