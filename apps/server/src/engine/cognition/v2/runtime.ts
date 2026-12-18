@@ -398,7 +398,7 @@ export class CognitionV2Runtime {
             const {generatedAt: _freshnessGeneratedAt, ...stableFreshness} = freshness;
             return {digest: digest({...stable, freshness: stableFreshness}), view};
           };
-          const navigationPrompt = await prepareFastTransversalPrompt(this.context, identity, request.state, query, this.turnPromptPorts);
+          const navigationPrompt = await prepareFastTransversalPrompt(this.context, identity, request.state, humanText, this.turnPromptPorts, 8000);
           const workspaceReference = await readWorkspaceReference();
           const workspaceText = workspaceReference ? renderAuthorizedWorkspaceReference(identity, workspaceReference.view) : "";
           const professionalSubject = personaId && professionalContext ? {
