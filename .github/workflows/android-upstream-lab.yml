@@ -42,3 +42,22 @@ jobs:
                   files = git("ls-tree", "-r", "--name-only", sha).splitlines()
                   print(name, sha, "license marker verified;", len(files), "files")
           PY
+  build-mobile-mcp:
+    runs-on: ubuntu-latest
+    needs: inspect
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: mobile-next/mobile-mcp
+          ref: ff0f9851ececbdb4f1a31cf865be52ee15d88586
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Compile isolated MCP server
+        run: npm run build
+      - name: Check entry point
+        run: test -s lib/index.js
