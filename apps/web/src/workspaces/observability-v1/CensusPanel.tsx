@@ -1,8 +1,8 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {ReceiptCard} from "../../product/decisions/ReceiptCard";
 import {summarizeClaims,claimLabels,type ClaimState} from "../../product/decisions/effect-summary";
 import {projectPendingEffects} from "../../product/decisions/effects-projection";
-import {captureSession,ApiError} from "../../api/client";
+import {captureSession,ApiError,getSessionRevision,subscribeToSessionChanges} from "../../api/client";
 import {readCensus,type CognitiveCensus} from "../../api/observation";
 
 // OBSERVATION_CENSUS_V1 - cada espacio muestra su lente del mismo censo real.
@@ -90,6 +90,10 @@ function PendingReceipts({effects}:{effects:NonNullable<CognitiveCensus["effects
  try{const rows=projectPendingEffects(effects);return <><p>Muestra de hasta 50 registros. No acredita la totalidad de operaciones pendientes.</p>{rows.length?rows.map(r=><ReceiptCard key={r.ref.id} receipt={r}/>):<p>No hay operaciones pendientes en esta consulta.</p>}</>;}catch{return <p role="alert">No se pudieron verificar los registros.</p>;}
 }
 export default function CensusPanel({lens}:{lens:CensusLens}){
+ const revision=useSyncExternalStore(subscribeToSessionChanges,getSessionRevision,getSessionRevision);
+ return <ScopedCensus key={revision} lens={lens}/>;
+}
+function ScopedCensus({lens}:{lens:CensusLens}){
   const [days,setDays]=useState(30),[c,setC]=useState<CognitiveCensus|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>()=>pending.current?.abort(),[]);
@@ -103,6 +107,6 @@ export default function CensusPanel({lens}:{lens:CensusLens}){
     <label>Periodo <select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,30,90].map(d=><option key={d} value={d}>{d} días</option>)}</select></label>
     <button className="ob-btn" disabled={busy} onClick={()=>void read()}>Actualizar</button>
     {busy&&<p role="status">Consultando…</p>}{error&&<p role="alert">{error}</p>}
-    {c&&<><p>{c.tenantId} · {new Date(c.period.from).toLocaleDateString()} → {new Date(c.period.until).toLocaleDateString()}</p><Lens c={c} lens={lens}/></>}
+    {c&&<><p>{new Date(c.period.from).toLocaleDateString()} → {new Date(c.period.until).toLocaleDateString()}</p><Lens c={c} lens={lens}/></>}
   </section>;
 }
