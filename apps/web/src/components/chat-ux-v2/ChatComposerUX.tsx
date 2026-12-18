@@ -94,7 +94,10 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
   };
 
   const startVoice = () => {
-    if (nativeAndroid) {
+    const speechWindow = window as SpeechWindow;
+    const SpeechRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    // Prefer the existing continuous web dictation; native intent is fallback only.
+    if (nativeAndroid && !SpeechRecognition) {
       if (listening) return;
       setVoiceError(null);
       setListening(true);
@@ -107,8 +110,6 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
       recognitionRef.current?.stop();
       return;
     }
-    const speechWindow = window as SpeechWindow;
-    const SpeechRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
     setVoiceError(null);
     if (!SpeechRecognition) {
       setVoiceError("El dictado no está disponible en este navegador.");
@@ -247,7 +248,7 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
             className="v2-composer-tool cux-tool"
             type="button"
             onClick={startVoice}
-            disabled={streaming || (nativeAndroid && listening)}
+            disabled={streaming || (nativeAndroid && listening && !recognitionRef.current)}
             title="Transcribir voz"
             aria-label="Transcribir voz"
             aria-pressed={listening}
