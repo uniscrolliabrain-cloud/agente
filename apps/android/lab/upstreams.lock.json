@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "scope": "isolated lab only",
+  "dependencies": [
+    {
+      "name": "mobile-mcp",
+      "repository": "https://github.com/mobile-next/mobile-mcp.git",
+      "commit": "ff0f9851ececbdb4f1a31cf865be52ee15d88586",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "mobilewright",
+      "repository": "https://github.com/mobile-next/mobilewright.git",
+      "commit": "0dd8d528d2504c894d31d9c5febd72f4be93e658",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "mobilerun",
+      "repository": "https://github.com/droidrun/mobilerun.git",
+      "commit": "4b9a333891656b9b23c36953ae10c890ed53e710",
+      "license": "MIT"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "mobilerun-portal",
+      "reason": "AGPL review pending"
+    }
+  ]
+}
