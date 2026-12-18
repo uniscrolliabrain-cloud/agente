@@ -1,5 +1,7 @@
 import {useCallback,useEffect,useState,useSyncExternalStore} from "react";
 import {loginDemo as loginDemoTenant,loginWithCredentials,logoutServer,me,type AuthUser} from "../api/auth";
+import {Capacitor} from "@capacitor/core";
+import {enrollAndroidDevice} from "../api/android-enrollment";
 import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
 
 export interface AuthState {
@@ -19,7 +21,10 @@ export function useAuth(){
     setState(previous=>previous?.revision===revision?previous:{revision,auth:signedOut,booting:true});
     void me().then(fresh=>{
       if(cancelled||!pending.isCurrent())return;
-      localStorage.setItem("agente_user",JSON.stringify(fresh));
+      if(Capacitor.getPlatform()==="android") {
+        localStorage.removeItem("agente_user");
+        if(session.mode==="live") void enrollAndroidDevice().catch(()=>{ /* Enrollment failure never grants device capabilities. */ });
+      } else localStorage.setItem("agente_user",JSON.stringify(fresh));
       setState({revision,auth:{isAuthenticated:true,mode:session.mode,user:fresh},booting:false});
     }).catch(()=>{
       if(!cancelled&&pending.isCurrent())setState({revision,auth:signedOut,booting:false});
