@@ -47,9 +47,19 @@ jobs:
         run: |
           target=android/app/src/main/java/com/agntiapro/android
           test -f "$target/MainActivity.java"
-          cp native/SessionVaultPlugin.java native/DeviceInfoPlugin.java native/DictationPlugin.java "$target/"
+          cp native/SessionVaultPlugin.java native/DeviceInfoPlugin.java native/DictationPlugin.java native/NotificationsPlugin.java "$target/"
           python3 - <<'PY'
           from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          import xml.etree.ElementTree as ET
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          attr = "{http://schemas.android.com/apk/res/android}name"
+          permission = "android.permission.POST_NOTIFICATIONS"
+          if not any(e.get(attr) == permission for e in root.findall("uses-permission")):
+              root.insert(0, ET.Element("uses-permission", {attr: permission}))
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
           p = Path("android/app/src/main/java/com/agntiapro/android/MainActivity.java")
           p.write_text("""package com.agntiapro.android;
           import android.os.Bundle;
@@ -59,6 +69,7 @@ jobs:
                   registerPlugin(SessionVaultPlugin.class);
                   registerPlugin(DeviceInfoPlugin.class);
                   registerPlugin(DictationPlugin.class);
+                  registerPlugin(NotificationsPlugin.class);
                   super.onCreate(savedInstanceState);
               }
           }
