@@ -295,6 +295,10 @@ try {
  let campaignRows=[],turnRows=[],campaignWrites=[];
  const baseline="a".repeat(40);
  await op.route("**/api/projects",route=>route.fulfill({headers:{"X-Tenant-Id":canonicalUser.tenantId},json:[{id:"qa-project",name:"QA project",status:"active"}]}));
+ await op.route("**/api/agent/code-repositories",route=>{
+   assert.equal(route.request().headers()["x-tenant-id"],canonicalUser.tenantId);
+   return route.fulfill({headers:{"X-Tenant-Id":canonicalUser.tenantId},json:[{repositoryId:"123",repository:"qa/repo",defaultBranch:"qa-branch",archived:false,branches:[{name:"qa-branch",head:baseline}],possiblyTruncated:false}]});
+ });
  await op.route("**/api/agent/code-campaigns**",async route=>{
    const req=route.request(),path=new URL(req.url()).pathname,headers={"X-Tenant-Id":canonicalUser.tenantId};
    assert.equal(req.headers()["x-tenant-id"],canonicalUser.tenantId);
@@ -311,7 +315,9 @@ try {
  await campaignShell.getByRole("button",{name:"Campañas y macroturnos",exact:true}).click();
  await campaignShell.getByRole("button",{name:"Nueva campaña"}).click();
  await campaignShell.getByLabel("Proyecto",{exact:true}).selectOption("qa-project");
- for(const [label,value] of [["Nombre","QA campaign"],["Objetivo","QA objective"],["ID numérico del repositorio GitHub","123"],["Rama","qa-branch"],["SHA inicial",baseline]])await campaignShell.getByLabel(label,{exact:true}).fill(value);
+ for(const [label,value] of [["Nombre","QA campaign"],["Objetivo","QA objective"]])await campaignShell.getByLabel(label,{exact:true}).fill(value);
+ await campaignShell.getByLabel("Repositorio",{exact:true}).selectOption("123");
+ await campaignShell.getByLabel("Rama",{exact:true}).selectOption("qa-branch");
  await campaignShell.getByRole("button",{name:"Crear campaña"}).click();
  await campaignShell.getByRole("button",{name:"QA campaign · planned"}).click();
  await campaignShell.getByRole("button",{name:"Activar",exact:true}).click();
