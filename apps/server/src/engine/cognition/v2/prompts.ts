@@ -31,6 +31,20 @@ import { digest, type DurableEventSink, type SqlStore } from "./storage.ts";
 const hexDigest = z.string().regex(/^[a-f0-9]{64}$/);
 const idSchema = z.string().min(1).max(200);
 
+const turnRefSchema = z.strictObject({id:idSchema,revision:z.string().min(1).max(200)});
+export const turnContextEvidenceSchema=z.strictObject({
+  location:z.strictObject({surfaceId:idSchema,workspaceId:idSchema.optional(),sectionId:idSchema.optional(),
+    exerciseId:idSchema.optional(),resource:turnRefSchema.optional()}).optional(),
+  method:z.strictObject({methodId:idSchema,purpose:idSchema,revision:z.number().int().positive(),
+    documentId:idSchema,sourceRevision:z.number().int().positive(),fragmentId:idSchema,sourceDigest:hexDigest}).optional(),
+  sources:z.array(z.strictObject({kind:z.enum(["company-notebook","indexed-document","cognitive-record","project"]),
+    documentId:idSchema,revision:z.string().min(1).max(200).nullable(),fragmentId:z.string().min(1).max(400),
+    sourceVersion:hexDigest.optional(),digest:hexDigest})).max(20),
+  omitted:z.array(z.enum(["location_unavailable","method_unavailable","selection_unavailable","source_unavailable","source_budget"])).max(32),
+});
+export type TurnContextEvidence=z.infer<typeof turnContextEvidenceSchema>;
+
+
 /** Mensaje exacto entregado al proveedor, no el historial completo del hilo. */
 export const promptMessageV2Schema = z.strictObject({
   id: idSchema,
