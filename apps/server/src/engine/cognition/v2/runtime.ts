@@ -23,7 +23,7 @@ import { FiveMemories } from "./memory.ts";
 import { ReceiptMemoryProjector } from "./receipt-memory.ts";
 import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
 import { GlobalAttentionWorkspace } from "./attention.ts";
-import { professionalContextQuery, renderAuthenticatedHumanContext, renderAuthorizedWorkspaceReference, renderPublishedProfessionalContext } from "./professional-prompt.ts";
+import { professionalContextQuery, renderAuthenticatedHumanContext, renderAuthorizedWorkspaceReference, renderPublishedProfessionalContext, prepareFastTransversalPrompt, type TurnPromptPorts } from "./professional-prompt.ts";
 import { prepareProfessionalProjection, type ProfessionalProjectionPorts } from "../../capabilities/professional-projection.ts";
 import { InferenceLane } from "./inference.ts";
 import { recordFastTurnTiming } from "../../observation/fast-timing.ts";
@@ -68,6 +68,7 @@ export class CognitionV2Runtime {
   representationReceipts?: Pick<import("./representation-receipts.ts").RepresentationReceipts,"selectAndRecord">;
   preparedRag?: PreparedRagContext;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
+  turnPromptPorts?: TurnPromptPorts;
   resolveWorkspaceReference?: ReturnType<typeof import("../../views/authorized-reference.ts").createAuthorizedWorkspaceReferenceResolver>;
   personaRegistry?: Pick<PersonaRegistry, "get">;
   reconcilePersonaActivation?: (tenantId: string) => Promise<void>;
@@ -397,6 +398,7 @@ export class CognitionV2Runtime {
             const {generatedAt: _freshnessGeneratedAt, ...stableFreshness} = freshness;
             return {digest: digest({...stable, freshness: stableFreshness}), view};
           };
+          const navigationPrompt = await prepareFastTransversalPrompt(this.context, identity, request.state, query, this.turnPromptPorts);
           const workspaceReference = await readWorkspaceReference();
           const workspaceText = workspaceReference ? renderAuthorizedWorkspaceReference(identity, workspaceReference.view) : "";
           const professionalSubject = personaId && professionalContext ? {
@@ -419,6 +421,7 @@ export class CognitionV2Runtime {
           const assertTurnContextCurrent = async () => {
             await assertPersonaCurrent();
             await professionalProjection?.assertCurrent();
+            await navigationPrompt?.assertCurrent();
             if (workspaceReference && (await readWorkspaceReference())?.digest !== workspaceReference.digest) throw Error("WORKSPACE_REFERENCE_CHANGED");
             if(previousBusiness && digest(await readPreviousBusiness())!==digest(previousBusiness))throw Error("BUSINESS_CONTEXT_CHANGED");
           };
@@ -439,7 +442,7 @@ export class CognitionV2Runtime {
           let firstDeliveryVerified = false;
           let personaVerifying: Promise<void> | undefined;
           const assertPersonaRecent = async () => {
-            if (!personaId && !professionalProjection && !previousBusiness && !workspaceReference) return;
+            if (!personaId && !professionalProjection && !previousBusiness && !workspaceReference && !navigationPrompt) return;
             if (!firstDeliveryVerified) { firstDeliveryVerified = true; await assertTurnContextCurrent(); personaVerifiedAt = Date.now(); return; }
             if (Date.now() - personaVerifiedAt < 1000) return;
             personaVerifying ??= assertTurnContextCurrent().then(() => { personaVerifiedAt = Date.now(); })
@@ -481,7 +484,7 @@ export class CognitionV2Runtime {
           // No legacy context, memory scan, Slow fallback, role override or
           // tool execution is on this path. Business actions remain in runtime V1
           // until their governed V2 capability migration is certified.
-          const promptText = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText]);
+          const promptText = assembleFastPromptWithinBudget(basePromptText, request.messages, [transversalText?.bridge ?? "", workspaceText, businessText, projectionText, navigationPrompt?.text ?? ""]);
           const dispatched = request.messages.filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.length > 0).slice(-20);
           const promptMessages = dispatched.flatMap((message) => {
             if (message.role !== "user" && message.role !== "assistant") return [];
@@ -496,6 +499,7 @@ export class CognitionV2Runtime {
           const prompt = await this.prompts.record(identity, {
             lane: "fast", runKey: key, threadId: request.threadId, runId: request.runId,
             snapshot, text: promptText, messages: promptMessages,
+            ...(navigationPrompt && promptText.includes(navigationPrompt.text) ? {turnContext: navigationPrompt.evidence} : {}),
           });
           await this.db.rawQuery(`UPDATE cognition_v2_chat_runs SET snapshot_id=$3,prompt_id=$4 WHERE tenant=$1 AND id=$2`,
             [identity.tenantId, key, snapshot.id, prompt.id]);
