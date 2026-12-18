@@ -1,3 +1,4 @@
+import { selectEnrollmentRoster } from "./lib/pmv-enrollment-roster.ts";
 // PMV_AGENTES_V1 - los cinco profesionales digitales del founder sobre el runtime real.
 //
 // Uso:
@@ -56,7 +57,7 @@ const OPERATION_KEY = FOUNDER ? "op_agntiapmvfounder01" : `op_${EMPRESA.replace(
 const AGENCY = JSON.parse(readFileSync(join(ROOT, COMPANY_DIR, "agency.json"), "utf8")) as { displayName: string; offer: string; tone: string };
 
 type Roster = { dir: string; folder: string; identityId: string; personaId: string; displayName: string };
-const DISPLAY: Record<string, string> = { laia: "Laia", marcos: "Marcos", pedro: "Pedro", antonio: "Antonio", juan: "Juan", "ana-publicista": "Ana" };
+const DISPLAY: Record<string, string> = { laia: "Laia", marcos: "Marcos", pedro: "Pedro", antonio: "Antonio", juan: "Juan", "ana-publicista": "Ana", carla: "Carla" };
 /** Equipo gobernado de una empresa. personaId = identityId, unico por empresa: nunca
  * "laia" o "marcos", que son las personas operativas de bootstrap:agency. */
 export function rosterFor(empresa: string): Roster[] {
@@ -235,13 +236,14 @@ export async function preparar(provider?: StreamingProvider) {
  * es la aprobacion del primer email (owner o admin). Todos los emails quedan como owners
  * de la activacion y ven a los profesionales en el chat. Solo crea identidades
  * gobernadas (<empresa>-*); no toca las personas operativas (laia, marcos) ni sus SOPs. */
-export async function publicar(tenantId: string, email: string | string[], provided?: Store, empresa = EMPRESA) {
+export async function publicar(tenantId: string, email: string | string[], provided?: Store, empresa = EMPRESA, only?: readonly string[]) {
   const emails = [...new Set((Array.isArray(email) ? email : email.split(",")).map(e => e.trim().toLowerCase()).filter(Boolean))];
   if (!emails.length) throw Error("Falta --email <owner>[,<admin>...]");
-  const team = rosterFor(empresa);
+  const team = selectEnrollmentRoster(rosterFor(empresa), only);
   const commit = git("rev-parse", "HEAD").toString().trim();
   const databaseUrl = process.env.DATABASE_URL?.trim();
-  const db = provided ?? await createStore(databaseUrl ? { databaseUrl } : { dataDir: join(DATA, "db") });
+  if (!provided && !databaseUrl) throw Error("PMV_PUBLICATION_DATABASE_URL_REQUIRED");
+  const db = provided ?? await createStore({ databaseUrl: databaseUrl! });
   console.log(`Base: ${provided ? "proporcionada" : databaseUrl ? "DATABASE_URL" : "local " + DATA}; tenant ${tenantId}; commit ${commit.slice(0, 8)}`);
   try {
     const people = [];
@@ -260,27 +262,48 @@ export async function publicar(tenantId: string, email: string | string[], provi
       if (!row || row.tenantId !== scope.tenantId || row.ownerId !== user.id || row.digest !== scope.digest || row.state !== "approved") throw Error("PMV_PUBLICATION_NOT_APPROVED");
     };
     for (const r of team) {
-      const c = await candidateFor(commit, r, tenantId, operationKey);
-      const approvalId = `pmv-founder-publication:${tenantId}:${r.personaId}`;
-      const existing = await db.get<{ id: string }>(tenantId, "actor-publications", c.publicationId);
-      const plan = await compileActor(c.manifest, c.request, c.read, c.readSource);
-      const staged = { id: c.publicationId, tenantId, operationKey, plan };
-      if (!existing) {
-        const prior = await db.get<typeof staged>(tenantId, "actor-import-plans", c.publicationId);
+      const installed = await db.get<{ activation: { enabled: boolean; owners: string[]; sopIds: string[] }; persona?: { metadata?: { identityId?: string; revision?: number; digest?: string } } }>("system", "persona-instances", `${tenantId}:${r.personaId}`);
+      let publicationId: string;
+      if (installed) {
+        const metadata = installed.persona?.metadata;
+        if (metadata?.identityId !== r.identityId) throw Error(`PMV_IDENTITY_CONFLICT: ${r.personaId}`);
+        if (installed.activation.enabled) {
+          console.log(`Ya instalado ${r.personaId}; sin cambios (revisión/activación separadas)`);
+          continue;
+        }
+        // Only resume an explicit first enrollment, never a revoked actor.
+        if (!only || installed.activation.owners.length || installed.activation.sopIds.length ||
+            !Number.isSafeInteger(metadata.revision) || typeof metadata.digest !== "string" ||
+            !/^[a-f0-9]{64}$/.test(metadata.digest)) throw Error(`PMV_ACTIVATION_REVIEW_REQUIRED: ${r.personaId}`);
+        publicationId = sha256(canonical([r.identityId, metadata.revision, metadata.digest, r.personaId]));
+        const head = await db.get(tenantId, "actor-activation-heads", publicationId);
+        if (head) throw Error(`PMV_ACTIVATION_REVIEW_REQUIRED: ${r.personaId}`);
+        const prior = await db.get<{id:string;tenantId:string;instanceId:string;manifestDigest:string;approvalId:string;approvalDigest:string}>(tenantId, "actor-publications", publicationId);
+        if (!prior || prior.id !== publicationId || prior.tenantId !== tenantId || prior.instanceId !== `${tenantId}:${r.personaId}` || prior.manifestDigest !== metadata.digest) throw Error("PMV_PUBLICATION_SCOPE");
+        await verify({tenantId, approvalId: prior.approvalId, digest: prior.approvalDigest});
+        console.log(`Reanudando primera activación de ${r.personaId}`);
+      } else {
+        const c = await candidateFor(commit, r, tenantId, operationKey);
+        publicationId = c.publicationId;
+        const approvalId = `pmv-founder-publication:${tenantId}:${r.personaId}`;
+        const existing = await db.get(tenantId, "actor-publications", publicationId);
+        if (existing) throw Error("PMV_PUBLICATION_WITHOUT_INSTANCE");
+        const plan = await compileActor(c.manifest, c.request, c.read, c.readSource);
+        const staged = { id: publicationId, tenantId, operationKey, plan };
+        const prior = await db.get<typeof staged>(tenantId, "actor-import-plans", publicationId);
         if (prior && canonical(prior) !== canonical(staged)) throw Error(`Plan previo distinto para ${r.personaId}`);
         if (!prior) await db.insertIfAbsent(tenantId, "actor-import-plans", staged);
         await db.put("system", "pmv-founder-approvals", { id: approvalId, tenantId, ownerId: user.id, digest: c.approvalDigest, state: "approved",
           decidedAt: new Date().toISOString(), via: "pnpm pmv:agentes publicar --confirmo" });
         await publishActorIdentity(db, { manifest: c.manifest, request: c.request, read: c.read, readSource: c.readSource, approvalId, operationKey }, verify);
         console.log(`Publicado ${r.personaId}`);
-      } else console.log(`Ya publicado ${r.personaId}`);
-      const instance = await db.get<{ activation: { enabled: boolean; owners: string[] } }>("system", "persona-instances", `${tenantId}:${r.personaId}`);
-      if (instance?.activation.enabled && owners.every(o => instance.activation.owners.includes(o))) { console.log(`Ya activado ${r.personaId}`); continue; }
+      }
       const { createScopedActorActivationService } = await import("../apps/server/src/engine/agents/personas/activation.ts");
       const receipt = await runInTenantScope({ tenantId, actorId: user.id }, async () => {
         const svc = createScopedActorActivationService(db);
-        const activation = { publicationId: c.publicationId, approvalId: `actor-activation:pmv-${r.personaId}-${Date.now()}`, enabled: true, owners, sopIds: [] };
+        const activation = { publicationId, approvalId: `actor-activation:pmv-${r.personaId}-${Date.now()}`, enabled: true, owners, sopIds: [] };
         const pending = await svc.request(activation, "Activacion de profesionales digitales del founder (pmv:agentes)");
+        if (pending.payload.revision !== 0) throw Error("PMV_ACTIVATION_REVIEW_REQUIRED");
         await svc.decide({ owner: user.id, approvalId: activation.approvalId, digest: (pending.payload as { digest: string }).digest, decision: "approve" });
         return svc.activate(activation);
       });
@@ -426,6 +449,15 @@ async function probar() {
       const again = await session.say(r.personaId, "¿Recuerdas lo que te acabo de preguntar?");
       check(again.ok && /\d+ mensajes/.test(again.reply) && again.reply.includes(" 3 mensajes"), `${r.personaId}: continuidad del hilo (historial enviado)`);
     }
+    // Secuencia transversal A/B/A: mismo founder, cada interlocutor recibe solo su propio patrimonio.
+    const tones = new Map<string, string>();
+    for (const r of roster) tones.set(r.personaId, (JSON.parse(await readFile(join(ROOT, `${COMPANY_DIR}/personas/${r.folder}/actor/identity.json`), "utf8")) as { personality: { tone: string } }).personality.tone);
+    for (const id of ["agntia-laia", "agntia-marcos", "agntia-antonio", "agntia-laia"].filter(id => tones.has(id))) {
+      const res = await session.say(id, "Te paso la palabra: resume tu función en una frase.");
+      const prompt = session.lastPrompt();
+      const leaked = [...tones].filter(([other, tone]) => other !== id && tone !== tones.get(id) && prompt.includes(tone)).map(([other]) => other);
+      check(res.ok && prompt.includes(tones.get(id)!) && leaked.length === 0, `secuencia transversal: ${id} con su identidad y sin patrimonio ajeno${leaked.length ? ` (fuga: ${leaked.join(",")})` : ""}`);
+    }
     await session.remember("Nota del founder: esta semana la prioridad es cerrar dos pilotos de clínicas dentales en Las Palmas.");
     const counts = await session.recall();
     check(counts.working >= 1, `memoria de trabajo registrada y recuperable (${JSON.stringify(counts)})`);
@@ -441,10 +473,10 @@ async function probar() {
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("pmv-agentes.ts")) {
   const [cmd, ...rest] = process.argv.slice(2);
   const simulated = rest.includes("--simulado");
-  const args = rest.filter((a, i) => !a.startsWith("--") && !["--tenant", "--email"].includes(rest[i - 1] ?? ""));
+  const args = rest.filter((a, i) => !a.startsWith("--") && !["--tenant", "--email", "--solo"].includes(rest[i - 1] ?? ""));
   const flag = (name: string) => { const i = rest.indexOf(name); return i >= 0 ? rest[i + 1] : undefined; };
-  if (cmd === "publicar" && !rest.includes("--confirmo")) { console.error("Uso: pmv-agentes publicar --email <owner>[,<admin>...] --confirmo [--empresa=<slug>] [--tenant <tenant>]"); process.exit(1); }
-  const run = cmd === "publicar" ? publicar(flag("--tenant") ?? EMPRESA, flag("--email") ?? "") :
+  if (cmd === "publicar" && !rest.includes("--confirmo")) { console.error("Uso: pmv-agentes publicar --email <owner>[,<admin>...] --confirmo [--empresa=<slug>] [--tenant <tenant>] [--solo ana-publicista,carla]"); process.exit(1); }
+  const run = cmd === "publicar" ? publicar(flag("--tenant") ?? EMPRESA, flag("--email") ?? "", undefined, EMPRESA, rest.includes("--solo") ? (flag("--solo") ?? "").split(",") : undefined) :
     cmd === "preparar" ? preparar().then(() => {}) : cmd === "chat" ? chat(args[0], simulated) : cmd === "probar" ? probar() : Promise.reject(Error("Uso: pmv-agentes preparar | chat [agente] [--simulado] | probar"));
   run.then(() => process.exit(process.exitCode ?? 0), (e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
 }

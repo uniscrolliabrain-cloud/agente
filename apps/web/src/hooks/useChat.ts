@@ -5,6 +5,7 @@ import { streamChat, snapshotChatNavigation, type ChatNavigationContext, type Ag
 import { getThread, saveThreadMessages, getResponseRevisions, commitResponseRevision, type ResponseRevisionSeries, type ThreadInterlocutor } from "../api/threads";
 import { useInterlocutor } from "../transversal/useInterlocutor";
 import { parseInterlocutorEvent } from "../transversal/custom-event";
+import { initialInterlocutorState, reduce as reduceInterlocutor } from "../transversal/interlocutor-reducer";
 import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
@@ -157,6 +158,7 @@ export function useChat(
       const runId = uid();
       let assistantText = "";
       let author = speaker.current ?? line?.display?.displayName;
+      let attribution = initialInterlocutorState(threadId, interlocutor.current, interlocutor.revision);
       let interrupted = true;
       const selection = line ? chosen ?? choice : null;
       let localTools: ToolCall[] = [];
@@ -205,9 +207,14 @@ export function useChat(
             const at = Date.now();
             if (line && event.type === "CUSTOM") {
               const shown = parseInterlocutorEvent(event);
-              if (shown && (shown.phase === "connected" || shown.phase === "returned")) {
-                author = shown.display?.displayName ?? author;
-                speaker.current = author ?? null;
+              if (shown) {
+                const next = reduceInterlocutor(attribution, shown);
+                if (next !== attribution && next.revision > attribution.revision &&
+                    (shown.phase === "connected" || shown.phase === "returned")) {
+                  author = shown.display?.displayName;
+                  speaker.current = author ?? null;
+                }
+                attribution = next;
               }
               onInterlocutorEvent(event);
             }
@@ -302,7 +309,7 @@ export function useChat(
         }
       }
     },
-    [line, choice, onInterlocutorEvent, messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
+    [line, choice, onInterlocutorEvent, interlocutor.current, interlocutor.revision, messages, streaming, historyBlocked, threadId, loadedThreadId, onSaved, onUserIntent, roleId, personaId, workspaceReference, navigationContext],
   );
 
   // Botón de «¿a quién te refieres?»: repite la última petición ya con la persona elegida.

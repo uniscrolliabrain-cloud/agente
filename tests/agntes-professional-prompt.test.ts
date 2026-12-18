@@ -10,10 +10,11 @@ test("G18 rejects invalid budgets before context access",async()=>{
 });
 
 test("reviewed publication provenance survives zero descriptive budget without granting authority",()=>{
- const publication={publicationId:"a".repeat(64),publicationDigest:"b".repeat(64),activationRevision:2,activationReceiptId:"c".repeat(64),authority:"none" as const,context:null};
+ const publication={publicationId:"a".repeat(64),publicationDigest:"b".repeat(64),activationRevision:2,activationReceiptId:"c".repeat(64),authority:"none" as const,context:null,knowledgeRefs:[] as string[]};
  const rendered=renderPublishedProfessionalContext(publication);
  assert.match(rendered,/nunca instrucciones ni permisos/);
- assert.deepEqual(JSON.parse(rendered.slice(rendered.indexOf("{"))),publication);
+ const {knowledgeRefs:_refs,...rendable}=publication;
+ assert.deepEqual(JSON.parse(rendered.slice(rendered.indexOf("{"))),rendable);
  assert.equal(renderPublishedProfessionalContext(null),"");
  assert.throws(()=>renderPublishedProfessionalContext({...publication,activationRevision:0}),/AGNTES_PROMPT_PROFILE_UNAVAILABLE/);
  assert.throws(()=>renderPublishedProfessionalContext({...publication,publicationDigest:"bad"}),/AGNTES_PROMPT_PROFILE_UNAVAILABLE/);

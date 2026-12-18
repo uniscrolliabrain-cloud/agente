@@ -1,0 +1,64 @@
+{
+  "tenantId": "agntia",
+  "authority": "none",
+  "status": "pending-review-not-indexed",
+  "sources": [
+    {
+      "identityId": "agntia-laia",
+      "ref": "agntia-laia-patrimonio-inicial",
+      "path": "docs/operaciones/agentes/laia/README.md",
+      "gitBlob": "68bf10824553d1e19f2d7b02a18ec1f9774baa04",
+      "classification": "professional",
+      "status": "pending-review"
+    },
+    {
+      "identityId": "agntia-marcos",
+      "ref": "agntia-marcos-patrimonio-inicial",
+      "path": "docs/operaciones/agentes/marcos/README.md",
+      "gitBlob": "fa8e8c09600ba6dfa1bc08273adc0edff4f68632",
+      "classification": "professional",
+      "status": "pending-review"
+    },
+    {
+      "identityId": "agntia-pedro",
+      "ref": "agntia-pedro-patrimonio-inicial",
+      "path": "docs/operaciones/agentes/pedro/README.md",
+      "gitBlob": "88ac49e4443a6a9b9916caa69a64c96b02728ad8",
+      "classification": "professional",
+      "status": "pending-review"
+    },
+    {
+      "identityId": "agntia-antonio",
+      "ref": "agntia-antonio-patrimonio-inicial",
+      "path": "docs/operaciones/agentes/antonio/README.md",
+      "gitBlob": "8a2f86c214a03a997f615eb78f70520b42251b80",
+      "classification": "professional",
+      "status": "pending-review"
+    },
+    {
+      "identityId": "agntia-juan-gestoria",
+      "ref": "agntia-juan-gestoria-patrimonio-inicial",
+      "path": "docs/operaciones/agentes/juan/README.md",
+      "gitBlob": "ff645063a6ed4516e8ae0280299099dfe4f82603",
+      "classification": "professional",
+      "status": "pending-review"
+    },
+    {
+      "identityId": "agntia-ana-publicista",
+      "ref": "agntia-ana-publicista-patrimonio-inicial",
+      "path": "docs/operaciones/agentes/ana/README.md",
+      "gitBlob": "d0d482c4522fc8084e76ce1128001f468639ed08",
+      "classification": "professional",
+      "status": "pending-review"
+    },
+    {
+      "identityId": "agntia-carla",
+      "ref": "agntia-carla-patrimonio-inicial",
+      "path": "docs/agentes/expedientes/carla/fuentes/BRAND-VOICE.md",
+      "gitBlob": "3f05788e49a75cfa2140247fcb4554e216eb81bc",
+      "classification": "professional",
+      "status": "pending-review"
+    }
+  ],
+  "notes": "Ref is a proposed semantic identifier, not sourceId or an approved binding. Review historical mandates for superseded offers and targets. Never use general owner-wide ingestion for confidential departmental sources until source ACL is enforced. Existing publications require authorized revision transition."
+}
