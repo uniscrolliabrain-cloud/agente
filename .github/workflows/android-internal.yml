@@ -47,7 +47,7 @@ jobs:
         run: |
           target=android/app/src/main/java/com/agntiapro/android
           test -f "$target/MainActivity.java"
-          cp native/SessionVaultPlugin.java native/DeviceInfoPlugin.java "$target/"
+          cp native/SessionVaultPlugin.java native/DeviceInfoPlugin.java native/DictationPlugin.java "$target/"
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/src/main/java/com/agntiapro/android/MainActivity.java")
@@ -58,6 +58,7 @@ jobs:
               @Override public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(SessionVaultPlugin.class);
                   registerPlugin(DeviceInfoPlugin.class);
+                  registerPlugin(DictationPlugin.class);
                   super.onCreate(savedInstanceState);
               }
           }
