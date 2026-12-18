@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiFetch, captureSession, subscribeToSessionChanges } from "../../../api/client";
 import { listProjects, type Project } from "../../../api/projects";
 
+interface Repository {repositoryId:string;repository:string;archived:boolean;branches:{name:string;head:string}[]}
 interface Campaign { id: string; name: string; objective: string; branch: string; state: string; baseline: string; version: number }
 interface Macroturn { id: string; ordinal: number; objective: string; expectedHead: string; taskIds: string[] }
 
 export function GovernedCampaigns() {
+  const [repositories,setRepositories]=useState<Repository[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selected, setSelected] = useState("");
@@ -20,7 +22,7 @@ export function GovernedCampaigns() {
   const request = useRef<{key:string;payload:string} | null>(null);
   const lock = useRef<symbol | null>(null);
   useEffect(() => subscribeToSessionChanges(() => {
-    setCampaigns([]); setProjects([]); setTurns([]); setSelected(""); setCreating(false);
+    setRepositories([]); setCampaigns([]); setProjects([]); setTurns([]); setSelected(""); setCreating(false);
     setDraft({projectId:"",name:"",objective:"",repositoryId:"",branch:"",baseline:""});
     setTurn({ordinal:"1",objective:"",expectedHead:""}); request.current=null;
     lock.current=null; setBusy(false); setError(""); setLoading(true);
@@ -33,6 +35,8 @@ export function GovernedCampaigns() {
     void apiFetch<Campaign[]>("/api/agent/code-campaigns", { signal: controller.signal }).then(rows => {
       if (!controller.signal.aborted && session.isCurrent()) { setCampaigns(rows); setLoading(false); }
     }).catch(() => { if (!controller.signal.aborted && session.isCurrent()) { setCampaigns([]); setError("No se pudieron consultar las campañas."); setLoading(false); } });
+    setRepositories([]);
+    void apiFetch<Repository[]>("/api/agent/code-repositories",{signal:controller.signal}).then(rows=>{if(!controller.signal.aborted&&session.isCurrent())setRepositories(rows.filter(r=>!r.archived));}).catch(()=>{});
     void listProjects().then(rows=>{if(!controller.signal.aborted && session.isCurrent())setProjects(rows.filter(p=>p.status!=="archived"));}).catch(()=>{});
     return () => controller.abort();
   }, [revision]);
@@ -65,14 +69,18 @@ export function GovernedCampaigns() {
       if(session.isCurrent()){request.current=null;setCreating(false);}
     });
   }
+  const repository=repositories.find(r=>r.repositoryId===draft.repositoryId);
   const active=campaigns.find(c=>c.id===selected);
   return <section aria-label="Campañas de código" style={{padding:24, overflow:"auto"}}>
     <h2>Campañas y macroturnos registrados</h2><p>Organiza tus campañas y macroturnos. La ejecución vinculada estará disponible cuando se verifique el repositorio y la rama.</p>
     <button type="button" onClick={()=>setCreating(v=>!v)} disabled={busy}>Nueva campaña</button>
     {creating&&<form onSubmit={create} className="agcode-card">
       <label>Proyecto <select aria-label="Proyecto" required value={draft.projectId} onChange={e=>setDraft({...draft,projectId:e.target.value})}><option value="">Seleccionar proyecto</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      {(["name","objective","repositoryId","branch","baseline"] as const).map((field,i)=><label key={field} style={{display:"block"}}>{["Nombre","Objetivo","ID numérico del repositorio GitHub","Rama","SHA inicial"][i]} <input required value={draft[field]} onChange={e=>setDraft({...draft,[field]:e.target.value})} /></label>)}
-      <button disabled={busy} type="submit">Crear campaña</button>
+      {(["name","objective"] as const).map((field,i)=><label key={field} style={{display:"block"}}>{["Nombre","Objetivo"][i]} <input required value={draft[field]} onChange={e=>setDraft({...draft,[field]:e.target.value})}/></label>)}
+      <label>Repositorio <select required value={draft.repositoryId} onChange={e=>setDraft({...draft,repositoryId:e.target.value,branch:"",baseline:""})}><option value="">Seleccionar repositorio</option>{repositories.map(r=><option key={r.repositoryId} value={r.repositoryId}>{r.repository}</option>)}</select></label>
+      <label>Rama <select required value={draft.branch} onChange={e=>{const b=repository?.branches.find(b=>b.name===e.target.value);setDraft({...draft,branch:b?.name??"",baseline:b?.head??""});}}><option value="">Seleccionar rama</option>{repository?.branches.map(b=><option key={b.name} value={b.name}>{b.name}</option>)}</select></label>
+      <p>HEAD inicial: {draft.baseline||"Sin seleccionar"}</p>
+      <button disabled={busy||!repository?.branches.some(b=>b.name===draft.branch&&b.head===draft.baseline)} type="submit">Crear campaña</button>
     </form>}
     {loading && <p role="status">Cargando campañas…</p>}
     {error && <p role="alert">{error}</p>}
