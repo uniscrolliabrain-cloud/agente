@@ -40,6 +40,8 @@ export interface CalendarEvent {
   attendees: string[];
 }
 export interface Artifact {
+  /** Digest verified at durable import publication; absent on legacy files. */
+  contentSha256?: string;
   id: string;
   name: string;
   mimeType: string;
