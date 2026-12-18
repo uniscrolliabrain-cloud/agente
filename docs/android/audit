@@ -1,0 +1,447 @@
+AUDITORÍA INTEGRAL — AGNTIAPRO ANDROID Y PHONE USE
+
+1. Misión
+
+Realiza una auditoría técnica, arquitectónica y funcional exhaustiva de los 53 macroturnos realizados para construir la aplicación Android de AgntiaPro y su infraestructura de Phone Use.
+
+Repositorio: "uniscrolliabrain-cloud/agente"
+
+Rama de trabajo: "android"
+
+Rama de referencia: "main"
+
+No te fíes de los informes anteriores, los nombres de los archivos, los comentarios del código ni las declaraciones de funcionalidades terminadas. Comprueba el código real, su integración, su ejecución y sus resultados.
+
+Quiero una evaluación independiente, crítica y constructiva. No presupongas que las decisiones tomadas hasta ahora son correctas.
+
+2. Visión del producto
+
+AgntiaPro Android no debe ser simplemente una aplicación web empaquetada ni una interfaz de chat.
+
+Al instalar una única aplicación Android e iniciar sesión, el usuario debe poder convertir su teléfono en un dispositivo operable por el runtime de AgntiaPro, una vez concedidos los permisos correspondientes.
+
+No debe necesitar instalar Mobile MCP, Mobilerun Portal ni aplicaciones auxiliares.
+
+LAIA debe poder combinar desde una misma conversación:
+
+- Phone Use.
+- Computer Use.
+- Browser Use.
+- APIs y MCP.
+- IA Motion.
+- SOPs y procedimientos deterministas.
+- Memoria y conocimiento empresarial.
+
+El teléfono debe convertirse en una extensión operativa de la inteligencia de su empresa.
+
+3. Invariantes arquitectónicas
+
+La arquitectura de AgntiaPro sigue este principio:
+
+Slow propone → Kernel valida → Runtime ejecuta → Fast comunica.
+
+Estudia primero "docs/manual" y los documentos arquitectónicos vigentes del repositorio padre.
+
+Comprueba que Android respeta:
+
+- Autoridad exclusiva del kernel.
+- Deny-by-default y fail-closed.
+- Aislamiento multitenant.
+- Identidad y permisos.
+- Idempotencia.
+- Auditoría y evidencias.
+- Snapshot y replay.
+- Aprobaciones humanas.
+- Revocación y cancelación.
+- Ejecución mediante capacidades y SOPs.
+- Ausencia de lógica empresarial duplicada.
+- Integración con la cognición existente.
+- Continuidad conversacional.
+
+No queremos construir un segundo runtime dentro de Android ni un sistema agéntico paralelo.
+
+4. Arqueología de los 53 macroturnos
+
+Recorre todos los commits de la rama "android" desde su divergencia de "main".
+
+Reconstruye cronológicamente:
+
+1. Qué se pretendía construir.
+2. Qué código se escribió realmente.
+3. Qué componentes quedaron conectados.
+4. Qué componentes quedaron aislados.
+5. Qué pruebas se ejecutaron.
+6. Qué errores aparecieron.
+7. Qué errores se resolvieron.
+8. Qué afirmaciones de finalización no están respaldadas por evidencias.
+9. Qué trabajo resulta redundante o innecesario.
+10. Qué código puede reutilizarse.
+
+No confundas cantidad de commits, archivos o documentación con progreso funcional.
+
+5. Auditoría de la aplicación Android
+
+Inspecciona completamente "apps/android", sus workflows y todas las modificaciones realizadas en "apps/web" y "apps/server".
+
+A. Infraestructura Android
+
+- Capacitor.
+- Configuración nativa.
+- Gradle.
+- SDK y versiones.
+- Generación de APK.
+- Generación de AAB.
+- Firma.
+- Versionado.
+- Reproducibilidad de compilaciones.
+- Dependencias y lockfiles.
+- Actualizaciones futuras.
+- Integración continua.
+- Pruebas mediante emuladores.
+
+Determina si la estrategia de generar el proyecto nativo durante CI es adecuada o si convendría mantener el proyecto Android versionado.
+
+B. Autenticación y seguridad
+
+- Login.
+- Google y GitHub OAuth.
+- Sesiones.
+- Android Keystore.
+- SessionVault.
+- Persistencia y restauración.
+- Logout.
+- Cambio de empresa.
+- Aislamiento de usuarios y tenants.
+- CORS.
+- Comunicación con el backend.
+- Revocación.
+- Pérdida o robo del dispositivo.
+- Almacenamiento local.
+- Exposición de datos sensibles.
+
+Revisa especialmente condiciones de carrera, inconsistencias de sesión, cierres inesperados y errores de persistencia.
+
+C. Capacidades nativas
+
+Audita individualmente:
+
+- Cámara.
+- Archivos.
+- Micrófono.
+- Dictado.
+- Notificaciones.
+- Identidad del dispositivo.
+- Registro de dispositivos.
+- Rol de asistente Android.
+- Wake word.
+- Captura de audio.
+- Overlay.
+- Teclado IME.
+- Consentimiento de captura de pantalla.
+- Servicios en segundo plano.
+
+Para cada capacidad comprueba si:
+
+- Existe código real.
+- Está incluida en el APK.
+- Está registrada en el manifest cuando corresponde.
+- Está conectada con el frontend.
+- Está conectada con el backend.
+- Está conectada con el runtime.
+- Tiene permisos correctamente gestionados.
+- Tiene pruebas.
+- Funciona realmente.
+
+6. Auditoría de Phone Use
+
+Este es uno de los objetivos más importantes.
+
+La experiencia final debe ser:
+
+1. El usuario instala AgntiaPro.
+2. Inicia sesión.
+3. El dispositivo queda vinculado a su empresa.
+4. Autoriza las capacidades correspondientes.
+5. Habla con LAIA.
+6. El runtime puede operar el dispositivo dentro de los permisos concedidos.
+7. Cada operación devuelve evidencias verificables.
+
+Audita el circuito completo:
+
+LAIA → Slow → Kernel → Runtime → Phone Use → Device Agent → Android → Evidencia → Runtime → LAIA.
+
+Determina exactamente qué partes existen y cuáles faltan.
+
+Comprueba si existe realmente:
+
+- Protocolo común de dispositivos.
+- Canal bidireccional autenticado.
+- Registro y aprobación de dispositivos.
+- Prueba de posesión.
+- Autorizaciones de ejecución.
+- Protección contra replay.
+- Consentimiento local.
+- Ejecución nativa.
+- Percepción de interfaces.
+- Resultados verificables.
+- Cancelación.
+- Recuperación de errores.
+- Revocación.
+- Observabilidad.
+
+Revisa especialmente si los componentes creados son implementaciones funcionales o únicamente contratos, interfaces y scaffolding.
+
+7. Auditoría de repositorios externos
+
+Estudia directamente los siguientes repositorios y su código fuente:
+
+Mobile MCP
+
+https://github.com/mobile-next/mobile-mcp
+
+Revisión seleccionada:
+
+"ff0f9851ececbdb4f1a31cf865be52ee15d88586"
+
+Mobilewright
+
+https://github.com/mobile-next/mobilewright
+
+Revisión seleccionada:
+
+"0dd8d528d2504c894d31d9c5febd72f4be93e658"
+
+Mobilerun
+
+https://github.com/droidrun/mobilerun
+
+Revisión seleccionada:
+
+"4b9a333891656b9b23c36953ae10c890ed53e710"
+
+Mobilerun Portal
+
+https://github.com/droidrun/mobilerun-portal
+
+Estudia:
+
+- Arquitectura interna.
+- Madurez.
+- Licencias directas y transitivas.
+- Dependencias.
+- Capacidades reutilizables.
+- Protocolos.
+- Servicios nativos.
+- Accesibilidad.
+- Percepción.
+- Ejecución.
+- Comunicación remota.
+- Compatibilidad con nuestro runtime.
+- Necesidad de ADB.
+- Necesidad de aplicaciones auxiliares.
+- Dependencias de servicios cloud.
+- Telemetría.
+- Seguridad.
+- Consumo de recursos.
+- Mantenimiento futuro.
+
+Mobile MCP y Mobilewright parecen utilizar licencias Apache 2.0; Mobilerun, MIT; Portal, AGPL. Verifica estas afirmaciones en las revisiones exactas y estudia sus implicaciones.
+
+No descartes ni incorpores Portal automáticamente por su licencia. Evalúa alternativas técnicas y jurídicas, incluyendo una implementación independiente si fuera necesaria.
+
+Determina qué componentes deben ejecutarse:
+
+- Dentro del APK.
+- Dentro del backend.
+- Dentro de los workers.
+- Dentro del runtime.
+- Exclusivamente en el laboratorio de pruebas.
+
+No queremos reinventar tecnología madura innecesariamente.
+
+Si encuentras repositorios claramente superiores o complementarios, inclúyelos y justifica su utilidad.
+
+8. Auditoría de las funcionalidades avanzadas
+
+Recupera los documentos relacionados con Futures y la arquitectura Android.
+
+Evalúa la viabilidad de:
+
+- «Hey LAIA» con la aplicación en segundo plano.
+- Activación por voz.
+- Asistente predeterminado de Android.
+- Overlay sobre otras aplicaciones.
+- Dictado universal estilo Wispr Flow.
+- Teclado inteligente.
+- Conversación continua.
+- Percepción contextual de pantalla.
+- Asistencia dentro de otras aplicaciones.
+- Aprendizaje de procedimientos humanos.
+- Conversión de procedimientos en SOPs.
+- Automatización programada.
+- Launcher inteligente.
+- AgntiaGo.
+- Continuidad entre dispositivos.
+- Auriculares y futuros dispositivos.
+- Interfaces generativas.
+- Capacidades offline.
+
+Distingue claramente entre lo que puede funcionar actualmente en Android, lo que necesita permisos especiales y lo que está limitado por el sistema operativo o las políticas de distribución.
+
+El dictado web actual gusta al fundador. Utiliza Web Speech API con resultados continuos e intermedios. Queremos preservar esa experiencia o mejorarla, no sustituirla por una experiencia inferior.
+
+9. Puntos de riesgo ya identificados
+
+Verifica específicamente estos posibles problemas, sin limitarte a ellos:
+
+- Producción ha rechazado anteriormente el origen Android mediante HTTP 403.
+- La configuración CORS de la rama Android puede no estar desplegada.
+- No se ha certificado un login real desde el teléfono.
+- El flujo OAuth nativo puede estar incompleto.
+- El APK compilado no implica que las capacidades funcionen.
+- Existen plugins Java que podrían no estar incluidos en la compilación.
+- El motor de wake word podría ser solamente una interfaz.
+- WakeWordCapture podría no invocar su callback de detección.
+- El overlay podría limitarse a solicitar permisos.
+- El IME podría no estar registrado ni ser operativo.
+- La captura de pantalla podría limitarse a solicitar consentimiento.
+- Las notificaciones podrían no tener infraestructura push.
+- El registro de dispositivos podría no disponer de aprobación y revocación efectivas.
+- La admisión de Phone Use podría ser solamente una comprobación preliminar.
+- Los motores externos podrían estar fijados en un manifiesto, pero no instalados ni integrados.
+- El workflow de emuladores podría no haberse ejecutado por restricciones de GitHub Actions.
+- El MT53 no fue implementado.
+- No existe evidencia suficiente de un circuito Phone Use completo.
+
+Comprueba todos estos puntos contra el código actual. Algunos pueden haber cambiado.
+
+10. Certificación técnica
+
+Ejecuta todas las comprobaciones razonablemente posibles:
+
+- Typecheck.
+- Tests unitarios.
+- Tests de integración.
+- Compilación Android.
+- Inspección del APK.
+- Verificación del manifest.
+- Inspección de plugins registrados.
+- Revisión de GitHub Actions.
+- Revisión de logs de CI.
+- Pruebas de aislamiento multitenant.
+- Pruebas de sesiones.
+- Pruebas de seguridad.
+- Pruebas mediante emulador.
+- Verificación de dependencias externas.
+- Pruebas de comunicación con backend cuando estén autorizadas.
+
+Si puedes, realiza una prueba integral en un emulador aislado utilizando una aplicación propia de prueba:
+
+Abrir aplicación → identificar elemento → ejecutar operación autorizada → verificar cambio de estado → devolver evidencia.
+
+No utilices cuentas personales ni datos reales para las pruebas de automatización.
+
+No inventes resultados. Distingue entre pruebas ejecutadas, pruebas fallidas y pruebas que no has podido ejecutar.
+
+11. Restricciones
+
+- No modificar "main".
+- No desplegar en producción.
+- No publicar en Google Play.
+- No instalar nada en el teléfono del fundador.
+- No modificar las ramas de diseño UX.
+- No alterar innecesariamente el diseño visual.
+- No exponer secretos.
+- No habilitar control remoto sin consentimiento.
+- No eludir restricciones de seguridad de Android.
+- No crear otro runtime.
+- No empezar una refactorización masiva.
+- No corregir silenciosamente los defectos durante la auditoría.
+
+La prioridad de esta misión es comprender, evaluar y recomendar.
+
+12. Entregables
+
+Genera un informe completo en "apps/android/audit/", dentro de una rama independiente creada desde "android".
+
+01 — Resumen ejecutivo
+
+Explica en lenguaje claro qué tenemos realmente construido y cuánto nos falta.
+
+02 — Inventario de los 53 macroturnos
+
+Tabla con objetivo, implementación, archivos, integración, pruebas, defectos y utilidad.
+
+03 — Mapa de arquitectura real
+
+Representa los circuitos existentes y los puntos donde se interrumpen.
+
+04 — Inventario funcional
+
+Clasifica cada capacidad:
+
+- Ausente.
+- Documentada.
+- Scaffolding.
+- Implementada pero aislada.
+- Integrada.
+- Probada.
+- Certificada.
+
+05 — Defectos y riesgos
+
+Clasifica por gravedad P0, P1, P2 y P3. Incluye rutas, líneas, commits, evidencias y propuestas de resolución.
+
+06 — Evaluación de repositorios externos
+
+Determina qué reutilizar, qué descartar, qué adaptar y qué incorporar.
+
+07 — Arquitectura objetivo recomendada
+
+Propón la arquitectura más eficiente para alcanzar la visión original, aprovechando el código existente y los repositorios externos.
+
+08 — Plan de convergencia
+
+Diseña una campaña con el mínimo número razonable de macroturnos.
+
+Para cada macroturno indica:
+
+- Objetivo.
+- Archivos afectados.
+- Dependencias.
+- Implementación.
+- Criterios de aceptación.
+- Pruebas obligatorias.
+
+Agrupa trabajos relacionados. No conviertas cada archivo o pequeño cambio en un macroturno independiente.
+
+09 — Evidencias de certificación
+
+Registra comandos, resultados, logs, errores, limitaciones y pruebas pendientes.
+
+13. Preguntas finales al auditor
+
+Quiero que respondas directamente:
+
+1. ¿Qué valor real han aportado los 53 macroturnos?
+2. ¿Tenemos una aplicación Android funcional o principalmente una infraestructura de preparación?
+3. ¿Qué porcentaje aproximado del producto objetivo está realmente integrado y certificado?
+4. ¿Cuánto código merece conservarse?
+5. ¿Cuánto código sobra o necesita rehacerse?
+6. ¿Se han tomado malas decisiones arquitectónicas?
+7. ¿Estamos reinventando capacidades que ya existen?
+8. ¿Qué combinación de repositorios externos utilizarías?
+9. ¿Cómo conseguirías un único APK sin aplicaciones auxiliares?
+10. ¿Cómo conectarías Phone Use al runtime existente sin duplicarlo?
+11. ¿Qué harías diferente si empezaras hoy?
+12. ¿Cuántos macroturnos adicionales hacen falta realmente?
+13. ¿Podemos paralelizar la finalización con varios agentes?
+14. ¿Cuál es el camino más corto hacia una primera versión realmente operativa?
+
+No seas complaciente. Si el trabajo realizado es superficial, redundante o está mal planteado, dilo y demuestra por qué.
+
+Tampoco descartes trabajo útil simplemente porque todavía no esté conectado.
+
+Quiero una auditoría de ingeniería de producto, no una revisión superficial de archivos ni otro documento de intenciones.
+
+Empieza leyendo el repositorio y ejecutando la auditoría. No te limites a proponer cómo la harías.
