@@ -8,7 +8,7 @@ import { parseInterlocutorEvent } from "../transversal/custom-event";
 import type { InterlocutorCandidate, InterlocutorRef } from "../../../../packages/domain/src/transversal";
 import { CANCELLED_BY_USER, HISTORY_NOT_SAVED } from "../lib/chat-errors";
 import { toolsReducer, type ToolCall } from "../lib/toolsReducer";
-import type { ChatAttachment, ChatMessage, ResponseReceiptReference } from "../types/api";
+import type { ChatAttachment, ChatMessage } from "../types/api";
 
 // AUTOMATION_THREAD_PANEL_V1 (campana 13) - el panel muestra a que automatizacion
 // y ejecucion esta vinculado el hilo que esta mirando.
@@ -153,7 +153,6 @@ export function useChat(
         : trimmed;
 
       const runId = uid();
-      const receiptState: { reference?: ResponseReceiptReference } = {};
       let assistantText = "";
       let author = speaker.current ?? line?.display?.displayName;
       let interrupted = true;
@@ -215,14 +214,6 @@ export function useChat(
             ) {
               assistantText += event.delta;
               pushText(assistantText);
-            } else if (event.type === "CUSTOM" && event.name === "response_receipt_v1") {
-              const value = event.value as Partial<ResponseReceiptReference> | null;
-              if (receiptState.reference || !value || value.threadId !== threadId || value.runId !== runId ||
-                  typeof value.inputEventId !== "string" || !/^human:[a-f0-9]{64}$/.test(value.inputEventId) ||
-                  typeof value.receiptId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.receiptId) ||
-                  typeof value.responseDigest !== "string" || !/^[a-f0-9]{64}$/.test(value.responseDigest))
-                throw Error("Referencia de respuesta no verificable");
-              receiptState.reference = {threadId, runId, inputEventId:value.inputEventId, receiptId:value.receiptId, responseDigest:value.responseDigest};
             } else if (event.type === "RUN_STARTED") {
               localTools = toolsReducer(localTools, { type: "RUN_STARTED" });
               setTools([...localTools]);
@@ -260,10 +251,9 @@ export function useChat(
           return;
         }
         const finalAssistant: ChatMessage = {
-          id: receiptState.reference?.receiptId ?? uid(),
+          id: uid(),
           role: "assistant",
-          content: receiptState.reference ? assistantText : assistantText.trim(),
-          ...(receiptState.reference ? { responseReceipt: receiptState.reference } : {}),
+          content: assistantText.trim(),
           timestamp: now(),
           tools: localTools.length > 0 ? localTools : undefined,
           ...(line && author ? { author } : {}),
