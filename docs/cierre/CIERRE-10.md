@@ -1,84 +1,167 @@
-# CIERRE-10 — Diez minicampañas para dejar AgntiaPro usable
+# CIERRE-10 — Diez minicampañas para dejar AgntiaPro usable (v2)
 
-Objetivo: que el founder empiece a usar AgntiaPro a diario y descubra los fallos reales. No buscamos la perfección: buscamos que cada frente quede **cerrado, en main y sin ramas sueltas**. Agntia Code queda fuera, lo lleva el founder.
+Objetivo: que el founder empiece a usar AgntiaPro a diario. No buscamos la perfección: buscamos que cada frente quede **cerrado y en main**. Agntia Code queda fuera. No se borra ninguna rama.
 
-## Reglas para el ejecutor (Codex)
-- Una minicampaña cada vez, en este orden. No empezar la siguiente sin que el founder haya fusionado la anterior.
-- Base: `origin/main` actual. Rama: `cierre/NN-nombre`. Un PR por minicampaña. Ni merge ni deploy: los hace el founder.
-- Solo los archivos indicados. Si falta algo fuera de esa lista: **parar y escribirlo en el recibo**, no ampliar.
-- Reutilizar el código de la rama de origen indicada (`git restore --source=<sha> -- <archivo>` o copia literal). Escribir código nuevo solo para que compile o para resolver un conflicto con main.
-- Antes del PR: `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test` y las pruebas indicadas. Una prueba roja no se desactiva.
-- **Ahorro de crédito:** no auditar el repo, no leer campañas antiguas y no reescribir lo que funciona. Si el crédito se acaba, haz commit de lo hecho y escribe `docs/cierre/NN-RECIBO.md` con lo que falta, sin dejar trabajo a medias.
-- Recibo (máximo 30 líneas): SHA, archivos, comandos con su código de salida, PASS/FAIL/NOT_RUN y lo que falta.
+## Quién hace cada una
+| N.º | Minicampaña | Agente | Riesgo |
+|---|---|---|---|
+| 01 | Aterrizar PR161 | Freebuff | Bajo |
+| 02 | Empleados en main | Freebuff | Bajo (1 conflicto conocido) |
+| 03 | Alta de Ana y Carla en producción | Founder | Operación real |
+| 04 | Contexto del chat | Codex | Alto |
+| 05 | Documentos | Codex | Alto (permisos) |
+| 06 | Planificación y Estudio | Freebuff | Medio |
+| 07 | Comunicaciones y SOPs | Freebuff | Medio |
+| 08 | Chat editable | Codex | Alto (runtime y useChat) |
+| 09 | Lenguaje | Freebuff | Bajo |
+| 10 | Certificación | Freebuff y founder | Bajo |
 
-## Minicampañas
+Si Freebuff falla dos veces en la misma minicampaña, pasa a Codex. Si Codex se queda sin crédito, pasa a Claude.
 
-### 01 — Aterrizar la convergencia UX (PR161)
-Origen: `ux/convergence-mt58` (head `541a9a81` o posterior).
-1. Mover `problema_gpt` a `docs/ux-audit/handoff-final/F01-PROBLEMA-GPT.md`.
-2. F00-U02: en `tests/transversal/ag02/intent.test.ts`, conseguir que el recuento sea estable con `--test-force-exit`, o documentar la causa (sin `--test-force-exit` da 88/88).
-3. Averiguar por qué falla "Workers Builds" (ya fallaba en `8010a549`). Si no es de este repo, documentarlo.
-4. Actualizar la rama con main y dejar el PR161 verde.
-Fin: PR161 listo para fusionar.
+## Reglas fijas (copiar tal cual en cada sesión)
+1. Ejecuta **solo** la minicampaña indicada. No leas otras campañas ni audites el repo.
+2. Empieza siempre así:
+   ```bash
+   git fetch origin
+   git checkout -b cierre/NN-nombre origin/main
+   pnpm install --frozen-lockfile
+   ```
+3. **Nunca copies un archivo entero de una rama vieja** si ese archivo ya existe en main: borrarías trabajo nuevo. Usa `git merge origin/<rama-origen>`. `git restore --source` solo vale para archivos que no existen en main.
+4. **Regla de conflictos:** conserva las dos partes.
+   - Imports: la unión de ambos.
+   - Listas de dependencias de `useCallback`/`useMemo`: la unión, sin duplicados.
+   - Si las dos versiones cambian la misma línea con lógica distinta: deja la de main y añade la novedad a su lado. Si no sabes cómo, **para** y escríbelo en el recibo.
+5. Antes del PR, en este orden, anotando el código de salida:
+   ```bash
+   pnpm typecheck
+   pnpm test
+   git diff --check
+   ```
+   Si algo falla y el fallo está en un archivo que has tocado, arréglalo. Si no, para y escríbelo. Nunca desactives ni borres una prueba.
+6. Sube la rama con `git push -u origin cierre/NN-nombre` y abre un PR contra main. **No hagas merge ni deploy.**
+7. Escribe `docs/cierre/NN-RECIBO.md` (máximo 30 líneas): SHA, archivos, comandos con su código de salida, PASS/FAIL/NOT_RUN y lo que falta. Si te quedas sin crédito, haz commit de lo que tengas más el recibo con lo pendiente.
 
-### 02 — Empleados digitales en main
-Origen: `agentes/cierre-final` (PR162). Ya contiene la convergencia de las ocho ramas `agentes/2026-12-16/*` y la de `claude/trusting-cray-14grdf`.
-1. Actualizarla con main y resolver conflictos sin perder cambios de ninguno de los dos lados.
-2. `pnpm typecheck`, `pnpm test` y `PMV_DATA_DIR=$(mktemp -d) pnpm pmv:agentes probar` (con simulador debe dar 49 comprobaciones OK y 0 fallos).
-3. Convertir el PR162 de "solo validación" en PR de integración.
-Fin: los siete empleados (LAIA, Marcos, Pedro, Antonio, Juan, Ana y Carla) en main.
+---
 
-### 03 — Alta de Ana y Carla en producción (la ejecuta el founder)
-Sin código. El ejecutor prepara el comando y el founder lo lanza con acceso a la base de datos de producción (Supabase, la misma `DATABASE_URL` en el API y en el worker de Fly):
-`pnpm pmv:agentes publicar --empresa=agntia --tenant agntia --email "<owners>" --solo ana-publicista,carla --confirmo`
-Antes, una consulta de solo lectura: siete identidades, sin duplicados, y conservar las legacy.
-Fin: siete empleados activos con su recibo de activación.
-
-### 04 — Contexto de navegación en el chat (cerrar F01)
-Origen: PR144 `71424beb`. Archivos: `apps/server/src/engine/cognition/v2/turn-ports.ts` y sus dependencias directas (`longitudinal/method-store.ts`, `longitudinal/notebook-method-source.ts`, `longitudinal/notebook-method-key.ts`, `packages/domain/src/company-exercises.ts`), el bloque `createTurnPorts` de `apps/server/src/app.ts`, el paso de `navigationContext` desde `App.tsx` a `useChat`, y `tests/direccion-sistemica-recorrido.test.ts`.
-Fin: un turno real lleva la pantalla abierta al prompt y queda registrada su evidencia. La prueba del recorrido completo pasa.
-
-### 05 — Documentos
-Origen: `ux/closure-document-content` (`22c546a7`). Faltan 9 archivos: `apps/server/src/app.ts` (solo el montaje de rutas), `document-read-routes.ts`, `files.ts`, `apps/web/src/api/client.ts`, `product/documents/projection.ts`, `LiveDocumentsExplorer.tsx`, `live-document-model.ts`, `packages/domain/src/classification.ts` e `index.ts`.
-Fuera de alcance: la migración del digest persistido, que queda anotada como pendiente.
-Fin: abrir y leer documentos desde la interfaz, con permisos y sin poder leer los de otra empresa.
-
-### 06 — Planificación y Estudio
-Origen: `ux/closure-planning` (`0959591f`), con `projects-routes.ts` y `ProjectBoard.tsx`, y `ux/closure-study` (`e2dd3aeb`), con `App.tsx` y `connected-spaces.ts`.
-Fin: el tablero de proyectos mueve tarjetas sin pisar cambios ajenos (CAS) y el Estudio aparece conectado en la navegación.
-
-### 07 — Comunicaciones y SOPs
-Origen: `ux/closure-communications` (`0f04c72d`), con `whatsapp-outbound.ts`, `api/whatsapp.ts` y `product/communications/inbox.ts`, y `ux/closure-procedures` (`e7e8455b`), con `sop-routes.ts`.
-Fin: la bandeja muestra la cuenta que recibe cada mensaje, todo envío pasa por aprobación (no se envía nada real en las pruebas) y editar o publicar un SOP no pisa cambios ajenos.
-
-### 08 — Chat editable
-Origen: `chat-editable`. Faltan 11 archivos (`runtime.ts`, `threads-routes.ts`, `threads.ts`, `bootstrap.ts`, `ChatPanel.tsx`, `MessageBubble.tsx`, `SidebarChat.tsx`, `ChatPanelUX.tsx`, `MessageBubbleUX.tsx`, `useChat.ts`, `api.ts`).
-Integrar la edición manual, el autoguardado y la reproducción de voz. **El editor con IA queda montado pero apagado**, como decidió su propia campaña.
-Fin: editar un mensaje, guardar y recargar sin perder nada.
-
-### 09 — Lenguaje
-1. Interfaz: sustituir la jerga interna visible para el usuario (tenant, runtime, backend, commit, SHA, snapshot…) por lenguaje de negocio, y añadir una prueba que la impida en `apps/web/src`. Las pantallas de Code y de Observabilidad técnica pueden conservar términos técnicos.
-2. Empleados: en el prompt de Fast (`professional-prompt.ts`), una pauta común: hablar como profesional de su área con el tono del founder y no mencionar identificadores ni piezas internas, salvo que el founder pregunte por el sistema. Añadir una prueba de que la pauta llega al prompt de los siete.
-Fin: conversaciones y pantallas sin jerga técnica fuera de contexto.
-
-### 10 — Certificación y salida
-1. Sobre main: `pnpm typecheck`, `pnpm test`, Postgres real (`COGNITION_TEST_POSTGRES_URL` con PostgreSQL 16 limpio) y comprobación en navegador de escritorio y móvil: login, chat con los siete, cambio LAIA→Marcos→Antonio→LAIA, documentos, tablero y bandeja.
-2. Lista de fallos conocidos en `docs/cierre/FALLOS-CONOCIDOS.md`.
-3. El founder decide el deploy.
-
-## Limpieza de ramas (founder; después de la 02)
-Hoy hay 477 ramas remotas, 74 de ellas ya fusionadas en main. Nada se pierde: antes de borrar, cada rama se guarda como etiqueta de archivo.
+## 01 — Aterrizar la convergencia UX (PR161) · Freebuff
 ```bash
-git fetch origin --prune
-for b in $(git branch -r | grep -v HEAD | sed 's|origin/||'); do
-  case "$b" in main|ux/convergence-mt58|agentes/cierre-final|cierre/*) continue;; esac
-  # Code queda fuera: conservar sus ramas hasta que el founder decida
-  case "$b" in *agntia-code*|ux-first/agntia-code|plan/agntia-code-manager|recovery/agntia-code-governed) continue;; esac
-  git tag -f "archivo/$b" "origin/$b"
-done
-git push origin 'refs/tags/archivo/*'        # 1) guardar
-git ls-remote --tags origin 'archivo/*' | wc -l    # 2) comprobar
-# 3) solo entonces borrar (requiere decisión del founder):
-# for b in ...; do git push origin --delete "$b"; done
+git fetch origin
+git checkout -b cierre/01-pr161 origin/ux/convergence-mt58
+git merge origin/main          # comprobado: sin conflictos
+pnpm install --frozen-lockfile
+git mv problema_gpt docs/ux-audit/handoff-final/F01-PROBLEMA-GPT.md
+pnpm typecheck && pnpm test
 ```
-Antes de borrar, cerrar los PR abiertos que queden sustituidos (60 abiertos hoy): #125–#136, #140, #144 (cuando la 04 esté fusionada), #146 y los de esta lista; los de Code (#141, #147, #152, #158, #160) los decide el founder una vez fusionados. Cualquier rama se recupera con `git push origin archivo/<rama>:refs/heads/<rama>`.
+- No intentes arreglar `tests/transversal/ag02/intent.test.ts` ni "Workers Builds". Anótalos en el recibo como pendientes conocidos: con `--test-force-exit` el recuento de tests varía, sin él da 88/88; Workers Builds ya fallaba antes.
+- Sube la rama y abre el PR, o actualiza el PR161 si tienes permiso.
+
+**Hecho cuando:** typecheck y tests en verde y PR listo. El founder fusiona.
+
+## 02 — Empleados digitales en main · Freebuff
+Requisito: la 01 ya está fusionada.
+```bash
+git fetch origin
+git checkout -b cierre/02-empleados origin/main
+git merge origin/agentes/cierre-final
+```
+- Conflicto conocido en `apps/web/src/hooks/useChat.ts`, en la lista de dependencias del `useCallback` de `send`. Solución exacta: une las dos listas. Debe contener `interlocutor.current`, `interlocutor.revision` y `navigationContext`, sin duplicados.
+- Comprobación de los siete empleados, sin red ni producción:
+  ```bash
+  pnpm typecheck && pnpm test
+  PMV_DATA_DIR=$(mktemp -d) pnpm pmv:agentes probar
+  ```
+  Esperado: "Todas las comprobaciones pasan". Hay 49 OK, entre ellos la secuencia LAIA → Marcos → Antonio → LAIA.
+
+**Hecho cuando:** todo verde y PR abierto. El PR162 se cierra como sustituido.
+
+## 03 — Alta de Ana y Carla en producción · Founder
+Sin código. Necesita la `DATABASE_URL` de producción (Supabase; el API y el worker de Fly usan la misma).
+1. Consulta de solo lectura: deben salir cinco identidades activas y no deben aparecer Ana ni Carla.
+2. `pnpm pmv:agentes publicar --empresa=agntia --tenant agntia --email "<emails owners>" --solo ana-publicista,carla --confirmo`
+3. Repetir la consulta: siete activas con recibo. Las legacy no se tocan.
+
+## 04 — Contexto de navegación en el chat · Codex
+Requisito: la 02 ya está fusionada.
+- **Archivos nuevos**, se copian de PR144 `71424beb` (`git restore --source=71424beb -- <ruta>`):
+  - `apps/server/src/engine/cognition/v2/turn-ports.ts`
+  - `.../v2/longitudinal/method-store.ts`
+  - `notebook-method-source.ts`
+  - `notebook-method-key.ts`
+  - `packages/domain/src/company-exercises.ts`
+  - `tests/direccion-sistemica-recorrido.test.ts`
+- **Archivos existentes**, se editan a mano copiando solo el bloque:
+  - En `app.ts`, el bloque `createTurnPorts` que asigna `cognitionV2.turnPromptPorts`.
+  - En `App.tsx`, pasar el contexto de navegación como 5.º argumento de `useChat`. El productor de navegación está en PR144.
+- Si algún archivo nuevo importa algo que no existe en main: recupéralo solo si viene de PR144 y es un archivo nuevo. Si no es así, para.
+
+**Hecho cuando:** pasan la prueba del recorrido, `tests/contratos/transversal-prompt.test.ts`, `pnpm typecheck` y `pnpm test`.
+
+## 05 — Documentos · Codex
+```bash
+git merge origin/ux/closure-document-content   # head 22c546a7
+```
+Archivos esperados: `document-read-routes.ts`, `files.ts`, `app.ts` (montaje de rutas), `api/client.ts`, `product/documents/projection.ts`, `LiveDocumentsExplorer.tsx`, `live-document-model.ts`, `packages/domain/src/classification.ts` e `index.ts`.
+- La migración del digest persistido queda fuera; anótala como pendiente.
+- Añade una prueba negativa: un usuario de otra empresa recibe 403 o 404 al leer un documento.
+
+**Hecho cuando:** se puede abrir y leer un documento desde la interfaz, la prueba negativa pasa y todo está en verde.
+
+## 06 — Planificación y Estudio · Freebuff
+```bash
+git merge origin/ux/closure-planning    # 0959591f
+git merge origin/ux/closure-study       # e2dd3aeb
+```
+Archivos esperados: `projects-routes.ts`, `ProjectBoard.tsx`, `project-board.ts`, `LivePortfolio.tsx`, `App.tsx` y `connected-spaces.ts`. Si el merge cambia otros archivos de código, para.
+
+**Hecho cuando:** pasan `apps/web/tests/product-project-board.test.ts`, `pnpm typecheck` y `pnpm test`.
+
+## 07 — Comunicaciones y SOPs · Freebuff
+```bash
+git merge origin/ux/closure-communications   # 0f04c72d
+git merge origin/ux/closure-procedures       # e7e8455b
+```
+Archivos esperados: `whatsapp-outbound.ts`, `api/whatsapp.ts`, `inbox.ts` y `sop-routes.ts`.
+- No envíes ningún mensaje real ni configures WhatsApp.
+
+**Hecho cuando:** typecheck y tests en verde.
+
+## 08 — Chat editable · Codex
+Requisito: la 04 ya está fusionada.
+```bash
+git merge origin/chat-editable
+```
+Main ya tiene 20 de sus 31 archivos. Esperables conflictos en `useChat.ts`, `runtime.ts`, `threads-routes.ts` y `ChatPanel.tsx`: aplica la regla 4.
+- El editor con IA debe quedar **sin montar**, como decidió su campaña (commit `acb66e6e`).
+
+**Hecho cuando:** se puede editar un mensaje, guardar y recargar sin perder nada, y todo está en verde.
+
+## 09 — Lenguaje · Freebuff
+1. Busca la jerga en las pantallas de negocio:
+   ```bash
+   grep -rnE "\b(tenant|runtime|backend|commit|SHA|snapshot|payload|token)\b" apps/web/src --include=*.tsx
+   ```
+   Cambia solo el texto visible: tenant → empresa, runtime/backend → sistema, snapshot → copia… No toques nombres de variables, ni las pantallas de Code ni las de Observabilidad.
+2. Si una prueba comprueba el texto antiguo, actualiza esa prueba (y solo esa).
+3. En `apps/server/src/engine/cognition/v2/professional-prompt.ts`, añade al texto que ya se envía a cada empleado esta frase:
+   "Habla como profesional de tu área, con el tono del founder. No menciones identificadores, recibos, digests ni piezas internas del sistema salvo que el founder pregunte por el sistema."
+   Añade una prueba de que esa frase llega al prompt.
+
+**Hecho cuando:** todo verde.
+
+## 10 — Certificación · Freebuff y founder
+Sobre main con todo fusionado:
+```bash
+pnpm typecheck && pnpm test
+PMV_DATA_DIR=$(mktemp -d) pnpm pmv:agentes probar
+```
+Después, el founder: arrancar en local, iniciar sesión y probar:
+- Chat con los siete, y la secuencia LAIA → Marcos → Antonio → LAIA.
+- Abrir un documento.
+- Mover una tarjeta del tablero.
+- Mirar la bandeja.
+- Todo lo anterior también en el móvil.
+
+Apunta cada fallo en `docs/cierre/FALLOS-CONOCIDOS.md`. El deploy lo decide el founder.
+
+---
+Las ramas no se borran. Cuando todo esté en main, las ramas viejas quedan como histórico. Si estorban, más adelante se pueden ocultar sin borrarlas.
