@@ -952,6 +952,18 @@ app.get("/api/health", async (c) => {
   // recibe el ctx resuelto en vez de null. Solo las rutas publicas de auth
   // llegan sin principal; cualquier otra sin ctx se rechaza (fail closed).
   app.use("/api/*", authzMiddleware(pdp, { isPublicPath: (path) => isPublicAuthPath(path) || isTenantSelectionPath(path) }));
+  // Enrollment is self-service and pending only; no execution grant.
+  const { DurableAndroidDeviceRegistry } = await import("./android-device-registry.ts");
+  const { AndroidEnrollment } = await import("./domain/android-device.ts");
+  const androidDevices = new DurableAndroidDeviceRegistry(db);
+  app.post("/api/android/devices/enroll", async (c) => {
+    const verified = c.get("authz")?.ctx;
+    if (!verified || verified.actor.kind !== "human") return c.json({ error: "Forbidden" }, 403);
+    const parsed = AndroidEnrollment.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "Invalid device enrollment" }, 400);
+    const record = await androidDevices.enroll({ tenantId: verified.tenantId, userId: verified.actor.userId }, parsed.data);
+    return c.json({ installationId: record.installationId, state: record.state });
+  });
   let observerStatus: { mode: "semantic" | "metadata"; capacity: number; dailyLimit: number } | undefined;
   if (cognitionV2) {
     const { cognitionV2Routes } = await import("./cognition-v2-routes.ts");
