@@ -3,7 +3,8 @@
 // Unicas diferencias: la subida se inyecta (fixture sin red) y Enter respeta la
 // composicion IME. Documentado en matriz-paridad.md.
 
-import { ArrowUp, Check, CodeXml, LoaderCircle, Mic, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, Camera, Check, CodeXml, LoaderCircle, Mic, Paperclip, Square, X } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
 import type { ChatAttachment } from "../../types/api";
 import { useAttachment } from "../../shared/attachments/useAttachment";
@@ -49,6 +50,8 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
   const { attach, clear, pickFile, blocked } = useAttachment(upload);
 
   const ref = useRef<HTMLTextAreaElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const nativeAndroid = Capacitor.getPlatform() === "android";
   const fileRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseRef = useRef<string>("");
@@ -201,6 +204,14 @@ export default function ChatComposerUX({ onSend, onCancel, streaming, sendDisabl
 
       <div className="v2-composer-bottom cux-composer-bottom">
         <div className="v2-composer-tools cux-composer-tools">
+          {nativeAndroid && <>
+            <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void pickFile(file);
+              e.target.value = "";
+            }} />
+            <button type="button" className="v2-composer-tool cux-tool" disabled={streaming || blocked || sendDisabled} onClick={() => photoRef.current?.click()} title="Tomar foto y adjuntar" aria-label="Tomar foto y adjuntar"><Camera size={16} aria-hidden="true" /></button>
+          </>}
           <input
             ref={fileRef}
             type="file"
