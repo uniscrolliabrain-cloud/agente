@@ -19,6 +19,8 @@ import { CognitiveProjectionStore, DurableEventSink, digest, installCognitionV2 
 import { ContextServingFacade, CardDeliveryLedger } from "./context.ts";
 import { CognitiveProjector } from "./projector.ts";
 import { PreparedRagContext, type PreparedRagPort } from "./rag.ts";
+import { resolveProfessionalRagPins } from "./professional-rag-bindings.ts";
+import type { ProfessionalRagScope } from "./professional-rag-scope.ts";
 import { FiveMemories } from "./memory.ts";
 import { ReceiptMemoryProjector } from "./receipt-memory.ts";
 import { LongitudinalMemory, installLongitudinal } from "./longitudinal/memory.ts";
@@ -67,6 +69,8 @@ export class CognitionV2Runtime {
    * Absence deliberately leaves the representation endpoint fail-closed. */
   representationReceipts?: Pick<import("./representation-receipts.ts").RepresentationReceipts,"selectAndRecord">;
   preparedRag?: PreparedRagContext;
+  /** Trusted composition only: reviewed, owner-authorized durable bindings. */
+  readProfessionalRagBindings?: (identity: CognitiveIdentity, scope: ProfessionalRagScope, refs: readonly string[]) => Promise<readonly unknown[]>;
   professionalProjectionPorts?: ProfessionalProjectionPorts;
   turnPromptPorts?: TurnPromptPorts;
   resolveWorkspaceReference?: ReturnType<typeof import("../../views/authorized-reference.ts").createAuthorizedWorkspaceReferenceResolver>;
@@ -96,7 +100,7 @@ export class CognitionV2Runtime {
         if (record.ontology || record.runtimeOutcome) await this.ontology.assertApproved();
         if (record.runtimeOutcome && !await new RuntimeOutcomeProjector(db).validates(record)) return false;
         for (const ref of record.evidence) {
-          if (ref.kind === "document" && (!this.preparedRag || !await this.preparedRag.valid(identity, ref.id))) return false;
+          if (ref.kind === "document" && (!this.preparedRag || !await this.preparedRag.valid(identity, ref.id, this.context.currentProfessionalScope(identity)))) return false;
         }
       }
       return Boolean(fresh && fresh.policyRevision === identity.policyRevision &&
@@ -182,6 +186,37 @@ export class CognitionV2Runtime {
     if (rag) runtime.preparedRag = new PreparedRagContext(runtime.context, runtime.sink, rag);
     return runtime;
   }
+  /** Explicit off-Fast preparation using the same human principal and published
+   * identity as chat. A persona ID selects a subject, never grants access.
+   * The trusted binding reader must be installed before this path is usable. */
+  async prepareProfessionalKnowledge(identity:CognitiveIdentity,personaId:string,query:string) {
+    const rag=this.preparedRag,registry=this.personaRegistry,reader=this.readProfessionalRagBindings;
+    if(!rag||!registry||!reader)throw Error("RAG_PROFESSIONAL_UNAVAILABLE");
+    const readPublication=async()=>{
+      await this.context.assertAuthorized(identity);
+      await this.reconcilePersonaActivation?.(identity.tenantId);
+      if(!authorizedConversationProfile(registry,identity,personaId))throw Error("ACTOR_CONTEXT_DENIED");
+      const published=await readPublishedActorProfessionalContext(this.db,registry,identity,personaId);
+      if(!published?.context)throw Error("RAG_PROFESSIONAL_PUBLICATION_UNAVAILABLE");
+      await this.context.assertAuthorized(identity);
+      return published;
+    };
+    return rag.prepareProfessional(identity,query,async()=>{
+      const published=await readPublication();
+      const scope:ProfessionalRagScope={tenantId:identity.tenantId,actorId:identity.actorId,
+        identityId:published.context!.identityId,publicationId:published.publicationId,
+        publicationDigest:published.publicationDigest,activationRevision:published.activationRevision,
+        activationReceiptId:published.activationReceiptId};
+      const assertCurrent=async()=>{
+        if(digest(await readPublication())!==digest(published))throw Error("RAG_PROFESSIONAL_PUBLICATION_CHANGED");
+      };
+      const bindings=await reader(identity,scope,published.knowledgeRefs);
+      const pins=await resolveProfessionalRagPins(identity,scope,published.knowledgeRefs,bindings,rag.rag,assertCurrent);
+      const {tenantId:_tenant,actorId:_actor,...subject}=scope;
+      return {...subject,pins};
+    });
+  }
+
   /** Drain one committed receipt, in the existing Slow worker, never in Fast.
    * The pending bit and the existing lane usage ledger survive process restarts.
    * A transaction serializes admission for this tenant and atomically clears the bit.
@@ -360,6 +395,7 @@ export class CognitionV2Runtime {
             if (!current || digest(current) !== presentationDigest) throw Error("PERSONA_CONVERSATION_REVOKED");
             if (digest(await readProfessionalContext()) !== digest(professionalContext)) throw Error("ACTOR_CONTEXT_CHANGED");
           };
+          const executeTurn = async () => {
           // C04: only the current user turn is client supplied. Prior turns
           // come from completed, receipt-bound server history for this persona.
           const retainedOrigins: {threadId:string;runId:string;inputEventId:string}[] = [];
@@ -590,8 +626,38 @@ export class CognitionV2Runtime {
           // FAST_TURN_TIMING_V1 - donde se va el tiempo de un turno, sin contenido.
           console.log(JSON.stringify({ event: "cognition_turn_timing", tenant: identity.tenantId, persona: personaId ?? null, ...timing }));
           recordFastTurnTiming(identity.tenantId, personaId, timing);
+          };
+          // External prepared snapshots are not relabeled as professional.
+          if (professionalContext?.context && !prepared) {
+            const professionalScope: ProfessionalRagScope = {
+              tenantId: identity.tenantId, actorId: identity.actorId,
+              identityId: professionalContext.context.identityId,
+              publicationId: professionalContext.publicationId,
+              publicationDigest: professionalContext.publicationDigest,
+              activationRevision: professionalContext.activationRevision,
+              activationReceiptId: professionalContext.activationReceiptId,
+            };
+            const readPins = async () => {
+              const refs = professionalContext.knowledgeRefs;
+              if (!refs.length || !this.readProfessionalRagBindings || !this.preparedRag) return [];
+              await assertPersonaCurrent();
+              const bindings = await this.readProfessionalRagBindings(identity, professionalScope, refs);
+              return resolveProfessionalRagPins(identity, professionalScope, refs, bindings, this.preparedRag.rag, assertPersonaCurrent);
+            };
+            const pins = await readPins();
+            const expectedPins = digest(pins);
+            const assertProfessionalCurrent = async () => {
+              await assertPersonaCurrent();
+              if (digest(await readPins()) !== expectedPins) throw Error("RAG_PROFESSIONAL_BINDINGS_CHANGED");
+            };
+            await this.context.withProfessionalScope(identity, professionalScope, assertProfessionalCurrent, executeTurn, pins);
+          } else {
+            await executeTurn();
+          }
           ended = true;
-          subscriber.next({ type: EventType.RUN_FINISHED, threadId: request.threadId, runId: request.runId }); subscriber.complete();
+          if (!subscriber.closed) {
+            subscriber.next({ type: EventType.RUN_FINISHED, threadId: request.threadId, runId: request.runId }); subscriber.complete();
+          }
         } catch (error) {
           // Server log only: the person sees a stable message, the operator sees the code.
           if (!controller.signal.aborted) console.error(JSON.stringify({ event: "cognition_turn_failed", tenant: scope?.tenantId ?? null, code: error instanceof Error && /^[A-Z][A-Z0-9_]+(?::|$)/.test(error.message) ? error.message.slice(0, 120) : "UNEXPECTED" }));

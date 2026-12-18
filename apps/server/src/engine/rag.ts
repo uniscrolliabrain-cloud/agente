@@ -291,6 +291,7 @@ export class RagService {
             -- dimension (p.ej. 512 de otro modelo). Filtramos por cardinalidad antes.
             AND jsonb_array_length(data->'embedding') = $4 -- FIX_12_11_VECTOR_DIM_V1
             AND ($5::text IS NULL OR data->>'sourceId' = $5::text)
+            AND data->>'sourceId' NOT LIKE 'professional:%'
             AND (EXISTS (SELECT 1 FROM records s WHERE s.owner=c.owner AND s.kind='rag-sources'
               AND s.id=c.data->>'sourceId' AND s.data->>'status'='indexed'
               AND s.data->>'indexedAt'=c.data->>'createdAt'
@@ -483,7 +484,7 @@ export class RagService {
   private citeable(chunk: RagChunk, registry: Map<string, RagSourceRecord>): { verified: false; revision?: undefined } | { verified: true; revision?: string } | null {
     const record = registry.get(chunk.sourceId);
     if (!record)
-      return chunk.sourceId.startsWith("drive:") ? null : { verified: false as const };
+      return (chunk.sourceId.startsWith("drive:") || chunk.sourceId.startsWith("professional:")) ? null : { verified: false as const };
     return record.status === "indexed" && record.indexedAt === chunk.createdAt && record.generation === chunk.generation && chunk.chunkIndex >= 0 && chunk.chunkIndex < record.chunks
       ? { verified: true as const, ...(record.revision ? { revision: record.revision } : {}) }
       : null;
@@ -493,11 +494,14 @@ export class RagService {
     owner: string,
     query: string,
     limit: number,
-    options: { sourceId?: string; sourceIds?: readonly string[] },
+    options: { sourceId?: string; sourceIds?: readonly string[]; professionalPins?: readonly string[] },
   ): Promise<{ hits: RagHit[]; degraded: boolean }> {
     if (!Number.isSafeInteger(limit) || limit < 1) throw Error("RAG_SEARCH_LIMIT_INVALID");
     if(options.sourceIds && (options.sourceIds.length>100 || options.sourceIds.some(id=>!id||id.length>200)))throw Error("RAG_SOURCE_FILTER_INVALID");
     if(options.sourceIds?.length===0)return {hits:[],degraded:false};
+    // Reserved professional sources are never visible to ordinary search,
+    // even when an explicit sourceId/sourceIds filter is supplied.
+    const allowsSource=(id:string)=>!id.startsWith("professional:") || Boolean(options.professionalPins?.includes(id));
     const apiKey = await this.apiKeyFor(owner);
     const queryVec = await embed(query, apiKey);
     const degraded = !queryVec;
@@ -506,6 +510,7 @@ export class RagService {
     const registry = new Map<string,RagSourceRecord>();
     const checked = new Set<string>();
     const citation = async (chunk:RagChunk) => {
+      if(!allowsSource(chunk.sourceId)) return null;
       if(!checked.has(chunk.sourceId)){
         const source=await this.source(owner,chunk.sourceId);
         if(source)registry.set(chunk.sourceId,source);
@@ -516,6 +521,7 @@ export class RagService {
     const revalidate = async (hits:RagHit[]) => {
       const current:RagHit[]=[];
       for(const hit of hits){
+        if(!allowsSource(hit.sourceId))continue;
         const source=await this.source(owner,hit.sourceId);
         const live=await this.db.get<RagChunk>(owner,"rag-chunks",hit.id);
         if(!live||live.sourceId!==hit.sourceId||live.createdAt!==hit.createdAt||live.generation!==hit.generation||live.text!==hit.text)continue;
@@ -562,6 +568,7 @@ export class RagService {
       if (page.length === 0) break;
       for (const { data: chunk, updatedAt } of page) {
         // R12 ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â si se filtra por sourceId, se descartan los chunks que no son de esa fuente.
+        if (!allowsSource(chunk.sourceId)) continue;
         if (options.sourceId && chunk.sourceId !== options.sourceId) continue;
         if (options.sourceIds && !options.sourceIds.includes(chunk.sourceId)) continue;
         const cite = await citation(chunk);
@@ -615,6 +622,13 @@ export class RagService {
   async searchReport(owner: string, query: string, limit = 5, options: {sourceIds?:readonly string[]} = {}) {
     const { hits, degraded } = await this.rank(owner, query, limit, options);
     return { hits, degraded, status: hits.length > 0 ? ("ok" as const) : ("no_match" as const) };
+  }
+  /** Internal retrieval seam; caller must resolve and revalidate authorized
+   * publication pins. Never expose this method as a generic HTTP search. */
+  async searchProfessionalReport(owner:string,query:string,limit:number,sourceIds:readonly string[]) {
+    if(sourceIds.some(id=>!id.startsWith("professional:"))) throw Error("RAG_PROFESSIONAL_SOURCE_NAMESPACE");
+    const {hits,degraded}=await this.rank(owner,query,limit,{sourceIds,professionalPins:sourceIds});
+    return {hits,degraded,status:hits.length?("ok" as const):("no_match" as const)};
   }
   async stats(owner: string) {
     // R4d ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â tope 20000; contador aproximado. Si se supera, el conteo no es exacto

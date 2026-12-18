@@ -386,6 +386,45 @@ test("reviewed FRACTAL plan stages, publishes disabled and reinstalls without ch
   assert.deepEqual(await db.get("system", "persona-instances", instanceId), instance);
   assert.deepEqual(await db.get(tenantId, "actor-publications", id), publication);
   assert.equal(await db.get(tenantId, "actor-activation-heads", id), null);
+
+  // An explicit successor preserves the old proof and requires a separate
+  // governed deactivation receipt. Approval callbacks below are test doubles.
+  const { publishActorIdentity } = await import("../scripts/lib/viva-actor-publication.ts");
+  const { activatePublishedActor } = await import("../scripts/lib/viva-actor-activation.ts");
+  const nextManifest = { ...manifest, revision: 2 };
+  const nextRequest = { ...request, revision: 2, digest: sha256(canonical(nextManifest)) };
+  const nextPlan = await compileActor(nextManifest, nextRequest, read, readSource);
+  const nextId = sha256(canonical([identityId, 2, nextRequest.digest, personaId]));
+  const operationKey = `actor-revision:${id}:${nextId}`;
+  const nextApprovalId = "synthetic-publication-revision-2";
+  const next = { manifest: nextManifest, request: nextRequest, read, readSource,
+    approvalId: nextApprovalId, operationKey, replacesPublicationId: id };
+  await db.put(tenantId, "actor-import-plans", { id: nextId, tenantId, operationKey, plan: nextPlan });
+  const approveNext = async (scope: {tenantId:string;approvalId:string;digest:string}) => {
+    assert.deepEqual(scope, { tenantId, approvalId: nextApprovalId,
+      digest: sha256(canonical({ purpose: "actor-publication", operationKey, plan: nextPlan })) });
+  };
+  await assert.rejects(publishActorIdentity(db, next, approveNext), /ACTOR_REVISION_PREDECESSOR_PROOF/);
+  assert.deepEqual(await db.get("system", "persona-instances", instanceId), instance);
+  await activatePublishedActor(db, {tenantId, publicationId:id, approvalId:"synthetic-deactivation",
+    enabled:false, owners:[], sopIds:[]}, {
+    assertApproved: async () => {}, assertAssignments: async () => {},
+  });
+  const oldContext = await db.get(tenantId, "actor-professional-contexts", personaId);
+  const oldHead = await db.get(tenantId, "actor-activation-heads", id);
+  await assert.rejects(publishActorIdentity(db, next, async () => { throw Error("REVISION_DENIED"); }), /REVISION_DENIED/);
+  await assert.rejects(publishActorIdentity(db, {...next, replacesPublicationId:"f".repeat(64)}, approveNext), /ACTOR_REVISION_OPERATION_KEY/);
+  assert.equal(await db.get(tenantId, "actor-publications", nextId), null);
+  const upgraded = await publishActorIdentity(db, next, approveNext);
+  assert.equal(upgraded.id, nextId);
+  assert.deepEqual(await db.get(tenantId, "actor-professional-context-history", id), {id, context:oldContext, successor:nextId});
+  assert.deepEqual(await db.get(tenantId, "actor-publications", id), publication);
+  assert.deepEqual(await db.get(tenantId, "actor-activation-heads", id), oldHead);
+  assert.equal(await db.get(tenantId, "actor-activation-heads", nextId), null);
+  const successor = await db.get<{activation:unknown;persona:{metadata:{revision:number}}}>("system","persona-instances",instanceId);
+  assert.equal(successor?.persona.metadata.revision,2);
+  assert.deepEqual(successor?.activation,{enabled:false,owners:[],sopIds:[]});
+  assert.deepEqual(await publishActorIdentity(db,next,approveNext),upgraded);
 });
 
 
