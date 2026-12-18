@@ -34,6 +34,7 @@ probe /api/auth/switch-tenant POST
 probe /api/auth/logout POST
 probe /api/copilotkit/run POST
 probe /api/files POST
+probe /api/android/devices/enroll POST
 
 check_health() {
   local label="$1" test_origin="$2" code
@@ -61,6 +62,18 @@ if code="$(curl --silent --show-error --max-time 20 --output /dev/null --dump-he
   fi
 else
   echo "FAIL unauthenticated /me transport"; fail=1
+fi
+
+# An unrelated web origin must not receive access.
+: > "$headers"
+if code="$(curl --silent --show-error --max-time 20 --output /dev/null --dump-header "$headers" --write-out '%{http_code}' "$api/api/auth/me" -H "Origin: https://untrusted.invalid")"; then
+  if [[ "$code" == 403 ]] && ! grep -qi '^access-control-allow-origin:' "$headers"; then
+    echo "PASS unrelated origin denied"
+  else
+    echo "FAIL unrelated origin HTTP $code"; fail=1
+  fi
+else
+  echo "FAIL unrelated origin transport"; fail=1
 fi
 
 if (( fail )); then exit 1; fi
