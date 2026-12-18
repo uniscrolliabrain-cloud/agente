@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { apiUrl } from "./api-url";
 import { demoRequest } from "../demo/router";
 import { DEMO_TOKEN, DEMO_TENANT_ID, isDemoToken } from "../demo/tenant";
@@ -7,6 +8,78 @@ export const demoEnabled = import.meta.env?.VITE_PUBLIC_DEMO !== "false";
 const AUTH_KEY = "agente_auth";
 const nativeSession = import.meta.env?.VITE_ANDROID_BUILD === "true";
 let nativeSessionRaw: string | null = null;
+interface SessionVaultPlugin {
+  read(): Promise<{ value?: string }>;
+  write(options: { value: string }): Promise<void>;
+  clear(): Promise<void>;
+}
+const sessionVault = registerPlugin<SessionVaultPlugin>("SessionVault");
+let persistence: Promise<boolean> = Promise.resolve(true);
+let restored = false;
+
+function requireNativeVault() {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android" ||
+      !Capacitor.isPluginAvailable("SessionVault")) throw new Error("Almacén seguro no disponible");
+}
+
+// Preserve mutation order: a delayed write must never follow a later logout.
+function persistNativeSession(raw: string | null, revision: number) {
+  persistence = persistence.then(async () => {
+    try {
+      requireNativeVault();
+      if (raw === null) await sessionVault.clear();
+      else await sessionVault.write({ value: raw });
+      return true;
+    } catch {
+      // A failed replacement must not leave the previous account on disk.
+      try { await sessionVault.clear(); } catch { /* still fail closed in memory */ }
+      if (revision === sessionRevision && nativeSessionRaw !== null) {
+        nativeSessionRaw = null;
+        notifySessionChange();
+      }
+      return false;
+    }
+  });
+}
+
+/** Explicit auth operations wait for the corresponding queued mutation. */
+export async function flushSessionPersistence(): Promise<void> {
+  if (nativeSession && !(await persistence)) {
+    throw new ApiError(503, "No se pudo confirmar el almacenamiento seguro de la sesión");
+  }
+}
+
+/** Run once before mounting React; /me still verifies identity on startup. */
+export async function restoreNativeSession(): Promise<void> {
+  if (!nativeSession || restored) return;
+  restored = true;
+  const revision = sessionRevision;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    requireNativeVault();
+    const result = await Promise.race([
+      sessionVault.read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Session vault timeout")), 5000);
+      }),
+    ]);
+    if (revision !== sessionRevision) return;
+    if (typeof result.value === "string") {
+      nativeSessionRaw = result.value;
+      if (!getSession()) {
+        nativeSessionRaw = null;
+        persistNativeSession(null, revision);
+      }
+    }
+  } catch {
+    if (revision === sessionRevision) {
+      nativeSessionRaw = null;
+      persistNativeSession(null, revision);
+    }
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 // Discard credentials persisted by earlier internal APK builds.
 if (nativeSession && typeof localStorage !== "undefined") localStorage.removeItem(AUTH_KEY);
 let sessionRevision = 0;
@@ -74,6 +147,7 @@ export function setSession(session:AuthSession):void{
   if (nativeSession) nativeSessionRaw = serialized;
   else localStorage.setItem(AUTH_KEY, serialized);
   notifySessionChange();
+  if (nativeSession) persistNativeSession(serialized, sessionRevision);
 }
 /** Only call with tenant returned by authenticated server /me or login.
  * Never adopt a response header from a workspace as the selected company. */
@@ -107,6 +181,7 @@ export function clearSession(): void {
   nativeSessionRaw = null;
   localStorage.removeItem(AUTH_KEY);
   notifySessionChange();
+  if (nativeSession) persistNativeSession(null, sessionRevision);
 }
 
 let unauthorizedHandler: (() => void) | null = null;
