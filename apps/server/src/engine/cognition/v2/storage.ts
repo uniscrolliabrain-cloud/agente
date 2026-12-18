@@ -35,6 +35,7 @@ export async function installCognitionV2(db: Store): Promise<void> {
     `CREATE TABLE IF NOT EXISTS cognition_v2_egress_receipts (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,operation text NOT NULL,state text NOT NULL,grant_digest text NOT NULL,binding jsonb NOT NULL,expires_at timestamptz NOT NULL,created_at timestamptz NOT NULL,finished_at timestamptz,result jsonb,result_digest text,PRIMARY KEY(tenant,id),UNIQUE(tenant,operation))`,
     `CREATE INDEX IF NOT EXISTS cognition_v2_egress_expiry ON cognition_v2_egress_receipts(tenant,expires_at,id) WHERE state='reserved'`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_rag_refs (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,source_id text NOT NULL,source_version text NOT NULL,PRIMARY KEY(tenant,id))`,
+    `ALTER TABLE cognition_v2_rag_refs ADD COLUMN IF NOT EXISTS professional_scope jsonb`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_import_plans (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,data jsonb NOT NULL,state text NOT NULL,expires_at timestamptz NOT NULL,PRIMARY KEY(tenant,id))`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_import_receipts (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,source_id text NOT NULL,source_revision integer NOT NULL,source_digest text NOT NULL,data jsonb NOT NULL,PRIMARY KEY(tenant,id),UNIQUE(tenant,actor,source_id,source_revision))`,
     `CREATE TABLE IF NOT EXISTS cognition_v2_attention (tenant text NOT NULL,id text NOT NULL,actor text NOT NULL,data jsonb NOT NULL,PRIMARY KEY(tenant,id))`,

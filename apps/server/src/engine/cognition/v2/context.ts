@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { professionalRagScopeSchema, professionalRagScopeDigest, type ProfessionalRagScope } from "./professional-rag-scope.ts";
 // C06_C09_C10_CONTEXT_V2: authorized projection reads and durable delivery.
 import { randomUUID } from "node:crypto";
 import type { CognitiveIdentity, CognitiveRecord } from "../../../../../../packages/domain/src/cognition-v2.ts";
@@ -71,8 +72,30 @@ export interface ContextSnapshotV2 {
   sourceGeneration?: string;
   /** Frozen, owner-scoped ranking inputs; never rendered as instructions. */
   feedbackWeights?: Record<string,number>;
+  professionalScopeDigest?: string;
 }
 export class ContextServingFacade {
+  private readonly professionalPass = new AsyncLocalStorage<{scope: ProfessionalRagScope; assertAuthorized: () => Promise<void>; pins?: readonly {sourceId:string;sourceVersion:string}[]}>();
+  /** Server-side only. The caller must revalidate the publication and bindings. */
+  async withProfessionalScope<T>(identity: CognitiveIdentity, rawScope: ProfessionalRagScope, verify: () => Promise<void>, work: () => Promise<T>, pins?: readonly {sourceId:string;sourceVersion:string}[]): Promise<T> {
+    const scope = professionalRagScopeSchema.parse(rawScope);
+    if (scope.tenantId !== identity.tenantId || scope.actorId !== identity.actorId || this.professionalPass.getStore()) throw Error("RAG_PROFESSIONAL_SCOPE");
+    await this.assertAuthorized(identity);
+    await verify();
+    const result = await this.professionalPass.run({scope, assertAuthorized: verify, pins: pins?.map(pin=>({...pin}))}, work);
+    await verify();
+    await this.assertAuthorized(identity);
+    return result;
+  }
+  currentProfessionalScope(identity: CognitiveIdentity) {
+    const current = this.professionalPass.getStore();
+    if (current && (current.scope.tenantId !== identity.tenantId || current.scope.actorId !== identity.actorId)) throw Error("RAG_PROFESSIONAL_SCOPE");
+    return current;
+  }
+  private scopeDigest(identity: CognitiveIdentity) {
+    const current = this.currentProfessionalScope(identity);
+    return current ? professionalRagScopeDigest(current.scope) : undefined;
+  }
   /** Journal adapter supplied by the runtime; completed receipts only. */
   completedHumanEvidence?: (identity: CognitiveIdentity, eventId: string, expected?: { threadId: string; runId: string }) => Promise<string | null>;
   constructor(readonly projections: CognitiveProjectionStore, readonly policy: CognitivePolicy,
@@ -134,6 +157,7 @@ export class ContextServingFacade {
   }
   async assertAuthorized(identity: CognitiveIdentity, record?: CognitiveRecord, seen = new Set<string>(), visiting = new Set<string>()): Promise<void> {
     cognitiveIdentitySchema.parse(identity);
+    this.currentProfessionalScope(identity);
     if(record)record=cognitiveRecordSchema.parse(record);
     if (record && (record.tenantId !== identity.tenantId || record.visibility.tenantId !== identity.tenantId)) throw Error("DENIED");
     if (!(await this.policy.authorize(identity, record))) throw Error("DENIED");
@@ -237,7 +261,9 @@ export class ContextServingFacade {
     return row.version;
   }
   async getSnapshot(identity: CognitiveIdentity, options: { query: string; maxTokens: number; maxRefs: number }): Promise<ContextSnapshotV2> {
+    await this.currentProfessionalScope(identity)?.assertAuthorized();
     const snapshot = await this.singlePass(() => this.selectSnapshot(identity, options));
+    await this.currentProfessionalScope(identity)?.assertAuthorized();
     await this.assertAuthorized(identity);
     return snapshot;
   }
@@ -310,7 +336,8 @@ export class ContextServingFacade {
     const [counter] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
     if (!await this.validWatermark(identity.tenantId, String(counter?.sequence ?? "0")) ||
         sourceGeneration !== await this.sourceGeneration(identity.tenantId)) throw Error("CONTEXT_CHANGED_RETRY");
-    const content = { sourceGeneration, ...(Object.keys(weights).length ? {feedbackWeights:weights}:{}), maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
+    const professionalScopeDigest = this.scopeDigest(identity);
+    const content = { ...(professionalScopeDigest ? {professionalScopeDigest} : {}), sourceGeneration, ...(Object.keys(weights).length ? {feedbackWeights:weights}:{}), maxRefs: options.maxRefs, identity, refs, segments, watermark: String(counter?.sequence ?? "0"), usedTokens, maxTokens: options.maxTokens, queryDigest: digest(options.query) };
     const snapshot: ContextSnapshotV2 = { schemaVersion: "2.0", id: randomUUID(), ...content,
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
       digest: digest(content), truncated: narrativeTruncated || records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
@@ -337,7 +364,8 @@ export class ContextServingFacade {
     const feedbackWeights=await new FeedbackScoring(this.projections.db).multipliersFor(identity.tenantId,identity.actorId);
     const candidates = await this.projections.db.rawQuery<{ id: string }>(`SELECT id FROM cognition_v2_snapshots WHERE tenant=$1 AND actor=$2
       AND data->'identity'->>'policyRevision'=$3 AND (data->>'expiresAt')::timestamptz>$4 AND data->>'queryDigest'=$5
-      ORDER BY data->>'createdAt' DESC LIMIT 5`, [identity.tenantId, identity.actorId, identity.policyRevision, new Date(this.clock()).toISOString(), digest(query)]);
+      AND (data->>'professionalScopeDigest') IS NOT DISTINCT FROM $6::text
+      ORDER BY data->>'createdAt' DESC LIMIT 5`, [identity.tenantId, identity.actorId, identity.policyRevision, new Date(this.clock()).toISOString(), digest(query), this.scopeDigest(identity) ?? null]);
     const [cursor] = await this.projections.db.rawQuery<{ sequence: string }>(`SELECT sequence FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='cognitive-v2.1'`, [identity.tenantId]);
     for (const candidate of candidates) {
       const snapshot = await this.readSnapshot(identity, candidate.id);
@@ -348,7 +376,9 @@ export class ContextServingFacade {
     return this.getSnapshot(identity, { query, maxTokens, maxRefs });
   }
   async readSnapshot(identity: CognitiveIdentity, id: string): Promise<ContextSnapshotV2 | null> {
+    await this.currentProfessionalScope(identity)?.assertAuthorized();
     const snapshot = await this.singlePass(() => this.readSnapshotOnce(identity, id));
+    await this.currentProfessionalScope(identity)?.assertAuthorized();
     if (snapshot) await this.assertAuthorized(identity); // Outside the pass: read again, not remembered.
     return snapshot;
   }
@@ -356,7 +386,7 @@ export class ContextServingFacade {
     await this.assertAuthorized(identity);
     const [row] = await this.projections.db.rawQuery<{ data: ContextSnapshotV2 }>(`SELECT data FROM cognition_v2_snapshots WHERE tenant=$1 AND id=$2 AND actor=$3`, [identity.tenantId, id, identity.actorId]);
     const s = row?.data;
-    if (!s || s.id !== id || s.schemaVersion !== "2.0" || !cognitiveIdentitySchema.safeParse(s.identity).success ||
+    if (!s || s.professionalScopeDigest !== this.scopeDigest(identity) || s.id !== id || s.schemaVersion !== "2.0" || !cognitiveIdentitySchema.safeParse(s.identity).success ||
         digest(s.identity) !== digest(identity) || !Number.isFinite(Date.parse(s.expiresAt)) || Date.parse(s.expiresAt) <= this.clock() ||
         !Array.isArray(s.refs) || !Array.isArray(s.segments) || s.refs.length !== s.segments.length ||
         !Number.isSafeInteger(s.maxTokens) || s.maxTokens < 64 || s.maxTokens > 16000 ||

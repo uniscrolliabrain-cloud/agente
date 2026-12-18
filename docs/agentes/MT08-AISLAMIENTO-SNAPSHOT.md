@@ -1,0 +1,16 @@
+# MT08 — Scope profesional y aislamiento del snapshot
+Estado: diagnóstico estático y contrato de aceptación candidato, no implementación ni prueba ejecutada.
+## Código observado
+runtime.ts blob 1a5115f9742cce77be282caa876480e63729f3eb: 313–359 resuelve principal, persona, publicación y digest; 364 recupera historial receipt-bound por persona/digest; 377–382 selecciona snapshot por identidad humana y query. 65–100 autoriza cada referencia documental mediante PreparedRagContext.valid(identity, ref.id) y política privada del principal. verifyHumanOrigin 124–147 revalida persona/publicación para Slow.
+context.ts blob 76743b58fb3a4fb5c494238a57aa95222bd9433a: ContextSnapshotV2 no contiene sujeto profesional; selectSnapshot filtra por tenant, actor humano, policyRevision y relevancia; prepareOnce cache por tenant/actor/policy/queryDigest/presupuesto/generación; readSnapshot revalida identidad, digest, vigencia y cada referencia pero no exige persona/publicación. Longitudinal también requiere análisis separado de scope profesional. La query con temas no es un filtro de autorización. No afirmar fuga demostrada.
+## Contrato de aceptación propuesto
+No sustituir CognitiveIdentity por personaId. Conservar principal humano y PDP. El scope profesional es restricción adicional de selección y serving, nunca permiso. Debe estar vinculado a identidad publicada, publicationId, digest y activationRevision/receipt. No confiar en datos del navegador. Resolver bindings autorizados y comprobar versión de cada fuente, tenant y revisión. Cache/replay no pueden reutilizar un snapshot de otro scope. Un snapshot general no se debe convertir en profesional por pasar otro query. Los registros derivados de fuentes profesionales deben conservar ámbito verificable y no entrar accidentalmente en la selección general; incluir dependencias derivadas y fuentes revocadas. Mantener acceso a contexto común explícitamente autorizado. No añadir embeddings ni llamadas externas a Fast. Si falta scope/binding, excluir patrimonio profesional afectado, no abrir acceso.
+## Pruebas necesarias
+- Mismo principal, tenant y query: A→B→A, fuentes disjuntas; ningún fragmento de B en A ni de A en B; fuentes comunes autorizadas disponibles.
+- Preparar para A, intentar servir snapshot en B y en chat general: denegar o reconstruir con scope correcto.
+- Cambio de publicación/activación, retiro de fuente, reindexación o revocación durante preparación, serving y antes de receipt: no servir fragmento obsoleto.
+- Segundo tenant, principal revocado, binding duplicado, documento sin indexar, dato narrativo, inyección en documento: fail closed.
+- Fast no realiza búsqueda externa ni embeddings; preservar límites, cancelación, replay y evidencia de prompt.
+- Slow conserva origen humano y verifica sujeto profesional; no aceptar un nombre como autorización.
+## Próxima acción
+Diseñar port mínimo de resolución de scope/bindings sobre mecanismos existentes; comprobar schema de record y dependencias, almacenamiento e ingestión antes de cambiar core. Es preferible una implementación integrada con tests de extremo a extremo a un filtro aislado no cableado. No modificar contratos congelados ni introducir motor paralelo.
