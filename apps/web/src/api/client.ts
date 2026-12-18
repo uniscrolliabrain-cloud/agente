@@ -5,6 +5,10 @@ import { DEMO_TOKEN, DEMO_TENANT_ID, isDemoToken } from "../demo/tenant";
 export const demoEnabled = import.meta.env?.VITE_PUBLIC_DEMO !== "false";
 
 const AUTH_KEY = "agente_auth";
+const nativeSession = import.meta.env?.VITE_ANDROID_BUILD === "true";
+let nativeSessionRaw: string | null = null;
+// Discard credentials persisted by earlier internal APK builds.
+if (nativeSession && typeof localStorage !== "undefined") localStorage.removeItem(AUTH_KEY);
 let sessionRevision = 0;
 const sessionListeners = new Set<() => void>();
 
@@ -49,7 +53,7 @@ function validTenant(value:unknown):value is string{
   return typeof value==="string"&&value.length>0&&value.length<=100&&value.trim()===value&&!value.includes(":")&&!/[\u0000-\u001f\u007f]/.test(value);
 }
 export function getSession():AuthSession|null{
-  const raw=localStorage.getItem(AUTH_KEY);
+  const raw=nativeSession ? nativeSessionRaw : localStorage.getItem(AUTH_KEY);
   if(!raw)return null;
   try{
     const parsed=JSON.parse(raw);
@@ -66,7 +70,9 @@ export function setSession(session:AuthSession):void{
   const tenantId=isDemoToken(session.token)?DEMO_TENANT_ID:session.tenantId;
   if(!session.token||!["sample","live"].includes(session.mode)||(isDemoToken(session.token)&&session.mode!=="sample")||
     (tenantId!==undefined&&!validTenant(tenantId)))throw new ApiError(409,"Sesión inválida");
-  localStorage.setItem(AUTH_KEY,JSON.stringify({token:session.token,mode:session.mode,...(tenantId?{tenantId}:{})}));
+  const serialized = JSON.stringify({token:session.token,mode:session.mode,...(tenantId?{tenantId}:{})});
+  if (nativeSession) nativeSessionRaw = serialized;
+  else localStorage.setItem(AUTH_KEY, serialized);
   notifySessionChange();
 }
 /** Only call with tenant returned by authenticated server /me or login.
@@ -98,6 +104,7 @@ export function isSyntheticWorkspace(): boolean {
 }
 
 export function clearSession(): void {
+  nativeSessionRaw = null;
   localStorage.removeItem(AUTH_KEY);
   notifySessionChange();
 }
