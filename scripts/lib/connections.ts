@@ -300,7 +300,7 @@ const cloudflare: Probe = async ({ read }) => {
 
 const fly: Probe = async ({ read }) => {
   const app = read("FLY_APP_NAME");
-  if (!app) return { ok: true, detail: "token presente, FLY_APP_NAME sin definir" };
+  if (!app) return { ok: false, detail: "FLY_APP_NAME sin definir; recurso no verificado" };
   const { status, body } = await httpJson(`https://api.machines.dev/v1/apps/${encodeURIComponent(app)}`, {
     headers: { Authorization: `Bearer ${read("FLY_API_TOKEN")}` },
   });

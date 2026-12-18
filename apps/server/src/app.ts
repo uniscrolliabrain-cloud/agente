@@ -777,28 +777,6 @@ app.get("/api/health", async (c) => {
       "<h1>Google is connected</h1><p>Return to Laia and refresh your workspace.</p>",
     );
   });
-  // APP_JWT_WIRE_V1 - verifyJwtMiddleware antes que auth.owner. Coexisten.
-  // Solo se monta si config.authProvider === "supabase". En "session" no cambia nada.
-  if (config.authProvider === "supabase") {
-    const { verifyJwtMiddleware } = await import("./engine/auth/jwt.ts");
-    // B33_IDENTITY_WIRING_V1: authentication never creates membership.
-    const { JwtMembershipActorResolver } = await import("./engine/auth/jwt-principal.ts");
-    const actorService = new JwtMembershipActorResolver({ users, tenants: tenantService });
-    // JWT_VERIFY_WIRE_V1 - la firma se valida de verdad: HS256 con el secreto
-    // del proyecto o RS256/ES256 con la JWKS de Supabase.
-    app.use(
-      "/api/*",
-      verifyJwtMiddleware({
-        actorService,
-        ...(config.supabaseJwtSecret ? { secret: config.supabaseJwtSecret } : {}),
-        ...(config.supabaseUrl
-          ? { jwksUrl: `${config.supabaseUrl}/auth/v1/.well-known/jwks.json` }
-          : {}),
-        audience: config.supabaseJwtAudience,
-        ...(config.supabaseUrl ? { issuer: `${config.supabaseUrl}/auth/v1` } : {}),
-      }),
-    );
-  }
   // OAUTH_LOGIN_PUBLIC_V1 - el login social ocurre antes de tener sesion: el
   // start redirige al proveedor y el callback vuelve con un code. Si pasan por
   // `auth.owner` responden 401 y el flujo nunca arranca.
@@ -808,6 +786,39 @@ app.get("/api/health", async (c) => {
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||
     /^\/api\/auth\/oauth\/[^/]+\/(?:start|callback)$/.test(path);
+  // APP_JWT_WIRE_V1 - verifyJwtMiddleware antes que auth.owner. Coexisten.
+  // Solo se monta si config.authProvider === "supabase". En "session" no cambia nada.
+  if (config.authProvider === "supabase") {
+    const { verifyJwtMiddleware } = await import("./engine/auth/jwt.ts");
+    // B33_IDENTITY_WIRING_V1: authentication never creates membership.
+    const { JwtMembershipActorResolver } = await import("./engine/auth/jwt-principal.ts");
+    const actorService = new JwtMembershipActorResolver({ users, tenants: tenantService });
+    // JWT_VERIFY_WIRE_V1 - la firma se valida de verdad: HS256 con el secreto
+    // del proyecto o RS256/ES256 con la JWKS de Supabase.
+    const verifyJwt = verifyJwtMiddleware({
+        actorService,
+        ...(config.supabaseJwtSecret ? { secret: config.supabaseJwtSecret } : {}),
+        ...(config.supabaseUrl
+          ? { jwksUrl: `${config.supabaseUrl}/auth/v1/.well-known/jwks.json` }
+          : {}),
+        audience: config.supabaseJwtAudience,
+        ...(config.supabaseUrl ? { issuer: `${config.supabaseUrl}/auth/v1` } : {}),
+    });
+    app.use("/api/*", async (c, next) => {
+      if (isPublicAuthPath(c.req.path)) return next();
+      // Local login routes issue 32-byte opaque tokens. These are NOT JWTs:
+      // the next middleware must prove their digest, expiry, active user and tenant.
+      // A malformed/invalid JWT never falls back to the opaque session path.
+      const authorization = c.req.header("authorization");
+      if (/^Bearer [A-Za-z0-9_-]{43}$/.test(authorization ?? "")) {
+        // Validate here too: signed-link routes in the downstream middleware
+        // must not accidentally turn a made-up bearer into a session.
+        await auth.owner(authorization);
+        return next();
+      }
+      return verifyJwt(c, next);
+    });
+  }
   // TENANT_SWITCH_PRINCIPAL_V1 - elegir empresa exige identidad, no una empresa
   // ya resuelta: un usuario con varias memberships y sin primaria no podia ni
   // llegar al endpoint ("Selecciona una empresa autorizada"). La ruta decide con

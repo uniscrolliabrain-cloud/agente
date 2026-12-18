@@ -22,7 +22,10 @@ export function useAuth(){
       localStorage.setItem("agente_user",JSON.stringify(fresh));
       setState({revision,auth:{isAuthenticated:true,mode:session.mode,user:fresh},booting:false});
     }).catch(()=>{
-      if(!cancelled&&pending.isCurrent())setState({revision,auth:signedOut,booting:false});
+      if(!cancelled&&pending.isCurrent()) {
+        setError("No se pudo verificar la sesión con el servidor. Vuelve a iniciar sesión.");
+        setState({revision,auth:signedOut,booting:false});
+      }
     });
     return ()=>{cancelled=true;};
   },[revision]);

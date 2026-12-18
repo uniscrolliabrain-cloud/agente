@@ -1,0 +1,66 @@
+name: Agntia Ops read-only certification
+
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: Explicit Doppler configuration
+        required: true
+        type: choice
+        options: [dev, stg, prd]
+  pull_request:
+    paths:
+      - 'scripts/ops-readonly-runner*'
+      - '.github/workflows/agntia-ops-readonly.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/ops-readonly-runner.test.mjs scripts/ops-doctor.test.mjs
+  readonly:
+    needs: offline
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected
+    # REQUIRED: configure these GitHub environments to permit only protected main.
+    # An in-workflow check is defense in depth, not the environment security boundary.
+    environment: ${{ inputs.config == 'prd' && 'production' || inputs.config == 'stg' && 'preview' || 'development' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Query explicit resources without printing secret values
+        env:
+          CONFIG: ${{ inputs.config }}
+          OPS_RUNNER_ENABLED: ${{ vars.OPS_RUNNER_ENABLED }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OPS_API: ${{ vars.OPS_FLY_API }}
+          OPS_WORKER: ${{ vars.OPS_FLY_WORKER }}
+          OPS_FLY_WORKER_SEPARATE_TOKEN: ${{ vars.OPS_FLY_WORKER_SEPARATE_TOKEN }}
+          OPS_VERCEL: ${{ vars.OPS_VERCEL_PROJECT_ID }}
+          OPS_VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          OPS_CLOUDFLARE_ZONE_ID: ${{ vars.OPS_CLOUDFLARE_ZONE_ID }}
+          OPS_SUPABASE_PROJECT_REF: ${{ vars.OPS_SUPABASE_PROJECT_REF }}
+          OPS_NEON_PROJECT_ID: ${{ vars.OPS_NEON_PROJECT_ID }}
+          OPS_GRAFANA_ORIGIN: ${{ vars.OPS_GRAFANA_ORIGIN }}
+          OPS_GRAFANA_DASHBOARD_UID: ${{ vars.OPS_GRAFANA_DASHBOARD_UID }}
+          OPS_SENTRY_ORG: ${{ vars.OPS_SENTRY_ORG }}
+          OPS_SENTRY_PROJECT: ${{ vars.OPS_SENTRY_PROJECT }}
+          OPS_GOOGLE_CLOUD_PROJECT: ${{ vars.OPS_GOOGLE_CLOUD_PROJECT }}
+          # Only temporary access tokens; workload federation preferred.
+          GOOGLE_CLOUD_ACCESS_TOKEN: ${{ secrets.OPS_GOOGLE_CLOUD_ACCESS_TOKEN }}
+        run: node scripts/ops-readonly-runner.mjs "$CONFIG"

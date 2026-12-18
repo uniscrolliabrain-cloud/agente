@@ -441,10 +441,10 @@ function sessionPage(payload: {
 try {
   localStorage.setItem("agente_auth", ${safe(JSON.stringify(auth))});
   localStorage.setItem("agente_user", ${safe(JSON.stringify(user))});
+  location.replace("/?acceso=1");
 } catch (e) {
   document.body.textContent = "No se pudo guardar la sesion en este navegador.";
 }
-location.replace("/");
 </script>
 <noscript>Activa JavaScript para entrar.</noscript>
 </body></html>`;
