@@ -1,7 +1,7 @@
 import { apiUrl } from "./api-url";
 import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 import { demoUser } from "../demo/fixtures";
-import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, setSession, bindSessionTenant } from "./client";
+import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, setSession, bindSessionTenant, flushSessionPersistence } from "./client";
 
 export interface AuthUser {
   id: string;
@@ -46,6 +46,9 @@ export async function loginWithCredentials(
   // en un deployment sample.
   pending.assertCurrent();
   setSession({ token: data.token, mode: data.mode ?? "live", ...(data.user.tenantId?{tenantId:data.user.tenantId}:{}) });
+  const authenticated=captureSession();
+  await flushSessionPersistence();
+  authenticated.assertCurrent();
   localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   return data;
 }
@@ -67,11 +70,10 @@ export async function logoutServer(): Promise<void> {
   const request=apiFetch("/api/auth/logout",{method:"POST",realAuth:true});
   // Invalidate immediately: no private data can survive a slow logout.
   if(pending.isCurrent()){clearSession();localStorage.removeItem(USER_KEY);}
-  try {
-    await request;
-  } catch {
-    /* ignorar errores de logout */
-  }
+  await Promise.all([
+    request.catch(() => { /* servidor no disponible: se mantiene el cierre local */ }),
+    flushSessionPersistence(),
+  ]);
 }
 
 export async function me(): Promise<AuthUser> {
@@ -97,6 +99,9 @@ export async function switchCompany(tenantId: string): Promise<void> {
   if (!result?.ok || result.tenantId !== tenantId || typeof result.token !== "string" || !result.token)
     throw new ApiError(409, "El servidor no confirmó el cambio de empresa");
   setSession({ token: result.token, mode: "live", tenantId });
+  const switched=captureSession();
+  await flushSessionPersistence();
+  switched.assertCurrent();
 }
 
 export function cachedUser(): AuthUser | null {
