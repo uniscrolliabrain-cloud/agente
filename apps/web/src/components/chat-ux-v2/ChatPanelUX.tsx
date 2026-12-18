@@ -3,6 +3,8 @@
 // procedimientos y timeline viven en ChatOptions. El compositor es un unico nodo estable en ambas fases: no se
 // remonta, no pierde borrador ni foco, y se desplaza con continuidad espacial
 // (FLIP) al pasar de portada a conversacion. Sin cambios de contrato.
+import type { ResponseRevisionSeries } from "../../api/threads";
+import type { ResponseEdit } from "../chat/InlineResponseEditor";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import type { ToolCall } from "../../lib/toolsReducer";
@@ -18,6 +20,8 @@ import { InterlocutorLine, type ChatInterlocutor } from "../../transversal/Inter
 import TransversalInbox from "../../transversal/TransversalInbox";
 
 export interface ChatUXState {
+  responseRevisions?: ResponseRevisionSeries[];
+  editResponse?: (edit: ResponseEdit) => Promise<void>;
   roleId?: string;
   setRoleId?: (id: string | undefined) => void;
   personaId?: string;
@@ -95,6 +99,8 @@ export default function ChatPanelUX({ chat, userName, upload }: Props) {
         <MessageListUX
           key={chat.threadId ?? "no-thread"}
           messages={chat.messages}
+          responseRevisions={chat.responseRevisions}
+          onEdit={chat.editResponse}
           streaming={chat.streaming}
           streamBuf={chat.streamBuf}
           tools={chat.tools}
