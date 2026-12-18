@@ -47,7 +47,7 @@ jobs:
         run: |
           target=android/app/src/main/java/com/agntiapro/android
           test -f "$target/MainActivity.java"
-          cp native/SessionVaultPlugin.java native/DeviceInfoPlugin.java native/DictationPlugin.java native/NotificationsPlugin.java "$target/"
+          cp native/SessionVaultPlugin.java native/DeviceInfoPlugin.java native/DictationPlugin.java native/NotificationsPlugin.java native/DeviceIdentityPlugin.java "$target/"
           python3 - <<'PY'
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
@@ -55,6 +55,7 @@ jobs:
           ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           tree = ET.parse(manifest)
           root = tree.getroot()
+          root.find("application").set("{http://schemas.android.com/apk/res/android}allowBackup", "false")
           attr = "{http://schemas.android.com/apk/res/android}name"
           permission = "android.permission.POST_NOTIFICATIONS"
           if not any(e.get(attr) == permission for e in root.findall("uses-permission")):
@@ -70,6 +71,7 @@ jobs:
                   registerPlugin(DeviceInfoPlugin.class);
                   registerPlugin(DictationPlugin.class);
                   registerPlugin(NotificationsPlugin.class);
+                  registerPlugin(DeviceIdentityPlugin.class);
                   super.onCreate(savedInstanceState);
               }
           }
