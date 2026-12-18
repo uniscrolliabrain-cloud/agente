@@ -4,7 +4,7 @@ Fecha: 2026-12-17. Base revisada: `main` en `154adf3`. Documento de trabajo: no 
 
 - [01-EVALUACION.md](01-EVALUACION.md): qué se midió y qué falla.
 - [02-VOZ-Y-LATENCIA.md](02-VOZ-Y-LATENCIA.md): qué rescatar de Anam, ElevenLabs y latencia.
-- [03-UNIDADES-CONVERSACIONALES.md](03-UNIDADES-CONVERSACIONALES.md): propuesta para responder por unidades, sin cancelar.
+- [03-UNIDADES-CONVERSACIONALES.md](03-UNIDADES-CONVERSACIONALES.md): diseño de la conversación continua por unidades. Fase conceptual cerrada.
 - [medicion-consultas.ts](medicion-consultas.ts): cómo repetir la medición.
 - Origen: `RECAP-PARA-CLAUDE.md`, en la rama `docs/cognition-realtime-2026-12-17`.
 
