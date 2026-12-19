@@ -1,0 +1,52 @@
+{
+  "day": "2026-12-19",
+  "sha": "c783baed391d7df8bb1568dbeaee0a914629a8f6",
+  "runId": "50470419533",
+  "priorities": [
+    {
+      "level": "P0",
+      "action": "Restaurar conexión autorizada con producción",
+      "source": "runtime"
+    },
+    {
+      "level": "P0",
+      "action": "Evaluar vulnerabilidades críticas",
+      "source": "dependencias"
+    },
+    {
+      "level": "P1",
+      "action": "Revisar gate lint (biome)",
+      "source": "auditorias"
+    },
+    {
+      "level": "P1",
+      "action": "Reconciliar archivos compartidos por campañas",
+      "source": "campanas"
+    },
+    {
+      "level": "P1",
+      "action": "Completar observación de repos hijos",
+      "source": "repos-hijos"
+    },
+    {
+      "level": "P1",
+      "action": "Recuperar evidencia de consumo y recibos",
+      "source": "consumo-recibos"
+    },
+    {
+      "level": "P1",
+      "action": "Recuperar evolución de la empresa",
+      "source": "empresa-evolucion"
+    },
+    {
+      "level": "P1",
+      "action": "Recuperar evidencia del circuito determinista",
+      "source": "circuito-determinista"
+    },
+    {
+      "level": "P1",
+      "action": "Verificar métricas de producción",
+      "source": "infra-observabilidad"
+    }
+  ]
+}

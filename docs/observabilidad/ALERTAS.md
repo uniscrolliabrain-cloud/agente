@@ -1,11 +1,11 @@
-# Alertas del observatorio · 2026-12-18
+# Alertas del observatorio · 2026-12-19
 
-- **biopsia** · BIO-26: 1 catch vacío(s) nuevo(s)
-- **biopsia** · BIO-28: 1 catch vacío(s) nuevo(s)
-- **arquitectura** · 1 ciclo(s) de imports nuevo(s)
+- **biopsia** · BIO-03 Propuestas, decisiones, aprobaciones y recibos: 1 fichero(s) nuevo(s) sin importadores
+- **biopsia** · BIO-04 Runtime, jobs, ejecución durable y recuperación: 1 fichero(s) nuevo(s) sin importadores
+- **biopsia** · BIO-28 Superficies, workspaces y aplicaciones: 1 fichero(s) nuevo(s) sin importadores
 - **dependencias** · 3 críticas y 26 altas
-- **api** · 5 endpoint(s) nuevos, 0 retirados
-- **campañas** · 139 archivos de código tocados por varios PR activos
+- **api** · 2 endpoint(s) nuevos, 0 retirados
+- **campañas** · 150 archivos de código tocados por varios PR activos
 - **campañas** · core12 CONV01: 9 pendiente(s) de reconciliar
 - **repos hijos** · cobertura incompleta
 - **repos hijos** · agntia-ciberseguridad: TOKEN_MISSING

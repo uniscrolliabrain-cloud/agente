@@ -1,0 +1,2275 @@
+{
+  "report": "api",
+  "generatedAt": "2026-12-19T09:35:28.408Z",
+  "sha": "c783baed391d7df8bb1568dbeaee0a914629a8f6",
+  "data": {
+    "mounts": [
+      {
+        "prefix": "/api/resend",
+        "factory": "resendDeliveryRoutes"
+      },
+      {
+        "prefix": "/api/whatsapp",
+        "factory": "whatsappWebhookRoutes"
+      },
+      {
+        "prefix": "/api/transversal",
+        "factory": "transversalRoutes"
+      },
+      {
+        "prefix": "/api/cognition-v2",
+        "factory": "cognitionV2Routes"
+      },
+      {
+        "prefix": "/api/observer",
+        "factory": "observerRoutes"
+      },
+      {
+        "prefix": "/api/agent",
+        "factory": "agentRoutes"
+      },
+      {
+        "prefix": "/api/events",
+        "factory": "eventsRoutes"
+      },
+      {
+        "prefix": "/api/skills",
+        "factory": "skillsRoutes"
+      },
+      {
+        "prefix": "/api/chat-sop-catalog",
+        "factory": "chatSopCatalogRoutes"
+      },
+      {
+        "prefix": "/api/sops",
+        "factory": "sopRoutes"
+      },
+      {
+        "prefix": "/api/auth",
+        "factory": "authRoutes"
+      },
+      {
+        "prefix": "/api/auth/oauth",
+        "factory": "oauthLoginRoutes"
+      },
+      {
+        "prefix": "/api/auth",
+        "factory": "signupRoutes"
+      },
+      {
+        "prefix": "/api/auth",
+        "factory": "maitreyaSignupRoutes"
+      },
+      {
+        "prefix": "/api/rag",
+        "factory": "ragRoutes"
+      },
+      {
+        "prefix": "/api/threads",
+        "factory": "threadRoutes"
+      },
+      {
+        "prefix": "/api/portfolio",
+        "factory": "portfolioRoutes"
+      },
+      {
+        "prefix": "/api/projects",
+        "factory": "projectRoutes"
+      },
+      {
+        "prefix": "/api/observation",
+        "factory": "observationRoutes"
+      },
+      {
+        "prefix": "/api/operations",
+        "factory": "authorityRoutes"
+      },
+      {
+        "prefix": "/api/agent-personas",
+        "factory": "personasRoutes"
+      },
+      {
+        "prefix": "/api/company",
+        "factory": "companyRoutes"
+      },
+      {
+        "prefix": "/api/assignments",
+        "factory": "assignRoutes"
+      },
+      {
+        "prefix": "/api/computer",
+        "factory": "computerRoutes"
+      },
+      {
+        "prefix": "/api/admin",
+        "factory": "adminRoutes"
+      },
+      {
+        "prefix": "/api/admin/clients",
+        "factory": "adminClientsRoutes"
+      },
+      {
+        "prefix": "/metrics",
+        "factory": "metricsRoutes"
+      },
+      {
+        "prefix": "/api/admin/tenants",
+        "factory": "adminTenantsRoutes"
+      },
+      {
+        "prefix": "/api/notifications",
+        "factory": "notificationsStreamRoutes"
+      },
+      {
+        "prefix": "/api/notifications",
+        "factory": "notificationPrefsRoutes"
+      },
+      {
+        "prefix": "/api/forms",
+        "factory": "formRoutes"
+      },
+      {
+        "prefix": "/api/whatsapp",
+        "factory": "whatsappRoutes"
+      },
+      {
+        "prefix": "/api/billing",
+        "factory": "billingRoutes"
+      },
+      {
+        "prefix": "/api/gmb",
+        "factory": "gmbRoutes"
+      },
+      {
+        "prefix": "/api/social",
+        "factory": "socialRoutes"
+      },
+      {
+        "prefix": "/api/voice",
+        "factory": "voiceRoutes"
+      },
+      {
+        "prefix": "/api/leads",
+        "factory": "leadsRoutes"
+      },
+      {
+        "prefix": "/api/analytics",
+        "factory": "analyticsRoutes"
+      },
+      {
+        "prefix": "/api/cognition",
+        "factory": "cognitionRoutes"
+      },
+      {
+        "prefix": "/api/kernel",
+        "factory": "kernelRoutes"
+      },
+      {
+        "prefix": "/api/views",
+        "factory": "viewsRoutes"
+      },
+      {
+        "prefix": "/api/workspaces",
+        "factory": "workspacesRoutes"
+      },
+      {
+        "prefix": "/api/business",
+        "factory": "businessRoutes"
+      },
+      {
+        "prefix": "/api/documents",
+        "factory": "documentReadRoutes"
+      }
+    ],
+    "endpoints": [
+      {
+        "file": "apps/server/src/admin-clients.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/admin-clients.ts",
+        "method": "GET",
+        "path": "/:name"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/usage"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/feedback"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "POST",
+        "path": "/tenants/:tenantId/feedback"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/feedback/aggregate"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/system/capabilities"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/approvals"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "PUT",
+        "path": "/tenants/:tenantId/business-schema"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/business-schema"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/workspace"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "POST",
+        "path": "/views/resolve"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/onboarding"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/audit-export"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/roles"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "DELETE",
+        "path": "/tenants/:tenantId/roles/:roleId"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/roles/:roleId/activity"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/tenants/:tenantId/verification-stats"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "POST",
+        "path": "/tenants/:tenantId/builds/:buildId/apply"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "GET",
+        "path": "/system/status"
+      },
+      {
+        "file": "apps/server/src/admin-routes.ts",
+        "method": "POST",
+        "path": "/guardrails/:tenantId/quota"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "GET",
+        "path": "/:tenantId"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "POST",
+        "path": "/:tenantId/suspend"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "POST",
+        "path": "/:tenantId/resume"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "POST",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "GET",
+        "path": "/:tenantId/members"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "POST",
+        "path": "/:tenantId/members"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "DELETE",
+        "path": "/:tenantId/members/:userId"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "DELETE",
+        "path": "/:tenantId"
+      },
+      {
+        "file": "apps/server/src/admin-tenants.ts",
+        "method": "PATCH",
+        "path": "/:tenantId"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/health-deep"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/health"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/session"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/google/callback"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/observer/status"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/workspace"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/billing/customer"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/billing/payment-link"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/billing/invoices"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/actor-activation/requests"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/actor-activation/decisions"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/actor-activation/apply"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/calendars"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/calendar/events"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/drive/files"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/drive/files/:id/content"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/drive/files/:id/index"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/mail/threads/:id"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/actions"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/actions/pending"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/actions/:id/decide"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/drafts"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/drafts"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/main-thread"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/conversation"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "PUT",
+        "path": "/api/conversation"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/files"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/files/:id/content"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/files/:id/fill"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/mail/import-attachment"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/google/connect"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/google/disconnect"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/google/status"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/browsers"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/browsers/:id"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/browsers/:id/navigate"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/browsers/:id/close"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/browsers/:id/read"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/browsers/:id/reopen"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/browsers/:id/import-downloads"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/browsers/:id/preview"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/api/browsers/:id/console"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "POST",
+        "path": "/api/browsers/:id/console"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "ALL",
+        "path": "/api/copilotkit/*"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/legal"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/legal/"
+      },
+      {
+        "file": "apps/server/src/app.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "POST",
+        "path": "/login"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "POST",
+        "path": "/register"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "POST",
+        "path": "/logout"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "POST",
+        "path": "/switch-tenant"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "GET",
+        "path": "/me"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "PATCH",
+        "path": "/me"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "GET",
+        "path": "/users"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "POST",
+        "path": "/users"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "PATCH",
+        "path": "/users/:id"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "DELETE",
+        "path": "/users/:id"
+      },
+      {
+        "file": "apps/server/src/auth-routes.ts",
+        "method": "GET",
+        "path": "/users/:id/tasks"
+      },
+      {
+        "file": "apps/server/src/auth-signup.ts",
+        "method": "POST",
+        "path": "/signup"
+      },
+      {
+        "file": "apps/server/src/auth-signup.ts",
+        "method": "GET",
+        "path": "/verify"
+      },
+      {
+        "file": "apps/server/src/billing-routes.ts",
+        "method": "POST",
+        "path": "/webhook"
+      },
+      {
+        "file": "apps/server/src/billing-routes.ts",
+        "method": "GET",
+        "path": "/invoices"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/export"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/entities"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/entities/:id"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/entities/:id/truth"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/entities/:id/neighborhood"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "POST",
+        "path": "/entities"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "PATCH",
+        "path": "/entities/:id"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "DELETE",
+        "path": "/entities/:id"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/relations"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "POST",
+        "path": "/relations"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/workspace-templates"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/workspace-templates/:roleId"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "POST",
+        "path": "/validate-entity"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/state-machines"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "GET",
+        "path": "/state-machines/:id"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "PUT",
+        "path": "/state-machines/:id"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "POST",
+        "path": "/state-machines"
+      },
+      {
+        "file": "apps/server/src/business-routes.ts",
+        "method": "DELETE",
+        "path": "/state-machines/:id"
+      },
+      {
+        "file": "apps/server/src/chat-sop-catalog-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/attachment-stage/:session/:run/:artifact"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/health"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/engine-tools/request"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/engine-tools/receipt/:id"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/tools"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/tools/policy"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/tools/request"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/tools/decision"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/controls"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/controls"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/sprint"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/chats"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/sessions/:id/messages"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/loop"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/sessions/:id/loop/stop"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/engine-catalog"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/model-catalog"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/models"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/sessions/:id/native"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/runs"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/terminal"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/terminal/open"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/terminal/input"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/terminal/close"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/sessions/:id/cancel"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/sessions/:id/events"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/sessions/:id/notices"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "POST",
+        "path": "/sessions/:id/ack"
+      },
+      {
+        "file": "apps/server/src/code/bridge.ts",
+        "method": "GET",
+        "path": "/sessions/:id/output/:run"
+      },
+      {
+        "file": "apps/server/src/cognition-routes.ts",
+        "method": "GET",
+        "path": "/cards"
+      },
+      {
+        "file": "apps/server/src/cognition-routes.ts",
+        "method": "POST",
+        "path": "/cards/:id/useful"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/rag/prepare"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/working"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/migration/legacy-cards/prepare"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/migration/legacy-cards/:id/apply"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/memories"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/attention"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/attention/:id/related"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/representation/discover"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/representation/select"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/actors/:personaId/screens/:screen"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/graphql"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/graph/:id"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "DELETE",
+        "path": "/references/:id"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/snapshots"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/snapshots/:id"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/references/:id"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/slow"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/slow/:id/submit"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/slow/:id/cancel"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/journey"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/prompts"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/prompts/:id"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "GET",
+        "path": "/telemetry-health"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/turn-dossier"
+      },
+      {
+        "file": "apps/server/src/cognition-v2-routes.ts",
+        "method": "POST",
+        "path": "/turn-evidence"
+      },
+      {
+        "file": "apps/server/src/company-routes.ts",
+        "method": "GET",
+        "path": "/notebook/:id"
+      },
+      {
+        "file": "apps/server/src/company-routes.ts",
+        "method": "POST",
+        "path": "/notebook/initialize-agntia"
+      },
+      {
+        "file": "apps/server/src/company-routes.ts",
+        "method": "PUT",
+        "path": "/notebook/:id"
+      },
+      {
+        "file": "apps/server/src/company-routes.ts",
+        "method": "PUT",
+        "path": "/capability-bundle"
+      },
+      {
+        "file": "apps/server/src/company-routes.ts",
+        "method": "GET",
+        "path": "/compilation-status"
+      },
+      {
+        "file": "apps/server/src/company-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/company-routes.ts",
+        "method": "POST",
+        "path": "/members"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "GET",
+        "path": "/health"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "POST",
+        "path": "/start"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "POST",
+        "path": "/stop"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "POST",
+        "path": "/commands"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "GET",
+        "path": "/files"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "POST",
+        "path": "/files/read"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "POST",
+        "path": "/files/write"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "POST",
+        "path": "/files/mkdir"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "POST",
+        "path": "/files/import"
+      },
+      {
+        "file": "apps/server/src/computer-routes.ts",
+        "method": "POST",
+        "path": "/files/export"
+      },
+      {
+        "file": "apps/server/src/document-read-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "POST",
+        "path": "/laia/automations/:automationId/chat"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "GET",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "GET",
+        "path": "/all/nodes"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "POST",
+        "path": "/refresh-stats"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "GET",
+        "path": "/:id/attention"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "GET",
+        "path": "/:a/attention-pairs/:b"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "GET",
+        "path": "/:id/node"
+      },
+      {
+        "file": "apps/server/src/engine/agents/personas/routes.ts",
+        "method": "GET",
+        "path": "/:id/activity"
+      },
+      {
+        "file": "apps/server/src/engine/assignments/routes.ts",
+        "method": "POST",
+        "path": "/:kind/:id/accept"
+      },
+      {
+        "file": "apps/server/src/engine/assignments/routes.ts",
+        "method": "POST",
+        "path": "/:kind/:id/reject"
+      },
+      {
+        "file": "apps/server/src/engine/assignments/routes.ts",
+        "method": "POST",
+        "path": "/:kind/:id/approve"
+      },
+      {
+        "file": "apps/server/src/engine/assignments/routes.ts",
+        "method": "POST",
+        "path": "/:kind/:id/complete"
+      },
+      {
+        "file": "apps/server/src/engine/assignments/routes.ts",
+        "method": "POST",
+        "path": "/:kind/:id/escalate"
+      },
+      {
+        "file": "apps/server/src/engine/assignments/routes.ts",
+        "method": "POST",
+        "path": "/:kind/:id/reassign"
+      },
+      {
+        "file": "apps/server/src/engine/assignments/routes.ts",
+        "method": "POST",
+        "path": "/:kind/:id/assign"
+      },
+      {
+        "file": "apps/server/src/engine/authority/routes.ts",
+        "method": "POST",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/engine/authority/routes.ts",
+        "method": "GET",
+        "path": "/reviews"
+      },
+      {
+        "file": "apps/server/src/engine/authority/routes.ts",
+        "method": "GET",
+        "path": "/reviews/:reviewId"
+      },
+      {
+        "file": "apps/server/src/engine/authority/routes.ts",
+        "method": "POST",
+        "path": "/reviews/:reviewId/decide"
+      },
+      {
+        "file": "apps/server/src/engine/notifications-stream.ts",
+        "method": "GET",
+        "path": "/stream"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/census"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/alerts"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/sops"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/sops/:id"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "POST",
+        "path": "/snapshots"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/snapshots"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/bus"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/events/:id/chain"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/slow/:jobId"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/jev"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/thoughts"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/graph/:id"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/turns"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/turns/:inputEventId"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/reports"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "POST",
+        "path": "/reports/:id/runs"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/reports/runs"
+      },
+      {
+        "file": "apps/server/src/engine/observation/routes.ts",
+        "method": "GET",
+        "path": "/reports/runs/:runId"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/tasks"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/tasks"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/code-campaigns"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/code-campaigns/:id/state"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/code-campaigns/:id/macroturns"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/code-campaigns"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/code-campaigns/:id/macroturns"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/code-work"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/code-work"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/tasks/:id"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/tasks/:id/control"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/actions/:id/reconcile"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/actions/:id/force-cancel"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/actions/:id/retry"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/actions/:id/audit"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/actions/:id/cancel"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/tasks/:id/reassign"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/tasks/:id/escalate"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/tasks/:id/reconcile"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/tasks/:id/conflict"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/goals/:id/reconcile"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/goals/:id/conflict"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/tasks/:id/input"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/goals"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/goals/:id/run"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/goals/:id"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/monitors"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/monitors/:id/control"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/ideas/refresh"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/ideas/:id"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/memories"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/memories/:id"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/memories/:id/forget"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/roles"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/roles"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/identity"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/notifications"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/notifications/direct"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/notifications/:id/read"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/admin/clients"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/roles/public"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/usage"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/tenant/cache-stats"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/tenant/cache-invalidate"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/worker-status"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/search"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/feedback"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/sample-page"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/sample-business-records"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "GET",
+        "path": "/business-records"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/business-records"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "DELETE",
+        "path": "/business-records/:id"
+      },
+      {
+        "file": "apps/server/src/engine/routes.ts",
+        "method": "POST",
+        "path": "/business-records/import"
+      },
+      {
+        "file": "apps/server/src/events-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/events-routes.ts",
+        "method": "GET",
+        "path": "/stream"
+      },
+      {
+        "file": "apps/server/src/events-routes.ts",
+        "method": "GET",
+        "path": "/aggregate"
+      },
+      {
+        "file": "apps/server/src/events-routes.ts",
+        "method": "GET",
+        "path": "/schemas"
+      },
+      {
+        "file": "apps/server/src/events-routes.ts",
+        "method": "GET",
+        "path": "/timeline"
+      },
+      {
+        "file": "apps/server/src/events-routes.ts",
+        "method": "GET",
+        "path": "/replay"
+      },
+      {
+        "file": "apps/server/src/events-routes.ts",
+        "method": "GET",
+        "path": "/snapshot"
+      },
+      {
+        "file": "apps/server/src/form-routes.ts",
+        "method": "GET",
+        "path": "/:entityType"
+      },
+      {
+        "file": "apps/server/src/form-routes.ts",
+        "method": "POST",
+        "path": "/:entityType"
+      },
+      {
+        "file": "apps/server/src/form-routes.ts",
+        "method": "DELETE",
+        "path": "/:entityType/:entityId"
+      },
+      {
+        "file": "apps/server/src/gmb-routes.ts",
+        "method": "GET",
+        "path": "/status"
+      },
+      {
+        "file": "apps/server/src/gmb-routes.ts",
+        "method": "POST",
+        "path": "/connect"
+      },
+      {
+        "file": "apps/server/src/gmb-routes.ts",
+        "method": "POST",
+        "path": "/publish"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/turns"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/turns/:turnId"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/turns/:turnId/present"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/turns-index/recent"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/metrics-summary"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/subscribers/status"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/meta-hints/pending"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/meta-hints/by-turn/:turnId"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "POST",
+        "path": "/meta-hints/:id/consume"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "POST",
+        "path": "/indexes/purge"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/state-transitions/recent"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/snapshot-by-tenant/:tenantId"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/audit/by-action/:action"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/indexes/summary"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/meta-hints"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/personas/count"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/personas"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/turns/by-persona/:personaId"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/audit"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/snapshot/export"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "POST",
+        "path": "/snapshot/import"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/audit/verify"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "POST",
+        "path": "/turns/reconcile"
+      },
+      {
+        "file": "apps/server/src/kernel-routes.ts",
+        "method": "GET",
+        "path": "/graph/neighbors"
+      },
+      {
+        "file": "apps/server/src/leads-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/leads-routes.ts",
+        "method": "POST",
+        "path": "/discover"
+      },
+      {
+        "file": "apps/server/src/leads-routes.ts",
+        "method": "POST",
+        "path": "/accept"
+      },
+      {
+        "file": "apps/server/src/maitreya-signup.ts",
+        "method": "GET",
+        "path": "/maitreya/signup"
+      },
+      {
+        "file": "apps/server/src/maitreya-signup.ts",
+        "method": "POST",
+        "path": "/maitreya/signup"
+      },
+      {
+        "file": "apps/server/src/maitreya-signup.ts",
+        "method": "GET",
+        "path": "/maitreya/confirm"
+      },
+      {
+        "file": "apps/server/src/maitreya-signup.ts",
+        "method": "POST",
+        "path": "/maitreya/confirm"
+      },
+      {
+        "file": "apps/server/src/metrics-exporter.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/notification-prefs.ts",
+        "method": "GET",
+        "path": "/prefs"
+      },
+      {
+        "file": "apps/server/src/notification-prefs.ts",
+        "method": "PUT",
+        "path": "/prefs"
+      },
+      {
+        "file": "apps/server/src/notifications-stream.ts",
+        "method": "GET",
+        "path": "/stream"
+      },
+      {
+        "file": "apps/server/src/oauth-login.ts",
+        "method": "GET",
+        "path": "/:provider/start"
+      },
+      {
+        "file": "apps/server/src/oauth-login.ts",
+        "method": "GET",
+        "path": "/:provider/callback"
+      },
+      {
+        "file": "apps/server/src/portfolio-routes.ts",
+        "method": "GET",
+        "path": "/projects"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "POST",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "POST",
+        "path": "/:id/presence"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "POST",
+        "path": "/:id/presence/leave"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "GET",
+        "path": "/:id/conflict"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "GET",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "PATCH",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "PUT",
+        "path": "/:id/blocks"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "POST",
+        "path": "/:id/link-memory"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "POST",
+        "path": "/:id/unlink-memory"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "POST",
+        "path": "/:id/link-artifact"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "POST",
+        "path": "/:id/unlink-artifact"
+      },
+      {
+        "file": "apps/server/src/projects-routes.ts",
+        "method": "DELETE",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/rag-routes.ts",
+        "method": "GET",
+        "path": "/sources"
+      },
+      {
+        "file": "apps/server/src/rag-routes.ts",
+        "method": "GET",
+        "path": "/status"
+      },
+      {
+        "file": "apps/server/src/rag-routes.ts",
+        "method": "POST",
+        "path": "/ingest"
+      },
+      {
+        "file": "apps/server/src/rag-routes.ts",
+        "method": "GET",
+        "path": "/search"
+      },
+      {
+        "file": "apps/server/src/rag-routes.ts",
+        "method": "POST",
+        "path": "/reingest/:id"
+      },
+      {
+        "file": "apps/server/src/rag-routes.ts",
+        "method": "DELETE",
+        "path": "/source/:id"
+      },
+      {
+        "file": "apps/server/src/resend-delivery.ts",
+        "method": "POST",
+        "path": "/webhook"
+      },
+      {
+        "file": "apps/server/src/routes/analytics.ts",
+        "method": "GET",
+        "path": "/overview"
+      },
+      {
+        "file": "apps/server/src/routes/observer.ts",
+        "method": "PUT",
+        "path": "/consent"
+      },
+      {
+        "file": "apps/server/src/routes/observer.ts",
+        "method": "GET",
+        "path": "/history/:threadId"
+      },
+      {
+        "file": "apps/server/src/routes/observer.ts",
+        "method": "POST",
+        "path": "/ask"
+      },
+      {
+        "file": "apps/server/src/routes/views.ts",
+        "method": "POST",
+        "path": "/resolve"
+      },
+      {
+        "file": "apps/server/src/routes/workspaces.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/routes/workspaces.ts",
+        "method": "GET",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/routes/workspaces.ts",
+        "method": "POST",
+        "path": "/:id/view"
+      },
+      {
+        "file": "apps/server/src/routes/workspaces.ts",
+        "method": "POST",
+        "path": "/:id/command"
+      },
+      {
+        "file": "apps/server/src/routes/workspaces.ts",
+        "method": "POST",
+        "path": "/:id/query"
+      },
+      {
+        "file": "apps/server/src/routes/workspaces.ts",
+        "method": "GET",
+        "path": "/:id/capabilities"
+      },
+      {
+        "file": "apps/server/src/routes/workspaces.ts",
+        "method": "GET",
+        "path": "/:id/views"
+      },
+      {
+        "file": "apps/server/src/routes/workspaces.ts",
+        "method": "GET",
+        "path": "/:id/events"
+      },
+      {
+        "file": "apps/server/src/skills/routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/skills/routes.ts",
+        "method": "GET",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/skills/routes.ts",
+        "method": "POST",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/skills/routes.ts",
+        "method": "PUT",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/skills/routes.ts",
+        "method": "DELETE",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/skills/routes.ts",
+        "method": "POST",
+        "path": "/:id/install"
+      },
+      {
+        "file": "apps/server/src/skills/sop-routes.ts",
+        "method": "POST",
+        "path": "/patterns/compile"
+      },
+      {
+        "file": "apps/server/src/skills/sop-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/skills/sop-routes.ts",
+        "method": "GET",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/skills/sop-routes.ts",
+        "method": "POST",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/skills/sop-routes.ts",
+        "method": "PUT",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/skills/sop-routes.ts",
+        "method": "DELETE",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/skills/sop-routes.ts",
+        "method": "POST",
+        "path": "/:id/run"
+      },
+      {
+        "file": "apps/server/src/social-routes.ts",
+        "method": "GET",
+        "path": "/status"
+      },
+      {
+        "file": "apps/server/src/social-routes.ts",
+        "method": "POST",
+        "path": "/:network/connect"
+      },
+      {
+        "file": "apps/server/src/social-routes.ts",
+        "method": "POST",
+        "path": "/:network/publish"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "POST",
+        "path": "/"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "POST",
+        "path": "/:id/presence"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/:id/presence"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "POST",
+        "path": "/:id/presence/leave"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/:id/conflict"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/:id/state"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/:id/response-revisions"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "POST",
+        "path": "/:id/response-revisions"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "POST",
+        "path": "/:id/messages"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "PUT",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "PATCH",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "DELETE",
+        "path": "/:id"
+      },
+      {
+        "file": "apps/server/src/transversal-routes.ts",
+        "method": "GET",
+        "path": "/inbox"
+      },
+      {
+        "file": "apps/server/src/transversal-routes.ts",
+        "method": "GET",
+        "path": "/threads/:id/errands"
+      },
+      {
+        "file": "apps/server/src/transversal-routes.ts",
+        "method": "POST",
+        "path": "/deliveries/:id/read"
+      },
+      {
+        "file": "apps/server/src/transversal-routes.ts",
+        "method": "POST",
+        "path": "/messages/:id/read"
+      },
+      {
+        "file": "apps/server/src/voice-routes.ts",
+        "method": "GET",
+        "path": "/status"
+      },
+      {
+        "file": "apps/server/src/voice-routes.ts",
+        "method": "GET",
+        "path": "/calls"
+      },
+      {
+        "file": "apps/server/src/voice-routes.ts",
+        "method": "POST",
+        "path": "/calls"
+      },
+      {
+        "file": "apps/server/src/voice-routes.ts",
+        "method": "GET",
+        "path": "/calls/:id"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "GET",
+        "path": "/webhook"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "POST",
+        "path": "/webhook"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "POST",
+        "path": "/incoming"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "GET",
+        "path": "/inbox"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "POST",
+        "path": "/inbox/:id/draft"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "GET",
+        "path": "/connection"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "GET",
+        "path": "/drafts"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "GET",
+        "path": "/drafts/:id"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "POST",
+        "path": "/drafts"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "POST",
+        "path": "/drafts/:id/send"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "POST",
+        "path": "/drafts/:id/reject"
+      },
+      {
+        "file": "apps/server/src/whatsapp-routes.ts",
+        "method": "POST",
+        "path": "/drafts/:id/reconcile"
+      }
+    ],
+    "added": [
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "GET",
+        "path": "/:id/response-revisions"
+      },
+      {
+        "file": "apps/server/src/threads-routes.ts",
+        "method": "POST",
+        "path": "/:id/response-revisions"
+      }
+    ],
+    "removed": []
+  }
+}
