@@ -11,6 +11,7 @@ import { AgentService } from "../../apps/server/src/engine/service.ts";
 import { TaskWorker } from "../../apps/server/src/engine/worker.ts";
 import { TenantService } from "../../apps/server/src/engine/tenant.ts";
 import { testConfig } from "../helpers/config.ts";
+import { addPersistenceThreads, seedPersistenceTenant } from "../helpers/persistence-profiles.ts";
 
 const url = process.env.B01_RLS_FIXTURE_URL;
 test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !url }, async (t) => {
@@ -239,6 +240,47 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
         assert.equal(await app.compareAndSwap("system", "tenant-state", b, { suspended: true }, { suspended: false }), null);
         assert.equal((await tenants.tenantState(b)).suspended, true);
       });
+    });
+
+    await t.test("persistence profiles change only foreign thread volume on PostgreSQL 17", async () => {
+      const own = "pf001-company-a";
+      const foreign = "pf001-company-b";
+      const [version] = await app.rawQuery<{ version: string }>(
+        "SELECT current_setting('server_version_num') AS version",
+      );
+      assert.ok(Number(version?.version) >= 170000 && Number(version?.version) < 180000);
+      for (const tenantId of [own, foreign]) await seedPersistenceTenant(app, tenantId, owner);
+
+      type ProfileRow = { tenant_id: string; kind: string; id: string; data: unknown };
+      const readProfile = (tenantId: string) => withTenantRls(app, tenantId, () =>
+        app.rawQuery<ProfileRow>(
+          "SELECT tenant_id, kind, id, data FROM records WHERE id LIKE 'pf001-%' ORDER BY kind, id",
+        ),
+      );
+      const count = (rows: ProfileRow[]) => Object.fromEntries(
+        ["threads", "user-tenants", "tasks", "system-events"].map(kind =>
+          [kind, rows.filter(row => row.kind === kind).length],
+        ),
+      );
+      const ownBaseline = await readProfile(own);
+      const foreignBaseline = await readProfile(foreign);
+      const expectedBaseline = { threads: 2, "user-tenants": 1, tasks: 1, "system-events": 2 };
+      assert.deepEqual(count(ownBaseline), expectedBaseline);
+      assert.deepEqual(count(foreignBaseline), expectedBaseline);
+      assert.deepEqual([...new Set(ownBaseline.map(row => row.tenant_id))], [own]);
+      assert.deepEqual([...new Set(foreignBaseline.map(row => row.tenant_id))], [foreign]);
+
+      await addPersistenceThreads(app, foreign, owner, 3, 32);
+
+      assert.deepEqual(await readProfile(own), ownBaseline);
+      const foreignExpanded = await readProfile(foreign);
+      assert.deepEqual(count(foreignExpanded), { ...expectedBaseline, threads: 32 });
+      assert.deepEqual([...new Set(foreignExpanded.map(row => row.tenant_id))], [foreign]);
+      const baselineKeys = new Set(foreignBaseline.map(row => `${row.kind}:${row.id}`));
+      assert.deepEqual(
+        foreignExpanded.filter(row => baselineKeys.has(`${row.kind}:${row.id}`)),
+        foreignBaseline,
+      );
     });
   } finally {
     await app.close();
