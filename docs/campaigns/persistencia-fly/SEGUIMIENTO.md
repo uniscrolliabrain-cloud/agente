@@ -1,8 +1,8 @@
 # Seguimiento
 
-- Último turno implementado: **007**.
+- Último turno implementado: **008**.
 - Último turno verificado: **001**.
-- Próxima acción: turno **008**, [instalar el gate de nuevas lecturas amplias](01-TURNOS-001-010.md#008--instalar-el-gate-de-nuevas-lecturas-amplias).
+- Próxima acción: turno **009**, [verificar tendencia en volumen](01-TURNOS-001-010.md#009--verificar-tendencia-en-volumen).
 - Próximo checkpoint: **010**.
 - Base de partida: `76df995b2540a46698214fe64c833cd8f2a6fdce`.
 
@@ -25,6 +25,8 @@ Actualiza el puntero al cerrar cada turno o checkpoint. GPT actualiza el último
 | 006 | `7adda833753ed6d6f8c0efba4eb19b735285790c` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-name-pattern="PF-006" tests/cognition-v2-rag.test.ts`. PASS Node v24.22.1 local. NOT_RUN: repetición en Node 22 de CI. | `PF-006 cognitive fan-out`: mismo turno, `maxTokens=4000`, `maxRefs=10`. Perfil base (1 fuente ajena) y expandido (16) dan 25 consultas, 12 filas, 1 candidato, 1 ref, 276 bytes y `trust=untrusted_data`; proveedor 0.001 ms y datos 46/30 ms (locales). | Observador opcional `runtime.context.observe` en `context.ts`; nulo en producción. Proveedor de embeddings simulado; no demuestra proveedor real. |
 
 | 007 | `a5b962d5cd1ba987ad73f4a5f81f596e7ef44fa4` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `tests/persistence.test.ts` 2/2. SKIP local: `tests/core-02/records-rls.test.ts` sin `B01_RLS_FIXTURE_URL`. NOT_RUN: ensayo PostgreSQL 17 del subtest de saturación (queda para CI). | `PF-007 pool saturation` registra esperas, máximo de conexiones activas/en cola, cancelación por `statement_timeout` y recuperación A/B/A. Presupuesto esperado: pool 5, concurrencia 8, `maxActive<=5`, `maxWaiting>=1`, `active=0` al final; medición pendiente. | Instrumentación opcional `instrumentPool: true` en `db.ts`; producción abre el pool sin envoltorio. |
+
+| 008 | `22e815548782d89cad02ce9e5ed2570bdbe34912` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit tests/gates/store-list-baseline.test.ts` 3/3; `corepack pnpm test:presupuestos`. NOT_RUN: job CI remoto. | Censo observado en el SHA de entrada: 159 llamadas `Store.list`/`TenantScopedStore.list` (field 85, traversal 45, aggregate 25, identity 4). Nueva lectura amplia inducida, consulta SQL extra inducida, movimiento de líneas y reducción de línea base verificados. | Gate AST con TypeScript en `tests/gates/store-list-baseline.test.ts` y línea base `tests/gates/store-list-baseline.json`; script `test:presupuestos` integrado en `ci.yml`; latencia sigue fuera del gate. |
 
 Estados de turno `IMPLEMENTADO`, `VERIFICADO` y `BLOQUEADO`. En el recibo de implementación registra inspección, comando focal esperado y `NOT_RUN` si queda para Codex. Separa presupuesto esperado de medición real. Una prueba obligatoria pendiente permite seguir implementando dentro del bloque si el turno siguiente no depende de su resultado. El checkpoint queda abierto hasta reunir evidencia.
 

@@ -71,6 +71,7 @@
     "SEED_AGENTS_REMOVED": "removed: scripts/seed-agents.ts no existe",
     "dev:cognition-worker": "tsx apps/server/src/cognition-worker-entry.ts",
     "test:cognition-v2": "node --import tsx --import ./tests/setup.ts --test --test-isolation=none --test-timeout=90000 tests/cognition-v2-*.test.ts",
+    "test:presupuestos": "tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit tests/gates/store-list-baseline.test.ts tests/cognition-v2-workers.test.ts tests/cognition-v2-rag.test.ts tests/vertical-slice-postgres.test.ts",
     "gate:cognition-v2": "node --import tsx scripts/gate-cognition-v2.ts",
     "test:code-pmv": "tsx --test apps/server/src/code/*.test.ts apps/server/src/code/cognition/*.test.ts",
     "code:pmv": "tsx apps/server/src/code/cli.ts",

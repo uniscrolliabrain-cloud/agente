@@ -37,6 +37,10 @@ jobs:
       - run: pnpm test
         env:
           ALLOW_NETWORK: "0"
+      - name: deterministic persistence budgets
+        run: pnpm test:presupuestos
+        env:
+          ALLOW_NETWORK: "0"
       - run: pnpm test:capacidades
       - run: pnpm test:arquitectura
       # CI_AUDITS_ENFORCED_V1 — antes los audits tenían `continue-on-error: true`,
