@@ -37,7 +37,7 @@ test("provider arguments and environment use explicit allowlists",()=>{
  assert.ok(codexArgs.some(arg=>arg.includes('$AGNTIA_CODE')));
  assert.ok(!codexArgs.join(" ").includes("synthetic"));
  const codexEnv=codexEnvironment({...env,AGNTIA_CODE:"synthetic-code"});
- assert.deepEqual(codexEnv,{PATH:"/bin",HOME:"/home/node",AGNTIA_CODE:"synthetic-code"});
+ assert.deepEqual(codexEnv,{PATH:"/bin",HOME:"/home/node",AGNTIA_CODE:"synthetic-code",GITHUB_TOKEN:"synthetic"});
  assert.equal("AGNTIA_CODE" in codingEnvironment({...env,AGNTIA_CODE:"synthetic-code"}),false);
  assert.equal("OPENROUTER_API_KEY" in codexEnvironment(env),false);
 });
