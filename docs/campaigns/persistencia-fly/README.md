@@ -4,9 +4,9 @@ Rama única `campaign/persistencia-fly/secuencial`. Base inicial de `main` `76df
 
 ## Empieza aquí
 
-Dale este encargo al GPT ejecutor. Úsalo de nuevo cuando retomes la conversación.
+Usa este encargo para ejecutar un turno o retomar con el mismo GPT.
 
-> En `uniscrolliabrain-cloud/agente`, abre `campaign/persistencia-fly/secuencial`. Lee `AGENTS.md` y `docs/campaigns/persistencia-fly/README.md`. Consulta `SEGUIMIENTO.md`, ejecuta exactamente el siguiente turno pendiente en esta rama, prueba y publica un commit. Si toca checkpoint, espera el resultado de Freebuff. Devuélveme el resultado, SHA y siguiente paso.
+> En `uniscrolliabrain-cloud/agente`, abre `campaign/persistencia-fly/secuencial`. Lee `AGENTS.md`, este README y `SEGUIMIENTO.md`. Implementa el siguiente turno con inspección estática del árbol real. Prepara la prueba focal y, si aplica, el instrumental de medición. Publica el cambio y su recibo en un commit y marca `IMPLEMENTADO`. Registra `NOT_RUN` para lo que requiera ejecución. Devuélveme el SHA, las comprobaciones pendientes y el siguiente paso. Cuando cierres el décimo turno del bloque, entrega el SHA a Codex para verificarlo.
 
 | Turnos | Área |
 | --- | --- |
@@ -23,13 +23,12 @@ Dale este encargo al GPT ejecutor. Úsalo de nuevo cuando retomes la conversaci�
 | [101–110](11-TURNOS-101-110.md) | Dependencias, backup y restauración en Fly |
 | [111–120](12-TURNOS-111-120.md) | Reauditoría y entrega |
 
-## Un turno por encargo
+## Implementación por turnos con GPT
 
-1. Actualiza la referencia de la rama y fija el SHA de entrada. Lee su ficha y los hallazgos del bloque en [CENSO.json](CENSO.json). Comprueba el consumidor real y las rutas en el árbol de trabajo. Los archivos indicados son el punto de entrada y el ámbito previsto; cualquier ajuste imprescindible se justifica en el recibo.
-2. Reproduce el problema o demuestra que ya está resuelto. Define antes el presupuesto relevante de SQL, filas, bytes, latencia o reposo, con fixture y concurrencia. Selecciona la implementación canónica y conserva el contrato de autoridad, aislamiento, recepción de resultados y recuperación.
-3. Implementa el cambio mínimo, ejecuta `pnpm typecheck`, la prueba focal de la ficha y `git diff --check`. Para TypeScript usa el runner del proyecto, por ejemplo `pnpm exec tsx --import ./tests/setup.ts --test tests/persistence.test.ts`. Usa PostgreSQL 17 desechable y rol restringido en pruebas de persistencia y RLS. Usa pgvector desechable cuando la ficha lo requiera. Invoca los servicios reales solo mediante una autorización separada.
-4. Anota en [SEGUIMIENTO](SEGUIMIENTO.md) el resultado, la prueba, la medición y los hallazgos. Publica el cambio y su recibo en un commit `PF-NNN: <cambio>`. Un turno ya cubierto se registra con evidencia y un commit de recibo. Un fallo o bloqueo del criterio de salida se resuelve en ese mismo turno antes de seguir.
-5. Mantén el trabajo en la rama única. Integra cambios concurrentes de `main` cuando sean relevantes y vuelve a verificar el SHA resultante. La revisión de Freebuff se vincula al candidato que realmente ejecutó. La promoción final a `main` y el despliegue requieren la decisión del founder.
+1. Fija el SHA de entrada. Lee su ficha y los hallazgos del bloque en [CENSO.json](CENSO.json). Comprueba rutas, productores, consumidores y contratos en el código real. Justifica cualquier cambio de alcance imprescindible en el recibo.
+2. Identifica el defecto observable o las pruebas existentes que podrían cubrirlo. Define antes el presupuesto relevante de SQL, filas, bytes, latencia o reposo, con fixture y concurrencia. Implementa el cambio mínimo y prepara la regresión que proteja el contrato.
+3. Publica un commit `PF-NNN: <cambio>` en esta rama, con una fila `IMPLEMENTADO` en [SEGUIMIENTO](SEGUIMIENTO.md). Registra el comando exacto, el resultado esperado y `NOT_RUN` si falta ejecución. Cuando una ficha pide medir, reproducir o usar PostgreSQL, deja el instrumento y escenario listos para Codex. La medición real se incorpora al verificar.
+4. Avanza por orden hasta el fin del bloque con los turnos implementados. Si detectas un fallo de contrato o necesitas un dato empírico que cambia la implementación siguiente, registra el punto concreto como `BLOQUEADO` y pide una comprobación focal de ese supuesto. Las demás pruebas pendientes se acumulan para el checkpoint.
 
 ### Receta para sustituir lecturas amplias
 
@@ -40,15 +39,15 @@ Dale este encargo al GPT ejecutor. Úsalo de nuevo cuando retomes la conversaci�
 
 Conserva el Store, el Kernel, el Runtime, el Bus y Cognition existentes. Las propuestas de Slow, la admisión del Kernel y el efecto confirmado se acreditan con sus propios contratos y recibos. En trabajo ocioso cuenta actividad real. En latencia variable registra entorno y distribución; compara con el mismo escenario y fija como gates las métricas deterministas que puedas reproducir.
 
-## Checkpoint con Freebuff
+## Checkpoint con Codex
 
-Pausa en **010, 020, 030, 040, 050, 060, 070, 080, 090, 100, 110 y 120**. Pásale a Freebuff este encargo y el SHA publicado. Trabaja sobre un checkout limpio de ese SHA, separado del checkout de GPT.
+Pausa en **010, 020, 030, 040, 050, 060, 070, 080, 090, 100, 110 y 120**. El primer bloque conserva la verificación previa de 001. Pásale a Codex el SHA que contiene todos los turnos del bloque y este encargo.
 
-> Verifica el SHA indicado de `campaign/persistencia-fly/secuencial` en modo de pruebas. Lee las diez fichas del bloque y sus recibos. Comprueba SHA y limpieza, ejecuta `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test`, `pnpm test:capacidades`, `pnpm test:arquitectura` y `pnpm verify:slice --only smoke`. Ejecuta también las pruebas focales, de coste y PostgreSQL que exige ese bloque. Si cambió servidor o composición, ejecuta `pnpm verify:server-dist`. Usa fixtures y PostgreSQL desechable. Devuelve SHA, comandos, códigos de salida, casos omitidos, medidas y reproducción de cualquier fallo. Tu encargo es verificar. Los cambios al candidato los hace el GPT ejecutor.
+> Verifica el SHA indicado de `campaign/persistencia-fly/secuencial`. Usa un checkout limpio de ese SHA o un run de CI fijado al mismo código. Lee las fichas y recibos del bloque. Ejecuta `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test`, `pnpm test:capacidades`, `pnpm test:arquitectura` y `pnpm verify:slice --only smoke`. Ejecuta las pruebas focales, las mediciones y los ensayos PostgreSQL pendientes de cada turno. Usa PostgreSQL 17 desechable y rol restringido para RLS, y pgvector cuando la ficha lo exija. Si cambia servidor o composición, ejecuta `pnpm verify:server-dist`. Devuelve SHA, comandos, códigos de salida, pruebas ejecutadas u omitidas, valores medidos frente al presupuesto y reproducción mínima de fallos.
 
-En **120**, añade los `audit:*` y demás gates efectivos de `.github/workflows/ci.yml`, compila web si cambió y ejecuta la CI disponible sobre ese candidato. En la rama secuencial la CI general se puede ejecutar con `gh workflow run ci.yml --ref campaign/persistencia-fly/secuencial`. Para el fixture RLS usa `b01-rls-fixture.yml` con la misma referencia. Registra el alcance real de cada run y su `head_sha`.
+En **120**, añade los `audit:*` y los gates efectivos de `.github/workflows/ci.yml`. Compila web si cambió. Para CI remota usa `gh workflow run ci.yml --ref campaign/persistencia-fly/secuencial` y, para el fixture RLS, `b01-rls-fixture.yml`. Coteja `head_sha` antes de usar un run como evidencia.
 
-Freebuff entrega `PASS`, `FAIL` o `BLOQUEADO`. El GPT anota el resultado en `SEGUIMIENTO.md` con el SHA que se probó. Un fallo obligatorio mantiene el checkpoint abierto; el mismo GPT corrige en la rama y Freebuff verifica el nuevo SHA. Ejecuta los checkpoints sobre fixtures desechables. Un skip o un run sobre otro SHA deja el control pendiente.
+Codex registra el resultado en [SEGUIMIENTO](SEGUIMIENTO.md). `PASS` certifica el bloque y marca sus turnos `VERIFICADO`. Un fallo o prueba obligatoria pendiente mantiene abierto el checkpoint. GPT corrige en la misma rama y Codex verifica el SHA corregido. El siguiente bloque se abre con el checkpoint verde. La promoción a `main` y el despliegue requieren la decisión del founder.
 
 ## Punto de partida
 
