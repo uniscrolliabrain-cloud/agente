@@ -6,6 +6,7 @@ on:
     paths:
       - tests/core-02/records-rls.test.ts
       - tests/helpers/persistence-profiles.ts
+      - tests/helpers/query-budget.ts
       - apps/server/src/db-rls.ts
       - apps/server/src/db.ts
       - apps/server/src/db-tenant.ts
@@ -21,6 +22,7 @@ on:
     paths:
       - tests/core-02/records-rls.test.ts
       - tests/helpers/persistence-profiles.ts
+      - tests/helpers/query-budget.ts
       - apps/server/src/db-rls.ts
       - apps/server/src/db.ts
       - apps/server/src/db-tenant.ts

@@ -13,6 +13,8 @@ import { TenantService } from "../../apps/server/src/engine/tenant.ts";
 import { testConfig } from "../helpers/config.ts";
 import { addPersistenceThreads, seedPersistenceTenant } from "../helpers/persistence-profiles.ts";
 
+import { installQueryBudget } from "../helpers/query-budget.ts";
+
 const url = process.env.B01_RLS_FIXTURE_URL;
 test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !url }, async (t) => {
   const target = new URL(url!);
@@ -262,6 +264,35 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
           [kind, rows.filter(row => row.kind === kind).length],
         ),
       );
+      // Measure only settled, serial operations; exclude seeding and assertions.
+      const measure = async () => {
+        const budget = installQueryBudget();
+        try {
+          const result = await withTenantRls(app, own, async () => {
+            const key = `${own}:${owner}`;
+            const thread = await app.get(key, "threads", "pf001-thread-1");
+            const threads = await app.list(key, "threads");
+            const count = await app.count(key, "threads");
+            const raw = await app.rawQuery("SELECT id FROM records WHERE kind=$1 AND owner=$2", ["threads", key]);
+            assert.ok(thread);
+            assert.equal(threads.length, 2);
+            assert.equal(count, 2);
+            assert.equal(raw.length, 2);
+            return budget.snapshot();
+          });
+          // One transaction: BEGIN, set_config, four data queries, COMMIT.
+          const measured = budget.snapshot();
+          assert.deepEqual(result, { queries: 6, rows: 7 });
+          assert.deepEqual(measured, { queries: 7, rows: 7 });
+          budget.assertWithin({ queries: 7, rows: 7 });
+          await app.rawQuery("SELECT 1");
+          assert.throws(() => budget.assertWithin({ queries: 7, rows: 7 }), /SQL budget exceeded/);
+          budget.reset();
+          assert.deepEqual(budget.snapshot(), { queries: 0, rows: 0 });
+          return measured;
+        } finally { budget.restore(); }
+      };
+      const baselineBudget = await measure();
       const ownBaseline = await readProfile(own);
       const foreignBaseline = await readProfile(foreign);
       const expectedBaseline = { threads: 2, "user-tenants": 1, tasks: 1, "system-events": 2 };
@@ -272,6 +303,7 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
 
       await addPersistenceThreads(app, foreign, owner, 3, 32);
 
+      assert.deepEqual(await measure(), baselineBudget);
       assert.deepEqual(await readProfile(own), ownBaseline);
       const foreignExpanded = await readProfile(foreign);
       assert.deepEqual(count(foreignExpanded), { ...expectedBaseline, threads: 32 });
