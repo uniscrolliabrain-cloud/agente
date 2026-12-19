@@ -1,0 +1,24 @@
+{
+  "report": "convergencias",
+  "generatedAt": "2026-12-19T11:55:11.642Z",
+  "sha": "e912f5898dbcda8b76c79e91b15a05581bcdec47",
+  "data": {
+    "branches": [
+      {
+        "ref": "campaign/persistencia-fly/cierre",
+        "sha": "e912f5898",
+        "behind": 0,
+        "codeCommits": 0,
+        "byScope": {},
+        "files": 0,
+        "areas": [],
+        "newTests": [],
+        "conflictsWithMain": [],
+        "contains": []
+      }
+    ],
+    "pairs": [],
+    "pending": [],
+    "agentRefs": []
+  }
+}
