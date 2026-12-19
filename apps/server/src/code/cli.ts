@@ -105,7 +105,9 @@ async function main() {
       const model=engineArgs[1]!;
       const prompt=engineArgs[2]!;
       engineArgs=codexAppServerArguments(model);
-      codex=new CodexAppServerProtocol({model,prompt,cwd:cwd,resumeThreadId:resumedId,onThreadId:recordNative});
+      const maxInputTokens=Number(process.env.CODE_RUN_MAX_INPUT_TOKENS??"500000");
+      if(!Number.isSafeInteger(maxInputTokens)||maxInputTokens<=0)throw Error("CODE_INPUT_TOKEN_BUDGET_INVALID");
+      codex=new CodexAppServerProtocol({model,prompt,cwd:cwd,resumeThreadId:resumedId,onThreadId:recordNative,maxInputTokens});
     }
     const result = await new CodeRunner(session).run({
       engine, sessionId, cwd, args: engineArgs, signal: abort.signal,
