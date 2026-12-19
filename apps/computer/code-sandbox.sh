@@ -6,19 +6,29 @@ engine="${1:?engine required}"
 shift
 # codex: use Codex externalSandbox policy; nested bubblewrap is rejected by CI kernels.
 [[ "$engine" == codex ]] || exit 64
-checkout=/workspace/repos/code-workspace
-[[ "$(pwd -P)" == "$checkout" ]] || exit 65
+base=/workspace/repos/code-workspace
+checkout="$(pwd -P)"
+git_mount=()
+if [[ "$checkout" != "$base" ]]; then
+ [[ "$checkout" =~ ^/workspace/repos/wt-[a-zA-Z0-9_-]{1,80}$ ]] || exit 65
+ session="${checkout##*/wt-}"
+ [[ "$(git -C "$checkout" rev-parse --path-format=absolute --git-common-dir)" == "$base/.git" ]] || exit 65
+ [[ "$(git -C "$checkout" rev-parse --absolute-git-dir)" == "$base/.git/worktrees/wt-$session" ]] || exit 65
+ [[ "$(git -C "$checkout" symbolic-ref --short HEAD)" == "code/$session" ]] || exit 65
+ # Linked worktrees share Git objects and refs; other working directories stay unmounted.
+ git_mount=(--dir "$base" --bind "$base/.git" "$base/.git")
+fi
 [[ -x /usr/bin/bwrap ]] || { echo CODE_SANDBOX_UNAVAILABLE >&2; exit 69; }
 home=/workspace/engine-home
 mkdir -p "$home"/{.config,.local/share,.local/state,.cache}
 # No bridge home, maintenance checkout, host proc, or host /workspace mount.
 # Network is shared for inference and package downloads; no infrastructure
-# credentials may be supplied. Provider inference credentials remain visible.
+# credentials may be supplied except scoped GitHub and inference credentials.
 args=(--unshare-user --unshare-pid --unshare-ipc --unshare-uts --die-with-parent
  --cap-drop ALL --new-session --proc /proc --dev /dev --tmpfs /tmp
  --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /sbin /sbin
  --ro-bind /lib /lib --dir /etc --dir /workspace --dir /workspace/repos
- --bind "$checkout" "$checkout" --bind "$home" "$home"
+ "${git_mount[@]}" --bind "$checkout" "$checkout" --bind "$home" "$home"
  --setenv HOME "$home" --setenv XDG_CONFIG_HOME "$home/.config"
  --setenv XDG_DATA_HOME "$home/.local/share" --setenv XDG_STATE_HOME "$home/.local/state"
  --setenv XDG_CACHE_HOME "$home/.cache" --setenv TMPDIR /tmp
