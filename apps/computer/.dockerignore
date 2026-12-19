@@ -4,4 +4,3 @@
 !wheels
 !wheels/**
 !coder-entrypoint.sh
-!coder-smoke.sh

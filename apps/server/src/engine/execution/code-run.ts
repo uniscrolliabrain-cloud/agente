@@ -1,6 +1,6 @@
 // CODE_RUN_GOVERNED_V1 - el agente de codigo como capacidad gobernada.
 //
-// `code_run` lanza un run del motor de codigo (OpenCode, Pi u OpenHands) en el
+// `code_run` lanza un run del motor de codigo (Codex) en el
 // Computer a traves de su bridge privado. Pasa por el CapabilityRunner: claim
 // durable, PDP en el limite del efecto y recibo. El requestId del bridge se
 // deriva de la clave del claim, asi que un reenvio tras una caida es un replay
@@ -18,7 +18,7 @@ import type { ToolExecutor } from "./tool-executors.ts";
 export const codeRunInputSchema = z.strictObject({
   prompt: z.string().trim().min(1).max(32000),
   checkout: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
-  engine: z.enum(["opencode", "pi", "openhands"]).default("opencode"),
+  engine: z.literal("codex").default("codex"),
   model: z.string().min(1).max(200).optional(),
 });
 export type CodeRunInput = z.infer<typeof codeRunInputSchema>;
@@ -118,7 +118,6 @@ export class HttpCodeBridge implements CodeBridgePort {
       response = await this.call("/runs", { method: "POST", body: {
         requestId: input.requestId, sessionId: input.sessionId, checkout: input.checkout,
         engine: input.engine, prompt: input.prompt, ...(input.model ? { model: input.model } : {}),
-        ...(input.engine === "openhands" ? { trustedHeadless: true } : {}),
       } });
     } catch (error) {
       // Sin respuesta no se sabe si el bridge lo acepto: el claim queda para
@@ -131,9 +130,9 @@ export class HttpCodeBridge implements CodeBridgePort {
     // Generic 4xx/5xx, request conflicts and malformed replies may follow admission.
     if (response.status !== 202) {
       const reason = typeof body.error === "string" ? body.error : "";
-      const preLaunch = response.status === 409 && ["busy", "terminal_open", "writer_lease_held"].includes(reason)
+      const preLaunch = response.status === 409 && ["busy", "terminal_open", "writer_lease_held", "checkout_busy", "checkout_lease_held"].includes(reason)
         || response.status === 400 && reason === "invalid_request"
-        || response.status === 403 && ["checkout_not_authorized", "operation_disabled", "openhands_explicit_enable_required", "model_not_allowed"].includes(reason)
+        || response.status === 403 && ["checkout_not_authorized", "operation_disabled", "model_not_allowed"].includes(reason)
         || response.status === 503 && reason === "provider_key_missing";
       if (preLaunch) codeRunNotDispatched("CODE_BRIDGE_REJECTED:" + reason);
       throw Object.assign(new Error("CODE_BRIDGE_OUTCOME_UNKNOWN:" + response.status), { outcomeUnknown: true, code: "outcome_unknown" });

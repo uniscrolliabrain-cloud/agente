@@ -35,10 +35,10 @@ describe("founder terminal and mutual exclusion", { skip: available ? false : "t
       const saved = process.env.OPENROUTER_API_KEY;
       process.env.OPENROUTER_API_KEY = "synthetic-not-a-real-key";
       try {
-        const app = createCodeBridge(token, { pi: "vendor/model-a", opencode: "vendor/model-b" });
+        const app = createCodeBridge(token, { codex: "vendor/model-a" });
         const response = await app.request("/runs", {
           method: "POST", headers: auth,
-          body: JSON.stringify({ sessionId: "s1", checkout: "agente", engine: "pi", prompt: "hola" }),
+          body: JSON.stringify({ sessionId: "s1", checkout: "agente", engine: "codex", prompt: "hola" }),
         });
         assert.equal(response.status, 409);
         assert.equal((await response.json() as { error: string }).error, "terminal_open");

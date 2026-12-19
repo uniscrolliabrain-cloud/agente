@@ -3,11 +3,10 @@ import { ArrowUp, Square, Paperclip, X, LoaderCircle, Check } from "lucide-react
 import { useAttachments, type AttachmentItem } from "../../../shared/attachments/useAttachments";
 import type { ChatAttachment } from "../../../types/api";
 const unavailableUpload = async (_file: File): Promise<ChatAttachment> => { throw new Error("Adjuntos no habilitados"); };
-export type CodeEngine="openhands"|"opencode"|"pi";
-export type CodeModel={id:string;label:string;provider:"muse"|"openrouter";engines:readonly CodeEngine[];configured:boolean};
-const engines=["openhands","opencode","pi"] as const;
+export type CodeEngine="codex";
+export type CodeModel={id:string;label:string;provider:"openrouter";engines:readonly CodeEngine[];configured:boolean};
+const engines=["codex"] as const;
 export const previewModels:readonly CodeModel[]=[
-{id:"muse-spark-1.3-contributor",label:"Muse Contributor",provider:"muse",engines:["openhands"],configured:false},
 {id:"amazon/ergo-1.0",label:"Amazon Ergo",provider:"openrouter",engines,configured:false},
 {id:"qwen/qwen3-coder-next",label:"Qwen Coder Next",provider:"openrouter",engines,configured:false},
 {id:"deepseek/deepseek-v3.2",label:"DeepSeek V3.2",provider:"openrouter",engines,configured:false},

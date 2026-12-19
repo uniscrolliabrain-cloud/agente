@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { z } from "zod";
 const identity = z.strictObject({
   sessionId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
-  checkout: z.string().min(1), engine: z.enum(["pi", "opencode", "openhands"]),
+  checkout: z.string().min(1), engine: z.enum(["pi", "opencode", "openhands", "codex"]),
 });
 export async function bindCodeSession(root: string, raw: unknown) {
   const value = identity.parse(raw);

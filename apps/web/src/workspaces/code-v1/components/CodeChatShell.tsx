@@ -1,8 +1,8 @@
 import { uploadFile } from "../../../api/files";
 import type { ChatAttachment } from "../../../types/api";
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, ShieldCheck } from "lucide-react";
-import { CodeComposer, CodeModelSelect, previewModels, type CodeEngine } from "./CodeComposer";
+import { Menu, X, Plus, Settings, MessageSquare, Github, ArrowLeft, } from "lucide-react";
+import { CodeComposer, CodeModelSelect, previewModels } from "./CodeComposer";
 import { CodePermissions } from "./CodePermissions";
 import { useCodeLive } from "../hooks/useCodeLive";
 import { CodeMessage, ApprovalCard } from "./CodeMessage";
@@ -29,38 +29,10 @@ function CodeThinking({ sending }: { sending: boolean }) {
  </div>;
 }
 
-function CodeRunConsent({openHands,contributor,onCancel,onConfirm}:{
- openHands:boolean;contributor:boolean;onCancel:()=>void;onConfirm:()=>void;
-}){
- const dialog=useRef<HTMLDialogElement>(null);
- useEffect(()=>{
-  const element=dialog.current;
-  element?.showModal();
-  return ()=>element?.close();
- },[]);
- return <dialog ref={dialog} className="agcode-permissions agcode-consent"
-  aria-labelledby="agcode-consent-title" aria-describedby="agcode-consent-description"
-  onCancel={event=>{event.preventDefault();onCancel();}}>
-  <header className="agcode-perm-head">
-   <div className="agcode-row"><ShieldCheck size={24}/><h2 id="agcode-consent-title">{openHands?"Autorizar OpenHands":"Consentimiento Contributor"}</h2></div>
-   <button className="agcode-icon" onClick={onCancel} aria-label="Cerrar autorización"><X size={20}/></button>
-  </header>
-  <div className="agcode-perm-body" id="agcode-consent-description">
-   {openHands&&<p>OpenHands podrá ejecutar acciones de forma autónoma en el espacio de trabajo durante este envío.</p>}
-   {contributor&&<p>Al continuar aceptas el tratamiento de datos del programa Contributor para este envío.</p>}
-  </div>
-  <footer className="agcode-perm-footer">
-   <button className="agcode-consent-cancel" onClick={onCancel} autoFocus>Cancelar</button>
-   <button onClick={onConfirm}>Autorizar y enviar</button>
-  </footer>
- </dialog>;
-}
-
 export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>void;live?:boolean;recoveryScope?:{tenantId:string;actorId:string}}) {
  const [rail,setRail]=useState(false);
  const [desktopRail,setDesktopRail]=useState(true);
  const [settings,setSettings]=useState(false);
- const [consent,setConsent]=useState<{attachments:readonly {id:string}[];session:string|null;draft:string;engine:string;model:string;auto:boolean}|null>(null);
  const [composerEpoch,setComposerEpoch]=useState(0);
  const composerGeneration=useRef(0);
  const auto=false;
@@ -119,7 +91,6 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
  function openChat(id:string|null){
   composerGeneration.current+=1;
   stickToBottom.current=true;
-  setConsent(null);
   setComposerEpoch(n=>n+1);
   setActive(id);
   if(!live)setDraft("");
@@ -127,18 +98,14 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
   if(conversation)setSelection(conversation.selection);
   setRail(false);
  }
- function send(approved=false,attachment?:{id:string}|readonly {id:string}[]){
+ function send(attachment?:{id:string}|readonly {id:string}[]){
   const attachments:readonly {id:string}[]=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
   if(!canSend||(!draft.trim()&&!attachments.length))return;
-  if(live&&!approved&&(remote.needsOpenHands||remote.needsContributor)){
-   setConsent({attachments:[...attachments],session:active,draft,engine:selection.engine,model:selection.model,auto});
-   return;
-  }
   stickToBottom.current=true;
   if(document.activeElement instanceof HTMLTextAreaElement)document.activeElement.blur();
   if(live){
    const generation=composerGeneration.current;
-   void remote.submit(auto,{trustedHeadless:approved&&remote.needsOpenHands,contributorConsent:approved&&remote.needsContributor},attachments).then(accepted=>{if(accepted&&generation===composerGeneration.current)setComposerEpoch(n=>n+1);});
+   void remote.submit(auto,attachments).then(accepted=>{if(accepted&&generation===composerGeneration.current)setComposerEpoch(n=>n+1);});
   }else preview.submit();
  }
 
@@ -176,24 +143,18 @@ export function CodeChatShell({onClose,live=false,recoveryScope}:{onClose:()=>vo
     {live&&remote.recoverableAttachments&&<div className="agcode-attachment" role="status">
      <p>Envío pendiente con {remote.recoverableAttachments.length} archivo(s). No necesitas volver a subirlos.</p>
      {remote.recoverableAttachments.map(ref=><div key={ref.id}>Adjunto · {ref.id}</div>)}
-     <button type="button" disabled={!canSend||remote.submitting||!!consent} onClick={()=>send(false,remote.recoverableAttachments)}>Reintentar envío original</button>
+     <button type="button" disabled={!canSend||remote.submitting} onClick={()=>send(remote.recoverableAttachments)}>Reintentar envío original</button>
     </div>}
     <CodeComposer key={String(active)+":"+composerEpoch} draft={live&&remote.submitting?"":draft} onDraft={value=>{showChrome();setDraft(value);}} state={state} canSend={canSend&&!(live&&remote.recoverableAttachments)} attachmentsExecutable={!live||remote.attachmentsEnabled} multipleAttachments={live&&remote.multipleAttachmentsEnabled&&!auto} upload={live&&!remote.recoverableAttachments?uploadCodeFile:undefined}
-     canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(false,attachment)} onStop={()=>void remote.stop()}/>
+     canStop={live&&connected&&remote.running&&!remote.stopping&&!remote.submitting} onSend={attachment=>send(attachment)} onStop={()=>void remote.stop()}/>
    </footer>
   </section>
-  {consent&&<CodeRunConsent openHands={remote.needsOpenHands} contributor={remote.needsContributor}
-   onCancel={()=>setConsent(null)} onConfirm={()=>{const pending=consent;setConsent(null);if(pending.session===active&&pending.draft===draft&&pending.engine===selection.engine&&pending.model===selection.model&&pending.auto===auto)send(true,pending.attachments);}}/>}
   {settings&&<CodePermissions onClose={()=>setSettings(false)} connected={connected} policy={remote.tools?.policy??{}}
    operations={remote.tools?.operations??[]} onChange={remote.changePolicy} controls={remote.controls??undefined}
    onControlsChange={remote.changeControls} executionBusy={remote.executionBusy} modelSettings={<section aria-label="Modelo y motor">
     <label className="agcode-perm-op"><span>Modelo</span><CodeModelSelect models={models} selection={selection} onSelection={setSelection}
      connected={connected} disabled={!!active||remote.executionBusy}/></label>
-    <label className="agcode-perm-op"><span>Motor</span><select aria-label="Motor" value={selection.engine} disabled={!!active||remote.executionBusy}
-     onChange={event=>setSelection({...selection,engine:event.target.value as CodeEngine})}>
-     {(model?.engines??[]).map(engine=><option key={engine} value={engine}>{engine==="openhands"?"OpenHands":engine==="opencode"?"OpenCode":"Pi"}</option>)}
-    </select></label>
-    {active&&<p className="agcode-muted">Abre una conversación nueva para cambiar el modelo o el motor.</p>}
+    {active&&<p className="agcode-muted">Abre una conversación nueva para cambiar el modelo.</p>}
    </section>}/>}
  </div>;
 }

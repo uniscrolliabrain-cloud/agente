@@ -19,6 +19,10 @@ describe("CODE V1 observer", () => {
     assert.throws(() => observeCodeProgress({ ...base, timestamp: "2026-12-02T00:00:00Z" }, now));
     assert.throws(() => observeCodeProgress({ ...base, engine: "unknown" }, now));
   });
+  it("accepts Codex lifecycle events", () => {
+    assert.equal(observeCodeProgress({ ...base, engine: "codex", kind: "progress" }, now), undefined);
+    assert.equal(observeCodeProgress({ ...base, engine: "codex", kind: "failed" }, now)?.level, "intervention");
+  });
   it("uses stable scoped IDs", () => {
     const event = { ...base, kind: "failed" };
     assert.deepEqual(observeCodeProgress(event, now), observeCodeProgress(event, now));

@@ -26,7 +26,7 @@ test("reconciliation disposition survives legacy code-based procedure handling",
   assert.equal(hasExplicitUncertainty({ code: "outcome_accepted" }), true);
 });
 
-const input = {requestId:"07feec93-78ba-5b58-a310-0ef6bec4c003",sessionId:"task-test",prompt:"test",checkout:"test",engine:"opencode" as const};
+const input = {requestId:"07feec93-78ba-5b58-a310-0ef6bec4c003",sessionId:"task-test",prompt:"test",checkout:"test",engine:"codex" as const};
 test("ambiguous bridge 500 is not safe to retry; explicit busy is", async () => {
   const make = (status: number, error: string) => new HttpCodeBridge("https://example.invalid", "test",
     async () => new Response(JSON.stringify({error}), {status}));

@@ -22,7 +22,6 @@ function ingest(v:Replay,line:string){
 }
 type PendingRun = { input: CodeRun; from: string | null };
 type VisibleRun = PendingRun & { existing: Set<string> };
-type Consent = { trustedHeadless: boolean; contributorConsent: boolean };
 
 function letBrowserPaint() {
  return new Promise<void>(resolve=>{
@@ -77,7 +76,7 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   try{sessionStorage.setItem(storageKey.current,JSON.stringify(recovery.current));}
   catch{/* The current tab continues with in-memory recovery. */}
  },[]);
- const [selection,setSelection]=useState<CodeSelection>({model:"qwen/qwen3-coder-next",engine:"openhands"});
+ const [selection,setSelection]=useState<CodeSelection>({model:"deepseek/deepseek-v3.2",engine:"codex"});
  const [models,setModels]=useState<readonly CodeModel[]>(previewModels);
  const [checkout,setCheckout]=useState("");
  const [health,setHealth]=useState<CodeHealth|null>(null);
@@ -262,13 +261,11 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  const thread=visible&&!messages.some(message=>message.id===visible.input.requestId)
   ? [...messages,{id:visible.input.requestId??"optimistic-turn",role:"user" as const,text:visible.input.prompt,...(visible.input.attachments?{attachments:visible.input.attachments}:{})}]
   : messages;
- const consentTarget=recovery.current.pending?.input;
- const needsOpenHands=(consentTarget?.engine??actual.engine)==="openhands";
- const needsContributor=(consentTarget?.provider??models.find(model=>model.id===actual.model)?.provider)==="muse";
- async function submit(auto:boolean,consent:Consent,attachment?:{id:string}|readonly {id:string}[]){
+ async function submit(auto:boolean,attachment?:{id:string}|readonly {id:string}[]){
   const refs=attachment?(Array.isArray(attachment)?attachment:[attachment as {id:string}]):[];
   if(refs.length>5||(refs.length>1&&health?.multipleAttachmentsEnabled!==true)){setError("La selección múltiple aún no está habilitada.");return false;}
   if(busy.current||!canSend||(!draft.trim()&&!refs.length))return false;
+  if(auto){setError("Codex no continúa automáticamente: envía cada turno.");return false;}
   if(refs.length&&(!health?.runReceipts||auto)){setError("Los adjuntos requieren una ejecución individual con recibo.");return false;}
   const prompt=draft.trim()||(refs.length?"Revisa los archivos adjuntos.":"");
   const pending=recovery.current.pending;
@@ -284,10 +281,8 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
   const input:CodeRun=pending?.input??{
    ...(health?.runReceipts?{requestId:crypto.randomUUID()}:{}),
    sessionId:active??crypto.randomUUID(),checkout:row?.checkout??checkout,engine:actual.engine,
-   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...consent,...(refs.length?{attachments:refs.map(ref=>({id:ref.id}))}:{})
+   provider:model?.provider??"openrouter",model:actual.model,prompt,loop:auto,...(refs.length?{attachments:refs.map(ref=>({id:ref.id}))}:{})
   };
-  if(input.engine==="openhands"&&!consent.trustedHeadless){setError("Confirma el uso de OpenHands en modo autónomo.");return;}
-  if(input.provider==="muse"&&!consent.contributorConsent){setError("Confirma el consentimiento Contributor.");return;}
   const attempt=pending??{input,from:active};
   if(input.requestId){
    recovery.current.pending=attempt;
@@ -337,5 +332,5 @@ export function useCodeLive(enabled:boolean, recoveryScope?: { tenantId: string;
  async function changeControls(value:CodeControls){setControls(await transport.setControls(value));}
  const pendingAttachmentRetry=recovery.current.pending;
  const recoverableAttachments=pendingAttachmentRetry&&pendingAttachmentRetry.from===active&&pendingAttachmentRetry.input.attachments?.length?pendingAttachmentRetry.input.attachments:undefined;
- return {recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running,needsOpenHands,needsContributor};
+ return {recoverableAttachments,multipleAttachmentsEnabled:connected&&health?.attachmentsEnabled===true&&health?.multipleAttachmentsEnabled===true,attachmentsEnabled:connected&&health?.attachmentsEnabled===true,chats:rows.map(r=>({id:r.id,title:r.title,selection:{model:r.model,engine:r.engine}})),active,setActive:choose,draft,setDraft,selection:actual,setSelection,current:active||visible?{id:active??visible!.input.sessionId,messages:thread}:undefined,submit,stop,stopping,models,connected,reconnecting,reconnect,state,canSend,checkout,error:connectionError||error||(health?.lease?.present&&!health.activeSession?"Computer tiene una ejecución pendiente de recuperación.":"")||(!running?historyError:""),tools,controls,changePolicy,changeControls,decide,approvals,executionBusy:!!health?.activeSession||submitting,submitting,running};
 }
