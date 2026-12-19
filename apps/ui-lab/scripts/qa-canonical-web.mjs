@@ -200,33 +200,21 @@ try {
  assert(liveRequests.every(r=>r.method==="GET"),"Browsing a real session must not write");
  assert.deepEqual(liveErrors,[]);
  report.push("Real-auth session: connected spaces read the company, the rest say not connected, no demo data, no writes");
- // The authenticated Code shell reuses the canonical chat, not Computer proxy.
+ // The authenticated Code shell is the live Codex chat behind the founder-only proxy.
  const assertCanonicalCode=async(target,requests)=>{
    await target.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
    await target.locator(".settings-menu").getByRole("button",{name:"Agntia Code"}).click();
    const shell=target.getByRole("region",{name:"Agntia Code",exact:true});
    await shell.waitFor();
-   await shell.getByRole("navigation",{name:"Conversaciones",exact:true}).waitFor();
-   await shell.locator(".cux-dock").waitFor();
-   assert.equal(await target.locator(".cux-dock").count(),1,"One canonical composer");
-   assert.equal(await shell.getByRole("textbox",{name:"Instrucción",exact:true}).count(),0,"No legacy composer");
-   // The shell header must not cover the canonical chat options (agent and role).
-   const viewport=target.viewportSize();
-   for(const size of [viewport,{width:390,height:844}]){
-     await target.setViewportSize(size);
-     const options=shell.locator("details.cux-options");
-     await options.locator("summary").click({timeout:5000});
-     await options.locator(".cux-options-body").waitFor();
-     await options.locator("summary").click({timeout:5000});
-     await options.locator(".cux-options-body").waitFor({state:"detached"});
-   }
-   await target.setViewportSize(viewport);
-   await shell.getByRole("button",{name:"Cerrar Agntia Code"}).click();
+   await shell.getByRole("navigation",{name:"Conversaciones",exact:true}).waitFor({state:"attached"});
+   await shell.getByRole("textbox",{name:"Instrucción",exact:true}).waitFor();
+   assert.equal(await shell.getByRole("textbox",{name:"Instrucción",exact:true}).count(),1,"One Code composer");
+   await shell.getByRole("button",{name:"Volver a la app"}).evaluate(button=>button.click());
    await shell.waitFor({state:"detached"});
-   assert(!requests.some(r=>r.path.startsWith("/api/code")),"No removed proxy calls");
+   assert(requests.filter(r=>r.path.startsWith("/api/code")).every(r=>r.method==="GET"),"Opening Code only reads");
  };
  await assertCanonicalCode(lp,liveRequests);
- report.push("Authenticated CODE session: canonical chat, no removed proxy");
+ report.push("Authenticated CODE session: live Codex shell, read-only on open");
 
  const ownerContext=await browser.newContext({viewport:{width:1440,height:1000}});
  const op=await ownerContext.newPage(), ownerRequests=[], ownerErrors=[];
@@ -258,71 +246,7 @@ try {
  report.push("Canonical real owner: live read-only WhatsApp, no fixtures or writes");
  await assertCanonicalCode(op,ownerRequests);
  report.push("Canonical real owner CODE: canonical chat");
- // Dedicated execution contract fixture: no production mutations.
- const writes=[];let jobs=[];let rejectOnce=true;
- const taskId="qa-code-task", requestId="qa-approval";
- await op.route("**/api/agent/code-work",async route=>{
-   const req=route.request(),headers={"X-Tenant-Id":canonicalUser.tenantId};
-   assert.equal(req.headers()["x-tenant-id"],canonicalUser.tenantId);
-   if(req.method()==="GET")return route.fulfill({headers,json:{enabled:true,items:jobs}});
-   assert.equal(req.method(),"POST");writes.push(req.postDataJSON());
-   if(rejectOnce){rejectOnce=false;return route.fulfill({status:503,json:{error:"QA uncertain receipt"}});}
-   jobs=[{taskId,title:"QA governed execution",status:"waiting_input",updatedAt:new Date().toISOString(),recent:["QA event"],approval:{requestId,operation:"QA review"}}];
-   return route.fulfill({headers,json:{id:taskId}});
- });
- await op.route("**/api/agent/tasks/qa-code-task/input",async route=>{
-   const req=route.request();assert.equal(req.method(),"POST");writes.push(req.postDataJSON());
-   jobs=[{...jobs[0],status:"succeeded",approval:undefined,outcome:"QA completed"}];
-   return route.fulfill({headers:{"X-Tenant-Id":canonicalUser.tenantId},json:{id:taskId}});
- });
- await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
- await op.locator(".settings-menu").getByRole("button",{name:"Agntia Code"}).click();
- const executionShell=op.getByRole("region",{name:"Agntia Code",exact:true});
- await executionShell.getByRole("button",{name:"Terminal y ejecuciones",exact:true}).click();
- await executionShell.getByRole("textbox",{name:"Instrucción de trabajo"}).fill("QA harmless task");
- const submit=executionShell.getByRole("button",{name:"Encargar al Runtime"});
- await submit.click();
- await executionShell.getByText("Encargo no confirmado.",{exact:false}).waitFor();
- await submit.click();
- await executionShell.getByText("Encargo registrado: qa-code-task.",{exact:false}).waitFor();
- await executionShell.getByText("QA event",{exact:true}).waitFor();
- assert.equal(writes.length,2);assert.equal(writes[0].requestKey,writes[1].requestKey);
- await executionShell.getByRole("button",{name:"Aprobar",exact:true}).click();
- await executionShell.getByText("QA completed",{exact:false}).waitFor();
- assert.deepEqual(writes[2].fields,{requestId,decision:"approve"});
- await executionShell.getByRole("button",{name:"Cerrar Agntia Code"}).click();
- report.push("Governed execution fixture: tenant header, retry identity, task receipt, bound approval, outcome");
- // Campaign planning contract fixture; never dispatches a real code job.
- let campaignRows=[],turnRows=[],campaignWrites=[];
- const baseline="a".repeat(40);
- await op.route("**/api/projects",route=>route.fulfill({headers:{"X-Tenant-Id":canonicalUser.tenantId},json:[{id:"qa-project",name:"QA project",status:"active"}]}));
- await op.route("**/api/agent/code-campaigns**",async route=>{
-   const req=route.request(),path=new URL(req.url()).pathname,headers={"X-Tenant-Id":canonicalUser.tenantId};
-   assert.equal(req.headers()["x-tenant-id"],canonicalUser.tenantId);
-   if(req.method()==="GET")return route.fulfill({headers,json:path.endsWith("/macroturns")?turnRows:campaignRows});
-   assert.equal(req.method(),"POST");const body=req.postDataJSON();campaignWrites.push(body);
-   if(path.endsWith("/state")){assert.equal(body.expectedVersion,1);campaignRows=[{...campaignRows[0],state:body.state,version:2}];}
-   else if(path.endsWith("/macroturns")){turnRows=[{...body,id:"qa-turn",taskIds:[]}];}
-   else {assert.equal(body.campaign.projectId,"qa-project");campaignRows=[{...body.campaign,id:"qa-campaign",state:"planned",version:1}];}
-   return route.fulfill({headers,json:{ok:true}});
- });
- await op.locator('button[aria-label="Ajustes y cuenta"], button[aria-label="Ajustes"]').first().click();
- await op.locator(".settings-menu").getByRole("button",{name:"Agntia Code"}).click();
- const campaignShell=op.getByRole("region",{name:"Agntia Code",exact:true});
- await campaignShell.getByRole("button",{name:"Campañas y macroturnos",exact:true}).click();
- await campaignShell.getByRole("button",{name:"Nueva campaña"}).click();
- await campaignShell.getByLabel("Proyecto",{exact:true}).selectOption("qa-project");
- for(const [label,value] of [["Nombre","QA campaign"],["Objetivo","QA objective"],["ID numérico del repositorio GitHub","123"],["Rama","qa-branch"],["SHA inicial",baseline]])await campaignShell.getByLabel(label,{exact:true}).fill(value);
- await campaignShell.getByRole("button",{name:"Crear campaña"}).click();
- await campaignShell.getByRole("button",{name:"QA campaign · planned"}).click();
- await campaignShell.getByRole("button",{name:"Activar",exact:true}).click();
- await campaignShell.getByRole("heading",{name:"Planificar macroturno"}).waitFor();
- await campaignShell.getByLabel("Objetivo",{exact:true}).fill("QA macroturn");
- await campaignShell.getByRole("button",{name:"Planificar",exact:true}).click();
- await campaignShell.getByText("QA macroturn",{exact:true}).waitFor();
- assert.equal(campaignWrites.length,3);assert.equal(campaignWrites[2].expectedHead,baseline);
- await campaignShell.getByRole("button",{name:"Cerrar Agntia Code"}).click();
- report.push("Campaign planning fixture: tenant scope, creation, versioned activation, macroturn registration");
+ // Governed execution and campaign panels are no longer part of the live Code shell (MT03).
 
 
  if (process.env.VITE_PUBLIC_DEMO !== "false") {
