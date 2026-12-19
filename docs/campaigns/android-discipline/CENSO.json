@@ -1,0 +1,281 @@
+{
+  "scope": "MT01-MT55; static observations A01/A02; revalidate before changes",
+  "comparison": {
+    "main": "76df995b2540a46698214fe64c833cd8f2a6fdce",
+    "mergeBase": "b1f25ed4c695d3ba227bb05117fde89ae9d7c147",
+    "androidObservedCommit": "99c1315c7f7e2304e30ec4c0c071ff0167f37a3a",
+    "headNotIndependentlyVerified": true
+  },
+  "entries": [
+    {
+      "id": "AD01",
+      "classification": "contexto",
+      "observation": "254 commits detrás de main en A01",
+      "evidence": "compare main...android",
+      "acceptance": "Revalidar base y consumidores antes de converger",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD02",
+      "classification": "confirmado",
+      "observation": "README obsoleto",
+      "evidence": "apps/android/README.md",
+      "acceptance": "Actualizar estado con evidencia",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD03",
+      "classification": "confirmado",
+      "observation": "MCP sin versión fijada",
+      "evidence": "apps/android/lab/mobile-mcp.json",
+      "acceptance": "Resolver versión exacta y verificar lock",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD04",
+      "classification": "confirmado",
+      "observation": "Callback de detección nunca invocado",
+      "evidence": "apps/android/native/WakeWordCapture.java",
+      "acceptance": "Prueba detección única y cancelación",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD05",
+      "classification": "hipótesis",
+      "observation": "Polling audio y coste energético",
+      "evidence": "apps/android/native/WakeWordCapture.java",
+      "acceptance": "Medir CPU y despertares frente a alternativa",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD06",
+      "classification": "confirmado",
+      "observation": "Proyecto generado y parcheado en CI",
+      "evidence": ".github/workflows/android-internal.yml",
+      "acceptance": "Versionar baseline y reproducir build",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD07",
+      "classification": "confirmado",
+      "observation": "Instalación no frozen",
+      "evidence": ".github/workflows/android-internal.yml",
+      "acceptance": "Lockfile y build frozen",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD08",
+      "classification": "confirmado",
+      "observation": "Sin pruebas focales nuevas en diferencial A01",
+      "evidence": "compare main...android",
+      "acceptance": "Añadir regresiones por contrato",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD09",
+      "classification": "confirmado",
+      "observation": "Sin seguimiento granular",
+      "evidence": "apps/android/README.md",
+      "acceptance": "Recibos y checkpoints",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD10",
+      "classification": "confirmado",
+      "observation": "Parseo repetido de sesión",
+      "evidence": "apps/web/src/api/client.ts",
+      "acceptance": "Medir llamadas y conservar semántica",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD11",
+      "classification": "riesgo",
+      "observation": "Cola de vault sin timeout de mutación",
+      "evidence": "apps/web/src/api/client.ts",
+      "acceptance": "Simular bridge bloqueado; no permitir escrituras tardías",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD12",
+      "classification": "riesgo",
+      "observation": "Muerte del proceso antes de borrado",
+      "evidence": "apps/web/src/api/auth.ts",
+      "acceptance": "Ensayo kill/restart y revocación",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD13",
+      "classification": "confirmado",
+      "observation": "Perfil escrito y luego eliminado",
+      "evidence": "apps/web/src/api/auth.ts; apps/web/src/hooks/useAuth.ts",
+      "acceptance": "Prueba ausencia de perfil persistido",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD14",
+      "classification": "riesgo",
+      "observation": "Notificación previa a persistencia",
+      "evidence": "apps/web/src/api/client.ts",
+      "acceptance": "Pruebas de interleavings y revisión",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD15",
+      "classification": "confirmado",
+      "observation": "Arranque espera vault hasta 5s",
+      "evidence": "apps/web/src/main.tsx; apps/web/src/api/client.ts",
+      "acceptance": "Medir arranque sin relajar autenticación",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD16",
+      "classification": "hipótesis",
+      "observation": "Capacitor en frontend compartido",
+      "evidence": "apps/web/package.json; apps/web/src/api/client.ts",
+      "acceptance": "Comparar bundle y arranque web",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD17",
+      "classification": "confirmado",
+      "observation": "Enrollment repetido por revisión autenticada",
+      "evidence": "apps/web/src/hooks/useAuth.ts",
+      "acceptance": "Contar peticiones por sesión y cambio tenant",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD18",
+      "classification": "confirmado",
+      "observation": "Lecturas nativas repetidas",
+      "evidence": "apps/web/src/api/android-enrollment.ts",
+      "acceptance": "Contar llamadas bridge",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD19",
+      "classification": "confirmado",
+      "observation": "Inserción y lectura fallback",
+      "evidence": "apps/server/src/android-device-registry.ts",
+      "acceptance": "Medir SQL real tras estabilización",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": true
+    },
+    {
+      "id": "AD20",
+      "classification": "hipótesis",
+      "observation": "Ámbito transaccional anidado",
+      "evidence": "apps/server/src/android-device-registry.ts",
+      "acceptance": "Contrastar Store y fixture RLS",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": true
+    },
+    {
+      "id": "AD21",
+      "classification": "confirmado",
+      "observation": "Error enrollment silenciado",
+      "evidence": "apps/web/src/hooks/useAuth.ts",
+      "acceptance": "Recibo diagnóstico sin datos sensibles",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD22",
+      "classification": "carencia deliberada",
+      "observation": "UUID no prueba posesión",
+      "evidence": "apps/server/src/domain/android-device.ts",
+      "acceptance": "Contrato de posesión antes de autoridad",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": true
+    },
+    {
+      "id": "AD23",
+      "classification": "confirmado",
+      "observation": "Subproceso de verificación por operación",
+      "evidence": "apps/android/lab/adb-driver.ts",
+      "acceptance": "Medir y conservar frontera emulador",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD24",
+      "classification": "confirmado",
+      "observation": "Volcado amplio por operación",
+      "evidence": "apps/android/lab/adb-driver.ts",
+      "acceptance": "Medir bytes y latencia",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD25",
+      "classification": "riesgo",
+      "observation": "TOCTOU foreground/acción",
+      "evidence": "apps/android/lab/adb-driver.ts",
+      "acceptance": "Prueba cambio de foreground; no prometer atomicidad",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD26",
+      "classification": "confirmado",
+      "observation": "Inspect solo booleano",
+      "evidence": "apps/android/lab/adb-driver.ts",
+      "acceptance": "Recibo estructurado acotado",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    },
+    {
+      "id": "AD27",
+      "classification": "confirmado",
+      "observation": "Timeout por subproceso",
+      "evidence": "apps/android/lab/adb-driver.ts",
+      "acceptance": "Deadline global y cancelación",
+      "status": "PENDIENTE_REVALIDAR",
+      "test": "NOT_RUN",
+      "backendFrozen": false
+    }
+  ]
+}
