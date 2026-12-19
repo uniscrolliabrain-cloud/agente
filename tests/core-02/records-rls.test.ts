@@ -176,7 +176,7 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
   const runtimeUrl = new URL(url!);
   runtimeUrl.username = role;
   await assert.rejects(createStore({ databaseUrl: url }), /RECORDS_RLS_RUNTIME_NOT_READY/);
-  const app = await createStore({ databaseUrl: runtimeUrl.toString() });
+  const app = await createStore({ databaseUrl: runtimeUrl.toString(), instrumentPool: true });
   try {
     const scopes = new TenantScopedStore(app, async () => a);
     const scope = <T>(tenantId: string, fn: () => Promise<T>) =>
@@ -384,6 +384,74 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
         foreignExpanded.filter(row => baselineKeys.has(`${row.kind}:${row.id}`)),
         foreignBaseline,
       );
+    });
+
+    await t.test("pool saturation bounds waits, connections and context after cancellation", async () => {
+      const concurrency = 8;
+      const started = Date.now();
+      await Promise.all(Array.from({ length: concurrency }, (_, index) => {
+        const tenantId = index % 2 === 0 ? a : b;
+        return scope(tenantId, () => app.transaction(async () => {
+          const [before] = await app.rawQuery<{ tenant: string }>(
+            "SELECT current_setting('app.tenant_id', true) AS tenant",
+          );
+          assert.equal(before?.tenant, tenantId);
+          await app.rawQuery("SELECT pg_sleep(0.06)");
+          const [after] = await app.rawQuery<{ tenant: string }>(
+            "SELECT current_setting('app.tenant_id', true) AS tenant",
+          );
+          assert.equal(after?.tenant, tenantId);
+          await new Promise((resolve) => setTimeout(resolve, 40));
+        }));
+      }));
+      const saturation = app.poolSnapshot();
+      assert.ok(saturation, "instrumented pool exposes metrics");
+      assert.ok(saturation.maxActive <= 5 && saturation.maxActive >= 2, `maxActive=${saturation.maxActive}`);
+      assert.ok(saturation.maxWaiting >= 1, `maxWaiting=${saturation.maxWaiting}`);
+      assert.ok(saturation.maxWaitMs > 0, `maxWaitMs=${saturation.maxWaitMs}`);
+      assert.ok(saturation.connects >= concurrency, `connects=${saturation.connects}`);
+
+      const sequence: string[] = [];
+      for (const tenantId of [a, b, a]) {
+        await scope(tenantId, () => app.transaction(async () => {
+          const [row] = await app.rawQuery<{ tenant: string }>(
+            "SELECT current_setting('app.tenant_id', true) AS tenant",
+          );
+          assert.equal(row?.tenant, tenantId);
+          sequence.push(row!.tenant);
+        }));
+      }
+      assert.deepEqual(sequence, [a, b, a]);
+
+      const cancelled = scope(a, () => app.transaction(async () => {
+        await app.rawQuery("SET LOCAL statement_timeout = '50ms'");
+        await app.rawQuery("SELECT pg_sleep(1)");
+      }));
+      await assert.rejects(cancelled, /statement timeout/i);
+
+      const afterCancel: string[] = [];
+      for (const tenantId of [a, b, a]) {
+        await scope(tenantId, () => app.transaction(async () => {
+          const [row] = await app.rawQuery<{ tenant: string }>(
+            "SELECT current_setting('app.tenant_id', true) AS tenant",
+          );
+          assert.equal(row?.tenant, tenantId);
+          afterCancel.push(row!.tenant);
+        }));
+      }
+      assert.deepEqual(afterCancel, [a, b, a]);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      const settled = app.poolSnapshot()!;
+      assert.equal(settled.active, 0);
+      assert.equal(settled.waitingCount, 0);
+      assert.ok(settled.idleCount <= 5, `idle=${settled.idleCount}`);
+      console.log("PF-007 pool saturation " + JSON.stringify({
+        node: process.version,
+        dataset: { poolMax: 5, concurrency, sleepMs: 60, holdMs: 40 },
+        saturation,
+        cancellation: { reason: "statement_timeout", sequence: afterCancel, settled },
+        elapsedMs: Date.now() - started,
+      }));
     });
   } finally {
     await app.close();

@@ -38,9 +38,26 @@ export interface ListOptions {
   cursorId?: string;
 }
 
+/** PF-007: opt-in fixture metrics for PostgreSQL pool saturation tests. */
+export interface PoolMetricsSnapshot {
+  connects: number;
+  waitsMs: number[];
+  maxWaitMs: number;
+  active: number;
+  maxActive: number;
+  maxWaiting: number;
+  totalCount: number;
+  idleCount: number;
+  waitingCount: number;
+}
+
 export class Store {
   /** Que motor hay debajo: PGlite embebido o Postgres real via pg. Decide rutas de codigo. */
   readonly backend: "pglite" | "postgres";
+  /** null unless the store was opened with `instrumentPool: true` in a fixture. */
+  poolSnapshot(): PoolMetricsSnapshot | null {
+    return this.poolMetrics?.() ?? null;
+  }
   private readonly transactionHooks = new AsyncLocalStorage<{ commit: (() => void | Promise<void>)[]; rollback: ((error: unknown) => void)[] }>();
   afterCommit(commit: () => void | Promise<void>, rollback?: (error: unknown) => void): boolean {
     const hooks = this.transactionHooks.getStore();
@@ -51,7 +68,11 @@ export class Store {
   private readonly recordsTenant = new AsyncLocalStorage<string>();
   private readonly db: Database;
   readonly recordsRls: boolean;
-  constructor(private readonly database: Database, backend: "pglite" | "postgres" = "pglite") {
+  constructor(
+    private readonly database: Database,
+    backend: "pglite" | "postgres" = "pglite",
+    private readonly poolMetrics?: () => PoolMetricsSnapshot,
+  ) {
     this.backend = backend;
     this.recordsRls = backend === "postgres" && process.env.MULTI_TENANT_SHARED === "true";
     this.db = {
@@ -617,7 +638,7 @@ export class Store {
 
 /** Idle clients can be disconnected by a database restart; without a listener pg `error` event crashes the process. */
   // DB_CREATE_POOL_ERROR_V1
-export function createPool(connectionString: string) {
+function openPool(connectionString: string, instrument: boolean): { pool: pg.Pool; snapshot?: () => PoolMetricsSnapshot } {
   const caFile = process.env.DATABASE_CA_FILE?.trim();
   let poolConfig: pg.PoolConfig = { connectionString, max: 5 };
   if (caFile) {
@@ -645,11 +666,53 @@ export function createPool(connectionString: string) {
   }
   const pool = new pg.Pool(poolConfig);
   pool.on("error", (error) => backgroundFailure("postgres pool", error));
-  return pool;
+  if (!instrument) return { pool };
+  // Fixture-only: wraps pool checkouts to record queue waits and max active
+  // connections. Production opens the pool without this path.
+  const waitsMs: number[] = [];
+  let connects = 0, waiting = 0, maxWaiting = 0, active = 0, maxActive = 0;
+  const originalConnect = pool.connect.bind(pool) as (...args: unknown[]) => unknown;
+  (pool as unknown as { connect: (...args: unknown[]) => unknown }).connect = (...args: unknown[]) => {
+    const callback = args[args.length - 1];
+    if (typeof callback === "function") return originalConnect(...args);
+    connects++;
+    waiting++;
+    maxWaiting = Math.max(maxWaiting, waiting);
+    const started = performance.now();
+    return (originalConnect(...args) as Promise<unknown>).then(
+      (client) => {
+        waiting--;
+        waitsMs.push(Math.round((performance.now() - started) * 1000) / 1000);
+        return client;
+      },
+      (error) => {
+        waiting--;
+        throw error;
+      },
+    );
+  };
+  pool.on("acquire", () => {
+    active++;
+    maxActive = Math.max(maxActive, active);
+  });
+  pool.on("release", () => {
+    active = Math.max(0, active - 1);
+  });
+  return {
+    pool,
+    snapshot: () => ({
+      connects, waitsMs: waitsMs.slice(), maxWaitMs: waitsMs.length ? Math.max(...waitsMs) : 0,
+      active, maxActive, maxWaiting, totalCount: pool.totalCount, idleCount: pool.idleCount, waitingCount: pool.waitingCount,
+    }),
+  };
+}
+
+export function createPool(connectionString: string) {
+  return openPool(connectionString, false).pool;
 }
 
 export async function createStore(
-  options: { dataDir?: string; databaseUrl?: string } = {},
+  options: { dataDir?: string; databaseUrl?: string; instrumentPool?: boolean } = {},
 ): Promise<Store> {
   return openStore(options, false);
 }
@@ -660,7 +723,7 @@ export function createProvisioningStore(databaseUrl: string): Promise<Store> {
 }
 
 async function openStore(
-  options: { dataDir?: string; databaseUrl?: string },
+  options: { dataDir?: string; databaseUrl?: string; instrumentPool?: boolean },
   provision: boolean,
 ): Promise<Store> {
   // RLS_REQUIRED_IN_SHARED_V1 - si MULTI_TENANT_SHARED=true, RLS es
@@ -673,8 +736,11 @@ async function openStore(
     );
   }
   let database: Database;
+  let poolMetrics: (() => PoolMetricsSnapshot) | undefined;
   if (options.databaseUrl) {
-    const pool = createPool(options.databaseUrl);
+    const opened = openPool(options.databaseUrl, options.instrumentPool === true);
+    const pool = opened.pool;
+    poolMetrics = opened.snapshot;
     // DB_LOG_NO_CREDENTIALS_V1 - antes se imprimia la connection string
     // completa, con usuario y contrasena, en stdout/CI/logs. Ahora solo
     // host:puerto/base, que es lo unico util para diagnosticar.
@@ -728,7 +794,7 @@ async function openStore(
       },
     };
   }
-  const store = new Store(database, options.databaseUrl ? "postgres" : "pglite");
+  const store = new Store(database, options.databaseUrl ? "postgres" : "pglite", poolMetrics);
   if (store.recordsRls && !provision) {
     try {
       await assertRecordsRls(store);
