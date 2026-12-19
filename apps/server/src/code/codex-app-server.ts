@@ -29,6 +29,9 @@ export class CodexAppServerProtocol {
   private abortRequested = false;
   private lastProgressAt = 0;
   private deltaItems = new Set<string>();
+  private usageBase?: { input: number; output: number };
+  private budgetExceeded = false;
+  private budgetTimer?: ReturnType<typeof setTimeout>;
 
   constructor(private readonly options: {
     model: string;
@@ -36,6 +39,7 @@ export class CodexAppServerProtocol {
     prompt: string;
     resumeThreadId?: string;
     onThreadId: (id: string) => void;
+    maxInputTokens?: number;
   }) {}
 
   async run(io: CodeRunProtocol) {
@@ -63,11 +67,14 @@ export class CodexAppServerProtocol {
       try { io.child.stdin.end(); } catch {}
       await readDone.catch(() => {});
     } catch (error) {
+      if (this.budgetExceeded) throw Error("CODEX_INPUT_TOKEN_BUDGET");
       if (this.abortRequested) {
         try { io.child.stdin.end(); } catch {}
         return;
       }
       throw error;
+    } finally {
+      if (this.budgetTimer) clearTimeout(this.budgetTimer);
     }
   }
 
@@ -167,6 +174,32 @@ export class CodexAppServerProtocol {
     if (typeof params.threadId === "string" && this.threadId && params.threadId !== this.threadId) return;
     if (typeof params.turnId === "string" && this.turnId && params.turnId !== this.turnId) return;
     switch (method) {
+      case "thread/tokenUsage/updated": {
+        // Ignore the resume-time replay of a previous turn. The first current
+        // update's total minus last establishes the pre-turn baseline.
+        if (!this.turnId || params.turnId !== this.turnId) return;
+        const usage = record(params.tokenUsage);
+        const total = record(usage?.total), last = record(usage?.last);
+        const valid = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+        const input = total?.inputTokens, output = total?.outputTokens;
+        const lastInput = last?.inputTokens, lastOutput = last?.outputTokens;
+        if (!valid(input) || !valid(output) || !valid(lastInput) || !valid(lastOutput) || lastInput > input || lastOutput > output) return;
+        this.usageBase ??= { input: input - lastInput, output: output - lastOutput };
+        const inputTokens = Math.max(0, input - this.usageBase.input);
+        const outputTokens = Math.max(0, output - this.usageBase.output);
+        const maxInputTokens = this.options.maxInputTokens ?? 500_000;
+        await this.writeEvent({ type: "codex_token_usage", inputTokens, outputTokens, maxInputTokens });
+        if (!this.budgetExceeded && inputTokens >= maxInputTokens && !this.turnDone) {
+          this.budgetExceeded = true;
+          await this.writeEvent({ type: "codex_budget_exceeded", inputTokens, maxInputTokens });
+          this.interrupt();
+          // Protocol interruption is cooperative; the runner terminates the
+          // process group if Codex does not acknowledge the stop.
+          this.budgetTimer = setTimeout(() => this.completeTurn("failed", "CODEX_INPUT_TOKEN_BUDGET"), 3000);
+          this.budgetTimer.unref();
+        }
+        return;
+      }
       case "item/agentMessage/delta": {
         if (typeof params.delta !== "string" || !params.delta) return;
         if (typeof params.itemId === "string") this.deltaItems.add(params.itemId);
@@ -221,6 +254,7 @@ export class CodexAppServerProtocol {
 
   private async waitForTurn() {
     if (!this.turnDone) await new Promise<void>(resolve => this.waiters.push(resolve));
+    if (this.budgetExceeded) throw Error("CODEX_INPUT_TOKEN_BUDGET");
     if (this.turnStatus === "completed") return;
     if (this.turnStatus === "interrupted") {
       if (this.abortRequested) return;
