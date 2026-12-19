@@ -8,6 +8,14 @@ import { readConfig } from "./config.ts";
 import { createStore } from "./db.ts";
 import { backgroundFailure } from "./log.ts";
 
+// PF-004: opt-in phase trace for the cold-start measurement. No output by default.
+const startupStartedAt = performance.now();
+const startupMark = (phase: string) => {
+  if (process.env.AGENTE_STARTUP_TRACE === "1") {
+    console.log(`[startup-trace] ${phase} +${Math.round(performance.now() - startupStartedAt)}ms`);
+  }
+};
+
 const config = readConfig();
 // VALIDATE_LLM_KEYS_V1 - aviso al arrancar si las keys estan vacias.
 if (!process.env.FAST_LLM_API_KEY && !process.env.GEMINI_API_KEY) {
@@ -18,6 +26,7 @@ const db = await createStore({
   databaseUrl: config.databaseUrl,
 });
 await db.recoverInterruptedActions();
+startupMark("store");
 // KERNEL_STORE_TURN_PERSISTENT_V1
 if (process.env.AGENTE_KERNEL_STORE !== "memory") {
   process.env.AGENTE_KERNEL_STORE = "store";
@@ -26,6 +35,7 @@ if (process.env.AGENTE_KERNEL_STORE !== "memory") {
 const { app, agent, bus } = await createApp(db, config, {
   capabilityInstallations: buildCapabilityInstallations(process.env.CAPABILITY_PACKAGE_PINS),
 });
+startupMark("app");
 // One process lifecycle sink; createApp may be instantiated repeatedly by tests.
 const { startProcessTelemetry } = await import("./engine/observability/lifecycle.ts");
 const kernelTelemetry = startProcessTelemetry(process.env.AGENTE_PROCESS_ROLE === "worker" ? "task-worker" : "api");
@@ -267,10 +277,12 @@ const deferredTick = setInterval(() => {
 }, 1000);
 deferredTick.unref?.();
 
+startupMark("pre-serve");
 const server = serveHttp
-  ? serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () =>
-      console.log(`Laia ${config.mode} API ready at ${config.publicUrl}`),
-    )
+  ? serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () => {
+      startupMark("ready");
+      console.log(`Laia ${config.mode} API ready at ${config.publicUrl}`);
+    })
   : null;
 const shutdown = () => {
   alerts.stop();
