@@ -7,84 +7,132 @@
       "branch": "campaign/persistencia-fly/ag01-arranque",
       "prompt": "AG01.md",
       "label": "Arranque y probes",
-      "wave": "Primera oleada"
+      "wave": "Turno 04",
+      "sequence": 4,
+      "requires_certification_of": "AG04",
+      "cert_branch": "campaign/persistencia-fly/cert-ag01",
+      "microcampaign_count": 10
     },
     {
       "id": "AG02",
       "branch": "campaign/persistencia-fly/ag02-store-rls",
       "prompt": "AG02.md",
       "label": "Store, conexiones y RLS",
-      "wave": "Primera oleada"
+      "wave": "Turno 02",
+      "sequence": 2,
+      "requires_certification_of": "AG11",
+      "cert_branch": "campaign/persistencia-fly/cert-ag02",
+      "microcampaign_count": 10
     },
     {
       "id": "AG03",
       "branch": "campaign/persistencia-fly/ag03-identidad",
       "prompt": "AG03.md",
       "label": "Identidad, membresías y sesiones",
-      "wave": "Segunda oleada"
+      "wave": "Turno 05",
+      "sequence": 5,
+      "requires_certification_of": "AG01",
+      "cert_branch": "campaign/persistencia-fly/cert-ag03",
+      "microcampaign_count": 10
     },
     {
       "id": "AG04",
       "branch": "campaign/persistencia-fly/ag04-eventos-auditoria",
       "prompt": "AG04.md",
       "label": "Eventos, secuencias y auditoría",
-      "wave": "Primera oleada"
+      "wave": "Turno 03",
+      "sequence": 3,
+      "requires_certification_of": "AG02",
+      "cert_branch": "campaign/persistencia-fly/cert-ag04",
+      "microcampaign_count": 10
     },
     {
       "id": "AG05",
       "branch": "campaign/persistencia-fly/ag05-workers-runtime",
       "prompt": "AG05.md",
       "label": "Workers, colas, leases y SOP",
-      "wave": "Segunda oleada"
+      "wave": "Turno 06",
+      "sequence": 6,
+      "requires_certification_of": "AG03",
+      "cert_branch": "campaign/persistencia-fly/cert-ag05",
+      "microcampaign_count": 10
     },
     {
       "id": "AG06",
       "branch": "campaign/persistencia-fly/ag06-chat-historial",
       "prompt": "AG06.md",
       "label": "Chat, hilos e historial",
-      "wave": "Segunda oleada"
+      "wave": "Turno 07",
+      "sequence": 7,
+      "requires_certification_of": "AG05",
+      "cert_branch": "campaign/persistencia-fly/cert-ag06",
+      "microcampaign_count": 10
     },
     {
       "id": "AG07",
       "branch": "campaign/persistencia-fly/ag07-cognicion-rag",
       "prompt": "AG07.md",
       "label": "Cognición, memoria, RAG y grafo",
-      "wave": "Segunda oleada"
+      "wave": "Turno 08",
+      "sequence": 8,
+      "requires_certification_of": "AG06",
+      "cert_branch": "campaign/persistencia-fly/cert-ag07",
+      "microcampaign_count": 10
     },
     {
       "id": "AG08",
       "branch": "campaign/persistencia-fly/ag08-proyecciones-workspaces",
       "prompt": "AG08.md",
       "label": "Proyecciones y carga de workspaces",
-      "wave": "Segunda oleada"
+      "wave": "Turno 09",
+      "sequence": 9,
+      "requires_certification_of": "AG07",
+      "cert_branch": "campaign/persistencia-fly/cert-ag08",
+      "microcampaign_count": 10
     },
     {
       "id": "AG09",
       "branch": "campaign/persistencia-fly/ag09-observabilidad",
       "prompt": "AG09.md",
       "label": "Observación y coste en reposo",
-      "wave": "Segunda oleada"
+      "wave": "Turno 10",
+      "sequence": 10,
+      "requires_certification_of": "AG08",
+      "cert_branch": "campaign/persistencia-fly/cert-ag09",
+      "microcampaign_count": 10
     },
     {
       "id": "AG10",
       "branch": "campaign/persistencia-fly/ag10-migracion",
       "prompt": "AG10.md",
       "label": "Inventario, exportación y restauración",
-      "wave": "Segunda oleada"
+      "wave": "Turno 11",
+      "sequence": 11,
+      "requires_certification_of": "AG09",
+      "cert_branch": "campaign/persistencia-fly/cert-ag10",
+      "microcampaign_count": 10
     },
     {
       "id": "AG11",
       "branch": "campaign/persistencia-fly/ag11-medicion",
       "prompt": "AG11.md",
       "label": "Medición, fixtures y gates",
-      "wave": "Primera oleada"
+      "wave": "Turno 01",
+      "sequence": 1,
+      "requires_certification_of": null,
+      "cert_branch": "campaign/persistencia-fly/cert-ag11",
+      "microcampaign_count": 10
     },
     {
       "id": "AG12",
       "branch": "campaign/persistencia-fly/ag12-reauditoria",
       "prompt": "AG12.md",
-      "label": "Reauditoría independiente y convergencia",
-      "wave": "Cierre"
+      "label": "Reauditoría integral y ensayo del corte",
+      "wave": "Turno 12",
+      "sequence": 12,
+      "requires_certification_of": "AG10",
+      "cert_branch": "campaign/persistencia-fly/cert-ag12",
+      "microcampaign_count": 10
     }
   ],
   "entries": [

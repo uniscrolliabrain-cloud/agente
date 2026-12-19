@@ -2,6 +2,8 @@
 
 La campaña entrega correcciones implementadas en las entradas reales, evidencia de coste y una migración ensayada, con una decisión de corte explícita. Aplica estas condiciones además del [encargo común](PROMPT.md) y de los [prompts por rama](README.md).
 
+Cada turno se certifica contra sus diez pruebas de salida en una rama separada. El paso al siguiente turno requiere `PASS_MAIN`. La certificación integral de toda la biopsia se evalúa al final. [Protocolo por turno](CERTIFICAR.md)
+
 ## Cierre por hallazgo
 
 Para cada entrada de [CENSO.json](CENSO.json), el responsable deja su disposición en el recibo. Preserva el ID original. Usa `CORREGIDO` con SHA y reproducción verde, `SOLAPADO` con el ID canónico y su resultado, `DESCARTADO_CON_EVIDENCIA` con la prueba o condición que lo invalida, o `EXCEPCION_APROBADA` con decisión expresa del founder, propietario y fecha de revisión. Para casos activos, usa `PENDIENTE`, `BLOQUEADO` o `NO_MEDIDO`, explica el bloqueo y publica el trabajo independiente.
