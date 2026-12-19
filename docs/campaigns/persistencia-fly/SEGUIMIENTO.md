@@ -1,0 +1,28 @@
+# Seguimiento
+
+- Último turno completado: ninguno.
+- Próxima acción: turno **001**, [fijar fixture común](01-TURNOS-001-010.md#001--fijar-fixture-común).
+- Próximo checkpoint: **010**.
+- Base de partida: `76df995b2540a46698214fe64c833cd8f2a6fdce`.
+
+Actualiza el puntero al cerrar cada turno o checkpoint. Al completar el último turno de un bloque, la próxima acción es Freebuff. Actualiza los campos de arriba y añade solo la fila que corresponda. Para encontrar el commit del turno usa `git log --grep='^PF-NNN:'`; la fila se publica junto con el cambio y guarda el SHA de entrada.
+
+## Turnos
+
+| Turno | SHA de entrada | Estado | Pruebas y códigos de salida | Presupuesto frente a medido | Hallazgos o residual |
+| --- | --- | --- | --- | --- | --- |
+
+Estados de turno `PASS`, `YA_CUBIERTO`, `FAIL` y `BLOQUEADO`. Una prueba individual puede constar como `SKIP` o `NOT_RUN` con su motivo. Un control obligatorio pendiente impide cerrar el turno. Registra el comando exacto, rutas verificadas y cualquier desviación de alcance. Adjunta medidas o recibo focal solo si la fila no basta para repetir el resultado.
+
+## Checkpoints Freebuff
+
+| Turno | SHA verificado | Estado | Ejecución o enlace | Fallos y siguiente acción |
+| --- | --- | --- | --- | --- |
+
+Para un `PASS` el SHA verificado debe cubrir todo el código del bloque. Un commit posterior que solo incorpore el recibo conserva la referencia al candidato. Si se modifica código, configuración o pruebas del bloque, repite el checkpoint.
+
+## Biopsia y cierre
+
+En [CENSO.json](CENSO.json), conserva cada ID y añade evidencia a medida que se resuelve. Estados de cierre `CORREGIDO`, `SOLAPADO` con ID canónico, `DESCARTADO_CON_EVIDENCIA` o `EXCEPCION_APROBADA` por el founder. Conserva los pendientes y bloqueos con prueba, responsable y alcance. Que cierre un hallazgo no acredita automáticamente otro que comparte archivos.
+
+El checkpoint 120 entrega el SHA candidato, pruebas, comparación de coste, riesgos y resultado de la reauditoría. El orden de ejecución termina en el candidato verificado. La promoción y el despliegue son acciones posteriores del founder.

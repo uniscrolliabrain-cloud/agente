@@ -1,0 +1,1690 @@
+{
+  "base_sha": "76df995b2540a46698214fe64c833cd8f2a6fdce",
+  "base_historica_sha": "c783baed391d7df8bb1568dbeaee0a914629a8f6",
+  "audit_sha": "26c02d6c42276d393ecd8e0d47b2a2c78eaa4901",
+  "entries": [
+    {
+      "id": "H01",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L7",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H02",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L8",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H03",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L9",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H04",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L10",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H05",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L11",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "H06",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L12",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H07",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L13",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H08",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L14",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L15",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "02-TURNOS-011-020.md",
+      "turnos": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "H10",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L16",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "H11",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L17",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "H12",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L18",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "H13",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L19",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "H14",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L20",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "H15",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L21",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "02-TURNOS-011-020.md",
+      "turnos": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "H16",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L22",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "H17",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L23",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "H18",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L24",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "02-TURNOS-011-020.md",
+      "turnos": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "H19",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L25",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "H20",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L26",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "H21",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L27",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "07-TURNOS-061-070.md",
+      "turnos": [
+        61,
+        70
+      ]
+    },
+    {
+      "id": "H22",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L28",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "H23",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L29",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "07-TURNOS-061-070.md",
+      "turnos": [
+        61,
+        70
+      ]
+    },
+    {
+      "id": "H24",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L30",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "H25",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L31",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "H26",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L32",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "H27",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L33",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "H28",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L34",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "H29",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L35",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H30",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L36",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "H31",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L37",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "01-TURNOS-001-010.md",
+      "turnos": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "H32",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L38",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "H33",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/01-HALLAZGOS.md#L39",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "DB01",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/01-HALLAZGOS.md#L7",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "02-TURNOS-011-020.md",
+      "turnos": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "DB02",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/01-HALLAZGOS.md#L8",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "02-TURNOS-011-020.md",
+      "turnos": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "DB03",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/01-HALLAZGOS.md#L9",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "11-TURNOS-101-110.md",
+      "turnos": [
+        101,
+        110
+      ]
+    },
+    {
+      "id": "DB04",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/01-HALLAZGOS.md#L10",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "02-TURNOS-011-020.md",
+      "turnos": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "DB05",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/01-HALLAZGOS.md#L11",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "11-TURNOS-101-110.md",
+      "turnos": [
+        101,
+        110
+      ]
+    },
+    {
+      "id": "DB06",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/01-HALLAZGOS.md#L12",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB07",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/01-HALLAZGOS.md#L13",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "11-TURNOS-101-110.md",
+      "turnos": [
+        101,
+        110
+      ]
+    },
+    {
+      "id": "DB-001",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L8",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-002",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L9",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-003",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L10",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "02-TURNOS-011-020.md",
+      "turnos": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "DB-004",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L11",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-005",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L12",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-006",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L13",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "DB-007",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L14",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "DB-008",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L15",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "DB-009",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L16",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "07-TURNOS-061-070.md",
+      "turnos": [
+        61,
+        70
+      ]
+    },
+    {
+      "id": "DB-010",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L17",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "DB-011",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L18",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-012",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L19",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-013",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L20",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-014",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L21",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-015",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L22",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-016",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L23",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-017",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L24",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-018",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L25",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-019",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L26",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-020",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L27",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-021",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L28",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "DB-022",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L29",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "DB-023",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L30",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-024",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L31",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-025",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L32",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "02-TURNOS-011-020.md",
+      "turnos": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "DB-026",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01.md#L33",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-027",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L7",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-028",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L8",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-029",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L9",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-030",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L10",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-031",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L11",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-032",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L12",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-033",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L13",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-034",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L14",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-035",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L15",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-036",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L16",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-037",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L17",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-038",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L18",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-039",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L19",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-040",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L20",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "DB-041",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L21",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-042",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L22",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-043",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L23",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "DB-044",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L24",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-045",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L25",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-046",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L26",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-047",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L27",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "DB-048",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-ampliacion.md#L28",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-049",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L6",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-050",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L7",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "DB-051",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L8",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-052",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L9",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "DB-053",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L10",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "DB-054",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L11",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-055",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L12",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-056",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L13",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-057",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L14",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-058",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L15",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-059",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L16",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-060",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L17",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-061",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L18",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-062",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L19",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-063",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L20",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-064",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L21",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-065",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L22",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "11-TURNOS-101-110.md",
+      "turnos": [
+        101,
+        110
+      ]
+    },
+    {
+      "id": "DB-066",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L23",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "DB-067",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L24",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-068",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-03.md#L25",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-069",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L6",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-070",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L7",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-071",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L8",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-072",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L9",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-073",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L10",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-074",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L11",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-075",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L12",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "07-TURNOS-061-070.md",
+      "turnos": [
+        61,
+        70
+      ]
+    },
+    {
+      "id": "DB-076",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L13",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "07-TURNOS-061-070.md",
+      "turnos": [
+        61,
+        70
+      ]
+    },
+    {
+      "id": "DB-077",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L14",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-078",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L15",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-079",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L16",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-080",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L17",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "DB-081",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L18",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-082",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L19",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-083",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L20",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-084",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L21",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-085",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-04.md#L22",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "DB-086",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L5",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-087",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L6",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-088",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L7",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-089",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L8",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-090",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L9",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-091",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L10",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-092",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L11",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-093",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L12",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-094",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L13",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-095",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L14",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-096",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L15",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-097",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L16",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "05-TURNOS-041-050.md",
+      "turnos": [
+        41,
+        50
+      ]
+    },
+    {
+      "id": "DB-098",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L17",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "DB-099",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L18",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-100",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L19",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-101",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L20",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-102",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L21",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "DB-103",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L22",
+      "status": "PENDIENTE_RECONCILIAR",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "UX-001",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L47",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "UX-002",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L50",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "UX-003",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L53",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "UX-004",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L56",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX",
+      "bloque": "08-TURNOS-071-080.md",
+      "turnos": [
+        71,
+        80
+      ]
+    },
+    {
+      "id": "UX-005",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L59",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "UX-006",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L62",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "UX-007",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L65",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX",
+      "bloque": "07-TURNOS-061-070.md",
+      "turnos": [
+        61,
+        70
+      ]
+    },
+    {
+      "id": "UX-008",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L68",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX",
+      "bloque": "09-TURNOS-081-090.md",
+      "turnos": [
+        81,
+        90
+      ]
+    },
+    {
+      "id": "OBS-01",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L504",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-02",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L505",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-03",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L506",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "04-TURNOS-031-040.md",
+      "turnos": [
+        31,
+        40
+      ]
+    },
+    {
+      "id": "OBS-04",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L507",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-05",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L508",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-06",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L509",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-07",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L510",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "06-TURNOS-051-060.md",
+      "turnos": [
+        51,
+        60
+      ]
+    },
+    {
+      "id": "OBS-08",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L511",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L512",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-10",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L513",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "03-TURNOS-021-030.md",
+      "turnos": [
+        21,
+        30
+      ]
+    },
+    {
+      "id": "OBS-11",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L514",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-COST-01",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md#L34",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "AMPLIACION_COSTE",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-COST-02",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md#L38",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "AMPLIACION_COSTE",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-COST-03",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md#L40",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "AMPLIACION_COSTE",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    },
+    {
+      "id": "OBS-COST-04",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md#L44",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "AMPLIACION_COSTE",
+      "bloque": "10-TURNOS-091-100.md",
+      "turnos": [
+        91,
+        100
+      ]
+    }
+  ]
+}
