@@ -1,7 +1,7 @@
 # Seguimiento
 
-- Último turno completado: ninguno.
-- Próxima acción: turno **001**, [fijar fixture común](01-TURNOS-001-010.md#001--fijar-fixture-común).
+- Último turno completado: **001**.
+- Próxima acción: turno **002**, [medir consultas en el Store real](01-TURNOS-001-010.md#002--medir-consultas-en-el-store-real).
 - Próximo checkpoint: **010**.
 - Base de partida: `76df995b2540a46698214fe64c833cd8f2a6fdce`.
 
@@ -11,6 +11,7 @@ Actualiza el puntero al cerrar cada turno o checkpoint. Al completar el último 
 
 | Turno | SHA de entrada | Estado | Pruebas y códigos de salida | Presupuesto frente a medido | Hallazgos o residual |
 | --- | --- | --- | --- | --- | --- |
+| 001 | `57297f64b980bf650237490c3c4fefbd279a0cb4` | PASS | [GitHub Actions 50499871145](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50499871145) sobre `9174084f65a9d0e793c151b8e757eafe6e8adc4e`. Instalación frozen, typecheck, fixture B01 14/14 y Cognition 5/5, cero omitidos. `git diff --check` local pasó. | Dos empresas con 2 hilos, 1 membresía, 1 tarea y 2 eventos cada una. Segundo perfil sube solo los hilos ajenos de 2 a 32 y conserva las filas propias. | El runner local agotó disco. PostgreSQL 17 y typecheck se verificaron en Actions. Las mediciones de SQL comienzan en 002. |
 
 Estados de turno `PASS`, `YA_CUBIERTO`, `FAIL` y `BLOQUEADO`. Una prueba individual puede constar como `SKIP` o `NOT_RUN` con su motivo. Un control obligatorio pendiente impide cerrar el turno. Registra el comando exacto, rutas verificadas y cualquier desviación de alcance. Adjunta medidas o recibo focal solo si la fila no basta para repetir el resultado.
 
