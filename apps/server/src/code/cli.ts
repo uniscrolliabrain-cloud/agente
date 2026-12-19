@@ -12,12 +12,15 @@ import { buildCodePrompt } from "./cognition/prompt.ts";
 import { bindCodeSession } from "./continuity.ts";
 import { codeReposRoot, codeStateRoot } from "./state.ts";
 import { NativeSessionScanner, readNativeBinding, withResume, writeNativeBinding, type NativeIdentity } from "./native-session.ts";
+import { CodexAppServerProtocol } from "./codex-app-server.ts";
+import { codexAppServerArguments } from "./providers.ts";
+import { checkoutLeasePath } from "./lease.ts";
 
 async function main() {
   const [engine, sessionId, checkout, separator, ...args] = process.argv.slice(2);
-  if ((engine !== "pi" && engine !== "opencode" && engine !== "openhands") || !sessionId ||
+  if ((engine !== "pi" && engine !== "opencode" && engine !== "openhands" && engine !== "codex") || !sessionId ||
       !/^[a-zA-Z0-9_-]{1,80}$/.test(sessionId) || !checkout || separator !== "--" || !args.length) {
-    throw Error("Usage: code-pmv <pi|opencode|openhands> <session-id> <checkout> -- <engine arguments>");
+    throw Error("Usage: code-pmv <pi|opencode|openhands|codex> <session-id> <checkout> -- <engine arguments>");
   }
   if (process.getuid?.() === 0) throw Error("CODE_REQUIRES_UNPRIVILEGED_USER");
   const repos = await realpath(codeReposRoot());
@@ -29,10 +32,12 @@ async function main() {
   const stateRoot = codeStateRoot();
   const session = new CodeCognitiveSession(new CodeJournal(stateRoot),
     { tenantId: "code", owner: "founder", sessionId });
-  // A single machine-wide writer lease. A crash leaves the lease in place:
-  // inspect running processes before manually removing it; never auto-steal.
+  // Legacy engines keep the single machine-wide writer lease. Codex uses a
+  // per-checkout writer lease so independent checkouts can run concurrently,
+  // while two writers can never share the same checkout. A crash leaves the
+  // lease in place: inspect running processes before removing it; never auto-steal.
   await mkdir(stateRoot, { recursive: true, mode: 0o700 });
-  const leasePath = join(stateRoot, "writer.lock");
+  const leasePath = engine === "codex" ? checkoutLeasePath(stateRoot, cwd) : join(stateRoot, "writer.lock");
   const lease = await open(leasePath, "wx", 0o600).catch(error => {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") throw Error("CODE_WRITER_LEASE_HELD");
     throw error;
@@ -86,21 +91,33 @@ async function main() {
     let persist: Promise<unknown> = Promise.resolve();
     let persistError: unknown;
     let scanner: NativeSessionScanner | undefined;
+    let codex: CodexAppServerProtocol | undefined;
     let observedNative=false;
     let resumedId: string | undefined;
     {
       const identity: NativeIdentity = { sessionId, engine, checkout: cwd };
       const native=await readNativeBinding(stateRoot,identity);
-      if(native){resumedId=native.nativeId;engineArgs=withResume(engine,engineArgs,native.nativeId);}
-      scanner=new NativeSessionScanner(engine,nativeId=>{
+      const recordNative=(nativeId:string)=>{
         if(resumedId&&nativeId!==resumedId){persistError=Error("CODE_NATIVE_SESSION_CHANGED");return;}
         observedNative=true;
         persist=persist.then(()=>writeNativeBinding(stateRoot,{...identity,nativeId})).catch(error=>{persistError??=error;});
-      });
+      };
+      if(engine==="codex"){
+        if(native)resumedId=native.nativeId;
+        if(engineArgs.length!==3||engineArgs[0]!=="--model"||!engineArgs[1]||!engineArgs[2])throw Error("CODE_CODEX_ARGUMENTS_INVALID");
+        const model=engineArgs[1]!;
+        const prompt=engineArgs[2]!;
+        engineArgs=codexAppServerArguments(model);
+        codex=new CodexAppServerProtocol({model,prompt,cwd:cwd,resumeThreadId:resumedId,onThreadId:recordNative});
+      }else{
+        if(native){resumedId=native.nativeId;engineArgs=withResume(engine,engineArgs,native.nativeId);}
+        scanner=new NativeSessionScanner(engine,recordNative);
+      }
     }
     const result = await new CodeRunner(session).run({
       engine, sessionId, cwd, args: engineArgs, signal: abort.signal,
       ...(attachmentEnv?{env:attachmentEnv}:{}),
+      ...(codex?{protocol:(io)=>codex!.run(io),onAbort:()=>codex!.interrupt()}:{}),
       outputRoot: join(stateRoot, "output", sessionId),
       ...(process.env.CODE_CHAT_RUN_ID ? {runId:process.env.CODE_CHAT_RUN_ID}:{}),
       onOutput: (stream, chunk) => {
@@ -110,7 +127,7 @@ async function main() {
     });
     scanner?.finish(result.code === 0 && !result.cancelled);
     await persist;
-    if ((engine === "openhands" || process.env.CODE_REQUIRE_NATIVE==="1") && result.code === 0 && !result.cancelled && !observedNative) { process.stderr.write("CODE_NATIVE_SESSION_MISSING\n"); process.exitCode=1; }
+    if ((engine === "openhands" || engine === "codex" || process.env.CODE_REQUIRE_NATIVE==="1") && result.code === 0 && !result.cancelled && !observedNative) { process.stderr.write("CODE_NATIVE_SESSION_MISSING\n"); process.exitCode=1; }
     else if (persistError) {
       process.stderr.write("CODE_NATIVE_SESSION_PERSIST_FAILED\n");
       process.exitCode = 1;

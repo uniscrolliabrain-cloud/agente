@@ -57,6 +57,23 @@ describe("native engine continuity", () => {
     assert.deepEqual(resumeArguments("opencode", opencodeId), ["--session", opencodeId]);
     assert.deepEqual(resumeArguments("pi", piId), ["--session-id", piId]);
     assert.throws(() => resumeArguments("pi", "--continue"), /CODE_NATIVE_SESSION_ID_INVALID/);
+    assert.throws(() => resumeArguments("codex", piId), /CODEX_NATIVE_RESUME_USES_APP_SERVER/);
+    assert.throws(() => resumeArguments("codex", "--last"), /CODE_NATIVE_SESSION_ID_INVALID/);
+  });
+
+  it("binds Codex thread ids without trusting Codex stdout", async () => {
+    const root = await mkdtemp(join(tmpdir(), "code-native-"));
+    try {
+      const codexId = "01a28f56-1759-7a12-90f3-e84bb4c75a38";
+      const identity = { sessionId: "s1", engine: "codex" as const, checkout: "/workspace/repos/agente" };
+      await writeNativeBinding(root, { ...identity, nativeId: codexId });
+      assert.equal((await readNativeBinding(root, identity))?.nativeId, codexId);
+      assert.equal(await readNativeBinding(root, { ...identity, engine: "pi" }), undefined);
+      const seen: string[] = [];
+      const scanner = new NativeSessionScanner("codex", id => seen.push(id));
+      scanner.push(`{"type":"session","id":"${piId}"}\n`);
+      assert.deepEqual(seen, []);
+    } finally { await rm(root, { recursive: true, force: true }); }
   });
 
   it("keeps the engine subcommand first and the prompt last", () => {

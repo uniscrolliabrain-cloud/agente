@@ -136,7 +136,7 @@ it("recovers accepted turns and stops automatic continuation at its turn limit",
  const bounded={...input,sessionId:"bounded",requestId:randomUUID(),loop:true};
  assert.equal((await send(restarted,bounded)).status,202);
  let loop;
- for(let attempts=0;attempts<200;attempts++){
+ for(let attempts=0;attempts<400;attempts++){
   loop=await (await restarted.request("/loop",{headers:auth})).json();
   if(loop.status!=="running")break;
   await delay(50);

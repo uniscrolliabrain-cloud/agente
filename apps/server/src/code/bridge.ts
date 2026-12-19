@@ -14,12 +14,12 @@ import { CodeCognitiveSession } from "./cognition/session.ts";
 import { replayCodeOutput } from "./output.ts";
 import { terminalExists, openTerminal, terminalSnapshot, terminalInput, closeTerminal } from "./terminal.ts";
 import { codeBridgeHost, codeBridgePort, codeReposRoot, codeStateRoot } from "./state.ts";
-import { inspectLease } from "./lease.ts";
+import { checkoutLeasePath, inspectLease } from "./lease.ts";
 import { readSessionNative } from "./native-session.ts";
 import { readControls, writeControls, controlsSchema, sprintSchema, nextSprintAction } from "./control.ts";
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import { readCampaign, campaignPrompt } from "./campaign.ts";
-import { openRouterArguments, codingEnvironment, codeModelCatalog } from "./providers.ts";
+import { openRouterArguments, codingEnvironment, codeModelCatalog, codexArguments, codexEnvironment } from "./providers.ts";
 import { ToolGateway } from "./tool-gateway.ts";
 import { chatSessions, chatTurns, findChatReceipt, saveChatTurn } from "./chat-history.ts";
 import { codeAttachmentMetadata } from "./attachment-metadata.ts";
@@ -28,7 +28,7 @@ import { openHandsInvocation } from "./openhands-adapter.ts";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const request = z.strictObject({
   requestId: z.string().uuid().optional(),
-  sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands"]),
+  sessionId: id, checkout: id, engine: z.enum(["pi", "opencode", "openhands", "codex"]),
   prompt: z.string().min(1).max(32000),
   attachments: z.array(z.strictObject({id:z.string().uuid(),sha256:z.string().regex(/^[a-f0-9]{64}$/),metadata:codeAttachmentMetadata.optional()})).min(1).max(5).refine(refs=>new Set(refs.map(ref=>ref.id)).size===refs.length).optional(),
   model: z.string().max(200).optional(),
@@ -51,16 +51,20 @@ function boundedMs(value: string | undefined, fallback: number, min: number, max
 }
 type RunTiming = { acceptedAt: string; spawnMs: number; firstOutputMs: number | null; totalMs: number | null; stoppedBy: "max_duration" | "idle" | null };
 const digest = (s: string) => createHash("sha256").update(s).digest();
-export function createCodeBridge(token: string, models: { pi: string; opencode: string }, allowedModels: string[] = []) {
+export function createCodeBridge(token: string, models: { pi: string; opencode: string; codex?: string }, allowedModels: string[] = []) {
   const normalize = (model: string) => model.replace(/^openrouter\//, "");
-  const defaults = { pi: normalize(models.pi), opencode: normalize(models.opencode) };
-  const allowed = [...new Set([defaults.pi, defaults.opencode, ...allowedModels.map(normalize)])];
+  const codexDefault = models.codex ? normalize(models.codex) : undefined;
+  const defaults: { pi: string; opencode: string; codex?: string } = { pi: normalize(models.pi), opencode: normalize(models.opencode), ...(codexDefault ? { codex: codexDefault } : {}) };
+  const allowed = [...new Set([defaults.pi, defaults.opencode, ...(codexDefault ? [codexDefault] : []), ...allowedModels.map(normalize)])];
   if (token.length < 32 || allowed.some(m => !/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]+$/.test(m))) throw Error("CODE_BRIDGE_CONFIG_REQUIRED");
   const app = new Hono();
   const state = codeStateRoot();
   const journal = new CodeJournal(state);
   const tools = new ToolGateway(state);
-  let active: { sessionId: string; runId: string; child: ChildProcess; toolToken: string } | undefined;
+  type ActiveRun = { sessionId: string; runId: string; child: ChildProcess; toolToken: string; checkout?: string };
+  let active: ActiveRun | undefined;
+  const activeCodex = new Map<string, ActiveRun & { checkout: string }>();
+  const hasActiveWork = () => Boolean(active) || activeCodex.size > 0;
   let launching = false;
   let loop: {sessionId:string;turn:number;status:string;stop:boolean} | undefined;
   const loopFile=join(state,"loop.json");
@@ -108,19 +112,23 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     if(c.req.header("content-type")!=="application/octet-stream")return c.json({error:"invalid_content_type"},415);
     try {
       const session=c.req.param("session"),run=c.req.param("run"),id=c.req.param("artifact"),hash=c.req.header("x-attachment-sha256")??"";
-      if(active||launching){
+      if(hasActiveWork()||launching){
         const existing=await inspectCodeAttachment(state,session,run,id).catch(()=>undefined);
         if(!existing||existing.sha256!==hash)return c.json({error:"busy"},409);
         return c.json({id:existing.id,size:existing.size,sha256:existing.sha256},201);
       }
       const bytes=new Uint8Array(await c.req.arrayBuffer());
-      if(active||launching)return c.json({error:"busy"},409);
+      if(hasActiveWork()||launching)return c.json({error:"busy"},409);
       const result=await stageCodeAttachment(state,session,run,id,hash,bytes);
       return c.json({id:result.id,size:result.size,sha256:result.sha256},201);
     } catch {return c.json({error:"code_attachment_stage_failed"},422);}
   });
   app.use("*", bodyLimit({ maxSize: 160000, onError: c => c.json({ error: "body_too_large" }, 413) }));
-  app.get("/health", async c => c.json({ ok: true, runReceipts: true, multipleAttachmentsEnabled: process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1", attachmentsEnabled: process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1" && process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1" && process.env.CODE_SANDBOX_REQUIRED==="1" && !!process.env.CODE_SANDBOX_LAUNCHER, activeSession: active?.sessionId ?? null, activeRunId: active?.runId ?? null, lastExit: lastExit ?? null, lease: await inspectLease(state) }));
+  app.get("/health", async c => {
+    const firstCodex = activeCodex.values().next().value as (ActiveRun & { checkout: string }) | undefined;
+    const current = active ?? firstCodex;
+    return c.json({ ok: true, runReceipts: true, multipleAttachmentsEnabled: process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED==="1", attachmentsEnabled: process.env.CODE_ATTACHMENT_TRANSFER_ENABLED==="1" && process.env.CODE_ATTACHMENT_EXECUTION_ENABLED==="1" && process.env.CODE_SANDBOX_REQUIRED==="1" && !!process.env.CODE_SANDBOX_LAUNCHER, activeSession: current?.sessionId ?? null, activeRunId: current?.runId ?? null, activeSessions: [...(active?[{sessionId:active.sessionId,runId:active.runId,checkout:active.checkout??null}]:[]),...Array.from(activeCodex.values()).map(run=>({sessionId:run.sessionId,runId:run.runId,checkout:run.checkout}))], lastExit: lastExit ?? null, lease: await inspectLease(state) });
+  });
   app.post("/engine-tools/request",async c=>{
     const run=active;
     if(!run)return c.json({error:"not_active"},409);
@@ -146,7 +154,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   app.get("/controls", async c=>c.json(await readControls(state)));
   app.post("/controls",async c=>{
     const value=controlsSchema.parse(await c.req.json());
-    if(active||launching||terminalBusy||policyBusy||sprint?.status==="running") return c.json({error:"stop_active_work_first"},409);
+    if(hasActiveWork()||launching||terminalBusy||policyBusy||sprint?.status==="running") return c.json({error:"stop_active_work_first"},409);
     policyBusy=true;
     try {
       if(await terminalExists())return c.json({error:"stop_active_work_first"},409);
@@ -185,6 +193,8 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     const x = input.data;
     if((x.attachments?.length??0)>1 && process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED!=="1")return c.json({error:"code_multiple_attachments_pending"},409);
     if(x.attachments?.length && (process.env.CODE_ATTACHMENT_EXECUTION_ENABLED!=="1" || process.env.CODE_SANDBOX_REQUIRED!=="1" || !process.env.CODE_SANDBOX_LAUNCHER || !x.requestId || x.loop || x.sprint))return c.json({error:"code_attachments_unavailable"},409);
+    const isCodex = x.engine === "codex";
+    if (isCodex && (x.loop || x.sprint)) return c.json({ error: "codex_loop_unavailable" }, 400);
     const requestId = x.requestId?.toLowerCase();
     const requestDigest = requestId ? digest(JSON.stringify({...x,requestId})).toString("hex") : undefined;
     const previousReceipt=async()=>{
@@ -197,7 +207,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     };
     const previous=await previousReceipt();
     if(previous)return previous;
-    if (active || launching || terminalBusy || policyBusy || sprint?.status==="running") return c.json({ error: "busy" }, 409);
+    if (active || launching || terminalBusy || policyBusy || sprint?.status==="running" || (!isCodex && activeCodex.size > 0)) return c.json({ error: "busy" }, 409);
     launching = true;
     try {
       // The first lookup can overlap an earlier request that completes before the lease is reserved.
@@ -215,8 +225,10 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       }else if(provider!=="openrouter")return c.json({error:"provider_not_supported_for_engine"},400);
       if(provider==="muse"&&(!process.env.CODE_MUSE_CHECKOUT||x.checkout!==process.env.CODE_MUSE_CHECKOUT))return c.json({error:"muse_checkout_not_authorized"},403);
       if(provider==="muse"&&(process.env.CODE_MUSE_ENABLED!=="1"||!x.contributorConsent))return c.json({error:"muse_consent_and_enable_required"},403);
-      if(provider==="muse"?!process.env.MUSE_API_KEY:!process.env.OPENROUTER_API_KEY)return c.json({error:"provider_key_missing"},503);
-      const model=x.model??(provider==="muse"?"muse-spark-1.3-contributor":x.engine==="openhands"?defaults.opencode:defaults[x.engine]);
+      const keyMissing=provider==="muse"?!process.env.MUSE_API_KEY:x.engine==="codex"?!process.env.AGNTIA_CODE:!process.env.OPENROUTER_API_KEY;
+      if(keyMissing)return c.json({error:"provider_key_missing"},503);
+      const model=x.model??(provider==="muse"?"muse-spark-1.3-contributor":x.engine==="openhands"?defaults.opencode:x.engine==="codex"?defaults.codex:defaults[x.engine]);
+      if(typeof model!=="string")return c.json({error:"model_not_allowed"},400);
       if(provider==="muse"?model!=="muse-spark-1.3-contributor":!allowed.includes(model))return c.json({error:"model_not_allowed"},400);
       try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held", lease: await inspectLease(state) }, 409); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
@@ -227,9 +239,14 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       if (!rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) || !(await stat(cwd)).isDirectory()) {
         return c.json({ error: "invalid_checkout" }, 400);
       }
+      if (isCodex) {
+        if ([...activeCodex.values()].some(run => run.checkout === cwd)) return c.json({ error: "checkout_busy" }, 409);
+        try { await access(checkoutLeasePath(state, cwd)); return c.json({ error: "checkout_lease_held" }, 409); }
+        catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+      }
       // Fixed CLI dialects; verify against the deployed engine versions before enabling.
       const invocation=x.engine==="openhands"?openHandsInvocation({provider,model,prompt:"",contributorConsent:x.contributorConsent===true},process.env):null;
-      const args=invocation?invocation.args.slice(0,-1):x.engine==="openhands"?[]:openRouterArguments(x.engine,model);
+      const args=invocation?invocation.args.slice(0,-1):x.engine==="openhands"?[]:x.engine==="codex"?codexArguments(model):openRouterArguments(x.engine,model);
       const history=await chatTurns(state,x.sessionId);
       if(history.some(t=>t.engine!==x.engine||t.checkout!==x.checkout||t.provider!==provider||t.model!==model))return c.json({error:"chat_binding_mismatch"},409);
       if (history.length > 0) {
@@ -262,12 +279,15 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
       const launch=(prompt:string,runId:string)=>{
         const acceptedAt=runId===requestId?requestAcceptedAt:Date.now();
         const toolToken=randomBytes(32).toString("hex");
+        const baseEnv=invocation?invocation.env:x.engine==="codex"?codexEnvironment(process.env):codingEnvironment(process.env,true);
         const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("./cli.ts", import.meta.url)),
           x.engine, x.sessionId, cwd, "--", ...args, "--code-context", prompt], {
           stdio: "ignore", shell: false,
-          env: {...(invocation?invocation.env:codingEnvironment(process.env,true)),CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
+          env: {...baseEnv,CODE_CHAT_RUN_ID:runId,...(attachments&&runId===requestId?{CODE_ATTACHMENT_REFS:JSON.stringify(attachments),CODE_MULTIPLE_ATTACHMENTS_ENABLED:process.env.CODE_MULTIPLE_ATTACHMENTS_ENABLED??"0"}:{}),...(x.loop?{CODE_REQUIRE_NATIVE:"1"}:{}),CODE_TOOL_TOKEN:toolToken,CODE_TOOL_URL:"http://"+(codeBridgeHost()==="fly-local-6pn"?"fly-local-6pn":"127.0.0.1")+":"+codeBridgePort()},
         });
-        active = { sessionId: x.sessionId, runId, child, toolToken };
+        const activeRun: ActiveRun = { sessionId: x.sessionId, runId, child, toolToken, checkout: cwd };
+        if(x.engine==="codex") activeCodex.set(x.sessionId, activeRun as ActiveRun & { checkout: string });
+        else active = activeRun;
         const timeout=x.loop ? setTimeout(()=>child.kill("SIGTERM"),
           Math.max(0,Math.min(AUTO_LOOP_TURN_MAX_MS,loopDeadline-Date.now()))) : undefined;
         timeout?.unref();
@@ -310,6 +330,10 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
           },timestamp).catch(()=>console.warn(JSON.stringify({event:"code_journal_write_failed",runId})));
           let pendingApproval=false;
           try{pendingApproval=(await tools.view()).requests.some(r=>r.sessionId===x.sessionId&&r.status==="pending");await tools.cancelSession(x.sessionId);}catch{code=null;}
+          if(x.engine==="codex"){
+            if(activeCodex.get(x.sessionId)?.child===child) activeCodex.delete(x.sessionId);
+            return;
+          }
           if(x.loop&&loop){
             const current=loop;
             try{
@@ -369,7 +393,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
     if(process.env.CODE_SANDBOX_REQUIRED==="1")return c.json({error:"unisolated_terminal_disabled"},403);
     const body = z.strictObject({ checkout: id }).parse(await c.req.json());
     if(process.env.CODE_ALLOWED_CHECKOUT && body.checkout!==process.env.CODE_ALLOWED_CHECKOUT)return c.json({error:"checkout_not_authorized"},403);
-    if (active || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
+    if (hasActiveWork() || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
     try {
       if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403);
@@ -381,13 +405,13 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   });
   app.post("/terminal/input", async c => {
     const body = z.strictObject({ text: z.string().max(4096), key: z.enum(["Enter", "C-c", "Tab", "Up", "Down", "Escape", "BSpace"]) }).parse(await c.req.json());
-    if (active || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
+    if (hasActiveWork() || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
     try { if(!(await readControls(state)).terminal)return c.json({error:"operation_disabled"},403); await terminalInput(body.text, body.key); return c.json({ accepted: true }); }
     finally { terminalBusy = false; }
   });
   app.post("/terminal/close", async c => {
-    if (active || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
+    if (hasActiveWork() || launching || terminalBusy || policyBusy) return c.json({ error: "busy" }, 409);
     terminalBusy = true;
     try { await closeTerminal(); return c.json({ closed: true }); }
     finally { terminalBusy = false; }
@@ -395,11 +419,13 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
   app.post("/sessions/:id/cancel", async c => {
     const raw=await c.req.text();
     const body=z.strictObject({runId:z.string().uuid().optional()}).parse(raw?JSON.parse(raw):{});
-    if (!active || active.sessionId !== c.req.param("id")) return c.json({ error: "not_active" }, 404);
-    if(body.runId && active.runId!==body.runId)return c.json({error:"code_run_changed"},409);
-    const child=active.child;
-    if(loop?.status==="running"&&loop.sessionId===active.sessionId){loop.stop=true;await saveLoop();}
-    if(sprint?.status==="running"&&sprint.sessionId===active.sessionId){cancelSprint();return c.json({requested:true});}
+    const sessionId=c.req.param("id");
+    const run=active?.sessionId===sessionId?active:activeCodex.get(sessionId);
+    if (!run) return c.json({ error: "not_active" }, 404);
+    if(body.runId && run.runId!==body.runId)return c.json({error:"code_run_changed"},409);
+    const child=run.child;
+    if(run===active&&loop?.status==="running"&&loop.sessionId===run.sessionId){loop.stop=true;await saveLoop();}
+    if(run===active&&sprint?.status==="running"&&sprint.sessionId===run.sessionId){cancelSprint();return c.json({requested:true});}
     return c.json({ requested: child.kill("SIGTERM") });
   });
   app.get("/sessions/:id/events", async c => c.json(await journal.eventsFor(id.parse(c.req.param("id")))));
@@ -428,7 +454,7 @@ export function createCodeBridge(token: string, models: { pi: string; opencode: 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.getuid?.() === 0) throw Error("CODE_REQUIRES_UNPRIVILEGED_USER");
   const app = createCodeBridge(process.env.CODE_BRIDGE_TOKEN ?? "", {
-    pi: process.env.CODE_PI_MODEL ?? "", opencode: process.env.CODE_OPENCODE_MODEL ?? "",
+    pi: process.env.CODE_PI_MODEL ?? "", opencode: process.env.CODE_OPENCODE_MODEL ?? "", codex: process.env.CODE_CODEX_MODEL ?? "",
   }, (process.env.CODE_OPENROUTER_MODELS ?? "").split(",").map(s => s.trim()).filter(Boolean));
   serve({ fetch: app.fetch, hostname: codeBridgeHost(), port: codeBridgePort() });
 }

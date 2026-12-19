@@ -1,6 +1,7 @@
 // Read-only view of the machine-wide writer lease. The lease is never stolen
 // automatically: a dead owner is reported so the founder decides, because a
 // long engine run may be alive under a different pid namespace.
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -14,6 +15,13 @@ export interface LeaseState {
 }
 
 const free: LeaseState = { present: false, pid: null, sessionId: null, engine: null, checkout: null, alive: false };
+
+// Codex sessions use a per-checkout writer lock so unrelated checkouts can run
+// concurrently while two writers can never share the same checkout.
+export function checkoutLeasePath(root: string, cwd: string) {
+  const scope = createHash("sha256").update(cwd).digest("hex").slice(0, 24);
+  return join(root, `writer-${scope}.lock`);
+}
 
 export async function inspectLease(root: string): Promise<LeaseState> {
   let raw: unknown;

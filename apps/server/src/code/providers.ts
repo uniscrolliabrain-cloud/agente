@@ -1,11 +1,31 @@
 // Provider adapter for the certified OpenRouter CLI dialects.
 // Other providers remain unavailable until their exact CLI/configuration is tested.
 export type Engine = "pi" | "opencode";
+const modelPattern = /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]+$/;
 export function openRouterArguments(engine:Engine,model:string):string[]{
- if(!/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._:/-]+$/.test(model))throw Error("CODE_MODEL_INVALID");
+ if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");
  return engine==="pi"
  ? ["--mode","json","-p","--provider","openrouter","--model",model]
  : ["run","--format","json","--model","openrouter/"+model];
+}
+// Codex is not a CLI flag dialect: the trusted CLI speaks the official App
+// Server protocol and consumes its fixed model argument only.
+export function codexArguments(model:string):string[]{
+ if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");
+ return ["--model",model];
+}
+export function codexAppServerArguments(model:string):string[]{
+ if(!modelPattern.test(model))throw Error("CODE_MODEL_INVALID");
+ return [
+  "app-server",
+  "-c",'model_provider="openrouter"',
+  "-c",`model="${model}"`,
+  "-c",'model_providers.openrouter.name="OpenRouter"',
+  "-c",'model_providers.openrouter.base_url="https://openrouter.ai/api/v1"',
+  "-c",'model_providers.openrouter.wire_api="responses"',
+  "-c",'model_providers.openrouter.auth.command="sh"',
+  "-c",'model_providers.openrouter.auth.args=["-c", "printf %s \\"$AGNTIA_CODE\\""]',
+ ];
 }
 // Do not forward the founder's infrastructure credentials to coding children.
 // This is environment minimization, NOT isolation against same-UID processes.
@@ -19,6 +39,13 @@ export function codingEnvironment(source:NodeJS.ProcessEnv, inference=false):Nod
  // no debe auto-actualizarse dentro del sandbox) ni compartir sesiones.
  result.OPENCODE_DISABLE_AUTOUPDATE="1";
  result.OPENCODE_AUTO_SHARE="false";
+ return result;
+}
+// Codex reads its scoped inference credential through the App Server auth
+// command; it never receives the legacy OPENROUTER_API_KEY or infra secrets.
+export function codexEnvironment(source:NodeJS.ProcessEnv):NodeJS.ProcessEnv{
+ const result=codingEnvironment(source,false);
+ if(source.AGNTIA_CODE)result.AGNTIA_CODE=source.AGNTIA_CODE;
  return result;
 }
 

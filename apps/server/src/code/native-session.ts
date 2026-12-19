@@ -6,11 +6,11 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 
-export type NativeEngine = "pi" | "opencode" | "openhands";
+export type NativeEngine = "pi" | "opencode" | "openhands" | "codex";
 const nativeId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{7,120}$/);
 const binding = z.strictObject({
   sessionId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
-  engine: z.enum(["pi", "opencode", "openhands"]),
+  engine: z.enum(["pi", "opencode", "openhands", "codex"]),
   checkout: z.string().min(1).max(400),
   nativeId,
   updatedAt: z.iso.datetime({ offset: true }),
@@ -24,6 +24,8 @@ const accepted: Record<NativeEngine, RegExp> = {
   opencode: /^ses_[A-Za-z0-9]{8,}$/,
   openhands: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
   pi: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+  // Codex app-server 0.179.x uses UUID thread ids; accept legacy thr_ ids too.
+  codex: /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|thr_[A-Za-z0-9]{8,})$/,
 };
 
 // Engine output is a JSONL stream on stdout; a chunk may split a line in half.
@@ -48,6 +50,8 @@ export class NativeSessionScanner {
   }
 
   private inspect(line: string) {
+    // Codex continuity comes from its App Server JSON-RPC thread id, not stdout.
+    if (this.engine === "codex") return;
     if (this.engine === "openhands") {
       // Only accept the paired CLI summary lines, never a MessageEvent id.
       const summary = /^Conversation ID: ([0-9a-f]{32})$/.exec(line);
@@ -70,6 +74,7 @@ export class NativeSessionScanner {
 
 export function resumeArguments(engine: NativeEngine, id: string) {
   if (!accepted[engine].test(id)) throw Error("CODE_NATIVE_SESSION_ID_INVALID");
+  if (engine === "codex") throw Error("CODEX_NATIVE_RESUME_USES_APP_SERVER");
   return engine === "opencode" ? ["--session", id] : engine === "openhands" ? ["--resume", id] : ["--session-id", id];
 }
 
