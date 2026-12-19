@@ -53,17 +53,19 @@ export async function readChatEventStream(
       buf += done ? decoder.decode() : decoder.decode(value, { stream: true });
       const blocks = buf.split(/\r?\n\r?\n/);
       buf = blocks.pop() ?? "";
-      for (const block of blocks) consume(block);
-      if (done) {
-        if (buf.trim()) consume(buf);
+      for (const block of blocks) {
+        consume(block);
+        if (finished) break;
+      }
+      if (finished || done) {
+        if (done && !finished && buf.trim()) consume(buf);
         break;
       }
     }
     if (!finished) throw Error("Respuesta interrumpida antes de completarse");
-  } catch (error) {
-    await reader.cancel().catch(() => {});
-    throw error;
   } finally {
+    // The AG-UI terminal settles the turn even when the transport stays open.
+    void reader.cancel().catch(() => {});
     reader.releaseLock();
   }
 }

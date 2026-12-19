@@ -276,7 +276,8 @@ export function useChat(
         setTools([]);
         try {
           session.assertCurrent();
-          const saved = await saveThreadMessages(threadId, finalHistory, expectedUpdatedAt);
+          const saveDeadline = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+          const saved = await saveThreadMessages(threadId, finalHistory, expectedUpdatedAt, saveDeadline);
           if (isCurrentRun()) {
             if (saved.id !== threadId || !saved.updatedAt) throw new Error("Recibo de historial no verificable");
             threadVersion.current = saved.updatedAt;

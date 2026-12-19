@@ -39,13 +39,18 @@ export async function streamChat(
   const frozenInput = input.navigationContext ? { ...input, navigationContext: snapshotChatNavigation(input.navigationContext) } : input;
   const { session, isCurrent, assertCurrent } = captureSession();
   const sessionAbort = new AbortController();
+  const responseDeadline = AbortSignal.timeout(45_000);
   const unsubscribe = subscribeToSessionChanges(() => {
     if (!isCurrent()) sessionAbort.abort();
   });
   try {
-    await streamForSession(frozenInput, onEvent, AbortSignal.any([signal, sessionAbort.signal]), session, assertCurrent);
+    await streamForSession(frozenInput, onEvent, AbortSignal.any([signal, sessionAbort.signal, responseDeadline]), session, assertCurrent);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) assertCurrent();
+    if (responseDeadline.aborted && !signal.aborted && !sessionAbort.signal.aborted
+      && (error instanceof DOMException) && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new Error("El chat tardó demasiado en responder. Comprueba el hilo antes de reintentar.");
+    }
     throw error;
   } finally {
     unsubscribe();

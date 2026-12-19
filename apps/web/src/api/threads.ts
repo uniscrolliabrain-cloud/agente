@@ -46,9 +46,11 @@ export async function saveThreadMessages(
   id: string,
   messages: ChatMessage[],
   expectedUpdatedAt?: string,
+  signal?: AbortSignal,
 ): Promise<Thread> {
   return apiFetch<Thread>(`/api/threads/${encodeURIComponent(id)}`, {
     method: "PUT",
+    signal,
     body: { messages, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) },
   });
 }

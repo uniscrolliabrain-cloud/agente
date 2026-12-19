@@ -51,3 +51,21 @@ test("R3 AG09: SSE accepts implicit or matching intermediate correlation", async
   await readChatEventStream(stream(started + delta + event("TEXT_MESSAGE_CONTENT", {...input, delta: "b"}) + finished), input, e => { if(e.delta) seen.push(e.delta); });
   assert.deepEqual(seen, ["á", "b"]);
 });
+
+test("SSE completes after a correlated terminal even if the HTTP body never closes", { timeout: 1000 }, async () => {
+  const events: string[] = [];
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(started + delta + finished));
+    },
+    cancel() {
+      cancelled = true;
+      return new Promise<void>(() => {});
+    },
+  });
+  await readChatEventStream(body, input, event => events.push(event.type));
+  assert.deepEqual(events, ["RUN_STARTED", "TEXT_MESSAGE_CONTENT", "RUN_FINISHED"]);
+  assert.equal(cancelled, true);
+  assert.equal(body.locked, false);
+});
