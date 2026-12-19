@@ -3,7 +3,7 @@
 // Todo va por OpenRouter: un modelo es su id de OpenRouter
 // (https://openrouter.ai/models), por ejemplo "meta/muse-spark-1.3-contributor".
 //
-//   porDefecto  modelo de cualquier agente sin linea propia.
+//   porDefecto  respaldo cuando el carril Fast no declara un modelo OpenRouter válido.
 //   agentes     por id de persona (la carpeta en clientes/<empresa>/personas),
 //               para todas las empresas. "principal" es el chat sin persona (LAIA).
 //   empresas    por empresa y persona; pisa a `agentes`.
@@ -74,9 +74,15 @@ export function modelosDeAgente(
   tenantId: string,
   personaId: string | undefined,
   env: NodeJS.ProcessEnv = process.env,
-  config: ModelosConfig = MODELOS,
+  config?: ModelosConfig,
 ): LaneProfile[] | undefined {
-  const table = modelosSchema.parse(config);
+  const fast = laneEnvironment("fast", env);
+  const usesOpenRouterFast = fast.provider === "openrouter" && fast.apiKey
+    && (fast.baseUrl ?? OPENROUTER_BASE_URL) === OPENROUTER_BASE_URL;
+  const table = modelosSchema.parse(config ?? {
+    ...MODELOS,
+    porDefecto: (usesOpenRouterFast ? fast.model : undefined) ?? MODELOS.porDefecto,
+  });
   const apiKey = openRouterLaneKey(env);
   if (!apiKey) return undefined;
   const agent = personaId?.trim() || PRINCIPAL;

@@ -31,6 +31,15 @@ test("the committed table is valid and everyone defaults to Muse Contributor", (
   ]);
 });
 
+test("the configured OpenRouter Fast model serves the normal chat and an unoverridden persona", () => {
+  const flash = "deepseek/deepseek-v4-flash";
+  const config = { ...env, FAST_LLM_MODEL: flash };
+  for (const persona of [undefined, "laia"]) {
+    assert.equal(modelosDeAgente("agntia", persona, config)?.[0]?.model, flash);
+  }
+  assert.equal(models("agntia-iadev", "juan", config)?.[0], "qwen/qwen3-235b-a22b-2507");
+});
+
 test("company line beats the all-companies line, which beats the default; reserves keep order without repeats", () => {
   assert.deepEqual(models("agntia-iadev", "juan"), ["qwen/qwen3-235b-a22b-2507"]);
   assert.deepEqual(models("agntia", "juan"), ["deepseek/deepseek-v3.2", MUSE]);
