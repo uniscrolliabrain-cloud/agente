@@ -8,6 +8,7 @@ export CODE_BRIDGE_HOST=fly-local-6pn CODE_BRIDGE_PORT=8789
 export CODE_CODEX_MODEL=deepseek/deepseek-v3.2
 export CODE_OPENROUTER_MODELS=deepseek/deepseek-v3.2,qwen/qwen3-coder-next,openai/gpt-6-luna,openai/gpt-6.2-sol,amazon/ergo-1.0
 export CODE_ALLOWED_CHECKOUT=code-workspace
+export CODE_SESSION_WORKTREES=1
 export CODE_SANDBOX_REQUIRED=1
 if [ -x /usr/local/bin/code-sandbox ]; then
   export CODE_SANDBOX_LAUNCHER=/usr/local/bin/code-sandbox
