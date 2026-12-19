@@ -69,6 +69,15 @@ if [[ -n "${CODE_ATTACHMENT_COUNT:-}" ]]; then
   args+=(--ro-bind "$source_file" "/run/code-attachments/input-$i.bin")
  done
 fi
+# Use the native gh credential helper without writing a token to Git config.
+# Limit automatic credential lookup to github.com HTTPS.
+if [[ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]]; then
+ args+=(--setenv GIT_CONFIG_COUNT 2
+  --setenv GIT_CONFIG_KEY_0 credential.https://github.com.helper
+  --setenv GIT_CONFIG_VALUE_0 ""
+  --setenv GIT_CONFIG_KEY_1 credential.https://github.com.helper
+  --setenv GIT_CONFIG_VALUE_1 "!gh auth git-credential")
+fi
 args+=(--unsetenv CODE_ATTACHMENT_FILE --unsetenv CODE_ATTACHMENT_COUNT)
 for i in 1 2 3 4 5; do args+=(--unsetenv "CODE_ATTACHMENT_PATH_$i"); done
 exec /usr/bin/bwrap "${args[@]}" -- "$engine" "$@"
