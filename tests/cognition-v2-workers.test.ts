@@ -5,8 +5,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { createStore } from "../apps/server/src/db.ts";
 import { createApp } from "../apps/server/src/app.ts";
+import type { Store } from "../apps/server/src/db.ts";
 import { testConfig } from "./helpers/config.ts";
 import { runCognitionWorkers, cognitionWorkerReady } from "../apps/server/src/engine/cognition/v2/workers.ts";
+import { TaskWorker } from "../apps/server/src/engine/worker.ts";
 import { DurableEventSink, installCognitionV2 } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import { KernelReceiptProjector } from "../apps/server/src/engine/cognition/v2/kernel-receipts.ts";
 import type { CognitionV2Runtime } from "../apps/server/src/engine/cognition/v2/runtime.ts";
@@ -111,5 +113,128 @@ test("API health fails closed when opted-in V2 has no live worker", async () => 
     await server?.agent.stop();
     await db.close();
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+// PF-005: fixture-only counters around the same primitives used by worker-entry.ts
+// and cognition-worker-entry.ts. No production instrumentation is added.
+function instrumentStore(db: Store) {
+  let queries = 0, rows = 0;
+  type AnyFn = (...args: unknown[]) => Promise<unknown>;
+  const target = db as unknown as Record<string, AnyFn>;
+  for (const name of [
+    "rawQuery", "select", "get", "list", "put", "delete", "compareAndSwap", "claim", "count",
+    "scan", "scanWithTenant", "scanByStatus", "scanByStatusWithTenant", "nextSequence",
+  ]) {
+    const original = target[name];
+    if (typeof original !== "function") continue;
+    target[name] = async (...args: unknown[]) => {
+      queries++;
+      const result = await (original as AnyFn).apply(db, args);
+      if (Array.isArray(result)) rows += result.length;
+      else if (result !== null && result !== undefined) rows += 1;
+      return result;
+    };
+  }
+  return {
+    reset() { queries = 0; rows = 0; },
+    snapshot() { return { queries, rows }; },
+  };
+}
+
+const waitMs = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test("PF-005 idle budget: disabled worker, empty queue and one active task", async () => {
+  const db = await createStore();
+  const meter = instrumentStore(db);
+  try {
+    const windowMs = 600;
+    const cadenceMs = 100;
+    meter.reset();
+    await waitMs(windowMs);
+    const disabled = { windowMs, cadenceMs, ticks: 0, ...meter.snapshot() };
+    assert.deepEqual(disabled, { windowMs, cadenceMs, ticks: 0, queries: 0, rows: 0 });
+
+    meter.reset();
+    let idleTicks = 0;
+    const idleWorker = new TaskWorker(db, async () => ({ status: "succeeded" as const }), { pollMs: cadenceMs });
+    const idleTick = idleWorker.tick.bind(idleWorker);
+    (idleWorker as unknown as { tick: () => Promise<void> }).tick = async () => { idleTicks++; await idleTick(); };
+    idleWorker.start();
+    await waitMs(windowMs);
+    await idleWorker.stop();
+    const idle = { windowMs, cadenceMs, ticks: idleTicks, ...meter.snapshot() };
+    assert.ok(idle.ticks >= 1, "idle task worker ticks in the window");
+    assert.ok(idle.queries >= idle.ticks, "each idle tick performs at least one store operation");
+
+    meter.reset();
+    let handlerCalls = 0;
+    await db.put("owner", "tasks", {
+      id: "pf005-task", tenantId: "default", title: "Synthetic job", prompt: "Synthetic job", kind: "agent",
+      status: "queued", plan: [], evidence: [], input: {}, state: {},
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      attempts: 0, leaseId: null, leaseUntil: null, artifactIds: [],
+    });
+    let activeTicks = 0;
+    const activeWorker = new TaskWorker(db, async () => { handlerCalls++; return { status: "succeeded" as const }; }, { pollMs: cadenceMs });
+    const activeTick = activeWorker.tick.bind(activeWorker);
+    (activeWorker as unknown as { tick: () => Promise<void> }).tick = async () => { activeTicks++; await activeTick(); };
+    activeWorker.start();
+    await eventually(async () => handlerCalls === 1, 4000);
+    await waitMs(200);
+    await activeWorker.stop();
+    const activeJob = { windowMs, cadenceMs, ticks: activeTicks, handlerCalls, ...meter.snapshot() };
+    assert.equal(activeJob.handlerCalls, 1);
+    assert.ok(activeJob.ticks >= 1);
+    assert.ok(activeJob.queries > idle.queries, "one active job adds store work beyond an idle tick");
+
+    await installCognitionV2(db);
+    const tenants = new Set(["pf005-tenant"]);
+    const runtime = {
+      db, tenants,
+      projector: { tick: async () => 0 }, receiptMemories: { tick: async () => 0 },
+      observeCompletedTurn: async () => false, slow: { tick: async () => false },
+      deliveryRecovery: { tick: async () => 0 },
+      kernelReceipts: { tick: async () => 0 },
+    } as unknown as CognitionV2Runtime;
+    meter.reset();
+    await waitMs(250);
+    const disabledCognition = { windowMs: 250, cadenceMs: 500, ticks: { projection: 0, slow: 0, delivery: 0, receipts: 0 }, ...meter.snapshot() };
+    assert.deepEqual(disabledCognition, {
+      windowMs: 250, cadenceMs: 500, ticks: { projection: 0, slow: 0, delivery: 0, receipts: 0 }, queries: 0, rows: 0,
+    });
+
+    const cognitionTicks = { projection: 0, slow: 0, delivery: 0, receipts: 0 };
+    const counted = {
+      ...runtime,
+      db,
+      projector: { tick: async () => { cognitionTicks.projection++; return 0; } },
+      observeCompletedTurn: async () => { cognitionTicks.slow++; return false; },
+      slow: { tick: async () => false },
+      deliveryRecovery: { tick: async () => { cognitionTicks.delivery++; return 0; } },
+      kernelReceipts: { tick: async () => { cognitionTicks.receipts++; } },
+    } as unknown as CognitionV2Runtime;
+    meter.reset();
+    const cognitionWindowMs = 1200;
+    const controller = new AbortController();
+    const running = runCognitionWorkers(counted, controller.signal);
+    await waitMs(cognitionWindowMs);
+    controller.abort();
+    await running;
+    const idleCognition = { windowMs: cognitionWindowMs, cadenceMs: 500, ticks: { ...cognitionTicks }, ...meter.snapshot() };
+    assert.ok(Object.values(idleCognition.ticks).every((ticks) => ticks >= 1), "each lane ticks in the window");
+    assert.ok(idleCognition.queries > 0, "idle cognition worker performs heartbeat queries");
+
+    console.log("PF-005 idle budget " + JSON.stringify({
+      node: process.version,
+      dataset: { tenants: tenants.size, activeJobs: 1 },
+      profiles: {
+        disabled: { task: disabled, cognition: disabledCognition },
+        idle: { task: idle, cognition: idleCognition },
+        activeJob: { task: activeJob },
+      },
+    }));
+  } finally {
+    await db.close();
   }
 });

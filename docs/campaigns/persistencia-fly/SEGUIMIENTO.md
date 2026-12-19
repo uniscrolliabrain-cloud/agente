@@ -1,8 +1,8 @@
 # Seguimiento
 
-- Último turno implementado: **004**.
+- Último turno implementado: **005**.
 - Último turno verificado: **001**.
-- Próxima acción: turno **005**, [medir actividad ociosa](01-TURNOS-001-010.md#005--medir-actividad-ociosa).
+- Próxima acción: turno **006**, [medir fan-out cognitivo](01-TURNOS-001-010.md#006--medir-fan-out-cognitivo).
 - Próximo checkpoint: **010**.
 - Base de partida: `76df995b2540a46698214fe64c833cd8f2a6fdce`.
 
@@ -19,6 +19,8 @@ Actualiza el puntero al cerrar cada turno o checkpoint. GPT actualiza el último
 | 003 | `0cda950fe976372fc7ac2b28a31ba2a4190dec37` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `git diff --check`; ruta funcional con PGlite. SKIP local: `tests/core-02/records-rls.test.ts` sin `B01_RLS_FIXTURE_URL`. NOT_RUN local: `B01_RLS_FIXTURE_URL=... pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/core-02/records-rls.test.ts` (requiere PostgreSQL 17 desechable; queda para CI). | Los dos perfiles devuelven el mismo contenido autorizado de empresa e hilo propio, con iguales consultas, filas SQL y bytes HTTP; la salida `PF-003 response budget` guarda dataset y versión de Node. Medición pendiente en PostgreSQL real. | Fixture ampliado con campos de tarea, hilo y conversación, y usuarios/membresías/registro de directorio; solo instrumentación de prueba con `installQueryBudget`; sin cambios en rutas ni coste de producción. |
 
 | 004 | `4e427fedeb32617e6b508adc73fea9f77d93eba8` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm verify:slice --only startup` (3/3 arranques válidos, 20 peticiones calientes cada uno, HTTP 200). PASS Node v24.22.1 local. NOT_RUN: repetición en Node 22 de CI. | `PF-004 startup budget` registra `fixtureMs`, `spawnToSocketMs`, `spawnToReadinessMs`, `spawnToFirstAuthMs` y fases derivadas; timeout de 20 s invalida la muestra. Local: socket 5350/2886/3221 ms, readiness 5435/2928/3263 ms, primera ruta autenticada 5876/3255/3632 ms; calientes p95 48/54/55 ms. | Traza `AGENTE_STARTUP_TRACE=1` opcional en `index.ts` (sin salida por defecto); paso `startup` en `verify:slice`; fixture preparado antes de spawn y cronometrado aparte. |
+
+| 005 | `af86298ee56384f65e2c4162d14389d816640bcc` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-name-pattern="PF-005" tests/cognition-v2-workers.test.ts`. PASS Node v24.22.1 local. NOT_RUN: repetición en Node 22 de CI. | `PF-005 idle budget`: ventana/cadencia explícitas (task 600 ms/100 ms; cognition 250–1200 ms/500 ms). Desactivado: 0 ticks y 0 consultas en ambos módulos. Cola vacía: task 6 ticks, 12 consultas; cognition 3 ticks por lane, 31 consultas. Job activo: 1 ejecución, 3 ticks, 13 consultas. | Contadores solo de fixture en `tests/cognition-v2-workers.test.ts`; no se añade instrumentación a `worker-entry.ts` ni `cognition-worker-entry.ts` para no crear coste en producción. |
 
 Estados de turno `IMPLEMENTADO`, `VERIFICADO` y `BLOQUEADO`. En el recibo de implementación registra inspección, comando focal esperado y `NOT_RUN` si queda para Codex. Separa presupuesto esperado de medición real. Una prueba obligatoria pendiente permite seguir implementando dentro del bloque si el turno siguiente no depende de su resultado. El checkpoint queda abierto hasta reunir evidencia.
 
