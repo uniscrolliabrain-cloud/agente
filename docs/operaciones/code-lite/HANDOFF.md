@@ -46,3 +46,18 @@ Build de `apps/computer/Dockerfile.code-service` en la CI (`computer-image`, `co
 ## Cierre de cada macroturno
 
 Implementación, revisión, commit, SHA y estado real de las pruebas (PASS/FAIL/NOT_RUN).
+
+## Estado de producción (19 dic, tras fusionar #169 en main)
+
+Por qué Code dice "sin ordenador / sin repositorio":
+1. La API de producción sigue en `401598b`: no tiene el proxy `/api/code/*` de MT03.
+   - Desplegar `deploy-api-certified.yml` con `commit` = SHA de main y `ci_run` = un ci.yml de push en main con éxito.
+2. Vercel (web) falló porque el QA `qa-canonical-web.mjs` esperaba la UI antigua.
+   - Arreglado en la rama `fix/code-qa-live-shell`; hay que fusionarlo en main.
+3. El Computer (`agente-eb4t4a`, máquina `8e422ec7167558`) ejecuta una imagen del 5 de diciembre.
+   - Ningún workflow lo despliega: hay que construir `apps/computer/Dockerfile.code-service` (contexto: la raíz del repo) y actualizar esa máquina con la imagen nueva (`flyctl deploy -a agente-eb4t4a`, o un update de la máquina con la imagen nueva).
+4. Secretos que faltan en `agntiapro-api` (los pone el fundador):
+   - `CODE_PROXY_ENABLED=1`;
+   - `CODE_EXECUTION_CERTIFIED=1`;
+   - `CODE_BRIDGE_TOKEN`, igual al contenido de `/workspace/home/.code-pmv/bridge.token` en el Computer.
+   En el Computer ya existen `AGNTIA_CODE` y `GITHUB_TOKEN` (en Doppler, config de agente-eb4t4a).
