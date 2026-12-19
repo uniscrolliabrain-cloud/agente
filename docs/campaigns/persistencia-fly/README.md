@@ -6,6 +6,8 @@ Base de código `c783baed391d7df8bb1568dbeaee0a914629a8f6`. Fuente forense fijad
 
 ## Lanzamiento serial
 
+Este tablero define el recorrido AG de 120 fichas. El plan concurrente [GRANULAR](GRANULAR.md) conserva la propuesta de base vacía y sus unidades U. Cuando se distribuya este tablero, usa la secuencia AG para implementación y certificación. Antes de preparar el corte, el founder confirma si el destino arrancará vacío o recibirá datos seleccionados. AG10 y AG12 ensayan con fixtures hasta que esa decisión y su autorización estén registradas.
+
 Cada fila tiene diez microcampañas, una rama de ejecución y una rama de certificación para **otro agente**. Abre la fila 01. Envía al ejecutor solo su rama y su ficha. Tras diez commits con sus recibos, envía al certificador el SHA entregado y la rama de certificación de esa fila. El siguiente ejecutor recibe el `main` que dejó verde el certificador anterior.
 
 > Ejecuta MC01–MC10 del prompt de esta rama. Lee PROMPT.md y CIERRE.md. Deja un commit y un recibo por microcampaña. Devuélveme el SHA final para el otro agente.
