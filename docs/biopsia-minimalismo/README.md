@@ -18,3 +18,9 @@ Prioridad: disponibilidad y versiones efectivas; medir autenticación, arranque,
 - [Migración propuesta en tres macroturnos](persistencia/02-MIGRACION.md)
 
 Total acumulado: 40 hallazgos censados (33 arranque + 7 persistencia), no necesariamente 40 bugs independientes confirmados. Base específica persistencia: c783baed391d7df8bb1568dbeaee0a914629a8f6.
+
+## Tercera biopsia — persistencia profunda (MT01 en curso)
+- [Índice maestro DB-001 a DB-103](persistencia/biopsia-profunda/README.md): 103 entradas adicionales conservadas íntegramente, con evidencia y localizador individual.
+- [Contexto y cálculos del chat](persistencia/biopsia-profunda/ANEXO-CHAT.md).
+
+**Total documental actualizado: 143 entradas** (33 + 7 + 103), con solapamientos, no 143 bugs independientes. Se conservan las numeraciones originales y las bases auditadas. El MT01 profundo sigue abierto; no autoriza cambios funcionales.
