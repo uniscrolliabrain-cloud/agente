@@ -29,3 +29,7 @@ Total acumulado: 40 hallazgos censados (33 arranque + 7 persistencia), no necesa
 - [Inventario técnico integral de observabilidad](observabilidad/01-INVENTARIO-TECNICO.md): 17 apartados, 542 líneas; archivos, símbolos, mecanismos, contratos, SQL, métricas, wiring, APIs, infraestructura, CI, pruebas y 11 patologías/límites técnicos.
 - Base forense: `c783baed391d7df8bb1568dbeaee0a914629a8f6`. Inspección estática, sin ejecución ni verificación de producción.
 - Las patologías se conservan sin incrementar el contador acumulado de hallazgos hasta reconciliar solapamientos con arranque y persistencia. No autoriza cambios funcionales.
+
+## Biopsia transversal — regresiones UX → backend (19 diciembre 2026)
+- [MT01: inventario forense de commits y ramas](regresiones-ux-backend/01-INVENTARIO-COMMITS.md): 254 commits fechados, diff neto de 206 archivos, 37 ramas comparadas, ocho hallazgos/riesgos con atribución temporal y estado de montaje.
+- Base main `c783baed391d7df8bb1568dbeaee0a914629a8f6`. MT02: reconstrucción y cuantificación de circuitos; MT03: saneamiento y gates. No sumar al contador maestro hasta reconciliar solapamientos. Solo documentación.
