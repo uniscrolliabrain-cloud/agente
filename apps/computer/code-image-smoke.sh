@@ -70,23 +70,42 @@ proc.once("exit", (code, signal) => {
 });
 proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 0, method: "initialize", params: { clientInfo: { name: "agntia-code-smoke", title: "Agntia Code smoke", version: "0.1.0" } } }) + "\n");
 JS
-mv /usr/local/bin/pi /usr/local/bin/pi-smoke-original
-cat >/usr/local/bin/pi <<'ENGINE'
-#!/bin/sh
-set -eu
+# Exercise linked worktrees and the actual sandbox, with synthetic credentials only.
+# Replace the Codex executable temporarily with a deterministic probe after
+# verifying the genuine App Server handshake above.
+codex_bin="$(command -v codex)"
+mv "$codex_bin" "$codex_bin-smoke-original"
+trap 'rm -f "$codex_bin"; mv "$codex_bin-smoke-original" "$codex_bin"; kill "$bridge_pid" 2>/dev/null || true' EXIT
+cat >"$codex_bin" <<'ENGINE'
+#!/bin/bash
+set -euo pipefail
 [ -z "${CODE_BRIDGE_TOKEN:-}" ]
 [ ! -e /workspace/home/.code-pmv/bridge.token ]
 [ ! -e /workspace/repos/agente/smoke-marker ]
-[ -d /workspace/repos/code-workspace/.git ]
-printf '%s\n' 'sandbox: checkout visible, bridge credential and maintenance checkout hidden'
+[ ! -e /workspace/repos/wt-smoke-other ]
+[ "$(git branch --show-current)" = code/smoke ]
+[ "$(git rev-parse --show-toplevel)" = /workspace/repos/wt-smoke ]
+[ "${GH_TOKEN:-}" = synthetic-github-token ]
+[ "$(git config --get-all credential.https://github.com.helper | tail -1)" = '!gh auth git-credential' ]
+gh --version >/dev/null
+git -c user.name=Smoke -c user.email=smoke@example.invalid commit --allow-empty -m sandbox-smoke >/dev/null
+printf '%s\n' 'sandbox: worktree commit and GitHub helper OK; sibling checkout and bridge secret hidden'
 ENGINE
-chmod 0555 /usr/local/bin/pi
-/usr/local/bin/coder-entrypoint env CODE_BRIDGE_TOKEN=synthetic-smoke-marker node --import tsx --input-type=commonjs <<'JS'
+chmod 0555 "$codex_bin"
+/usr/local/bin/coder-entrypoint bash -c '
+ set -e
+ cd /workspace/repos/code-workspace
+ git init -q
+ git -c user.name=Smoke -c user.email=smoke@example.invalid commit --allow-empty -m initial >/dev/null
+ git worktree add -b code/smoke ../wt-smoke >/dev/null
+ git worktree add -b code/smoke-other ../wt-smoke-other >/dev/null
+'
+/usr/local/bin/coder-entrypoint env CODE_BRIDGE_TOKEN=synthetic-smoke-marker GH_TOKEN=synthetic-github-token node --import tsx --input-type=commonjs <<'JS'
 const { spawnSync } = require("node:child_process");
-const { codingEnvironment } = require("./apps/server/src/code/providers.ts");
-const result=spawnSync("code-sandbox",["pi"],{
- cwd:"/workspace/repos/code-workspace",
- env:codingEnvironment(process.env,true),
+const { codexEnvironment } = require("./apps/server/src/code/providers.ts");
+const result=spawnSync("code-sandbox",["codex"],{
+ cwd:"/workspace/repos/wt-smoke",
+ env:codexEnvironment(process.env),
  stdio:"inherit",
 });
 if(result.error)throw result.error;
