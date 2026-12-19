@@ -10,6 +10,7 @@ import { serve } from "@hono/node-server";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { CodeJournal } from "./cognition/journal.ts";
+import { sessionWorktree } from "./worktree.ts";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 import { replayCodeOutput } from "./output.ts";
 import { terminalExists, openTerminal, terminalSnapshot, terminalInput, closeTerminal } from "./terminal.ts";
@@ -219,9 +220,20 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       try { await access(join(state, "writer.lock")); return c.json({ error: "writer_lease_held", lease: await inspectLease(state) }, 409); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
       const root = await realpath(codeReposRoot());
-      const cwd = await realpath(resolve(root, x.checkout));
+      const history=await chatTurns(state,x.sessionId);
+      if(history.some(t=>t.engine!==x.engine||t.checkout!==x.checkout||t.provider!==provider||t.model!==model))return c.json({error:"chat_binding_mismatch"},409);
+      const useWorktree=process.env.CODE_SESSION_WORKTREES==="1";
+      let cwd: string;
+      if(useWorktree){
+        const base=process.env.CODE_ALLOWED_CHECKOUT;
+        if(!base)return c.json({error:"code_worktree_base_missing"},503);
+        try {cwd=await sessionWorktree(root,base,x.sessionId,history.length===0);}
+        catch {return c.json({error:"code_worktree_unavailable"},409);}
+      }else{
+        cwd=await realpath(resolve(root,x.checkout));
+        if(process.env.CODE_ALLOWED_CHECKOUT&&cwd!==resolve(root,x.checkout))return c.json({error:"checkout_symlink_not_allowed"},403);
+      }
       const rel = relative(root, cwd);
-      if(process.env.CODE_ALLOWED_CHECKOUT&&cwd!==resolve(root,x.checkout))return c.json({error:"checkout_symlink_not_allowed"},403);
       if (!rel || rel === ".." || rel.startsWith("../") || isAbsolute(rel) || !(await stat(cwd)).isDirectory()) {
         return c.json({ error: "invalid_checkout" }, 400);
       }
@@ -229,8 +241,6 @@ export function createCodeBridge(token: string, models: { codex: string }, allow
       try { await access(checkoutLeasePath(state, cwd)); return c.json({ error: "checkout_lease_held" }, 409); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
       const args=codexArguments(model);
-      const history=await chatTurns(state,x.sessionId);
-      if(history.some(t=>t.engine!==x.engine||t.checkout!==x.checkout||t.provider!==provider||t.model!==model))return c.json({error:"chat_binding_mismatch"},409);
       if (history.length > 0) {
         const native = await readSessionNative(state, x.sessionId);
         if (!native || native.engine !== x.engine || native.checkout !== cwd) {
