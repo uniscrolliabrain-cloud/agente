@@ -1,6 +1,7 @@
 #!/bin/bash
 # Machine main process. No tmux, SSH session, git pull or runtime package installation.
 set -euo pipefail
+CODE_BRIDGE_TOKEN="${CODE_BRIDGE_TOKEN:-}"
 umask 077
 export CODE_STATE_ROOT=/workspace/home/.code-pmv
 export CODE_REPOS_ROOT=/workspace/repos
@@ -20,7 +21,10 @@ fi
 [ -d /workspace/repos/code-workspace/.git ]
 # Codex reads only AGNTIA_CODE; without it the catalogue reports unconfigured models.
 install -d -m 0700 "$CODE_STATE_ROOT" /workspace/engine-home
-if [ ! -s "$CODE_STATE_ROOT/bridge.token" ]; then
+# A CODE_BRIDGE_TOKEN secret (same value as in the API) takes precedence over the local file.
+if [ "${#CODE_BRIDGE_TOKEN}" -ge 32 ]; then
+  printf %s "$CODE_BRIDGE_TOKEN" > "$CODE_STATE_ROOT/bridge.token"
+elif [ ! -s "$CODE_STATE_ROOT/bridge.token" ]; then
   node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))' > "$CODE_STATE_ROOT/bridge.token"
 fi
 chmod 0600 "$CODE_STATE_ROOT/bridge.token"
