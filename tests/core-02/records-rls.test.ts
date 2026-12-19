@@ -6,14 +6,60 @@ import { randomUUID } from "node:crypto";
 import { createProvisioningStore, createStore } from "../../apps/server/src/db.ts";
 import { TenantScopedStore } from "../../apps/server/src/db-tenant.ts";
 import { enableRls, withTenantRls } from "../../apps/server/src/db-rls.ts";
-import { runInTenantScope } from "../../apps/server/src/tenant-scope.ts";
+import { currentTenantScope, runInTenantScope } from "../../apps/server/src/tenant-scope.ts";
 import { AgentService } from "../../apps/server/src/engine/service.ts";
 import { TaskWorker } from "../../apps/server/src/engine/worker.ts";
 import { TenantService } from "../../apps/server/src/engine/tenant.ts";
 import { testConfig } from "../helpers/config.ts";
-import { addPersistenceThreads, seedPersistenceTenant } from "../helpers/persistence-profiles.ts";
+import { addPersistenceThreads, seedPersistenceDirectory, seedPersistenceTenant } from "../helpers/persistence-profiles.ts";
 
 import { installQueryBudget } from "../helpers/query-budget.ts";
+import { Hono } from "hono";
+import { companyRoutes } from "../../apps/server/src/company-routes.ts";
+import { threadRoutes } from "../../apps/server/src/threads-routes.ts";
+import { UserService } from "../../apps/server/src/users.ts";
+import { AutomationThreads } from "../../apps/server/src/engine/automation-thread.ts";
+import { RateLimiter } from "../../apps/server/src/rate-limit.ts";
+import type { Store } from "../../apps/server/src/db.ts";
+
+function measureDirectory(db: Store, tenantId: string, actorId: string) {
+  const app = new Hono<{ Variables: { owner: string; ctx: {
+    tenantId: string; owner: string; actor: { kind: string; id: string; userId: string };
+  } } }>();
+  app.use("*", async (c, next) => {
+    c.set("owner", actorId);
+    c.set("ctx", { tenantId, owner: actorId, actor: { kind: "human", id: actorId, userId: actorId } });
+    await next();
+  });
+  const tenants = new TenantService(db, testConfig());
+  app.route("/", companyRoutes({ tenantService: tenants } as unknown as AgentService,
+    new UserService(db), db, testConfig()));
+  return app;
+}
+
+function measureThread(db: Store, tenantId: string, actorId: string) {
+  const scoped = new TenantScopedStore(db, async () => currentTenantScope()?.tenantId ?? tenantId);
+  const child = threadRoutes(scoped, new RateLimiter(1000, 60_000), new AutomationThreads(db));
+  const app = new Hono<{ Variables: { owner: string; threadTenantId: string; threadActorId: string } }>();
+  app.use("*", async (c, next) => { c.set("owner", actorId); await next(); });
+  app.route("/", child);
+  return app;
+}
+
+async function measureHttp(
+  request: (path: string) => Response | Promise<Response>,
+  path: string, tenantId: string, actorId: string,
+): Promise<{ sql: { queries: number; rows: number }; httpBytes: number; body: Record<string, unknown> }> {
+  const budget = installQueryBudget();
+  try {
+    budget.reset();
+    const response = await runInTenantScope({ tenantId, actorId }, () => request(path));
+    const text = await response.text();
+    const sql = budget.snapshot();
+    assert.equal(response.status, 200, text);
+    return { sql, httpBytes: Buffer.byteLength(text, "utf8"), body: JSON.parse(text) };
+  } finally { budget.restore(); }
+}
 
 const url = process.env.B01_RLS_FIXTURE_URL;
 test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !url }, async (t) => {
@@ -252,6 +298,7 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
       );
       assert.ok(Number(version?.version) >= 170000 && Number(version?.version) < 180000);
       for (const tenantId of [own, foreign]) await seedPersistenceTenant(app, tenantId, owner);
+      await seedPersistenceDirectory(db, [own, foreign], owner);
 
       type ProfileRow = { tenant_id: string; kind: string; id: string; data: unknown };
       const readProfile = (tenantId: string) => withTenantRls(app, tenantId, () =>
@@ -293,6 +340,15 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
         } finally { budget.restore(); }
       };
       const baselineBudget = await measure();
+      const directory = measureDirectory(db, own, owner);
+      const thread = measureThread(db, own, owner);
+      const directoryBaseline = await measureHttp((path) => directory.request(path), "/", own, owner);
+      const threadBaseline = await measureHttp((path) => thread.request(path), "/pf001-thread-1", own, owner);
+      assert.deepEqual(directoryBaseline.body.members, [{
+        userId: owner, name: "Persistence Owner", email: `${owner}@fixture.test`, role: "owner", active: true,
+      }]);
+      assert.deepEqual((directoryBaseline.body.tenant as { name: string }).name, `Fixture ${own}`);
+      assert.equal((threadBaseline.body.messages as unknown[]).length, 1);
       const ownBaseline = await readProfile(own);
       const foreignBaseline = await readProfile(foreign);
       const expectedBaseline = { threads: 2, "user-tenants": 1, tasks: 1, "system-events": 2 };
@@ -302,6 +358,21 @@ test("B01 CORE02: real PostgreSQL records isolation, restricted role", { skip: !
       assert.deepEqual([...new Set(foreignBaseline.map(row => row.tenant_id))], [foreign]);
 
       await addPersistenceThreads(app, foreign, owner, 3, 32);
+      const directoryExpanded = await measureHttp((path) => directory.request(path), "/", own, owner);
+      const threadExpanded = await measureHttp((path) => thread.request(path), "/pf001-thread-1", own, owner);
+      assert.deepEqual(directoryExpanded, directoryBaseline);
+      assert.deepEqual(threadExpanded, threadBaseline);
+      console.log("PF-003 response budget " + JSON.stringify({
+        dataset: {
+          name: "pf001", ownThreads: 2, foreignThreads: { baseline: 2, expanded: 32 },
+          companies: [own, foreign], membershipsPerCompany: 1, tasksPerCompany: 1, eventsPerCompany: 2,
+        },
+        node: process.version,
+        profiles: {
+          baseline: { directory: directoryBaseline, thread: threadBaseline },
+          foreignExpanded: { directory: directoryExpanded, thread: threadExpanded },
+        },
+      }));
 
       assert.deepEqual(await measure(), baselineBudget);
       assert.deepEqual(await readProfile(own), ownBaseline);
