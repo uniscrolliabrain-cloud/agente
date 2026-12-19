@@ -86,6 +86,15 @@ jobs:
           }
           """)
           PY
+      - name: Export native project baseline
+        working-directory: apps/android
+        run: |
+          tar --exclude='./.gradle' --exclude='./local.properties' --exclude='./build' --exclude='./app/build' --exclude='./app/src/main/assets/public' --exclude='./capacitor-cordova-android-plugins/build' -czf "$RUNNER_TEMP/android-native-baseline.tar.gz" -C android .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-native-baseline
+          path: ${{ runner.temp }}/android-native-baseline.tar.gz
+          if-no-files-found: error
       - name: Stamp monotonic Android version
         working-directory: apps/android/android
         run: |
