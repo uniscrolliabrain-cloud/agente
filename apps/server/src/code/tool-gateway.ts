@@ -18,7 +18,6 @@ const operations={
  "linux.info": ["uname",["-srm"]],
  "chromium.version": ["chromium",["--version"]],
  "playwright.version": ["pnpm",["exec","playwright","--version"]],
- "openhands.version": ["openhands",["--version"]],
  "github.branches.read": ["gh",["api","repos/uniscrolliabrain-cloud/agente/branches","--jq",".[].name"]],
  "github.prs.read": ["gh",["pr","list","--repo","uniscrolliabrain-cloud/agente","--limit","20"]],
  "doppler.configs.read": ["doppler",["configs","--project","agntiapro"]],

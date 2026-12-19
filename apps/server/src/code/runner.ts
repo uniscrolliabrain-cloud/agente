@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { FileHandle } from "node:fs/promises";
 import { CodeCognitiveSession } from "./cognition/session.ts";
 
-export type CodeEngine = "opencode" | "pi" | "openhands" | "codex";
+export type CodeEngine = "codex";
 export interface CodeRunProtocol {
   child: ChildProcessWithoutNullStreams;
   writeOutput: (stream: "stdout" | "stderr", chunk: Buffer | string) => Promise<void>;
@@ -32,7 +32,7 @@ export class CodeRunner {
   private active = false;
   constructor(
     private readonly session: CodeCognitiveSession,
-    private readonly binaries: Partial<Record<CodeEngine, string>> = { opencode: "opencode", pi: "pi", openhands: "openhands", codex: "codex" },
+    private readonly binaries: Partial<Record<CodeEngine, string>> = { codex: "codex" },
   ) {}
 
   async run(command: CodeCommand) {

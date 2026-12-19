@@ -6,10 +6,18 @@ import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { writeControls } from "../control.ts";
 
 const token = "test-token-not-a-real-secret-0123456789";
-const models = { pi: "vendor/model-a", opencode: "openrouter/vendor/model-b" };
+const models = { codex: "vendor/model-a" };
+const fakeServer = fileURLToPath(new URL("../codex-fake-server.cjs", import.meta.url));
+async function fakeCodex(bin: string, root: string) {
+  const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
+  await mkdir(join(root, "registry"), { recursive: true });
+  await writeFile(join(bin, "codex"), "#!/bin/sh\nexec " + quote(process.execPath) + " " + quote(fakeServer) +
+    " --fake-trace " + quote(join(root, "trace.jsonl")) + " --fake-registry " + quote(join(root, "registry")) + " \"$@\"\n", { mode: 0o755 });
+}
 const auth = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
 
 describe("private CODE bridge", () => {
@@ -19,11 +27,11 @@ describe("private CODE bridge", () => {
     assert.equal((await app.request("/models", { headers: { Authorization: "Bearer wrong" } })).status, 401);
   });
   it("exposes only configured model names, never credentials", async () => {
-    const app = createCodeBridge(token, models, ["vendor/model-c"]);
+    const app = createCodeBridge(token, { codex: "openrouter/vendor/model-b" }, ["vendor/model-a", "vendor/model-c"]);
     const response = await app.request("/models", { headers: auth });
     assert.equal(response.status, 200);
     const payload = await response.json();
-    assert.deepEqual(payload.models, ["vendor/model-a", "vendor/model-b", "vendor/model-c"]);
+    assert.deepEqual(payload.models, ["vendor/model-b", "vendor/model-a", "vendor/model-c"]);
     assert.equal(payload.provider, "openrouter");
     assert.equal(typeof payload.configured, "boolean");
     assert.equal(Object.keys(payload).sort().join(","), "configured,defaults,models,provider");
@@ -31,31 +39,33 @@ describe("private CODE bridge", () => {
   it("rejects malformed or arbitrary engine requests before spawning", async () => {
     const app = createCodeBridge(token, models);
     for (const body of [
-      { sessionId: "../other", checkout: "agente", engine: "pi", prompt: "test" },
+      { sessionId: "../other", checkout: "agente", engine: "codex", prompt: "test" },
       { sessionId: "s1", checkout: "agente", engine: "shell", prompt: "test" },
-      { sessionId: "s1", checkout: "agente", engine: "pi", prompt: "test", args: ["--anything"] },
+      { sessionId: "s1", checkout: "agente", engine: "pi", prompt: "test" },
+      { sessionId: "s1", checkout: "agente", engine: "codex", prompt: "test", loop: true },
+      { sessionId: "s1", checkout: "agente", engine: "codex", prompt: "test", args: ["--anything"] },
     ]) {
       const response = await app.request("/runs", { method: "POST", headers: auth, body: JSON.stringify(body) });
       assert.equal(response.status, 400);
     }
   });
-  it("reports the provider as configured exactly when the process key is present", async () => {
-    const saved = process.env.OPENROUTER_API_KEY;
+  it("reports the provider as configured exactly when AGNTIA_CODE is present", async () => {
+    const saved = process.env.AGNTIA_CODE;
     try {
-      delete process.env.OPENROUTER_API_KEY;
+      delete process.env.AGNTIA_CODE;
       const absent = createCodeBridge(token, models);
       assert.equal((await (await absent.request("/models", { headers: auth })).json()).configured, false);
-      process.env.OPENROUTER_API_KEY = "synthetic-not-a-real-key";
+      process.env.AGNTIA_CODE = "synthetic-not-a-real-key";
       const present = createCodeBridge(token, models);
       assert.equal((await (await present.request("/models", { headers: auth })).json()).configured, true);
     } finally {
-      if (saved === undefined) delete process.env.OPENROUTER_API_KEY;
-      else process.env.OPENROUTER_API_KEY = saved;
+      if (saved === undefined) delete process.env.AGNTIA_CODE;
+      else process.env.AGNTIA_CODE = saved;
     }
   });
   it("fails closed on missing bridge configuration", () => {
     assert.throws(() => createCodeBridge("", models), /CODE_BRIDGE_CONFIG_REQUIRED/);
-    assert.throws(() => createCodeBridge(token, { pi: "", opencode: "vendor/model" }), /CODE_BRIDGE_CONFIG_REQUIRED/);
+    assert.throws(() => createCodeBridge(token, { codex: "" }), /CODE_BRIDGE_CONFIG_REQUIRED/);
   });
 });
 
@@ -69,11 +79,12 @@ it("rejects disabled bridge operations before touching engines or tmux",async()=
   const post=(path:string,body:unknown)=>app.request(path,{method:"POST",headers:auth,body:JSON.stringify(body)});
   assert.equal((await app.request("/controls")).status,401);
   assert.equal((await app.request("/sprint")).status,401);
-  assert.equal((await post("/runs",{sessionId:"test",checkout:"agente",engine:"pi",prompt:"test"})).status,403);
+  assert.equal((await post("/runs",{sessionId:"test",checkout:"agente",engine:"codex",prompt:"test"})).status,403);
   assert.equal((await post("/terminal/open",{checkout:"agente"})).status,403);
   assert.equal((await post("/terminal/input",{text:"test",key:"Enter"})).status,403);
-  await writeControls(root,{engineRuns:true,terminal:false,sprints:false});
-  assert.equal((await post("/runs",{sessionId:"test",checkout:"agente",engine:"pi",prompt:"test",sprint:{minutes:20,maxTurns:2,continuation:"next"}})).status,403);
+  await writeControls(root,{engineRuns:true,terminal:false,sprints:true});
+  // Sin auto-reanudación: un sprint se rechaza aunque los controles lo permitan.
+  assert.equal((await post("/runs",{sessionId:"test",checkout:"agente",engine:"codex",prompt:"test",sprint:{minutes:20,maxTurns:2,continuation:"next"}})).status,400);
  }finally{
   if(previous===undefined)delete process.env.CODE_STATE_ROOT;else process.env.CODE_STATE_ROOT=previous;
   await rm(root,{recursive:true,force:true});
@@ -81,13 +92,13 @@ it("rejects disabled bridge operations before touching engines or tmux",async()=
 });
 
 
-it("recovers accepted turns and stops automatic continuation at its turn limit",async t=>{
+it("recovers accepted turns and never continues automatically",async t=>{
  const root=await mkdtemp(join(tmpdir(),"code-bridge-receipt-"));
  const state=join(root,"state"), repos=join(root,"repos"), bin=join(root,"bin");
  t.after(()=>rm(root,{recursive:true,force:true}));
  const env={
   CODE_STATE_ROOT:state,CODE_REPOS_ROOT:repos,CODE_ALLOWED_CHECKOUT:"agente",
-  OPENROUTER_API_KEY:"synthetic-not-a-real-key",PATH:bin+":"+process.env.PATH,
+  AGNTIA_CODE:"synthetic-not-a-real-key",OPENROUTER_API_KEY:undefined,PATH:bin+":"+process.env.PATH,
   CODE_SANDBOX_REQUIRED:"0",CODE_SANDBOX_LAUNCHER:undefined,
  };
  const saved=new Map(Object.keys(env).map(key=>[key,process.env[key]]));
@@ -97,10 +108,10 @@ it("recovers accepted turns and stops automatic continuation at its turn limit",
  t.after(()=>{for(const [key,value] of saved){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
  await Promise.all([mkdir(join(repos,"agente"),{recursive:true}),mkdir(bin)]);
  await writeFile(join(bin,"tmux"),"#!/bin/sh\necho 'no server running' >&2\nexit 1\n",{mode:0o755});
- await writeFile(join(bin,"pi"),"#!/bin/sh\nsleep 0.1\nprintf '%s\\n%s' '{\"type\":\"session\",\"id\":\"01a23434-4b91-73c3-9b4c-06144a6d1d77\"}' '{\"type\":\"text\",\"text\":\"fixture\"}'\n",{mode:0o755});
+ await fakeCodex(bin,root);
  await writeControls(state,{engineRuns:true,terminal:false,sprints:false});
  const first=createCodeBridge(token,models);
- const input={requestId:randomUUID(),sessionId:"session",checkout:"agente",engine:"pi",prompt:"fixture turn"};
+ const input={requestId:randomUUID(),sessionId:"session",checkout:"agente",engine:"codex",prompt:"fixture turn"};
  const send=(app:typeof first,body=input)=>app.request("/runs",{method:"POST",headers:auth,body:JSON.stringify(body)});
  const responses=await Promise.all([send(first),send(first)]);
  assert.ok(responses.some(response=>response.status===202),JSON.stringify(await Promise.all(responses.map(async response=>[response.status,await response.json()]))));
@@ -133,18 +144,11 @@ it("recovers accepted turns and stops automatic continuation at its turn limit",
  const output=await (await restarted.request("/sessions/session/output/"+input.requestId,{headers:auth})).json();
  assert.ok(output.records.length>0);
 
- const bounded={...input,sessionId:"bounded",requestId:randomUUID(),loop:true};
- assert.equal((await send(restarted,bounded)).status,202);
- let loop;
- for(let attempts=0;attempts<400;attempts++){
-  loop=await (await restarted.request("/loop",{headers:auth})).json();
-  if(loop.status!=="running")break;
-  await delay(50);
- }
- assert.equal(loop?.status,"limit_reached");
- assert.equal(loop?.turn,12);
- const boundedTurns=await (await restarted.request("/sessions/bounded/messages",{headers:auth})).json();
- assert.equal(boundedTurns.length,12);
+ const loopRequest={...input,sessionId:"bounded",requestId:randomUUID(),loop:true};
+ const refused=await send(restarted,loopRequest);
+ assert.equal(refused.status,400);
+ assert.equal((await refused.json()).error,"codex_loop_unavailable");
+ assert.deepEqual(await (await restarted.request("/sessions/bounded/messages",{headers:auth})).json(),[]);
 });
 
 it("CODE_RUN_WATCHDOG_V1: a silent engine is stopped as a failure with its cause, and every run reports its timing",async t=>{
@@ -153,7 +157,7 @@ it("CODE_RUN_WATCHDOG_V1: a silent engine is stopped as a failure with its cause
  t.after(()=>rm(root,{recursive:true,force:true}));
  const env={
   CODE_STATE_ROOT:state,CODE_REPOS_ROOT:repos,CODE_ALLOWED_CHECKOUT:"agente",
-  OPENROUTER_API_KEY:"synthetic-not-a-real-key",PATH:bin+":"+process.env.PATH,
+  AGNTIA_CODE:"synthetic-not-a-real-key",OPENROUTER_API_KEY:undefined,PATH:bin+":"+process.env.PATH,
   CODE_SANDBOX_REQUIRED:"0",CODE_SANDBOX_LAUNCHER:undefined,CODE_RUN_IDLE_MS:"1500",
  };
  const saved=new Map(Object.keys(env).map(key=>[key,process.env[key]]));
@@ -163,11 +167,11 @@ it("CODE_RUN_WATCHDOG_V1: a silent engine is stopped as a failure with its cause
  t.after(()=>{for(const [key,value] of saved){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
  await Promise.all([mkdir(join(repos,"agente"),{recursive:true}),mkdir(bin)]);
  await writeFile(join(bin,"tmux"),"#!/bin/sh\necho 'no server running' >&2\nexit 1\n",{mode:0o755});
- // The engine writes one line and then hangs without output.
- await writeFile(join(bin,"pi"),"#!/bin/sh\nprintf '%s\\n' '{\"type\":\"text\",\"text\":\"pensando\"}'\nexec sleep 60\n",{mode:0o755});
+ // The fake engine streams one delta for a SLOW prompt and then hangs without output.
+ await fakeCodex(bin,root);
  await writeControls(state,{engineRuns:true,terminal:false,sprints:false});
  const app=createCodeBridge(token,models);
- const input={requestId:randomUUID(),sessionId:"silent",checkout:"agente",engine:"pi",prompt:"cuelga"};
+ const input={requestId:randomUUID(),sessionId:"silent",checkout:"agente",engine:"codex",prompt:"SLOW cuelga"};
  const started=Date.now();
  assert.equal((await app.request("/runs",{method:"POST",headers:auth,body:JSON.stringify(input)})).status,202);
  let health;

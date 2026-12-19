@@ -12,7 +12,7 @@ import { writeControls } from "./control.ts";
 
 const token = "test-token-not-a-real-secret-0123456789";
 const model = "deepseek/deepseek-v3.2";
-const models = { pi: "vendor/model-a", opencode: "vendor/model-b", codex: model };
+const models = { codex: model };
 const auth = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
 const SECRET = "synthetic-agntia-code-not-real-0123456789";
 const fakeServer = fileURLToPath(new URL("./codex-fake-server.cjs", import.meta.url));
@@ -253,9 +253,10 @@ describe("Codex App Server integration", () => {
     const conflict = await h.post("/runs", { sessionId: "sc", checkout: "a", engine: "codex", prompt: "SLOW c" });
     assert.equal(conflict.status, 409);
     assert.equal((await conflict.json()).error, "checkout_busy");
+    // Retired harnesses are rejected by the request schema.
     const legacy = await h.post("/runs", { sessionId: "pi", checkout: "a", engine: "pi", prompt: "no" });
-    assert.equal(legacy.status, 409);
-    assert.equal((await legacy.json()).error, "busy");
+    assert.equal(legacy.status, 400);
+    assert.equal((await legacy.json()).error, "invalid_request");
 
     assert.equal((await h.post("/sessions/sa/cancel", { runId: runA })).status, 200);
     assert.equal((await h.post("/sessions/sb/cancel", { runId: runB })).status, 200);
@@ -285,7 +286,7 @@ describe("Codex App Server integration", () => {
     assert.equal((await loop.json()).error, "codex_loop_unavailable");
     const muse = await h.post("/runs", { sessionId: "gate", checkout: "agente", engine: "codex", prompt: "x", provider: "muse" });
     assert.equal(muse.status, 400);
-    assert.equal((await muse.json()).error, "provider_not_supported_for_engine");
+    assert.equal((await muse.json()).error, "invalid_request");
     assert.equal((await h.traceRows()).length, 0, "validation must fail before spawning Codex");
 
     const failedStart = await h.post("/runs", { sessionId: "recover", checkout: "agente", engine: "codex", prompt: "FAIL now" });

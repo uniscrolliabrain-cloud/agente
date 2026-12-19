@@ -56,7 +56,7 @@ aside{background:var(--soft);border-right:1px solid var(--line);padding:16px;ove
 </div></dialog>
 <details id="connectionBox" class="connection" open><summary>Conexión privada · Computer Fly</summary><div class="row"><label>Token privado<input id="token" type="password" autocomplete="off"></label><button id="connect" type="button">Conectar</button></div></details>
 <div id="conversation" class="conversation" aria-live="polite"></div><div id="notices" role="status"></div><section id="toolApprovals" aria-label="Aprobaciones"></section>
-<div id="consent" hidden><label id="headlessRow"><span><input id="trustedHeadless" type="checkbox"> Autorizo la ejecución headless. El checkout de prueba no es un sandbox de seguridad.</span></label><label id="museRow"><span><input id="contributorConsent" type="checkbox"> Autorizo Muse Contributor para estos datos de prueba.</span></label></div>
+
 <form id="composer" class="composer"><textarea id="prompt" rows="2" maxlength="32000" placeholder="¿Qué desarrollamos?" disabled></textarea><div class="row"><small id="hint">Pulsa para enviar · mantén 1 s para continuar con «sigue»</small><button type="submit" id="send" disabled aria-label="Enviar mensaje">↑</button></div></form></section></main>
 <script type="module">
 const el=id=>document.getElementById(id);
@@ -79,11 +79,11 @@ function configureModels(){
  const choice=chat?.model??(catalog?.models.find(m=>m.id===prior&&m.configured)?.id??catalog?.models.find(m=>m.configured&&m.engines.length)?.id);
  if(choice)el("model").value=choice;configureEngines(chat?.engine);
 }
-function configureEngines(preferred){const prior=preferred??el("engine").value;el("engine").replaceChildren();for(const e of selectedModel()?.engines??[]){const o=document.createElement("option");o.value=e;o.textContent={openhands:"OpenHands",opencode:"OpenCode",pi:"Pi"}[e]??e;el("engine").append(o)}if([...el("engine").options].some(o=>o.value===prior))el("engine").value=prior;controls()}
-function selectionReady(){const m=selectedModel(),e=el("engine").value;return Boolean(m?.configured&&m.engines.includes(e)&&(e!=="openhands"||el("trustedHeadless").checked)&&(m.provider!=="muse"||el("contributorConsent").checked))}
+function configureEngines(preferred){const prior=preferred??el("engine").value;el("engine").replaceChildren();for(const e of selectedModel()?.engines??[]){const o=document.createElement("option");o.value=e;o.textContent={codex:"Codex"}[e]??e;el("engine").append(o)}if([...el("engine").options].some(o=>o.value===prior))el("engine").value=prior;controls()}
+function selectionReady(){const m=selectedModel(),e=el("engine").value;return Boolean(m?.configured&&m.engines.includes(e))}
 function controls(){
  const loop=red(), ready=Boolean(connection&&policy?.engineRuns&&selectionReady());
- const locked=Boolean(sessionList.find(c=>c.id===connection?.session));el("model").disabled=!connection||locked||busy||submitting;el("engine").disabled=!connection||locked||busy||submitting;el("headlessRow").hidden=el("engine").value!=="openhands";el("museRow").hidden=selectedModel()?.provider!=="muse";el("consent").hidden=!connection||(el("engine").value!=="openhands"&&selectedModel()?.provider!=="muse");
+ const locked=Boolean(sessionList.find(c=>c.id===connection?.session));el("model").disabled=!connection||locked||busy||submitting;el("engine").disabled=!connection||locked||busy||submitting;
  el('send').disabled=submitting||(!loop&&!busy&&(!ready||otherBusy||!el('prompt').value.trim()));
  el('send').dataset.loop=String(loop);el('send').dataset.busy=String(busy);el('send').textContent=loop?'↻':busy?'■':'↑';
  el('send').setAttribute('aria-label',loop?'Detener continuación automática':busy?'Cancelar ejecución':'Enviar mensaje');
@@ -162,8 +162,8 @@ el('connect').onclick=async()=>{
  }catch(e){el('status').textContent=e.message}finally{el('connect').disabled=false}
 };
 el('newChat').onclick=()=>selectChat(newId());
-el('model').onchange=()=>{el('contributorConsent').checked=false;configureEngines()};el('engine').onchange=()=>{el('trustedHeadless').checked=false;controls()};
-el('prompt').oninput=controls;el('trustedHeadless').onchange=controls;el('contributorConsent').onchange=controls;
+el('model').onchange=()=>configureEngines();el('engine').onchange=controls;
+el('prompt').oninput=controls;
 async function send(loop=false){
  if(!connection||submitting)return;
  const conn=connection;submitting=true;controls();
@@ -173,7 +173,7 @@ async function send(loop=false){
   else{
    const prompt=el('prompt').value.trim();if(!prompt||otherBusy||!selectionReady())return;
    const m=selectedModel(),engine=el('engine').value;
-   await api('/runs',{sessionId:conn.session,checkout:sessionList.find(c=>c.id===conn.session)?.checkout??catalog.checkout,engine,provider:m.provider,model:m.id,prompt,loop,trustedHeadless:el('trustedHeadless').checked,contributorConsent:el('contributorConsent').checked},conn);
+   await api('/runs',{sessionId:conn.session,checkout:sessionList.find(c=>c.id===conn.session)?.checkout??catalog.checkout,engine,provider:m.provider,model:m.id,prompt,loop},conn);
    el('prompt').value='';busy=true;if(loop)loopState={sessionId:conn.session,status:'running',turn:1,stop:false};
   }
   await poll();
@@ -219,8 +219,8 @@ async function refreshGateway(conn,gen,showSettings){
  const opened=new Set([...target.querySelectorAll('details[open]')].map(x=>x.dataset.group));
  target.replaceChildren();
  const groups=new Map();
- const names={github:'GitHub',doppler:'Doppler',fly:'Fly.io',vercel:'Vercel',linux:'Linux',chromium:'Chromium / Playwright',playwright:'Chromium / Playwright',browser:'Chromium / Playwright',mcp:'MCP',openhands:'OpenHands',muse:'Muse Contributor'};
- const labels={'github.identity':'Identidad GitHub','github.repo.read':'Consultar repositorio','github.branches.read':'Consultar ramas','github.prs.read':'Consultar pull requests','doppler.names':'Consultar nombres de secretos','doppler.configs.read':'Consultar configuraciones','fly.machines.read':'Consultar máquinas','vercel.projects.read':'Consultar proyectos','linux.info':'Consultar Computer','linux.local.info':'Comprobar Linux local','chromium.version':'Versión Chromium','playwright.version':'Versión Playwright','browser.smoke':'Prueba de navegador','mcp.local.ping':'Comprobar MCP local','openhands.version':'Versión OpenHands'};
+ const names={github:'GitHub',doppler:'Doppler',fly:'Fly.io',vercel:'Vercel',linux:'Linux',chromium:'Chromium / Playwright',playwright:'Chromium / Playwright',browser:'Chromium / Playwright',mcp:'MCP'};
+ const labels={'github.identity':'Identidad GitHub','github.repo.read':'Consultar repositorio','github.branches.read':'Consultar ramas','github.prs.read':'Consultar pull requests','doppler.names':'Consultar nombres de secretos','doppler.configs.read':'Consultar configuraciones','fly.machines.read':'Consultar máquinas','vercel.projects.read':'Consultar proyectos','linux.info':'Consultar Computer','linux.local.info':'Comprobar Linux local','chromium.version':'Versión Chromium','playwright.version':'Versión Playwright','browser.smoke':'Prueba de navegador','mcp.local.ping':'Comprobar MCP local',};
  for(const operation of data.operations){
   const prefix=operation.split('.')[0],name=names[prefix]??prefix;
   if(!groups.has(name)){
@@ -235,9 +235,6 @@ async function refreshGateway(conn,gen,showSettings){
   }
   const probe=document.createElement('button');probe.type='button';probe.className='perm-probe';probe.textContent='Probar';probe.disabled=(data.policy[operation]??'deny')==='deny';probe.onclick=()=>gatewayAction('/tools/request',{operation});actions.append(probe);
   row.append(actions);groups.get(name).append(row);
- }
- if(!groups.has('Muse Contributor')){
-  const details=document.createElement('details');details.className='perm-group';const summary=document.createElement('summary');summary.textContent='Muse Contributor';const text=document.createElement('div');text.className='perm-unavailable';text.textContent='El modelo se configura en Computer; no requiere operaciones de gateway.';details.append(summary,text);target.append(details);
  }
 }
 

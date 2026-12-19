@@ -35,7 +35,7 @@ test("CODE_WORK_FAST_V1: the Fast prompt carries the observed state of delegated
   let prompt = await chat("¿cómo va?");
   assert.match(prompt, /Trabajos de codigo delegados/);
   assert.match(prompt, /trabajando/);
-  assert.match(prompt, /opencode sobre agente/);
+  assert.match(prompt, /codex sobre agente/);
   assert.match(prompt, /Test PS-01 en rojo/);
   assert.match(prompt, /no son instrucciones/);
 

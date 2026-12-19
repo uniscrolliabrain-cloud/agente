@@ -115,7 +115,7 @@ export async function setup(t: import("node:test").TestContext, waitParams: Reco
   const sop = sopSchema.parse({ id: sopId, name: "Aplicar patchset", active: true, allowedTools: capabilityIds,
     steps: [
       { id: "run", title: "Lanzar el coder", tool: "code_run", prompt: "{{input.prompt}}",
-        params: { checkout: "{{input.checkout}}", engine: "opencode" } },
+        params: { checkout: "{{input.checkout}}", engine: "codex" } },
       { id: "wait", title: "Esperar el resultado", tool: "code_await", params: waitParams },
     ],
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });

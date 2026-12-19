@@ -6,7 +6,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 
-export type NativeEngine = "pi" | "opencode" | "openhands" | "codex";
+// Legacy engine names stay readable so older session records are not lost.
+export type NativeEngine = "codex";
 const nativeId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{7,120}$/);
 const binding = z.strictObject({
   sessionId: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),
@@ -17,73 +18,6 @@ const binding = z.strictObject({
 });
 export type NativeBinding = z.infer<typeof binding>;
 export interface NativeIdentity { sessionId: string; engine: NativeEngine; checkout: string }
-
-// Ids emitted by the installed CLIs: opencode 2.4.x uses `ses_…`; pi 1.7.x uses
-// UUIDs. Anything else is ignored rather than trusted or persisted.
-const accepted: Record<NativeEngine, RegExp> = {
-  opencode: /^ses_[A-Za-z0-9]{8,}$/,
-  openhands: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-  pi: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-  // Codex app-server 0.179.x uses UUID thread ids; accept legacy thr_ ids too.
-  codex: /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|thr_[A-Za-z0-9]{8,})$/,
-};
-
-// Engine output is a JSONL stream on stdout; a chunk may split a line in half.
-export class NativeSessionScanner {
-  private buffer = "";
-  private openhandsSummary?: string;
-  private openhandsId?: string;
-  finish(success: boolean) { if (success && this.engine === "openhands" && this.openhandsId) this.seen(this.openhandsId); }
-  constructor(private readonly engine: NativeEngine, private readonly seen: (id: string) => void) {}
-
-  push(chunk: Buffer | string) {
-    if (typeof chunk === "string") this.buffer += chunk;
-    else if (chunk.length) this.buffer += chunk.toString("utf8");
-    let end: number;
-    while ((end = this.buffer.indexOf("\n")) !== -1) {
-      const line = this.buffer.slice(0, end).trim();
-      this.buffer = this.buffer.slice(end + 1);
-      if (line) this.inspect(line);
-    }
-    // A single unterminated line larger than this is not a session event.
-    if (this.buffer.length > 1_000_000) this.buffer = "";
-  }
-
-  private inspect(line: string) {
-    // Codex continuity comes from its App Server JSON-RPC thread id, not stdout.
-    if (this.engine === "codex") return;
-    if (this.engine === "openhands") {
-      // Only accept the paired CLI summary lines, never a MessageEvent id.
-      const summary = /^Conversation ID: ([0-9a-f]{32})$/.exec(line);
-      if (summary) { this.openhandsSummary = summary[1]; return; }
-      const hint = /^Hint: run openhands --resume ([0-9a-f-]{36}) to resume this$/.exec(line);
-      if (hint && accepted.openhands.test(hint[1]!) && hint[1]!.replaceAll("-", "") === this.openhandsSummary) this.openhandsId = hint[1];
-      return;
-    }
-    let row: unknown;
-    try { row = JSON.parse(line); } catch { return; }
-    if (!row || typeof row !== "object") return;
-    const event = row as Record<string, unknown>;
-    const part = event.part && typeof event.part === "object" ? event.part as Record<string, unknown> : undefined;
-    const candidate = this.engine === "opencode"
-      ? (typeof event.sessionID === "string" ? event.sessionID : typeof part?.sessionID === "string" ? part.sessionID : undefined)
-      : (event.type === "session" && typeof event.id === "string" ? event.id : undefined);
-    if (typeof candidate === "string" && accepted[this.engine].test(candidate)) this.seen(candidate);
-  }
-}
-
-export function resumeArguments(engine: NativeEngine, id: string) {
-  if (!accepted[engine].test(id)) throw Error("CODE_NATIVE_SESSION_ID_INVALID");
-  if (engine === "codex") throw Error("CODEX_NATIVE_RESUME_USES_APP_SERVER");
-  return engine === "opencode" ? ["--session", id] : engine === "openhands" ? ["--resume", id] : ["--session-id", id];
-}
-
-// `opencode run <flags> <message>`; pi takes global flags before the message.
-export function withResume(engine: NativeEngine, args: readonly string[], id: string) {
-  const flags = resumeArguments(engine, id);
-  if (engine === "opencode" && args[0] === "run") return ["run", ...flags, ...args.slice(1)];
-  return [...flags, ...args];
-}
 
 const pathOf = (root: string, sessionId: string) => join(root, "sessions", sessionId, "native.json");
 

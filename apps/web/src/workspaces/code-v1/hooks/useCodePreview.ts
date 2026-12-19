@@ -6,7 +6,7 @@ export function useCodePreview(){
  const [chats,setChats]=useState<PreviewConversation[]>([]);
  const [active,setActive]=useState<string|null>(null);
  const [draft,setDraft]=useState("");
- const [selection,setSelection]=useState<CodeSelection>({model:"qwen/qwen3-coder-next",engine:"openhands"});
+ const [selection,setSelection]=useState<CodeSelection>({model:"deepseek/deepseek-v3.2",engine:"codex"});
  const current=chats.find(c=>c.id===active);
  function submit(){
   const value=draft.trim();if(!value)return;

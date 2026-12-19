@@ -43,7 +43,7 @@ export function bootstrapCapabilities(registry: CapabilityRegistry): void {
     { id: "llm_generate", actionType: "Transform", family: "CONTENT", risk: "low", sideEffects: [], requiresApproval: false },
     { id: "transition_entity", actionType: "Update", family: "DATA", risk: "medium", sideEffects: [{ kind: "write", target: "entity", reversible: false }], requiresApproval: false },
     // CODE_RUN_GOVERNED_V1 - el agente de codigo como capacidad gobernada. code_run
-    // lanza un run del motor (OpenCode/Pi/OpenHands) en el Computer sobre su
+    // lanza un run del motor (Codex) en el Computer sobre su
     // checkout y rama propios: escribe en ese workspace, con claim y recibo.
     // code_await solo lee el estado durable del run (journal del bridge).
     { id: "code_run", actionType: "Execute", family: "SOFTWARE", risk: "medium", sideEffects: [{ kind: "write", target: "code-workspace", reversible: false }], requiresApproval: false },

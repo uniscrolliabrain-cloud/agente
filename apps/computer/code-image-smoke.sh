@@ -27,8 +27,10 @@ process.stdin.on("end",()=>{
 });'
 kill "$bridge_pid"
 wait "$bridge_pid" || true
-for engine in pi opencode openhands codex; do
- /usr/local/bin/coder-entrypoint bash -c 'cd /workspace/repos/code-workspace && code-sandbox "$1" --version' _ "$engine"
+/usr/local/bin/coder-entrypoint bash -c 'cd /workspace/repos/code-workspace && code-sandbox codex --version'
+# Retired harnesses must not be installed in the operational image.
+for retired in pi opencode openhands; do
+ if /usr/local/bin/coder-entrypoint bash -c 'command -v "$1"' _ "$retired" >/dev/null; then echo "retired engine present: $retired" >&2; exit 1; fi
 done
 # Codex's own bubblewrap sandbox needs nested user namespaces and is rejected
 # inside the existing outer bubblewrap boundary. Do not nest it: the outer

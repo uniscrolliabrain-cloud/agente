@@ -65,7 +65,7 @@ test("CODE_RUN_GOVERNED_V1: building blocks", () => {
 test("CODE_RUN_GOVERNED_V1: HTTP port maps bridge answers to dispatch outcomes", async () => {
   const requestId = codeRunRequestId("http");
   const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
-  const input = { requestId, sessionId: "task-x", prompt: "p", checkout: "agente", engine: "opencode" as const };
+  const input = { requestId, sessionId: "task-x", prompt: "p", checkout: "agente", engine: "codex" as const };
   const ok = await new HttpCodeBridge("http://bridge", "t", reply(202, { accepted: true, runId: requestId, sessionId: "task-x" }) as never).start(input);
   assert.equal(ok.runId, requestId);
   await assert.rejects(new HttpCodeBridge("http://bridge", "t", reply(409, { error: "busy" }) as never).start(input),
