@@ -27,9 +27,47 @@ process.stdin.on("end",()=>{
 });'
 kill "$bridge_pid"
 wait "$bridge_pid" || true
-for engine in pi opencode openhands; do
+for engine in pi opencode openhands codex; do
  /usr/local/bin/coder-entrypoint bash -c 'cd /workspace/repos/code-workspace && code-sandbox "$1" --version' _ "$engine"
 done
+# Codex's own sandbox uses bubblewrap. Verify it still starts inside the
+# existing outer bubblewrap boundary without widening either sandbox.
+/usr/local/bin/coder-entrypoint bash -ec 'cd /workspace/repos/code-workspace && out="$(code-sandbox codex sandbox -- /bin/echo CODEX_SANDBOX_OK)" && [ "$out" = CODEX_SANDBOX_OK ] && printf "%s\n" "$out"'
+# Verify the Codex App Server handshake inside the existing bridge sandbox.
+/usr/local/bin/coder-entrypoint node --input-type=commonjs <<'JS'
+const { spawn } = require("node:child_process");
+const readline = require("node:readline");
+const proc = spawn("code-sandbox", ["codex", "app-server"], {
+ cwd: "/workspace/repos/code-workspace",
+ env: { ...process.env, CODE_SANDBOX_REQUIRED: "1" },
+ stdio: ["pipe", "pipe", "inherit"],
+});
+const rl = readline.createInterface({ input: proc.stdout });
+let settled = false;
+const timer = setTimeout(() => finish(Error("codex app-server initialize timeout")), 20000);
+function finish(error) {
+ if (settled) return;
+ settled = true;
+ clearTimeout(timer);
+ rl.close();
+ proc.kill("SIGTERM");
+ if (error) { console.error(error.message); process.exit(1); }
+ console.log("codex app-server: initialize OK inside bridge sandbox");
+}
+rl.on("line", line => {
+ let message;
+ try { message = JSON.parse(line); } catch { return; }
+ if (message.id !== 0) return;
+ if (message.error) return finish(Error("codex app-server initialize error"));
+ if (typeof message.result?.userAgent !== "string") return finish(Error("codex app-server missing userAgent"));
+ finish();
+});
+proc.once("error", finish);
+proc.once("exit", (code, signal) => {
+ if (!settled) finish(Error("codex app-server exited before initialize: " + String(code ?? signal)));
+});
+proc.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 0, method: "initialize", params: { clientInfo: { name: "agntia-code-smoke", title: "Agntia Code smoke", version: "0.1.0" } } }) + "\n");
+JS
 mv /usr/local/bin/pi /usr/local/bin/pi-smoke-original
 cat >/usr/local/bin/pi <<'ENGINE'
 #!/bin/sh

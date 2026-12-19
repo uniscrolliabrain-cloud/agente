@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 engine="${1:?engine required}"
 shift
-case "$engine" in pi|opencode|openhands) ;; *) exit 64;; esac
+case "$engine" in pi|opencode|openhands|codex) ;; *) exit 64;; esac
 checkout=/workspace/repos/code-workspace
 [[ "$(pwd -P)" == "$checkout" ]] || exit 65
 [[ -x /usr/bin/bwrap ]] || { echo CODE_SANDBOX_UNAVAILABLE >&2; exit 69; }

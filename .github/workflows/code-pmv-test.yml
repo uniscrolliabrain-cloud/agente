@@ -1,7 +1,7 @@
 name: CODE PMV isolated tests
 on:
   push:
-    branches: [campaign/code-pmv]
+    branches: [campaign/code-pmv, campaign/code-lite-01]
   pull_request:
     paths:
       - '.github/workflows/code-pmv-test.yml'

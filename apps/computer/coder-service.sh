@@ -37,6 +37,7 @@ fi
 command -v openhands >/dev/null
 command -v opencode >/dev/null
 command -v pi >/dev/null
+command -v codex >/dev/null
 [ -f apps/server/src/code/bridge.ts ]
 [ -d node_modules/tsx ]
 exec node --import tsx apps/server/src/code/bridge.ts
