@@ -30,9 +30,9 @@ wait "$bridge_pid" || true
 for engine in pi opencode openhands codex; do
  /usr/local/bin/coder-entrypoint bash -c 'cd /workspace/repos/code-workspace && code-sandbox "$1" --version' _ "$engine"
 done
-# Codex's own sandbox uses bubblewrap. Verify it still starts inside the
-# existing outer bubblewrap boundary without widening either sandbox.
-/usr/local/bin/coder-entrypoint bash -ec 'cd /workspace/repos/code-workspace && out="$(code-sandbox codex sandbox -- /bin/echo CODEX_SANDBOX_OK)" && [ "$out" = CODEX_SANDBOX_OK ] && printf "%s\n" "$out"'
+# Codex's own bubblewrap sandbox needs nested user namespaces and is rejected
+# inside the existing outer bubblewrap boundary. Do not nest it: the outer
+# boundary stays enforced and the bridge uses Codex externalSandbox policy.
 # Verify the Codex App Server handshake inside the existing bridge sandbox.
 /usr/local/bin/coder-entrypoint node --input-type=commonjs <<'JS'
 const { spawn } = require("node:child_process");

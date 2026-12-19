@@ -4,6 +4,7 @@ set -euo pipefail
 umask 077
 engine="${1:?engine required}"
 shift
+# codex: use Codex externalSandbox policy; nested bubblewrap is rejected by CI kernels.
 case "$engine" in pi|opencode|openhands|codex) ;; *) exit 64;; esac
 checkout=/workspace/repos/code-workspace
 [[ "$(pwd -P)" == "$checkout" ]] || exit 65
