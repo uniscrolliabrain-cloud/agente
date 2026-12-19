@@ -10,3 +10,10 @@ Es viable estudiar la independencia de Supabase y Neon sin reconstruir el Store.
 ## Índice
 - [Hallazgos DB01–DB07](01-HALLAZGOS.md)
 - [Arquitectura y campaña propuesta](02-MIGRACION.md)
+
+
+## Biopsia profunda incorporada desde el chat de persistencia
+- [Índice maestro de los 103 hallazgos DB-001–DB-103](biopsia-profunda/README.md)
+- [Anexo de contexto, cálculos, correcciones y límites](biopsia-profunda/ANEXO-CHAT.md)
+
+Los cinco documentos originales están copiados literalmente. Los siete DB01–DB07 anteriores no se reemplazan. El fundador declara que Neon no se usa y que la transferencia excesiva se origina en el UX de carga; pendiente de medición efectiva. MT01 abierto.
