@@ -24,3 +24,8 @@ Total acumulado: 40 hallazgos censados (33 arranque + 7 persistencia), no necesa
 - [Contexto y cálculos del chat](persistencia/biopsia-profunda/ANEXO-CHAT.md).
 
 **Total documental actualizado: 143 entradas** (33 + 7 + 103), con solapamientos, no 143 bugs independientes. Se conservan las numeraciones originales y las bases auditadas. El MT01 profundo sigue abierto; no autoriza cambios funcionales.
+
+## Biopsia transversal — observabilidad (19 diciembre 2026)
+- [Inventario técnico integral de observabilidad](observabilidad/01-INVENTARIO-TECNICO.md): 17 apartados, 542 líneas; archivos, símbolos, mecanismos, contratos, SQL, métricas, wiring, APIs, infraestructura, CI, pruebas y 11 patologías/límites técnicos.
+- Base forense: `c783baed391d7df8bb1568dbeaee0a914629a8f6`. Inspección estática, sin ejecución ni verificación de producción.
+- Las patologías se conservan sin incrementar el contador acumulado de hallazgos hasta reconciliar solapamientos con arranque y persistencia. No autoriza cambios funcionales.
