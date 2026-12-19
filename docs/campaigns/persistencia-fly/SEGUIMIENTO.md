@@ -1,8 +1,8 @@
 # Seguimiento
 
-- Último turno implementado: **008**.
+- Último turno implementado: **009**.
 - Último turno verificado: **001**.
-- Próxima acción: turno **009**, [verificar tendencia en volumen](01-TURNOS-001-010.md#009--verificar-tendencia-en-volumen).
+- Próxima acción: turno **010**, [publicar la línea base reproducible](01-TURNOS-001-010.md#010--publicar-la-línea-base-reproducible).
 - Próximo checkpoint: **010**.
 - Base de partida: `76df995b2540a46698214fe64c833cd8f2a6fdce`.
 
@@ -27,6 +27,8 @@ Actualiza el puntero al cerrar cada turno o checkpoint. GPT actualiza el último
 | 007 | `a5b962d5cd1ba987ad73f4a5f81f596e7ef44fa4` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `tests/persistence.test.ts` 2/2. SKIP local: `tests/core-02/records-rls.test.ts` sin `B01_RLS_FIXTURE_URL`. NOT_RUN: ensayo PostgreSQL 17 del subtest de saturación (queda para CI). | `PF-007 pool saturation` registra esperas, máximo de conexiones activas/en cola, cancelación por `statement_timeout` y recuperación A/B/A. Presupuesto esperado: pool 5, concurrencia 8, `maxActive<=5`, `maxWaiting>=1`, `active=0` al final; medición pendiente. | Instrumentación opcional `instrumentPool: true` en `db.ts`; producción abre el pool sin envoltorio. |
 
 | 008 | `22e815548782d89cad02ce9e5ed2570bdbe34912` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-force-exit tests/gates/store-list-baseline.test.ts` 3/3; `corepack pnpm test:presupuestos`. NOT_RUN: job CI remoto. | Censo observado en el SHA de entrada: 159 llamadas `Store.list`/`TenantScopedStore.list` (field 85, traversal 45, aggregate 25, identity 4). Nueva lectura amplia inducida, consulta SQL extra inducida, movimiento de líneas y reducción de línea base verificados. | Gate AST con TypeScript en `tests/gates/store-list-baseline.test.ts` y línea base `tests/gates/store-list-baseline.json`; script `test:presupuestos` integrado en `ci.yml`; latencia sigue fuera del gate. |
+
+| 009 | `c9f706f30f9cdea9d3e83c4a9902b19b02ff15a2` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-name-pattern="PF-009" tests/vertical-slice-postgres.test.ts`; `corepack pnpm verify:slice --only volume`. PASS Node v24.22.1 local. NOT_RUN: repetición en Node 22 de CI. | `PF-009 volume trend`: propios 2→8→32 hilos: lista devuelve 2/8/32 con 1 consulta y bytes 339/1353/5455; ajenos 2→16→64 con propios fijos en 2: lista, hilo y directorio constantes (1 consulta, 2 filas, 355 bytes), `foreignRises=[]`. | Curvas con PGlite de fixture; endpoints reales de empresa e hilos; paso `volume` en `verify:slice`; motor PostgreSQL 17 queda para el checkpoint. |
 
 Estados de turno `IMPLEMENTADO`, `VERIFICADO` y `BLOQUEADO`. En el recibo de implementación registra inspección, comando focal esperado y `NOT_RUN` si queda para Codex. Separa presupuesto esperado de medición real. Una prueba obligatoria pendiente permite seguir implementando dentro del bloque si el turno siguiente no depende de su resultado. El checkpoint queda abierto hasta reunir evidencia.
 

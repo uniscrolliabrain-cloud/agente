@@ -427,6 +427,13 @@ const pasos: Step[] = [
   { name: "test:focalizado", run: testsFocalizados },
   { name: "smoke", run: smoke },
   { name: "startup", run: startup },
+  {
+    name: "volume",
+    run: () => comando("volume", [
+      process.execPath, TSX, "--import", "./tests/setup.ts", "--test", "--test-timeout=90000",
+      "--test-name-pattern=PF-009", "tests/vertical-slice-postgres.test.ts",
+    ]),
+  },
 ];
 
 function seleccionados(argv: string[]): Step[] {
