@@ -33,6 +33,9 @@ export function codingEnvironment(source:NodeJS.ProcessEnv):NodeJS.ProcessEnv{
 export function codexEnvironment(source:NodeJS.ProcessEnv):NodeJS.ProcessEnv{
  const result=codingEnvironment(source);
  if(source.AGNTIA_CODE)result.AGNTIA_CODE=source.AGNTIA_CODE;
+ // Only repository-scoped GitHub credentials are explicitly forwarded.
+ if(source.GH_TOKEN)result.GH_TOKEN=source.GH_TOKEN;
+ if(source.GITHUB_TOKEN)result.GITHUB_TOKEN=source.GITHUB_TOKEN;
  return result;
 }
 
