@@ -311,7 +311,24 @@
       "turnos": [
         1,
         10
-      ]
+      ],
+      "evidence_campaign": {
+        "commits": "PF-001..PF-010 en campaign/persistencia-fly/secuencial",
+        "artifacts": [
+          "docs/campaigns/persistencia-fly/SEGUIMIENTO.md",
+          "tests/helpers/persistence-profiles.ts",
+          "tests/helpers/query-budget.ts",
+          "tests/core-02/records-rls.test.ts",
+          "tests/cognition-v2-workers.test.ts",
+          "tests/cognition-v2-rag.test.ts",
+          "tests/gates/store-list-baseline.test.ts",
+          "tests/gates/store-list-baseline.json",
+          "tests/vertical-slice-postgres.test.ts",
+          "scripts/verify-vertical-slice.ts"
+        ],
+        "baseline": "159 llamadas Store.list/TenantScopedStore.list: identidad 4, campo 85, agregado 25, recorrido 45",
+        "verification": "PENDIENTE checkpoint Codex 010 sobre el SHA exacto del commit PF-010"
+      }
     },
     {
       "id": "H32",
