@@ -10,7 +10,7 @@ import {
   openRouterLaneKey,
 } from "../apps/server/src/modelos.ts";
 
-const MUSE = "meta/muse-ember-1.1";
+const MUSE = "meta/muse-spark-1.3-contributor";
 const env = { FAST_LLM_PROVIDER: "openrouter", FAST_LLM_MODEL: MUSE, FAST_LLM_API_KEY: "or-fast" };
 const table: ModelosConfig = {
   porDefecto: MUSE,

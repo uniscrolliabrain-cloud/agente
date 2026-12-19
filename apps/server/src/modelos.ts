@@ -1,7 +1,7 @@
 // MODELOS_POR_AGENTE_V1 - el unico sitio donde se decide que modelo usa cada agente.
 //
 // Todo va por OpenRouter: un modelo es su id de OpenRouter
-// (https://openrouter.ai/models), por ejemplo "meta/muse-ember-1.1".
+// (https://openrouter.ai/models), por ejemplo "meta/muse-spark-1.3-contributor".
 //
 //   porDefecto  respaldo cuando el carril Fast no declara un modelo OpenRouter válido.
 //   agentes     por id de persona (la carpeta en clientes/<empresa>/personas),
@@ -21,10 +21,10 @@ import { z } from "zod";
 import { type LaneProfile, laneEnvironment, OPENROUTER_BASE_URL } from "./llm-config.ts";
 
 export const MODELOS: ModelosConfig = {
-  porDefecto: "meta/muse-ember-1.1",
+  porDefecto: "meta/muse-spark-1.3-contributor",
   agentes: {
     // Ejemplo: Juan con otro modelo y una reserva.
-    // juan: { modelo: "deepseek/deepseek-v3.2", reserva: ["meta/muse-spark-1.3"] },
+    // juan: { modelo: "deepseek/deepseek-v3.2", reserva: ["meta/muse-spark-1.3-contributor"] },
   },
   empresas: {
     // Ejemplo: solo en agntia-iadev.

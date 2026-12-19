@@ -39,9 +39,9 @@ primary_region = "fra"
   # deben ser claves de OpenRouter: con la clave de Gemini, OpenRouter da 401
   # y el chat cae a la cadena global (MODEL).
   FAST_LLM_PROVIDER = "openrouter"
-  FAST_LLM_MODEL = "meta/muse-ember-1.1"
+  FAST_LLM_MODEL = "meta/muse-spark-1.3-contributor"
   SLOW_LLM_PROVIDER = "openrouter"
-  SLOW_LLM_MODEL = "meta/muse-spark-1.3"
+  SLOW_LLM_MODEL = "meta/muse-spark-1.3-contributor"
   # El health exige el worker de Cognition V2; en Fly solo hay proceso "app",
   # asi que corre embebido (C07_EMBEDDED_COGNITION_V2).
   COGNITION_V2_EMBEDDED_WORKER = "true"
