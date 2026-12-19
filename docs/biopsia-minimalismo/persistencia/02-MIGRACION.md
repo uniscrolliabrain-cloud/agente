@@ -1,0 +1,16 @@
+# Propuesta de migración — no ejecutada
+
+## Arquitectura candidata
+API y worker Frankfurt -> red privada Fly -> PostgreSQL 17 con pgvector, roles administración/migración/runtime separados, TLS verificado, volúmenes persistentes y backups independientes (pgBackRest, WAL/PITR, destino externo cifrado UE). Observabilidad postgres_exporter. PostgreSQL propio requiere operación, actualizaciones, restauraciones, vigilancia de disco y plan de disponibilidad; instancia única no es HA. Evaluar Fly Managed Postgres como alternativa sin autogestión. Validar precios y características vigentes antes de contratar. PgBouncer solo tras pruebas de transacciones y binding RLS, Patroni/consenso solo cuando se justifique HA autogestionada. No añadir Supabase completo, PostgREST, Redis ni vector DB independiente sin necesidad demostrada. Mantener BUSINESS_DATABASE_URL independiente y archivos/clave de sesión fuera del alcance de sustitución DB sin inventario.
+
+## MT01 — Inventario y destino aislado
+Leer metadatos no sensibles de API/worker: identidad de base, región, versión, extensiones, tablas, índices, roles, RLS, volumen por tabla/tenant, conexiones, backups, auth efectiva. Verificar que API y workers comparten base correcta y no confundir base empresarial. Inventariar datos locales y proveedores/consumidores externos. Fijar RPO/RTO y capacidad con evidencia. Crear destino aislado solo con autorización específica, sin tráfico producción. Identificar y resolver incompatibilidad Cognition V2/shared RLS; no rebajar aislamiento. Certificar privilegios mínimos, TLS, pgvector, backup y restore.
+
+## MT02 — Restauración y certificación
+Backup consistente y restauración aislada (pg_dump/restore para migración lógica; herramientas físicas/PITR para backups propios según compatibilidad). Conservar esquema, secuencias, datos, extensiones, políticas, triggers, roles/grants revisados; no importar superusuario de proveedor indiscriminadamente. Comparar conteos y checksums apropiados, sesiones, usuarios, tenants, RAG, eventos, auditoría, SOP, tareas, cognición, workers y archivos. Probar revocación concurrente, RLS cross-tenant, replay, idempotencia, failover/restore según arquitectura. Benchmark p50/p95 y RTT SQL, tiempo auth y chat, arranque frío/caliente, consultas y pool, sin producción ni datos reales innecesarios. No cambiar origen.
+
+## MT03 — Cutover controlado y rollback
+Aprobación explícita, ventana y plan de mantenimiento; detener admisión/escrituras y drenar workers; sincronizar cambios finales, verificar identidad, esquema y datos destino; actualizar API y todos los workers coordinadamente, no tolerar cambio parcial. Verificar salud, autoridad, RAG y operación real. Mantener origen intacto y protegido de escrituras durante ventana rollback. Si destino recibió escrituras, reconciliarlas antes de volver; no perderlas con simple cambio de DSN. Retirar proveedores antiguos solo tras aceptación, período de estabilidad y restauración independiente demostrada. Recibo SHA, métricas, test, riesgos, rollback. No ejecutar automáticamente esta propuesta.
+
+## Rendimiento
+Simulación 17 lecturas secuenciales: 100 ms RTT = 1700 ms de red vs 2 ms = 34 ms; no es benchmark. Eliminar redundancias además de acercar DB. Medir coste por tenant según invariantes del registro general. No atribuir regresión de 19 s a DB sin medición.

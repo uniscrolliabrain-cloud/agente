@@ -11,3 +11,10 @@
 - [04 — Campaña propuesta y mediciones](04-RECUPERACION.md)
 
 Prioridad: disponibilidad y versiones efectivas; medir autenticación, arranque, centro de mando, sondeos y bundle. No atribuir segundos sin medición. Registro acumulativo para biopsias futuras. Solo documentación; no autoriza implementación o despliegue.
+
+## Segunda biopsia — persistencia (19 diciembre 2026)
+- [Persistencia: índice y dictamen](persistencia/README.md)
+- [7 defectos y evidencias](persistencia/01-HALLAZGOS.md)
+- [Migración propuesta en tres macroturnos](persistencia/02-MIGRACION.md)
+
+Total acumulado: 40 hallazgos censados (33 arranque + 7 persistencia), no necesariamente 40 bugs independientes confirmados. Base específica persistencia: c783baed391d7df8bb1568dbeaee0a914629a8f6.
