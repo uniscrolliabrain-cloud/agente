@@ -1,8 +1,8 @@
 # Seguimiento
 
-- Último turno implementado: **005**.
+- Último turno implementado: **006**.
 - Último turno verificado: **001**.
-- Próxima acción: turno **006**, [medir fan-out cognitivo](01-TURNOS-001-010.md#006--medir-fan-out-cognitivo).
+- Próxima acción: turno **007**, [saturar el pool en fixture](01-TURNOS-001-010.md#007--saturar-el-pool-en-fixture).
 - Próximo checkpoint: **010**.
 - Base de partida: `76df995b2540a46698214fe64c833cd8f2a6fdce`.
 
@@ -21,6 +21,8 @@ Actualiza el puntero al cerrar cada turno o checkpoint. GPT actualiza el último
 | 004 | `4e427fedeb32617e6b508adc73fea9f77d93eba8` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm verify:slice --only startup` (3/3 arranques válidos, 20 peticiones calientes cada uno, HTTP 200). PASS Node v24.22.1 local. NOT_RUN: repetición en Node 22 de CI. | `PF-004 startup budget` registra `fixtureMs`, `spawnToSocketMs`, `spawnToReadinessMs`, `spawnToFirstAuthMs` y fases derivadas; timeout de 20 s invalida la muestra. Local: socket 5350/2886/3221 ms, readiness 5435/2928/3263 ms, primera ruta autenticada 5876/3255/3632 ms; calientes p95 48/54/55 ms. | Traza `AGENTE_STARTUP_TRACE=1` opcional en `index.ts` (sin salida por defecto); paso `startup` en `verify:slice`; fixture preparado antes de spawn y cronometrado aparte. |
 
 | 005 | `af86298ee56384f65e2c4162d14389d816640bcc` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-name-pattern="PF-005" tests/cognition-v2-workers.test.ts`. PASS Node v24.22.1 local. NOT_RUN: repetición en Node 22 de CI. | `PF-005 idle budget`: ventana/cadencia explícitas (task 600 ms/100 ms; cognition 250–1200 ms/500 ms). Desactivado: 0 ticks y 0 consultas en ambos módulos. Cola vacía: task 6 ticks, 12 consultas; cognition 3 ticks por lane, 31 consultas. Job activo: 1 ejecución, 3 ticks, 13 consultas. | Contadores solo de fixture en `tests/cognition-v2-workers.test.ts`; no se añade instrumentación a `worker-entry.ts` ni `cognition-worker-entry.ts` para no crear coste en producción. |
+
+| 006 | `7adda833753ed6d6f8c0efba4eb19b735285790c` | IMPLEMENTADO | PASS local: `corepack pnpm typecheck`; `corepack pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=60000 --test-name-pattern="PF-006" tests/cognition-v2-rag.test.ts`. PASS Node v24.22.1 local. NOT_RUN: repetición en Node 22 de CI. | `PF-006 cognitive fan-out`: mismo turno, `maxTokens=4000`, `maxRefs=10`. Perfil base (1 fuente ajena) y expandido (16) dan 25 consultas, 12 filas, 1 candidato, 1 ref, 276 bytes y `trust=untrusted_data`; proveedor 0.001 ms y datos 46/30 ms (locales). | Observador opcional `runtime.context.observe` en `context.ts`; nulo en producción. Proveedor de embeddings simulado; no demuestra proveedor real. |
 
 Estados de turno `IMPLEMENTADO`, `VERIFICADO` y `BLOQUEADO`. En el recibo de implementación registra inspección, comando focal esperado y `NOT_RUN` si queda para Codex. Separa presupuesto esperado de medición real. Una prueba obligatoria pendiente permite seguir implementando dentro del bloque si el turno siguiente no depende de su resultado. El checkpoint queda abierto hasta reunir evidencia.
 

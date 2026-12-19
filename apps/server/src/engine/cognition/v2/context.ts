@@ -113,6 +113,15 @@ export interface CognitivePolicy {
   // Must revalidate current membership/policy, not trust claims from a prompt.
   authorize(identity: CognitiveIdentity, record?: CognitiveRecord): Promise<boolean>;
 }
+
+/** PF-006: optional fixture observer for fan-out measurements. Never required in production. */
+export interface ContextMeasurement {
+  candidates: number;
+  eligible: number;
+  refs: number;
+  segments: number;
+  contextBytes: number;
+}
 export interface ContextSnapshotV2 {
   schemaVersion: "2.0"; id: string; identity: CognitiveIdentity;
   refs: { id: string; revision: number; sourceEventId: string; kind?: "longitudinal" }[];
@@ -127,6 +136,8 @@ export interface ContextSnapshotV2 {
   professionalScopeDigest?: string;
 }
 export class ContextServingFacade {
+  /** Set only by measurement fixtures; undefined adds no work in production. */
+  observe?: (measurement: ContextMeasurement) => void;
   private readonly professionalPass = new AsyncLocalStorage<{scope: ProfessionalRagScope; assertAuthorized: () => Promise<void>; pins?: readonly {sourceId:string;sourceVersion:string}[]}>();
   /** Server-side only. The caller must revalidate the publication and bindings. */
   async withProfessionalScope<T>(identity: CognitiveIdentity, rawScope: ProfessionalRagScope, verify: () => Promise<void>, work: () => Promise<T>, pins?: readonly {sourceId:string;sourceVersion:string}[]): Promise<T> {
@@ -394,6 +405,10 @@ export class ContextServingFacade {
       createdAt: new Date(this.clock()).toISOString(), expiresAt: new Date(this.clock() + 60000).toISOString(),
       digest: digest(content), truncated: narrativeTruncated || records.length > Math.min(200, options.maxRefs * 8) || eligible.length > refs.filter(ref=>ref.kind===undefined).length };
     await this.projections.db.rawQuery(`INSERT INTO cognition_v2_snapshots(tenant,id,actor,data) VALUES($1,$2,$3,$4::jsonb)`, [identity.tenantId, snapshot.id, identity.actorId, JSON.stringify(snapshot)]);
+    this.observe?.({
+      candidates: records.length, eligible: eligible.length, refs: refs.length, segments: segments.length,
+      contextBytes: segments.reduce((total, segment) => total + Buffer.byteLength(segment.text, "utf8"), 0),
+    });
     return snapshot;
   }
   /** CONTEXT_RETRY_V1 - the background worker may store a card while a turn is choosing its
