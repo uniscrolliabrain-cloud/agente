@@ -945,6 +945,167 @@
       "owner": "AG05",
       "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/persistencia/biopsia-profunda/MT01-profundizacion-05.md#L22",
       "status": "PENDIENTE_RECONCILIAR"
+    },
+    {
+      "id": "UX-001",
+      "owner": "AG08",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L47",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX"
+    },
+    {
+      "id": "UX-002",
+      "owner": "AG07",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L50",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX"
+    },
+    {
+      "id": "UX-003",
+      "owner": "AG07",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L53",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX"
+    },
+    {
+      "id": "UX-004",
+      "owner": "AG07",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L56",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX"
+    },
+    {
+      "id": "UX-005",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L59",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX"
+    },
+    {
+      "id": "UX-006",
+      "owner": "AG08",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L62",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX"
+    },
+    {
+      "id": "UX-007",
+      "owner": "AG06",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L65",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX"
+    },
+    {
+      "id": "UX-008",
+      "owner": "AG08",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/01-INVENTARIO-COMMITS.md#L68",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "UX"
+    },
+    {
+      "id": "OBS-01",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L504",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-02",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L505",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-03",
+      "owner": "AG01",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L506",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-04",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L507",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-05",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L508",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-06",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L509",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-07",
+      "owner": "AG05",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L510",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-08",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L511",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-09",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L512",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-10",
+      "owner": "AG04",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L513",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-11",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/observabilidad/01-INVENTARIO-TECNICO.md#L514",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "OBSERVABILIDAD"
+    },
+    {
+      "id": "OBS-COST-01",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md#L34",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "AMPLIACION_COSTE"
+    },
+    {
+      "id": "OBS-COST-02",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md#L38",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "AMPLIACION_COSTE"
+    },
+    {
+      "id": "OBS-COST-03",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md#L40",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "AMPLIACION_COSTE"
+    },
+    {
+      "id": "OBS-COST-04",
+      "owner": "AG09",
+      "evidence": "https://github.com/uniscrolliabrain-cloud/agente/blob/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo/regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md#L44",
+      "status": "PENDIENTE_RECONCILIAR",
+      "source": "AMPLIACION_COSTE"
     }
   ]
 }

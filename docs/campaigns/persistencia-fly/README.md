@@ -2,7 +2,7 @@
 
 Se preparan doce ramas de ejecución para certificar el Store y cada circuito contra PostgreSQL limpio. Se define el coste junto al comportamiento y se ensaya la migración por dominio con una sola fuente escritora en cada fase.
 
-Base de código `c783baed391d7df8bb1568dbeaee0a914629a8f6`. Fuente forense fijada en `26c02d6c42276d393ecd8e0d47b2a2c78eaa4901`. El censo asigna 143 entradas documentales, con solapamientos, a un responsable principal. Incluye la evidencia de arranque y persistencia y conserva las biopsias UX y observabilidad como fuentes complementarias. [Biopsia y política](https://github.com/uniscrolliabrain-cloud/agente/tree/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo)
+Base de código `c783baed391d7df8bb1568dbeaee0a914629a8f6`. Fuente forense fijada en `26c02d6c42276d393ecd8e0d47b2a2c78eaa4901`. El censo asigna 166 referencias documentales, con solapamientos, a un responsable principal. Son 143 entradas de arranque y persistencia más 8 de UX, 11 de observabilidad y 4 ampliaciones de coste. [Biopsia y política](https://github.com/uniscrolliabrain-cloud/agente/tree/26c02d6c42276d393ecd8e0d47b2a2c78eaa4901/docs/biopsia-minimalismo)
 
 ## Lanzamiento
 
@@ -29,4 +29,4 @@ Pasa al agente su enlace de rama y el siguiente mensaje.
 2. AG03 y AG05–AG10 pueden medir y probar fixtures desde el inicio. Incorporan los contratos de la primera oleada cuando exista un SHA verde y revisable. La dependencia limita el cableado, con trabajo independiente en paralelo.
 3. AG12 integra y reaudita en `campaign/persistencia-fly/cierre` después de que lleguen las entregas. Cada agente deja sus commits en su rama y su SHA final en el recibo. La convergencia se hace de forma serial y comprobable.
 
-[Encargo común](PROMPT.md) · [Auditoría de partida](AUDITORIA-BASE.md) · [Censo](CENSO.json) · [Infraestructura](INFRA.md) · [Integración y segunda auditoría](CONVERGENCIA.md)
+[Condiciones vinculantes de cierre](CIERRE.md) · [Encargo común](PROMPT.md) · [Auditoría de partida](AUDITORIA-BASE.md) · [Censo](CENSO.json) · [Infraestructura](INFRA.md) · [Integración y segunda auditoría](CONVERGENCIA.md)
