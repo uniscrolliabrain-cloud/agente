@@ -33,3 +33,5 @@ Total acumulado: 40 hallazgos censados (33 arranque + 7 persistencia), no necesa
 ## Biopsia transversal — regresiones UX → backend (19 diciembre 2026)
 - [MT01: inventario forense de commits y ramas](regresiones-ux-backend/01-INVENTARIO-COMMITS.md): 254 commits fechados, diff neto de 206 archivos, 37 ramas comparadas, ocho hallazgos/riesgos con atribución temporal y estado de montaje.
 - Base main `c783baed391d7df8bb1568dbeaee0a914629a8f6`. MT02: reconstrucción y cuantificación de circuitos; MT03: saneamiento y gates. No sumar al contador maestro hasta reconciliar solapamientos. Solo documentación.
+
+- [MT02: circuitos y presupuestos computacionales](regresiones-ux-backend/02-CIRCUITOS-Y-COSTES.md): fan-out de SQL/store, coste de snapshots y ledger, censo e idempotencia tardía, escenarios de escalabilidad, criterios de cierre. Cifras estáticas, no benchmarks; sin sumar al contador maestro.
