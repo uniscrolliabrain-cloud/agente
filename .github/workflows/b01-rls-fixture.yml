@@ -15,6 +15,8 @@ on:
       - tests/cognition-v2-postgres.test.ts
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
+      - tests/termux-persistence.test.ts
+      - tests/helpers/termux-persistence.ts
       - .github/workflows/b01-rls-fixture.yml
   pull_request:
     paths:
@@ -29,6 +31,8 @@ on:
       - tests/cognition-v2-postgres.test.ts
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
+      - tests/termux-persistence.test.ts
+      - tests/helpers/termux-persistence.ts
       - .github/workflows/b01-rls-fixture.yml
 permissions:
   contents: read
@@ -75,3 +79,11 @@ jobs:
         run: |
           docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_cognition_test
           pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-concurrency=1 tests/cognition-v2-postgres.test.ts tests/cognition-v2-rls.test.ts tests/cognition-v2-rls-modules.test.ts tests/viva-c10-positive-slice.test.ts
+      - name: Termux synthetic persistence fixture
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          TERMUX_PERSISTENCE_FIXTURE_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_termux_fixture
+          ALLOW_NETWORK: '0'
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_termux_fixture
+          pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-persistence.test.ts
