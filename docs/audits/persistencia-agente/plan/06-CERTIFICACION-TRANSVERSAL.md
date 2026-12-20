@@ -28,3 +28,6 @@ R08 arranque → readiness → worker idle → carga → shutdown → restart; g
 Rutas de tests enumeradas en árbol; no afirmar cobertura completa sin leer y ejecutar cada fixture.
 ## Cortes
 004 R01,R05 focal,R06 smoke; 008 añade R08 y budgets; 012 añade R02,R04,R05 completos; 016 añade R03,R07 y egress negativo; 020 todos + upgrade/restore y suite. En cada MC ejecutar recorridos afectados y regresión previa; cortes no sustituyen pruebas focales. Cada recibo lista rutas realmente montadas, tablas/kinds, autoridad, invariantes, comandos, resultados, métricas antes/después, IDs y residual. FAIL/NOT_RUN obligatorio bloquea certificación; SKIP solo si cobertura equivalente demostrada. No declarar OPPO real certificado por CI.
+
+## Ajuste final
+Base e51d469f80ed63cc7873d0e4e0a45935da173b39, código b62bd4f7c9d168415fa73050b0a2ed698056a105. MC001 acotado a censo, asignación de IDs y baseline ejecutada (Hola: consultas, filas, bytes, inferencias; volumen propio fijo y ajeno creciente). Investigación exhaustiva en MC responsable. Regresiones Termux desde MC001; CAS/transacciones requieren claims, recibos y replay en MC003. OPPO físico aplazado. MT08 no requerido.
