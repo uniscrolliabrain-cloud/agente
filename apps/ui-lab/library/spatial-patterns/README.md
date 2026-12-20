@@ -1,0 +1,2 @@
+# Spatial patterns
+Separate semantic graph from geometry and animation. A layout is a projection of stable node IDs and typed edges, not a mutation of knowledge. Render targets optional. Patterns remain conceptual until implemented and tested. Future folders: geometries, layouts, behaviors, morphologies, transitions, scripts. Preserve focus and selection across transformations; reduced motion fallback. Scientific forms are inspirations, not claims of mathematical fidelity.
