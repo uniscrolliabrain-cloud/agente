@@ -125,3 +125,6 @@ CI 50663281471 verde, 49 PASS por versión. HEAD 020 no disparó workflow por fi
 
 ### Certificación acumulada 02
 CI 50667092743: FAIL en typecheck PG17/18, TS7022 en tests/termux-persistence.test.ts:482; suites posteriores NOT_RUN. Se añade anotación explícita de tipo al evento recuperado. Nueva validación pendiente.
+
+### Certificación acumulada 03
+SHA 0ef447fccef21ea1d335db19ef7f20434231794f; CI 50668196368 SUCCESS PG17 y PG18, typecheck y cuatro suites verdes. Evidencia sintética exclusivamente; scripts Android y aislamiento real pendientes de ensayo. No autoriza arranque de copia real ni merge.
