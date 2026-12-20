@@ -120,6 +120,7 @@ export interface Config {
   allowedOrigins: string[];
   // CONFIG_AUTH_PROVIDER_V1 - proveedor de auth (Campana 2b anade Supabase).
   authProvider: "session" | "supabase";
+  personalSession?: { email: string; launchKey: string };
   // CONFIG_SUPABASE_JWT_V1 - verificacion criptografica del JWT.
   // `jwtSecret` (SUPABASE_JWT_SECRET) habilita HS256; `supabaseUrl` habilita
   // JWKS (RS256/ES256), que es lo que usa Supabase hoy. Si no hay ninguna de
@@ -276,5 +277,19 @@ export function readConfig(): Config {
     );
   if (mode === "sample" && !["127.0.0.1", "localhost", "::1"].includes(config.host))
     throw new Error("Sample workspace is local-only. HOST must be a loopback address.");
+  const personalEmail = process.env.AGNTIA_PERSONAL_EMAIL?.trim().toLowerCase();
+  const personalKey = process.env.AGNTIA_PERSONAL_LAUNCH_KEY?.trim();
+  if (personalEmail || personalKey) {
+    if (process.env.NODE_ENV !== "development" || mode !== "sample" ||
+        config.host !== "127.0.0.1" || config.authProvider !== "session" ||
+        config.publicUrl !== `http://127.0.0.1:${port}` ||
+        !config.allowedOrigins.includes("http://127.0.0.1:5173")) {
+      throw new Error("Personal session requires the loopback development profile.");
+    }
+    if (!personalEmail || !/^[^\s@]+@[^\s@]+$/.test(personalEmail) || !personalKey || !/^[a-f0-9]{64}$/.test(personalKey)) {
+      throw new Error("Invalid personal session configuration.");
+    }
+    config.personalSession = { email: personalEmail, launchKey: personalKey };
+  }
   return config;
 }

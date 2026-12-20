@@ -1,6 +1,6 @@
 import { DEMO_TOKEN, DEMO_TENANT_ID } from "../demo/tenant";
 import { demoUser } from "../demo/fixtures";
-import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, setSession, bindSessionTenant } from "./client";
+import { ApiError, apiFetch, captureSession, clearSession, isDemoSession, isPersonalBrowser, setSession, bindSessionTenant } from "./client";
 
 export interface AuthUser {
   id: string;
@@ -24,16 +24,35 @@ export interface LoginResponse {
 
 const USER_KEY = "agente_user";
 
-export async function loginWithCredentials(
-  email: string,
-  password: string,
-): Promise<LoginResponse> {
-  const pending=captureSession();
-  const res = await fetch("/api/auth/login", {
+export function loginWithCredentials(email: string, password: string): Promise<LoginResponse> {
+  return startLogin("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
+}
+
+export function isPersonalEntry(): boolean {
+  return isPersonalBrowser() && new URLSearchParams(window.location.search).get("personal") === "1";
+}
+
+let personalLogin: Promise<LoginResponse> | undefined;
+export function openPersonalSession(): Promise<LoginResponse> | undefined {
+  if (!isPersonalEntry()) return;
+  if (personalLogin) return personalLogin;
+  const launchKey = new URLSearchParams(window.location.hash.slice(1)).get("personal");
+  if (launchKey === null) return;
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  personalLogin = startLogin("/api/auth/personal", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${launchKey}` },
+  }, true).finally(() => { personalLogin = undefined; });
+  return personalLogin;
+}
+
+async function startLogin(path: string, request: RequestInit, personal = false): Promise<LoginResponse> {
+  const pending = captureSession();
+  const res = await fetch(path, request);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(
@@ -44,7 +63,8 @@ export async function loginWithCredentials(
   // El modo lo manda el servidor: forzarlo a "live" hacia que el badge del header mintiera
   // en un deployment sample.
   pending.assertCurrent();
-  setSession({ token: data.token, mode: data.mode ?? "live", ...(data.user.tenantId?{tenantId:data.user.tenantId}:{}) });
+  if (personal) personalLogin = undefined;
+  setSession({ token: data.token, mode: data.mode ?? "live", ...(data.user.tenantId?{tenantId:data.user.tenantId}:{}), ...(personal ? { personal: true } : {}) });
   localStorage.setItem(USER_KEY, JSON.stringify(data.user));
   return data;
 }
@@ -88,14 +108,14 @@ export async function me(): Promise<AuthUser> {
  */
 export async function switchCompany(tenantId: string): Promise<void> {
   const { session } = captureSession();
-  if (!session || session.mode !== "live" || isDemoSession()) throw new ApiError(403, "La demo no cambia de empresa");
+  if (!session || (session.mode !== "live" && !session.personal) || isDemoSession()) throw new ApiError(403, "La demo no cambia de empresa");
   const result = await apiFetch<{ ok: boolean; tenantId: string; token: string }>("/api/auth/switch-tenant", {
     method: "POST",
     body: { tenantId },
   });
   if (!result?.ok || result.tenantId !== tenantId || typeof result.token !== "string" || !result.token)
     throw new ApiError(409, "El servidor no confirmó el cambio de empresa");
-  setSession({ token: result.token, mode: "live", tenantId });
+  setSession({ ...session, token: result.token, tenantId });
 }
 
 export function cachedUser(): AuthUser | null {

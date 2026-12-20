@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState,useSyncExternalStore} from "react";
-import {loginDemo as loginDemoTenant,loginWithCredentials,logoutServer,me,type AuthUser} from "../api/auth";
+import {loginDemo as loginDemoTenant,loginWithCredentials,logoutServer,me,openPersonalSession,isPersonalEntry,type AuthUser} from "../api/auth";
 import {captureSession,getSessionRevision,subscribeToSessionChanges} from "../api/client";
 
 export interface AuthState {
@@ -14,8 +14,18 @@ export function useAuth(){
   const [error,setError]=useState<string|null>(null);
   useEffect(()=>{
     const pending=captureSession(),session=pending.session;
-    if(!session){setState({revision,auth:signedOut,booting:false});return;}
     let cancelled=false;
+    const opening = openPersonalSession();
+    if (opening) {
+      setState({revision,auth:signedOut,booting:true});
+      void opening.catch(err => {
+        if (cancelled || !pending.isCurrent()) return;
+        setError(err instanceof Error ? err.message : "No se pudo iniciar la sesión personal");
+        setState({revision,auth:signedOut,booting:false});
+      });
+      return () => { cancelled=true; };
+    }
+    if(!session){setState({revision,auth:signedOut,booting:false});return;}
     setState(previous=>previous?.revision===revision?previous:{revision,auth:signedOut,booting:true});
     void me().then(fresh=>{
       if(cancelled||!pending.isCurrent())return;
@@ -47,5 +57,6 @@ export function useAuth(){
       setState({revision:current.revision,auth:{isAuthenticated:true,mode:res.mode,user:res.user},booting:false});
   },[]);
   const current=state?.revision===revision?state:null;
-  return {...(current?.auth??signedOut),error,booting:current?.booting??true,login,loginDemo,logout};
+  const personal = isPersonalEntry() || captureSession().session?.personal === true;
+  return {...(current?.auth??signedOut),personal,error,booting:current?.booting??true,login,loginDemo,logout};
 }
