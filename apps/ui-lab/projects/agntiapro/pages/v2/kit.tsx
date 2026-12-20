@@ -1,0 +1,58 @@
+import type { ReactNode } from "react";
+import { ArrowLeft, Check, Clock3, Home, LayoutGrid, ListChecks, MessageCircle, MoreVertical } from "lucide-react";
+import { BrandMark } from "../../../../../web/src/components/BrandMark";
+import "./v2.css";
+
+/* Kit V2 de AgntiaPro para WeLabs: piezas reutilizables sacadas de las referencias. */
+
+export function Screen({ children, nav = "LAIA" }: { children: ReactNode; nav?: string | null }) {
+  return <div className="v2x"><div className="v2x-wave" aria-hidden />{children}{nav !== null && <BottomNav active={nav} />}</div>;
+}
+
+export function Mark({ size = 34 }: { size?: number }) { return <BrandMark size={size} />; }
+
+export function AppHeader({ title, sub, more }: { title: string; sub?: string; more?: boolean }) {
+  return <header className="v2x-head">
+    <button className="v2x-back" aria-label="Volver"><ArrowLeft size={20} /></button>
+    <span className="v2x-head-mark"><Mark size={40} /></span>
+    <div className="v2x-head-text"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
+    {more && <button className="v2x-more" aria-label="Más"><MoreVertical size={20} /></button>}
+  </header>;
+}
+
+export function BottomNav({ active }: { active: string }) {
+  const items: [string, ReactNode][] = [["Inicio", <Home size={25} />], ["Apps", <LayoutGrid size={25} />], ["LAIA", <Mark size={30} />], ["Mensajes", <MessageCircle size={25} />], ["Tareas", <ListChecks size={25} />]];
+  return <nav className="v2x-nav" aria-label="Navegación principal">{items.map(([label, icon]) =>
+    <button key={label} className={(label === active ? "on " : "") + (label === "LAIA" ? "laia" : "")} aria-current={label === active ? "page" : undefined}>{icon}<span>{label}</span></button>)}</nav>;
+}
+
+export function Band({ icon, title, refLabel }: { icon: ReactNode; title: ReactNode; refLabel?: string }) {
+  return <div className="v2x-band"><span className="v2x-band-ico">{icon}</span><h3>{title}</h3>{refLabel && <span className="v2x-ref">{refLabel}</span>}</div>;
+}
+
+export function Rows({ rows }: { rows: [string, string, boolean?][] }) {
+  return <div className="v2x-rows">{rows.map(([k, v, neg]) => <div key={k}><span>{k}</span><span className={neg ? "neg" : ""}>{v}</span></div>)}</div>;
+}
+
+export function Timeline({ items }: { items: { text: ReactNode; time?: string; wait?: boolean }[] }) {
+  return <ol className="v2x-timeline">{items.map((it, i) => <li key={i} className={it.wait ? "wait" : ""}>
+    <span className={"v2x-dot" + (it.wait ? " wait" : "")}>{it.wait ? <Clock3 size={16} /> : <Check size={17} strokeWidth={3} />}</span>
+    <div>{it.time && <small>{it.time}</small>}<p>{it.text}</p></div></li>)}</ol>;
+}
+
+export function Kpis({ items, money }: { items: [string, string][]; money?: ReactNode }) {
+  return <section className="v2x-card"><div className="v2x-kpis">{items.map(([n, l]) => <div key={l}><strong>{n}</strong><span>{l}</span></div>)}</div>
+    {money && <div className="v2x-money"><span className="v2x-coin">€</span>{money}</div>}</section>;
+}
+
+export function Note({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return <div className="v2x-note"><span className="v2x-note-ico">{icon}</span><p>{children}</p></div>;
+}
+
+export function Actions({ secondary, primary, primaryIcon }: { secondary: ReactNode; primary: ReactNode; primaryIcon?: ReactNode }) {
+  return <div className="v2x-actions"><button className="v2x-btn lilac">{secondary}</button><button className="v2x-btn gold">{primaryIcon}{primary}</button></div>;
+}
+
+export function Avatar({ name, brand }: { name: string; brand?: boolean }) {
+  return <span className={"v2x-avatar" + (brand ? " brand" : "")}>{brand ? <Mark size={30} /> : name.slice(0, 1)}</span>;
+}

@@ -29,8 +29,20 @@ const ChatTransversalV3=lazy(()=>import("./chat-transversal-v3/ChatTransversalV3
 const DocumentsExplorer=lazy(()=>import("./documents-explorer/DocumentsExplorer"));
 const KnowledgeV1=lazy(()=>import("./knowledge-v1/KnowledgeWorkspace"));
 const KnowledgeV4=lazy(()=>import("./knowledge-v4/KnowledgeWorkspace"));
+const V2Inicio=lazy(()=>import("../projects/agntiapro/pages/v2/Inicio"));
+const V2Menu=lazy(()=>import("../projects/agntiapro/pages/v2/Menu"));
+const V2Chat=lazy(()=>import("../projects/agntiapro/pages/v2/Chat"));
+const V2Equipo=lazy(()=>import("../projects/agntiapro/pages/v2/Equipo"));
+const V2Permiso=lazy(()=>import("../projects/agntiapro/pages/v2/Permiso"));
+const V2Presupuesto=lazy(()=>import("../projects/agntiapro/pages/v2/Presupuesto"));
 export type Preview={id:string;name:string;category:string;description:string;Component:ComponentType;status:"fixture"|"demo"|"api";};
 export const previews:Preview[]=[
+{id:"v2-inicio",name:"V2 · Inicio briefing",category:"AgntiaPro V2",description:"Nuevo branding: saludo, cifras con banda dorada, lo ocurrido y tu equipo",Component:V2Inicio,status:"fixture"},
+{id:"v2-menu",name:"V2 · Menú con chats paralelos",category:"AgntiaPro V2",description:"Pestañas, Más, Chats paralelos y pie con Ajustes, Buscar y Nuevo chat",Component:V2Menu,status:"fixture"},
+{id:"v2-chat",name:"V2 · Chat",category:"AgntiaPro V2",description:"Cabecera de cristal, mensaje en tarjeta, pasos de herramienta y compositor limpio",Component:V2Chat,status:"fixture"},
+{id:"v2-equipo",name:"V2 · Tu equipo",category:"AgntiaPro V2",description:"Fichas de empleados digitales con estado en vivo",Component:V2Equipo,status:"fixture"},
+{id:"v2-permiso",name:"V2 · Solicitud de permiso",category:"AgntiaPro V2",description:"LAIA propone, tú decides: ficha, verificación y Denegar/Permitir",Component:V2Permiso,status:"fixture"},
+{id:"v2-presupuesto",name:"V2 · Presupuesto con evidencias",category:"AgntiaPro V2",description:"Tarjeta con banda dorada, importes y línea de tiempo",Component:V2Presupuesto,status:"fixture"},
 {id:"full-app",name:"Aplicación completa",category:"Aplicación",description:"App.tsx original, navegación y shell reales en tenant demo",Component:FullApp,status:"demo"},
 {id:"landing",name:"Landing",category:"Público",description:"Landing real recuperada de la rama de diseño, aislada en UI Lab",Component:Landing,status:"demo"},
 {id:"login-v3",name:"Login V3 · Acceso",category:"Público",description:"Acceso editorial V3: OAuth, LAIA sin cuenta, contraseña e invitación, sin servicios conectados",Component:LoginV3,status:"fixture"},
