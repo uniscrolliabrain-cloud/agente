@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Pasos 006–007 verificados en CI; 008 implementado, CI pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Pasos 006–008 verificados en CI; 009 implementado, CI pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -11,8 +11,9 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 005 | VERIFICADO | `637591f` + `f46b287` | Diagnóstico y esquema verificados con rol restringido en PG17/18; fixture separado del CI general. Evidencias del corte abajo. |
 | 006 | VERIFICADO | `cb5231df32e183166d524e4d8c2c5ce768f7e9dd` | PG17/18 34 PASS cada uno, 0 skips, 2 TODO previstos de 009; [run 50640626799](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640626799); typecheck NOT_RUN. |
 | 007 | VERIFICADO | `65a8d3bd8bb5dee13ee8a1049f08ed91d37af508` | PG17/18 36 PASS cada uno, 0 skips, 2 TODO previstos; [run 50640881472](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640881472); typecheck NOT_RUN. |
-| 008 | IMPLEMENTADO | feat(termux): dump lógico PostgreSQL | CLI explícito, pg_dump custom, pgpass privado y pg_restore --list; CI/typecheck NOT_RUN. |
-| 009–010 | PENDIENTE | — | Siguiente 009 |
+| 008 | VERIFICADO | `09b657c959ad24d958d50b601524de797bbbec49` | PG17/18 37 PASS cada uno, 2 TODO previstos, 0 skips; dump, catálogo/datos, autenticación fallida y herramienta ausente PASS; [run 50641304041](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50641304041). |
+| 009 | IMPLEMENTADO | feat(termux): documentos e integridad global | GLOBAL_BACKUP_V2, inventario SHA256, regresiones 004 sin TODO; CI/typecheck NOT_RUN al publicar. |
+| 010 | PENDIENTE | — | Siguiente 010 |
 | 011–015 | PENDIENTE | — | Pendiente del corte 010 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
@@ -54,3 +55,7 @@ CLI usa readConfig().dataDir; fuentes/destinos se resuelven con ancestros reales
 ### 008 · Dump lógico
 
 `pnpm backup:create --out DIR` usa el CLI existente, con dump explícito para PostgreSQL nativo. `pg_dump` y `pg_restore` del mismo major, spawn sin shell, pgpass temporal 0600, timeout 120s, salida de errores saneada. CI usa clientes del contenedor de cada versión, montaje de RUNNER_TEMP y red host; comprueba catálogo y datos sintéticos, fallo de autenticación y herramienta ausente. No se publica manifiesto si falla el dump. No acredita restore ni consistencia SQL+archivos; 009/010/011 pendientes. La vía periódica no ejecuta dump.
+
+### 009 · Integridad
+
+GLOBAL_BACKUP_V2 incluye `tenants/<id>/files`, legacy, clave de sesión y dump cuando procede; excluye backups de tenants. Inventario determinista de rutas, tamaños y SHA256 (incluye directorios vacíos); rechazo de enlaces y rutas no válidas; permisos 0700/0600. Verificador detecta ausencias, alteraciones y entradas extra; restore filesystem V2 lo exige, legacy no adquiere cobertura nueva. Clave TOKEN_ENCRYPTION_KEY se conserva aparte sin valor en manifest. Consistencia conjunta no certificada hasta 010; restauración nativa pendiente 011. CI pendiente.

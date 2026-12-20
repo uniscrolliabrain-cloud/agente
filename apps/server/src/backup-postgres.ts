@@ -77,6 +77,8 @@ export async function writePostgresDump(dsn: string, out: string) {
     const { constants } = await import("node:fs");
     await copyFile(file, out, constants.COPYFILE_EXCL);
     await chmod(out, 0o600);
-    return { path: "database.dump", bytes: info.size, clientMajor: Number(dumpVersion), format: "custom" as const };
+    const serverVersion = catalog.match(/Dumped from database version:\s*([0-9.]+)/)?.[1];
+    if (!serverVersion) throw Error("BACKUP_UNKNOWN_SERVER_VERSION");
+    return { path: "database.dump", bytes: info.size, clientMajor: Number(dumpVersion), serverVersion, format: "custom" as const };
   } finally { await rm(privateDir, { recursive: true, force: true }); }
 }

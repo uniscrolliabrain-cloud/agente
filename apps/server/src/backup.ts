@@ -1,8 +1,10 @@
-import { mkdir, cp, readdir, stat, writeFile, readFile, rm, realpath, lstat } from "node:fs/promises";
+import { mkdir, cp, readdir, writeFile, readFile, rm, realpath, lstat } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, resolve, dirname, relative, isAbsolute, sep, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writePostgresDump } from "./backup-postgres.ts";
+import { inspectBackupTree, validateBackupRelativePath } from "./backup-integrity.ts";
 import { logWarn } from "./log.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -84,17 +86,6 @@ export function persistenceRoots(dataDir: string, databaseUrl?: string) {
     signingKey: join(root, "session-signing-key"), backups: join(root, "backups") };
 }
 
-async function dirSize(path: string): Promise<number> {
-  let total = 0;
-  const entries = await readdir(path, { withFileTypes: true });
-  for (const entry of entries) {
-    const full = join(path, entry.name);
-    if (entry.isDirectory()) total += await dirSize(full);
-    else total += (await stat(full)).size;
-  }
-  return total;
-}
-
 async function pruneOld(backupsDir: string, retentionDays: number): Promise<number> {
   if (!existsSync(backupsDir) || retentionDays <= 0) return 0;
   const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
@@ -125,7 +116,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   if (!existsSync(source)) {
     throw new Error(`No existe ${source}. Nada que respaldar.`);
   }
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
   // BACKUP_DATA_DIR_V1 - los backups se guardan junto al dato, no en el
   // directorio del compilado (que es de solo lectura y se pierde al desplegar).
   const backupsDir = join(options.dataDir ? resolve(options.dataDir) : repoRoot, "backups");
@@ -137,31 +128,64 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
     await assertDisjointBackupPaths(join(source, name), out);
   }
   const explicitDump = options.includePostgresDump === true && database.engine === "postgres";
-  if (explicitDump) {
-    await mkdir(dirname(out), { recursive: true });
-    await mkdir(out, { mode: 0o700 }); // never overwrite an existing backup
-  } else await mkdir(out, { recursive: true });
-  // Con base externa no hay ficheros de Postgres que copiar: el estado vive en
-  // el proveedor y su recuperacion es PITR/branch, no este directorio.
-  const paths =
-    database.mode === "external"
-      ? ["files", "session-signing-key"]
-      : ["postgres", "files", "session-signing-key"];
-  let totalBytes = 0;
-  let databaseCoverage: BackupResult["databaseCoverage"] = "none";
-  for (const name of paths) {
-    const from = join(source, name);
-    if (!existsSync(from)) continue;
-    const to = join(out, name);
-    await cp(from, to, { recursive: true });
-    const size = (await stat(from)).isDirectory() ? await dirSize(from) : (await stat(from)).size;
-    totalBytes += size;
-    if (name === "postgres" && size > 0) databaseCoverage = "filesystem_copy";
+  const paths = database.mode === "external"
+    ? ["files", "session-signing-key"]
+    : ["postgres", "files", "session-signing-key"];
+  // Do not copy entire tenant roots: they also contain earlier backups.
+  const tenants = join(source, "tenants");
+  const issues: string[] = [];
+  if (existsSync(tenants)) {
+    const info = await lstat(tenants);
+    if (!info.isDirectory() || info.isSymbolicLink()) throw Error("BACKUP_SYMLINK_REJECTED");
+    for (const id of (await readdir(tenants)).sort()) {
+      validateBackupRelativePath(id);
+      const tenant = join(tenants, id);
+      const entry = await lstat(tenant);
+      if (entry.isSymbolicLink()) throw Error("BACKUP_SYMLINK_REJECTED");
+      if (!entry.isDirectory()) continue;
+      const documents = join(tenant, "files");
+      try { await lstat(documents); paths.push("tenants/" + id + "/files"); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+    }
   }
-
+  const present: string[] = [];
+  for (const path of paths) {
+    try { await lstat(join(source, path)); present.push(path); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      issues.push("missing_optional_root:" + path);
+    }
+  }
+  // Inspect source before copying, reject symlinks and special files.
+  await inspectBackupTree(source, present);
+  await mkdir(dirname(out), { recursive: true });
+  await mkdir(out, { mode: 0o700 });
+  for (const path of present) {
+    const to = join(out, path);
+    await mkdir(dirname(to), { recursive: true, mode: 0o700 });
+    await cp(join(source, path), to, { recursive: true, errorOnExist: true, force: false });
+  }
+  let databaseCoverage: BackupResult["databaseCoverage"] = "none";
   const dump = explicitDump ? await writePostgresDump(process.env.DATABASE_URL!, join(out, "database.dump")) : undefined;
-  if (dump) { totalBytes += dump.bytes; databaseCoverage = "logical_dump"; }
+  const inventory = await inspectBackupTree(out, await readdir(out), true);
+  const totalBytes = inventory.reduce((sum, item) => sum + item.bytes, 0);
+  const dumpEntry = inventory.find(item => item.path === "database.dump");
+  if (dump && (!dumpEntry || dumpEntry.bytes !== dump.bytes)) throw Error("BACKUP_DUMP_MISMATCH");
+  if (dump) databaseCoverage = "logical_dump";
+  else if (inventory.some(item => item.path.startsWith("postgres/") && item.bytes > 0)) databaseCoverage = "filesystem_copy";
+  if (databaseCoverage === "none") issues.push("database_not_included");
+  issues.push("joint_consistency_not_certified");
   const manifest = {
+    schema: "GLOBAL_BACKUP_V2",
+    formatVersion: 2,
+    gitSha: /^[a-f0-9]{40}$/i.test(process.env.GITHUB_SHA ?? "") ? process.env.GITHUB_SHA : null,
+    inventory,
+    issues,
+    consistency: "not_certified",
+    recoveryRequirements: {
+      tokenEncryptionKey: "Preserve original TOKEN_ENCRYPTION_KEY separately if configured; never included.",
+      sessionSigningKey: present.includes("session-signing-key") ? "included_private_file" : "not_included",
+    },
     createdAt: new Date().toISOString(),
     source,
     node: process.version,
@@ -176,7 +200,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
       host: database.host,
       coverage: databaseCoverage,
       dumpIncluded: Boolean(dump),
-      ...(dump ? { dump } : {}),
+      ...(dump ? { dump: { ...dump, sha256: dumpEntry!.sha256 } } : {}),
       recovery:
         dump ? "Dump lógico validado por catálogo; restauración y consistencia conjunta aún no certificadas."
           : database.mode === "external"
@@ -194,7 +218,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
       note: "Copia filesystem parcial: PostgreSQL nativo no incluido.",
     });
   }
-  await writeFile(join(out, "manifest.json"), JSON.stringify(manifest, null, 2), "utf8");
+  await writeFile(join(out, "manifest.json"), JSON.stringify(manifest, null, 2), { encoding: "utf8", mode: 0o600, flag: "wx" });
 
   const pruned =
     options.retentionDays && !options.outDir

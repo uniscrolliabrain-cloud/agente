@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { databaseMode, runBackup, persistenceRoots, assertDisjointBackupPaths } from "../apps/server/src/backup.ts";
 import { runTenantBackup } from "../apps/server/src/backup-tenant.ts";
 import { existsSync } from "node:fs";
+import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -75,7 +76,6 @@ test("socket backup manifest must not claim PGlite recovery", async () => {
   });
 });
 
-const documentPending = process.env.TERMUX_REQUIRE_DOCUMENT_BACKUP === "1" ? false : "Step 009: global backup must preserve tenant document roots";
 const documents = [
   ["tenants/empresa-a/files/a.bin", "synthetic A"],
   ["tenants/empresa-b/files/b.bin", "synthetic B distinct"],
@@ -95,7 +95,7 @@ async function withDocuments(fn: (source: string, out: string) => Promise<void>)
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 
-test("global backup preserves each tenant document at its original relative path", { todo: documentPending }, async () => {
+test("global backup preserves each tenant document at its original relative path", async () => {
   await withDocuments(async (source, out) => {
     await runBackup({ sourceDir: source, outDir: out });
     const missing = documents.slice(0, 2).filter(([path]) => !existsSync(join(out, path))).map(([path]) => path);
@@ -106,7 +106,7 @@ test("global backup preserves each tenant document at its original relative path
   });
 });
 
-test("global backup manifest counts both tenant files and legacy file", { todo: documentPending }, async () => {
+test("global backup manifest counts both tenant files and legacy file", async () => {
   await withDocuments(async (source, out) => {
     await runBackup({ sourceDir: source, outDir: out });
     const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
@@ -229,5 +229,41 @@ test("CLI uses custom DATA_DIR from another cwd, native socket is not a data roo
     const blockedNative = run("restore.ts", ["--from", out], { DATABASE_URL: cases[0][1] });
     assert.notEqual(blockedNative.status, 0);
     assert.ok(blockedNative.stderr.includes("NATIVE_RESTORE_PENDING_011"));
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("global V2 manifest detects missing and changed documents, preserves tenant separation", async () => {
+  await withDocuments(async (source, out) => {
+    await mkdir(join(source, "tenants", "empresa-a", "backups"), { recursive: true });
+    await writeFile(join(source, "tenants", "empresa-a", "backups", "old"), "never recursive");
+    await runBackup({ sourceDir: source, outDir: out });
+    const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
+    assert.equal(manifest.schema, "GLOBAL_BACKUP_V2");
+    assert.equal(manifest.consistency, "not_certified");
+    assert.equal(existsSync(join(out, "tenants", "empresa-a", "backups")), false);
+    await verifyBackupInventory(out);
+    const file = join(out, "tenants", "empresa-a", "files", "a.bin");
+    await writeFile(file, "Synthetic A");
+    await assert.rejects(verifyBackupInventory(out), /BACKUP_INTEGRITY_MISMATCH/);
+    await writeFile(file, "synthetic A");
+    await verifyBackupInventory(out);
+    await rm(file);
+    await assert.rejects(verifyBackupInventory(out), /BACKUP_INTEGRITY_MISMATCH/);
+  });
+});
+
+test("global backup refuses external symlinks and does not publish manifest", async () => {
+  await withDocuments(async (source, out) => {
+    await symlink(join(source, "unrelated", "ignore.txt"), join(source, "tenants", "empresa-a", "files", "link"));
+    await assert.rejects(runBackup({ sourceDir: source, outDir: out }), /BACKUP_SYMLINK_REJECTED/);
+    assert.equal(existsSync(join(out, "manifest.json")), false);
+  });
+});
+
+test("legacy manifest has no newly certified inventory", async () => {
+  const root = await mkdtemp(join(tmpdir(), "termux-legacy-manifest-"));
+  try {
+    await writeFile(join(root, "manifest.json"), JSON.stringify({ database: { mode: "external" } }));
+    await assert.rejects(verifyBackupInventory(root), /BACKUP_UNVERIFIED_MANIFEST/);
   } finally { await rm(root, { recursive: true, force: true }); }
 });

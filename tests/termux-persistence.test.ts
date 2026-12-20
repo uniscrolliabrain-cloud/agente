@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
 import { createHash } from "node:crypto";
 import { readFile, mkdtemp, rm, mkdir, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -115,6 +116,8 @@ test("explicit CLI produces readable full PostgreSQL custom dump", { skip: !enab
     assert.equal(manifest.database.dumpIncluded, true);
     const file = join(out, "database.dump");
     assert.equal(manifest.database.dump.bytes, (await stat(file)).size);
+    assert.equal(manifest.database.dump.sha256, createHash("sha256").update(await readFile(file)).digest("hex"));
+    await verifyBackupInventory(out);
     const list = spawnSync("pg_restore", ["--list", file], { encoding: "utf8" });
     assert.equal(list.status, 0);
     assert.match(list.stdout, /TABLE DATA public records/);

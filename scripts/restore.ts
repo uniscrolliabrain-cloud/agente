@@ -5,6 +5,7 @@ import { cp, readFile, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { readConfig } from "../apps/server/src/config.ts";
+import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
 import { assertDisjointBackupPaths, canonicalBackupPath, databaseMode } from "../apps/server/src/backup.ts";
 
 async function main() {
@@ -24,6 +25,7 @@ async function main() {
   }
   const manifest = JSON.parse(await readFile(join(from, "manifest.json"), "utf8"));
   if (manifest.database?.mode === "external" || manifest.database?.engine === "postgres") throw Error("NATIVE_RESTORE_PENDING_011");
+  if (manifest.schema === "GLOBAL_BACKUP_V2") await verifyBackupInventory(from);
   console.log(`Restore desde ${from}`);
   console.log(`  createdAt: ${manifest.createdAt}`);
   if (existsSync(target)) {
