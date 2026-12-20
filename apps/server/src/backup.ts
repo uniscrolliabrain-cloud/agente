@@ -22,26 +22,30 @@ export interface BackupResult {
   createdAt: string;
   bytes: number;
   pruned: number;
+  databaseCoverage: "none" | "filesystem_copy";
 }
 
-/**
- * BACKUP_DATABASE_MODE_V1 - con DATABASE_URL remota el estado del negocio NO
- * esta en DATA_DIR: PGlite solo se usa cuando no hay Postgres. Copiar
- * DATA_DIR/postgres daba un backup de "0.00 MB" que parecia correcto y no
- * contenia ni un tenant. Este es el aviso que faltaba.
- */
+/** Motor del Store, no ubicación geográfica. "external" conserva el
+ * significado histórico: la base no forma parte de la copia filesystem. */
 export function databaseMode(): {
   mode: "embedded" | "external";
+  engine: "pglite" | "postgres";
+  transport: "embedded" | "unix_socket" | "tcp" | "unknown";
   host: string | null;
 } {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) return { mode: "embedded", host: null };
+  const dsn = process.env.DATABASE_URL;
+  if (!dsn) return { mode: "embedded", engine: "pglite", transport: "embedded", host: null };
   try {
-    const host = new URL(url).hostname;
-    const local = host === "localhost" || host === "127.0.0.1" || host === "::1";
-    return { mode: local ? "embedded" : "external", host };
+    const url = new URL(dsn);
+    if (!["postgres:", "postgresql:"].includes(url.protocol)) throw Error();
+    // node-postgres accepts a host query parameter overriding the URL host.
+    // Do not publish a socket path or connection credentials.
+    const host = url.searchParams.get("host") ?? url.hostname;
+    const transport = host.startsWith("/") || host.startsWith("@") ? "unix_socket" : host ? "tcp" : "unknown";
+    if (url.searchParams.has("host") && !host) throw Error();
+    return { mode: "external", engine: "postgres", transport, host: transport === "tcp" ? host : null };
   } catch {
-    return { mode: "embedded", host: null };
+    throw Error("BACKUP_INVALID_DATABASE_URL");
   }
 }
 
@@ -91,9 +95,8 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   // directorio del compilado (que es de solo lectura y se pierde al desplegar).
   const backupsDir = join(options.dataDir ? resolve(options.dataDir) : repoRoot, "backups");
   const out = options.outDir ? resolve(options.outDir) : join(backupsDir, stamp);
-  await mkdir(out, { recursive: true });
-
   const database = databaseMode();
+  await mkdir(out, { recursive: true });
   // Con base externa no hay ficheros de Postgres que copiar: el estado vive en
   // el proveedor y su recuperacion es PITR/branch, no este directorio.
   const paths =
@@ -101,6 +104,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
       ? ["files", "session-signing-key"]
       : ["postgres", "files", "session-signing-key"];
   let totalBytes = 0;
+  let databaseCoverage: BackupResult["databaseCoverage"] = "none";
   for (const name of paths) {
     const from = join(source, name);
     if (!existsSync(from)) continue;
@@ -108,6 +112,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
     await cp(from, to, { recursive: true });
     const size = (await stat(from)).isDirectory() ? await dirSize(from) : (await stat(from)).size;
     totalBytes += size;
+    if (name === "postgres" && size > 0) databaseCoverage = "filesystem_copy";
   }
 
   const manifest = {
@@ -120,11 +125,17 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
     // como un backup valido.
     database: {
       mode: database.mode,
+      engine: database.engine,
+      transport: database.transport,
       host: database.host,
+      coverage: databaseCoverage,
+      dumpIncluded: false,
       recovery:
         database.mode === "external"
-          ? "La base de datos NO esta en este backup. Recuperacion: PITR/restore del proveedor (Neon). Ver docs/manual/14-OPERACIONES.md"
-          : "Postgres embebido (PGlite) en DATA_DIR/postgres.",
+          ? "PostgreSQL nativo NO incluido: se requiere un dump o respaldo independiente del motor."
+          : databaseCoverage === "filesystem_copy"
+            ? "Copia filesystem de PGlite; consistencia y restauración no certificadas."
+            : "No se incluyeron datos de PGlite.",
     },
     empty: totalBytes === 0,
   };
@@ -132,7 +143,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
     logWarn("backup.external_database", {
       host: database.host,
       bytes: totalBytes,
-      note: "Este backup cubre ficheros y clave de sesion; la base vive en el Postgres gestionado.",
+      note: "Copia filesystem parcial: PostgreSQL nativo no incluido.",
     });
   }
   await writeFile(join(out, "manifest.json"), JSON.stringify(manifest, null, 2), "utf8");
@@ -142,5 +153,5 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
       ? await pruneOld(backupsDir, options.retentionDays)
       : 0;
 
-  return { outDir: out, createdAt: manifest.createdAt, bytes: totalBytes, pruned };
+  return { outDir: out, createdAt: manifest.createdAt, bytes: totalBytes, pruned, databaseCoverage };
 }

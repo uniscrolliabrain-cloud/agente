@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Siguiente paso 006.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Paso 006 implementado; CI pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -9,7 +9,8 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 003 | VERIFICADO | `7d2078e0ca09107275afbdc957ca6a4484fa69cc` | PG17/18: 2 controles PASS, 4 TODO fallidos previstos (socket, TCP local, DSN inválido, manifiesto); [run 50639510442](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50639510442). |
 | 004 | VERIFICADO | `81ddd86` | Dos fallos previstos reproducidos en modo estricto y como TODO en PG17 y PG18. Se corrigen en 009. |
 | 005 | VERIFICADO | `637591f` + `f46b287` | Diagnóstico y esquema verificados con rol restringido en PG17/18; fixture separado del CI general. Evidencias del corte abajo. |
-| 006–010 | PENDIENTE | — | Siguiente 006 |
+| 006 | IMPLEMENTADO | fix(termux): clasificar motor y cobertura backup | `backup.ts`, consumidores CLI/scheduler, regresiones 003 sin TODO; CI/typecheck NOT_RUN al publicar. | 
+| 007–010 | PENDIENTE | — | Siguiente 007 |
 | 011–015 | PENDIENTE | — | Pendiente del corte 010 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
@@ -39,3 +40,7 @@ Fallos previstos: `global backup preserves each tenant document at its original 
 - `pnpm typecheck` PASS. Suite focal con `CI=true` y sin fixture, 11 PASS, dos SKIP de PostgreSQL y seis TODO esperados. Con la opción de fixture obligatorio y sin URL, ambos casos PostgreSQL rechazaron la configuración como se esperaba.
 - `TERMUX_REQUIRE_NATIVE_BACKUP=1 TERMUX_REQUIRE_DOCUMENT_BACKUP=1 pnpm exec tsx --import ./tests/setup.ts --test tests/termux-native-backup.test.ts` dio cuatro PASS y seis fallos previstos reproducidos: cuatro de clasificación/manifiesto y dos de documentos. El código de backup se corrige en 006–009.
 - Socket real y prueba en OPPO NOT_RUN. Siguiente 006.
+
+### 006 · Motor y cobertura
+
+`pnpm exec tsx --import ./tests/setup.ts --test tests/termux-native-backup.test.ts tests/backup-restore.test.ts`. Socket y TCP nativos conservan `mode=external`, `engine=postgres`, `coverage=none`, `dumpIncluded=false`; PGlite conserva `embedded` y copia filesystem cuando hay bytes. DSN inválido falla antes de crear destino. No se implementa dump ni restore nativo; 004 continúa TODO hasta 009. CLI/scheduler no anuncian backup completo. Prueba real Android NOT_RUN.

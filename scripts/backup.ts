@@ -14,7 +14,7 @@ async function main() {
   try {
     const result = await runBackup({ outDir, retentionDays });
     const mb = (result.bytes / 1024 / 1024).toFixed(2);
-    console.log(`Backup completo: ${result.outDir} (${mb} MB)`);
+    console.log(`Copia filesystem (${result.databaseCoverage}; restauración no certificada): ${result.outDir} (${mb} MB)`);
     if (result.pruned > 0) console.log(`Backups antiguos borrados: ${result.pruned}`);
   } catch (err) {
     console.error("Backup failed:", err);

@@ -7,9 +7,6 @@ import { databaseMode, runBackup } from "../apps/server/src/backup.ts";
 import { runTenantBackup } from "../apps/server/src/backup-tenant.ts";
 import { existsSync } from "node:fs";
 
-const strict = process.env.TERMUX_REQUIRE_NATIVE_BACKUP === "1";
-const pending = strict ? false : "Step 006: native PostgreSQL must not be reported as embedded PGlite";
-
 async function withDatabaseUrl<T>(value: string | undefined, fn: () => T | Promise<T>): Promise<T> {
   const prior = process.env.DATABASE_URL;
   try {
@@ -29,11 +26,15 @@ const cases = [
 ] as const;
 
 for (const [label, url] of cases) {
-  test("native PostgreSQL is not PGlite: " + label, { todo: label === "remote TCP" ? false : pending }, async () => {
+  test("native PostgreSQL is not PGlite: " + label, async () => {
     await withDatabaseUrl(url, () => {
       // index.ts forwards config.databaseUrl to createStore; db.ts selects
       // native pg.Pool whenever this option is present, irrespective of hostname.
-      assert.notEqual(databaseMode().mode, "embedded", "native PostgreSQL misclassified as embedded PGlite");
+      const info = databaseMode();
+      assert.equal(info.mode, "external");
+      assert.equal(info.engine, "postgres");
+      assert.equal(info.transport, label === "Unix socket" ? "unix_socket" : "tcp");
+      if (label === "Unix socket") assert.equal(info.host, null);
     });
   });
 }
@@ -42,16 +43,13 @@ test("no DATABASE_URL means embedded PGlite", async () => {
   await withDatabaseUrl(undefined, () => assert.equal(databaseMode().mode, "embedded"));
 });
 
-test("invalid nonempty DSN must not silently become embedded", { todo: pending }, async () => {
+test("invalid nonempty DSN must not silently become embedded", async () => {
   await withDatabaseUrl("not-a-valid-postgres-dsn", () => {
-    let mode: unknown;
-    try { mode = databaseMode().mode; }
-    catch { return; } // explicit rejection is acceptable
-    assert.notEqual(mode, "embedded", "invalid DSN silently classified as PGlite");
+    assert.throws(databaseMode, /BACKUP_INVALID_DATABASE_URL/);
   });
 });
 
-test("socket backup manifest must not claim PGlite recovery", { todo: pending }, async () => {
+test("socket backup manifest must not claim PGlite recovery", async () => {
   await withDatabaseUrl(cases[0][1], async () => {
     const root = await mkdtemp(join(tmpdir(), "termux-native-backup-"));
     try {
@@ -59,9 +57,18 @@ test("socket backup manifest must not claim PGlite recovery", { todo: pending },
       const out = join(root, "backup");
       await mkdir(join(source, "postgres"), { recursive: true });
       await writeFile(join(source, "postgres", "stale-pglite"), "synthetic stale bytes");
-      await runBackup({ sourceDir: source, outDir: out });
+      await writeFile(join(source, "session-signing-key"), "synthetic key");
+      const result = await runBackup({ sourceDir: source, outDir: out });
       const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
-      assert.notEqual(manifest.database.mode, "embedded", "manifest falsely advertises embedded PGlite");
+      assert.equal(manifest.database.mode, "external");
+      assert.equal(manifest.database.engine, "postgres");
+      assert.equal(manifest.database.transport, "unix_socket");
+      assert.equal(manifest.database.coverage, "none");
+      assert.equal(manifest.database.dumpIncluded, false);
+      assert.equal(result.databaseCoverage, "none");
+      assert.equal(existsSync(join(out, "postgres")), false);
+      assert.equal(await readFile(join(out, "session-signing-key"), "utf8"), "synthetic key");
+      assert.ok(!JSON.stringify(manifest.database).includes("/path/to/socket"));
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 });
@@ -130,5 +137,35 @@ test("tenant backup retains its own files and excludes other tenant and legacy r
       assert.deepEqual(manifest.inventory.map((entry: { path: string }) => entry.path), ["files/", "files/" + name]);
       assert.equal(result.bytes, Buffer.byteLength(content));
     }
+  });
+});
+
+test("invalid PostgreSQL URL fails before publishing backup", async () => {
+  await withDatabaseUrl("https://example.test/db", async () => {
+    const root = await mkdtemp(join(tmpdir(), "termux-invalid-backup-"));
+    try {
+      const out = join(root, "backup");
+      await assert.rejects(runBackup({ sourceDir: root, outDir: out }), /BACKUP_INVALID_DATABASE_URL/);
+      assert.equal(existsSync(out), false);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+});
+
+test("PGlite filesystem backup declares copied data but not a certified dump", async () => {
+  await withDatabaseUrl(undefined, async () => {
+    const root = await mkdtemp(join(tmpdir(), "termux-pglite-backup-"));
+    try {
+      const source = join(root, "data");
+      const out = join(root, "backup");
+      await mkdir(join(source, "postgres"), { recursive: true });
+      await writeFile(join(source, "postgres", "fixture"), "synthetic");
+      const result = await runBackup({ sourceDir: source, outDir: out });
+      const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
+      assert.equal(manifest.database.engine, "pglite");
+      assert.equal(manifest.database.coverage, "filesystem_copy");
+      assert.equal(manifest.database.dumpIncluded, false);
+      assert.equal(result.databaseCoverage, "filesystem_copy");
+      assert.equal(await readFile(join(out, "postgres", "fixture"), "utf8"), "synthetic");
+    } finally { await rm(root, { recursive: true, force: true }); }
   });
 });

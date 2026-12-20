@@ -129,7 +129,7 @@ function startBackupScheduler(): () => void {
       )
       .then((result) => {
         const mb = (result.bytes / 1024 / 1024).toFixed(2);
-        console.log(`[Laia] Backup automatico ok: ${result.outDir} (${mb} MB, ${result.pruned} antiguos borrados)`);
+        console.log(`[Laia] Copia filesystem automática (${result.databaseCoverage}; restauración no certificada): ${result.outDir} (${mb} MB, ${result.pruned} antiguos borrados)`);
       })
       .catch((error) => backgroundFailure("automatic backup", error))
       .finally(() => {
