@@ -2,7 +2,7 @@ name: B01 isolated PostgreSQL RLS
 on:
   workflow_dispatch:
   push:
-    branches: ["campaign/dogfooding-02/cierre", "plano/ag[1-5]-*-*", "plano/b01-resto", "biopsia-33-convergencia"]
+    branches: ["campaign/dogfooding-02/cierre", "plano/ag[1-5]-*-*", "plano/b01-resto", "biopsia-33-convergencia", "campaign/persistencia-termux"]
     paths:
       - tests/core-02/records-rls.test.ts
       - apps/server/src/db-rls.ts
@@ -36,9 +36,13 @@ jobs:
   records-rls:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [17, 18]
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:${{ matrix.postgres }}-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: local-fixture-only
