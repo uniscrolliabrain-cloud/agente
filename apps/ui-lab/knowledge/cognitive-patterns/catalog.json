@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "patterns": [
+    {
+      "id": "nature-1",
+      "name": "árbol fractal",
+      "family": "nature",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "nature-2",
+      "name": "micelio",
+      "family": "nature",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "nature-3",
+      "name": "constelación",
+      "family": "nature",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "nature-4",
+      "name": "espiral",
+      "family": "nature",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "nature-5",
+      "name": "órbitas",
+      "family": "nature",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "nature-6",
+      "name": "células",
+      "family": "nature",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "nature-7",
+      "name": "red neuronal",
+      "family": "nature",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "nature-8",
+      "name": "ondas",
+      "family": "nature",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "mathematics-1",
+      "name": "Venn",
+      "family": "mathematics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "mathematics-2",
+      "name": "teselación",
+      "family": "mathematics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "mathematics-3",
+      "name": "grafo dirigido",
+      "family": "mathematics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "mathematics-4",
+      "name": "hipergrafo",
+      "family": "mathematics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "mathematics-5",
+      "name": "retícula",
+      "family": "mathematics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "mathematics-6",
+      "name": "Voronoi",
+      "family": "mathematics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "mathematics-7",
+      "name": "Sankey",
+      "family": "mathematics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "physics-1",
+      "name": "toroide",
+      "family": "physics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "physics-2",
+      "name": "atractor",
+      "family": "physics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "physics-3",
+      "name": "campo vectorial",
+      "family": "physics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "physics-4",
+      "name": "onda sinusoidal",
+      "family": "physics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "physics-5",
+      "name": "espacio de fases",
+      "family": "physics",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "biology-1",
+      "name": "morfogénesis",
+      "family": "biology",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "biology-2",
+      "name": "ecosistema",
+      "family": "biology",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "biology-3",
+      "name": "simbiosis",
+      "family": "biology",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "biology-4",
+      "name": "red trófica",
+      "family": "biology",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "philosophy-1",
+      "name": "dialéctica",
+      "family": "philosophy",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "philosophy-2",
+      "name": "rizoma",
+      "family": "philosophy",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "philosophy-3",
+      "name": "mapa conceptual",
+      "family": "philosophy",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "philosophy-4",
+      "name": "círculo hermenéutico",
+      "family": "philosophy",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "cognition-1",
+      "name": "mapa mental",
+      "family": "cognition",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "cognition-2",
+      "name": "espacio de trabajo global",
+      "family": "cognition",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "cognition-3",
+      "name": "asociación semántica",
+      "family": "cognition",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "cognition-4",
+      "name": "secuencia de aprendizaje",
+      "family": "cognition",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "systems-theory-1",
+      "name": "ciclo regenerativo",
+      "family": "systems-theory",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "systems-theory-2",
+      "name": "bucle de realimentación",
+      "family": "systems-theory",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "systems-theory-3",
+      "name": "red causal",
+      "family": "systems-theory",
+      "status": "concept",
+      "renderTarget": null
+    },
+    {
+      "id": "systems-theory-4",
+      "name": "stock y flujo",
+      "family": "systems-theory",
+      "status": "concept",
+      "renderTarget": null
+    }
+  ]
+}
