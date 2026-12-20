@@ -16,6 +16,7 @@ on:
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
       - tests/termux-native-backup.test.ts
+      - scripts/termux-db-status.ts
       - tests/termux-persistence.test.ts
       - tests/helpers/termux-persistence.ts
       - .github/workflows/b01-rls-fixture.yml
@@ -33,6 +34,7 @@ on:
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
       - tests/termux-native-backup.test.ts
+      - scripts/termux-db-status.ts
       - tests/termux-persistence.test.ts
       - tests/helpers/termux-persistence.ts
       - .github/workflows/b01-rls-fixture.yml
