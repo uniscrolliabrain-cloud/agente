@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011–013 verificados en CI; 014 implementado, CI pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011–014 verificados en CI; 015 implementado, corte pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -17,8 +17,8 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 011 | VERIFICADO | `23710d9fa1f8db5f54143be671a2d0e3c09f161e` | PG17/18 46 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50644234450](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50644234450). |
 | 012 | VERIFICADO | `30303d53ea636a75f0414410ff96461964b5c975` | PG17/18 46 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50646915694](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50646915694). |
 | 013 | VERIFICADO | `4e58da325f804ea440476560405a35e27ef731a5` | PG17/18 47 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50647880801](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50647880801). |
-| 014 | IMPLEMENTADO | test(termux): recuperar journal y progreso Cognition | instalador y puertos existentes, restore independiente, continuidad y controles negativos; CI/typecheck NOT_RUN. |
-| 015 | PENDIENTE | — | Siguiente 015 |
+| 014 | VERIFICADO | `157ae87ed92c57643a81858251be56064047fd22` | PG17/18 48 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50648729635](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50648729635). |
+| 015 | IMPLEMENTADO | test(termux): ensayo sin despacho externo | lectura SQL y reconciliación focal sintética, espía y fetch bloqueado; CI/typecheck NOT_RUN; corte pendiente. |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
 Al completar un paso añade una fila individual con `IMPLEMENTADO`, `VERIFICADO` o `BLOQUEADO`. El commit que contiene la fila puede identificarse con asunto y ruta, sin autorreferenciar su SHA. En la entrega externa registra el SHA exacto y los runs, comandos, resultados `PASS/FAIL/SKIP/NOT_RUN`, bloqueo concreto y siguiente paso. Un fallo previsto de caracterización debe identificarse como tal, incluyendo la prueba y la aserción exactas.
@@ -97,3 +97,7 @@ Se conserva el directorio del fixture 002 tras parar app y Store. El dump incluy
 ### 014 · Cognition
 
 Fixture 002 reutilizado con `prepareCognitionStorage`, `DurableEventSink` y `DurableProjector`. Dos eventos sintéticos, cursor en 1, recibo committed con digest y proyección local transaccional en records; restore a `agntia_restore_cognition`. Compara tablas nativas antes de inicialización y estado de proyección; controles negativos de journal truncado y cursor ausente dentro de transacciones revertidas. Reanudación con fence creciente, procesa solo pendiente, replay idempotente y nuevo evento en secuencia 3; verifica recibos, vínculo con log primario y proyecciones. Origen y backup intactos. Tablas ejercitadas: cognition_v2_events, cognition_v2_sequences, cognition_v2_cursors, cognition_v2_inbox y records (system-events y proyección sintética). No acredita todas las tablas/módulos de Cognition, ni activación real en OPPO. No inicia workers ni proveedores. CI/typecheck pendientes.
+
+### 015 · Contención de efectos
+
+El arranque normal de index.ts ejecuta recoverInterruptedActions y recoverInterruptedTasks incluso con TASK_WORKER_ENABLED=false, registra listeners, alertas, consumidores y deferred.tick; worker-entry recupera y arranca agent sin ese flag, cognition-worker-entry ejecuta runCognitionWorkers. createApp monta un temporizador runtimeSweep. Por ello no se usa ningún entrypoint normal para inspección de restore real. El helper de ensayo `tests/helpers/termux-restore-effects.ts` usa Client, BEGIN READ ONLY, marca de disponibilidad y nombre local agntia_restore_*; reporta agregados por estado sin contenido. En fixture separado se restaura acción executing con intento vencido, aprobación, acción scheduled y tarea running; se comparan filas antes de inicialización. Solo en copia sintética se ejecuta ActionService.reconcileDispatchIntents con proveedor espía y fetch bloqueado; verifica outcome_unknown, recibo reconciled, no requeue ni despacho, scheduled/running intactos, repetición idempotente y origen intacto. No se monta API para esta prueba. ALLOW_NETWORK=0 del setup bloquea proveedores conocidos, no constituye aislamiento OS; fetch se bloquea totalmente durante reconciliación, no acredita todos los transportes ni rutas. Para ensayo real mantener inspección SQL read-only y no arrancar runtime hasta acreditar aislamiento de red y composición. Corte 015 pendiente de CI/typecheck, auth, arquitectura y efectos. OPPO NOT_RUN.

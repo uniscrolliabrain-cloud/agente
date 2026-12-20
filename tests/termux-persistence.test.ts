@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { prepareCognitionStorage, DurableEventSink, DurableProjector, digest } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import type { SystemEvent } from "../apps/server/src/engine/events/types.ts";
+import { inspectRestoredEffects } from "./helpers/termux-restore-effects.ts";
+import { ActionService } from "../apps/server/src/actions.ts";
 import { createApp } from "../apps/server/src/app.ts";
 import { createStore } from "../apps/server/src/db.ts";
 import { UserService } from "../apps/server/src/users.ts";
@@ -486,5 +488,89 @@ test("restored Cognition journal, cursor and inbox receipt preserve progress and
     await verifyBackupInventory(backup);
   } finally {
     try { await restored?.close(); } finally { try { await source?.close(); } finally { await rm(root, { recursive: true, force: true }); } }
+  }
+});
+
+test("restored pending effects are observed without dispatch or global requeue", { skip: !enabled }, async () => {
+  const f = retainedFixture;
+  assert.ok(f);
+  const sourceUrl = fixtureUrl();
+  const targetUrl = new URL(sourceUrl); targetUrl.pathname = "/agntia_restore_effects";
+  const root = await mkdtemp(join(tmpdir(), "termux-effects-restore-"));
+  const backup = join(root, "backup"), target = join(root, "target");
+  const owner = tenantA + ":" + f.owner.id;
+  const actionId = "termux-interrupted-015";
+  const scheduledId = "termux-scheduled-015";
+  const taskId = "termux-running-015";
+  const at = "2020-01-01T00:00:00.000Z";
+  const hash = "a".repeat(64);
+  let src: Awaited<ReturnType<typeof createStore>> | undefined;
+  let dst: Awaited<ReturnType<typeof createStore>> | undefined;
+  const rawSource = new Client({ connectionString: sourceUrl });
+  const rawTarget = new Client({ connectionString: targetUrl.toString() });
+  const snapshot = async (client: Client) => (await client.query(
+    "SELECT owner,kind,id,data FROM records WHERE owner=$1 AND id=ANY($2::text[]) ORDER BY kind,id",
+    [owner, [actionId, scheduledId, taskId]])).rows;
+  try {
+    src = await createStore({ databaseUrl: sourceUrl, dataDir: f.dataDir });
+    // Exact persisted interrupted state; no provider call to manufacture it.
+    await src.put(owner, "actions", { id: actionId, kind: "email.send", status: "executing", hash, tenantId: tenantA });
+    await src.put(owner, "action-dispatch", { id: actionId, actionId, status: "pending", hash, tenantId: tenantA,
+      workerId: "fixture-worker", attemptId: "fixture-attempt", decidedAt: at, leaseExpiresAt: at });
+    await src.put(owner, "approval-requests", { id: actionId, capabilityId: "action:email.send", status: "approved", payload: { hash }, tenantId: tenantA });
+    await src.put(owner, "actions", { id: scheduledId, kind: "email.send", status: "scheduled", executeAt: at, hash, tenantId: tenantA });
+    await src.put(owner, "tasks", { id: taskId, status: "running" });
+    await src.close(); src = undefined;
+    await rawSource.connect();
+    const before = await snapshot(rawSource);
+    assert.equal(before.length, 5);
+    const script = fileURLToPath(new URL("../scripts/backup.ts", import.meta.url));
+    const dumped = spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), script, "--out", backup], {
+      env: { ...process.env, DATA_DIR: f.dataDir, DATABASE_URL: sourceUrl, WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample" },
+      encoding: "utf8", timeout: 60000
+    });
+    assert.equal(dumped.status, 0, "effects fixture dump failed");
+    assert.equal((await restoreIsolated({ from: backup, activeDataDir: f.dataDir, activeDatabaseUrl: sourceUrl,
+      targetDataDir: target, targetDatabaseUrl: targetUrl.toString(), execute: true })).available, true);
+    // Initial inspection is genuinely read-only, before any runtime or Store initialization.
+    const report = await inspectRestoredEffects(targetUrl.toString(), target);
+    assert.equal(report.runtimeStarted, false);
+    for (const [kind, status] of [["actions","executing"],["actions","scheduled"],["action-dispatch","pending"],["approval-requests","approved"],["tasks","running"]])
+      assert.ok(report.states.some(row => row.kind === kind && row.status === status && row.count > 0));
+    await rawTarget.connect();
+    try { assert.deepEqual(await snapshot(rawTarget), before); } finally { await rawTarget.end(); }
+    // Only the explicit reconciliation port is exercised on synthetic data.
+    // No API entrypoint, worker, scheduler, task recovery or real provider.
+    dst = await createStore({ databaseUrl: targetUrl.toString(), dataDir: target });
+    let calls = 0;
+    const spy = new ActionService(dst, {
+      connected: async () => { calls++; throw Error("UNEXPECTED_PROVIDER_ACCESS"); },
+      execute: async () => { calls++; throw Error("UNEXPECTED_PROVIDER_DISPATCH"); },
+    });
+    const realFetch = globalThis.fetch;
+    let networkCalls = 0;
+    globalThis.fetch = async () => { networkCalls++; throw Error("RESTORE_OUTBOUND_BLOCKED"); };
+    try {
+      // The exact expired intent is reconciled, never executed or requeued.
+      assert.equal(await spy.reconcileDispatchIntents(), 1);
+      assert.equal(await spy.reconcileDispatchIntents(), 0);
+      assert.equal(calls, 0);
+      assert.equal(networkCalls, 0);
+      const action = await dst.get<{status:string; reconciliationRequired?:boolean}>(owner, "actions", actionId);
+      assert.equal(action?.status, "outcome_unknown");
+      assert.equal(action?.reconciliationRequired, true);
+      assert.equal((await dst.get<{status:string}>(owner, "action-dispatch", actionId))?.status, "reconciled");
+      assert.equal((await dst.get<{status:string;executionStatus?:string}>(owner, "approval-requests", actionId))?.executionStatus, "outcome_unknown");
+      assert.equal((await dst.get<{status:string}>(owner, "actions", scheduledId))?.status, "scheduled");
+      assert.equal((await dst.get<{status:string}>(owner, "tasks", taskId))?.status, "running");
+    } finally { globalThis.fetch = realFetch; }
+    assert.deepEqual(await snapshot(rawSource), before);
+    await verifyBackupInventory(backup);
+  } finally {
+    try { await dst?.close(); } finally {
+      try { await src?.close(); } finally {
+        await rawSource.end(); await rm(root, { recursive: true, force: true });
+      }
+    }
   }
 });

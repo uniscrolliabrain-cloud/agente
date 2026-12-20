@@ -54,3 +54,7 @@ La infraestructura documenta tres capas: informes de observación, métricas Pro
 Con `DATABASE_URL` y `DATA_DIR` activos, proporcionar `RESTORE_DATABASE_URL` por entorno privado para una base local vacía denominada `agntia_restore_*`. Ejecutar `pnpm exec tsx scripts/restore.ts --from DIR --target-data-dir NEW_DIR --plan`; solo si el plan es válido, repetir con `--execute`. No se usa `--clean` ni `--create`. Un destino fallido queda reservado para revisión y no se arranca automáticamente. La recuperación de efectos y la consistencia del dispositivo aún requieren pruebas.
 
 Un restore fallido conserva `.restore-incomplete` y, si el directorio reservado sigue siendo el mismo, `.restore-failed` con fase y estado SQL. No reutilizar automáticamente: crear otra base vacía y otro directorio. Un destino desplazado requiere inspección manual. No arrancar una recuperación que carezca de `.restore-ready`.
+
+### Inspección de efectos antes de arrancar una recuperación
+
+No arrancar index.ts, worker-entry.ts ni cognition-worker-entry.ts sobre una copia real: TASK_WORKER_ENABLED=false no desactiva recoverInterruptedActions, recoverInterruptedTasks, deferred.tick y otros consumidores. Inspección inicial con transacción SQL read-only y censo de acciones, intentos, aprobaciones y tareas; no requeue automático. El ensayo sintético 015 usa únicamente el puerto de reconciliación con proveedor espía. La prueba real necesita contención de red del entorno y autorización específica antes de arrancar rutas o workers.
