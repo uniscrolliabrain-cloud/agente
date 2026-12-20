@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { prepareCognitionStorage, DurableEventSink, DurableProjector, digest } from "../apps/server/src/engine/cognition/v2/storage.ts";
+import type { SystemEvent } from "../apps/server/src/engine/events/types.ts";
 import { createApp } from "../apps/server/src/app.ts";
 import { createStore } from "../apps/server/src/db.ts";
 import { UserService } from "../apps/server/src/users.ts";
@@ -359,5 +361,130 @@ test("restored fixture recovers original identity, membership, thread and docume
   } finally {
     try { await app?.agent.stop(); }
     finally { try { await db?.close(); } finally { await source.end(); await rm(root, { recursive: true, force: true }); } }
+  }
+});
+
+test("restored Cognition journal, cursor and inbox receipt preserve progress and sequence", { skip: !enabled }, async () => {
+  const f = retainedFixture;
+  assert.ok(f);
+  const sourceUrl = fixtureUrl();
+  const targetUrl = new URL(sourceUrl);
+  targetUrl.pathname = "/agntia_restore_cognition";
+  const root = await mkdtemp(join(tmpdir(), "termux-cognition-restore-"));
+  const backup = join(root, "backup");
+  const target = join(root, "target");
+  const tenant = tenantA;
+  const consumer = "termux-restore-014";
+  const event = (id: string): SystemEvent => ({ id, tenantId: tenant, owner: f.owner.id,
+    schemaVersion: "1.0", type: "system.maintenance", emittedAt: "2026-11-15T00:00:00Z",
+    source: { kind: "system", id: "termux-fixture" }, payload: { tasks: 0, monitors: 0 } });
+  const first = event("termux-cognition-014-first");
+  const second = event("termux-cognition-014-second");
+  const third = event("termux-cognition-014-third");
+  const projectionKind = "termux-fixture-projection";
+  type DB = Awaited<ReturnType<typeof createStore>>;
+  const snapshot = async (db: DB) => ({
+    journal: await db.rawQuery<{ sequence: string; event_id: string; event: SystemEvent }>(
+      "SELECT sequence,event_id,event FROM cognition_v2_events WHERE tenant=$1 ORDER BY sequence", [tenant]),
+    head: await db.rawQuery<{ sequence: string }>("SELECT sequence FROM cognition_v2_sequences WHERE tenant=$1", [tenant]),
+    cursor: await db.rawQuery<{ sequence: string; fence: string; lease_owner: string | null }>(
+      "SELECT sequence,fence,lease_owner FROM cognition_v2_cursors WHERE tenant=$1 AND consumer=$2", [tenant, consumer]),
+    inbox: await db.rawQuery<{ event_id: string; status: string; digest: string }>(
+      "SELECT event_id,status,digest FROM cognition_v2_inbox WHERE tenant=$1 AND consumer=$2 ORDER BY event_id", [tenant, consumer]),
+    projections: await db.list<{ id: string; sequence: string; eventDigest: string }>(tenant, projectionKind),
+  });
+  const apply = (db: DB) => async (e: SystemEvent, sequence: string) => {
+    await db.put(tenant, projectionKind, { id: e.id, sequence, eventDigest: digest(e) });
+  };
+  let source: DB | undefined;
+  let restored: DB | undefined;
+  try {
+    source = await createStore({ databaseUrl: sourceUrl, dataDir: f.dataDir });
+    await prepareCognitionStorage(source);
+    const sink = new DurableEventSink(source, source, new Set([tenant]));
+    await sink.write(first);
+    await sink.write(second);
+    const projector = new DurableProjector(source, consumer);
+    const lease = await projector.acquire(tenant);
+    assert.ok(lease);
+    assert.equal(await projector.batch(lease, apply(source), 1), 1);
+    await projector.release(lease);
+    const before = await snapshot(source);
+    assert.equal(before.journal.length, 2);
+    assert.deepEqual(before.journal.map(row => row.sequence), ["1", "2"]);
+    assert.equal(before.head[0]?.sequence, "2");
+    assert.equal(before.cursor[0]?.sequence, "1");
+    assert.deepEqual(before.inbox, [{ event_id: first.id, status: "committed", digest: digest(before.journal[0]!.event) }]);
+    assert.deepEqual(before.projections.map(p => ({id: p.id, sequence: p.sequence, eventDigest: p.eventDigest})),
+      [{id: first.id, sequence: "1", eventDigest: digest(before.journal[0]!.event)}]);
+    await source.close(); source = undefined;
+    const script = fileURLToPath(new URL("../scripts/backup.ts", import.meta.url));
+    const dumped = spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), script, "--out", backup], {
+      env: { ...process.env, DATA_DIR: f.dataDir, DATABASE_URL: sourceUrl, WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample" },
+      encoding: "utf8", timeout: 60000
+    });
+    assert.equal(dumped.status, 0, "Cognition fixture dump failed");
+    assert.equal((await restoreIsolated({ from: backup, activeDataDir: f.dataDir, activeDatabaseUrl: sourceUrl,
+      targetDataDir: target, targetDatabaseUrl: targetUrl.toString(), execute: true })).available, true);
+    // Verify native tables prior to running any installer on the destination.
+    const raw = new Client({ connectionString: targetUrl.toString() });
+    await raw.connect();
+    try {
+      assert.deepEqual((await raw.query("SELECT sequence,event_id,event FROM cognition_v2_events WHERE tenant=$1 ORDER BY sequence", [tenant])).rows, before.journal);
+      assert.deepEqual((await raw.query("SELECT sequence FROM cognition_v2_sequences WHERE tenant=$1", [tenant])).rows, before.head);
+      assert.deepEqual((await raw.query("SELECT sequence,fence,lease_owner FROM cognition_v2_cursors WHERE tenant=$1 AND consumer=$2", [tenant, consumer])).rows, before.cursor);
+      assert.deepEqual((await raw.query("SELECT event_id,status,digest FROM cognition_v2_inbox WHERE tenant=$1 AND consumer=$2 ORDER BY event_id", [tenant, consumer])).rows, before.inbox);
+    } finally { await raw.end(); }
+    restored = await createStore({ databaseUrl: targetUrl.toString(), dataDir: target });
+    const check = async () => assert.deepEqual(await snapshot(restored!), before);
+    await check();
+    // Negative controls are transactionally rolled back; never touch source.
+    for (const sql of [
+      "DELETE FROM cognition_v2_events WHERE tenant=$1 AND sequence=2",
+      "DELETE FROM cognition_v2_cursors WHERE tenant=$1 AND consumer='termux-restore-014'",
+    ]) {
+      await assert.rejects(restored.transaction(async () => {
+        await restored!.rawQuery(sql, [tenant]);
+        await check();
+      }), { name: "AssertionError" });
+      await check();
+    }
+    const restoredSink = new DurableEventSink(restored, restored, new Set([tenant]));
+    const recovered = new DurableProjector(restored, consumer);
+    const resumed = await recovered.acquire(tenant);
+    assert.ok(resumed);
+    assert.ok(resumed.fence > Number(before.cursor[0]!.fence));
+    const applied: string[] = [];
+    const record = async (e: SystemEvent, sequence: string) => {
+      applied.push(e.id);
+      await apply(restored!)(e, sequence);
+    };
+    assert.equal(await recovered.batch(resumed, record), 1);
+    assert.deepEqual(applied, [second.id]);
+    // Replaying the same event cannot advance the durable journal.
+    await restoredSink.write(second);
+    await restoredSink.write(third);
+    assert.equal(await recovered.batch(resumed, record), 1);
+    assert.deepEqual(applied, [second.id, third.id]);
+    await recovered.release(resumed);
+    const after = await snapshot(restored);
+    assert.deepEqual(after.journal.map(row => row.sequence), ["1", "2", "3"]);
+    assert.equal(after.head[0]?.sequence, "3");
+    assert.equal(after.cursor[0]?.sequence, "3");
+    assert.equal(after.inbox.length, 3);
+    for (const row of after.journal) {
+      const receipt = after.inbox.find(item => item.event_id === row.event_id);
+      assert.equal(receipt?.status, "committed");
+      assert.equal(receipt?.digest, digest(row.event));
+      assert.ok(after.projections.some(p => p.id === row.event_id && p.sequence === row.sequence && p.eventDigest === receipt?.digest));
+      const primary = await restored.get<SystemEvent>(f.owner.id, "system-events", row.event_id);
+      assert.ok(primary);
+      assert.equal(digest(primary), digest(row.event));
+    }
+    source = await createStore({ databaseUrl: sourceUrl, dataDir: f.dataDir });
+    assert.deepEqual(await snapshot(source), before);
+    await verifyBackupInventory(backup);
+  } finally {
+    try { await restored?.close(); } finally { try { await source?.close(); } finally { await rm(root, { recursive: true, force: true }); } }
   }
 });

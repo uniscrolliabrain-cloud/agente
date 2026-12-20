@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011–012 verificados en CI; 013 implementado, CI pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011–013 verificados en CI; 014 implementado, CI pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -16,8 +16,9 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 010 | VERIFICADO | `8d5933c` + `166275e` | Matriz PG17/PG18, typecheck, interrupción, retención y bloqueo verificados. El ensayo real en OPPO sigue pendiente. |
 | 011 | VERIFICADO | `23710d9fa1f8db5f54143be671a2d0e3c09f161e` | PG17/18 46 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50644234450](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50644234450). |
 | 012 | VERIFICADO | `30303d53ea636a75f0414410ff96461964b5c975` | PG17/18 46 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50646915694](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50646915694). |
-| 013 | IMPLEMENTADO | test(termux): recuperar identidad y documentos | fixture 002 conservado hasta restore; DB independiente y pruebas API/controles negativos; CI/typecheck NOT_RUN. |
-| 014–015 | PENDIENTE | — | Siguiente 014 |
+| 013 | VERIFICADO | `4e58da325f804ea440476560405a35e27ef731a5` | PG17/18 47 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50647880801](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50647880801). |
+| 014 | IMPLEMENTADO | test(termux): recuperar journal y progreso Cognition | instalador y puertos existentes, restore independiente, continuidad y controles negativos; CI/typecheck NOT_RUN. |
+| 015 | PENDIENTE | — | Siguiente 015 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
 Al completar un paso añade una fila individual con `IMPLEMENTADO`, `VERIFICADO` o `BLOQUEADO`. El commit que contiene la fila puede identificarse con asunto y ruta, sin autorreferenciar su SHA. En la entrega externa registra el SHA exacto y los runs, comandos, resultados `PASS/FAIL/SKIP/NOT_RUN`, bloqueo concreto y siguiente paso. Un fallo previsto de caracterización debe identificarse como tal, incluyendo la prueba y la aserción exactas.
@@ -92,3 +93,7 @@ Valida rutas declaradas en inventario; rechaza dump truncado, documento alterado
 ### 013 · Identidad y recuperación funcional
 
 Se conserva el directorio del fixture 002 tras parar app y Store. El dump incluye los datos originales y archivo real sintético. Se restaura en `agntia_restore_identity`; se comparan filas SQL antes de inicializar Store, usuario/membresía, login normal, auth/me, thread y mensajes, metadata y SHA256 de descarga, denegación de tenant ajeno y cambio de empresa. Controles negativos sustituyen bytes y retiran metadata únicamente en destino; se repone después. Se comprueba origen SQL, bytes e inventario del backup intactos. Config sample y montaje in-process sin agent.start; contención completa de efectos queda en 015, no arrancar copia real. CI/typecheck pendientes.
+
+### 014 · Cognition
+
+Fixture 002 reutilizado con `prepareCognitionStorage`, `DurableEventSink` y `DurableProjector`. Dos eventos sintéticos, cursor en 1, recibo committed con digest y proyección local transaccional en records; restore a `agntia_restore_cognition`. Compara tablas nativas antes de inicialización y estado de proyección; controles negativos de journal truncado y cursor ausente dentro de transacciones revertidas. Reanudación con fence creciente, procesa solo pendiente, replay idempotente y nuevo evento en secuencia 3; verifica recibos, vínculo con log primario y proyecciones. Origen y backup intactos. Tablas ejercitadas: cognition_v2_events, cognition_v2_sequences, cognition_v2_cursors, cognition_v2_inbox y records (system-events y proyección sintética). No acredita todas las tablas/módulos de Cognition, ni activación real en OPPO. No inicia workers ni proveedores. CI/typecheck pendientes.
