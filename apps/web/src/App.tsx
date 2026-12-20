@@ -44,6 +44,7 @@ import MobileSheetDiagnostics from "./components/MobileSheetDiagnostics";
 import WorkspaceLoadBoundary from "./components/WorkspaceLoadBoundary";
 
 const BusinessCommandStudio = lazy(() => import("./workspaces/business-command-studio/BusinessCommandStudio"));
+const LiveOperationsStudio = lazy(() => import("./workspaces/business-command-studio/LiveOperationsStudio"));
 
 function useTheme() {
   const [dark, setDark] = useState(() => {
@@ -377,8 +378,8 @@ export default function App() {
     if (current === "command-studio") {
       return (
         <WorkspaceLoadBoundary>
-          <Suspense fallback={<p style={{ padding: 24 }}>Preparando el estudio demo…</p>}>
-            <BusinessCommandStudio />
+          <Suspense fallback={<p style={{ padding: 24 }}>Preparando el estudio…</p>}>
+            {demoSession ? <BusinessCommandStudio /> : <LiveOperationsStudio />}
           </Suspense>
         </WorkspaceLoadBoundary>
       );
