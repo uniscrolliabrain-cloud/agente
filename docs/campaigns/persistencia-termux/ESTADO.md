@@ -19,7 +19,7 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 013 | VERIFICADO | `4e58da325f804ea440476560405a35e27ef731a5` | PG17/18 47 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50647880801](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50647880801). |
 | 014 | VERIFICADO | `157ae87ed92c57643a81858251be56064047fd22` | PG17/18 48 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50648729635](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50648729635). |
 | 015 | IMPLEMENTADO | test(termux): ensayo sin despacho externo | lectura SQL y reconciliación focal sintética, espía y fetch bloqueado; CI/typecheck NOT_RUN; corte pendiente. |
-| 016–020 | PENDIENTE | — | Pendiente del corte 015 |
+| 016–020 | PENDIENTE | — | Preparación autorizada antes del corte; ejecución real bloqueada |
 
 Al completar un paso añade una fila individual con `IMPLEMENTADO`, `VERIFICADO` o `BLOQUEADO`. El commit que contiene la fila puede identificarse con asunto y ruta, sin autorreferenciar su SHA. En la entrega externa registra el SHA exacto y los runs, comandos, resultados `PASS/FAIL/SKIP/NOT_RUN`, bloqueo concreto y siguiente paso. Un fallo previsto de caracterización debe identificarse como tal, incluyendo la prueba y la aserción exactas.
 
@@ -104,3 +104,6 @@ El arranque normal de index.ts ejecuta recoverInterruptedActions y recoverInterr
 
 #### Corrección 015
 CI 50649553459: FAIL PG17/18 por ERR_MODULE_NOT_FOUND en import relativo del helper. Corregido nivel de ruta; nueva ejecución pendiente. No avanzar 016 hasta verificar corte.
+
+### 016 · preparar diagnóstico Termux
+Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENSAYO-OPPO.md. No se acredita ejecución real.

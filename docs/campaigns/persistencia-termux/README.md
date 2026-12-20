@@ -24,3 +24,6 @@ Se reutilizan el Store, el backup, los scripts de administración y el lanzador 
 ## Prompt para empezar
 
 > Trabaja en uniscrolliabrain-cloud/agente, rama campaign/persistencia-termux. Lee AGENTS.md y docs/campaigns/persistencia-termux/README.md. Ejecuta únicamente el paso 001 de 01-PRUEBAS-Y-DIAGNOSTICO.md y publica su commit y recibo en ESTADO.md. Registra las pruebas que hayas visto ejecutar para el SHA exacto. Entrega el SHA y los enlaces de CI. Continúa al 002 cuando el founder pida el siguiente paso.
+
+## Replanificación autorizada
+El founder autoriza preparar 016–020 antes de certificar 015. Las operaciones reales y el arranque siguen bloqueados hasta los gates correspondientes; no equivalen a implementación verificada. Véase ENSAYO-OPPO.md.
