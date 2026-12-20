@@ -1,0 +1,2 @@
+# Geometrías cognitivas
+Patrones de naturaleza, matemáticas, física, biología, filosofía, cognición y teoría de sistemas. Clasificar: árbol; asociar: constelación; descubrir: micelio; aprender: espiral; comparar: Venn; componer: molecular; consecuencias: ondas; sintetizar: dialéctica. Una misma red semántica admite múltiples proyecciones. IAMotion podrá expresar metamorfosis mediante guiones naturales. No implementar navegación todavía. Catálogo conceptual en knowledge/cognitive-patterns/catalog.json. Prioridad: inventario y organización física.
