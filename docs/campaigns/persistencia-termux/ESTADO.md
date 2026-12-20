@@ -116,3 +116,6 @@ Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENS
 
 ### 019 · preparar restore paralelo
 Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENSAYO-OPPO.md. No se acredita ejecución real.
+
+### 020 · preparar aceptación y retorno al perfil habitual
+Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENSAYO-OPPO.md. No se acredita ejecución real.

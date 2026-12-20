@@ -30,3 +30,6 @@ node --env-file=.env --import tsx scripts/restore.ts --from "$BACKUP" --target-d
 node --import tsx scripts/termux-inspect-copy.ts "$TARGET"
 ``
 No arrancar API ni workers. Verificar recibos y conteos agregados; founder contrasta identidad, hilo y archivo localmente. Mantener egress bloqueado para ensayo. Comprobar Widget habitual. NOT_RUN.
+
+## 020
+Gate manual: 015 certificado, 018 y 019 PASS, aislamiento de red y composición de ensayo acreditados. No arrancar runtime ordinario sobre copia real mientras este gate esté abierto. Preparar checkout y .env privados separados con DATA_DIR y DATABASE_URL de ensayo, sin copiar conexiones externas ni rotar claves del perfil habitual. Si se autoriza montaje seguro, alternar puertos loopback con Widget habitual detenido; usar lanzador personal existente sin --activar. Verificar conversación recuperada. Solo tras acreditar contención, permitir OpenRouter dev exclusivamente y enviar mensaje sintético a LAIA. Reiniciar ensayo y verificar persistencia. Detener ensayo y volver al Widget habitual, verificar health y conversación original. Registrar PASS/FAIL/NOT_RUN por cada gate. No borrar destinos ni promover a main automáticamente. NOT_RUN.
