@@ -1,7 +1,7 @@
 import { Client } from "pg";
 import { readFile, lstat } from "node:fs/promises";
 import { join } from "node:path";
-import { connection } from "../apps/server/src/backup-postgres.ts";
+import { connection } from "../../apps/server/src/backup-postgres.ts";
 
 export async function inspectRestoredEffects(dsn: string, dataDir: string) {
   const { env } = connection(dsn);
