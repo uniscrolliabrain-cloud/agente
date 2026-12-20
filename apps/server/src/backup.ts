@@ -2,6 +2,7 @@ import { mkdir, cp, readdir, stat, writeFile, readFile, rm, realpath, lstat } fr
 import { existsSync } from "node:fs";
 import { join, resolve, dirname, relative, isAbsolute, sep, basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { writePostgresDump } from "./backup-postgres.ts";
 import { logWarn } from "./log.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -9,6 +10,7 @@ const repoRoot = resolve(here, "../../..");
 
 export interface BackupOptions {
   outDir?: string;
+  includePostgresDump?: boolean;
   sourceDir?: string;
   retentionDays?: number;
   // BACKUP_DATA_DIR_V1 - en produccion el estado vive en DATA_DIR (/data en la
@@ -22,7 +24,7 @@ export interface BackupResult {
   createdAt: string;
   bytes: number;
   pruned: number;
-  databaseCoverage: "none" | "filesystem_copy";
+  databaseCoverage: "none" | "filesystem_copy" | "logical_dump";
 }
 
 /** Motor del Store, no ubicación geográfica. "external" conserva el
@@ -134,7 +136,11 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   for (const name of ["postgres", "files", "tenants", "session-signing-key"]) {
     await assertDisjointBackupPaths(join(source, name), out);
   }
-  await mkdir(out, { recursive: true });
+  const explicitDump = options.includePostgresDump === true && database.engine === "postgres";
+  if (explicitDump) {
+    await mkdir(dirname(out), { recursive: true });
+    await mkdir(out, { mode: 0o700 }); // never overwrite an existing backup
+  } else await mkdir(out, { recursive: true });
   // Con base externa no hay ficheros de Postgres que copiar: el estado vive en
   // el proveedor y su recuperacion es PITR/branch, no este directorio.
   const paths =
@@ -153,6 +159,8 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
     if (name === "postgres" && size > 0) databaseCoverage = "filesystem_copy";
   }
 
+  const dump = explicitDump ? await writePostgresDump(process.env.DATABASE_URL!, join(out, "database.dump")) : undefined;
+  if (dump) { totalBytes += dump.bytes; databaseCoverage = "logical_dump"; }
   const manifest = {
     createdAt: new Date().toISOString(),
     source,
@@ -167,9 +175,11 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
       transport: database.transport,
       host: database.host,
       coverage: databaseCoverage,
-      dumpIncluded: false,
+      dumpIncluded: Boolean(dump),
+      ...(dump ? { dump } : {}),
       recovery:
-        database.mode === "external"
+        dump ? "Dump lógico validado por catálogo; restauración y consistencia conjunta aún no certificadas."
+          : database.mode === "external"
           ? "PostgreSQL nativo NO incluido: se requiere un dump o respaldo independiente del motor."
           : databaseCoverage === "filesystem_copy"
             ? "Copia filesystem de PGlite; consistencia y restauración no certificadas."
@@ -177,7 +187,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
     },
     empty: totalBytes === 0,
   };
-  if (database.mode === "external") {
+  if (database.mode === "external" && !dump) {
     logWarn("backup.external_database", {
       host: database.host,
       bytes: totalBytes,

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdtemp, rm, mkdir, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { test } from "node:test";
 import { inspectPostgres, termuxDbStatus } from "../scripts/termux-db-status.ts";
@@ -91,4 +94,42 @@ test("Termux diagnostic reads PostgreSQL using restricted role without changing 
     for (const secret of [restricted.toString(), restricted.username, restricted.password, "127.0.0.1", "agntia_termux_fixture"])
       assert.ok(!serialized.includes(secret));
   } finally { await admin.end(); }
+});
+
+test("explicit CLI produces readable full PostgreSQL custom dump", { skip: !enabled }, async () => {
+  const url = fixtureUrl();
+  const root = await mkdtemp(join(tmpdir(), "termux-dump-test-"));
+  try {
+    const data = join(root, "data");
+    await mkdir(data);
+    const out = join(root, "backup");
+    const script = fileURLToPath(new URL("../scripts/backup.ts", import.meta.url));
+    const env = { ...process.env, DATA_DIR: data, DATABASE_URL: url, WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample" };
+    const run = (destination: string, overrides: NodeJS.ProcessEnv = {}) => spawnSync(process.execPath,
+      ["--import", import.meta.resolve("tsx"), script, "--out", destination],
+      { env: { ...env, ...overrides }, encoding: "utf8", timeout: 60000 });
+    const good = run(out);
+    assert.equal(good.status, 0, "dump CLI failed");
+    const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
+    assert.equal(manifest.database.coverage, "logical_dump");
+    assert.equal(manifest.database.dumpIncluded, true);
+    const file = join(out, "database.dump");
+    assert.equal(manifest.database.dump.bytes, (await stat(file)).size);
+    const list = spawnSync("pg_restore", ["--list", file], { encoding: "utf8" });
+    assert.equal(list.status, 0);
+    assert.match(list.stdout, /TABLE DATA public records/);
+    const content = spawnSync("pg_restore", ["--data-only", "--file=-", file], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+    assert.equal(content.status, 0);
+    assert.ok(content.stdout.includes("Synthetic recovery conversation"));
+    const badUrl = new URL(url); badUrl.password = "synthetic-wrong-password";
+    const bad = run(join(root, "bad"), { DATABASE_URL: badUrl.toString() });
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr, /BACKUP_TOOL_FAILED:pg_dump/);
+    assert.ok(!bad.stderr.includes(badUrl.password) && !bad.stderr.includes(badUrl.toString()));
+    await assert.rejects(stat(join(root, "bad", "manifest.json")), { code: "ENOENT" });
+    const missing = run(join(root, "missing"), { PATH: join(root, "missing-bin") });
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /BACKUP_TOOL_UNAVAILABLE:pg_dump/);
+    assert.equal((await stat(file)).size, manifest.database.dump.bytes);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Paso 006 verificado en CI; paso 007 implementado, pendiente de CI.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Pasos 006–007 verificados en CI; 008 implementado, CI pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -10,8 +10,9 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 004 | VERIFICADO | `81ddd86` | Dos fallos previstos reproducidos en modo estricto y como TODO en PG17 y PG18. Se corrigen en 009. |
 | 005 | VERIFICADO | `637591f` + `f46b287` | Diagnóstico y esquema verificados con rol restringido en PG17/18; fixture separado del CI general. Evidencias del corte abajo. |
 | 006 | VERIFICADO | `cb5231df32e183166d524e4d8c2c5ce768f7e9dd` | PG17/18 34 PASS cada uno, 0 skips, 2 TODO previstos de 009; [run 50640626799](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640626799); typecheck NOT_RUN. |
-| 007 | IMPLEMENTADO | fix(termux): rutas efectivas y solapamientos | CLI backup/restore/tenant, backup global/tenant y diagnóstico; pruebas de rutas y symlinks; CI/typecheck NOT_RUN al publicar. | 
-| 008–010 | PENDIENTE | — | Siguiente 008 |
+| 007 | VERIFICADO | `65a8d3bd8bb5dee13ee8a1049f08ed91d37af508` | PG17/18 36 PASS cada uno, 0 skips, 2 TODO previstos; [run 50640881472](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640881472); typecheck NOT_RUN. |
+| 008 | IMPLEMENTADO | feat(termux): dump lógico PostgreSQL | CLI explícito, pg_dump custom, pgpass privado y pg_restore --list; CI/typecheck NOT_RUN. |
+| 009–010 | PENDIENTE | — | Siguiente 009 |
 | 011–015 | PENDIENTE | — | Pendiente del corte 010 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
@@ -49,3 +50,7 @@ Fallos previstos: `global backup preserves each tenant document at its original 
 ### 007 · Rutas
 
 CLI usa readConfig().dataDir; fuentes/destinos se resuelven con ancestros reales. Se rechazan origen igual o contenido en destino, destinos dentro de postgres/files/tenants/session-signing-key, alias symlink y restore solapado. El directorio DATA_DIR/backups sigue permitido para copia global; antes de un restore filesystem desde ese directorio debe copiarse el backup a una ubicación independiente. Restore nativo bloqueado hasta 011. Diagnóstico solo expone nombres lógicos de raíces; no ruta absoluta ni clúster nativo. Pruebas en cwd distinto y DATA_DIR sintético; CI pendiente.
+
+### 008 · Dump lógico
+
+`pnpm backup:create --out DIR` usa el CLI existente, con dump explícito para PostgreSQL nativo. `pg_dump` y `pg_restore` del mismo major, spawn sin shell, pgpass temporal 0600, timeout 120s, salida de errores saneada. CI usa clientes del contenedor de cada versión, montaje de RUNNER_TEMP y red host; comprueba catálogo y datos sintéticos, fallo de autenticación y herramienta ausente. No se publica manifiesto si falla el dump. No acredita restore ni consistencia SQL+archivos; 009/010/011 pendientes. La vía periódica no ejecuta dump.

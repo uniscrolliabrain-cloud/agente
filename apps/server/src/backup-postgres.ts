@@ -1,0 +1,82 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, writeFile, stat, rm, chmod } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+
+function tool(command: "pg_dump" | "pg_restore", args: string[], env: NodeJS.ProcessEnv, timeout = 120000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { env, shell: false, stdio: ["ignore", "pipe", "ignore"] });
+    let output = "";
+    let failed = false;
+    const timer = setTimeout(() => { failed = true; child.kill("SIGKILL"); }, timeout);
+    child.stdout.on("data", chunk => {
+      if (output.length + chunk.length > 8 * 1024 * 1024) { failed = true; child.kill("SIGKILL"); }
+      else output += chunk.toString();
+    });
+    child.once("error", () => { clearTimeout(timer); reject(Error("BACKUP_TOOL_UNAVAILABLE:" + command)); });
+    child.once("close", code => {
+      clearTimeout(timer);
+      if (failed || code !== 0) reject(Error("BACKUP_TOOL_FAILED:" + command));
+      else resolve(output);
+    });
+  });
+}
+
+function connection(dsn: string) {
+  try {
+    const url = new URL(dsn);
+    if (!["postgres:", "postgresql:"].includes(url.protocol)) throw Error();
+    const allowed = new Set(["host", "port", "sslmode", "sslrootcert", "sslcert", "sslkey"]);
+    for (const key of url.searchParams.keys()) {
+      if (!allowed.has(key) || url.searchParams.getAll(key).length !== 1) throw Error();
+    }
+    const host = url.searchParams.get("host") ?? url.hostname.replace(/^\[|\]$/g, "");
+    const port = url.searchParams.get("port") ?? (url.port || "5432");
+    const db = decodeURIComponent(url.pathname.slice(1));
+    const user = decodeURIComponent(url.username);
+    const password = decodeURIComponent(url.password);
+    if (!host || !db || !user || !/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535 ||
+        [host, db, user, password].some(v => /[\r\n\x00]/.test(v))) throw Error();
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("PG") && key !== "DATABASE_URL" && key !== "BUSINESS_DATABASE_URL")) as NodeJS.ProcessEnv;
+    Object.assign(env, { PGHOST: host, PGPORT: port, PGDATABASE: db, PGUSER: user, PGCONNECT_TIMEOUT: "5" });
+    for (const key of ["sslmode", "sslrootcert", "sslcert", "sslkey"]) {
+      const value = url.searchParams.get(key);
+      if (value) env["PG" + key.toUpperCase()] = value;
+    }
+    if (process.env.DATABASE_CA_FILE?.trim()) {
+      env.PGSSLROOTCERT = process.env.DATABASE_CA_FILE.trim();
+      env.PGSSLMODE = "verify-full";
+    }
+    const escape = (v: string) => v.replace(/\\/g, "\\\\").replace(/:/g, "\\:");
+    // libpq uses localhost for password-file matching on Unix sockets.
+    const passHost = host.startsWith("/") || host.startsWith("@") ? "localhost" : host;
+    return { env, pass: [passHost, port, db, user, password].map(escape).join(":") + "\n" };
+  } catch { throw Error("BACKUP_UNSUPPORTED_DATABASE_URL"); }
+}
+
+export async function writePostgresDump(dsn: string, out: string) {
+  const { env, pass } = connection(dsn);
+  const privateDir = await mkdtemp(join(tmpdir(), "agntia-pgdump-"));
+  const file = join(privateDir, "database.dump");
+  try {
+    const passfile = join(privateDir, "pgpass");
+    await writeFile(passfile, pass, { mode: 0o600, flag: "wx" });
+    env.PGPASSFILE = passfile;
+    const dumpVersion = (await tool("pg_dump", ["--version"], env, 10000)).match(/\b(\d+)\.\d+/)?.[1];
+    const restoreVersion = (await tool("pg_restore", ["--version"], env, 10000)).match(/\b(\d+)\.\d+/)?.[1];
+    if (!dumpVersion || dumpVersion !== restoreVersion) throw Error("BACKUP_TOOL_VERSION_MISMATCH");
+    await tool("pg_dump", ["--format=custom", "--no-password", "--file", file], env);
+    const info = await stat(file);
+    if (!info.isFile() || info.size === 0) throw Error("BACKUP_EMPTY_DUMP");
+    await chmod(file, 0o600);
+    const catalog = await tool("pg_restore", ["--list", file], env);
+    if (!catalog.includes("TOC Entries:") || !catalog.includes("Dumped from database version:")) throw Error("BACKUP_INVALID_DUMP");
+    // pg_dump rejects newer incompatible servers; pg_restore validates the archive header/TOC.
+    // Copy across filesystems without replacing an earlier backup.
+    const { copyFile } = await import("node:fs/promises");
+    const { constants } = await import("node:fs");
+    await copyFile(file, out, constants.COPYFILE_EXCL);
+    await chmod(out, 0o600);
+    return { path: "database.dump", bytes: info.size, clientMajor: Number(dumpVersion), format: "custom" as const };
+  } finally { await rm(privateDir, { recursive: true, force: true }); }
+}

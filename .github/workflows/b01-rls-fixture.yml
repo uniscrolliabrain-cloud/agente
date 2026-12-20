@@ -19,6 +19,7 @@ on:
       - scripts/restore.ts
       - scripts/backup-tenant.ts
       - apps/server/src/backup-tenant.ts
+      - apps/server/src/backup-postgres.ts
       - apps/server/src/backup.ts
       - tests/backup-restore.test.ts
       - tests/termux-native-backup.test.ts
@@ -43,6 +44,7 @@ on:
       - scripts/restore.ts
       - scripts/backup-tenant.ts
       - apps/server/src/backup-tenant.ts
+      - apps/server/src/backup-postgres.ts
       - apps/server/src/backup.ts
       - tests/backup-restore.test.ts
       - tests/termux-native-backup.test.ts
@@ -95,6 +97,24 @@ jobs:
         run: |
           docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_cognition_test
           pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 --test-concurrency=1 tests/cognition-v2-postgres.test.ts tests/cognition-v2-rls.test.ts tests/cognition-v2-rls-modules.test.ts tests/viva-c10-positive-slice.test.ts
+      - name: PostgreSQL client tools matching matrix
+        env:
+          TERMUX_CLIENT_IMAGE: postgres:${{ matrix.postgres }}-alpine
+        run: |
+          mkdir -p "$RUNNER_TEMP/pg-tools"
+          for tool in pg_dump pg_restore; do
+            cat > "$RUNNER_TEMP/pg-tools/$tool" <<'SH'
+          #!/bin/bash
+          set -eu
+          exec docker run --rm --user "$(id -u):$(id -g)" --network host -v "$RUNNER_TEMP:$RUNNER_TEMP" \
+            -e PGHOST -e PGPORT -e PGDATABASE -e PGUSER -e PGPASSFILE -e PGCONNECT_TIMEOUT \
+            "$TERMUX_CLIENT_IMAGE" "${0##*/}" "$@"
+          SH
+            chmod +x "$RUNNER_TEMP/pg-tools/$tool"
+          done
+          echo "$RUNNER_TEMP/pg-tools" >> "$GITHUB_PATH"
+          echo "TERMUX_CLIENT_IMAGE=$TERMUX_CLIENT_IMAGE" >> "$GITHUB_ENV"
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Termux synthetic persistence fixture
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}

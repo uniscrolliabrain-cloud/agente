@@ -13,9 +13,9 @@ async function main() {
     retentionIdx >= 0 && args[retentionIdx + 1] ? Number(args[retentionIdx + 1]) : undefined;
 
   try {
-    const result = await runBackup({ outDir, retentionDays, dataDir: readConfig().dataDir });
+    const result = await runBackup({ outDir, retentionDays, dataDir: readConfig().dataDir, includePostgresDump: true });
     const mb = (result.bytes / 1024 / 1024).toFixed(2);
-    console.log(`Copia filesystem (${result.databaseCoverage}; restauración no certificada): ${result.outDir} (${mb} MB)`);
+    console.log(`Backup (${result.databaseCoverage}; restauración no certificada): ${result.outDir} (${mb} MB)`);
     if (result.pruned > 0) console.log(`Backups antiguos borrados: ${result.pruned}`);
   } catch (err) {
     console.error("Backup failed:", err);
