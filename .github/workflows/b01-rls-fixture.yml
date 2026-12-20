@@ -15,6 +15,7 @@ on:
       - tests/cognition-v2-postgres.test.ts
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
+      - tests/termux-native-backup.test.ts
       - tests/termux-persistence.test.ts
       - tests/helpers/termux-persistence.ts
       - .github/workflows/b01-rls-fixture.yml
@@ -31,6 +32,7 @@ on:
       - tests/cognition-v2-postgres.test.ts
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
+      - tests/termux-native-backup.test.ts
       - tests/termux-persistence.test.ts
       - tests/helpers/termux-persistence.ts
       - .github/workflows/b01-rls-fixture.yml
@@ -87,3 +89,5 @@ jobs:
         run: |
           docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_termux_fixture
           pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-persistence.test.ts
+      - name: Backup native PostgreSQL characterization (expected TODO until 006)
+        run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-native-backup.test.ts
