@@ -10,3 +10,5 @@ CI 50675351013: FAIL PG17/18 exclusivamente en PA001 fixture, POST /api/threads 
 CI 50678318312 SUCCESS PG17/18, SHA 06e7ac00624cb0524fa0bc78454a43de49ffe26b. Typecheck y regresiones B01 verdes. Baseline medido: PG17 2/32 hilos ajenos: 380/383 sentencias, 292/294 filas, 458134/458350 bytes JSON, 297.97/278.18 ms. PG18: 380/380, 292/292, 458134/458134, 316.17/340.76 ms. HTTP 722 bytes, Fast 1, Slow 0 en los cuatro casos. Modelo simulado, no latencia real del proveedor. No atribuir todas las sentencias a consultas de negocio: incluye control transaccional y posible actividad concurrente. MC001 sigue EN_CURSO: asignación individual y reconciliación de contratos pendientes.
 
 166 referencias históricas asignadas individualmente por contenido de evidencia original, no por bloque Fly. Cada ID conserva fuente y bloqueo explícito de reproducción/prueba en MC responsable; no se declara resuelto. Pendiente completar PA y censo de propietarios.
+
+PA009–035 asignados conforme a plan vigente; PA001–008 no enumerados en MT01, bloqueo documental explícito, no inventar correspondencia. Pendiente censo de propietarios y revisión de evidencia PA.

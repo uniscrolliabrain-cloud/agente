@@ -1,0 +1,285 @@
+{
+  "sourceRef": "audit/persistencia-agente",
+  "entries": [
+    {
+      "id": "PA001",
+      "mc": null,
+      "evidence": null,
+      "source": "docs/audits/persistencia-agente/01-CIMENTACION.md",
+      "status": "BLOQUEO_ID_NO_DEFINIDO",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA002",
+      "mc": null,
+      "evidence": null,
+      "source": "docs/audits/persistencia-agente/01-CIMENTACION.md",
+      "status": "BLOQUEO_ID_NO_DEFINIDO",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA003",
+      "mc": null,
+      "evidence": null,
+      "source": "docs/audits/persistencia-agente/01-CIMENTACION.md",
+      "status": "BLOQUEO_ID_NO_DEFINIDO",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA004",
+      "mc": null,
+      "evidence": null,
+      "source": "docs/audits/persistencia-agente/01-CIMENTACION.md",
+      "status": "BLOQUEO_ID_NO_DEFINIDO",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA005",
+      "mc": null,
+      "evidence": null,
+      "source": "docs/audits/persistencia-agente/01-CIMENTACION.md",
+      "status": "BLOQUEO_ID_NO_DEFINIDO",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA006",
+      "mc": null,
+      "evidence": null,
+      "source": "docs/audits/persistencia-agente/01-CIMENTACION.md",
+      "status": "BLOQUEO_ID_NO_DEFINIDO",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA007",
+      "mc": null,
+      "evidence": null,
+      "source": "docs/audits/persistencia-agente/01-CIMENTACION.md",
+      "status": "BLOQUEO_ID_NO_DEFINIDO",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA008",
+      "mc": null,
+      "evidence": null,
+      "source": "docs/audits/persistencia-agente/01-CIMENTACION.md",
+      "status": "BLOQUEO_ID_NO_DEFINIDO",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA009",
+      "mc": 4,
+      "evidence": "db-rls.ts assertRecordsRls: valida nombres y forma de políticas, no expresión canónica exacta. Probar drift sintético.",
+      "source": "docs/audits/persistencia-agente/02-PARTICIONES-RLS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA010",
+      "mc": 4,
+      "evidence": "cognition/v2/rls.ts assertCognitionRls sí compara predicado exacto",
+      "source": "docs/audits/persistencia-agente/02-PARTICIONES-RLS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA011",
+      "mc": 4,
+      "evidence": "db-tenant.ts scanPartitions: consulta por tenant y concat/sort/slice",
+      "source": "docs/audits/persistencia-agente/02-PARTICIONES-RLS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA012",
+      "mc": 4,
+      "evidence": "scan elimina tenant físico",
+      "source": "docs/audits/persistencia-agente/02-PARTICIONES-RLS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA013",
+      "mc": 4,
+      "evidence": "nextSequence(scope,kind) no compara directamente currentTenantScope",
+      "source": "docs/audits/persistencia-agente/02-PARTICIONES-RLS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA014",
+      "mc": 4,
+      "evidence": "tenantPrefixes es Set local",
+      "source": "docs/audits/persistencia-agente/02-PARTICIONES-RLS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA015",
+      "mc": 4,
+      "evidence": "transversal/rls.ts applyTenantPolicy separado",
+      "source": "docs/audits/persistencia-agente/02-PARTICIONES-RLS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA016",
+      "mc": 4,
+      "evidence": "enableRls usa ACCESS EXCLUSIVE y backfill",
+      "source": "docs/audits/persistencia-agente/02-PARTICIONES-RLS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA017",
+      "mc": 4,
+      "evidence": "catálogo parcial",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA018",
+      "mc": 4,
+      "evidence": "fallback tenant para desconocidos",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA019",
+      "mc": 4,
+      "evidence": "recordOwner sin validación directa separadores/reservados",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA020",
+      "mc": 4,
+      "evidence": "parseRecordOwner heurística legacy",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA021",
+      "mc": 4,
+      "evidence": "assertRecordAccess no rechaza actorId ausente",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA022",
+      "mc": 4,
+      "evidence": "no comprueba titularidad conexión/ejecución",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA023",
+      "mc": 3,
+      "evidence": "planRecordMigration dedupe omite owner",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA024",
+      "mc": 3,
+      "evidence": "journal opcional pese a comentario",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA025",
+      "mc": 3,
+      "evidence": "applyRecordMigration read/put sin CAS",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA026",
+      "mc": 3,
+      "evidence": "no compara id físico y payload",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA027",
+      "mc": 3,
+      "evidence": "journal posterior a escritura",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA028",
+      "mc": 3,
+      "evidence": "skipped omite missing/sin-id. Verificar callers y alcance antes de declarar vulnerabilidad.",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA029",
+      "mc": 9,
+      "evidence": "google-auth.ts L132-180 credentials/google (catálogo declara google-credentials), L211-237 system/oauth",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA030",
+      "mc": 9,
+      "evidence": "engine/conversation.ts L1133 llm-usage leído por owner pese a scope platform declarado",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA031",
+      "mc": 9,
+      "evidence": "engine/service.ts L377,427,437,1016 agent-roles con tenantId y owner",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA032",
+      "mc": 9,
+      "evidence": "kernel/personas-bootstrap.ts L63,143 system/persona-instances fuera de catálogo",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA033",
+      "mc": 11,
+      "evidence": "files.ts L147-176,243 file-import-intents fuera de catálogo",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA034",
+      "mc": 14,
+      "evidence": "engine/service.ts L1198-1205 fan-out de ocho lecturas",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    },
+    {
+      "id": "PA035",
+      "mc": 15,
+      "evidence": "engine/business/graph.ts L216,223,396,425 recorridos de entidades y relaciones",
+      "source": "docs/audits/persistencia-agente/03-CONTRATOS-DATOS.md",
+      "status": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN"
+    }
+  ]
+}
