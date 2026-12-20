@@ -11,7 +11,7 @@ class PreviewBoundary extends Component<{children:ReactNode},{error:string|null}
   static getDerivedStateFromError(error:Error){return {error:error.message};}
   render(){return this.state.error?<div className="lab-failure"><h2>No se pudo renderizar esta vista</h2><p>{this.state.error}</p><p>Puede depender de un proveedor de datos o del shell de producción. No se ha sustituido por un mock inventado.</p></div>:this.props.children;}
 }
-export default function App(){
+export function LegacyPreview(){
  const [section,setSection]=useState<"pages"|"components"|"docs">("pages");
  const [mode,setMode]=useState<"light"|"dark"|"spatial">("dark");
  const [active,setActive]=useState(()=>new URLSearchParams(location.search).get("view")||"full-app");
@@ -75,4 +75,9 @@ export default function App(){
   </section>
  </>}
  </div>;
+}
+
+import Studio from "./Studio";
+export default function App(){
+ return new URLSearchParams(location.search).has("embed") ? <LegacyPreview/> : <Studio/>;
 }
