@@ -18,8 +18,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H01 | Arranque frío API históricamente ~20 s hasta health 200; fly.toml, fab668e91158b1a2fa65b0996c926c35f4746bce (6 nov). No prueba situación actual. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H02",
@@ -34,8 +36,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H02 | API Frankfurt; comentario histórico Neon Ohio ~100 ms/consulta; fly.toml, 1ddc5867814afc355271553f2031d4a087181f79. Región DB actual desconocida. | P0 hipótesis |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H03",
@@ -46,12 +50,14 @@
         31,
         40
       ],
-      "mc": 7,
+      "mc": 17,
       "candidates": [
-        7
+        17
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H03 | fly.toml auto_stop stop, auto_start true, min 1, shared CPU1x, 1GB; configuración efectiva desconocida. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC017"
     },
     {
       "id": "H04",
@@ -66,8 +72,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H04 | apps/server/src/index.ts L16–58 y 271: createStore, recoverInterruptedActions, createApp y listeners antes de serve. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H05",
@@ -78,14 +86,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        3,
-        12,
         13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H05 | index.ts: verificación de auditoría por tenant secuencial cuando activada. | P0 escalabilidad |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "H06",
@@ -100,8 +108,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H06 | app.ts L162–197: personas instaladas y runtime cognitivo antes de disponibilidad. | P0 condicionado |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H07",
@@ -116,8 +126,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H07 | app.ts L273–283,391–392,514: imports, kernel, instalación capacidades antes de devolver app. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H08",
@@ -132,8 +144,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H08 | app.ts L715–749: health escribe y lee ping y emite evento; no es sonda inocua. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H09",
@@ -144,15 +158,14 @@
         11,
         20
       ],
-      "mc": null,
+      "mc": 2,
       "candidates": [
-        2,
-        3,
-        4,
-        5
+        2
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H09 | db.ts L651–856: DDL, índices, ANALYZE, HNSW, posible backfill en rama general; RLS tiene rama distinta. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC002"
     },
     {
       "id": "H10",
@@ -163,13 +176,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H10 | main.tsx y App.tsx L218–234: importación estática superficies públicas/privadas; auth.booting bloquea shell con sesión. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "H11",
@@ -184,8 +198,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H11 | Observatorio 18 dic: prod NO_DATA, scrape CONFIG_MISSING, Grafana/Sentry/OTLP no verificados. rama observatorio docs/observabilidad/2026-12-18. | P0 medición |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "H12",
@@ -200,8 +216,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H12 | api/client.ts L188–193 y useAuth.ts: sin timeout explícito en camino me, fallo confundido con sesión cerrada. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "H13",
@@ -216,8 +234,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H13 | me sesión duradera: estimación estática 16–17 lecturas lógicas para una empresa, 22–23 para cuatro; fallback primario puede añadir otra; no incluye viajes RLS. app.ts L820–954, tenant-principal.ts, human-authority.ts, auth-routes.ts L272–288. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "H14",
@@ -232,8 +252,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H14 | engine/tenant.ts L236–249 companiesFor lee estado y registro secuencial por membresía. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "H15",
@@ -244,15 +266,14 @@
         11,
         20
       ],
-      "mc": null,
+      "mc": 7,
       "candidates": [
-        2,
-        3,
-        4,
-        5
+        7
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H15 | db.ts L620–648 pool max5; posible contención y timeout adquisición no explícito en tramo observado. | P0 hipótesis |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H16",
@@ -263,14 +284,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 7,
       "candidates": [
-        11,
-        12,
-        15
+        7
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H16 | cognition/v2 runtime.ts L173–183 espera instalación, ontología, longitudinal condicional. | P0 condicionado |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H17",
@@ -281,14 +302,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 2,
       "candidates": [
-        11,
-        12,
-        15
+        2
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H17 | cognition/v2 storage.ts L31–93 >40 DDL await individuales; a RTT hipotético 100 ms >4 s, no medido. | P0 condicionado |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC002"
     },
     {
       "id": "H18",
@@ -299,15 +320,14 @@
         11,
         20
       ],
-      "mc": null,
+      "mc": 4,
       "candidates": [
-        2,
-        3,
-        4,
-        5
+        4
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H18 | db.ts L54–88 binding RLS autónomo BEGIN/set_config/query/COMMIT; app.ts L134–145 rechaza full cognition + shared RLS y desactiva personas en ese modo. No sumar indiscriminadamente H16–18. | P0 condicionado |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC004"
     },
     {
       "id": "H19",
@@ -318,13 +338,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H19 | apps/web/src/api/client.ts importa demo/router.ts estáticamente (612 líneas ~25 KB fuente más fixtures); tree shaking pendiente. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "H20",
@@ -335,13 +356,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H20 | components/CommandCenterEditorialView.tsx L7,26 importa legacy aun con composición espacial. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "H21",
@@ -356,8 +378,10 @@
       "candidates": [
         10
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H21 | SidebarChat.tsx L7–21 y ChatPanelUX.tsx arrastran CodeWork, voz, llamadas, inbox y mensajes. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "H22",
@@ -368,13 +392,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H22 | index.css 4595 líneas ~184 KB fuente; vite.config.ts cssCodeSplit false. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "H23",
@@ -389,8 +414,10 @@
       "candidates": [
         10
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H23 | App.tsx L112–125,173–207, useChat.ts L64–120: lista hilos, selección/creación, historial y revisiones incluso en today; revisiones no bloquean lectura. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "H24",
@@ -401,14 +428,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 19,
       "candidates": [
-        8,
-        14,
-        15
+        19
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H24 | useTasks.ts L15–37, useNotifications.ts L14–42: sondeos globales 3 y 8 s sin single-flight; centro mando 30 s sí aborta anterior. Total nominal 1770/h por pestaña today. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "H25",
@@ -419,13 +446,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 9,
       "candidates": [
-        12,
-        15
+        9
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H25 | company-routes.ts L245–268: users.list global y membershipsFor secuencial por usuario; coste depende población ajena. | P0 escalabilidad |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "H26",
@@ -436,13 +464,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H26 | App.tsx L20 importa Landing.jsx estática, 1098 líneas ~43 KB fuente más CSS y ProductScene. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "H27",
@@ -453,13 +482,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H27 | index.css L1 e index.html L13–18: Inter e Instrument Sans externos, cinco pesos cada familia; no implica diez descargas. | P2 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "H28",
@@ -470,13 +500,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H28 | company-routes.ts L270–314: hasta 500 roles y 501 tareas; reduce a 500 y devuelve 20 recientes; contadores son muestra acotada, no totales globales. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "H29",
@@ -487,12 +518,14 @@
         31,
         40
       ],
-      "mc": 7,
+      "mc": 17,
       "candidates": [
-        7
+        17
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H29 | Vercel/Fly fallos de publicación; main no equivale a prod. Ver 02. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC017"
     },
     {
       "id": "H30",
@@ -503,14 +536,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        11,
-        12,
-        15
+        13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H30 | Revalidaciones autoridad incorporadas 13 dic de01b41c y 59846d14. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "H31",
@@ -542,8 +575,10 @@
       "candidates": [
         6
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H31 | Build PR163: JS 613.70 KB, CSS 639.77 KB, gzip combinado 299.91 KB. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC006"
     },
     {
       "id": "H32",
@@ -558,8 +593,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H32 | Fly agotó 5 min esperando health tras iniciar máquina. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "H33",
@@ -570,12 +607,14 @@
         31,
         40
       ],
-      "mc": 7,
+      "mc": 17,
       "candidates": [
-        7
+        17
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| H33 | PR163 build y browser gate pasan; smoke 503, promoción omitida. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC017"
     },
     {
       "id": "DB01",
@@ -586,15 +625,14 @@
         11,
         20
       ],
-      "mc": null,
+      "mc": 4,
       "candidates": [
-        2,
-        3,
-        4,
-        5
+        4
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB01 | Incompatibilidad Cognition V2 / shared RLS | apps/server/src/app.ts L128–145: full V2 rechaza MULTI_TENANT_SHARED=true; persona tenants se desactivan y chat sigue V1. .github/workflows/configure-prod-db.yml L141–151 impone ese modo al cambiar DSN. No bajar seguridad para activar V2. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC004"
     },
     {
       "id": "DB02",
@@ -605,15 +643,14 @@
         11,
         20
       ],
-      "mc": null,
+      "mc": 17,
       "candidates": [
-        2,
-        3,
-        4,
-        5
+        17
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB02 | TLS acoplado al certificado anterior | fly.toml L21, fly.worker.toml L21, db.ts L628–647: DATABASE_CA_FILE /app/prod-ca-2021.crt y verificación estricta. Configurar CA/hostname adecuados al destino, jamás desactivar verificación por conveniencia. | P0 migración |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC017"
     },
     {
       "id": "DB03",
@@ -624,13 +661,14 @@
         101,
         110
       ],
-      "mc": null,
+      "mc": 18,
       "candidates": [
-        17,
         18
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB03 | Backup local excluye DB externa | backup.ts L96–138: copia files y session-signing-key, delega recuperación DB al proveedor (texto Neon). Copias locales no sustituyen PITR ni recuperación fuera del volumen. Preservar además datos de clientes y demás artefactos tras inventario. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC018"
     },
     {
       "id": "DB04",
@@ -641,15 +679,14 @@
         11,
         20
       ],
-      "mc": null,
+      "mc": 4,
       "candidates": [
-        2,
-        3,
-        4,
-        5
+        4
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB04 | Candidato histórico con BYPASSRLS | 20 nov workflow run 44746607204, job 136323444833: PostgreSQL 17.11, vector 0.8.2, rol_bypassrls=t, 1 tabla public, origen Doppler prd. Aplicación Fly omitida; no prueba rol efectivo actual. db-rls.ts L102–142 rechaza roles privilegiados/propietarios y privilegios peligrosos. | P0 condicionado |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC004"
     },
     {
       "id": "DB05",
@@ -660,13 +697,14 @@
         101,
         110
       ],
-      "mc": null,
+      "mc": 17,
       "candidates": [
-        17,
-        18
+        17
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB05 | Selección DSN por conectividad, cambio parcial de workers | configure-prod-db.yml L110–151 elige primer SELECT 1 exitoso; no verifica identidad ni integridad dataset; fallo de actualización worker tolerado. Riesgo de split-brain de aplicación o base equivocada, no incidente demostrado. | P0 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC017"
     },
     {
       "id": "DB06",
@@ -677,14 +715,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB06 | Fallback RAG costoso si falta vector | engine/rag.ts L244–306,539–578: consulta vectorial SQL frente a recorrido keyset, coseno y BM25 en aplicación. db.ts L805–855 puede dejar pgvectorReady false. Medir cobertura y latencia; exigir extensión e índices en destino de producción. | P1 |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB07",
@@ -695,13 +733,14 @@
         101,
         110
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        17,
-        18
+        15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB07 | Segunda conexión que debe conservarse | config.ts L181–188, app.ts, docs/manual/06-CONFIGURACION.md: BUSINESS_DATABASE_URL distinto de DATABASE_URL. No consolidar ni sustituir automáticamente. Es riesgo de migración, no bug funcional demostrado. | P0 migración |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-001",
@@ -712,13 +751,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-001 | P0 | apps/web/src/hooks/useWorkspaceData.ts:38-58; engine/service.ts:1184-1210; workspace.ts:450-483 | Polling 5s de dos snapshots completos para memorias y archivos; firma calculada después de transferencia; hasta 34.560 peticiones/día por hook activo y rápido. | Endpoints de proyección mínimos, carga por demanda, invalidación/versiones, medición por ruta. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-002",
@@ -729,14 +769,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-002 | P0 | db-tenant.ts:290-305; engine/worker.ts:163-178,334-347 | Fan-out secuencial RLS por tenant con límite por partición y recorte global posterior. Hasta N*limit filas por pasada; worker base 1s. | Descubrimiento durable de particiones con trabajo elegible y presupuesto global; conservar RLS y autoridad. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-003",
@@ -747,15 +787,14 @@
         11,
         20
       ],
-      "mc": null,
+      "mc": 5,
       "candidates": [
-        2,
-        3,
-        4,
         5
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-003 | P1 | db.ts Store.list/listPaged/put y openStore | Tabla records polimórfica JSONB, lecturas completas y reescritura completa en upsert. Es un riesgo de amplificación, no defecto universal de JSONB. | Separar proyecciones calientes y columnas consultables; medir por kind, TOAST, índices y WAL. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC005"
     },
     {
       "id": "DB-004",
@@ -766,14 +805,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-004 | P1 | db.ts openStore; engine/rag.ts:285-305,370-390 | HNSW sobre columna embedding, búsqueda ordena por cast de data->embedding; el índice nativo no acelera esa expresión. Duplicación física pendiente de verificar. | EXPLAIN y censo de columna nativa no nula; un único origen autorizado e índice coherente. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-005",
@@ -784,14 +823,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        8,
-        14,
-        15
+        13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-005 | P1 | db.ts purgeOlderThan; engine/service.ts:635-664 | Rotación incluye system-events pero Store bloquea purga deliberadamente antes de compactación verificable. Acumulación sin compactación demostrada. | Checkpoints/replay certificados, retención explícita y archivo; no borrar evidencia. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "DB-006",
@@ -806,8 +845,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-006 | P1 | engine/observation/snapshots.ts:45-47 | Recupera hasta 400 snapshots para devolver 30 por defecto. | Orden y límite SQL correctos, proyección de campos. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-007",
@@ -822,8 +863,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-007 | P1 | engine/observation/snapshots.ts:21-40 | Lee JSON completos de cuadernos, métodos y SOP para hashes y metadatos. | Digests/versiones persistidos o calculados sin transferir cuerpos completos. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-008",
@@ -834,14 +877,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        3,
-        12,
         13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-008 | P1 | engine/events/sinks/store.ts:224-235 | Fallback de agregación recupera hasta 5001 eventos. | Agregación SQL portable, degradación explícita. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "DB-009",
@@ -856,8 +899,10 @@
       "candidates": [
         10
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-009 | P1 | engine/conversation.ts:750,770-771,1133 | Consultas conversacionales recuperan objetos enteros para tareas/acciones/uso LLM. | Proyección y agregación específicas. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "DB-010",
@@ -868,14 +913,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        3,
-        12,
-        13
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-010 | P1 | engine/cognition/v2/storage.ts:31-90,115-131; engine/events/sinks/store.ts | Coexistencia de dos diarios; duplicación física y semántica pendiente de trazado y medición, no probada. | Inventario autoridad, fan-out, proyecciones y correspondencia por event_id. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-011",
@@ -886,13 +931,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 10,
       "candidates": [
-        12,
-        15
+        10
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-011 | P1 | app.ts:1494-1510 | GET conversación completa y PUT reescribe array de hasta 1000 mensajes. | Ruta incremental y revisiones idempotentes, preservando edición y compatibilidad. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "DB-012",
@@ -903,13 +949,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 14,
       "candidates": [
-        12,
-        15
+        14
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-012 | P1 | engine/service.ts:1222-1240 | Detalle de una tarea carga listas de archivos, navegadores, eventos y artefactos para filtrar localmente; límite implícito puede ocultar coincidencias antiguas. | Consultas por IDs y taskId, índices y paginación. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC014"
     },
     {
       "id": "DB-013",
@@ -920,14 +967,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-013 | P1 | engine/rag.ts:550-600 | Fallback recorre corpus paginado, filtra fuentes en JS y acumula candidatos completos con embeddings. | Predicados en SQL, búsqueda lexical/vectorial acotada, degradación con presupuesto y evaluación de recall. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-014",
@@ -938,14 +985,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-014 | P1 | engine/rag.ts:634-638 | stats carga hasta 20000 chunks completos, incluidos vectores, para contar; resultado aproximado. | COUNT y COUNT DISTINCT en SQL bajo mismo scope. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-015",
@@ -956,14 +1003,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-015 | P1 | engine/memory.ts:457-478; engine/service.ts:666-678 | Retry de embeddings descubre owners a partir de chunks completos, luego vuelve a leer hasta 1000 chunks por owner para escoger 50 faltantes; los antiguos pueden quedar fuera. | Cola o consulta de faltantes con cursor, lotes y backoff. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-016",
@@ -974,14 +1021,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-016 | P1 | engine/memory.ts:481-499; engine/service.ts:679-688 | Dedup cada 5 min: lee hasta 5000 memorias completas por owner, sin cursor en función; comentario sobre cubrir histórico no garantizado. | Huella normalizada, consulta de duplicados y cursor; proteger tombstones y semántica. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-017",
@@ -992,14 +1039,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-017 | P1 | engine/worker.ts:216-222; db.ts put | Heartbeat persistido por tick, incluso ocioso, antes del guard ticking. Hasta ~86400 escrituras/día en condiciones ideales por proceso activo. | Heartbeat con cadencia independiente y coalescing, manteniendo detección de liveness. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-018",
@@ -1010,14 +1057,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-018 | P1 | engine/worker.ts:334-347,234-240 | Descubrimiento filtra estados pero elegibilidad temporal y actividad se filtran después; puede volver a traer futuras/no elegibles y saturar límite. | Predicado de elegibilidad en SQL e índice; pruebas de fairness y lease. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-019",
@@ -1028,13 +1075,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-019 | P1 | workspace.ts:450-483,284 | Snapshot live llama Google y cachea correos/eventos mediante upserts por elemento; una lectura puede provocar escrituras repetidas. | Separar sincronización de lectura, ETags/hash, upsert condicional, delta. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-020",
@@ -1045,14 +1093,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-020 | P1 | document-read-routes.ts:20-25 | Lee 51 Artifact completos para devolver seis campos, con filtrado de seguridad posterior. | Proyección SQL mínima sin saltarse PDP/fieldFilter. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-021",
@@ -1063,14 +1111,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        3,
-        12,
         13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-021 | P1 | engine/events/retention-purge.ts:10-30 | Constante 365 días para audit-entries sin uso en función y categoría ausente; política efectiva requiere trazado global. | Inventario de política por clase, compactación segura y prueba de cumplimiento. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "DB-022",
@@ -1081,14 +1129,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        3,
-        12,
-        13
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-022 | P1 | engine/cognition/v2/storage.ts:34-85,326 | 22 tablas V2, objetos con revisión en PK y payload completo; riesgo de crecimiento por revisión, prompts, snapshots, diarios e inbox; no prueba de ausencia global de GC. | Medición por tabla/tenant, trazado de lifecycle, referencias y retención verificable. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-023",
@@ -1099,14 +1147,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-023 | P1 | engine/service.ts:537-594,635-662; db-tenant.ts:369-375 | Mantenimiento por minuto con escaneos globales y purgas por partición; DELETE RETURNING id transfiere IDs solo para contar (db.ts purgeOlderThan). | Batches, rowCount o conteo SQL, presupuesto e instrumentación; mantener aislamiento. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-024",
@@ -1117,13 +1165,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        12,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-024 | P2 | workspace.ts:288-318 | Sample mode recupera lista mail y filtra hilo/búsqueda en JS; truncamiento por límite implícito. | Predicados/paginación; menor prioridad si no se ejecuta en prod. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-025",
@@ -1134,15 +1183,14 @@
         11,
         20
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        2,
-        3,
-        4,
-        5
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-025 | P1 | db.ts openStore | 14 índices definidos sobre records contando PK y vector; varios son generales sobre colección polimórfica; no afirmar redundancia ni que estén instalados. | pg_indexes_size, pg_stat_user_indexes, EXPLAIN, inventario de índices y coste de escritura. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-026",
@@ -1153,14 +1201,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-026 | P1 | engine/service.ts:700-713 | Descubrimiento de agent-settings hasta 5000 y filtro identity/lastIdeasAt posterior; refresco por owner. | Filtrar elegibilidad en SQL y programar sólo pendientes. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-027",
@@ -1171,13 +1219,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 19,
       "candidates": [
-        12,
-        15
+        19
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-027 | P0 | apps/web/src/App.tsx:112; hooks/useTasks.ts:15-35; api/tasks.ts:5; engine/routes.ts:89; engine/service.ts:1184-1210 | Polling global autenticado 3s descarga snapshot de hasta 3800 objetos para tareas/worker. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-028",
@@ -1188,13 +1237,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 19,
       "candidates": [
-        12,
-        15
+        19
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-028 | P0 | apps/web/src/App.tsx:114; hooks/useNotifications.ts:14-38; api/notifications.ts:13; engine/routes.ts:550-555 | Polling 8s usa snapshot completo en backend para notificaciones. Combinado con DB-001 y DB-027: hasta 56880 snapshots/día por sesión con todos activos; montaje de useWorkspaceData pendiente de confirmar. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-029",
@@ -1205,14 +1255,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-029 | P0 | engine/cognition/v2/workers.ts:8,36-98 | Cuatro loops por tenant, pausa 500ms tras éxito; cada uno DELETE expirados y UPSERT heartbeat aun ocioso. Hasta 1.382.400 sentencias de heartbeat/día/tenant en límite ideal; no son todas escrituras efectivas. Flags y número de procesos pendientes. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-030",
@@ -1223,13 +1273,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 14,
       "candidates": [
-        12,
-        15
+        14
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-030 | P1 | engine/service.ts:1049-1062,1184-1185 | Cada snapshot invoca ensure con dos INSERT ON CONFLICT DO NOTHING y resolución tenant aun cuando existe identidad. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC014"
     },
     {
       "id": "DB-031",
@@ -1240,14 +1291,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-031 | P0 | engine/cognition/v2/runtime.ts:480-510; context.ts:430-465 | Durante streaming monitor 500ms lee snapshot, revalida referencias/autoridad y contexto. Preservar fail-closed; cuantificar N+1, no relajar revocación. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-032",
@@ -1258,14 +1309,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-032 | P1 | engine/cognition/v2/context.ts:309-313,324,388-396,415-426 | sourceGeneration usa dos COUNT(*) por tenant, repetidos en preparación/verificación. Cardinalidad no es versión monotónica general si existen cambios con mismo conteo. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-033",
@@ -1276,14 +1327,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-033 | P1 | context.ts:324-330,365-388; storage.ts:380-404 | Ranking DISTINCT ON de todas las revisiones del tenant, antijoin revocaciones con expansión de arrays JSON, scoring lexical y LIMIT tardío. Tras ello reautoriza candidatos y referencias secuencialmente; medir planes y roundtrips. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-034",
@@ -1294,14 +1345,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-034 | P1 | context.ts:394-396,411-419; prompts.ts:226-263; storage.ts:81-90 | Snapshot expira a 60s y prompt tiene expires_at, pero caducidad de lectura no implica eliminación física. Snapshot guarda segmentos renderizados completos y prompt envelope serializado; buscar GC global y conservación exigida por recibos. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-035",
@@ -1312,14 +1363,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-035 | P1 | context.ts:411-415 | Si existe longitudinal.resolveSegment, prepared omite ruta de reutilización de snapshots y llama getSnapshot. Confirmar configuración real; cada preparación puede insertar otro snapshot. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-036",
@@ -1330,13 +1381,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 6,
       "candidates": [
-        12,
-        15
+        6
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-036 | P1 | engine/service.ts:2485-2509,2560-2590 | Cuotas LLM recuperan hasta 1000 filas y filtran últimas 24h en JS; resumen mensual 2000. Además de transferencia, subcuenta cuando supera topes. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC006"
     },
     {
       "id": "DB-037",
@@ -1347,14 +1399,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 5,
       "candidates": [
-        11,
-        12,
-        15
+        5
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-037 | P1 | engine/service.ts:2515-2559 | Búsqueda global lee hasta 1500 objetos completos de cinco categorías y puntúa en JS; resultados antiguos fuera de límite nunca aparecen. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC005"
     },
     {
       "id": "DB-038",
@@ -1365,13 +1417,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 4,
       "candidates": [
-        12,
-        15
+        4
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-038 | P1 | engine/service.ts:1070-1118 | systemContext cache indexada por owner, no tenant en clave visible; verificar identidad de owner y aislamiento. Filtra urgencias después de limitar a 50. Riesgo de resultados incorrectos y cache cruzada si owner compartido. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC004"
     },
     {
       "id": "DB-039",
@@ -1382,13 +1435,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 19,
       "candidates": [
-        12,
-        15
+        19
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-039 | P1 | apps/web/src/hooks/useTasks.ts:15-35 | Intervalo sin busy/abort; si petición tarda más de 3s pueden solaparse y respuestas tardías sobrescribir recientes. No atribuir automáticamente a producción. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-040",
@@ -1403,8 +1457,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-040 | P1 | engine/observation/census.ts:41-134; engine/observation/scheduler.ts:39-80 | Censo ejecuta múltiples agregaciones secuenciales, repite DISTINCT ON de revisiones y varios conteos sin ventana; scheduler recorre tenants y regenera snapshot diario aunque no cambie. Flags pendientes. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-041",
@@ -1415,14 +1471,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-041 | P1 | engine/cognition/v2/runtime.ts:224-250; workers.ts:40-54 | Lane slow intenta insertar lock y SELECT FOR UPDATE aun sin turnos pendientes; comprobar coste en idle. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-042",
@@ -1433,14 +1489,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-042 | P1 | engine/cognition/v2/slow.ts:313-314,382 | Output JSON de Slow se escribe primero con digest y después de nuevo al completar; determinar si segunda escritura idéntica es necesaria para transición y recuperación. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-043",
@@ -1455,8 +1511,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-043 | P1 | index.ts:46-57; kernel/audit/store-store.ts:269-290 | Verificación de cadena de auditoría por tenant en arranque, páginas de 1000 con datos completos. Coste crece con histórico; verificar flags y duración. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "DB-044",
@@ -1467,14 +1525,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-044 | P1 | index.ts:157-179,265-268 | Timer deferred 1s en entry index sin guard por processRole visible; callback de despacho devuelve deferred_dispatch_unwired. Investigar coste real de scan y si debe activarse. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-045",
@@ -1485,14 +1543,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-045 | P1 | index.ts:194-206,235-260 | Consumidores arrancan con lista obtenida de scan membership limitado a 100 y fallback local-user/system; verificar cobertura dinámica; purgas paralelas a otras rutas de mantenimiento. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-046",
@@ -1503,14 +1561,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-046 | P1 | engine/cognition/v2/longitudinal/memory.ts:168,219-259 | Segmentos longitudinales persistidos aparte; búsqueda puede traer hasta 4001 candidatos con texto. Existe borrado por fuente (no afirmar ausencia de retención). Medir redundancia con texto fuente y filtros. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-047",
@@ -1521,14 +1579,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        3,
-        12,
         13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-047 | P2 | engine/events/bus.ts:249-275 | Envelope permite 1 MiB por evento, publicación reserva recibo y conserva diario; riesgo de payload grande y crecimiento. No confundir recibo necesario con duplicación inútil. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "DB-048",
@@ -1539,14 +1597,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 17,
       "candidates": [
-        11,
-        12,
-        15
+        17
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-048 | P1 | engine/cognition/v2/legacy-backfill.ts:28-51,60-87 | Planes guardan entradas y metadata de importación, recibos adicionales y fuentes legacy intactas. Medir datos duplicados y lifecycle; no eliminar evidencias de migración. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC017"
     },
     {
       "id": "DB-049",
@@ -1557,14 +1615,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-049 | P0 | fly.toml:29,48; fly.worker.toml:19,24; Dockerfile CMD; index.ts:62-65 | API sin role explícito usa all y task worker habilitado; worker dedicado también habilitado. Posible ejecución redundante según overrides reales. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-050",
@@ -1579,8 +1637,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-050 | P0 | fly.toml:35,48; app.ts:139-201 | Cuatro persona tenants configurados y worker cognitivo embebido activado. Si MULTI_TENANT_SHARED=true los persona tenants se desactivan. No afirmar estado efectivo de Fly. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "DB-051",
@@ -1591,14 +1651,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-051 | P0 | index.ts:157-179,265-268; actions-deferred.ts:112-158 | Cada segundo consulta hasta 1000 acciones completas y filtra vencimiento/estado en JS; callback devuelve deferred_dispatch_unwired. Puede dejar pendientes antiguos fuera del límite; intervalo sin guard de concurrencia propio. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-052",
@@ -1609,14 +1669,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        3,
-        12,
-        13
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-052 | P0 | engine/cognition/v2/storage.ts:105-132; app.ts:194-203; engine/events/sinks/store.ts:43-60 | CONFIRMADA doble escritura de evento completo para tenants habilitados, en records/system-events y cognition_v2_events; doble contador y locks de secuencia por tenant. Compatibilidad intencionada, no eliminar sin migración certificada. Actualiza DB-010. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-053",
@@ -1631,8 +1691,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-053 | P1 | engine/metrics/collector.ts:17-52; engine/service.ts:2485-2490 | Cada métrica UUID y fila; cada registro de uso emite dos métricas adicionales. summary trae 10000 filas y falla si alcanza tope. Retención global no acreditada. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-054",
@@ -1643,14 +1705,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-054 | P1 | engine/feedback/scoring.ts:19-35; engine/cognition/v2/context.ts:332,416 | Cada cálculo de multiplicadores lee hasta 5000 feedback completos del tenant, filtra actor y agrega en JS; truncamiento puede sesgar pesos. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-055",
@@ -1661,14 +1723,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-055 | P0 | engine/cognition/v2/storage.ts:161-210 | Adquisición de lease hace INSERT y UPDATE; release otro UPDATE; batch incluso ocioso abre transacción, lee cursor, watermark y evento anterior completo para verificar digest. Amplifica coste de 500ms. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-056",
@@ -1679,14 +1741,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        8,
-        14,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-056 | P1 | engine/cognition/v2/storage.ts:185-250 | Una transacción por evento por consumidor; vuelve a recuperar evento anterior completo y crea recibo inbox por evento procesado aun si handler no genera proyección. Verificar número de consumidores y política de compactación. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-057",
@@ -1697,14 +1759,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-057 | P1 | engine/cognition/v2/delivery-recovery.ts:15-46 | Loop recovery adquiere lease, lee cursor y consulta actores vencidos; actualiza cursor incluso vacío y libera lease. Coste idle comprobado en código. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-058",
@@ -1715,14 +1777,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-058 | P1 | engine/cognition/v2/human-turns.ts:62-83; longitudinal/memory.ts:145-192; storage.ts:129-131 | Texto humano guardado en dos diarios y segmentado/copied a tabla longitudinal cuando módulo habilitado. Segmentos pueden compartir contenido con fuente, validar proporción física. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-059",
@@ -1733,14 +1795,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-059 | P1 | engine/cognition/v2/prompts.ts:175-201,226-239; context.ts:394-396 | Prompt envelope persiste texto y mensajes completos además de snapshot renderizado; contenido conversacional/contextual repetido entre turnos. Distinguir evidencia obligatoria de copia materializable; medir bytes. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-060",
@@ -1751,14 +1813,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-060 | P1 | engine/cognition/v2/human-turns.ts:86-151 | recentCompleted trae eventos y llama resolve, luego readCompletedResponse que llama resolve antes y después; múltiples consultas y autorizaciones por par histórico, N+1 multiplicativo. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-061",
@@ -1769,14 +1831,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-061 | P1 | engine/cognition/v2/attention.ts:56-79 | Atención crea snapshot nuevo, resuelve referencias de nuevo y relee snapshot antes de persistir vista; otra copia de metadatos y trabajo de verificación. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-062",
@@ -1787,13 +1849,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 19,
       "candidates": [
-        12,
-        15
+        19
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-062 | P1 | notifications-stream.ts:89-129; engine/notifications-stream.ts:38-64 | Dos implementaciones de SSE que son polling de Postgres cada 3s; versión principal recorre páginas de 200 y reinicia al agotar, reautoriza antes y después. Confirmar rutas montadas y coexistencia con hook HTTP. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-063",
@@ -1808,8 +1871,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-063 | P1 | auth.ts:41-79; app.ts:844,885-887 | Ruta opaca lee sesión, usuario y potencialmente sesión otra vez para tenant. Multiplica consultas por polling; verificar rama JWT vs opaca y conservar revocación. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "DB-064",
@@ -1824,8 +1889,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-064 | P1 | auth.ts:28-51 | Sesión genera fila con TTL siete días; expiración rechaza lectura pero no borra fila en esta ruta. Buscar GC central antes de concluir ausencia. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "DB-065",
@@ -1836,13 +1903,14 @@
         101,
         110
       ],
-      "mc": null,
+      "mc": 18,
       "candidates": [
-        17,
         18
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-065 | P2 | backup.ts:118-135; fly*.toml | Backup local excluye explícitamente Postgres remoto; descarta hipótesis de que este backup sea exportación periódica de Supabase. Mensaje de recuperación todavía menciona Neon, obsoleto según fundador. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC018"
     },
     {
       "id": "DB-066",
@@ -1853,14 +1921,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        3,
-        12,
         13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-066 | P1 | kernel/graph/store-store.ts:124-125,168-169,200-215,363-365 | Pensamiento, índice por turno y actualización del objeto turno generan varias escrituras; list sobrelee hasta 5x para excluir índices históricos. Medir tamaños y necesidad de proyecciones. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "DB-067",
@@ -1871,13 +1939,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-067 | P1 | engine/business.ts:100,184 | Fallback de datos de negocio recupera colección completa con límite implícito; verificar rutas reales y cobertura. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-068",
@@ -1888,14 +1957,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-068 | P1 | engine/cognition/v2/runtime.ts:501-506 | Consulta de tipos para refs devuelve todas las revisiones de IDs seleccionados y filtra revisión exacta en JS. El coste crece con revisiones aunque refs acotadas. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "DB-069",
@@ -1906,14 +1975,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        11,
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-069 | P0 | engine/business/graph.ts:389-422 | Cardinalidad de relaciones comprobada sobre lista de 1000 y filtro JS; relaciones antiguas fuera de límite pueden violar one-to-one/one-to-many aun con transacción. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-070",
@@ -1924,14 +1993,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        11,
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-070 | P0 | engine/business/graph.ts:220-237 | Borrado de entidad recorre lista truncada de relaciones y elimina individualmente sin transacción explícita en método; riesgo huérfanos y borrado parcial. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-071",
@@ -1942,14 +2011,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        11,
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-071 | P1 | engine/business/graph.ts:425-450,216-217 | Neighborhood trae entidades/relaciones completas (acotadas implícitamente), recorre todas por nivel y puede devolver grafo incompleto. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-072",
@@ -1960,13 +2029,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-072 | P1 | files.ts:222-279 | Importación con UUID nuevo aun si bytes idénticos; hash usado para integridad de intent, no dedup global. Archivos texto duplican contenido en disco y chunks JSON con embeddings; ingesta por fila y catch silencioso puede dejar parcial. No atribuir bytes del disco a Supabase. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-073",
@@ -1977,13 +2047,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-073 | P1 | files.ts:320-340 | Fill PDF lee 500 artifacts para dedup por parentId/source; no incorpora valores del formulario en clave, puede devolver resultado incorrecto al cambiar valores, duplicados concurrentes y antiguos fuera del límite. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-074",
@@ -1994,14 +2065,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-074 | P0 | rag-routes.ts:22-52; db.ts Store.list | GET sources recupera hasta 20000 chunks completos (incluidos texto y vector pese al tipo TS reducido) para agrupar por fuente; además recupera hasta 20000 registros rag-sources. Truncamiento distorsiona conteo. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-075",
@@ -2016,8 +2087,10 @@
       "candidates": [
         10
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-075 | P1 | threads-routes.ts:169-225; engine/response-revisions.ts:21-32 | Revisión de presentación guarda originalContent y cada contenido completo; toda serie del hilo reescrita por edición, hasta 2 MB; CAS transmite también estado anterior completo. Hasta 100 revisiones por mensaje. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "DB-076",
@@ -2032,8 +2105,10 @@
       "candidates": [
         10
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-076 | P1 | threads-routes.ts:377-386; engine/cognition/v2/human-turns.ts:62-83 | Borrado del hilo elimina tres categorías y vínculo de automatización; no se observa revocación/retención cognitiva en esta ruta. Trazar política integral antes de afirmar datos huérfanos o borrado incompleto. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "DB-077",
@@ -2044,13 +2119,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-077 | P1 | company-routes.ts:145-178 | Inicialización 64 páginas con autorización por página y una inserción por página; PUT guarda y devuelve bloques completos, no delta. Tiene guard de concurrencia y GET read-only, preservar. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-078",
@@ -2061,13 +2137,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-078 | P1 | company-routes.ts:181-220 | Bundle activo y copia histórica completa por revisión. Diseño de auditoría intencionado; medir repetición de IDs y ausencia/presencia de lifecycle global. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-079",
@@ -2078,14 +2155,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 9,
       "candidates": [
-        11,
-        12,
-        15
+        9
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-079 | P1 | engine/agents/personas/actor-knowledge.ts:65-118 | Cada lectura profesional recupera seis JSON completos (context, instance, publication, staged, head, receipt), reparsea y canonicaliza; persona completa está en instance y plan (igualdad exigida). Confirmar frecuencia de invocación por turno y ahorro posible sin debilitar autoridad. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "DB-080",
@@ -2096,14 +2173,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        3,
-        12,
         13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-080 | P1 | engine/capabilities/domain-publication.ts:58-80 | Lee publicación, bundle e histórico completos dos veces para detectar cambio de digest; medir coste de validación y snapshots, mantener consistencia. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "DB-081",
@@ -2114,14 +2191,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 9,
       "candidates": [
-        8,
-        14,
-        15
+        9
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-081 | P1 | engine/agents/personas/activation.ts:157-182 | Cambiar activación reescribe instance con persona completa, contexto profesional completo, head y añade receipt; amplificación de escritura y almacenamiento histórico. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "DB-082",
@@ -2132,14 +2209,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        8,
-        14,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-082 | P1 | engine/sop-triggers.ts:163-196 | Follow-up recupera conjunto de seguimientos, filtra abiertos, lee correo completo y busca respuesta por seguimiento; límite implícito puede ocultar coincidencias. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-083",
@@ -2150,14 +2227,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 14,
       "candidates": [
-        8,
-        14,
-        15
+        14
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-083 | P0 | engine/service.ts:1880-1896 | Pausar objetivo recupera 1000 tareas y filtra después; tareas antiguas fuera del límite no se pausan; errores control se silencian y goal se guarda paused. Comentario afirma transacción pero método no la abre. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC014"
     },
     {
       "id": "DB-084",
@@ -2168,14 +2245,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        8,
-        14,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-084 | P1 | engine/service.ts:1985-2065,700-713 | Refresh ideas periódico usa workspace.snapshot (Google, caché y múltiples colecciones) aunque necesita correo/tareas/objetivos; escaneo truncado para detectar completadas y retirar ideas, coste ocioso y duplicados potenciales. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-085",
@@ -2186,14 +2263,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-085 | P1 | engine/rag.ts:466-474 | sources carga 20000 metadatos completos y reordena; removeSource sí borra chunks y fence transaccionalmente: hallazgo positivo, no afirmar falta de borrado RAG. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "DB-086",
@@ -2208,8 +2285,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-086 | P0 | users.ts:72-105 | Login y lookup email/proveedor cargan hasta 1000 usuarios completos, incluyendo hashes. Usuario fuera del límite no se localiza. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "DB-087",
@@ -2224,8 +2303,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-087 | P1 | admin-tenants.ts:248-270 | Baja de tenant conserva datos y memberships deliberadamente; eliminación física delegada a operador. Buscar lifecycle complementario. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "DB-088",
@@ -2236,14 +2317,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-088 | P1 | engine/reactions/engine.ts:115-165 | subscribeToBus repite últimos 200 eventos cada minuto sin cursor, entrega usa ID aleatorio/fecha. No se encontró invocación en app/index/service inspeccionados; no clasificar como activo sin trazado. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-089",
@@ -2258,8 +2339,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-089 | P0 | users.ts:119-154 | Reserva auth-provider-index con userId:null antes de guardar usuario y sin transacción explícita en método; nunca actualiza reserva en este método. Fallo intermedio deja reserva; email unicidad comprobada con lista truncada y carrera. Verificar callers y otros índices. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "DB-090",
@@ -2274,8 +2357,10 @@
       "candidates": [
         9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-090 | P1 | users.ts:188-197 | Borrado admin usa listado limitado para contar administradores y no agrupa comprobación/borrado en transacción explícita. Carrera o falso rechazo; índice proveedor no se elimina en método. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "DB-091",
@@ -2286,13 +2371,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-091 | P0 | billing-routes.ts:65-91 | Facturas: carga eventos Stripe globales completos y filtra customer después; 1000 eventos de todos clientes limitan cobertura individual. Binding de autorización existe y debe conservarse. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-092",
@@ -2303,13 +2389,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 16,
       "candidates": [
-        12,
-        15
+        16
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-092 | P1 | billing-routes.ts:65-70 | Persiste objeto completo de webhook por evento; medir campos, retención y necesidad de conservar payload íntegro. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC016"
     },
     {
       "id": "DB-093",
@@ -2320,13 +2407,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 10,
       "candidates": [
-        12,
-        15
+        10
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-093 | P1 | projects-routes.ts:41,70-85 | Listado completo de proyectos y creación escanea hasta 1000 memorias completas para enlazar por substring; segundo upsert. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "DB-094",
@@ -2337,13 +2425,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 10,
       "candidates": [
-        12,
-        15
+        10
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-094 | P0 | projects-routes.ts:201-226,230-300 | PUT bloques verifica expectedUpdatedAt en JS (opcional), luego put sin CAS SQL visible; 500 bloques y objeto completo se reescriben. Vínculos también read-modify-write sin CAS. Riesgo lost updates. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "DB-095",
@@ -2354,12 +2443,14 @@
         41,
         50
       ],
-      "mc": 9,
+      "mc": 13,
       "candidates": [
-        9
+        13
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-095 | P1 | admin-routes.ts:182-201 | Export audit limitado a 10000, sin indicador truncamiento; firma hash de tenant/fecha/conteo no vincula contenido exportado. No es prueba criptográfica de integridad. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "DB-096",
@@ -2370,12 +2461,14 @@
         41,
         50
       ],
-      "mc": 9,
+      "mc": 19,
       "candidates": [
-        9
+        19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-096 | P1 | admin-routes.ts:221-250 | Actividad rol lee 5000 tareas + 2000 eventos y filtra en JS; estadísticas verificación leen 5000 eventos y calculan tasa truncada. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-097",
@@ -2386,12 +2479,14 @@
         41,
         50
       ],
-      "mc": 9,
+      "mc": 15,
       "candidates": [
-        9
+        15
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-097 | P1 | admin-clients.ts:110-113 | Resumen cliente lee hasta 6700 registros completos (roles/SOP/tareas/files) para estadísticas; revisar proyecciones. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-098",
@@ -2402,13 +2497,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-098 | P1 | engine/leads.ts:328-392 | Leads y seguimientos escanean 2000 filas antes de filtrar ref y agrupar legacy; cobertura truncada. Aceptación tiene ID estable y fallback por get, pero legacy fuera del límite no se migra. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-099",
@@ -2419,14 +2515,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        8,
-        14,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-099 | P1 | engine/service.ts:2730-2770; db-tenant.ts:290-305 | Cada minuto evaluación SOP puede recorrer 10 páginas de 200, con fan-out por tenant si RLS; filtra active después y barre followups por owner. Cursor durable existe, no confundir con falta de cursor. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "DB-100",
@@ -2437,14 +2533,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-100 | P1 | engine/service.ts:2849-2888 | Descubrimiento de tenants reescanea registro global o itera RLS en cada invocación, topes 5000 y fallback 500; no prueba de cobertura completa. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-101",
@@ -2455,14 +2551,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 19,
       "candidates": [
-        8,
-        14,
-        15
+        19
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-101 | P1 | engine/service.ts:2900-2928 | Alertas por tenant consultan tareas fallidas y settings globales limitados, luego filtran tenant/fecha; puede ocultar fallos y repetir fan-out por empresa. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "DB-102",
@@ -2473,14 +2569,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 8,
       "candidates": [
-        8,
-        14,
-        15
+        8
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-102 | P1 | engine/service.ts:2930-2960 | Mantenimiento por tenant lee solo 50 agent-settings, no cursor de owners en método; propietarios posteriores pueden quedar sin servicio. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC008"
     },
     {
       "id": "DB-103",
@@ -2491,14 +2587,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 14,
       "candidates": [
-        8,
-        14,
-        15
+        14
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| DB-103 | P1 | engine/agents/runtime.ts:112-130 | Checkpoint final persiste por runtimeId y silencía fallo de escritura; retención no acreditada. No afirmar que instancia activa sea persistente. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC014"
     },
     {
       "id": "UX-001",
@@ -2510,13 +2606,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 9,
       "candidates": [
-        12,
-        15
+        9
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### UX-001 P0 — Directorio de empresa activa amplifica una consulta global preexistente",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "UX-002",
@@ -2528,14 +2625,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 10,
       "candidates": [
-        11,
-        12,
-        15
+        10
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### UX-002 P0 preventivo — Navegación en camino crítico Fast, aún sin montaje acreditado",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "UX-003",
@@ -2547,14 +2644,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 12,
       "candidates": [
-        11,
-        12,
-        15
+        12
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### UX-003 P0 — Monitor de revocación preexistente amplificado por nuevos verificadores",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC012"
     },
     {
       "id": "UX-004",
@@ -2566,14 +2663,14 @@
         71,
         80
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        11,
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### UX-004 P0/P1 — RAG profesional: cascada de verificación y N+1 condicional",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "UX-005",
@@ -2589,8 +2686,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### UX-005 P1 — Recibos pequeños servidos por censo completo",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "UX-006",
@@ -2602,13 +2701,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 15,
       "candidates": [
-        12,
         15
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### UX-006 P1 — Campañas: join en memoria y truncamiento",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC015"
     },
     {
       "id": "UX-007",
@@ -2624,8 +2724,10 @@
       "candidates": [
         10
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### UX-007 P1 — Edición de respuestas: trabajo adicional al abrir chat",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC010"
     },
     {
       "id": "UX-008",
@@ -2637,13 +2739,14 @@
         81,
         90
       ],
-      "mc": null,
+      "mc": 11,
       "candidates": [
-        12,
-        15
+        11
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### UX-008 P1 preventivo — Preview documental: lectura y verificación repetida, rama pendiente",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC011"
     },
     {
       "id": "OBS-01",
@@ -2659,8 +2762,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| apps/server/src/engine/observation/alerts.ts:67 | Conversión de no-data a gauge 0, indistinguible de ok. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-02",
@@ -2676,8 +2781,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| apps/server/src/engine/observation/scheduler.ts:44-58 | Censo completo secuencial O(N tenants), sin presupuesto global de ejecución explícito. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-03",
@@ -2693,8 +2800,10 @@
       "candidates": [
         7
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| apps/server/src/engine/observation/scheduler.ts:77 | Ejecución inmediata del refresco durante bootstrap, si está habilitado. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC007"
     },
     {
       "id": "OBS-04",
@@ -2710,8 +2819,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| apps/server/src/engine/observation/census.ts:53-58 | Agregaciones históricas sin aplicar CensusPeriod. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-05",
@@ -2727,8 +2838,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| apps/server/src/engine/observation/census.ts:234-235 | Ausencia de invalidación explícita de gauges cuando desaparece evidencia. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-06",
@@ -2744,8 +2857,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| apps/server/src/metrics/registry.ts | Registry en memoria por proceso; requiere reconciliar métricas entre procesos independientes. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-07",
@@ -2757,14 +2872,14 @@
         51,
         60
       ],
-      "mc": null,
+      "mc": 19,
       "candidates": [
-        8,
-        14,
-        15
+        19
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| apps/server/src/metrics-exporter.ts:36 | agente_worker_running refleja el objeto worker local, no acredita salud del worker remoto. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-08",
@@ -2780,8 +2895,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| scripts/observe/repos-hijos.ts:7 | Inventario hardcodeado de repositorios. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-09",
@@ -2797,8 +2914,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| scripts/observe/lib/graph.ts | Parser regex, no resolución semántica completa mediante TypeScript Compiler API. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-10",
@@ -2810,14 +2929,14 @@
         21,
         30
       ],
-      "mc": null,
+      "mc": 13,
       "candidates": [
-        3,
-        12,
         13
       ],
-      "disposition": "BLOQUEO_ASIGNACION_INDIVIDUAL",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| apps/server/src/engine/events/exporters/kafka.ts | Stub sin implementación. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC013"
     },
     {
       "id": "OBS-11",
@@ -2833,8 +2952,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "| infra/observability/prometheus/prometheus.yml:13 | Target placeholder api.example.invalid en configuración versionada. |",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-COST-01",
@@ -2850,8 +2971,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### OBS-COST-01: censo completo para cualquier lente o alerta",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-COST-02",
@@ -2863,12 +2986,14 @@
         91,
         100
       ],
-      "mc": 19,
+      "mc": 9,
       "candidates": [
-        19
+        9
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### OBS-COST-02: sesiones como N+1",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC009"
     },
     {
       "id": "OBS-COST-03",
@@ -2884,8 +3009,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### OBS-COST-03: idempotencia tardía y duplicación por informe",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     },
     {
       "id": "OBS-COST-04",
@@ -2901,8 +3028,10 @@
       "candidates": [
         19
       ],
-      "disposition": "PENDIENTE_REVALIDAR",
-      "test": "NOT_RUN"
+      "disposition": "ASIGNADO_REVALIDACION_PENDIENTE",
+      "test": "NOT_RUN",
+      "historicalEvidence": "### OBS-COST-04: corrección de datos",
+      "blocker": "Reproducción y prueba focal del contrato actual pendientes en MC019"
     }
   ]
 }
