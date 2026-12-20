@@ -122,9 +122,9 @@ test("academias: cada empresa sirve sus cinco profesionales gobernados por V2 y 
       assert.equal(prompts.length, before + 1, `${slug}: V2 Fast solo corre para la persona gobernada de la empresa`);
     }
 
-    const health = await app.request("/api/health");
-    const body = await health.json() as { ok: boolean; checks: { cognitionV2Worker?: boolean } };
-    assert.equal(body.checks.cognitionV2Worker, false);
+    const health = await app.request("/api/health-deep");
+    const body = await health.json() as { ok: boolean; cognitionV2Worker?: boolean };
+    assert.equal(body.cognitionV2Worker, false);
     assert.equal(health.status, 200, "sin worker, los tenants hibridos no tumban el health");
     assert.equal(body.ok, true);
   } finally {

@@ -2,18 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Bell, Check, CheckCheck } from "lucide-react";
-import { apiFetch, isSyntheticWorkspace } from "../api/client";
-import { fetchNotifications } from "../api/notifications";
+import { isSyntheticWorkspace } from "../api/client";
+import { useNotifications } from "../hooks/useNotifications";
 
-interface Notif {
-  id: string;
-  type?: string;
-  taskId?: string;
-  title: string;
-  body: string;
-  createdAt: string;
-  read: boolean;
-}
 
 const TYPE_ICON: Record<string, string> = {
   "task-done": "✓",
@@ -25,25 +16,13 @@ const TYPE_ICON: Record<string, string> = {
 };
 
 export default function NotificationsDropdown() {
-  const [items, setItems] = useState<Notif[]>([]);
+  const { items, unread, markRead, markAllRead } = useNotifications(true);
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
-  const load = async () => {
-    try {
-      const { notifications } = await fetchNotifications<Notif>();
-      setItems(notifications);
-    } catch { /* silencio */ }
-  };
-
-  useEffect(() => {
-    void load();
-    const t = window.setInterval(load, 8000);
-    return () => window.clearInterval(t);
-  }, []);
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
@@ -53,22 +32,8 @@ export default function NotificationsDropdown() {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
 
-  const unread = items.filter((n) => !n.read).length;
   const visible = filter ? items.filter((n) => n.type === filter) : items;
   const types = Array.from(new Set(items.map((n) => n.type ?? "info")));
-
-  const markRead = async (id: string) => {
-    setItems((current) => current.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    await apiFetch(`/api/agent/notifications/${id}/read`, { method: "POST", body: {} }).catch(() => {});
-  };
-
-  const markAllRead = async () => {
-    const unreadIds = items.filter((n) => !n.read).map((n) => n.id);
-    setItems((current) => current.map((n) => ({ ...n, read: true })));
-    for (const id of unreadIds) {
-      await apiFetch(`/api/agent/notifications/${id}/read`, { method: "POST", body: {} }).catch(() => {});
-    }
-  };
 
   return (
     <div className="v2-notifications" ref={ref} onKeyDown={(event) => {

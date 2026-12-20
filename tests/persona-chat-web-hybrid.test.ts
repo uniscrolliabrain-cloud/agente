@@ -102,9 +102,9 @@ test("web chat: governed founder personas via V2, everything else stays on V1", 
     assert.equal(prompts.length, before + 2, "V2 Fast only ran for the governed personas");
 
     // No worker runs in this test: a hybrid tenant reports it but must not fail health.
-    const health = await app.request("/api/health");
-    const body = await health.json() as { ok: boolean; checks: { cognitionV2Worker?: boolean } };
-    assert.equal(body.checks.cognitionV2Worker, false);
+    const health = await app.request("/api/health-deep");
+    const body = await health.json() as { ok: boolean; cognitionV2Worker?: boolean };
+    assert.equal(body.cognitionV2Worker, false);
     assert.equal(health.status, 200, "V2 worker state of a persona-only tenant does not take the API down");
     assert.equal(body.ok, true);
     // Production config (COGNITION_V2_EMBEDDED_WORKER=true): the embedded worker serves the hybrid tenant.
@@ -114,7 +114,7 @@ test("web chat: governed founder personas via V2, everything else stays on V1", 
     let ready = false;
     for (let i = 0; i < 40 && !ready; i++) {
       await new Promise(r => setTimeout(r, 250));
-      ready = ((await (await app.request("/api/health")).json()) as { checks: { cognitionV2Worker?: boolean } }).checks.cognitionV2Worker === true;
+      ready = ((await (await app.request("/api/health-deep")).json()) as { cognitionV2Worker?: boolean }).cognitionV2Worker === true;
     }
     abort.abort(); await workers;
     assert.equal(ready, true, "embedded worker heartbeats for the persona tenant");

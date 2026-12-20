@@ -95,16 +95,19 @@ test("API health fails closed when opted-in V2 has no live worker", async () => 
   let server: Awaited<ReturnType<typeof createApp>> | undefined;
   try {
     server = await createApp(db, testConfig({ dataDir: directory }));
-    const response = await server.app.request("/api/health");
+    const liveness = await server.app.request("/api/health");
+    assert.equal(liveness.status, 200);
+    assert.equal(await db.get("system", "health", "ping"), null);
+    const response = await server.app.request("/api/health-deep");
     assert.equal(response.status, 503);
-    assert.equal((await response.json() as { checks: { cognitionV2Worker: boolean } }).checks.cognitionV2Worker, false);
+    assert.equal((await response.json() as { cognitionV2Worker: boolean }).cognitionV2Worker, false);
     const controller = new AbortController();
     const running = runCognitionWorkers(server.agent.cognitionV2!, controller.signal);
     try {
       await eventually(() => cognitionWorkerReady(db, server!.agent.cognitionV2!.tenants));
-      const ready = await server.app.request("/api/health");
+      const ready = await server.app.request("/api/health-deep");
       assert.equal(ready.status, 200);
-      assert.equal((await ready.json() as { checks: { cognitionV2Worker: boolean } }).checks.cognitionV2Worker, true);
+      assert.equal((await ready.json() as { cognitionV2Worker: boolean }).cognitionV2Worker, true);
     } finally { controller.abort(); await running; }
   } finally {
     if (old === undefined) delete process.env.COGNITION_V2_TENANTS; else process.env.COGNITION_V2_TENANTS = old;

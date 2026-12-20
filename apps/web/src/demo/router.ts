@@ -254,6 +254,16 @@ export async function demoRequest<T>(
     }) as T;
   }
 
+  if (p === "/api/agent/tasks" && method === "GET") {
+    return clone({
+      tenantId: DEMO_TENANT_ID,
+      items: store.tasks.slice(0, 50).map(({ id, title, kind, status, assignedTo, createdAt, updatedAt }) =>
+        ({ id, title, kind, status, assignedTo, createdAt, updatedAt })),
+      nextCursor: null,
+      worker: { running: true },
+    }) as T;
+  }
+
   const taskDetailMatch = p.match(/^\/api\/agent\/tasks\/([^/]+)$/);
   if (taskDetailMatch && method === "GET") {
     const id = decodeURIComponent(taskDetailMatch[1]);
@@ -608,4 +618,3 @@ export async function demoRequest<T>(
   console.info(`[demo] endpoint sin fixtures: ${method} ${p}`);
   return clone({ ok: true }) as T;
 }
-

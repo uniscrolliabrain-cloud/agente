@@ -619,7 +619,14 @@ export class Store {
   // DB_CREATE_POOL_ERROR_V1
 export function createPool(connectionString: string) {
   const caFile = process.env.DATABASE_CA_FILE?.trim();
-  let poolConfig: pg.PoolConfig = { connectionString, max: 5 };
+  const max = Number(process.env.DATABASE_POOL_MAX?.trim() || "20");
+  const connectionTimeoutMillis = Number(process.env.DATABASE_POOL_CONNECTION_TIMEOUT_MS?.trim() || "2000");
+  if (!Number.isSafeInteger(max) || max < 1) throw Error("DATABASE_POOL_MAX must be a positive integer");
+  if (!Number.isSafeInteger(connectionTimeoutMillis) || connectionTimeoutMillis < 1 ||
+      connectionTimeoutMillis > 2_147_483_647) {
+    throw Error("DATABASE_POOL_CONNECTION_TIMEOUT_MS must be a positive timer interval");
+  }
+  let poolConfig: pg.PoolConfig = { connectionString, max, connectionTimeoutMillis };
   if (caFile) {
     let url: URL;
     try {
@@ -640,7 +647,8 @@ export function createPool(connectionString: string) {
     poolConfig = {
       connectionString: url.toString(),
       ssl: { ca: readFileSync(caFile, "utf8"), rejectUnauthorized: true },
-      max: 5,
+      max,
+      connectionTimeoutMillis,
     };
   }
   const pool = new pg.Pool(poolConfig);

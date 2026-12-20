@@ -1181,6 +1181,14 @@ export class AgentService {
     return result;
   }
 
+  async workerStatus(): Promise<AgentWorkspace["worker"]> {
+    const heartbeat = await this.db.get<{ lastTickAt: string }>("system", "worker-status", "tasks");
+    return {
+      running: this.worker.running || Boolean(heartbeat && Date.now() - Date.parse(heartbeat.lastTickAt) < 15_000),
+      lastTickAt: heartbeat?.lastTickAt ?? this.worker.lastTickAt,
+    };
+  }
+
   async snapshot(owner: string): Promise<AgentWorkspace> {
     await this.ensure(owner);
 // R4b limites por coleccion en el snapshot. Antes: list sin tope; con 50k
@@ -1196,7 +1204,6 @@ export class AgentService {
         this.db.list<AgentNotification>(owner, "notifications", { limit: 200 }),
         this.db.get<AgentIdentity>(owner, "agent-settings", "identity"),
       ]);
-    const heartbeat = await this.db.get<{ lastTickAt: string }>("system", "worker-status", "tasks");
     return {
       tasks,
       goals,
@@ -1206,12 +1213,7 @@ export class AgentService {
       artifacts,
       notifications,
       identity: identity ?? { name: "Laia", tone: "warm" },
-      worker: {
-        running:
-          this.worker.running ||
-          Boolean(heartbeat && Date.now() - Date.parse(heartbeat.lastTickAt) < 15000),
-        lastTickAt: heartbeat?.lastTickAt ?? this.worker.lastTickAt,
-      },
+      worker: await this.workerStatus(),
     };
   }
   async getTask(owner: string, id: string) {

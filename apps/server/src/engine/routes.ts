@@ -91,7 +91,8 @@ export function agentRoutes(
   app.get("/tasks", async (c) => {
     c.header("Cache-Control", "no-store");
     const cursor = z.object({cursorUpdatedAt:z.string().datetime({offset:true}).optional(),cursorId:z.string().min(1).max(200).optional()}).parse(c.req.query());
-    return c.json(await readTaskBoard(service.db, authz, c.get("ctx"), c.get("owner"), cursor));
+    const board = await readTaskBoard(service.db, authz, c.get("ctx"), c.get("owner"), cursor);
+    return c.json({ ...board, worker: await service.workerStatus() });
   });
   app.post("/tasks", async (c) => {
     const raw = await c.req.json();
@@ -551,7 +552,7 @@ export function agentRoutes(
     const ctx = c.get("ctx");
     return c.json({
       tenantId: ctx?.tenantId ?? null,
-      notifications: (await service.snapshot(c.get("owner"))).notifications,
+      notifications: await service.db.list<AgentNotification>(c.get("owner"), "notifications", { limit: 200 }),
     });
   });
   // NOTIF_ASSIGN_V1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â crear una notificaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n dirigida a un usuario concreto.
@@ -802,4 +803,3 @@ export function agentRoutes(
   });
   return app;
 }
-

@@ -8,7 +8,7 @@ import TelemetryHealthPanel from "./TelemetryHealthPanel";
 import KpiCard from "./KpiCard"; // FIX_02_CCVIEW_CLEAN_V1
 // WIRE_KPICARD_V1
 import { useNotifications } from "../hooks/useNotifications";
-import type { AgentTask } from "../types/api";
+import type { TaskOverview } from "../api/tasks";
 import { relativeTime } from "../lib/format";
 
 interface Props {
@@ -16,12 +16,8 @@ interface Props {
   onOpenTask?: (taskId: string) => void;
 }
 
-function statusLabel(task: AgentTask): string {
-  if (task.status === "running") {
-    const running = task.plan.find((s) => s.status === "running");
-    if (running) return running.title;
-    return "Trabajando en ello";
-  }
+function statusLabel(task: TaskOverview): string {
+  if (task.status === "running") return "Trabajando en ello";
   if (task.status === "waiting_approval") return "Esperando tu aprobación";
   if (task.status === "waiting_input") return "Necesita datos tuyos";
   if (task.status === "queued") return "En cola";
@@ -41,13 +37,13 @@ function humanKind(kind: string): string {
   return "Tarea";
 }
 
-function initialOf(assignedTo?: string): string {
+function initialOf(assignedTo?: string | null): string {
   if (!assignedTo) return "IA";
   return assignedTo.slice(0, 1).toUpperCase();
 }
 
 export default function ControlCenterView({ enabled, onOpenTask }: Props) {
-  const tasks = useTasks(3000, enabled);
+  const tasks = useTasks(enabled);
   const notifications = useNotifications(enabled);
   const [, setTick] = useState(0);
 

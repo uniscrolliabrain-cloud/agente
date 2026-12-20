@@ -669,10 +669,8 @@ export async function createApp(
     const { whatsappWebhookRoutes } = await import("./whatsapp-routes.ts");
     app.route("/api/whatsapp", whatsappWebhookRoutes(agent));
   }
-  // R16
-  // que el bus pueda emitir, y el estado del worker. Devuelve 503 si algo falla,
-  // para que Fly/Render sepan cuando reiniciar de verdad.
-  app.get("/api/health-deep", async (c) => {
+  // Dependency checks are separate from process liveness.
+  const deepHealth = async (c: Context) => {
     // HEALTH_DEEP_V2
     const checks: Record<string, unknown> = { ok: true, backend: db.backend, time: new Date().toISOString() };
     // KERNEL_LIFECYCLE_WIRE_V1 - consulta el ciclo de vida del kernel.
@@ -686,7 +684,13 @@ export async function createApp(
       checks.kernelHealth = { health: "unknown", error: error instanceof Error ? error.message : "unknown" };
     }
     try { checks.kernel = (kernel.deps.store as { constructor?: { name?: string } }).constructor?.name ?? "unknown"; } catch { checks.kernel = "error"; }
-    try { checks.db = (await db.list("system","sessions",{limit:1})) ? "ok" : "empty"; } catch (e: unknown){ checks.db = e instanceof Error ? e.message : "error"; checks.ok = false; }
+    try {
+      await db.rawQuery("SELECT 1");
+      checks.db = "ok";
+    } catch {
+      checks.db = "unavailable";
+      checks.ok = false;
+    }
     // HEALTH_DEEP_V2 - checks adicionales.
     try {
       checks.worker = agent.worker.running;
@@ -712,42 +716,17 @@ export async function createApp(
       if (!checks.cognitionV2Worker && required.size) checks.ok = false;
     }
     return c.json(checks, checks.ok ? 200 : 503);
-  });
-app.get("/api/health", async (c) => {
-    const checks: Record<string, boolean> = {};
-    try {
-      await db.put("system", "health", { id: "ping", at: new Date().toISOString() });
-      const ping = await db.get<{ at: string }>("system", "health", "ping");
-      checks.database = Boolean(ping);
-    } catch {
-      checks.database = false;
-    }
-    try {
-      await bus.emit("system", "system.startup", { kind: "system", id: "health" }, { mode: config.mode });
-      checks.bus = true;
-    } catch {
-      checks.bus = false;
-    }
-    checks.worker = true;
-    checks.agentConfigured = agentConfigured(config);
-    checks.browserConfigured = Boolean(config.workerUrl && config.workerToken);
-    if (cognitionV2) {
-      try {
-        const { cognitionWorkerReady } = await import("./engine/cognition/v2/workers.ts");
-        checks.cognitionV2Worker = await cognitionWorkerReady(db, cognitionV2.tenants);
-      } catch { checks.cognitionV2Worker = false; }
-    }
-    const cognitionRequired = Boolean(cognitionV2 && (cognitionV2.fullTenants ?? cognitionV2.tenants).size);
-    const ok = checks.database && checks.bus && (!cognitionRequired || checks.cognitionV2Worker);
-    return c.json(
-      {
-        ok,
-        mode: config.mode,
-        checks,
-      },
-      ok ? 200 : 503,
-    );
-  });
+  };
+  app.get("/api/health-deep", deepHealth);
+  app.get("/api/health/deep", deepHealth);
+  app.get("/api/health", (c) => c.json({
+    ok: true,
+    mode: config.mode,
+    checks: {
+      agentConfigured: agentConfigured(config),
+      browserConfigured: Boolean(config.workerUrl && config.workerToken),
+    },
+  }, 200, { "Cache-Control": "no-store" }));
   // SESSION_RATE_LIMIT
   const sessionLimiter = new RateLimiter(30, 60000);
   const sessionAddress = (c: Context) => {

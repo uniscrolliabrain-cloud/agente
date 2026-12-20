@@ -9,8 +9,8 @@ export interface NotificationsEnvelope<T> {
   notifications: T[];
 }
 
-export async function fetchNotifications<T>(): Promise<NotificationsEnvelope<T>> {
-  const response = await apiFetch<NotificationsEnvelope<T> | T[]>("/api/agent/notifications");
+export async function fetchNotifications<T>(signal?: AbortSignal): Promise<NotificationsEnvelope<T>> {
+  const response = await apiFetch<NotificationsEnvelope<T> | T[]>("/api/agent/notifications", { signal });
   // NOTIF_ENVELOPE_COMPAT_V1 - si el server es anterior al sobre, sigue siendo
   // un array; se normaliza aqui para no romper el panel durante un despliegue
   // desacoplado (web y api se despliegan por separado).

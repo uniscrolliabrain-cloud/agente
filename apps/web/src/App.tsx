@@ -3,7 +3,6 @@ import { useAuth } from "./hooks/useAuth";
 import { useTasks } from "./hooks/useTasks";
 import { useChat } from "./hooks/useChat";
 import { useThreads } from "./hooks/useThreads";
-import { useNotifications } from "./hooks/useNotifications";
 import { useViewResolver } from "./hooks/useViewResolver";
 import { usePanel } from "./hooks/usePanel";
 import { useMediaQuery } from "./hooks/useMediaQuery";
@@ -109,9 +108,8 @@ export default function App() {
     initAccent();
     return () => { delete document.documentElement.dataset.agntiaVisual; };
   }, [visualEnabled]);
-  const tasks = useTasks(3000, auth.isAuthenticated);
+  const tasks = useTasks(auth.isAuthenticated);
   const threads = useThreads(auth.isAuthenticated);
-  useNotifications(auth.isAuthenticated);
   useTheme();
   const {
     view: resolvedView,

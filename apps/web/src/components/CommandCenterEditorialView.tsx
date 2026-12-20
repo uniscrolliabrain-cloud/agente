@@ -1,9 +1,10 @@
 // COMMAND_CENTER_EDITORIAL_VIEW_V1 - misma carga y contratos que
 // CommandCenterView, con la composición editorial aprobada en UI Lab.
 // Se puede revertir con VITE_COMMAND_CENTER_V2=false.
-import { useCallback, useEffect, useState, useRef, useSyncExternalStore, type ComponentType } from "react";
+import { useEffect, useState, useRef, useSyncExternalStore, type ComponentType } from "react";
 import { captureSession, getSessionRevision, subscribeToSessionChanges, isSyntheticWorkspace } from "../api/client";
 import { getCompanyOverview, type CompanyOverview } from "../api/company";
+import { startVisiblePolling } from "../hooks/visiblePolling";
 import CommandCenterEditorial, { type CommandCenterEditorialProps } from "./command-center-editorial-legacy/CommandCenterEditorial";
 
 export type CommandCenterPresentation = ComponentType<CommandCenterEditorialProps>;
@@ -32,40 +33,47 @@ function ScopedCommandCenter({
   onOpenChat,
 }: Props) {
   const [session]=useState(captureSession);
-  const pending=useRef<AbortController|null>(null);
+  const poll = useRef<ReturnType<typeof startVisiblePolling> | null>(null);
   const [overview, setOverview] = useState<CompanyOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
-  const load = useCallback(async (background = false) => {
-    pending.current?.abort();
-    const controller=new AbortController();pending.current=controller;
-    const current=()=>!controller.signal.aborted&&session.isCurrent()&&pending.current===controller;
-    if (background) setRefreshing(true);
-    else setLoading(true);
-    try {
-      const value=await getCompanyOverview(controller.signal);
-      if(!current())return;
-      if(!isSyntheticWorkspace()&&(!session.session?.tenantId||value.tenant.id!==session.session.tenantId))throw Error("Empresa de respuesta no verificada");
-      setOverview(value);
-      setUpdatedAt(new Date().toISOString());
-      setError(null);
-    } catch (err) {
-      if(!current())return;
-      setOverview(null);setUpdatedAt(null);
-      setError(err instanceof Error ? err.message : "No se pudo cargar la empresa");
-    } finally {
-      if(current()){setLoading(false);setRefreshing(false);}
-    }
-  }, [session]);
-
   useEffect(() => {
-    void load();
-    const poll = window.setInterval(() => void load(true), 30000);
-    return () => {window.clearInterval(poll);pending.current?.abort();};
-  }, [load]);
+    const loop = startVisiblePolling(async signal => {
+      const current = () => !signal.aborted && session.isCurrent();
+      if (!current()) return;
+      setRefreshing(true);
+      try {
+        const value = await getCompanyOverview(signal);
+        if (!current()) return;
+        if (!isSyntheticWorkspace() && (!session.session?.tenantId || value.tenant.id !== session.session.tenantId)) {
+          throw Error("Empresa de respuesta no verificada");
+        }
+        setOverview(value);
+        setUpdatedAt(new Date().toISOString());
+        setError(null);
+      } catch (error) {
+        if (current()) {
+          setOverview(null);
+          setUpdatedAt(null);
+          setError(error instanceof Error ? error.message : "No se pudo cargar la empresa");
+        }
+        throw error;
+      } finally {
+        if (current()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    }, 30_000);
+    poll.current = loop;
+    return () => {
+      poll.current = null;
+      loop.stop();
+    };
+  }, [session]);
 
   if(!session.isCurrent())return null;
   return (
@@ -76,8 +84,8 @@ function ScopedCommandCenter({
       error={error}
       updatedAt={updatedAt}
       demoSession={isSyntheticWorkspace()}
-      onRefresh={() => void load(true)}
-      onReload={() => load(true)}
+      onRefresh={() => void poll.current?.refresh()}
+      onReload={() => poll.current?.refresh() ?? Promise.resolve()}
       {...(onOpenTask ? { onOpenTask } : {})}
       {...(onReviewTask ? { onReviewTask } : {})}
       {...(onOpenTasksView ? { onOpenTasksView } : {})}
