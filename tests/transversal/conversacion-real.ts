@@ -97,7 +97,7 @@ export const conversacionReal = (backend: "PGlite" | "Postgres", part: keyof typ
     assert.ok(hilo);
     for (let i = 0; i < baselineCount; i++) {
       const res = await app.request("/api/threads", { method: "POST", headers: foreign, body: "{}" });
-      assert.equal(res.status, 200, await res.clone().text());
+      assert.equal(res.status, 201, await res.clone().text());
       assert.ok((await res.json() as { id: string }).id);
     }
     assert.equal((await app.request(`/api/threads/${hilo}`, { headers: foreign })).status, 404);
