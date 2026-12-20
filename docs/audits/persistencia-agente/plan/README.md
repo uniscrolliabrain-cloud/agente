@@ -1,12 +1,12 @@
 # Persistencia Agente — campaña de 20 minicampañas
-Estado: PLANIFICADA, no autorizada para implementar hasta fijar base. Fuentes: auditorías 01–04, Fly eb035da0, Termux 76ba0bdd33e2906ec56fce38fd9f597aa9433ded (último recibo CI observado por título; verificar run y SHA de código), main dcc97e7a histórico. 
-Una rama acumulativa campaign/persistencia-agente/secuencial desde candidato que incorpore main vigente y Termux certificado. Si no es ancestro de main, integrar antes de MC01 con autorización y certificar base; no merge ciego de Fly. Leer AGENTS.md y manuales vigentes. No tocar main/producción. 
+Estado: base de ejecución fijada por el fundador: e51d469f80ed63cc7873d0e4e0a45935da173b39; código certificado b62bd4f7c9d168415fa73050b0a2ed698056a105. Fuentes: auditorías 01–07, Fly legacy eb035da0 (fixtures y hallazgos individuales), main dcc97e7a incorporado según cierre Termux. Verificar recibo CI antes de MC001; OPPO físico aplazado, no bloquea certificación CI.
+Una rama acumulativa campaign/persistencia-agente/secuencial desde e51d469f80ed63cc7873d0e4e0a45935da173b39. No merge ciego de Fly. Leer AGENTS.md y manuales vigentes. No tocar main/producción.
 Cinco bloques 001–004,005–008,009–012,013–016,017–020. Cada MC: inspeccionar contratos/callers, reproducir, implementar mínimo, adaptar todos consumidores, ejecutar typecheck y pruebas focales, registrar SHA y evidencia. Cada corte: matriz PG17/18, PGlite, gates arquitectura/aislamiento/presupuestos, regresión acumulada y auditor externo. FAIL bloquea avance; NOT_RUN obligatorio bloquea certificación. No desactivar pruebas ni subir presupuestos para ocultar regresión. No crear sistemas paralelos. No lógica empresarial nueva. 
 Cierre por construcción: cambios de contrato y todos sus consumidores en el mismo turno, aunque pertenezcan a dominio posterior; los turnos posteriores optimizan sin reparar deuda de integración. MC20 certifica, no converge. Si surge defecto previo, corregir y recertificar antes de avanzar. 
 ## MC001 — Contrato y baseline
 Entrada: SHA certificado anterior (base aprobada).
-Implementación: Inventariar kinds, tablas, archivos, propietarios, productores/consumidores, rutas y dependencias; portar fixtures y gate AST Fly selectivamente; fijar presupuestos antes de cambiar código.
-Aceptación: Censo reproducible sin desconocidos sin disposición; dos tenants, curvas propias/ajenas, gate negativo.
+Implementación: Censo reproducible de kinds, tablas, archivos, propietarios, rutas y dependencias; asignar cada hallazgo a MC responsable y prueba existente o bloqueo explícito. Portar instrumentación mínima Fly y ejecutar baseline, sin investigar exhaustivamente cada hallazgo ni refactorizar dominios futuros. Medir recorrido real Hola con datos propios constantes y ajenos crecientes: consultas, filas, bytes e inferencias; registrar flags, fixture y SHA.
+Aceptación: Censo reproducible con asignación y evidencia o bloqueo por ID; baseline Hola ejecutada, dos tenants, gate negativo; investigación y resolución en MC responsable.
 Salida: commit PA-001, recibo, pruebas, disposiciones de IDs aplicables.
 
 ## MC002 — Esquema y migraciones
@@ -18,7 +18,7 @@ Salida: commit PA-002, recibo, pruebas, disposiciones de IDs aplicables.
 ## MC003 — Store y atomicidad
 Entrada: SHA certificado anterior.
 Implementación: Unificar contrato Store, CAS, transacciones, secuencias y claims; migraciones con journal atómico, identidad física y contadores correctos.
-Aceptación: Concurrencia, rollback, idempotencia, fallo inducido, no pérdida de filas; PA023–028.
+Aceptación: Concurrencia, rollback, idempotencia, fallo inducido, no pérdida de filas; claims, recibos y replay de consumidores reales; PA023–028.
 Salida: commit PA-003, recibo, pruebas, disposiciones de IDs aplicables.
 
 ## MC004 — Propiedad y RLS
@@ -122,3 +122,6 @@ Entrada: SHA certificado anterior.
 Implementación: Repetir recorrido integral sobre candidato exacto, auditoría de rutas legacy, instalación/upgrade/restore y promoción reversible.
 Aceptación: Suite completa, matriz PG17/18, PGlite, aislamiento, efectos, presupuestos, recibos y diff; no convergencia tardía.
 Salida: commit PA-020, recibo, pruebas, disposiciones de IDs aplicables.
+
+## Ajuste final obligatorio
+Desde MC001 conservar regresiones de backup, restore aislado y contención de efectos de Termux. Cada MC ejecuta pruebas de todos los consumidores afectados; MC018 solo amplía huecos demostrados. MC008 workers permanece. MT08 cancelado: supervisión mediante MT06, MT07 y cinco checkpoints. OPPO físico aplazado, no declarar certificado operativo real.
