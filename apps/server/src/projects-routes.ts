@@ -196,7 +196,7 @@ export function projectRoutes(
     };
     if (patch.clientId !== undefined) {
       if (patch.clientId === null && existing.clientId !== undefined) throw new AppError("Removing client reference requires an explicit atomic operation", 409);
-      else updated.clientId = patch.clientId;
+      else if (patch.clientId !== null) updated.clientId = patch.clientId;
     }
     return c.json(await saveExisting(owner, existing, updated));
   });
