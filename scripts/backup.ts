@@ -1,6 +1,7 @@
 // CLI wrapper. La logica vive en apps/server/src/backup.ts (compilada a dist).
 // Uso: pnpm exec tsx scripts/backup.ts [--out DIR] [--retention-days N]
 
+import { readConfig } from "../apps/server/src/config.ts";
 import { runBackup } from "../apps/server/src/backup.ts";
 
 async function main() {
@@ -12,7 +13,7 @@ async function main() {
     retentionIdx >= 0 && args[retentionIdx + 1] ? Number(args[retentionIdx + 1]) : undefined;
 
   try {
-    const result = await runBackup({ outDir, retentionDays });
+    const result = await runBackup({ outDir, retentionDays, dataDir: readConfig().dataDir });
     const mb = (result.bytes / 1024 / 1024).toFixed(2);
     console.log(`Copia filesystem (${result.databaseCoverage}; restauración no certificada): ${result.outDir} (${mb} MB)`);
     if (result.pruned > 0) console.log(`Backups antiguos borrados: ${result.pruned}`);

@@ -9,6 +9,7 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile, rename, realpath, ls
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
+import { assertDisjointBackupPaths } from "./backup.ts";
 
 export interface TenantBackupOptions {
   dataDir: string;
@@ -93,6 +94,7 @@ export async function runTenantBackup(options: TenantBackupOptions): Promise<Ten
   const backupsDir = join(tenantRoot, "backups");
   const stamp = new Date().toISOString().replace(/[:.]/g, "-") + "-" + randomUUID();
   const out = join(backupsDir, stamp);
+  for (const name of ROOTS) await assertDisjointBackupPaths(join(tenantRoot, name), out);
   await mkdir(out, { recursive: true });
 
   const paths = ROOTS;

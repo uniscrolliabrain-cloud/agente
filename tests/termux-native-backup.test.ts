@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { databaseMode, runBackup } from "../apps/server/src/backup.ts";
+import { databaseMode, runBackup, persistenceRoots, assertDisjointBackupPaths } from "../apps/server/src/backup.ts";
 import { runTenantBackup } from "../apps/server/src/backup-tenant.ts";
 import { existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 async function withDatabaseUrl<T>(value: string | undefined, fn: () => T | Promise<T>): Promise<T> {
   const prior = process.env.DATABASE_URL;
@@ -168,4 +170,64 @@ test("PGlite filesystem backup declares copied data but not a certified dump", a
       assert.equal(await readFile(join(out, "postgres", "fixture"), "utf8"), "synthetic");
     } finally { await rm(root, { recursive: true, force: true }); }
   });
+});
+
+test("backup rejects source, ancestor, copied subtree and symlink aliases before writing", async () => {
+  await withDatabaseUrl(undefined, async () => {
+    const root = await mkdtemp(join(tmpdir(), "termux-overlap-"));
+    try {
+      const source = join(root, "data");
+      await mkdir(join(source, "files"), { recursive: true });
+      await writeFile(join(source, "files", "fixture"), "unchanged");
+      const alias = join(root, "alias");
+      await symlink(join(source, "files"), alias, "dir");
+      for (const out of [source, root, join(source, "files", "recursive"), join(alias, "recursive"), join(source, "tenants", "bad")]) {
+        await assert.rejects(runBackup({ sourceDir: source, outDir: out }), /BACKUP_PATH_OVERLAP/);
+      }
+      assert.equal(existsSync(join(source, "manifest.json")), false);
+      assert.equal(existsSync(join(source, "files", "recursive")), false);
+      assert.equal(await readFile(join(source, "files", "fixture"), "utf8"), "unchanged");
+      await assert.rejects(assertDisjointBackupPaths(join(source, "backups", "x"), source), /BACKUP_PATH_OVERLAP/);
+      const safe = await runBackup({ dataDir: source });
+      assert.equal(await readFile(join(safe.outDir, "files", "fixture"), "utf8"), "unchanged");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+});
+
+test("CLI uses custom DATA_DIR from another cwd, native socket is not a data root", async () => {
+  const root = await mkdtemp(join(tmpdir(), "termux-paths-"));
+  try {
+    const data = join(root, "custom");
+    const cwd = join(root, "other");
+    const out = join(root, "copy");
+    await mkdir(join(data, "files"), { recursive: true });
+    await mkdir(cwd);
+    await writeFile(join(data, "files", "fixture"), "synthetic");
+    const env = { ...process.env, DATA_DIR: data, DATABASE_URL: "", WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample" };
+    const tsx = import.meta.resolve("tsx");
+    const run = (script: string, args: string[], overrides = {}) => spawnSync(process.execPath,
+      ["--import", tsx, fileURLToPath(new URL("../scripts/" + script, import.meta.url)), ...args],
+      { cwd, env: { ...env, ...overrides }, encoding: "utf8", timeout: 30000 });
+    const copied = run("backup.ts", ["--out", out]);
+    assert.equal(copied.status, 0, "backup CLI failed");
+    assert.equal(await readFile(join(out, "files", "fixture"), "utf8"), "synthetic");
+    const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"));
+    assert.equal(manifest.source, await (await import("node:fs/promises")).realpath(data));
+    const nativeRoots = persistenceRoots(data, cases[0][1]);
+    assert.equal(nativeRoots.pglite, null);
+    assert.equal(nativeRoots.tenants, join(data, "tenants"));
+    const status = run("termux-db-status.ts", []);
+    assert.equal(status.status, 1);
+    const report = JSON.parse(status.stdout);
+    assert.equal(report.roots.pglite, "DATA_DIR/postgres");
+    assert.equal(report.roots.documents, "DATA_DIR/tenants");
+    assert.ok(!status.stdout.includes(data));
+    const rejected = run("restore.ts", ["--from", data]);
+    assert.notEqual(rejected.status, 0);
+    assert.ok(rejected.stderr.includes("BACKUP_PATH_OVERLAP"));
+    assert.equal(await readFile(join(data, "files", "fixture"), "utf8"), "synthetic");
+    const blockedNative = run("restore.ts", ["--from", out], { DATABASE_URL: cases[0][1] });
+    assert.notEqual(blockedNative.status, 0);
+    assert.ok(blockedNative.stderr.includes("NATIVE_RESTORE_PENDING_011"));
+  } finally { await rm(root, { recursive: true, force: true }); }
 });

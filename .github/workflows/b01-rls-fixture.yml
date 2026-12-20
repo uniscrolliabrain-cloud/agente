@@ -15,6 +15,10 @@ on:
       - tests/cognition-v2-postgres.test.ts
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
+      - scripts/backup.ts
+      - scripts/restore.ts
+      - scripts/backup-tenant.ts
+      - apps/server/src/backup-tenant.ts
       - apps/server/src/backup.ts
       - tests/backup-restore.test.ts
       - tests/termux-native-backup.test.ts
@@ -35,6 +39,10 @@ on:
       - tests/cognition-v2-postgres.test.ts
       - tests/viva-c10-positive-slice.test.ts
       - tests/cognition-v2-rls*.test.ts
+      - scripts/backup.ts
+      - scripts/restore.ts
+      - scripts/backup-tenant.ts
+      - apps/server/src/backup-tenant.ts
       - apps/server/src/backup.ts
       - tests/backup-restore.test.ts
       - tests/termux-native-backup.test.ts

@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { readConfig } from "../apps/server/src/config.ts";
+import { persistenceRoots } from "../apps/server/src/backup.ts";
 import { createPool } from "../apps/server/src/db.ts";
 
 type Status = { status: "unconfigured" | "invalid_configuration" | "unavailable" } |
@@ -41,6 +42,11 @@ export async function inspectPostgres(databaseUrl?: string): Promise<Status> {
   finally { await pool?.end(); }
 }
 
+export function configuredPersistenceRoots() {
+  const config = readConfig();
+  return persistenceRoots(config.dataDir, config.databaseUrl);
+}
+
 export async function termuxDbStatus(): Promise<Status> {
   let url: string | undefined;
   try { url = readConfig().databaseUrl; }
@@ -50,6 +56,9 @@ export async function termuxDbStatus(): Promise<Status> {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const result = await termuxDbStatus();
-  console.log(JSON.stringify(result));
+  // Report logical root names, never the configured absolute path or socket.
+  let roots: { pglite: string | null; documents: string; backups: string } | undefined;
+  try { const configured = configuredPersistenceRoots(); roots = { pglite: configured.pglite ? "DATA_DIR/postgres" : null, documents: "DATA_DIR/tenants", backups: "DATA_DIR/backups" }; } catch { /* configuration already reported */ }
+  console.log(JSON.stringify({ ...result, roots }));
   if (result.status !== "ok") process.exitCode = 1;
 }

@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Paso 006 implementado; CI pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Paso 006 verificado en CI; paso 007 implementado, pendiente de CI.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -9,8 +9,9 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 003 | VERIFICADO | `7d2078e0ca09107275afbdc957ca6a4484fa69cc` | PG17/18: 2 controles PASS, 4 TODO fallidos previstos (socket, TCP local, DSN inválido, manifiesto); [run 50639510442](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50639510442). |
 | 004 | VERIFICADO | `81ddd86` | Dos fallos previstos reproducidos en modo estricto y como TODO en PG17 y PG18. Se corrigen en 009. |
 | 005 | VERIFICADO | `637591f` + `f46b287` | Diagnóstico y esquema verificados con rol restringido en PG17/18; fixture separado del CI general. Evidencias del corte abajo. |
-| 006 | IMPLEMENTADO | fix(termux): clasificar motor y cobertura backup | `backup.ts`, consumidores CLI/scheduler, regresiones 003 sin TODO; CI/typecheck NOT_RUN al publicar. | 
-| 007–010 | PENDIENTE | — | Siguiente 007 |
+| 006 | VERIFICADO | `cb5231df32e183166d524e4d8c2c5ce768f7e9dd` | PG17/18 34 PASS cada uno, 0 skips, 2 TODO previstos de 009; [run 50640626799](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640626799); typecheck NOT_RUN. |
+| 007 | IMPLEMENTADO | fix(termux): rutas efectivas y solapamientos | CLI backup/restore/tenant, backup global/tenant y diagnóstico; pruebas de rutas y symlinks; CI/typecheck NOT_RUN al publicar. | 
+| 008–010 | PENDIENTE | — | Siguiente 008 |
 | 011–015 | PENDIENTE | — | Pendiente del corte 010 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
@@ -44,3 +45,7 @@ Fallos previstos: `global backup preserves each tenant document at its original 
 ### 006 · Motor y cobertura
 
 `pnpm exec tsx --import ./tests/setup.ts --test tests/termux-native-backup.test.ts tests/backup-restore.test.ts`. Socket y TCP nativos conservan `mode=external`, `engine=postgres`, `coverage=none`, `dumpIncluded=false`; PGlite conserva `embedded` y copia filesystem cuando hay bytes. DSN inválido falla antes de crear destino. No se implementa dump ni restore nativo; 004 continúa TODO hasta 009. CLI/scheduler no anuncian backup completo. Prueba real Android NOT_RUN.
+
+### 007 · Rutas
+
+CLI usa readConfig().dataDir; fuentes/destinos se resuelven con ancestros reales. Se rechazan origen igual o contenido en destino, destinos dentro de postgres/files/tenants/session-signing-key, alias symlink y restore solapado. El directorio DATA_DIR/backups sigue permitido para copia global; antes de un restore filesystem desde ese directorio debe copiarse el backup a una ubicación independiente. Restore nativo bloqueado hasta 011. Diagnóstico solo expone nombres lógicos de raíces; no ruta absoluta ni clúster nativo. Pruebas en cwd distinto y DATA_DIR sintético; CI pendiente.

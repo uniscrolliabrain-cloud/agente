@@ -2,6 +2,7 @@
 // Uso: pnpm exec tsx scripts/backup-tenant.ts --tenant acme [--retention 7]
 //      pnpm exec tsx scripts/backup-tenant.ts --tenant acme --restore <stamp>
 
+import { readConfig } from "../apps/server/src/config.ts";
 import { runTenantBackup, runTenantRestore } from "../apps/server/src/backup-tenant.ts";
 
 async function main() {
@@ -14,7 +15,7 @@ async function main() {
     console.error("Uso: tsx scripts/backup-tenant.ts --tenant <id> [--retention N] [--restore <stamp>]");
     process.exit(1);
   }
-  const dataDir = process.env.DATA_DIR ?? ".agente";
+  const dataDir = readConfig().dataDir;
   if (restoreIdx >= 0 && args[restoreIdx + 1]) {
     await runTenantRestore({ dataDir, tenantId: tenant, backupStamp: args[restoreIdx + 1] });
     console.log("Restore completado.");

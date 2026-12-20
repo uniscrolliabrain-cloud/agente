@@ -1,14 +1,11 @@
-// Restore script. Copia un backup de vuelta a .agente/. El backend debe estar parado.
+// Restore filesystem legacy a DATA_DIR. El backend debe estar parado.
 // Uso: pnpm exec tsx scripts/restore.ts --from DIR
 
 import { cp, readFile, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "..");
-const target = join(root, ".agente");
+import { join } from "node:path";
+import { readConfig } from "../apps/server/src/config.ts";
+import { assertDisjointBackupPaths, canonicalBackupPath, databaseMode } from "../apps/server/src/backup.ts";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -17,18 +14,25 @@ async function main() {
     console.error("Uso: pnpm exec tsx scripts/restore.ts --from DIR");
     process.exit(1);
   }
-  const from = resolve(args[fromIdx + 1]);
+  const from = await canonicalBackupPath(args[fromIdx + 1]);
+  const target = await canonicalBackupPath(readConfig().dataDir);
+  await assertDisjointBackupPaths(from, target);
+  if (databaseMode().engine === "postgres") throw Error("NATIVE_RESTORE_PENDING_011");
   if (!existsSync(join(from, "manifest.json"))) {
     console.error(`No hay manifest en ${from}. Asegurate de que es un backup de Laia.`);
     process.exit(1);
   }
   const manifest = JSON.parse(await readFile(join(from, "manifest.json"), "utf8"));
+  if (manifest.database?.mode === "external" || manifest.database?.engine === "postgres") throw Error("NATIVE_RESTORE_PENDING_011");
   console.log(`Restore desde ${from}`);
   console.log(`  createdAt: ${manifest.createdAt}`);
   if (existsSync(target)) {
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const keep = `${target}.before-restore-${stamp}`;
     console.log(`  Muevo ${target} -> ${keep}`);
+    await assertDisjointBackupPaths(from, keep);
+    await assertDisjointBackupPaths(target, keep);
+    if (existsSync(keep)) throw Error("RESTORE_KEEP_EXISTS");
     await cp(target, keep, { recursive: true });
     await rm(target, { recursive: true, force: true });
   }

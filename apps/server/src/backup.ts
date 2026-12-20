@@ -1,6 +1,6 @@
-import { mkdir, cp, readdir, stat, writeFile, readFile, rm } from "node:fs/promises";
+import { mkdir, cp, readdir, stat, writeFile, readFile, rm, realpath, lstat } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
+import { join, resolve, dirname, relative, isAbsolute, sep, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logWarn } from "./log.ts";
 
@@ -49,6 +49,39 @@ export function databaseMode(): {
   }
 }
 
+/** Resolve existing ancestors too: a symlink must not bypass overlap checks. */
+export async function canonicalBackupPath(path: string): Promise<string> {
+  const absolute = resolve(path);
+  try { return await realpath(absolute); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    // A dangling symlink is not a nonexistent destination.
+    try { await lstat(absolute); throw Error("BACKUP_UNRESOLVED_PATH"); }
+    catch (missing) { if ((missing as NodeJS.ErrnoException).code !== "ENOENT") throw missing; }
+    const parent = dirname(absolute);
+    if (parent === absolute) throw error;
+    return join(await canonicalBackupPath(parent), basename(absolute));
+  }
+}
+
+function containsPath(parent: string, child: string): boolean {
+  const rel = relative(parent, child);
+  return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(".." + sep));
+}
+
+export async function assertDisjointBackupPaths(a: string, b: string): Promise<void> {
+  const [left, right] = await Promise.all([canonicalBackupPath(a), canonicalBackupPath(b)]);
+  if (containsPath(left, right) || containsPath(right, left)) throw Error("BACKUP_PATH_OVERLAP");
+}
+
+/** These are logical roots, not PostgreSQL server-side cluster paths. */
+export function persistenceRoots(dataDir: string, databaseUrl?: string) {
+  const root = resolve(dataDir);
+  return { dataDir: root, pglite: databaseUrl ? null : join(root, "postgres"),
+    legacyFiles: join(root, "files"), tenants: join(root, "tenants"),
+    signingKey: join(root, "session-signing-key"), backups: join(root, "backups") };
+}
+
 async function dirSize(path: string): Promise<number> {
   let total = 0;
   const entries = await readdir(path, { withFileTypes: true });
@@ -86,7 +119,7 @@ async function pruneOld(backupsDir: string, retentionDays: number): Promise<numb
 export async function runBackup(options: BackupOptions = {}): Promise<BackupResult> {
   // BACKUP_DATA_DIR_V1 - el origen por defecto es DATA_DIR si se conoce.
   const defaultSource = options.dataDir ? resolve(options.dataDir) : join(repoRoot, ".agente");
-  const source = options.sourceDir ? resolve(options.sourceDir) : defaultSource;
+  const source = await canonicalBackupPath(options.sourceDir ?? defaultSource);
   if (!existsSync(source)) {
     throw new Error(`No existe ${source}. Nada que respaldar.`);
   }
@@ -94,8 +127,13 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   // BACKUP_DATA_DIR_V1 - los backups se guardan junto al dato, no en el
   // directorio del compilado (que es de solo lectura y se pierde al desplegar).
   const backupsDir = join(options.dataDir ? resolve(options.dataDir) : repoRoot, "backups");
-  const out = options.outDir ? resolve(options.outDir) : join(backupsDir, stamp);
+  const out = await canonicalBackupPath(options.outDir ?? join(backupsDir, stamp));
   const database = databaseMode();
+  // The default backups subtree is allowed, but never a copied data root.
+  if (containsPath(out, source)) throw Error("BACKUP_PATH_OVERLAP");
+  for (const name of ["postgres", "files", "tenants", "session-signing-key"]) {
+    await assertDisjointBackupPaths(join(source, name), out);
+  }
   await mkdir(out, { recursive: true });
   // Con base externa no hay ficheros de Postgres que copiar: el estado vive en
   // el proveedor y su recuperacion es PITR/branch, no este directorio.
