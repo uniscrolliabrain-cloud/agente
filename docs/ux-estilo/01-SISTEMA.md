@@ -1,4 +1,4 @@
-# 01. Sistema de diseño (borrador v3, a partir de 22 fotos)
+# 01. Sistema de diseño (v4, a partir de 33 fotos: suficiente para implementar)
 
 Referencia: `referencias/01-code-inicio-movil-REFERENCIA.jpg`, la interfaz de Agntia Code que gusta al responsable.
 Contraste: `referencias/02-chat-actual-movil-ANTES.jpg`, el chat normal actual.
@@ -194,3 +194,42 @@ El menú lateral separa **«PESTAÑAS»** (secciones fijas, reordenables con pul
 - **17 (VERI*FACTU):** es una declaración legal. La pantalla solo puede mostrarse si existe la declaración real firmada y el sistema cumple de verdad; mientras tanto, el estado debe ser honesto («no disponible»).
 - **20 (nómina de empleada digital) y 16 («En su vida»):** es narrativa de producto. El componente (filas de importe y estados) sirve, pero el contenido debe venir de datos reales, nunca de cifras de ejemplo.
 - En todas las pantallas: las cifras, los estados ✓ y «enviado a la AEAT» deben salir de recibos verificados. Sin recibo no hay ✓ (`AGENTS.md`: no convertir una propuesta o un resultado incierto en éxito).
+
+---
+## v4: fotos 22–32 (cierre de la recogida de referencias)
+
+### Confirmado
+- **Menú lateral definitivo (22 y 23):**
+  - Logo y «AgntiaPro», y después «PESTAÑAS» (reordenables): Chat principal · Centro de mando · Equipo · Objetivos · Biblioteca.
+  - «MÁS»: Conectores · Clientes y presupuestos · Crear un espacio.
+  - **«CHATS PARALELOS»**: el activo en ciruela y el resto en gris.
+  - Pie: ⚙ · 🔍 Buscar · ✎ (nuevo chat, botón dorado).
+  - El elemento activo va con fondo lavanda y radio de 16 px. **Esto sustituye al menú lateral actual.**
+- **Ajustes con radio (24):** tarjeta de opciones con título ciruela, descripción gris y radio dorado, más un único botón «Guardar» dorado a todo el ancho.
+- **Inicio tipo buscador (25):**
+  - Logo grande y una caja «Pregunta a tu empresa…» (con +, 🎙 y cámara).
+  - Píldoras «Modo equipo» y «Modo privado».
+  - Accesos rápidos en círculos lavanda, la tarjeta «Continuar donde ibas» y la tarjeta editorial.
+  - Es una **alternativa** al inicio-briefing (13): decidir uno o combinarlos (buscador arriba y briefing debajo).
+- **Contenidos (26–29):** News, Reels, Cursos y Formación comparten:
+  - Chips de filtro (el activo en dorado y el resto en blanco con borde lavanda).
+  - Tarjeta héroe con ilustración de ondas morado-dorado.
+  - Listas con miniatura de radio 16, la etiqueta de sección en versalitas dentro de un chip y la duración en una píldora oscura.
+  - Barras de progreso dorado sobre lavanda y un reproductor mini fijo.
+  - **Ilustración de marca:** ondas fluidas morado-dorado sobre fondo lavanda. Es el único recurso gráfico decorativo permitido.
+- **Control del agente (30):**
+  - Grafo de nodos (Kernel en el centro con medalla dorada, y los canales en círculos blancos).
+  - Barras Energía (dorado), Cómputo (morado) y Memoria (lavanda).
+  - Fila de 6 modos numerados, con el activo de borde dorado, y la tarjeta «Misión actual» con su progreso.
+  - Tres acciones: Pausar (lavanda), Hablar (dorado) y Permiso (contorno dorado).
+- **Perfil de empleado (31) y videollamada (32):** cabecera con nombre grande, el rol y una insignia dorada de nivel, una foto en arco, métricas y la rejilla de habilidades. La videollamada lleva una barra flotante de controles en cristal.
+
+### Advertencias (producto y ética, no de estilo)
+- **Rostros fotorrealistas para los empleados digitales (31 y 32):**
+  - Deben ser imágenes **generadas o con licencia y consentimiento**, nunca la foto de una persona real sin permiso.
+  - La interfaz debe indicar siempre que es un **agente de IA**, con un distintivo visible «IA» o «Empleada digital», sobre todo en la videollamada y en las llamadas con clientes, para que nadie crea hablar con una persona.
+- **Métricas de juego (31: nivel, energía; 30: energía, cómputo, memoria):** solo con datos reales. «Cómputo» y «Memoria» pueden salir del presupuesto computacional real; «Energía» y «Clientes felices» necesitan una definición medible o no se muestran.
+- **«Su vida», «bosque y lago», «salario» (20 y 31):** son narrativa. Decisión de producto pendiente; el estilo no depende de ello.
+
+### Estado
+Hay referencias suficientes para el estilo móvil completo. Falta solo **escritorio** (sin referencia): se derivará adaptando el menú lateral fijo y las tarjetas en dos columnas. Siguiente informe: `02-INVENTARIO.md`.

@@ -18,7 +18,7 @@ Rama de trabajo para el nuevo estilo visual de la web (no Agntia Code). Aquí se
 ## Estado
 | Paso | Estado |
 |---|---|
-| Fotos de referencia | 22 recibidas (01–21 en `referencias/`; la de verificación no se guarda por datos personales) |
-| 01 Sistema | BORRADOR v3 (plantilla de app y navegación con chats paralelos) |
+| Fotos de referencia | 33 recibidas, SUFICIENTE (01–32 en `referencias/`; la de verificación no se guarda) |
+| 01 Sistema | v4 cerrado para móvil; falta escritorio |
 | 02 Inventario | TODO |
 | 03 Plan | TODO |
