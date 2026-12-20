@@ -107,3 +107,6 @@ CI 50649553459: FAIL PG17/18 por ERR_MODULE_NOT_FOUND en import relativo del hel
 
 ### 016 · preparar diagnóstico Termux
 Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENSAYO-OPPO.md. No se acredita ejecución real.
+
+### 017 · preparar medición de presupuesto local
+Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENSAYO-OPPO.md. No se acredita ejecución real.
