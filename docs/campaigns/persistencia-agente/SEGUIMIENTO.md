@@ -12,3 +12,5 @@ CI 50678318312 SUCCESS PG17/18, SHA 06e7ac00624cb0524fa0bc78454a43de49ffe26b. Ty
 166 referencias históricas asignadas individualmente por contenido de evidencia original, no por bloque Fly. Cada ID conserva fuente y bloqueo explícito de reproducción/prueba en MC responsable; no se declara resuelto. Pendiente completar PA y censo de propietarios.
 
 PA009–035 asignados conforme a plan vigente; PA001–008 no enumerados en MT01, bloqueo documental explícito, no inventar correspondencia. Pendiente censo de propietarios y revisión de evidencia PA.
+
+Censo v2: extrae catálogo RECORD_KINDS directamente del AST, candidatos owner/kind con referencia file/line, literal o expresión dinámica, scope declarado o null; incluye listPaged/select/rawQuery. Candidatos sintácticos pueden incluir métodos homónimos ajenos al Store: resolución semántica y propiedad efectiva pendientes MC004; no autoriza migración. CI del censo v2 pendiente.
