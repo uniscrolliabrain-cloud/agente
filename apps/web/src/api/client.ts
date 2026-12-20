@@ -3,6 +3,11 @@ import { DEMO_TOKEN, DEMO_TENANT_ID, isDemoToken } from "../demo/tenant";
 
 export const demoEnabled = import.meta.env?.VITE_PUBLIC_DEMO !== "false";
 
+export function isPersonalBrowser(): boolean {
+  return import.meta.env?.DEV === true && typeof window !== "undefined" &&
+    window.location.origin === "http://127.0.0.1:5173";
+}
+
 const AUTH_KEY = "agente_auth";
 let sessionRevision = 0;
 const sessionListeners = new Set<() => void>();
@@ -32,6 +37,7 @@ export interface AuthSession {
   token:string;
   mode:"sample"|"live";
   tenantId?:string;
+  personal?:true;
 }
 export function captureSession(){
   observeStorage();
@@ -53,19 +59,21 @@ export function getSession():AuthSession|null{
   try{
     const parsed=JSON.parse(raw);
     if(typeof parsed?.token!=="string"||!parsed.token||!["sample","live"].includes(parsed.mode))return null;
-    if (!demoEnabled && (parsed.mode !== "live" || isDemoToken(parsed.token))) return null;
+    const personal = parsed.personal === true && isPersonalBrowser() && !isDemoToken(parsed.token);
+    if (!demoEnabled && (isDemoToken(parsed.token) || (parsed.mode !== "live" && !personal))) return null;
     if(isDemoToken(parsed.token))return parsed.mode==="sample"?{token:DEMO_TOKEN,mode:"sample",tenantId:DEMO_TENANT_ID}:null;
-    return {token:parsed.token,mode:parsed.mode,...(validTenant(parsed.tenantId)?{tenantId:parsed.tenantId}:{})};
+    return {token:parsed.token,mode:parsed.mode,...(validTenant(parsed.tenantId)?{tenantId:parsed.tenantId}:{}),...(personal?{personal:true as const}:{})};
   }catch{return null;}
 }
 export function setSession(session:AuthSession):void{
-  if (!demoEnabled && (session.mode !== "live" || isDemoToken(session.token))) {
+  const personal = session.personal === true && isPersonalBrowser() && !isDemoToken(session.token);
+  if (!demoEnabled && (isDemoToken(session.token) || (session.mode !== "live" && !personal))) {
     throw new ApiError(403, "Este sitio requiere una sesión real.");
   }
   const tenantId=isDemoToken(session.token)?DEMO_TENANT_ID:session.tenantId;
   if(!session.token||!["sample","live"].includes(session.mode)||(isDemoToken(session.token)&&session.mode!=="sample")||
     (tenantId!==undefined&&!validTenant(tenantId)))throw new ApiError(409,"Sesión inválida");
-  localStorage.setItem(AUTH_KEY,JSON.stringify({token:session.token,mode:session.mode,...(tenantId?{tenantId}:{})}));
+  localStorage.setItem(AUTH_KEY,JSON.stringify({token:session.token,mode:session.mode,...(tenantId?{tenantId}:{}),...(personal?{personal:true}:{})}));
   notifySessionChange();
 }
 /** Only call with tenant returned by authenticated server /me or login.
@@ -76,7 +84,7 @@ export function bindSessionTenant(captured:ReturnType<typeof captureSession>,ten
   if(!session)return;
   if(isDemoToken(session.token))return;
   if(!validTenant(tenantId)){
-    if(session.tenantId)setSession({token:session.token,mode:session.mode});
+    if(session.tenantId)setSession({...session,tenantId:undefined});
     return;
   }
   if(session.tenantId!==tenantId)setSession({...session,tenantId});

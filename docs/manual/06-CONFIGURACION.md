@@ -39,6 +39,20 @@ Separar desarrollo, pruebas aisladas y producción. Utilizar credenciales de men
 
 Una configuración válida no demuestra disponibilidad ni seguridad de un proveedor. Validar identidad, aislamiento, revocación, permisos y recuperación antes de habilitar efectos.
 
+## Acceso personal en Termux
+
+Con el backend de desarrollo en `127.0.0.1:8787`, la web de Vite en `127.0.0.1:5173` y la base local ya configurada, ejecuta desde la raíz:
+
+```sh
+node scripts/termux-personal.mjs --activar correo-de-la-cuenta-existente
+# Reinicia el backend con el comando habitual o con Termux:Widget.
+node scripts/termux-personal.mjs
+```
+
+La primera orden añade `AGNTIA_PERSONAL_EMAIL` y una clave aleatoria `AGNTIA_PERSONAL_LAUNCH_KEY` al `.env` privado. La segunda abre el chat y entrega la clave al navegador en el fragmento local. La página la quita de la barra de direcciones y la intercambia por una sesión normal. Puedes usar esa misma orden como último paso del lanzador de Termux:Widget. Al caducar la sesión, vuelve a abrir desde Termux.
+
+La ruta personal solo puede habilitarse con el perfil local de desarrollo y autenticación por sesión. Exige una conexión loopback, el origen local de Vite y la clave del lanzador. Usa la cuenta activa ya guardada y las comprobaciones normales de pertenencia y permisos. Para desactivarla, retira ambas variables del `.env` y reinicia el backend. Las sesiones ya emitidas mantienen su expiración habitual.
+
 ## Separación de procesos y datos
 
 El modo de trabajo, el backend de agentes, la configuración de modelos y el ciclo de vida de workers son decisiones separadas. Un entorno de prueba debe utilizar su propio directorio y base de datos. No copiar una configuración live a una prueba local sin revisar las conexiones. Los permisos empresariales y flags de activación no se deducen de la disponibilidad de una clave de proveedor.

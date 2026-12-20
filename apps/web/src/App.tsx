@@ -120,7 +120,7 @@ export default function App() {
   } = useViewResolver();
 
   // COMMAND_CENTER_VIEW_V1 - la sesion abre en el centro de mando, no en el chat vacio.
-  const [view, setView] = useState<AppView>("today");
+  const [view, setView] = useState<AppView>(() => auth.personal ? "chat" : "today");
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -226,6 +226,13 @@ export default function App() {
   }
 
   if (!auth.isAuthenticated) {
+    if (auth.personal) return (
+      <div className="boot-screen">
+        <div className="boot-card" role="status">
+          {auth.error ?? "Abre el chat desde Termux para iniciar la sesión personal."}
+        </div>
+      </div>
+    );
     // The production site opens real sign-in from both entry URLs.
     if (demoEnabled && new URLSearchParams(window.location.search).get("acceso") !== "1") return <Landing />;
     return <LoginV3 onLogin={auth.login} {...(demoEnabled ? { onEnterDemo: auth.loginDemo } : {})} error={auth.error} />;
@@ -456,7 +463,7 @@ export default function App() {
           // USER_COMPANIES_V1 - el cambio de empresa emite una sesion nueva y
           // recarga la app: ninguna vista, cache ni stream de la empresa
           // anterior sobrevive al cambio.
-          {...(!demoSession && auth.mode === "live" ? {
+          {...(!demoSession && (auth.mode === "live" || auth.personal) ? {
             companies: auth.user?.companies ?? [],
             activeTenantId: auth.user?.tenantId ?? null,
             onSwitchCompany: async (tenantId: string) => { await switchCompany(tenantId); window.location.reload(); },

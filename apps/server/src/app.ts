@@ -784,6 +784,7 @@ export async function createApp(
   // `auth.owner` responden 401 y el flujo nunca arranca.
   const isPublicAuthPath = (path: string) =>
     path === "/api/auth/login" ||
+    (config.personalSession !== undefined && path === "/api/auth/personal") ||
     path === "/api/auth/maitreya/signup" ||
     path === "/api/auth/maitreya/confirm" ||
     path === "/api/auth/logout" ||

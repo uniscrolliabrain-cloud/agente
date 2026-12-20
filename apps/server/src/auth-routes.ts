@@ -1,5 +1,5 @@
 // EVENTBUS_AUTH_EMIT_V1
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
@@ -94,6 +94,39 @@ export function authRoutes(
   const ipLimiter = new RateLimiter(LOGIN_ATTEMPTS_PER_IP, LOGIN_WINDOW_MS);
   const emailLimiter = new RateLimiter(LOGIN_ATTEMPTS_PER_EMAIL, LOGIN_WINDOW_MS);
 
+  const issueLoginSession = async (user: User) => {
+    const token = randomBytes(32).toString("base64url");
+    await bus?.emit("system", "auth.login", { kind: "auth", id: user.id }, {
+      userId: user.id,
+    });
+    await db.put("system", "sessions", {
+      id: digest(token),
+      owner: user.id,
+      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    });
+
+    if (options.afterLogin) {
+      try {
+        await options.afterLogin(user.id);
+      } catch (error) {
+        // Un workspace de ejemplo que falla no puede impedir entrar.
+        backgroundFailure(`login bootstrap for ${user.id}`, error);
+      }
+    }
+
+    return {
+      token,
+      mode: options.config?.mode ?? "live",
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        setup: user.setup,
+      },
+    };
+  };
+
   // POST /api/auth/login -> { token, user, mode }
   app.post("/login", async (c) => {
     const body = z
@@ -122,37 +155,30 @@ export function authRoutes(
     ipLimiter.reset(keys[0]);
     emailLimiter.reset(emailKey);
 
-    const token = randomBytes(32).toString("base64url");
-    await bus?.emit("system", "auth.login", { kind: "auth", id: user.id }, {
-      userId: user.id,
-    });
-    await db.put("system", "sessions", {
-      id: digest(token),
-      owner: user.id,
-      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
-    });
-
-    if (options.afterLogin) {
-      try {
-        await options.afterLogin(user.id);
-      } catch (error) {
-        // Un workspace de ejemplo que falla no puede impedir entrar.
-        backgroundFailure(`login bootstrap for ${user.id}`, error);
-      }
-    }
-
-    return c.json({
-      token,
-      mode: options.config?.mode ?? "live",
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        setup: user.setup,
-      },
-    });
+    return c.json(await issueLoginSession(user));
   });
+
+  // The Termux launcher holds the credential. Loopback and Origin alone do not authenticate a local client.
+  const personal = options.config?.personalSession;
+  if (personal && options.config) {
+    const host = new URL(options.config.publicUrl).host;
+    app.post("/personal", async (c) => {
+      let peer: string | undefined;
+      try { peer = getConnInfo(c as unknown as Context).remote.address; } catch { /* No trusted socket. */ }
+      if (peer !== "127.0.0.1" || c.req.header("host") !== host ||
+          c.req.header("origin") !== "http://127.0.0.1:5173" ||
+          c.req.header("forwarded") || c.req.header("x-forwarded-host")) {
+        throw new AppError("Acceso personal disponible solo desde Termux local", 403);
+      }
+      const key = c.req.header("authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+      if (!key || !timingSafeEqual(Buffer.from(key, "hex"), Buffer.from(personal.launchKey, "hex"))) {
+        throw new AppError("Abre el chat desde Termux para iniciar la sesión personal", 401);
+      }
+      const user = await users.getByEmail(personal.email);
+      if (!user || user.active !== true) throw new AppError("La cuenta personal local falta o está desactivada", 403);
+      return c.json(await issueLoginSession(user));
+    });
+  }
 
   // POST /api/auth/register -> solo si la DB no tiene usuarios. Crea el primer admin
   // sin pasar por ADMIN_EMAIL/ADMIN_PASSWORD en .env. Despues, 409 siempre.
