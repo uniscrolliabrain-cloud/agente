@@ -16,7 +16,7 @@ const TERMINAL = new Set(["succeeded", "failed", "cancelled"]);
 // crudo como el TenantScopedStore, y permite montar estas rutas con el segundo:
 // montadas con el crudo, el panel listaba 0 SOPs de un tenant ya provisionado
 // porque escribia en una zona y leia en otra.
-export type SopStore = Pick<Store, "get" | "list" | "put" | "remove" | "insertIfAbsent">;
+export type SopStore = Pick<Store, "get" | "list" | "put" | "remove" | "insertIfAbsent"> & Partial<Pick<Store,"compareAndSwapExact">>;
 
 // SOP_CRUD_LIFECYCLE_V1 (core-05 PS-03, S11) - campos que forman la definicion
 // ejecutable. Cambiar cualquiera es una nueva revision: la version sube.
@@ -113,11 +113,12 @@ export function sopRoutes(
     const up = sopSchema.parse({ ...ex, ...patch, id, version });
     if (patch.trigger) validateSopTrigger(up.trigger);
     const saved = { ...up, createdAt: ex.createdAt, updatedAt: new Date().toISOString() };
-    // Relectura justo antes de escribir: estrecha la ventana entre lectura y put.
-    if ((await db.get<SOP>(owner, "sops", id))?.updatedAt !== ex.updatedAt)
-      throw new AppError("SOP_REVISION_CONFLICT: el SOP cambio; vuelve a leerlo", 409);
-    await db.put(owner, "sops", saved);
-    return c.json(saved);
+    // Do not fall back to a check-then-put when atomic persistence is unavailable.
+    if (!db.compareAndSwapExact) throw new AppError("SOP_ATOMIC_WRITE_UNAVAILABLE", 503);
+    await assertNotPublished(owner, id);
+    const result = await db.compareAndSwapExact<SOP>(owner, "sops", id, {...ex}, {...saved});
+    if (!result) throw new AppError("SOP_REVISION_CONFLICT: el SOP cambio; vuelve a leerlo", 409);
+    return c.json(result);
   });
   // WITH_WRITE_WIRE_V1 - withWrite aplica PDP + CAS
   app.delete("/:id", async (c) => {
