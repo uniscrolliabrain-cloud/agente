@@ -13,6 +13,8 @@ primary_region = "fra"
   dockerfile = "Dockerfile"
 
 [env]
+  # Managed Postgres capacity is shared with the worker and rolling releases.
+  DATABASE_POOL_MAX = "8"
   WORKSPACE_MODE = "live"
   AGENT_BACKEND = "model"
   HOST = "0.0.0.0"

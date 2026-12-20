@@ -14,6 +14,8 @@ primary_region = "fra"
   dockerfile = "Dockerfile"
 
 [env]
+  # Keep headroom for the API, administration, and rolling releases.
+  DATABASE_POOL_MAX = "6"
   WORKSPACE_MODE = "live"
   AGENT_BACKEND = "model"
   AGENTE_PROCESS_ROLE = "worker"
