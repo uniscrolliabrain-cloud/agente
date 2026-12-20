@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "dcc97e7a3980e40b80ffdf422c0aef23a9de771a",
+  "classification": "path-based; lifecycle unverified",
+  "total": 13,
+  "paths": [
+    "apps/web/src/design-system/agntia-tokens.css",
+    "apps/web/src/design-system/brand-v4.css",
+    "apps/web/src/design-system/branding-v1.css",
+    "apps/web/src/design-system/editorial-tokens.css",
+    "apps/web/src/design-system/spatial-shell.css",
+    "apps/web/src/design-system/visual-composition.css",
+    "apps/web/src/index.css",
+    "apps/web/src/landing/landing.css",
+    "apps/web/src/landing/preview.css",
+    "apps/web/src/observer/observer.css",
+    "apps/web/src/product/navigation/quick-access.css",
+    "apps/web/src/ux/meta-order.css",
+    "apps/web/src/ux/split-pane.css"
+  ]
+}
