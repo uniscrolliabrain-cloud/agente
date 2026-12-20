@@ -16,15 +16,15 @@ async function main() {
     console.error("Uso: pnpm exec tsx scripts/restore.ts --from DIR");
     process.exit(1);
   }
-  const from = await canonicalBackupPath(args[fromIdx + 1]);
   const config = readConfig();
-  if (args.includes("--plan") || args.includes("--execute")) {
+  if (args.includes("--plan") || args.includes("--execute") || args.includes("--target-data-dir")) {
     const dest = args.indexOf("--target-data-dir");
     if (args.includes("--plan") === args.includes("--execute") || dest < 0 || !args[dest + 1] || !config.databaseUrl || !process.env.RESTORE_DATABASE_URL) throw Error("RESTORE_EXPLICIT_DESTINATION_REQUIRED");
-    const result = await restoreIsolated({ from, activeDataDir: config.dataDir, activeDatabaseUrl: config.databaseUrl, targetDataDir: args[dest + 1], targetDatabaseUrl: process.env.RESTORE_DATABASE_URL, execute: args.includes("--execute") });
+    const result = await restoreIsolated({ from: args[fromIdx + 1], activeDataDir: config.dataDir, activeDatabaseUrl: config.databaseUrl, targetDataDir: args[dest + 1], targetDatabaseUrl: process.env.RESTORE_DATABASE_URL, execute: args.includes("--execute") });
     console.log(JSON.stringify(result));
     return;
   }
+  const from = await canonicalBackupPath(args[fromIdx + 1]);
   const target = await canonicalBackupPath(config.dataDir);
   await assertDisjointBackupPaths(from, target);
   if (databaseMode().engine === "postgres") throw Error("NATIVE_RESTORE_PENDING_011");

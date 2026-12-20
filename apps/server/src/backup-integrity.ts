@@ -35,7 +35,7 @@ export async function inspectBackupTree(base: string, roots: string[], restrict 
   return entries;
 }
 
-export async function verifyBackupInventory(base: string): Promise<void> {
+export async function verifyBackupInventory(base: string) {
   const file = join(base, "manifest.json");
   const info = await lstat(file);
   if (!info.isFile() || info.isSymbolicLink() || info.size > 32 * 1024 * 1024) throw Error("BACKUP_INVALID_MANIFEST");
@@ -54,4 +54,5 @@ export async function verifyBackupInventory(base: string): Promise<void> {
     if (!dump || manifest.database.coverage !== "logical_dump" || manifest.database.dump?.sha256 !== dump.sha256 ||
         manifest.database.dump?.bytes !== dump.bytes || manifest.database.dump?.path !== dump.path) throw Error("BACKUP_DUMP_MISMATCH");
   } else if (dump || manifest.database?.coverage === "logical_dump") throw Error("BACKUP_DUMP_MISMATCH");
+  return { manifest, roots, inventory: actual };
 }

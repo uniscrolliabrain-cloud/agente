@@ -91,13 +91,13 @@ export async function writePostgresDump(dsn: string, out: string, signal?: Abort
   } finally { await rm(privateDir, { recursive: true, force: true }); }
 }
 
-export async function withPostgresRestoreTools<T>(dsn: string, fn: (run: (args: string[]) => Promise<string>) => Promise<T>): Promise<T> {
+export async function withPostgresRestoreTools<T>(dsn: string, fn: (run: (args: string[]) => Promise<string>) => Promise<T>, signal?: AbortSignal): Promise<T> {
   const { env, pass } = connection(dsn);
   const privateDir = await mkdtemp(join(tmpdir(), "agntia-pgrestore-"));
   try {
     const passfile = join(privateDir, "pgpass");
     await writeFile(passfile, pass, { mode: 0o600, flag: "wx" });
     env.PGPASSFILE = passfile;
-    return await fn(args => tool("pg_restore", args, env));
+    return await fn(args => tool("pg_restore", args, env, signal));
   } finally { await rm(privateDir, { recursive: true, force: true }); }
 }
