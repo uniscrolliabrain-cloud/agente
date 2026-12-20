@@ -122,3 +122,6 @@ Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENS
 
 ### Certificación acumulada 01
 CI 50663281471 verde, 49 PASS por versión. HEAD 020 no disparó workflow por filtro paths. Ampliado filtro a cuatro scripts nuevos y gate typecheck en rama de campaña. Evidencia acumulada pendiente; OPPO NOT_RUN.
+
+### Certificación acumulada 02
+CI 50667092743: FAIL en typecheck PG17/18, TS7022 en tests/termux-persistence.test.ts:482; suites posteriores NOT_RUN. Se añade anotación explícita de tipo al evento recuperado. Nueva validación pendiente.

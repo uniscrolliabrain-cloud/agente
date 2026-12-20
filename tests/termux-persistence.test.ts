@@ -479,7 +479,7 @@ test("restored Cognition journal, cursor and inbox receipt preserve progress and
       assert.equal(receipt?.status, "committed");
       assert.equal(receipt?.digest, digest(row.event));
       assert.ok(after.projections.some(p => p.id === row.event_id && p.sequence === row.sequence && p.eventDigest === receipt?.digest));
-      const primary = await restored.get<SystemEvent>(f.owner.id, "system-events", row.event_id);
+      const primary: SystemEvent | undefined | null = await restored.get<SystemEvent>(f.owner.id, "system-events", row.event_id);
       assert.ok(primary);
       assert.equal(digest(primary), digest(row.event));
     }
