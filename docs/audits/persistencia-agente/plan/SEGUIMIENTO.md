@@ -1,5 +1,5 @@
 # Seguimiento
-Base: PENDIENTE de aprobación y certificación. Último implementado: ninguno. Último verificado: ninguno. Próximo: MC001 tras gate de entrada.
+Base fijada: e51d469f80ed63cc7873d0e4e0a45935da173b39; código certificado de referencia b62bd4f7c9d168415fa73050b0a2ed698056a105. Verificar recibo CI al iniciar. OPPO físico aplazado. Último implementado: ninguno. Último verificado: ninguno. Próximo: MC001 tras verificar recibo de entrada. MT08 cancelado.
 
 | MC | SHA entrada | SHA código | Estado | CI/pruebas | Presupuesto | IDs/disposición | Residual |
 |---|---|---|---|---|---|---|---|
