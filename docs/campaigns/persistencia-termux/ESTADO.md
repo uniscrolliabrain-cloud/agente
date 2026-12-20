@@ -1,15 +1,15 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Pasos 001–003 verificados en CI; 004 pendiente de evidencia completa; 005 implementado, corte Codex pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Siguiente paso 006.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
 | 001 | VERIFICADO | `f40468ca9f1e028302be1a855f2d20db9f42bd37` | PG17 PASS (156254775932), PG18 PASS (156254776157); RLS y Cognition ejecutados con éxito; [run 50639033339](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50639033339). |
 | 002 | VERIFICADO | `1f52afe300793c7520a0ce2c47aea22202d71bae` | PG17 y PG18: 20/20 cada uno, 0 skips (13 RLS + 5 Cognition + 2 fixture); [run 50639287541](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50639287541); typecheck NOT_RUN. |
 | 003 | VERIFICADO | `7d2078e0ca09107275afbdc957ca6a4484fa69cc` | PG17/18: 2 controles PASS, 4 TODO fallidos previstos (socket, TCP local, DSN inválido, manifiesto); [run 50639510442](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50639510442). |
-| 004 | IMPLEMENTADO | test(termux): caracterizar omisión documentos | `tests/termux-native-backup.test.ts`; dos TODO previstos hasta 009; CI NOT_RUN al publicar; 003 [run 50639510442](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50639510442) en curso al consultar. |
-| 005 | IMPLEMENTADO | feat(termux): diagnóstico PostgreSQL de lectura | `scripts/termux-db-status.ts`, tests de rol restringido y esquema; CI y typecheck NOT_RUN al publicar; corte Codex antes de 006. |
-| 006–010 | PENDIENTE | — | Pendiente del corte 005 |
+| 004 | VERIFICADO | `81ddd86` | Dos fallos previstos reproducidos en modo estricto y como TODO en PG17 y PG18. Se corrigen en 009. |
+| 005 | VERIFICADO | `637591f` + `f46b287` | Diagnóstico y esquema verificados con rol restringido en PG17/18; fixture separado del CI general. Evidencias del corte abajo. |
+| 006–010 | PENDIENTE | — | Siguiente 006 |
 | 011–015 | PENDIENTE | — | Pendiente del corte 010 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
@@ -30,3 +30,12 @@ Fallos previstos: `global backup preserves each tenant document at its original 
 ### 005 · Diagnóstico
 
 `pnpm exec tsx scripts/termux-db-status.ts` usa readConfig y createPool, BEGIN READ ONLY, límites de sentencia/bloqueo, ROLLBACK y cierre. No inicializa esquema ni consulta contenidos. La salida no incluye DSN, usuario, host o ruta. CI comprueba TCP con rol restringido; socket real queda pendiente del móvil.
+
+
+### Corte Codex 005
+
+- SHA recibido `637591ff50f5be4f14dfe77fdc733e913fceb123`. [CI de origen](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50639771485) verde en las dos versiones. Fuera del workflow dedicado, `CI=true` activaba dos tests de PostgreSQL que fallaban al faltar la URL.
+- SHA certificado `f46b287462387973f25f49cafa84f40bdbbaced6`. [CI PG17 y PG18](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640154715) PASS. Cada job ejecutó 26 PASS, cero fallos, cero skips y seis TODO con fallo previsto. Incluye rol restringido real, transacción de lectura y esquema idéntico antes y después; usuario, membresía, conversación, archivo e aislamiento se verificaron contra el Store existente.
+- `pnpm typecheck` PASS. Suite focal con `CI=true` y sin fixture, 11 PASS, dos SKIP de PostgreSQL y seis TODO esperados. Con la opción de fixture obligatorio y sin URL, ambos casos PostgreSQL rechazaron la configuración como se esperaba.
+- `TERMUX_REQUIRE_NATIVE_BACKUP=1 TERMUX_REQUIRE_DOCUMENT_BACKUP=1 pnpm exec tsx --import ./tests/setup.ts --test tests/termux-native-backup.test.ts` dio cuatro PASS y seis fallos previstos reproducidos: cuatro de clasificación/manifiesto y dos de documentos. El código de backup se corrige en 006–009.
+- Socket real y prueba en OPPO NOT_RUN. Siguiente 006.
