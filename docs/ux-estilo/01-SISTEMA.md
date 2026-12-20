@@ -1,4 +1,4 @@
-# 01. Sistema de diseño (borrador v1, a partir de 8 fotos)
+# 01. Sistema de diseño (borrador v2, a partir de 14 fotos)
 
 Referencia: `referencias/01-code-inicio-movil-REFERENCIA.jpg`, la interfaz de Agntia Code que gusta al responsable.
 Contraste: `referencias/02-chat-actual-movil-ANTES.jpg`, el chat normal actual.
@@ -104,3 +104,54 @@ La foto de verificación por código no se guarda en el repo porque muestra un c
 - El morado saturado solo en el logo, en los avatares y en el botón circular del compositor.
 - Los fondos lavanda siempre por debajo del 8 % de saturación percibida.
 - El texto largo siempre en `--text` (ciruela casi negro), nunca en morado.
+
+---
+## v2: patrones de producto (fotos 08–13)
+
+Los datos de los mockups (vuelos, facturas, hotel, leads, cifras) son ficticios: se toma el **patrón**, no el contenido. El bloque «Patrocinado · Instalar» de la foto 08 no forma parte del producto.
+
+### Patrones nuevos
+1. **Solicitud de permiso (08 y 09).** Es el núcleo del producto: el agente propone y la persona aprueba.
+   - Arriba: el avatar del agente en un círculo blanco con anillo dorado fino y la píldora «🔒 LAIA · esperando permiso».
+   - Tarjeta: icono en un círculo lavanda, el título «LAIA quiere …» en ciruela de 22–24 px y la explicación en gris de 14 px (qué pasa al aprobar).
+   - **Ficha del objeto**: cabecera de banda dorada con el identificador («Factura F2026-0142 · VERI*FACTU», «Nuevo vuelo»), filas clave–valor con separadores y la fila total en lavanda con el importe en negrita.
+   - **Lista de verificación** con ✓ verde para lo hecho, ⏱ ámbar para lo que ocurre al aprobar y, opcionalmente, una evidencia lateral (QR).
+   - Acciones: «Denegar» como secundario lavanda y «Permitir …» como CTA dorado, a la misma anchura.
+   - Debajo, «Hablar con:» y la lista de empleados en píldoras (inicial, nombre en negrita y rol); la sugerida va con borde dorado.
+   - **Encaje con el sistema:** esta pantalla debe consumir las propuestas o aprobaciones reales del kernel, con su recibo. El botón «Permitir» nunca da por hecho el efecto: muestra el estado real devuelto, según los invariantes de `AGENTS.md`.
+2. **Actividad en directo (10).**
+   - Avatar con ondas concéntricas, el título «LAIA atendiendo» y la píldora de estado (● verde, tipo y cronómetro).
+   - Tarjeta «● EN DIRECTO» (versalitas doradas) con la transcripción: el rótulo del hablante en gris, o en morado si es LAIA, y la burbuja lavanda.
+   - Tarjeta de resultado con ✓ y el canal de confirmación.
+   - Controles redondos blancos, con «Colgar» en rojo coral como única excepción cromática.
+3. **Aviso de conectividad (11).** Tarjeta flotante sobre el compositor con un icono ⚠ en un círculo ámbar suave, el título y «Intentaremos reconectarnos…». Es el modelo para «sin conexión» y «servidor lento» en el chat. Sustituye al error mostrado como respuesta (foto 02).
+4. **Panel de campaña (12).**
+   - Cabecera con «‹» y el logo, el título de 28 px y el subtítulo.
+   - **Tarjeta de KPIs**: 3 cifras grandes de 40 px en ciruela con el rótulo gris y divisores verticales, más una **banda dorada suave** con el resultado económico («€ … recuperados»).
+   - Lista de personas: avatar con inicial serif en lavanda, nombre y contexto en gris, y un **chip de estado** a la derecha: verde para cerrado, ámbar para pendiente, lavanda para en curso y gris para sin respuesta.
+   - Tarjeta de garantía con un escudo dorado («Solo contactos con permiso…»).
+   - Par de acciones: secundaria lavanda y CTA dorado.
+5. **Inicio como briefing (13).**
+   - Fecha y 🔔 arriba, saludo de 40 px («Buenos días, …») y la frase de contexto en gris.
+   - La misma tarjeta de KPIs con la banda dorada.
+   - **Feed de eventos**: icono en un círculo de color semántico (luna ámbar para la noche, WhatsApp lavanda, factura lavanda, ⚠ ámbar para lo que requiere decisión) y el texto con el actor en negrita.
+   - «Tu equipo hoy»: tarjeta lavanda con los empleados y lo que hace cada uno.
+   - Acciones: «▷ Escuchar briefing» (secundaria) y «Ver mi día →» (CTA dorado).
+
+### Tokens añadidos
+| Token | Valor aprox. | Uso |
+|---|---|---|
+| `--gold-soft` | `#FBF0C9` | banda de resultado económico y fondos de aviso suaves |
+| `--chip-ok` / `--chip-warn` / `--chip-info` / `--chip-off` | verde `#E7F6EC`, ámbar `#FCF1CF`, lavanda `#EFE8F8`, gris `#EEEEEE` (con su punto de color) | chips de estado |
+| `--danger` | `#F06A5F` | solo «Colgar» y acciones destructivas irreversibles |
+| `--num-xl` | 40 px, peso 700, cifras tabulares | KPIs |
+| `--title-xl` | 40 px, peso 700, ciruela | saludos y títulos de pantalla |
+
+### Jerarquía de botones (definitiva)
+1. **Primario:** dorado degradado y texto blanco en peso 600, radio pill, altura de 52 px.
+2. **Secundario:** lavanda `--brand-soft` y texto ciruela.
+3. **Terciario:** texto morado sin fondo.
+4. **Destructivo:** coral, solo para acciones irreversibles.
+
+### Lectura para la implementación
+Estas pantallas muestran que el estilo no es solo un cambio de tema: hay **4 superficies nuevas** (permiso, actividad en directo, panel de campaña e inicio-briefing). Primero se aplican los tokens y los componentes base (botones, tarjeta, KPI, chip, ficha y feed). Las superficies nuevas solo se conectan a datos reales que ya existen; si no hay datos, el estado vacío es honesto, nunca cifras de ejemplo.

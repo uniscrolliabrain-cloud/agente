@@ -18,7 +18,7 @@ Rama de trabajo para el nuevo estilo visual de la web (no Agntia Code). Aquí se
 ## Estado
 | Paso | Estado |
 |---|---|
-| Fotos de referencia | 8 recibidas (01–07 en `referencias/`; la de verificación no se guarda por datos personales) |
-| 01 Sistema | BORRADOR v1 |
+| Fotos de referencia | 14 recibidas (01–13 en `referencias/`; la de verificación no se guarda por datos personales) |
+| 01 Sistema | BORRADOR v2 |
 | 02 Inventario | TODO |
 | 03 Plan | TODO |
