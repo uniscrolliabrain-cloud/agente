@@ -12,6 +12,8 @@ class PreviewBoundary extends Component<{children:ReactNode},{error:string|null}
   render(){return this.state.error?<div className="lab-failure"><h2>No se pudo renderizar esta vista</h2><p>{this.state.error}</p><p>Puede depender de un proveedor de datos o del shell de producción. No se ha sustituido por un mock inventado.</p></div>:this.props.children;}
 }
 export default function App(){
+ const [section,setSection]=useState<"pages"|"components"|"docs">("pages");
+ const [mode,setMode]=useState<"light"|"dark"|"spatial">("dark");
  const [active,setActive]=useState(()=>new URLSearchParams(location.search).get("view")||"full-app");
  const [device,setDevice]=useState<Device>("desktop");
  const [zoom,setZoom]=useState(100);
@@ -34,12 +36,22 @@ export default function App(){
   localStorage.setItem("agente_user", JSON.stringify(demoUser));
  }
  if(new URLSearchParams(location.search).has("embed")) return <div className="lab-embed"><div className="lab-preview-badge">UI LAB · {item.status==="api"?"API NO CONECTADA":item.status==="fixture"?"DATOS FICTICIOS":"DEMO"}</div><PreviewBoundary><Suspense fallback={<div className="lab-loading">Cargando componente real…</div>}><Preview/></Suspense></PreviewBoundary></div>;
- return <div className={"lab-root "+(full?"lab-full":"")}>
+ return <div data-lab-mode={mode} className={"lab-root "+(full?"lab-full":"")}>
+  <nav aria-label="Versiones y estudio" style={{display:"flex",flexWrap:"wrap",gap:8,padding:12,alignItems:"center"}}>
+    <strong>Version Studio · V01</strong>
+    <a href="http://127.0.0.1:5180/">V00 · Original</a>
+    <button onClick={()=>setSection("pages")}>Páginas</button>
+    <button onClick={()=>setSection("components")}>Componentes</button>
+    <button onClick={()=>setSection("docs")}>Documentación</button>
+    <select aria-label="Modo del laboratorio" value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="light">Claro</option><option value="dark">Oscuro</option><option value="spatial">Espacial</option></select>
+  </nav>
+  {section==="docs" ? <article style={{padding:24,maxWidth:850,margin:"auto"}}><h1>Estudio de diseño</h1>{Object.entries(import.meta.glob("../docs/studio/*.md",{eager:true,query:"?raw",import:"default"})).map(([path,body])=><details key={path}><summary>{path.split("/").pop()}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{String(body)}</pre></details>)}</article> : <> 
+  <style>{`[data-lab-mode=light]{background:#fff;color:#161616;color-scheme:light}[data-lab-mode=dark]{color-scheme:dark}[data-lab-mode=spatial]{background:radial-gradient(ellipse at 50% 100%,#302050,#08070d 70%);color-scheme:dark}`}</style>
   <section className="lab-stage">
     <header className="lab-topbar">
       <div className="lab-title"><span className="lab-kicker">AGNTIAPRO · UI LAB</span><h1>{item.name}</h1></div>
       <div className="lab-actions">
-        <label className="lab-preview-picker"><span>Pantalla</span><select aria-label="Seleccionar pantalla" value={item.id} onChange={e=>select(e.target.value)}>{previews.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label className="lab-preview-picker"><span>Pantalla</span><select aria-label="Seleccionar pantalla" value={item.id} onChange={e=>select(e.target.value)}>{previews.filter(p=>section==="components"?p.category==="Componentes":p.category!=="Componentes").map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <div className="lab-devices" role="group" aria-label="Tamaño de pantalla">
           {([{id:"mobile",Icon:Smartphone,label:"Móvil"},{id:"tablet",Icon:Tablet,label:"Tablet"},{id:"desktop",Icon:Monitor,label:"PC"},{id:"fluid",Icon:ChevronDown,label:"Fluido"}] as const).map(({id,Icon,label})=><button key={id} title={label} aria-label={label} aria-pressed={device===id} className={device===id?"active":""} onClick={()=>setDevice(id)}><Icon size={17}/></button>)}
         </div>
@@ -61,5 +73,6 @@ export default function App(){
     </div>
     <footer className="lab-footer"><span>{device==="fluid"?"Ancho disponible":widths[device]+" px"} · {zoom}% · {item.status==="fixture"?"Datos de ejemplo":item.status==="api"?"API no conectada":"Demo"}</span><span>Build {version.initial?.version.slice(0,8)??"local"} · <a href="https://github.com/uniscrolliabrain-cloud/agente/tree/main/apps/ui-lab/docs/dashboards" target="_blank" rel="noreferrer">Documentación UX</a></span></footer>
   </section>
+ </>}
  </div>;
 }
