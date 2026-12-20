@@ -1,0 +1,242 @@
+/* BRAND_V4_V1 - nuevo branding (Guía Maestra V4, docs/ux-estilo/). Capa final:
+   se carga la última y solo reasigna tokens y superficies compartidas; no cambia
+   estructura ni datos. Agntia Code (.ac-root) queda fuera. Para desactivarla
+   basta con quitar su import en App.tsx. */
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+
+/* 1. Tokens: una sola marca (ciruela, morado y oro), sea cual sea el acento elegido. */
+html[data-agntia-visual][data-agntia-visual],
+html[data-agntia-visual][data-accent] {
+  --bv4-paper: #ffffff;
+  --bv4-soft: #f6f3fb;
+  --bv4-lilac: #efe8f8;
+  --bv4-line: #ebe4f3;
+  --bv4-ink: #2a1638;
+  --bv4-muted: #857f88;
+  --bv4-violet: #7a3fd0;
+  --bv4-gold: #c9a13a;
+  --bv4-gold-deep: #b8862a;
+  --bv4-gold-soft: #fbf0c9;
+  --bv4-ok: #22a55e;
+  --bv4-ok-bg: #e7f6ec;
+  --bv4-warn: #b7860b;
+  --bv4-warn-bg: #fcf1cf;
+  --bv4-danger: #f06a5f;
+  --bv4-shadow: 0 8px 24px rgba(42, 22, 56, 0.06);
+  --bv4-gold-grad: linear-gradient(135deg, #d4ad45 0%, #b8862a 100%);
+  --bv4-brand-grad: linear-gradient(135deg, #7a3fd0 0%, #a46ad8 55%, #e9c08e 100%);
+  --bv4-font: Manrope, "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --themed-accent: var(--bv4-violet);
+  --themed-deep: #5a2a9e;
+  --themed-soft: var(--bv4-lilac);
+  --themed-soft-2: #e9dff6;
+  --themed-border: #e3d8f2;
+  --themed-on: #ffffff;
+  --themed-band: rgba(225, 212, 246, 0.34);
+  --themed-veil: rgba(225, 212, 246, 0.18);
+  --brand-gradient: var(--bv4-brand-grad);
+
+  --font: var(--bv4-font);
+  --text: var(--bv4-ink);
+  --text-2: var(--bv4-muted);
+  --border: var(--bv4-line);
+  --border-soft: #f0eaf6;
+  --accent: var(--bv4-violet);
+  --accent-soft: var(--bv4-lilac);
+  --accent-border: #e3d8f2;
+  --ok: var(--bv4-ok);
+  --green: var(--bv4-ok);
+
+  --v2-bg: var(--bv4-paper);
+  --v2-bg-card: #ffffff;
+  --v2-bg-soft: var(--bv4-soft);
+  --v2-border: var(--bv4-line);
+  --v2-border-soft: #f0eaf6;
+  --v2-text: var(--bv4-ink);
+  --v2-text-2: var(--bv4-muted);
+  --v2-purple: var(--bv4-violet);
+  --v2-purple-soft: var(--bv4-lilac);
+  --v2-purple-border: #e3d8f2;
+  --v2-r-card: 24px;
+  --v2-shadow-card: var(--bv4-shadow);
+  --v2-shadow-soft: 0 2px 12px rgba(42, 22, 56, 0.04);
+
+  --ag-paper: #ffffff;
+  --ag-soft: var(--bv4-soft);
+  --ag-ink: var(--bv4-ink);
+  --ag-muted: var(--bv4-muted);
+  --ag-line: var(--bv4-line);
+  --ag-violet: var(--bv4-violet);
+  --ag-lilac: var(--bv4-lilac);
+  --ag-gold: var(--bv4-gold);
+}
+
+/* 2. Tipografía: sans en toda la app (el responsable prefiere menos serif).
+   Se respeta la monoespaciada y se deja fuera Agntia Code. */
+html[data-agntia-visual] body,
+html[data-agntia-visual] body *:not(code):not(pre):not(kbd):not(samp):not([class*="mono"]):not(.ac-root):not(.ac-root *) {
+  font-family: var(--bv4-font) !important;
+}
+html[data-agntia-visual] :where(h1, h2, h3) { color: var(--bv4-ink); letter-spacing: -0.01em; }
+
+/* 3. Fondo: blanco con la onda lavanda suave arriba (referencias 03, 12 y 13). */
+html[data-agntia-visual] .v2-content {
+  background:
+    radial-gradient(140% 38% at 70% -6%, rgba(225, 212, 246, 0.55) 0%, rgba(255, 255, 255, 0) 62%),
+    #ffffff;
+  background-attachment: local;
+  background-repeat: no-repeat;
+}
+
+/* 4. Cabecera: iconos sueltos, sin círculos con borde; «+» neutro. */
+html[data-agntia-visual] .v2-topbar {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 0;
+}
+html[data-agntia-visual] .v2-topbar :where(button, a):not(.v2-status-pill):not(.v2-company-trigger) {
+  border-color: transparent;
+  box-shadow: none;
+}
+html[data-agntia-visual] .v2-topbar .v2-btn-new {
+  background: transparent;
+  color: var(--bv4-ink);
+  border-color: transparent;
+}
+html[data-agntia-visual] .v2-topbar .v2-status-pill {
+  background: transparent;
+  border-color: transparent;
+  color: var(--bv4-ink);
+  font-weight: 600;
+}
+
+/* 5. Botones: primario dorado, secundario lavanda (jerarquía V4). */
+html[data-agntia-visual] :where(.primary-btn, .cce-btn--primary, .cce-legacy-btn--primary, .cc-btn-primary,
+  .fv-primary, .ctv-primary, .bcs-primary, .alp-text-button--primary, .dx-primary, .aj-primary,
+  .acw-primary, .wa-primary, .awd-primary, .fv-card-cta):not(.ac-root *) {
+  background: var(--bv4-gold-grad) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  border-radius: 999px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(184, 134, 42, 0.22);
+}
+html[data-agntia-visual] :where(.primary-btn, .cce-btn--primary, .fv-primary, .ctv-primary, .bcs-primary,
+  .dx-primary, .aj-primary):disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+/* 6. Tarjetas: radio 24, línea suave y una sola sombra. */
+html[data-agntia-visual] .v2-content :where([class$="-card"], [class*="-card "]):not(.ac-root *) {
+  border-color: var(--bv4-line);
+}
+
+/* 7. Compositor: píldora con borde de 1 px y botón Enviar circular de marca. */
+html[data-agntia-visual] .v2-composer {
+  background: #ffffff;
+  border: 1px solid var(--bv4-line);
+  border-radius: 28px;
+  box-shadow: var(--bv4-shadow);
+}
+html[data-agntia-visual] .v2-send {
+  background: var(--bv4-brand-grad);
+  color: #ffffff;
+  border: 0;
+  border-radius: 999px;
+}
+html[data-agntia-visual] .v2-send:disabled {
+  background: var(--bv4-lilac);
+  color: var(--bv4-violet);
+  opacity: 1;
+}
+
+/* 8. Barra inferior móvil: activo en ciruela 600; LAIA sin anillo dorado. */
+html[data-agntia-visual] .mnav {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--bv4-line);
+}
+html[data-agntia-visual] .mnav .mnav-item { color: var(--bv4-muted); }
+html[data-agntia-visual] .mnav .mnav-item[aria-current="page"] { color: var(--bv4-ink); font-weight: 600; }
+html[data-agntia-visual] .mnav .mnav-orb { outline: 0 !important; box-shadow: none; border-color: transparent; }
+
+/* 9. Menú lateral: activo con fondo lavanda y radio 16; sin beige. */
+html[data-agntia-visual] .shell__left { background: #fdfcff; }
+html[data-agntia-visual] .v2-sidebar .v2-nav-item { border-radius: 16px; color: var(--bv4-ink); }
+html[data-agntia-visual] .v2-sidebar .v2-nav-item.active {
+  background: var(--bv4-lilac);
+  border-color: transparent;
+  font-weight: 600;
+}
+html[data-agntia-visual] .v2-sidebar .v2-nav-item:hover { background: var(--bv4-soft); }
+
+/* 10. Chips y etiquetas: familia semántica suave (ok, aviso e info lavanda). */
+html[data-agntia-visual] .v2-content :where(.ok, .is-ok, [class*="--ok"]):where([class*="tag"], [class*="chip"], [class*="badge"]) {
+  background: var(--bv4-ok-bg) !important; color: var(--bv4-ok) !important; border-color: transparent !important;
+}
+html[data-agntia-visual] .v2-content :where(.warn, .is-warn, [class*="--warn"]):where([class*="tag"], [class*="chip"], [class*="badge"]) {
+  background: var(--bv4-warn-bg) !important; color: var(--bv4-warn) !important; border-color: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-agntia-visual] * { transition: none !important; animation: none !important; }
+}
+
+/* 11. Acciones de decisión de las pantallas operativas: primaria dorada y
+   secundaria lavanda (Inicio, Tareas, aprobaciones). */
+html[data-agntia-visual] :where(.cms-main-action, .v2-need-action-btn, .ta-actions > button:first-child, .ta-toolbar > button:first-of-type) {
+  background: var(--bv4-gold-grad) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  border-radius: 999px !important;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(184, 134, 42, 0.22) !important;
+}
+html[data-agntia-visual] :where(.ta-actions > button:nth-child(2)) {
+  background: var(--bv4-lilac) !important;
+  color: var(--bv4-ink) !important;
+  border-color: transparent !important;
+  border-radius: 999px !important;
+}
+/* Chips de filtro: el activo en dorado y el resto blanco con borde lavanda (referencias 26 a 29). */
+html[data-agntia-visual] :where(.ta-tabs button[aria-pressed="true"], [role="tab"][aria-selected="true"][class*="chip"], [class*="filter"][aria-pressed="true"]) {
+  background: var(--bv4-gold-grad) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+/* Títulos editoriales en serif de los puestos (Cartera, Formación…): pasan a sans. */
+html[data-agntia-visual] .v2-content :is(h1, h2, h3, strong, em):not(.ac-root *) { font-style: normal; }
+
+/* 12. Primarios de cada puesto operativo (detectados por captura): dorado. */
+html[data-agntia-visual] :where(.bcs-header-actions .bcs-button, .dx-mobile-new, .dx-tools > button:first-child, .kw-new,
+  .kw-top > button:last-child, .tev-summary > button) {
+  background: var(--bv4-gold-grad) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  border-radius: 999px !important;
+  font-weight: 600;
+}
+/* Secundarios oscuros: lavanda con texto ciruela. */
+html[data-agntia-visual] :where(.dx-tools > button:nth-child(2), .kw-chat-toggle) {
+  background: var(--bv4-lilac) !important;
+  color: var(--bv4-ink) !important;
+  border-color: transparent !important;
+}
+/* Filtros y pestañas activas (Estudio, WhatsApp, Cartera, Analítica, Documentos): dorado. */
+html[data-agntia-visual] .v2-content :where(.bcs-tabs [aria-pressed="true"], .comms-filters .on, .cv-root nav [aria-pressed="true"],
+  [class*="analytics"] [aria-pressed="true"], [class*="an-"] [aria-pressed="true"]) {
+  background: var(--bv4-gold-grad) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+html[data-agntia-visual] .v2-content .dx-tools [aria-pressed="true"] {
+  background: var(--bv4-lilac) !important;
+  color: var(--bv4-violet) !important;
+}
+/* Reproductor del Estudio: botón circular de marca. */
+html[data-agntia-visual] .bcs-play-button { background: var(--bv4-brand-grad) !important; color: #fff !important; border: 0 !important; }
