@@ -86,6 +86,7 @@ jobs:
       - name: Termux synthetic persistence fixture
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          TERMUX_PERSISTENCE_FIXTURE_REQUIRED: '1'
           TERMUX_PERSISTENCE_FIXTURE_URL: postgresql://postgres:local-fixture-only@127.0.0.1:55432/agntia_termux_fixture
           ALLOW_NETWORK: '0'
         run: |

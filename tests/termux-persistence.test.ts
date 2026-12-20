@@ -15,7 +15,9 @@ test("Termux fixture refuses missing and non-fixture PostgreSQL destinations", (
   }
 });
 
-const enabled = process.env.CI === "true" || process.env.TERMUX_PERSISTENCE_FIXTURE_URL !== undefined;
+// Only the dedicated workflow requires a database. The standard unit job also sets CI=true.
+const enabled = process.env.TERMUX_PERSISTENCE_FIXTURE_REQUIRED === "1" ||
+  process.env.TERMUX_PERSISTENCE_FIXTURE_URL !== undefined;
 test("Termux PostgreSQL fixture: identity, conversation and file are readable", { skip: !enabled }, async () => {
   const f = await createTermuxFixture();
   try {
