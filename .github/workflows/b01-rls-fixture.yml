@@ -21,6 +21,7 @@ on:
       - apps/server/src/backup-tenant.ts
       - apps/server/src/backup-postgres.ts
       - apps/server/src/backup-integrity.ts
+      - apps/server/src/backup-maintenance.ts
       - apps/server/src/backup.ts
       - tests/backup-restore.test.ts
       - tests/termux-native-backup.test.ts
@@ -47,6 +48,7 @@ on:
       - apps/server/src/backup-tenant.ts
       - apps/server/src/backup-postgres.ts
       - apps/server/src/backup-integrity.ts
+      - apps/server/src/backup-maintenance.ts
       - apps/server/src/backup.ts
       - tests/backup-restore.test.ts
       - tests/termux-native-backup.test.ts

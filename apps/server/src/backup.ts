@@ -1,10 +1,11 @@
-import { mkdir, cp, readdir, writeFile, readFile, rm, realpath, lstat } from "node:fs/promises";
+import { mkdir, cp, readdir, writeFile, rm, realpath, lstat, mkdtemp, rename } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, resolve, dirname, relative, isAbsolute, sep, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writePostgresDump } from "./backup-postgres.ts";
-import { inspectBackupTree, validateBackupRelativePath } from "./backup-integrity.ts";
+import { assertLocalWritersStopped } from "./backup-maintenance.ts";
+import { inspectBackupTree, validateBackupRelativePath, verifyBackupInventory } from "./backup-integrity.ts";
 import { logWarn } from "./log.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -13,6 +14,7 @@ const repoRoot = resolve(here, "../../..");
 export interface BackupOptions {
   outDir?: string;
   includePostgresDump?: boolean;
+  requireMaintenance?: boolean;
   sourceDir?: string;
   retentionDays?: number;
   // BACKUP_DATA_DIR_V1 - en produccion el estado vive en DATA_DIR (/data en la
@@ -86,29 +88,6 @@ export function persistenceRoots(dataDir: string, databaseUrl?: string) {
     signingKey: join(root, "session-signing-key"), backups: join(root, "backups") };
 }
 
-async function pruneOld(backupsDir: string, retentionDays: number): Promise<number> {
-  if (!existsSync(backupsDir) || retentionDays <= 0) return 0;
-  const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
-  let pruned = 0;
-  for (const entry of await readdir(backupsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const full = join(backupsDir, entry.name);
-    const manifestPath = join(full, "manifest.json");
-    if (!existsSync(manifestPath)) continue;
-    try {
-      const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as { createdAt?: string };
-      const created = manifest.createdAt ? Date.parse(manifest.createdAt) : 0;
-      if (created > 0 && created < cutoff) {
-        await rm(full, { recursive: true, force: true });
-        pruned++;
-      }
-    } catch {
-      /* manifest ilegible, no borrar */
-    }
-  }
-  return pruned;
-}
-
 export async function runBackup(options: BackupOptions = {}): Promise<BackupResult> {
   // BACKUP_DATA_DIR_V1 - el origen por defecto es DATA_DIR si se conoce.
   const defaultSource = options.dataDir ? resolve(options.dataDir) : join(repoRoot, ".agente");
@@ -128,6 +107,12 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
     await assertDisjointBackupPaths(join(source, name), out);
   }
   const explicitDump = options.includePostgresDump === true && database.engine === "postgres";
+  if (options.requireMaintenance && !explicitDump) throw Error("BACKUP_MAINTENANCE_REQUIRES_POSTGRES_DUMP");
+  const lock = join(source, ".backup-lock");
+  await mkdir(lock, { mode: 0o700 }).catch(error => { if (error.code === "EEXIST") throw Error("BACKUP_ALREADY_RUNNING"); throw error; });
+  let stage: string | undefined;
+  try {
+  if (options.requireMaintenance) await assertLocalWritersStopped(source, process.env.DATABASE_URL!);
   const paths = database.mode === "external"
     ? ["files", "session-signing-key"]
     : ["postgres", "files", "session-signing-key"];
@@ -159,21 +144,26 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
   // Inspect source before copying, reject symlinks and special files.
   await inspectBackupTree(source, present);
   await mkdir(dirname(out), { recursive: true });
-  await mkdir(out, { mode: 0o700 });
+  if (existsSync(out)) throw Error("BACKUP_DESTINATION_EXISTS");
+  stage = await mkdtemp(join(dirname(out), ".backup-stage-"));
+  const staging = stage;
   for (const path of present) {
-    const to = join(out, path);
+    const to = join(staging, path);
     await mkdir(dirname(to), { recursive: true, mode: 0o700 });
     await cp(join(source, path), to, { recursive: true, errorOnExist: true, force: false });
   }
   let databaseCoverage: BackupResult["databaseCoverage"] = "none";
-  const dump = explicitDump ? await writePostgresDump(process.env.DATABASE_URL!, join(out, "database.dump")) : undefined;
-  const inventory = await inspectBackupTree(out, await readdir(out), true);
+  const dump = explicitDump ? await writePostgresDump(process.env.DATABASE_URL!, join(staging, "database.dump")) : undefined;
+  const inventory = await inspectBackupTree(staging, await readdir(staging), true);
   const totalBytes = inventory.reduce((sum, item) => sum + item.bytes, 0);
   const dumpEntry = inventory.find(item => item.path === "database.dump");
   if (dump && (!dumpEntry || dumpEntry.bytes !== dump.bytes)) throw Error("BACKUP_DUMP_MISMATCH");
   if (dump) databaseCoverage = "logical_dump";
   else if (inventory.some(item => item.path.startsWith("postgres/") && item.bytes > 0)) databaseCoverage = "filesystem_copy";
   if (databaseCoverage === "none") issues.push("database_not_included");
+  if (options.requireMaintenance) await assertLocalWritersStopped(source, process.env.DATABASE_URL!);
+  // Even an empty local registry and SQL session census cannot establish that
+  // the actual Android launcher and all external writers obey this protocol.
   issues.push("joint_consistency_not_certified");
   const manifest = {
     schema: "GLOBAL_BACKUP_V2",
@@ -182,6 +172,7 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
     inventory,
     issues,
     consistency: "not_certified",
+    maintenance: options.requireMaintenance ? "local_guard_and_sql_census_passed" : "not_checked",
     recoveryRequirements: {
       tokenEncryptionKey: "Preserve original TOKEN_ENCRYPTION_KEY separately if configured; never included.",
       sessionSigningKey: present.includes("session-signing-key") ? "included_private_file" : "not_included",
@@ -218,12 +209,18 @@ export async function runBackup(options: BackupOptions = {}): Promise<BackupResu
       note: "Copia filesystem parcial: PostgreSQL nativo no incluido.",
     });
   }
-  await writeFile(join(out, "manifest.json"), JSON.stringify(manifest, null, 2), { encoding: "utf8", mode: 0o600, flag: "wx" });
+  await writeFile(join(staging, "manifest.json"), JSON.stringify(manifest, null, 2), { encoding: "utf8", mode: 0o600, flag: "wx" });
 
-  const pruned =
-    options.retentionDays && !options.outDir
-      ? await pruneOld(backupsDir, options.retentionDays)
-      : 0;
+  await verifyBackupInventory(staging);
+  if (existsSync(out)) throw Error("BACKUP_DESTINATION_EXISTS");
+  await rename(staging, out);
+  stage = undefined;
+  // Uncertified periodic copies must never prune the last known good backup.
+  const pruned = 0; // retention deferred until a verified recovery policy exists
 
   return { outDir: out, createdAt: manifest.createdAt, bytes: totalBytes, pruned, databaseCoverage };
+  } finally {
+    try { if (stage) await rm(stage, { recursive: true, force: true }); }
+    finally { await rm(lock, { recursive: true, force: true }); }
+  }
 }

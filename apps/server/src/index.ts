@@ -1,3 +1,4 @@
+import { registerLocalWriter } from "./backup-maintenance.ts";
 // BUG05_TICK_DEFERRED_V2 - arrancar tick de DeferredActions.
 // C3_TICK_DEFERRED_V1 - arrancar tick de DeferredActions al arrancar el servidor.
 // EVENTBUS_STARTUP_V1
@@ -9,6 +10,7 @@ import { createStore } from "./db.ts";
 import { backgroundFailure } from "./log.ts";
 
 const config = readConfig();
+await registerLocalWriter(config.dataDir);
 // VALIDATE_LLM_KEYS_V1 - aviso al arrancar si las keys estan vacias.
 if (!process.env.FAST_LLM_API_KEY && !process.env.GEMINI_API_KEY) {
   console.warn("[kernel] FAST_LLM_API_KEY y GEMINI_API_KEY vacias.");

@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Pasos 006–008 verificados en CI; 009 implementado, CI pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Pasos 006–009 verificados en CI; 010 implementado, corte pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -12,8 +12,8 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 006 | VERIFICADO | `cb5231df32e183166d524e4d8c2c5ce768f7e9dd` | PG17/18 34 PASS cada uno, 0 skips, 2 TODO previstos de 009; [run 50640626799](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640626799); typecheck NOT_RUN. |
 | 007 | VERIFICADO | `65a8d3bd8bb5dee13ee8a1049f08ed91d37af508` | PG17/18 36 PASS cada uno, 0 skips, 2 TODO previstos; [run 50640881472](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50640881472); typecheck NOT_RUN. |
 | 008 | VERIFICADO | `09b657c959ad24d958d50b601524de797bbbec49` | PG17/18 37 PASS cada uno, 2 TODO previstos, 0 skips; dump, catálogo/datos, autenticación fallida y herramienta ausente PASS; [run 50641304041](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50641304041). |
-| 009 | IMPLEMENTADO | feat(termux): documentos e integridad global | GLOBAL_BACKUP_V2, inventario SHA256, regresiones 004 sin TODO; CI/typecheck NOT_RUN al publicar. |
-| 010 | PENDIENTE | — | Siguiente 010 |
+| 009 | VERIFICADO | `12987e728772805e900d5d593fc0146395500cd4` | PG17/18 42 PASS cada uno, 0 TODO, 0 skips; [run 50642004514](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50642004514). |
+| 010 | IMPLEMENTADO | feat(termux): coordinación y publicación backup | bloqueo, staging, verificación, registro opt-in de escritores; CI/typecheck NOT_RUN; corte Codex pendiente. |
 | 011–015 | PENDIENTE | — | Pendiente del corte 010 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
@@ -59,3 +59,7 @@ CLI usa readConfig().dataDir; fuentes/destinos se resuelven con ancestros reales
 ### 009 · Integridad
 
 GLOBAL_BACKUP_V2 incluye `tenants/<id>/files`, legacy, clave de sesión y dump cuando procede; excluye backups de tenants. Inventario determinista de rutas, tamaños y SHA256 (incluye directorios vacíos); rechazo de enlaces y rutas no válidas; permisos 0700/0600. Verificador detecta ausencias, alteraciones y entradas extra; restore filesystem V2 lo exige, legacy no adquiere cobertura nueva. Clave TOKEN_ENCRYPTION_KEY se conserva aparte sin valor en manifest. Consistencia conjunta no certificada hasta 010; restauración nativa pendiente 011. CI pendiente.
+
+### 010 · Coordinación
+
+`TERMUX_BACKUP_GUARD=1 pnpm backup:create --maintenance --out DIR` exige registro local vacío y censo SQL sin otras sesiones antes y después. Los tres entrypoints registran escritores cuando el guard está activado y rechazan arranque durante backup. No detiene procesos automáticamente. Staging privado, verificación y rename en mismo filesystem, lock por raíz, sin reemplazo de destino ni poda automática global (decisión conservadora hasta política de recuperación certificada). Fallo de dump conserva copia previa y limpia staging propio; crash abrupto puede dejar lock/registro que requiere revisión manual. Consistencia sigue not_certified incluso con censo positivo porque el preparador y Widget reales no se han inspeccionado en el dispositivo y pueden existir escritores no enrolados. No afirmar parada global ni certificar backup del OPPO; 016 pendiente. Pruebas fixture con escritor activo, sesión SQL activa, reintento y copia previa. Corte 010: CI, typecheck, pruebas focales, revisar carrera de registros y coste de disco.

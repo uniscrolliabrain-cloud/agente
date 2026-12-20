@@ -1,3 +1,4 @@
+import { registerLocalWriter } from "./backup-maintenance.ts";
 // R2_APPLIED
 import { createApp } from "./app.ts";
 import { buildCapabilityInstallations } from "./capability-installations.ts";
@@ -5,6 +6,7 @@ import { readConfig } from "./config.ts";
 import { createStore } from "./db.ts";
 
 const config = readConfig();
+await registerLocalWriter(config.dataDir);
 if (!config.databaseUrl)
   throw new Error(
     "A separate task worker requires DATABASE_URL. Embedded PGlite runs inside the API process.",

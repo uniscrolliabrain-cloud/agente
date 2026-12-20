@@ -267,3 +267,15 @@ test("legacy manifest has no newly certified inventory", async () => {
     await assert.rejects(verifyBackupInventory(root), /BACKUP_UNVERIFIED_MANIFEST/);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
+
+test("backup lock excludes concurrent executions and protects published copy", async () => {
+  await withDocuments(async (source, out) => {
+    await mkdir(join(source, ".backup-lock"));
+    await assert.rejects(runBackup({ sourceDir: source, outDir: out }), /BACKUP_ALREADY_RUNNING/);
+    await rm(join(source, ".backup-lock"), { recursive: true });
+    await runBackup({ sourceDir: source, outDir: out });
+    await assert.rejects(runBackup({ sourceDir: source, outDir: out }), /BACKUP_DESTINATION_EXISTS/);
+    await verifyBackupInventory(out);
+    assert.equal(existsSync(join(source, ".backup-lock")), false);
+  });
+});

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
 import { createHash } from "node:crypto";
-import { readFile, mkdtemp, rm, mkdir, stat } from "node:fs/promises";
+import { readFile, mkdtemp, rm, mkdir, stat, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -106,8 +106,8 @@ test("explicit CLI produces readable full PostgreSQL custom dump", { skip: !enab
     const out = join(root, "backup");
     const script = fileURLToPath(new URL("../scripts/backup.ts", import.meta.url));
     const env = { ...process.env, DATA_DIR: data, DATABASE_URL: url, WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample" };
-    const run = (destination: string, overrides: NodeJS.ProcessEnv = {}) => spawnSync(process.execPath,
-      ["--import", import.meta.resolve("tsx"), script, "--out", destination],
+    const run = (destination: string, overrides: NodeJS.ProcessEnv = {}, extra: string[] = []) => spawnSync(process.execPath,
+      ["--import", import.meta.resolve("tsx"), script, "--out", destination, ...extra],
       { env: { ...env, ...overrides }, encoding: "utf8", timeout: 60000 });
     const good = run(out);
     assert.equal(good.status, 0, "dump CLI failed");
@@ -134,5 +134,28 @@ test("explicit CLI produces readable full PostgreSQL custom dump", { skip: !enab
     assert.notEqual(missing.status, 0);
     assert.match(missing.stderr, /BACKUP_TOOL_UNAVAILABLE:pg_dump/);
     assert.equal((await stat(file)).size, manifest.database.dump.bytes);
+    assert.ok(!(await readdir(root)).some(name => name.startsWith(".backup-stage-")));
+    const guarded = { TERMUX_BACKUP_GUARD: "1" };
+    await mkdir(join(data, ".backup-writers"));
+    await mkdir(join(data, ".backup-writers", "synthetic-active"));
+    const blocked = run(join(root, "blocked"), guarded, ["--maintenance"]);
+    assert.notEqual(blocked.status, 0);
+    assert.match(blocked.stderr, /BACKUP_WRITERS_ACTIVE/);
+    await rm(join(data, ".backup-writers", "synthetic-active"), { recursive: true });
+    const connection = new Client({ connectionString: url });
+    await connection.connect();
+    try {
+      const active = run(join(root, "sql-active"), guarded, ["--maintenance"]);
+      assert.notEqual(active.status, 0);
+      assert.match(active.stderr, /BACKUP_SQL_WRITERS_UNVERIFIED/);
+    } finally { await connection.end(); }
+    const retry = join(root, "retry");
+    const retried = run(retry, guarded, ["--maintenance"]);
+    assert.equal(retried.status, 0, "maintenance retry failed");
+    await verifyBackupInventory(retry);
+    await verifyBackupInventory(out);
+    const receipt = JSON.parse(await readFile(join(retry, "manifest.json"), "utf8"));
+    assert.equal(receipt.maintenance, "local_guard_and_sql_census_passed");
+    assert.equal(receipt.consistency, "not_certified");
   } finally { await rm(root, { recursive: true, force: true }); }
 });
