@@ -18,7 +18,7 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 012 | VERIFICADO | `30303d53ea636a75f0414410ff96461964b5c975` | PG17/18 46 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50646915694](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50646915694). |
 | 013 | VERIFICADO | `4e58da325f804ea440476560405a35e27ef731a5` | PG17/18 47 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50647880801](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50647880801). |
 | 014 | VERIFICADO | `157ae87ed92c57643a81858251be56064047fd22` | PG17/18 48 PASS cada uno, sin FAIL/SKIP/TODO; [CI 50648729635](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50648729635). |
-| 015 | IMPLEMENTADO | test(termux): ensayo sin despacho externo | lectura SQL y reconciliación focal sintética, espía y fetch bloqueado; CI/typecheck NOT_RUN; corte pendiente. |
+| 015 | VERIFICADO CI | `b71882d7ef2ba2c7ee525822910fe450a080f29a` | PG17/18 49 PASS cada uno, 0 FAIL/TODO; CI 50663281471. Corte completo pendiente. |
 | 016–020 | PENDIENTE | — | Preparación autorizada antes del corte; ejecución real bloqueada |
 
 Al completar un paso añade una fila individual con `IMPLEMENTADO`, `VERIFICADO` o `BLOQUEADO`. El commit que contiene la fila puede identificarse con asunto y ruta, sin autorreferenciar su SHA. En la entrega externa registra el SHA exacto y los runs, comandos, resultados `PASS/FAIL/SKIP/NOT_RUN`, bloqueo concreto y siguiente paso. Un fallo previsto de caracterización debe identificarse como tal, incluyendo la prueba y la aserción exactas.
@@ -119,3 +119,6 @@ Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENS
 
 ### 020 · preparar aceptación y retorno al perfil habitual
 Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENSAYO-OPPO.md. No se acredita ejecución real.
+
+### Certificación acumulada 01
+CI 50663281471 verde, 49 PASS por versión. HEAD 020 no disparó workflow por filtro paths. Ampliado filtro a cuatro scripts nuevos y gate typecheck en rama de campaña. Evidencia acumulada pendiente; OPPO NOT_RUN.
