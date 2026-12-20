@@ -1,4 +1,4 @@
-# 01. Sistema de diseño (borrador v2, a partir de 14 fotos)
+# 01. Sistema de diseño (borrador v3, a partir de 22 fotos)
 
 Referencia: `referencias/01-code-inicio-movil-REFERENCIA.jpg`, la interfaz de Agntia Code que gusta al responsable.
 Contraste: `referencias/02-chat-actual-movil-ANTES.jpg`, el chat normal actual.
@@ -155,3 +155,42 @@ Los datos de los mockups (vuelos, facturas, hotel, leads, cifras) son ficticios:
 
 ### Lectura para la implementación
 Estas pantallas muestran que el estilo no es solo un cambio de tema: hay **4 superficies nuevas** (permiso, actividad en directo, panel de campaña e inicio-briefing). Primero se aplican los tokens y los componentes base (botones, tarjeta, KPI, chip, ficha y feed). Las superficies nuevas solo se conectan a datos reales que ya existen; si no hay datos, el estado vacío es honesto, nunca cifras de ejemplo.
+
+---
+## v3: fotos 14–21, el lenguaje se confirma
+
+Las fotos 12 y 13 llegaron repetidas. Las fotos 14–20 confirman que **todas las pantallas de app siguen una sola plantilla**. La 21 es de otra app y aporta un patrón de navegación, no un estilo.
+
+### Plantilla de pantalla de app (14–20)
+```
+[‹]  [logo]  Título 28px ciruela
+             Actor · área · momento (gris)        [⋮]
+── onda lavanda suave en la cabecera ──
+┌ Tarjeta principal (radio 24) ──────────────┐
+│ Banda superior dorada suave: estado/objeto │  ← «Presupuesto aceptado», «Lucía está enferma», «Sara M. · Recepción»
+│ Filas clave–valor o línea de tiempo        │
+│ Fila total (opcional) en 40px              │
+└────────────────────────────────────────────┘
+Línea de tiempo vertical: ✓ verde (hecho) unido por un trazo lavanda · ⏱ ámbar (pendiente)
+Tarjeta-nota lavanda: lo que hizo el agente («LAIA hizo el seguimiento…», «Ana le ha enviado…»)
+[Secundario lavanda]  [CTA dorado con icono]
+Barra inferior: Inicio · Apps · LAIA · Mensajes · Tareas
+```
+
+### Componentes confirmados o nuevos
+- **Banda de estado** en la cabecera de la tarjeta: dorado suave con un icono en un círculo blanco (✓ verde, ♥ dorado o monograma). Con un **chip de referencia** («P-2026-087») a la derecha, en blanco translúcido.
+- **Línea de tiempo** (14, 18 y 19): es el componente estrella. Lleva hora opcional encima en gris de 13 px, texto de 17 px y un conector vertical lavanda de 2 px. Se usa para recibos, tareas y efectos: es la forma visual de mostrar **evidencias**, alineada con los recibos del kernel.
+- **Hallazgos numerados** (15): tarjeta con un número en círculo dorado, el título de 22 px, la explicación gris y una acción en chip lavanda «Acción →». Cierra con una tarjeta «💡 Recomendación».
+- **Ficha de empleado** (16): tarjeta con un avatar grande (logo para Laia, inicial para el resto), nombre, rol y una **línea de estado con un punto de color**: verde «En línea · qué hace», ámbar «Revisando…», lavanda o gris «Fuera de turno». Abajo, una tarjeta-nota con icono de luna.
+- **Sello de certificación** (17): medalla dorada grande con un escudo ✓, el título y un subrayado corto dorado bajo los títulos de sección, más la «Cadena de garantías» con ✓ pequeños.
+- **Cita destacada** (20): tarjeta lavanda con comilla dorada y texto centrado.
+- **Valores negativos** en las filas de importe: en morado atenuado (−142,30 €), sin usar rojo.
+
+### Patrón de navegación de la foto 21 (otra app; no se copia su estilo)
+El menú lateral separa **«PESTAÑAS»** (secciones fijas, reordenables con pulsación larga), **«MÁS»** (conectores y espacios) y **«CHATS PARALELOS»** (lista de conversaciones simultáneas), con un pie fijo de ⚙ · 🔍 Buscar · ✎ Nuevo chat.
+→ **Se adopta para AgntiaPro**: menú lateral con Secciones · Más · Chats (varios a la vez, con indicador de «generando»), y el pie con Ajustes, Buscar y Nuevo chat siempre visibles. Resuelve en el diseño el problema del chat que reportó el responsable: sin botón de nuevo chat y sin varios chats a la vez. La parte técnica está en la lista de trabajo del chat robusto (servidor dueño del turno y store por hilo).
+
+### Advertencias de producto (no de estilo)
+- **17 (VERI*FACTU):** es una declaración legal. La pantalla solo puede mostrarse si existe la declaración real firmada y el sistema cumple de verdad; mientras tanto, el estado debe ser honesto («no disponible»).
+- **20 (nómina de empleada digital) y 16 («En su vida»):** es narrativa de producto. El componente (filas de importe y estados) sirve, pero el contenido debe venir de datos reales, nunca de cifras de ejemplo.
+- En todas las pantallas: las cifras, los estados ✓ y «enviado a la AEAT» deben salir de recibos verificados. Sin recibo no hay ✓ (`AGENTS.md`: no convertir una propuesta o un resultado incierto en éxito).
