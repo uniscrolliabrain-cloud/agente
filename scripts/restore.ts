@@ -4,6 +4,7 @@
 import { cp, readFile, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { restoreIsolated } from "../apps/server/src/restore-isolated.ts";
 import { readConfig } from "../apps/server/src/config.ts";
 import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
 import { assertDisjointBackupPaths, canonicalBackupPath, databaseMode } from "../apps/server/src/backup.ts";
@@ -16,7 +17,15 @@ async function main() {
     process.exit(1);
   }
   const from = await canonicalBackupPath(args[fromIdx + 1]);
-  const target = await canonicalBackupPath(readConfig().dataDir);
+  const config = readConfig();
+  if (args.includes("--plan") || args.includes("--execute")) {
+    const dest = args.indexOf("--target-data-dir");
+    if (args.includes("--plan") === args.includes("--execute") || dest < 0 || !args[dest + 1] || !config.databaseUrl || !process.env.RESTORE_DATABASE_URL) throw Error("RESTORE_EXPLICIT_DESTINATION_REQUIRED");
+    const result = await restoreIsolated({ from, activeDataDir: config.dataDir, activeDatabaseUrl: config.databaseUrl, targetDataDir: args[dest + 1], targetDatabaseUrl: process.env.RESTORE_DATABASE_URL, execute: args.includes("--execute") });
+    console.log(JSON.stringify(result));
+    return;
+  }
+  const target = await canonicalBackupPath(config.dataDir);
   await assertDisjointBackupPaths(from, target);
   if (databaseMode().engine === "postgres") throw Error("NATIVE_RESTORE_PENDING_011");
   if (!existsSync(join(from, "manifest.json"))) {

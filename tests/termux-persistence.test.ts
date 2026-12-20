@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { restoreIsolated } from "../apps/server/src/restore-isolated.ts";
 import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
 import { createHash } from "node:crypto";
 import { readFile, mkdtemp, rm, mkdir, stat, readdir, writeFile } from "node:fs/promises";
@@ -158,4 +159,46 @@ test("explicit CLI produces readable full PostgreSQL custom dump", { skip: !enab
     assert.equal(receipt.maintenance, "local_guard_and_sql_census_passed");
     assert.equal(receipt.consistency, "not_certified");
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("isolated native restore plans and restores without touching origin", { skip: !enabled }, async () => {
+  const sourceUrl = fixtureUrl();
+  const targetUrl = new URL(sourceUrl);
+  targetUrl.pathname = "/agntia_restore_fixture";
+  const root = await mkdtemp(join(tmpdir(), "termux-restore-"));
+  const source = new Client({ connectionString: sourceUrl });
+  const destination = new Client({ connectionString: targetUrl.toString() });
+  const active = join(root, "active");
+  const target = join(root, "restored");
+  const backup = join(root, "backup");
+  try {
+    await mkdir(join(active, "files"), { recursive: true });
+    await writeFile(join(active, "files", "sample"), "original bytes");
+    await source.connect();
+    const before = (await source.query("SELECT count(*)::integer AS n FROM public.records")).rows[0].n;
+    assert.ok(before > 0);
+    const script = fileURLToPath(new URL("../scripts/backup.ts", import.meta.url));
+    const dumped = spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), script, "--out", backup], {
+      env: { ...process.env, DATA_DIR: active, DATABASE_URL: sourceUrl, WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample" }, encoding: "utf8", timeout: 60000
+    });
+    assert.equal(dumped.status, 0, "fixture dump failed");
+    const options = { from: backup, activeDataDir: active, activeDatabaseUrl: sourceUrl,
+      targetDataDir: target, targetDatabaseUrl: targetUrl.toString(), execute: false };
+    const plan = await restoreIsolated(options);
+    assert.equal(plan.available, false);
+    await assert.rejects(stat(target), { code: "ENOENT" });
+    await assert.rejects(restoreIsolated({ ...options, targetDatabaseUrl: sourceUrl }), /RESTORE_DISTINCT_DATABASE_REQUIRED/);
+    await assert.rejects(restoreIsolated({ ...options, targetDataDir: active }), /BACKUP_PATH_OVERLAP/);
+    await assert.rejects(restoreIsolated({ ...options, from: active }), { code: "ENOENT" });
+    const result = await restoreIsolated({ ...options, execute: true });
+    assert.equal(result.available, true);
+    await destination.connect();
+    assert.equal((await destination.query("SELECT count(*)::integer AS n FROM public.records")).rows[0].n, before);
+    assert.equal((await source.query("SELECT count(*)::integer AS n FROM public.records")).rows[0].n, before);
+    assert.equal(await readFile(join(target, "files", "sample"), "utf8"), "original bytes");
+    assert.equal(await readFile(join(active, "files", "sample"), "utf8"), "original bytes");
+    await verifyBackupInventory(backup);
+    await assert.rejects(restoreIsolated({ ...options, targetDataDir: join(root, "another") }), /RESTORE_DATABASE_NOT_EMPTY/);
+    await assert.rejects(restoreIsolated(options), /RESTORE_DESTINATION_EXISTS/);
+  } finally { await destination.end(); await source.end(); await rm(root, { recursive: true, force: true }); }
 });

@@ -3,7 +3,7 @@ import { mkdtemp, writeFile, stat, rm, chmod } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-function tool(command: "pg_dump" | "pg_restore", args: string[], env: NodeJS.ProcessEnv, signal?: AbortSignal, timeout = 120000): Promise<string> {
+export function tool(command: "pg_dump" | "pg_restore", args: string[], env: NodeJS.ProcessEnv, signal?: AbortSignal, timeout = 120000): Promise<string> {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted();
     const child = spawn(command, args, { env, shell: false, stdio: ["ignore", "pipe", "ignore"] });
@@ -30,7 +30,7 @@ function tool(command: "pg_dump" | "pg_restore", args: string[], env: NodeJS.Pro
   });
 }
 
-function connection(dsn: string) {
+export function connection(dsn: string) {
   try {
     const url = new URL(dsn);
     if (!["postgres:", "postgresql:"].includes(url.protocol)) throw Error();
@@ -88,5 +88,16 @@ export async function writePostgresDump(dsn: string, out: string, signal?: Abort
     const serverVersion = catalog.match(/Dumped from database version:\s*([0-9.]+)/)?.[1];
     if (!serverVersion) throw Error("BACKUP_UNKNOWN_SERVER_VERSION");
     return { path: "database.dump", bytes: info.size, clientMajor: Number(dumpVersion), serverVersion, format: "custom" as const };
+  } finally { await rm(privateDir, { recursive: true, force: true }); }
+}
+
+export async function withPostgresRestoreTools<T>(dsn: string, fn: (run: (args: string[]) => Promise<string>) => Promise<T>): Promise<T> {
+  const { env, pass } = connection(dsn);
+  const privateDir = await mkdtemp(join(tmpdir(), "agntia-pgrestore-"));
+  try {
+    const passfile = join(privateDir, "pgpass");
+    await writeFile(passfile, pass, { mode: 0o600, flag: "wx" });
+    env.PGPASSFILE = passfile;
+    return await fn(args => tool("pg_restore", args, env));
   } finally { await rm(privateDir, { recursive: true, force: true }); }
 }

@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. Siguiente paso 011.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011 implementado, CI pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -14,7 +14,8 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 008 | VERIFICADO | `09b657c959ad24d958d50b601524de797bbbec49` | PG17/18 37 PASS cada uno, 2 TODO previstos, 0 skips; dump, catálogo/datos, autenticación fallida y herramienta ausente PASS; [run 50641304041](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50641304041). |
 | 009 | VERIFICADO | `12987e728772805e900d5d593fc0146395500cd4` | PG17/18 42 PASS cada uno, 0 TODO, 0 skips; [run 50642004514](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50642004514). |
 | 010 | VERIFICADO | `8d5933c` + `166275e` | Matriz PG17/PG18, typecheck, interrupción, retención y bloqueo verificados. El ensayo real en OPPO sigue pendiente. |
-| 011–015 | PENDIENTE | — | Siguiente 011 |
+| 011 | IMPLEMENTADO | feat(termux): restauración nativa aislada | plan/execute, destino explícito, restore transaccional, pruebas PG17/18 pendientes. |
+| 012–015 | PENDIENTE | — | Siguiente 012 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
 Al completar un paso añade una fila individual con `IMPLEMENTADO`, `VERIFICADO` o `BLOQUEADO`. El commit que contiene la fila puede identificarse con asunto y ruta, sin autorreferenciar su SHA. En la entrega externa registra el SHA exacto y los runs, comandos, resultados `PASS/FAIL/SKIP/NOT_RUN`, bloqueo concreto y siguiente paso. Un fallo previsto de caracterización debe identificarse como tal, incluyendo la prueba y la aserción exactas.
@@ -73,3 +74,7 @@ GLOBAL_BACKUP_V2 incluye `tenants/<id>/files`, legacy, clave de sesión y dump c
 - El bloqueo enfrenta el comienzo del backup y el registro de los entrypoints opt-in. CI cubre arranque bloqueado, registro ocupado, sesión SQL ajena, SIGTERM y reintento. El staging interrumpido se limpia y la copia publicada previa conserva su inventario. Un fallo abrupto como SIGKILL puede dejar marcas de mantenimiento que requieren comprobación local antes de retirarlas.
 - La poda del scheduler está limitada a sus propias copias filesystem antiguas de igual motor y cobertura en `DATA_DIR/backups/automatic`. Conserva dumps lógicos, copias manuales y la nueva copia, y una copia vacía no dispara poda. El scheduler no ejecuta pg_dump. Espacio y coste reales en Android NOT_RUN.
 - El manifiesto mantiene `consistency: not_certified`. El censo SQL y el registro opt-in no cubren escritores externos que no sigan el protocolo. Coordinación con Widget y consistencia conjunta en el OPPO NOT_RUN. Siguiente 011, restore en un destino separado.
+
+### 011 · Restauración aislada
+
+`RESTORE_DATABASE_URL` privado apunta a una base local vacía `agntia_restore_*`. `pnpm exec tsx scripts/restore.ts --from DIR --target-data-dir NEW_DIR --plan` valida origen, destino, inventario, catálogo, versión y conexión sin escribir; sustituir `--plan` por `--execute` para ejecutar. DATABASE_URL y DATA_DIR siguen apuntando a la instalación activa. Requiere mismo major de servidor, nombre distinto, ruta nueva, `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. La zona de ensayo solo se marca disponible después de SQL y archivos; no arranca backend. No se eliminan bases ni destinos fallidos automáticamente. La comprobación de carrera y fallo parcial continúa en 012. CI/typecheck NOT_RUN al publicar; OPPO NOT_RUN.
