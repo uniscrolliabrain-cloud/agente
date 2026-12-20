@@ -133,6 +133,8 @@ jobs:
         run: |
           docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_termux_fixture
           docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_fixture
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_fault
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres agntia_restore_retry
           pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-persistence.test.ts
       - name: Backup engine, documents and integrity regression
         run: pnpm exec tsx --import ./tests/setup.ts --test --test-timeout=90000 tests/termux-native-backup.test.ts tests/backup-restore.test.ts

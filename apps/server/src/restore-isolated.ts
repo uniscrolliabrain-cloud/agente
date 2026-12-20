@@ -55,7 +55,23 @@ async function inspectDatabase(dsn: string, requireEmpty: boolean) {
   } finally { await pool.end(); }
 }
 
-export async function restoreIsolated(options: IsolatedRestoreOptions) {
+type RestoreCheckpoint = "reserved" | "before_sql" | "after_sql";
+type RestoreObserver = (phase: RestoreCheckpoint) => Promise<void>;
+type Identity = { dev: number; ino: number };
+async function directoryIdentity(path: string): Promise<Identity> {
+  const info = await lstat(path);
+  if (!info.isDirectory() || info.isSymbolicLink() || await canonicalBackupPath(path) !== path) throw Error("RESTORE_DESTINATION_CHANGED");
+  return { dev: info.dev, ino: info.ino };
+}
+async function assertIdentity(path: string, expected: Identity) {
+  try {
+    const actual = await directoryIdentity(path);
+    if (actual.dev !== expected.dev || actual.ino !== expected.ino) throw Error();
+  } catch { throw Error("RESTORE_DESTINATION_CHANGED"); }
+}
+
+export async function restoreIsolated(options: IsolatedRestoreOptions, observe?: RestoreObserver) {
+  if ((await lstat(options.from)).isSymbolicLink()) throw Error("RESTORE_SOURCE_SYMLINK");
   const from = await canonicalBackupPath(options.from);
   const target = await canonicalBackupPath(options.targetDataDir);
   const active = await canonicalBackupPath(options.activeDataDir);
@@ -102,32 +118,70 @@ export async function restoreIsolated(options: IsolatedRestoreOptions) {
     const plan = { mode: options.execute ? "execute" : "plan", databaseMajor: targetMajor, sourceIntact: true, consistency: "not_certified" };
     if (!options.execute) return { ...plan, available: false };
     await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+    const parent = await directoryIdentity(dirname(target));
     const stage = await mkdtemp(join(dirname(target), ".restore-stage-"));
+    const stageIdentity = await directoryIdentity(stage);
     // Reserve target exclusively. Never replace or delete an existing target.
     try {
       await mkdir(target, { mode: 0o700 });
     } catch (error) { await rm(stage, { recursive: true, force: true }); throw error; }
-    let published = false;
+    const targetIdentity = await directoryIdentity(target);
+    let phase = "reserved";
+    let sqlRestored = false;
+    const assertDestination = async () => {
+      await assertIdentity(dirname(target), parent);
+      await assertIdentity(target, targetIdentity);
+      await assertIdentity(stage, stageIdentity);
+    };
     try {
+      await assertDestination();
       await writeFile(join(target, ".restore-incomplete"), "restore in progress\n", { flag: "wx", mode: 0o600 });
+      await observe?.("reserved");
+      await assertDestination();
       for (const root of roots) await cp(join(from, root), join(stage, root), { recursive: true, force: false, errorOnExist: true });
       const expected = await inspectBackupTree(from, roots);
       if (JSON.stringify(await inspectBackupTree(stage, roots, true)) !== JSON.stringify(expected)) throw Error("RESTORE_FILE_MISMATCH");
+      phase = "before_sql";
+      await observe?.("before_sql");
+      await assertDestination();
+      await verifyBackupInventory(from);
       await inspectDatabase(options.targetDatabaseUrl, true);
       // No --clean or --create: only the explicitly empty recovery DB.
       await run(["--exit-on-error", "--single-transaction", "--no-owner", "--no-privileges", "--no-password", "--dbname", destination.name, join(from, "database.dump")]);
+      sqlRestored = true;
+      phase = "after_sql";
+      await observe?.("after_sql");
+      await assertDestination();
       await inspectDatabase(options.targetDatabaseUrl, false);
-      for (const root of roots) await rename(join(stage, root), join(target, root));
+      for (const root of roots) {
+        await assertDestination();
+        await absent(join(target, root));
+        await rename(join(stage, root), join(target, root));
+      }
       if (JSON.stringify(await inspectBackupTree(target, roots)) !== JSON.stringify(expected)) throw Error("RESTORE_FILE_MISMATCH");
       await verifyBackupInventory(from);
-      await writeFile(join(target, ".restore-ready"), JSON.stringify({ available: true, consistency: "not_certified" }), { flag: "wx", mode: 0o600 });
-      await rm(join(target, ".restore-incomplete"));
-      published = true;
+      await assertDestination();
+      await absent(join(target, ".restore-ready"));
+      await writeFile(join(target, ".restore-incomplete"), JSON.stringify({ available: true, consistency: "not_certified" }), { mode: 0o600 });
+      await assertDestination();
+      await rename(join(target, ".restore-incomplete"), join(target, ".restore-ready"));
       return { ...plan, available: true };
+    } catch (error) {
+      // Only write a failure receipt to the directory we actually reserved.
+      // If it was replaced, do not touch the new occupant or its markers.
+      try {
+        await assertIdentity(dirname(target), parent);
+        await assertIdentity(target, targetIdentity);
+        await writeFile(join(target, ".restore-failed"), JSON.stringify({ available: false, phase, sqlRestored, retry: "new_empty_database_and_new_directory" }), { flag: "wx", mode: 0o600 });
+      } catch { /* destination changed or failure receipt unavailable */ }
+      throw error;
     } finally {
-      await rm(stage, { recursive: true, force: true });
-      // Keep failed target and SQL for operator investigation; no automatic deletion.
-      if (!published) await rm(join(target, ".restore-ready"), { force: true });
+      // Preserve foreign directories, even if an attacker moved one over stage.
+      try {
+        await assertIdentity(dirname(target), parent);
+        await assertIdentity(stage, stageIdentity);
+        await rm(stage, { recursive: true, force: true });
+      } catch { /* operator must inspect displaced staging */ }
     }
   });
 }

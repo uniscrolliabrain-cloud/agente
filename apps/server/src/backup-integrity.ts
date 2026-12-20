@@ -41,6 +41,10 @@ export async function verifyBackupInventory(base: string): Promise<void> {
   if (!info.isFile() || info.isSymbolicLink() || info.size > 32 * 1024 * 1024) throw Error("BACKUP_INVALID_MANIFEST");
   const manifest = JSON.parse(await readFile(file, "utf8"));
   if (manifest.schema !== "GLOBAL_BACKUP_V2" || !Array.isArray(manifest.inventory)) throw Error("BACKUP_UNVERIFIED_MANIFEST");
+  for (const entry of manifest.inventory) {
+    if (!entry || typeof entry.path !== "string") throw Error("BACKUP_INVALID_RELATIVE_PATH");
+    validateBackupRelativePath(entry.path.endsWith("/") ? entry.path.slice(0, -1) : entry.path);
+  }
   const roots = (await readdir(base)).filter(name => name !== "manifest.json");
   const actual = await inspectBackupTree(base, roots);
   if (JSON.stringify(actual) !== JSON.stringify(manifest.inventory) ||

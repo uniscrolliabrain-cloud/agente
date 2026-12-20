@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { restoreIsolated } from "../apps/server/src/restore-isolated.ts";
 import { verifyBackupInventory } from "../apps/server/src/backup-integrity.ts";
 import { createHash } from "node:crypto";
-import { readFile, mkdtemp, rm, mkdir, stat, readdir, writeFile } from "node:fs/promises";
+import { readFile, mkdtemp, rm, mkdir, stat, readdir, writeFile, cp, rename, symlink, truncate } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -201,6 +201,55 @@ test("isolated native restore plans and restores without touching origin", { ski
     assert.equal((await source.query("SELECT count(*)::integer AS n FROM public.records")).rows[0].n, before);
     assert.equal(await readFile(join(target, "files", "sample"), "utf8"), "original bytes");
     assert.equal(await readFile(join(active, "files", "sample"), "utf8"), "original bytes");
+    await verifyBackupInventory(backup);
+    // Adversarial copies are independent of the original backup.
+    const faultUrl = new URL(sourceUrl); faultUrl.pathname = "/agntia_restore_fault";
+    const retryUrl = new URL(sourceUrl); retryUrl.pathname = "/agntia_restore_retry";
+    const badOptions = { ...options, targetDatabaseUrl: faultUrl.toString(), targetDataDir: join(root, "bad-target"), execute: true };
+    for (const kind of ["truncated", "modified", "traversal", "symlink"]) {
+      const bad = join(root, kind);
+      await cp(backup, bad, { recursive: true });
+      if (kind === "truncated") await truncate(join(bad, "database.dump"), 16);
+      if (kind === "modified") await writeFile(join(bad, "files", "sample"), "modified bytes");
+      if (kind === "traversal") {
+        const manifestFile = join(bad, "manifest.json");
+        const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
+        manifest.inventory[0].path = "../outside";
+        await writeFile(manifestFile, JSON.stringify(manifest));
+      }
+      if (kind === "symlink") {
+        await rm(join(bad, "files", "sample"));
+        await symlink(join(active, "files", "sample"), join(bad, "files", "sample"));
+      }
+      await assert.rejects(restoreIsolated({ ...badOptions, from: bad }), /BACKUP_(INTEGRITY_MISMATCH|INVALID_RELATIVE_PATH|SYMLINK_REJECTED)/);
+      await assert.rejects(stat(badOptions.targetDataDir), { code: "ENOENT" });
+    }
+    const moved = join(root, "moved-target");
+    await assert.rejects(restoreIsolated(badOptions, async phase => {
+      if (phase === "before_sql") {
+        await rename(badOptions.targetDataDir, moved);
+        await mkdir(badOptions.targetDataDir);
+        await writeFile(join(badOptions.targetDataDir, "sentinel"), "foreign");
+      }
+    }), /RESTORE_DESTINATION_CHANGED/);
+    assert.deepEqual(await readdir(badOptions.targetDataDir), ["sentinel"]);
+    assert.equal(await readFile(join(badOptions.targetDataDir, "sentinel"), "utf8"), "foreign");
+    assert.ok((await readdir(moved)).includes(".restore-incomplete"));
+    const failed = { ...badOptions, targetDataDir: join(root, "failed") };
+    await assert.rejects(restoreIsolated(failed, async phase => {
+      if (phase === "after_sql") throw Error("SYNTHETIC_AFTER_SQL_FAILURE");
+    }), /SYNTHETIC_AFTER_SQL_FAILURE/);
+    const failure = JSON.parse(await readFile(join(failed.targetDataDir, ".restore-failed"), "utf8"));
+    assert.deepEqual(failure, { available: false, phase: "after_sql", sqlRestored: true, retry: "new_empty_database_and_new_directory" });
+    await assert.rejects(stat(join(failed.targetDataDir, ".restore-ready")), { code: "ENOENT" });
+    await assert.rejects(restoreIsolated({ ...failed, targetDataDir: join(root, "bad-retry") }), /RESTORE_DATABASE_NOT_EMPTY/);
+    const retried = { ...failed, targetDatabaseUrl: retryUrl.toString(), targetDataDir: join(root, "clean-retry") };
+    assert.equal((await restoreIsolated(retried)).available, true);
+    assert.equal(await readFile(join(retried.targetDataDir, "files", "sample"), "utf8"), "original bytes");
+    assert.ok(!(await readdir(root)).some(name => name.startsWith(".restore-stage-")));
+    assert.equal((await source.query("SELECT count(*)::integer AS n FROM public.records")).rows[0].n, before);
+    assert.equal((await destination.query("SELECT count(*)::integer AS n FROM public.records")).rows[0].n, before);
+    assert.equal(await readFile(join(target, "files", "sample"), "utf8"), "original bytes");
     await verifyBackupInventory(backup);
     await assert.rejects(restoreIsolated({ ...options, targetDataDir: join(root, "another") }), /RESTORE_DATABASE_NOT_EMPTY/);
     await assert.rejects(restoreIsolated(options), /RESTORE_DESTINATION_EXISTS/);
