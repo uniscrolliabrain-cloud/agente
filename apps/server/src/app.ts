@@ -109,6 +109,7 @@ export async function createApp(
   db: Store,
   config: Config,
   options: { docker?: DockerRunner;
+    restoreRehearsal?: true;
     // Trusted bootstrap policy; never populated from an HTTP body or model.
     jevEgressPolicies?: ReadonlyMap<string, import("./engine/cognition/v2/jev-egress.ts").JevEgressPolicy>;
     jevTransport?: typeof fetch;
@@ -121,6 +122,14 @@ export async function createApp(
   } = {},
 ) {
   // Validate strict profile before creating providers or bootstrapping stores.
+  if (options.restoreRehearsal && (config.mode !== "sample" || config.agentBackend !== "sample" ||
+      config.host !== "127.0.0.1" || config.authProvider !== "session" || config.taskWorkerEnabled ||
+      config.computerEnabled || config.workerUrl || config.businessDatabaseUrl || config.googleClientId ||
+      config.googleClientSecret || config.resendApiKey || config.whatsappMeta.token || config.stripeApiKey ||
+      process.env.COGNITION_V2_TENANTS || process.env.COGNITION_V2_PERSONA_TENANTS ||
+      options.cognitionProvider || options.jevEgressPolicies || options.capabilityInstallations?.length)) {
+    throw Error("RESTORE_REHEARSAL_UNSAFE_PROFILE");
+  }
   const compositionMode=capabilityScopeMode();
   const runnerProfile = capabilityRunnerProfile(compositionMode);
   if (options.capabilityInstallations?.length && compositionMode === "legacy") {
@@ -211,8 +220,10 @@ export async function createApp(
   // las leian con tdb ("tenant:owner"): aprobar una accion por HTTP no la
   // encontraba nunca. Se unifica en tdb, que es la zona del resto del engine.
   const actions = new ActionService(tdb, {
-    execute: (owner, input, connectionId, targetVersion) =>
-      workspace.executeEffect(owner, input, connectionId, targetVersion),
+    execute: (owner, input, connectionId, targetVersion) => {
+      if (options.restoreRehearsal) throw new AppError("RESTORE_REHEARSAL_EFFECTS_DISABLED", 403);
+      return workspace.executeEffect(owner, input, connectionId, targetVersion);
+    },
     resend: createResendWorkspace({
       config,
       grants: process.env.RESEND_BUSINESS_SENDERS,
@@ -313,10 +324,10 @@ export async function createApp(
   const agentRuntime = new AgentRuntimeManager(bus, db);
   // RUNTIME_SWEEP_WIRE_V1 - cablea AgentRuntimeManager.sweep (RUNTIME_SWEEP_V1):
   // cada 60s cierra runtimes activos con mas de 5 min sin completarse.
-  const runtimeSweepTimer = setInterval(() => {
+  const runtimeSweepTimer = options.restoreRehearsal ? undefined : setInterval(() => {
     void agentRuntime.sweep().catch(() => {});
   }, 60_000);
-  runtimeSweepTimer.unref?.();
+  runtimeSweepTimer?.unref();
   const workspaceRegistry = new WorkspaceRegistry();
   const marketplace = new SkillMarketplace(db);
   const memory = new MemoryService(db, rag);
@@ -595,6 +606,7 @@ export async function createApp(
    * carga del workspace sin coste repetido.
    */
   const ensureOwnerWorkspace = async (owner: string) => {
+    if (options.restoreRehearsal) return;
     await workspace.ensureSample(owner, actions);
     await agent.ensure(owner);
     if (config.mode === "sample") await agent.refreshIdeas(owner);
@@ -627,6 +639,29 @@ export async function createApp(
       onError: (c) => c.json({ error: "Request is too large; PDFs must be 10 MB or smaller" }, 413),
     }),
   );
+  if (options.restoreRehearsal) {
+    app.use("*", async (c, next) => {
+      const path = c.req.path;
+      const method = c.req.method;
+      const read = method === "GET" && (
+        /^\/api\/(?:health|health-deep|auth\/me|agent\/(?:tasks|notifications|memories))$/.test(path) ||
+        /^\/api\/(?:threads|agent-personas)(?:\/[A-Za-z0-9_-]+)?$/.test(path) ||
+        /^\/api\/files\/[A-Za-z0-9_-]+\/content$/.test(path)
+      );
+      const session = method === "POST" && /^\/api\/auth\/(?:personal|login|logout|switch-tenant)$/.test(path);
+      const localThread = method === "POST" && /^\/api\/threads(?:\/[A-Za-z0-9_-]+\/messages)?$/.test(path);
+      const sampleChat = method === "POST" && path === "/api/copilotkit/run";
+      if (!read && !session && !localThread && !sampleChat) return c.json({ error: "RESTORE_REHEARSAL_ROUTE_DISABLED" }, 403);
+      if (sampleChat) {
+        const body = await c.req.raw.clone().json().catch(() => undefined);
+        const message = Array.isArray(body?.messages) ? body.messages.at(-1) : undefined;
+        if (message?.role !== "user" || message.content !== "Hello") {
+          return c.json({ error: "RESTORE_REHEARSAL_SYNTHETIC_MESSAGE_REQUIRED" }, 403);
+        }
+      }
+      await next();
+    });
+  }
   app.onError((error, c) => {
     if (error instanceof z.ZodError) {
       const fields: Record<string, string> = {};
@@ -1709,7 +1744,7 @@ app.route("/api/computer", computerRoutes(computer, files, tenantService));
   const adminEmail = process.env.ADMIN_EMAIL?.trim();
   const adminPassword = process.env.ADMIN_PASSWORD?.trim();
   const adminName = process.env.ADMIN_NAME?.trim() || "Admin";
-  if (adminEmail && adminPassword) {
+  if (!options.restoreRehearsal && adminEmail && adminPassword) {
     await users.ensureAdmin(adminEmail, adminPassword, adminName);
   } else if ((await users.list()).length === 0) {
     console.warn(

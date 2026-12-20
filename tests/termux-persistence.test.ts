@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { prepareCognitionStorage, DurableEventSink, DurableProjector, digest } from "../apps/server/src/engine/cognition/v2/storage.ts";
 import type { SystemEvent } from "../apps/server/src/engine/events/types.ts";
-import { inspectRestoredEffects } from "./helpers/termux-restore-effects.ts";
+import { inspectRestoredEffects } from "../apps/server/src/restore-inspection.ts";
+import { measurePostgresBudget } from "../scripts/termux-budget.ts";
+import { registerLocalWriter } from "../apps/server/src/backup-maintenance.ts";
 import { ActionService } from "../apps/server/src/actions.ts";
 import { createApp } from "../apps/server/src/app.ts";
 import { createStore } from "../apps/server/src/db.ts";
@@ -30,6 +32,30 @@ test("Termux fixture refuses missing and non-fixture PostgreSQL destinations", (
 });
 
 // Only the dedicated workflow requires a database. The standard unit job also sets CI=true.
+function runTermuxScript(name: string, args: string[], overrides: NodeJS.ProcessEnv = {}) {
+  const path = fileURLToPath(new URL("../scripts/" + name + ".ts", import.meta.url));
+  return spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), "--import",
+    fileURLToPath(new URL("./setup.ts", import.meta.url)), path, ...args], {
+    env: { ...process.env, WORKSPACE_MODE: "sample", AGENT_BACKEND: "sample", ...overrides },
+    encoding: "utf8", timeout: 30000,
+  });
+}
+
+test("operational scripts reject missing copies, TCP active profiles and non-public output", async () => {
+  const root = await mkdtemp(join(tmpdir(), "termux-script-negative-"));
+  try {
+    for (const [command, code] of [["termux-preflight", "TERMUX_PREFLIGHT_FAILED"], ["termux-budget", "TERMUX_BUDGET_FAILED"],
+      ["termux-verify-copy", "COPY_VERIFICATION_FAILED"], ["termux-inspect-copy", "RESTORE_INSPECTION_FAILED"]]) {
+      const result = runTermuxScript(command, [root], { DATABASE_URL: "postgresql://synthetic:private-fixture@127.0.0.1:55432/agntia_local",
+        RESTORE_DATABASE_URL: "postgresql://synthetic:private-fixture@127.0.0.1:55432/agntia_restore_test" });
+      assert.equal(result.status, 1, command);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, new RegExp(code));
+      assert.ok(!result.stderr.includes("private-fixture") && !result.stderr.includes(root));
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 const enabled = process.env.TERMUX_PERSISTENCE_FIXTURE_REQUIRED === "1" ||
   process.env.TERMUX_PERSISTENCE_FIXTURE_URL !== undefined;
 let retainedFixture: Awaited<ReturnType<typeof createTermuxFixture>> | undefined;
@@ -130,6 +156,13 @@ test("explicit CLI produces readable full PostgreSQL custom dump", { skip: !enab
     assert.equal(manifest.database.dump.bytes, (await stat(file)).size);
     assert.equal(manifest.database.dump.sha256, createHash("sha256").update(await readFile(file)).digest("hex"));
     await verifyBackupInventory(out);
+    const verified = runTermuxScript("termux-verify-copy", [out]);
+    assert.equal(verified.status, 0);
+    assert.equal(JSON.parse(verified.stdout).verified, true);
+    const budget = await measurePostgresBudget(url);
+    assert.ok(budget.acquireMs >= 0);
+    assert.ok(Number.isInteger(budget.db.connections));
+    assert.match(budget.stats.xact_commit, /^\d+$/);
     const list = spawnSync("pg_restore", ["--list", file], { encoding: "utf8" });
     assert.equal(list.status, 0);
     assert.match(list.stdout, /TABLE DATA public records/);
@@ -205,7 +238,12 @@ test("isolated native restore plans and restores without touching origin", { ski
     await assert.rejects(restoreIsolated({ ...options, targetDatabaseUrl: sourceUrl }), /RESTORE_DISTINCT_DATABASE_REQUIRED/);
     await assert.rejects(restoreIsolated({ ...options, targetDataDir: active }), /BACKUP_PATH_OVERLAP/);
     await assert.rejects(restoreIsolated({ ...options, from: active }), { code: "ENOENT" });
-    const result = await restoreIsolated({ ...options, execute: true });
+    const result = await restoreIsolated({ ...options, execute: true }, async phase => {
+      if (phase === "before_sql") {
+        await assert.rejects(restoreIsolated({ ...options, execute: true,
+          targetDataDir: join(root, "parallel") }), /RESTORE_DATABASE_BUSY/);
+      }
+    });
     assert.equal(result.available, true);
     await destination.connect();
     assert.equal((await destination.query("SELECT count(*)::integer AS n FROM public.records")).rows[0].n, before);
@@ -535,6 +573,11 @@ test("restored pending effects are observed without dispatch or global requeue",
     // Initial inspection is genuinely read-only, before any runtime or Store initialization.
     const report = await inspectRestoredEffects(targetUrl.toString(), target);
     assert.equal(report.runtimeStarted, false);
+    const cli = runTermuxScript("termux-inspect-copy", [target], { RESTORE_DATABASE_URL: targetUrl.toString() });
+    assert.equal(cli.status, 0);
+    assert.deepEqual(JSON.parse(cli.stdout), report);
+    await assert.rejects(registerLocalWriter(target, sourceUrl), /RESTORE_REHEARSAL_ENTRYPOINT_REQUIRED/);
+    await assert.rejects(registerLocalWriter(f.dataDir, targetUrl.toString()), /RESTORE_REHEARSAL_ENTRYPOINT_REQUIRED/);
     for (const [kind, status] of [["actions","executing"],["actions","scheduled"],["action-dispatch","pending"],["approval-requests","approved"],["tasks","running"]])
       assert.ok(report.states.some(row => row.kind === kind && row.status === status && row.count > 0));
     await rawTarget.connect();
@@ -542,6 +585,33 @@ test("restored pending effects are observed without dispatch or global requeue",
     // Only the explicit reconciliation port is exercised on synthetic data.
     // No API entrypoint, worker, scheduler, task recovery or real provider.
     dst = await createStore({ databaseUrl: targetUrl.toString(), dataDir: target });
+    const rehearsal = await createApp(dst, testConfig({
+      dataDir: target, taskWorkerEnabled: false,
+    }), { restoreRehearsal: true });
+    try {
+      const login = await rehearsal.app.request("/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: f.owner.email, password: "synthetic-password-002" }),
+      });
+      assert.equal(login.status, 200);
+      const session = await login.json() as { token: string };
+      const headers = { Authorization: "Bearer " + session.token, "Content-Type": "application/json" };
+      assert.equal((await rehearsal.app.request("/api/auth/me", { headers })).status, 200);
+      for (const path of ["/api/actions", "/api/agent/tasks", "/api/browsers", "/api/whatsapp", "/api/code/run"]) {
+        assert.equal((await rehearsal.app.request(path, { method: "POST", headers, body: "{}" })).status, 403);
+      }
+      const chat = (content: string) => rehearsal.app.request("/api/copilotkit/run", {
+        method: "POST", headers, body: JSON.stringify({ threadId: f.thread.id, runId: "restore-synthetic-turn",
+          messages: [{ id: "smoke", role: "user", content }], tools: [], context: [], state: {}, forwardedProps: {} }),
+      });
+      assert.equal((await chat("Envía este correo")).status, 403);
+      const answer = await chat("Hello");
+      assert.equal(answer.status, 200);
+      assert.match(await answer.text(), /take off your plate/);
+      const current = new Client({ connectionString: targetUrl.toString() });
+      await current.connect();
+      try { assert.deepEqual(await snapshot(current), before); } finally { await current.end(); }
+    } finally { await rehearsal.agent.stop(); }
     let calls = 0;
     const spy = new ActionService(dst, {
       connected: async () => { calls++; throw Error("UNEXPECTED_PROVIDER_ACCESS"); },

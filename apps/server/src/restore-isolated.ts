@@ -191,7 +191,7 @@ export async function restoreIsolated(options: IsolatedRestoreOptions, observe?:
         await assertDestination();
         await absent(join(target, ".restore-ready"));
         const ready = join(stage, ".restore-ready");
-        await writeFile(ready, JSON.stringify({ available: true, consistency: "not_certified" }), { flag: "wx", mode: 0o600 });
+        await writeFile(ready, JSON.stringify({ available: true, database: destination.name, consistency: "not_certified" }), { flag: "wx", mode: 0o600 });
         await assertDestination();
         await rename(ready, join(target, ".restore-ready"));
         await rm(join(target, ".restore-incomplete"));

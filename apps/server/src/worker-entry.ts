@@ -6,7 +6,7 @@ import { readConfig } from "./config.ts";
 import { createStore } from "./db.ts";
 
 const config = readConfig();
-await registerLocalWriter(config.dataDir);
+await registerLocalWriter(config.dataDir, config.databaseUrl);
 if (!config.databaseUrl)
   throw new Error(
     "A separate task worker requires DATABASE_URL. Embedded PGlite runs inside the API process.",

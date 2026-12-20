@@ -4,7 +4,17 @@ import { randomUUID } from "node:crypto";
 import { createPool } from "./db.ts";
 
 // The guard is opt-in for the local installation; no change to cloud startup.
-export async function registerLocalWriter(dataDir: string): Promise<void> {
+export async function registerLocalWriter(dataDir: string, databaseUrl?: string): Promise<void> {
+  let name = "";
+  if (databaseUrl) {
+    // Let the Store's existing validation handle unrelated legacy DSN formats.
+    try { name = decodeURIComponent(new URL(databaseUrl).pathname.slice(1)); } catch { /* not a recovery URL */ }
+  }
+  if (name.startsWith("agntia_restore_")) throw Error("RESTORE_REHEARSAL_ENTRYPOINT_REQUIRED");
+  for (const marker of [".restore-ready", ".restore-incomplete", ".restore-failed"]) {
+    try { await lstat(join(dataDir, marker)); throw Error("RESTORE_REHEARSAL_ENTRYPOINT_REQUIRED"); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+  }
   if (process.env.TERMUX_BACKUP_GUARD !== "1") return;
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   const writers = join(dataDir, ".backup-writers");

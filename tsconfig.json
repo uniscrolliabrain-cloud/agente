@@ -19,7 +19,7 @@
     }
     // FIX_02_ROOT_PATHS_V1
   },
-  "include": ["apps/server/**/*.ts", "packages/**/*.ts", "tests/**/*.ts"],
+  "include": ["apps/server/**/*.ts", "packages/**/*.ts", "tests/**/*.ts", "scripts/termux-*.ts"],
   "exclude": ["node_modules", "apps/worker"]
 }
 

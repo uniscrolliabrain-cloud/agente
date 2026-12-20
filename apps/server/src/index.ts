@@ -10,7 +10,7 @@ import { createStore } from "./db.ts";
 import { backgroundFailure } from "./log.ts";
 
 const config = readConfig();
-await registerLocalWriter(config.dataDir);
+await registerLocalWriter(config.dataDir, config.databaseUrl);
 // VALIDATE_LLM_KEYS_V1 - aviso al arrancar si las keys estan vacias.
 if (!process.env.FAST_LLM_API_KEY && !process.env.GEMINI_API_KEY) {
   console.warn("[kernel] FAST_LLM_API_KEY y GEMINI_API_KEY vacias.");

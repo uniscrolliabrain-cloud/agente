@@ -33,7 +33,9 @@ on:
       - scripts/termux-inspect-copy.ts
       - tests/termux-persistence.test.ts
       - tests/helpers/termux-persistence.ts
-      - tests/helpers/termux-restore-effects.ts
+      - apps/server/src/restore-inspection.ts
+      - scripts/termux-rehearse.ts
+      - tsconfig.json
       - apps/server/src/actions.ts
       - .github/workflows/b01-rls-fixture.yml
   pull_request:
@@ -67,7 +69,9 @@ on:
       - scripts/termux-inspect-copy.ts
       - tests/termux-persistence.test.ts
       - tests/helpers/termux-persistence.ts
-      - tests/helpers/termux-restore-effects.ts
+      - apps/server/src/restore-inspection.ts
+      - scripts/termux-rehearse.ts
+      - tsconfig.json
       - apps/server/src/actions.ts
       - .github/workflows/b01-rls-fixture.yml
 permissions:

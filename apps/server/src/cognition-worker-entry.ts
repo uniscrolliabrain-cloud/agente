@@ -7,7 +7,7 @@ import { buildCapabilityInstallations } from "./capability-installations.ts";
 import { startProcessTelemetry } from "./engine/observability/lifecycle.ts";
 import { runCognitionWorkers } from "./engine/cognition/v2/workers.ts";
 const config = readConfig();
-await registerLocalWriter(config.dataDir);
+await registerLocalWriter(config.dataDir, config.databaseUrl);
 if (!config.databaseUrl) throw Error("Separate cognition worker requires DATABASE_URL; embedded PGlite belongs to the API process");
 const db = await createStore({ databaseUrl: config.databaseUrl });
 const controller = new AbortController();
