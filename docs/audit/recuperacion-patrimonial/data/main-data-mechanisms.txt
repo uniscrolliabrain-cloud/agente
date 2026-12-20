@@ -1,0 +1,17 @@
+apps/server/src/engine/agents/personas/bootstrap.ts:3:// El bootstrap del server llama a bootstrapPersonas() una vez por tenant
+apps/server/src/engine/agents/personas/bootstrap.ts:21:export async function bootstrapPersonas(
+apps/server/src/engine/agents/personas/bootstrap.ts:41:export async function bootstrapAllPersonas(
+apps/server/src/engine/agents/personas/bootstrap.ts:48:    results.push(await bootstrapPersonas(registry, tenantId, clientsDir));
+apps/server/src/engine/agents/personas/index.ts:12:export { bootstrapPersonas, bootstrapAllPersonas, type BootstrapResult } from "./bootstrap.ts";
+apps/server/src/index.ts:93:async function backupAllTenants(retentionDays: number): Promise<number> {
+apps/server/src/kernel/personas-bootstrap.ts:5:import { bootstrapAllPersonas } from "../engine/agents/personas/bootstrap.ts";
+apps/server/src/kernel/personas-bootstrap.ts:26:  const reports = await bootstrapAllPersonas(registry, tenants, clientsDir);
+scripts/audits/tenant-default.ts:87:  if (/bootstrapPersonas\([^)]*["']default["']/.test(line)) return { allowed: true, reason: "bundle default" };
+scripts/seed-acme.ts:267:  const business = await seedBusiness(adminId);
+scripts/seed-acme.ts:271:  const knowledge = await seedKnowledge(adminId);
+scripts/seed-acme.ts:444:async function seedBusiness(adminId: string): Promise<{ nuevos: number }> {
+scripts/seed-acme.ts:844:async function seedKnowledge(adminId: string): Promise<{ nuevos: number }> {
+scripts/seed-demo.ts:92:async function seedMemories(db: Store): Promise<number> {
+scripts/seed-demo.ts:264:async function seedBusinessRecords(db: Store): Promise<number> {
+scripts/seed-demo.ts:302:    const mems = await seedMemories(db);
+scripts/seed-demo.ts:309:    const records = await seedBusinessRecords(db);

@@ -43,5 +43,5 @@ one() {
 export -f one
 git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -v '^origin$\|HEAD' |
   xargs -P 8 -I{} bash -c 'one "$@"' _ {} | sort > "$OUT/branches.tsv"
-cat "$OUT"/pf.* 2>/dev/null | sort > "$OUT/pending-files.tsv"; rm -f "$OUT"/pf.*
+{ cat "$OUT"/pf.* 2>/dev/null || true; } | sort > "$OUT/pending-files.tsv"; rm -f "$OUT"/pf.*
 echo "base $BASESHA" > "$OUT/BASE"
