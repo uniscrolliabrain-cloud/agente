@@ -1,5 +1,5 @@
 import { mkdir, mkdtemp, cp, readFile, lstat, readdir, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve, isAbsolute } from "node:path";
+import { dirname, join, isAbsolute } from "node:path";
 import { createPool } from "./db.ts";
 import { connection, withPostgresRestoreTools } from "./backup-postgres.ts";
 import { assertDisjointBackupPaths, canonicalBackupPath } from "./backup.ts";
@@ -78,8 +78,18 @@ export async function restoreIsolated(options: IsolatedRestoreOptions) {
   if (roots.some(name => !["files", "tenants", "session-signing-key"].includes(name))) throw Error("RESTORE_UNEXPECTED_ROOT");
   const sourceInfo = await inspectDatabase(options.activeDatabaseUrl, false);
   const targetInfo = await inspectDatabase(options.targetDatabaseUrl, true);
-  if (sourceInfo.name !== sourceEndpoint.name || targetInfo.name !== destination.name ||
-      sourceInfo.name === targetInfo.name || sourceInfo.port !== sourceEndpoint.port || targetInfo.port !== destination.port)
+  // A TCP forwarding layer (Docker/NAT) can expose a different client port
+  // from current_setting('port'). The authenticated connection already uses
+  // the specified client endpoint. For Unix sockets the port is part of the
+  // socket filename and must match the server setting exactly.
+  const matches = (endpoint: ReturnType<typeof localEndpoint>, info: Awaited<ReturnType<typeof inspectDatabase>>) =>
+    info.name === endpoint.name && (isAbsolute(endpoint.host)
+      ? info.address === null && info.port === endpoint.port
+      : info.address !== null);
+  const sameClientEndpoint = sourceEndpoint.host === destination.host && sourceEndpoint.port === destination.port;
+  if (!matches(sourceEndpoint, sourceInfo) || !matches(destination, targetInfo) ||
+      sourceInfo.name === targetInfo.name ||
+      (sameClientEndpoint && (sourceInfo.port !== targetInfo.port || sourceInfo.address !== targetInfo.address)))
     throw Error("RESTORE_ENDPOINT_MISMATCH");
   const serverMajor = Number(String(manifest.database.dump.serverVersion).split(".")[0]);
   const targetMajor = Math.floor(targetInfo.version / 10000);

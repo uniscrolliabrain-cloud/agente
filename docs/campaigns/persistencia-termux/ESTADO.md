@@ -1,6 +1,6 @@
 # Estado de ejecución
 
-Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011 implementado, CI pendiente.
+Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 verificado sobre el SHA de código `f46b287462387973f25f49cafa84f40bdbbaced6`. Corte 010 verificado sobre el SHA de código `166275edd088e4211e3e449c608d3e20080fc161`. 011 corregido tras CI fallido; nueva verificación pendiente.
 
 | Paso | Estado | Commit o referencia | Evidencia y siguiente paso |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Base de implementación `65e8d748b23c938147676e5b98e1b1fdef03a213`. Corte 005 ve
 | 008 | VERIFICADO | `09b657c959ad24d958d50b601524de797bbbec49` | PG17/18 37 PASS cada uno, 2 TODO previstos, 0 skips; dump, catálogo/datos, autenticación fallida y herramienta ausente PASS; [run 50641304041](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50641304041). |
 | 009 | VERIFICADO | `12987e728772805e900d5d593fc0146395500cd4` | PG17/18 42 PASS cada uno, 0 TODO, 0 skips; [run 50642004514](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50642004514). |
 | 010 | VERIFICADO | `8d5933c` + `166275e` | Matriz PG17/PG18, typecheck, interrupción, retención y bloqueo verificados. El ensayo real en OPPO sigue pendiente. |
-| 011 | IMPLEMENTADO | feat(termux): restauración nativa aislada | plan/execute, destino explícito, restore transaccional, pruebas PG17/18 pendientes. |
+| 011 | IMPLEMENTADO | `a6ae9461` + fix(termux): validar endpoint con forwarding TCP | [CI inicial 50643802852](https://github.com/uniscrolliabrain-cloud/agente/actions/runs/50643802852) FAIL en ambas versiones por RESTORE_ENDPOINT_MISMATCH; corrección pendiente de CI/typecheck. |
 | 012–015 | PENDIENTE | — | Siguiente 012 |
 | 016–020 | PENDIENTE | — | Pendiente del corte 015 |
 
@@ -78,3 +78,7 @@ GLOBAL_BACKUP_V2 incluye `tenants/<id>/files`, legacy, clave de sesión y dump c
 ### 011 · Restauración aislada
 
 `RESTORE_DATABASE_URL` privado apunta a una base local vacía `agntia_restore_*`. `pnpm exec tsx scripts/restore.ts --from DIR --target-data-dir NEW_DIR --plan` valida origen, destino, inventario, catálogo, versión y conexión sin escribir; sustituir `--plan` por `--execute` para ejecutar. DATABASE_URL y DATA_DIR siguen apuntando a la instalación activa. Requiere mismo major de servidor, nombre distinto, ruta nueva, `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges`. La zona de ensayo solo se marca disponible después de SQL y archivos; no arranca backend. No se eliminan bases ni destinos fallidos automáticamente. La comprobación de carrera y fallo parcial continúa en 012. CI/typecheck NOT_RUN al publicar; OPPO NOT_RUN.
+
+#### Corrección 011
+
+El puerto publicado del servicio Docker (55432) no coincide con el puerto PostgreSQL interno (5432). La comparación directa era incorrecta para TCP. Se verifica nombre de base autenticado, transporte, nombre distinto del activo y coherencia de puerto/dirección internos cuando ambos DSN usan el mismo endpoint cliente. Para socket Unix se conserva igualdad estricta del puerto. No se relaja el prefijo de recuperación ni la exigencia de base vacía. CI inicial 5 PASS/1 FAIL en suite Termux por job; no ejecutar 012 hasta CI verde de la corrección.

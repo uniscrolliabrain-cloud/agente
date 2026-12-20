@@ -176,6 +176,10 @@ test("isolated native restore plans and restores without touching origin", { ski
     await writeFile(join(active, "files", "sample"), "original bytes");
     await source.connect();
     const before = (await source.query("SELECT count(*)::integer AS n FROM public.records")).rows[0].n;
+    // CI exposes 55432 while the service listens on 5432. The plan must
+    // accept this authenticated forwarded connection without weakening database isolation.
+    const internalPort = (await source.query("SHOW port")).rows[0].port;
+    assert.ok(/^\d+$/.test(internalPort));
     assert.ok(before > 0);
     const script = fileURLToPath(new URL("../scripts/backup.ts", import.meta.url));
     const dumped = spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), script, "--out", backup], {
