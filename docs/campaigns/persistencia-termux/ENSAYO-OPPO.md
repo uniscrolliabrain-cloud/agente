@@ -10,3 +10,14 @@ No ejecutar --activar ni modificar Widget. Comprobar localmente hash de .env ant
 
 ## 017
 Ejecutar `node --env-file=.env --import tsx scripts/termux-budget.ts` dos veces en reposo y antes/después de un chat corto autorizado. Comparar deltas de contadores, conexiones y RAM; no atribuir contadores globales exclusivamente al chat. Cronometrar primera respuesta desde UI. No cambiar pool ni flags sin medición. NOT_RUN.
+
+## 018
+Con founder: detener API, workers y Widget sin detener PostgreSQL. Confirmar ausencia de escritores; no matar procesos desconocidos. Ejecutar preflight. Elegir destino privado nuevo con espacio suficiente, fuera de DATA_DIR y Descargas:
+```sh
+umask 077
+mkdir -p "$HOME/agntia-recovery"
+BACKUP="$HOME/agntia-recovery/backup-$(date +%Y%m%d-%H%M%S)"
+node --env-file=.env --import tsx scripts/backup.ts --maintenance --out "$BACKUP"
+node --import tsx scripts/termux-verify-copy.ts "$BACKUP"
+``
+Guardar copia cifrada fuera del móvil y material de recuperación (.env y claves necesarias) por canal privado controlado por founder; no subir a GitHub. Reanudar Widget y verificar health. Si falla, conservar origen y no avanzar. NOT_RUN.

@@ -110,3 +110,6 @@ Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENS
 
 ### 017 · preparar medición de presupuesto local
 Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENSAYO-OPPO.md. No se acredita ejecución real.
+
+### 018 · preparar backup privado real
+Preparación publicada; CI/typecheck NOT_RUN; OPPO NOT_RUN. Procedimiento en ENSAYO-OPPO.md. No se acredita ejecución real.
