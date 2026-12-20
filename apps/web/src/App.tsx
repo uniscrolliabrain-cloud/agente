@@ -27,6 +27,7 @@ import "./design-system/visual-composition.css";
 // BRANDING_V1 - pasada general hacia el patron de Agntia Code; va la ultima.
 import "./design-system/branding-v1.css";
 import "./design-system/spatial-shell.css";
+import "./design-system/brand-v4.css";
 // APP_CENTRO_MANDO_V1
 // WS_UI_APP_SHELL_V1
 import TaskDetailModal from "./components/TaskDetailModal";
