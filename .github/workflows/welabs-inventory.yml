@@ -1,0 +1,33 @@
+name: WeLabs inventory
+on:
+  push:
+    branches: [campaign/welabs]
+    paths:
+      - 'apps/ui-lab/scripts/organize-patrimony.mjs'
+      - '.github/workflows/welabs-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node apps/ui-lab/scripts/organize-patrimony.mjs
+      - run: |
+          node -e 'const x=require("./apps/ui-lab/projects/agntiapro/versions/v00/inventory.json"); if(!x.total || x.total!==x.records.length) process.exit(1); console.log(x.total)'
+          git status --short
+      - uses: actions/upload-artifact@v4
+        with:
+          name: welabs-organized-patrimony
+          path: |
+            apps/ui-lab/projects/
+            apps/ui-lab/library/
+            apps/ui-lab/knowledge/
+            apps/ui-lab/factory/
+          include-hidden-files: true
